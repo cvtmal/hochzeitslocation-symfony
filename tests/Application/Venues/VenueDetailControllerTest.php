@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Application\Venues;
 
 use App\Factory\VenueFactory;
-use App\Factory\VenueReviewFactory;
 use App\Factory\VenueSlugHistoryFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Tests\Integration\Geo\ImportsTownDataset;
@@ -380,19 +379,6 @@ final class VenueDetailControllerTest extends WebTestCase
         $links = $crawler->filter('#kontakt a[data-stats-click="instagram"]')->each(static fn (Crawler $a): string => (string) $a->attr('href'));
         self::assertSame(null === $expected ? [] : [$expected], $links);
         self::assertStringNotContainsString($stored, (string) $this->client->getResponse()->getContent());
-    }
-
-    public function test_retired_reviews_still_in_the_database_are_not_shown(): void
-    {
-        $venue = DetailVenues::minimal();
-        // #53: the rows stay until the drop migration, but no page reads them.
-        VenueReviewFactory::createOne(['venue' => $venue, 'firstName' => 'Lea', 'reviewedMonth' => new \DateTimeImmutable('2024-11-01')]);
-
-        $crawler = $this->page('/hochzeitslocation/'.DetailVenues::MINIMAL_SLUG);
-
-        self::assertSame(['#beschreibung', '#standort'], $crawler->filter('.venue-nav a')->each(static fn (Crawler $a): string => (string) $a->attr('href')));
-        self::assertCount(0, $crawler->filter('#bewertung, .venue-reviews, .venue-review'));
-        self::assertStringNotContainsString('Lea', (string) $this->client->getResponse()->getContent());
     }
 
     public function test_an_old_slug_redirects_permanently(): void
