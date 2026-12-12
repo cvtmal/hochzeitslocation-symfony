@@ -67,7 +67,7 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
    | `src/Search/ReadModel/SearchCriteria.php`, `ListingSql`, the filter overlays `templates/search/filter/*` | W0 #59 · W1 #66 · W3 #78 · W4 #79 | #65 changes only the `ORDER BY` and the card's package fields; #71 only limits the card's photo query; #72 and #74 read them |
    | `translations/*`: wording of existing lines | #61 | add keys for their own feature in "du", in their module's file; delete keys of a feature they remove. On a rebase conflict the later cycle keeps its own lines and applies "du" to them |
    | `src/Story/DemoStory.php`, `src/Factory/VenueFactory.php`, `docs/content-format.md` with its schema, the venue content import | W0 #59 · W1 #65 · W2 #70 · W4 #79 · W5 #83 | add a story or factory file of their own and one line in `AppStory` |
-   | `src/Cms/Form/VenueEditorForms.php` (card registry), `assets/styles/app.scss`, `assets/styles/admin.scss`, `admin-ui/src/islands.js` | as before (v1) | append one line for their own card, partial or island |
+   | `src/Cms/ValueObject/VenueCard.php` (card registry) and `src/Cms/Form/VenueEditorForms.php`, `assets/styles/app.scss`, `assets/styles/admin.scss`, `admin-ui/src/islands.js` | as before (v1) | append one line for their own card, partial or island |
    | Sitemap (`Seo\PagesSitemap`, `Seo\Extension\LandingPageCatalogue`) | #66 | #80, #81, #84 add their pages through the extension point #66 leaves |
    | `docs/operations.md` | — | append their own runbook section |
    | `CLAUDE.md`, `.claude/rules/*` | v1 #0 | append to their own module's rule file; correct a line there that their cycle made false |

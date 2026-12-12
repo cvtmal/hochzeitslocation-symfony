@@ -31,6 +31,13 @@ Binds: both
 Rule: Every harness session runs with `CLAUDE_CONFIG_DIR=~/.claudepj`: the CTO is started that way, and every teammate, background session and successor inherits it; never start one under `~/.claude` or `~/.claudep`. The hook `.claude/hooks/require-claudepj.sh` refuses `/dark-factory:*`, `harness …` and dark-factory skills in any other profile.
 Upstream: project only
 
+### L-3 · Subagent findings go to a file
+Date: 2026-12-12
+From: P-1
+Binds: teammates
+Rule: A teammate that starts subagents tells each one to write its findings to a file under `.rpi-tracking/` in the lane and to return at most 15 lines; it starts at most two at a time and never takes a full subagent report into its own context.
+Upstream: candidate
+
 ## Incidents
 
 What went wrong with the harness itself (not with the application) in this project, why, and what changed so it does not happen again. Newest last, ids `P-<n>`, in the form of the engine's entries:
@@ -43,4 +50,8 @@ What went wrong with the harness itself (not with the application) in this proje
 **Sign for next time.** …
 ```
 
-(no entries yet)
+### P-1 · Research sessions overshot through subagent reports
+**What happened.** On 2026-12-12 `c60-research` ended at 172k and `c59-research` at 194k tokens. Each had started five subagents at once and their full reports arrived together.
+**Why.** A fresh teammate starts at about 80k here (O-1), and a subagent's report enters the teammate's context whole; nothing stops several from arriving in one turn.
+**What changed.** Local rule L-3. The CTO repeats it in spawn prompts until every lane is synced.
+**Sign for next time.** An idle notification that says "five subagents are running" from a session above 110k.
