@@ -42,6 +42,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 ## Next actions
 
+**CTO-6, 00:45:** #67 has landed (`1552e51`). Tell `c65-impl-2` or `c65-review`: `RequestedPackage` folds into `Package`. Tell `c66-impl-3`: `/fuer-locations` goes into the sitemap and `llms.txt`. S10 in `docs/rpi-cycles.md` now says `s-maxage=86400`: run `harness lane sync` for lanes A, B, C between two phases, and repeat the line in spawn prompts until then. Open minor items from #67, for the owner: `docs/product.md` needs the page; a real phone check and a prod-mode Lighthouse run are pending.
+
 **First:** write your line in the CTO log and commit it locally. Check your own model once (L-6, § Notes): it must be Opus 5.5. **Do not push while `c67-review` lands #67** (lane `price-page` at "1 ahead" and a `make test` running mean `harness land` is in its gates; every push to `main` makes it rebase and run the gates again, about 12 minutes). Push with `git pull --rebase origin main` first, once `origin/main` holds the `price-page:` commit or the report says the landing was left.
 
 CTO-5 handed over at 00:04 on the owner's word (L-6: no more Fable tokens), not at its limit. Landed under CTO-5: #63 `first-request-errors` (`a5e2cb5`, 23:57), which completes W0; lane B closed, row ✅, «Mentor» T-50 "erledigt". Three lanes are busy, **every teammate a background session** started on Fable before L-6; each writes its report to the file on its board row. Lane B is free. No watcher and no watchdog exists: arm yours.
