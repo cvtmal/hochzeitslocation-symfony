@@ -63,6 +63,31 @@ final class ProductionConfigTest extends TestCase
         self::assertSame(10, $options[\PDO::ATTR_TIMEOUT]);
     }
 
+    public function test_no_environment_asks_for_a_persistent_connection(): void
+    {
+        // #63: a php-fpm worker's kept connection dies when Neon suspends the compute, and the
+        // worker's next query then shows the error page.
+        $config = self::config('doctrine.yaml');
+        $blocks = ['top level' => $config];
+        foreach ($config as $key => $block) {
+            if (str_starts_with($key, 'when@')) {
+                $blocks[$key] = $block;
+            }
+        }
+
+        foreach ($blocks as $name => $block) {
+            $doctrine = \is_array($block) ? $block['doctrine'] ?? null : null;
+            $dbal = \is_array($doctrine) ? $doctrine['dbal'] ?? null : null;
+            if ('top level' === $name) {
+                self::assertIsArray($dbal);
+            }
+
+            if (\is_array($dbal)) {
+                self::assertArrayNotHasKey('persistent', $dbal, $name);
+            }
+        }
+    }
+
     public function test_dotenv_values_stay_out_of_the_process_environment(): void
     {
         // Would put every secret into the C environment of each child process (C12 revision).

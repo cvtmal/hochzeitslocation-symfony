@@ -1830,5 +1830,44 @@ directly against production.
   SNI and needs the `endpoint=` form. That form downgrades the login, so it goes without
   `PGCHANNELBINDING`.
 
-**Channel binding has two gaps:** a worker's persistent connection opened before the setting stays
-as it was, and `bin/prod-import` runs with `sslmode=require` only.
+**Channel binding has one gap:** `bin/prod-import` runs with `sslmode=require` only. Until #63 a
+worker's persistent connection opened before the setting stayed as it was; connections are no
+longer persistent, so every request connects with the current setting.
+
+## First-request errors (#63)
+
+**What was seen.** On 2026-11-08 `/merkliste`, right after "Location merken", and `/konto` showed
+"Da ist etwas schiefgelaufen" on a first request. A reload worked.
+
+**Cause, as reproduced locally** (7 of 7 runs; this is not a statement about production, whose
+logs of that day are not in the repository). `persistent: true` in `config/packages/doctrine.yaml`
+kept one database connection per php-fpm worker. Neon closes idle connections when the compute
+suspends after 5 idle minutes. The worker's next query then failed with
+`Doctrine\DBAL\Exception\ConnectionLost`, "server closed the connection unexpectedly": one error
+per worker, then fine. Only `/merkliste` with saved venues and `/konto` with a logged-in session
+query the database and are not served from the HTTP cache, which is why the error showed there.
+A slow wake alone gives a slow page, not an error.
+
+**What changed.** No environment keeps a persistent connection (`ProductionConfigTest` pins it).
+`Shared\Doctrine\Middleware\ConnectRetryMiddleware` repeats a failed connect once after 0.2 s.
+Queries are never repeated.
+
+**What stays.** With the database unreachable, an uncached request waits up to two connect
+timeouts (2 × 10 s in production) before the error page, `/health` included. Cached public pages
+keep answering through `stale-if-error`.
+
+**Check after the deploy** (owner). Leave the site alone for 6 minutes. Then open `/merkliste`
+with one saved venue, and `/konto` while logged in.
+
+- Both load: the fix holds.
+- An error page: look in Sentry for the exception class of that request and reopen #63 with it.
+
+**Evidence for 2026-11-08** (owner, optional). In Sentry, search that day for `ConnectionLost` or
+"server closed the connection unexpectedly" on `/merkliste` and `/konto`.
+
+- A hit confirms the cause.
+- No hit: the cause stays the local reproduction, and the check above decides.
+
+**Not measured.** The connection setup time from Hostpoint to Neon, which every uncached request
+now pays. If the check above shows slow pages, Neon's pooled endpoint (the `-pooler` host) is the
+next thing to try.

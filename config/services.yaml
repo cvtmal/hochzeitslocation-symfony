@@ -69,6 +69,13 @@ services:
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 
+    # Its own clock, not the shared `clock` service: building the connection must not initialise
+    # that one, or a test that replaces the clock after its first query fails in TestContainer::set()
+    # (ChangeVenueTierTest). The pause before the repeated connect is real time anyway (#63).
+    App\Shared\Doctrine\Middleware\ConnectRetryMiddleware:
+        arguments:
+            $clock: !service { class: Symfony\Component\Clock\NativeClock }
+
 when@dev:
     parameters:
         # DemoStory's 60 venues give a handful of canton pages at 3 (S11 checks on the dev site).
@@ -110,3 +117,7 @@ when@test:
         App\Venues\WixPhotoCache:
             autowire: true
             public: true
+        # Fails the next connect() on demand for FirstConnectionFailureTest (#63). The priority above 0
+        # puts it closer to the real driver than ConnectRetryMiddleware, so the retry sees the failure.
+        App\Tests\Support\Doctrine\FailingConnectMiddleware:
+            tags: [{ name: doctrine.middleware, priority: 5 }]

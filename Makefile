@@ -65,8 +65,9 @@ db-test: ## Create and migrate the test database
 	$(CONSOLE) doctrine:database:create --if-not-exists --env=test
 	$(CONSOLE) doctrine:migrations:migrate --no-interaction --allow-no-migration --env=test
 
-# php-fpm's persistent connections keep sessions open on `app`, which a
-# plain DROP DATABASE rejects. FORCE terminates them; the restart replaces the dead ones.
+# A session still open on `app` (a request in flight, a console, psql) makes a plain
+# DROP DATABASE fail; FORCE terminates it. php-fpm keeps no connection between requests
+# since #63, so the restart is no longer needed for that and stays as a clean start.
 db-fresh: ## Drop, recreate and migrate the database
 	docker compose exec $(if $(CI),-T,) database psql -U app -d postgres -c 'DROP DATABASE IF EXISTS app WITH (FORCE)'
 	$(MAKE) db-create
