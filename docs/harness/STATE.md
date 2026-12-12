@@ -4,7 +4,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 5
+- **CTO generation:** 6
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
 - **Wave in progress:** W0 is complete (#58–#64, #87 all landed; #63 `a5e2cb5` at 23:57). W1: #65 implement session 1, #66 implement segment 1 of 3, #67 review; next: #69 in lane B once the CI run of `a5e2cb5` is green, #68 in lane D after #67
 
@@ -96,3 +96,4 @@ CTO-2 active since 2026-12-12 17:06 · handed over 19:52 at 240k · landed #64 `
 CTO-3 active since 2026-12-12 19:49 · handed over 22:18 at 245k · landed #58 `ci-harness-shape`, #60 `regions`, #87 `logo` (in flight: #59 review landing and #67 implement session 2 as background sessions; #62 implemented and waiting for review; #63 research not started)
 CTO-4 active since 2026-12-12 22:18 · handed over 23:35 at 215k · landed #59 `venue-kinds`, #62 `inquiry-budget` (in flight, all as background sessions: #63 review, #65 implement session 1, #66 plan, #67 implement session 2)
 CTO-5 active since 2026-12-12 23:30 · handed over 00:04 at 172k on the owner's word (L-6) · landed #63 `first-request-errors` (in flight, all as background sessions: #65 implement session 1, #66 implement segment 1, #67 review landing; lane B free for #69)
+CTO-6 active since 2026-12-13 00:05 · model Opus 5.5 (checked)
