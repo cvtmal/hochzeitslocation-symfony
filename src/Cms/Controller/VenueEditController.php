@@ -102,6 +102,12 @@ final class VenueEditController extends AbstractController
         return $this->save(VenueCard::Google, $number, $request);
     }
 
+    #[Route('/regionen', name: 'admin_locations_regions', methods: ['POST'])]
+    public function regions(int $number, Request $request): Response
+    {
+        return $this->save(VenueCard::Regions, $number, $request);
+    }
+
     private function save(VenueCard $card, int $number, Request $request): Response
     {
         $edit = $this->venue($number);

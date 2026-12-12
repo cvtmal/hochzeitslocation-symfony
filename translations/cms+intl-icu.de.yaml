@@ -11,6 +11,8 @@ venue:
         not_publishable: '{count, plural, one {Noch nicht veröffentlichbar: eine Angabe fehlt.} other {Noch nicht veröffentlichbar: # Angaben fehlen.}}'
         still_published: 'Ein veröffentlichter Eintrag kann nicht gelöscht werden. Bitte zuerst offline nehmen.'
         too_many_photos: 'Eine Location zeigt höchstens 30 Fotos. Entferne zuerst ein Foto.'
+        region_not_statable: 'Diese Region lässt sich nicht als See / Gegend angeben.'
+        primary_region_not_assigned: 'Die Hauptregion muss eine Region dieses Eintrags sein.'
 
 nav:
     section: CMS
@@ -111,6 +113,7 @@ editor:
         contact: Kontakt
         faq: Häufige Fragen
         google: Google-Bewertung
+        regions: Regionen
         capacity: Maximale Gästezahl
     checklist:
         title: Bereit zum Publizieren
@@ -224,6 +227,29 @@ google:
     check: Auf Google Maps prüfen
     no_id_yet: Den Schalter zum Ausblenden gibt es, sobald eine Place ID gespeichert ist.
 
+regions:
+    list:
+        label: Regionen dieses Eintrags
+        empty: 'Noch keine Region. Regionen ergeben sich aus Kanton, Ort und Koordinaten der Adresse.'
+    source:
+        rule: automatisch
+        stated: angegeben
+    type:
+        hub: Region
+        area: Teilgebiet
+    badge:
+        primary: Hauptregion
+        locked: gesperrt
+    field:
+        stated: See / Gegend
+        primary: Hauptregion
+        primary_locked: Hauptregion sperren
+    help:
+        stated: 'Zusätzlich zu den automatischen Regionen. Eine Angabe bleibt bei jeder Neuberechnung erhalten.'
+        primary_locked: 'Ohne Sperre gilt bei der nächsten Neuberechnung wieder der Vorschlag.'
+    placeholder:
+        primary: Automatisch (Vorschlag)
+
 tri_state:
     yes: Ja
     no: Nein
@@ -296,6 +322,7 @@ history:
         ReorderVenueDocuments: die Dokumente neu angeordnet
         RemoveVenueDocument: ein Dokument gelöscht
         ChangeVenueGooglePlace: die Google-Bewertung geändert
+        ChangeVenueRegions: die Regionen geändert
         AssignVenueGooglePlace: die Google Place ID gesetzt
         # Retired in #53; old audit rows still name them.
         RateVenue: die Bewertung geändert

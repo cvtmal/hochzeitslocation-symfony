@@ -22,7 +22,8 @@
 #                                         #55, is in docs/operations.md)
 #   4. rsync stage -> app                 the only moment the live tree is mixed (seconds)
 #   5. drop var/cache/prod, cache:warmup  the old container must not boot the new code (see below)
-#   6. geo import, HTTP cache clear       the store lives in var/share and outlives the sync
+#   6. geo import, region recompute,      the store lives in var/share and outlives the sync
+#      HTTP cache clear
 #
 # Never echoes a secret: it prints names, shas and counts.
 set -eu
@@ -132,6 +133,7 @@ install_release() {
     drop_compiled_cache || die "files are live but var/cache/prod could not be emptied, run: $recover"
     console "$APP" cache:warmup || die "files are live but cache:warmup failed, run: $recover"
     console "$APP" app:geo:import-towns || die "files are live but the towns import failed"
+    console "$APP" app:venues:recompute-regions || die "files are live but the region recomputation failed, run: cd $APP && $PHP bin/console app:venues:recompute-regions"
     purge_cache "$APP" || die "files are live but the HTTP cache could not be cleared, run bin/deploy purge"
 
     say "DEPLOYED_SHA=$sha"

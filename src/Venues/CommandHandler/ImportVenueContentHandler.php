@@ -8,6 +8,7 @@ use App\Geo\Entity\Canton;
 use App\Geo\Entity\Town;
 use App\Media\MediaPublisher;
 use App\Shared\Messenger\CommandHandlerInterface;
+use App\Venues\Command\AssignVenueRegions;
 use App\Venues\Command\ImportVenueContent;
 use App\Venues\Command\PurgeVenueCache;
 use App\Venues\Command\RemoveVenueFiles;
@@ -304,6 +305,7 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
                 $this->venues->forgetDeletedContentKey($content->key); // recreated by an overwrite
             }
             $this->em->flush();
+            $this->commandBus->dispatch(new AssignVenueRegions($number));
 
             foreach ($newPhotos as [$photo, $stagedPhoto]) {
                 $this->photos->publish($photo, $stagedPhoto, $published);

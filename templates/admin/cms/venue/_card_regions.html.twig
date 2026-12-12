@@ -1,0 +1,32 @@
+{#
+    Card "Regionen" (#60), staff only. Include with `with_context = false`: form, card, number, stale. The list
+    shows the venue's `venue_regions` rows as loaded (`form.vars.venue_regions`, `Cms\ReadModel\VenueEditRegion`):
+    name, type, source, and the primary region with its lock. The fields state regions by hand and set the primary.
+#}
+{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale} only %}
+    {% block fields %}
+        {% set rows = form.vars.venue_regions %}
+        {% if rows is empty %}
+            <p class="form-hint">{{ 'regions.list.empty'|trans({}, 'cms') }}</p>
+        {% else %}
+            <ul class="venue-card__regions" aria-label="{{ 'regions.list.label'|trans({}, 'cms') }}">
+                {% for region in rows %}
+                    <li>
+                        <span class="venue-card__region-name">{{ region.name }}</span>
+                        {{ include('admin/components/_pill.html.twig', {label: ('regions.type.' ~ region.type)|trans({}, 'cms'), tone: 'grey'}, with_context = false) }}
+                        {{ include('admin/components/_pill.html.twig', {label: ('regions.source.' ~ region.source)|trans({}, 'cms'), tone: region.source == 'stated' ? 'blue' : 'grey'}, with_context = false) }}
+                        {% if region.isPrimary %}
+                            {{ include('admin/components/_pill.html.twig', {label: 'regions.badge.primary'|trans({}, 'cms'), tone: 'green'}, with_context = false) }}
+                        {% endif %}
+                        {% if region.primaryLocked %}
+                            {{ include('admin/components/_pill.html.twig', {label: 'regions.badge.locked'|trans({}, 'cms'), tone: 'amber'}, with_context = false) }}
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {{ form_row(form.stated) }}
+        {{ form_row(form.primary) }}
+        {{ form_row(form.primaryLocked) }}
+    {% endblock %}
+{% endembed %}

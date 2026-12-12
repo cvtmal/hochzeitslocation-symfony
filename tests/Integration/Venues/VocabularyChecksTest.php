@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Venues;
 
 use App\Admin\ValueObject\AdminRole;
 use App\Admin\ValueObject\AuditActorType;
+use App\Geo\ValueObject\RegionType;
 use App\Portal\ValueObject\PortalVenueAccessStatus;
 use App\Portal\ValueObject\SubmissionStatus;
 use App\Venues\ValueObject\FloorMaterial;
@@ -16,6 +17,7 @@ use App\Venues\ValueObject\RatingHighlight;
 use App\Venues\ValueObject\ReviewerRole;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueRegionSource;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -45,6 +47,8 @@ final class VocabularyChecksTest extends KernelTestCase
         yield 'audit actor type' => ['chk_admin_audit_log_actor_type', AuditActorType::class];
         yield 'portal venue access status' => ['chk_portal_venue_access_status', PortalVenueAccessStatus::class];
         yield 'portal submission status' => ['chk_portal_submissions_status', SubmissionStatus::class];
+        yield 'region type' => ['chk_regions_type', RegionType::class];
+        yield 'venue region source' => ['chk_venue_regions_source', VenueRegionSource::class];
     }
 
     /**

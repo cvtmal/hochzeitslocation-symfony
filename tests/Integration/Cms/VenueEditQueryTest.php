@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Cms;
 
 use App\Cms\ReadModel\VenueEdit;
 use App\Cms\ReadModel\VenueEditQuery;
+use App\Cms\ReadModel\VenueEditRegion;
 use App\Cms\ReadModel\VenueHeaderQuery;
 use App\Factory\AdminUserFactory;
 use App\Factory\VenuePhotoFactory;
@@ -115,6 +116,27 @@ final class VenueEditQueryTest extends KernelTestCase
         $edit = $this->find($venue);
 
         self::assertSame(['ChIJN1t_tDeuEmsRUsoyG83frY4', true], [$edit->googlePlaceId, $edit->googleRatingHidden]);
+    }
+
+    public function test_the_regions_come_with_source_and_primary(): void
+    {
+        $venue = DetailVenues::inCantonOnly(cantonCode: 'sz');
+        $this->connection->executeStatement(
+            "INSERT INTO venue_regions (venue_id, region_id, source, is_primary) SELECT :venue, id, 'rule', slug = 'schwyz' FROM regions WHERE slug IN ('schwyz', 'vierwaldstaettersee')",
+            ['venue' => $venue->id()],
+        );
+
+        $regions = $this->find($venue)->regions;
+
+        self::assertSame(['Schwyz', 'Vierwaldstättersee'], array_map(static fn (VenueEditRegion $region): string => $region->name, $regions));
+        self::assertSame(['schwyz', 'vierwaldstaettersee'], array_map(static fn (VenueEditRegion $region): string => $region->slug, $regions));
+        self::assertSame(['area', 'hub'], array_map(static fn (VenueEditRegion $region): string => $region->type, $regions));
+        self::assertSame(['rule', 'rule'], array_map(static fn (VenueEditRegion $region): string => $region->source, $regions));
+        self::assertSame([true, false], array_map(static fn (VenueEditRegion $region): bool => $region->isPrimary, $regions));
+        self::assertSame([false, false], array_map(static fn (VenueEditRegion $region): bool => $region->primaryLocked, $regions));
+        self::assertSame($this->connection->fetchOne("SELECT id FROM regions WHERE slug = 'schwyz'"), $regions[0]->id);
+
+        self::assertSame([], $this->find(DetailVenues::minimal())->regions);
     }
 
     public function test_a_minimal_venue_has_nulls_and_the_publish_gaps(): void

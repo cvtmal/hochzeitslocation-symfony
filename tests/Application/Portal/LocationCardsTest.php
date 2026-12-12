@@ -189,7 +189,7 @@ final class LocationCardsTest extends WebTestCase
         $token = (string) $crawler->filter('meta[name="csrf-token"]')->attr('content');
         $before = $this->staffFields($venue);
 
-        foreach (['stammdaten', 'bewertung', 'loeschen'] as $segment) {
+        foreach (['stammdaten', 'bewertung', 'loeschen', 'regionen'] as $segment) {
             $this->client->request('POST', $url.'/'.$segment, ['venue_basics' => ['name' => 'Neuer Name']]);
 
             self::assertContains($this->client->getResponse()->getStatusCode(), [Response::HTTP_NOT_FOUND, Response::HTTP_METHOD_NOT_ALLOWED], $segment);

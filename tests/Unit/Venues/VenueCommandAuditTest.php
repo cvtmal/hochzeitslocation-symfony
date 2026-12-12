@@ -15,6 +15,7 @@ use App\Venues\Command\ChangeVenueBasics;
 use App\Venues\Command\ChangeVenueCapacity;
 use App\Venues\Command\ChangeVenueContact;
 use App\Venues\Command\ChangeVenueGooglePlace;
+use App\Venues\Command\ChangeVenueRegions;
 use App\Venues\Command\ChangeVenueTerms;
 use App\Venues\Command\ChangeVenueTexts;
 use App\Venues\Command\ChangeVenueTier;
@@ -80,6 +81,7 @@ final class VenueCommandAuditTest extends TestCase
         yield 'contact' => [new ChangeVenueContact(self::NUMBER, '1', $changed, '+41449998877', 'geheim@beispiel.ch', 'https://geheim.example', 'Geheime Person', 'https://geheim.example/insta')];
         yield 'faq' => [new AnswerVenueFaq(self::NUMBER, '1', $changed, OwnCatering::Allowed, true)];
         yield 'google_place' => [new ChangeVenueGooglePlace(self::NUMBER, '1', ['placeId', 'ratingHidden'], 'ChIJGEHEIM12345', true)];
+        yield 'regions' => [new ChangeVenueRegions(self::NUMBER, '1', $changed, ['0199a1b2-0000-7000-8000-000000000001'], null, false)];
         yield 'google_place_assign' => [new AssignVenueGooglePlace(self::NUMBER, 'ChIJGEHEIM12345')];
         yield 'created' => [new RecordVenueCreated(self::NUMBER, 'Schloss Muster')];
         yield 'tier' => [new ChangeVenueTier(self::NUMBER, Tier::Premium)];

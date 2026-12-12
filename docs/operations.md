@@ -192,8 +192,8 @@ server has no Node and no Sass, and pipes it through the gate. On the server:
    migrations are additive. The exceptions are #55 and #56, see §CRM contacts switch (#55) and
    §CRM one Eintrag per Location (#56).
 4. `rsync --delete` copies the stage over the app, keeping the four protected paths.
-5. In the app: the shell empties `var/cache/prod`, then `cache:warmup`, `app:geo:import-towns` and
-   `app:http-cache:clear`.
+5. In the app: the shell empties `var/cache/prod`, then `cache:warmup`, `app:geo:import-towns`,
+   `app:venues:recompute-regions` (§Regions (#60)) and `app:http-cache:clear`.
 
 The sync takes seconds. During those seconds the live tree is a mix of old and new files, and a
 request can fail. This is accepted. The compiled cache goes right after the sync, so from then on
@@ -227,8 +227,9 @@ Hostpoint's preview host cannot stand in for this: production answers 400 to eve
 | `the console in … does not boot`, then `the env guard could not run, nothing was changed` | Old version, untouched | The log withholds the console's output, because it can quote a secret. Over SSH, in the app directory: `/usr/local/php85/bin/php bin/console about`. It usually names a line of `.env.local`. If it passes there, the release itself does not boot: fix it on `main` and deploy again. On the first deploy the app directory has no `bin/console` yet and the stage is already gone, so that command cannot run: compare `.env.local` with `deploy/env.local.example` from a checkout, fix the file, deploy again |
 | `the migration failed, the app is unchanged` | Old code. Migrations that finished before the failing one stay applied. | Read the error, fix on `main`, deploy again |
 | `the sync failed, the live tree may be a mix of old and new files` | Mixed old and new files, and a request can fail. The migrations have run. | Fix what rsync's line above names, usually the disk quota (`sh bin/deploy check` shows the free disk), then deploy again. The deploy repeats the sync, and the migrations have nothing left to do |
-| `files are live but cache:warmup failed`, or `… var/cache/prod could not be emptied` | New files, no compiled cache. The site may answer 500. | Run the command the log prints, in full: `cd ~/www/hochzeitslocation.ch && rm -rf var/cache/prod var/cache/prod.old && /usr/local/php85/bin/php bin/console cache:warmup`. Never `cache:clear`: it boots on the old container and dies the same way. Then do the next two rows |
-| `files are live but the towns import failed` | New version live, old pages cached: the deploy stopped before the HTTP cache clear | Run `/usr/local/php85/bin/php bin/console app:geo:import-towns` in the app directory, then do the next row |
+| `files are live but cache:warmup failed`, or `… var/cache/prod could not be emptied` | New files, no compiled cache. The site may answer 500. | Run the command the log prints, in full: `cd ~/www/hochzeitslocation.ch && rm -rf var/cache/prod var/cache/prod.old && /usr/local/php85/bin/php bin/console cache:warmup`. Never `cache:clear`: it boots on the old container and dies the same way. Then do the next three rows |
+| `files are live but the towns import failed` | New version live, old pages cached: the deploy stopped before the HTTP cache clear | Run `/usr/local/php85/bin/php bin/console app:geo:import-towns` in the app directory, then do the next two rows |
+| `files are live but the region recomputation failed` | New version live, old pages cached: the deploy stopped before the HTTP cache clear | Run the command the log prints: `cd ~/www/hochzeitslocation.ch && /usr/local/php85/bin/php bin/console app:venues:recompute-regions`, then do the next row |
 | `files are live but the HTTP cache could not be cleared` | New version live, old pages cached | Run the `purge` action |
 | `purge` ends with `the console in … does not boot` | Nothing was cleared, old pages stay cached | Same check over SSH as in the row on the env guard, then run the `purge` action again |
 | `another deploy is running` | A deploy is running, or one died | If none is running, `rm -r ~/deploy/hochzeitslocation/.lock` |
@@ -924,6 +925,143 @@ grep -n '^DEFAULT_URI=' ~/www/hochzeitslocation.ch/.env.local
 Expect exactly one line. After the line number it reads exactly
 `DEFAULT_URI=https://hochzeitslocation.ch`: no `www`, no trailing slash. With any other result,
 correct `.env.local` (§`.env.local`), run `sh bin/deploy check`, then run the `purge` action.
+
+### Regions (#60)
+
+#60 adds the 37 regions of the site (10 hubs, 27 areas) and the regions of each venue. A region
+has a rule: cantons, municipalities by their BFS number, circles around a point. A venue is in
+every region whose rule matches its canton, its town or its coordinates, and in the regions staff
+state for it in the CMS card "Regionen". No public page shows a venue's regions yet. One
+migration, `Version20261212171808`:
+
+- creates `regions` and fills it with the 37 regions and their rules;
+- creates `venue_regions` and leaves it empty.
+
+The migration is additive (§Deploy and purge, step 3): it re-keys, changes and deletes nothing
+that exists, and the old code reads neither table. So there is no count query before the deploy
+and no deploy window.
+
+**1. What the deploy runs.** After the towns import, `bin/deploy` runs
+`app:venues:recompute-regions`, which writes each venue's regions into `venue_regions`. Its one
+line is in the deploy log:
+
+```text
+Venues: <n>. Changed: <n>, unchanged: <n>, without a region: <n>.
+```
+
+- `Changed` counts the venues whose rows it wrote. A venue whose regions stay the same is not
+  written, so the command is safe to repeat: every later deploy runs it again, and a second run
+  right after the first prints `Changed: 0`.
+- `without a region` counts the venues no rule matches, for example a venue with no canton, no
+  town and no coordinates. It never fails the deploy; step 3 names the published venues whose
+  place has a gap.
+- A second line, `Locked primary region no longer matches, proposal applied: #12, #40`, comes only
+  when a venue's primary region was fixed by staff and the venue is no longer in that region. The
+  command then takes the proposed primary region. Staff look at the venues named, in the card
+  "Regionen". Without that line there was no such venue.
+
+**2. When the deploy log says `files are live but the region recomputation failed`.** The new
+version is live and old pages are cached, because the deploy stopped before the HTTP cache clear:
+the state of the towns-import row in [When a deploy fails](#when-a-deploy-fails), where this
+message has its own row. Run the command the log prints, over SSH, then run the `purge` action:
+
+```sh
+cd ~/www/hochzeitslocation.ch && /usr/local/php85/bin/php bin/console app:venues:recompute-regions
+```
+
+If the command fails again, read its error: it is the one the deploy log shows above that message.
+Fix on `main` and deploy again. Until then the site serves; `venue_regions` is incomplete.
+
+**3. After the deploy (read-only).** First the seed, from the main checkout with `make up`
+running, as in §Google rating (#53) step 3:
+
+```sh
+read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+SELECT count(*) FROM regions;
+SQL
+```
+
+| Result | Meaning | What to do |
+|---|---|---|
+| 37 | The seed is in | Nothing |
+| `relation "regions" does not exist` | The migration did not run | Read the migration step of the deploy log, then [When a deploy fails](#when-a-deploy-fails) |
+| Another figure | Regions were added or removed after the seed. This release has no screen that does it, so it is a later cycle's work or a hand-written statement | Tell the lead before changing anything |
+
+Then, over SSH in the app directory. Neither command writes without its option:
+
+```sh
+/usr/local/php85/bin/php bin/console app:venues:recompute-regions --dry-run
+/usr/local/php85/bin/php bin/console app:venues:report-place-gaps
+```
+
+The first prints `Dry run: Venues: <n>. Changed: <n>, unchanged: <n>, without a region: <n>.`
+
+| Result | Meaning | What to do |
+|---|---|---|
+| `Changed: 0` | `venue_regions` is up to date with the rules | Nothing |
+| `Changed:` above 0 | That many venues would get other regions: the deploy's run did not finish, or a rule or the towns changed since | Run it without `--dry-run` (step 5) |
+
+The second prints three lists of published venues, each with its count in the heading, and always
+exits 0. A count of 0 means that list has nothing to do. Staff correct every line in the CMS, in
+the venue's card "Adresse & Lage"; a save there recomputes the venue's regions at once.
+
+| Heading | A line | Meaning | What staff do |
+|---|---|---|---|
+| `Published venues without a town: <n>` | `#<number> <name>` | No municipality list can match the venue; its canton and its own coordinates still count | Choose the town |
+| `Published venues without coordinates: <n>` | `#<number> <name> (<town>)`, or `(no town)` | A circle measures from the town centre instead of the venue; with `(no town)` no circle matches | Enter the coordinates, or choose "Ortsmitte übernehmen" (or step 4, for all of them at once) |
+| `Published venues with coordinates outside their canton: <n>` | `#<number> <name>: canton <code>, nearest town <town> (<code>), <km> km`, or `…, no town within 20 km` | The town nearest to the pin lies in another canton, or no town is near it: the pin or the canton may be wrong. A venue close to a canton border can be listed and be right | Compare the pin with the address; correct the coordinates or the canton, or leave it |
+
+**4. `--fill`, when the owner wants it.** This one writes:
+
+```sh
+/usr/local/php85/bin/php bin/console app:venues:report-place-gaps --fill
+```
+
+It gives every published venue that has a town and no coordinates the centre of its town, as
+"Ortsmitte übernehmen" does, and the venue's regions follow. Each fill is a CMS save, with all
+that a save brings:
+
+- one audit row per venue, with the actor `console`;
+- `cms_edited_at` is set, so a later folder import reports the venue as `cms_edited` and leaves it
+  alone, its coordinates included (§Content import). A venue whose folder is still to bring its
+  own coordinates should not be filled.
+
+The three lists it prints first are the state before the fill. Its last line is
+`Filled from the town centre: <n>. Not fillable (no town): <n>. Failed: <n>.`
+
+| Result | Meaning | What to do |
+|---|---|---|
+| `Failed: 0`, exit 0 | Every venue with a town has coordinates now | Run it once more without `--fill`: the second list holds only `(no town)` lines, or none |
+| `Failed:` above 0, exit 1 | Each failed venue has a line `#<number>: <reason>` above the last line, for example a staff save of that venue during the run. The others are filled | Run it again: it fills what is left |
+| `Not fillable (no town):` above 0 | Those venues have no town to take a centre from | Staff choose the town first (step 3) |
+
+**5. Recompute by hand.** A rule changes only through a migration (this release has no screen for
+it), and the deploy that brings the migration recomputes. By hand, over SSH in the app directory,
+after a rule was changed in any other way or when the dry run of step 3 says so:
+
+```sh
+/usr/local/php85/bin/php bin/console app:venues:recompute-regions
+```
+
+Its output is that of step 1. It needs no `purge`: no cached page shows a venue's regions yet.
+The regions staff stated for a venue stay; a primary region staff fixed stays as long as the venue
+is still in it.
+
+**6. Once a year: the BFS numbers.** Municipalities merge on 1 January, and a rule's municipality
+list holds BFS numbers. After an update of `data/geo/towns.csv`, run `make test`:
+
+- **`RegionSeedTest` passes:** every seeded number still has a row in `towns`. Nothing to do.
+- **`RegionSeedTest` fails:** it names every seeded number that vanished in a merger. Replace each
+  in `data/geo/regions/seed.json` by its successor from the BFS directory, and write a migration
+  that updates the rule of each region concerned. The next deploy imports the towns and
+  recomputes. Sources and method: `data/geo/regions/SOURCE.md`, §Yearly check.
+
+**Undo.** As in §Going back: revert the #60 commits on `main`, let CI pass, deploy. The migration
+is not reverted and need not be: the previous release has no code and no command that reads
+`regions` or `venue_regions`, and its `bin/deploy` does not run the recomputation. The two tables
+stay, with what staff stated in them, for the day #60 comes back. The migration's `down()` drops
+both tables; nothing in production calls it.
 
 ## Content import
 

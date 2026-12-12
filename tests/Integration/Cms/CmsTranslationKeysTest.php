@@ -9,6 +9,7 @@ use App\Cms\ReadModel\VenueEdit;
 use App\Cms\ReadModel\VenueListRow;
 use App\Cms\ValueObject\TriState;
 use App\Cms\ValueObject\VenueCard;
+use App\Geo\ValueObject\RegionType;
 use App\Shared\Translation\EnabledLocale;
 use App\Venues\Command\AddRoom;
 use App\Venues\Command\AddVenueDocument;
@@ -20,6 +21,7 @@ use App\Venues\Command\ChangeVenueBasics;
 use App\Venues\Command\ChangeVenueCapacity;
 use App\Venues\Command\ChangeVenueContact;
 use App\Venues\Command\ChangeVenueGooglePlace;
+use App\Venues\Command\ChangeVenueRegions;
 use App\Venues\Command\ChangeVenueTerms;
 use App\Venues\Command\ChangeVenueTexts;
 use App\Venues\Command\ChangeVenueTier;
@@ -38,6 +40,7 @@ use App\Venues\Command\ReorderVenuePhotos;
 use App\Venues\Command\RetitleVenueDocument;
 use App\Venues\Command\UnpublishVenue;
 use App\Venues\Exception\VenueRuleViolation;
+use App\Venues\ValueObject\VenueRegionSource;
 use App\Venues\ValueObject\VenueStatus;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\TranslatorBagInterface;
@@ -85,6 +88,12 @@ final class CmsTranslationKeysTest extends KernelTestCase
         foreach (TriState::cases() as $state) {
             $keys[] = 'tri_state.'.$state->value;
         }
+        foreach (VenueRegionSource::cases() as $case) {
+            $keys[] = 'regions.source.'.$case->value;
+        }
+        foreach (RegionType::cases() as $case) {
+            $keys[] = 'regions.type.'.$case->value;
+        }
         $commands = [
             RecordVenueCreated::class, ChangeVenueBasics::class, ChangeVenueTexts::class, RelocateVenue::class,
             ChangeVenueTerms::class, ChangeVenueWeddingFacts::class, ChangeVenueContact::class, ChangeVenueCapacity::class, AnswerVenueFaq::class,
@@ -92,7 +101,7 @@ final class CmsTranslationKeysTest extends KernelTestCase
             AddVenuePhoto::class, ReorderVenuePhotos::class, DescribeVenuePhoto::class, MoveVenuePhotoToRoom::class, RemoveVenuePhoto::class,
             AddRoom::class, ChangeRoom::class, ReorderRooms::class, RemoveRoom::class,
             AddVenueDocument::class, RetitleVenueDocument::class, ReorderVenueDocuments::class, RemoveVenueDocument::class,
-            ChangeVenueGooglePlace::class, AssignVenueGooglePlace::class,
+            ChangeVenueGooglePlace::class, AssignVenueGooglePlace::class, ChangeVenueRegions::class,
         ];
         foreach ($commands as $command) {
             $keys[] = 'history.command.'.substr($command, strrpos($command, '\\') + 1);

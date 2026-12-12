@@ -152,6 +152,7 @@ if [ "$command" = list ]; then
     [ -n "${STUB_NO_GUARD:-}" ] || echo 'app:prod:check-env   Refuse an unsafe environment'
     [ -z "${STUB_HTTP_CACHE:-}" ] || echo 'app:http-cache:clear   Empty the HTTP cache'
     echo 'app:geo:import-towns   Import the towns'
+    echo 'app:venues:recompute-regions   Recompute the regions'
 fi
 exit 0
 STUB
@@ -216,6 +217,7 @@ stage app:prod:check-env
 stage doctrine:migrations:migrate --allow-no-migration
 app cache:warmup
 app app:geo:import-towns
+app app:venues:recompute-regions
 app list --raw"
 
     expect_file ".env.local survives" "$APP/.env.local" secrets
@@ -251,6 +253,7 @@ stage app:prod:check-env
 stage doctrine:migrations:migrate --allow-no-migration
 app cache:warmup
 app app:geo:import-towns
+app app:venues:recompute-regions
 app list --raw
 app app:http-cache:clear"
     expect_file "the new sha replaces the old one" "$APP/.env.prod.local" "SENTRY_RELEASE=$OTHER_SHA"
@@ -273,6 +276,7 @@ stage app:prod:check-env
 stage doctrine:migrations:migrate --allow-no-migration
 app cache:warmup
 app app:geo:import-towns
+app app:venues:recompute-regions
 app list --raw"
     expect_gone "the bundle is gone" "$APP/vendor/dropped-bundle"
     expect_gone "a dead run's old cache is gone" "$APP/var/cache/prod.old"
@@ -414,6 +418,12 @@ deploy_failures_after_the_sync() {
     run gate "$work/release.tgz" "deploy $SHA"
     expect_failure "a failing towns import fails the deploy"
     expect_output "the failure says the files are live" "files are live but the towns import failed"
+    STUB_FAIL=app:venues:recompute-regions
+    clear_log
+    run gate "$work/release.tgz" "deploy $SHA"
+    expect_failure "a failing region recomputation fails the deploy"
+    expect_output "the failure says the files are live" "files are live but the region recomputation failed"
+    expect_output "the failure names the command that recovers" "$DEPLOY_PHP bin/console app:venues:recompute-regions"
     unset STUB_FAIL
 }
 

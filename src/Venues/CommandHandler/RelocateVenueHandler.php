@@ -7,6 +7,7 @@ namespace App\Venues\CommandHandler;
 use App\Geo\Entity\Canton;
 use App\Geo\Entity\Town;
 use App\Shared\Messenger\CommandHandlerInterface;
+use App\Venues\Command\AssignVenueRegions;
 use App\Venues\Command\RelocateVenue;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueTranslation;
@@ -17,6 +18,7 @@ use App\Venues\TownResolver;
 use App\Venues\ValueObject\TownText;
 use App\Venues\VenueEditing;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * The address card (#24, D1–D4, L1):
@@ -40,6 +42,7 @@ final class RelocateVenueHandler implements CommandHandlerInterface
         private readonly VenueRepository $venues,
         private readonly TownResolver $towns,
         private readonly EntityManagerInterface $em,
+        private readonly MessageBusInterface $commandBus,
     ) {
     }
 
@@ -87,6 +90,7 @@ final class RelocateVenueHandler implements CommandHandlerInterface
                 $row->changeRegion($regions[$locale]);
             }
         }
+        $this->commandBus->dispatch(new AssignVenueRegions($venue->number()));
 
         $this->editing->close($venue);
     }

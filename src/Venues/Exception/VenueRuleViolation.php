@@ -100,6 +100,22 @@ final class VenueRuleViolation extends DomainException
     }
 
     /**
+     * The region is not marked as one that may be stated by hand (#60), or does not exist.
+     */
+    public static function regionNotStatable(): self
+    {
+        return new self('venue.error.region_not_statable', 'stated');
+    }
+
+    /**
+     * The chosen primary region is none of the venue's regions (#60), or a lock came without a choice.
+     */
+    public static function primaryRegionNotAssigned(): self
+    {
+        return new self('venue.error.primary_region_not_assigned', 'primary');
+    }
+
+    /**
      * The bus wraps what a handler throws. Returns the rule violation inside, or rethrows the original.
      */
     public static function unwrap(HandlerFailedException $failure): self
@@ -129,6 +145,8 @@ final class VenueRuleViolation extends DomainException
             self::documentAlreadyUploaded(),
             self::documentTitleRequired('de'),
             self::roomNameRequired('de'),
+            self::regionNotStatable(),
+            self::primaryRegionNotAssigned(),
         ];
     }
 

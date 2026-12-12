@@ -50,6 +50,12 @@ final class VenueEditQuery
                         JOIN taxonomy_terms tt ON tt.term_group = vt.term_group AND tt.code = vt.term_code
                         WHERE vt.venue_id = v.id) AS terms,
                        (SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                                   'id', r.id, 'slug', r.slug, 'name', r.name, 'type', r.type, 'source', vr.source,
+                                   'primary', vr.is_primary, 'locked', vr.primary_locked) ORDER BY r.name, r.slug), '[]')
+                        FROM venue_regions vr
+                        JOIN regions r ON r.id = vr.region_id
+                        WHERE vr.venue_id = v.id) AS regions,
+                       (SELECT COALESCE(jsonb_agg(jsonb_build_object(
                                    'locale', t.locale, 'slug', t.slug, 'summary', t.summary, 'description', t.description,
                                    'meta_description', t.meta_description, 'parking_text', t.parking_text, 'region', t.region,
                                    'ambience', t.ambience, 'capacity_note', t.capacity_note, 'party_note', t.party_note,
@@ -102,6 +108,7 @@ final class VenueEditQuery
             galleryPhotoCount: (int) $row['gallery_photo_count'],
             googlePlaceId: self::string($row['google_place_id']),
             googleRatingHidden: (bool) $row['google_rating_hidden'],
+            regions: self::regions((string) $row['regions']),
         );
     }
 
@@ -121,6 +128,28 @@ final class VenueEditQuery
         }
 
         return [$terms, $main];
+    }
+
+    /**
+     * @return list<VenueEditRegion>
+     */
+    private static function regions(string $json): array
+    {
+        $regions = [];
+        foreach (self::decode($json) as $row) {
+            \assert(\is_array($row) && \is_bool($row['primary']) && \is_bool($row['locked']));
+            $regions[] = new VenueEditRegion(
+                id: (string) $row['id'],
+                slug: (string) $row['slug'],
+                name: (string) $row['name'],
+                type: (string) $row['type'],
+                source: (string) $row['source'],
+                isPrimary: $row['primary'],
+                primaryLocked: $row['locked'],
+            );
+        }
+
+        return $regions;
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Venues\CommandHandler;
 
 use App\Shared\Messenger\CommandHandlerInterface;
 use App\Shared\Translation\EnabledLocale;
+use App\Venues\Command\AssignVenueRegions;
 use App\Venues\Command\CreateVenue;
 use App\Venues\Command\RecordVenueCreated;
 use App\Venues\Entity\Venue;
@@ -58,6 +59,7 @@ final class CreateVenueHandler implements CommandHandlerInterface
         $this->em->flush();
 
         $this->commandBus->dispatch(new RecordVenueCreated($venue->number(), $venue->name()));
+        $this->commandBus->dispatch(new AssignVenueRegions($venue->number()));
 
         return $venue->number();
     }

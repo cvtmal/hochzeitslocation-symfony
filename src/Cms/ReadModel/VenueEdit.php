@@ -24,6 +24,7 @@ use App\Venues\ValueObject\PriceLevel;
  *   the main code of a group that has one (building, setting).
  * - `translations` is keyed by locale and holds only the rows that exist.
  * - `googlePlaceId` and `googleRatingHidden` (#53) are the card "Google-Bewertung"; the switch is only true with an ID.
+ * - `regions` (#60) are the venue's `venue_regions` rows by region name, the card "Regionen"; `[]` when none.
  */
 final readonly class VenueEdit
 {
@@ -35,6 +36,7 @@ final readonly class VenueEdit
      * @param array<string, VenueEditTranslation> $translations
      * @param array<string, list<string>>         $terms
      * @param array<string, string>               $mainTerms
+     * @param list<VenueEditRegion>               $regions
      */
     public function __construct(
         public VenueHeader $header,
@@ -71,6 +73,7 @@ final readonly class VenueEdit
         public int $galleryPhotoCount,
         public ?string $googlePlaceId,
         public bool $googleRatingHidden,
+        public array $regions,
     ) {
     }
 

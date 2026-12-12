@@ -16,6 +16,8 @@ use App\Cms\Form\VenueFaqData;
 use App\Cms\Form\VenueFaqType;
 use App\Cms\Form\VenueGoogleData;
 use App\Cms\Form\VenueGoogleType;
+use App\Cms\Form\VenueRegionsData;
+use App\Cms\Form\VenueRegionsType;
 use App\Cms\Form\VenueTermsData;
 use App\Cms\Form\VenueTermsType;
 use App\Cms\Form\VenueTextsData;
@@ -37,6 +39,7 @@ enum VenueCard: string
     case Contact = 'contact';
     case Faq = 'faq';
     case Google = 'google';
+    case Regions = 'regions';
 
     /**
      * The POST route, `admin_locations_<card>` (the navigation marks every `admin_locations_…` route).
@@ -65,6 +68,7 @@ enum VenueCard: string
             self::Contact => 'kontakt',
             self::Faq => 'faq',
             self::Google => 'google-bewertung',
+            self::Regions => 'regionen',
         };
     }
 
@@ -90,6 +94,7 @@ enum VenueCard: string
             self::Contact => VenueContactType::class,
             self::Faq => VenueFaqType::class,
             self::Google => VenueGoogleType::class,
+            self::Regions => VenueRegionsType::class,
         };
     }
 
@@ -107,6 +112,7 @@ enum VenueCard: string
             self::Contact => VenueContactData::class,
             self::Faq => VenueFaqData::class,
             self::Google => VenueGoogleData::class,
+            self::Regions => VenueRegionsData::class,
         };
     }
 }

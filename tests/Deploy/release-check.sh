@@ -120,6 +120,7 @@ boot() {
     database_exists=1
     must "the migrations run" doctrine:migrations:migrate --allow-no-migration
     must "the towns import" app:geo:import-towns
+    must "the region recomputation" app:venues:recompute-regions
 }
 
 check_config() {
