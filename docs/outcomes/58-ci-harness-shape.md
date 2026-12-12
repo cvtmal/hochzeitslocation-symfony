@@ -37,6 +37,8 @@
 - **Deploy on a harness-only head commit.** `deploy.yaml` is unchanged and still asks for a green `ci.yaml` run on the exact commit. With a harness-only commit at the head of `main` its first step prints `CI for <sha>: none` and fails; nothing is deployed. The remedy is in `docs/operations.md` (see Deviations). Making `deploy.yaml` look at the last code commit instead would remove the manual step; not scheduled, the CTO decides.
 - **Branch protection.** If `main` ever gets a rule that requires the `checks` job, a pull request that changes only ignored paths waits for a check that never starts. No such pull request is expected (harness files go to `main` directly). Not scheduled.
 - **Docs-only pushes still run CI.** Only the three harness paths are ignored; `docs/outcomes/**` and `docs/operations.md` start a run, as the cycle section asks.
+- **A manual run on a commit that already has a green run.** `deploy.yaml` reads the newest `ci.yaml` run of the commit only. While a manual run on that commit is in progress, or if it fails, the deploy refuses although the push run was green. Wait for the manual run, or start another. Not scheduled.
+- **Minor review finding, not scheduled:** the deploy step in `docs/operations.md` § Deploy and purge ("`deploy` refuses unless CI passed on that commit") and the table under "When a deploy fails" do not link to the new section, which is the only place that names the log line `CI for <sha>: none`.
 
 ## Verification
 
@@ -46,6 +48,7 @@
 - `git diff --name-only <merge-base> HEAD` lists `.github/workflows/ci.yaml`, `docs/operations.md` and this file.
 - `make cs-fix`, `make lint`, `make test` not run: the diff holds no PHP, Twig, Sass or JS and the lane has no stack. The pull request's own run executes all three jobs.
 - No page changed, so no browser check.
+- Review (2026-12-12): `make workflow-lint` again exit 0; the jobs are identical to `origin/main`; `deploy.yaml` has no `--event` or `--branch` filter in its CI check, so it accepts the manual run; nothing in the repo reads `ci.yaml` by content or line number. Verdict Complete, one minor finding.
 - **Pending, CTO, with the pull request:** the pull request's run is green in all three jobs (`gh pr checks <pr>`).
 - **Pending, CTO, after the merge:** a `workflow_dispatch` run on `main` is green (`gh workflow run ci.yaml --ref main`, then `gh run watch`). GitHub offers the trigger only once the file on `main` has it.
 - **Pending, CTO, after the merge:** a push that changes only `docs/harness/` starts no run (`gh run list --workflow ci.yaml --commit <sha> --json databaseId --jq length` prints `0`).
