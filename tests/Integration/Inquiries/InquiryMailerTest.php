@@ -124,7 +124,7 @@ final class InquiryMailerTest extends KernelTestCase
         self::assertSame(['anna@example.ch'], $this->addresses($mail->getTo()));
         self::assertSame(['hallo@hochzeitslocation.ch'], $this->addresses($mail->getReplyTo()));
         self::assertSame(['hallo@hochzeitslocation.ch'], $this->addresses($mail->getFrom()));
-        self::assertSame('Ihre Anfrage an Schloss Seeblick', $mail->getSubject());
+        self::assertSame('Deine Anfrage an Schloss Seeblick', $mail->getSubject());
         self::assertFalse($mail->getHeaders()->has(InquiryMailer::ORIGINAL_RECIPIENT_HEADER));
         self::assertStringContainsString('Danke, Anna!', (string) $mail->getTextBody());
         self::assertStringContainsString('Ist der Termin frei?', (string) $mail->getTextBody());

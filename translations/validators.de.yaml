@@ -1,0 +1,9 @@
+# Overrides of the framework's own German messages that say "Sie" (symfony/validator, symfony/form), reworded to "du".
+# The key is the English source id of the vendor's validators.de.xlf. Plain, not +intl-icu: the ids and values carry
+# {{ … }} placeholders and plural pipes that ICU would misread. The app's own messages stay in validators+intl-icu.de.yaml.
+# Guard: tests/Integration/Shared/Translation/VendorCopyAddressTest.php.
+'The value you selected is not a valid choice.': 'Du hast einen ungültigen Wert ausgewählt.'
+'You must select at least {{ limit }} choice.|You must select at least {{ limit }} choices.': 'Du musst mindestens {{ limit }} Möglichkeit wählen.|Du musst mindestens {{ limit }} Möglichkeiten wählen.'
+'You must select at most {{ limit }} choice.|You must select at most {{ limit }} choices.': 'Du darfst höchstens {{ limit }} Möglichkeit wählen.|Du darfst höchstens {{ limit }} Möglichkeiten wählen.'
+'The uploaded file was too large. Please try to upload a smaller file.': 'Die hochgeladene Datei ist zu gross. Versuche bitte eine kleinere Datei hochzuladen.'
+'The CSRF token is invalid. Please try to resubmit the form.': 'Der CSRF-Token ist ungültig. Versuche bitte, das Formular erneut zu senden.'

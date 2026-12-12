@@ -1,0 +1,7 @@
+# Overrides of the framework's own German messages that say "Sie" (symfony/security-core), reworded to "du".
+# The key is the English source id of the vendor's security.de.xlf. Plain, not +intl-icu: the ids and values carry
+# %…% placeholders that ICU would misread.
+# Guard: tests/Integration/Shared/Translation/VendorCopyAddressTest.php.
+'Too many failed login attempts, please try again later.': 'Zu viele fehlgeschlagene Anmeldeversuche, bitte versuche es später noch einmal.'
+'Too many failed login attempts, please try again in %minutes% minute.': 'Zu viele fehlgeschlagene Anmeldeversuche, bitte versuche es in einer Minute noch einmal.'
+'Too many failed login attempts, please try again in %minutes% minutes.': 'Zu viele fehlgeschlagene Anmeldeversuche, bitte versuche es in %minutes% Minuten noch einmal.'

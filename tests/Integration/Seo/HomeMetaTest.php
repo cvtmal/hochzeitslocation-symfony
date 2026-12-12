@@ -29,7 +29,7 @@ final class HomeMetaTest extends KernelTestCase
     {
         $description = $this->meta()->description;
 
-        self::assertStringStartsWith('Finden Sie die passende Hochzeitslocation', $description);
+        self::assertStringStartsWith('Finde die passende Hochzeitslocation', $description);
         self::assertLessThanOrEqual(MetaDescription::MAX, mb_strlen($description));
     }
 

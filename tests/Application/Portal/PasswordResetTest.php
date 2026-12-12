@@ -58,7 +58,7 @@ final class PasswordResetTest extends WebTestCase
 
         $mail = self::getMailerMessage();
         self::assertInstanceOf(Email::class, $mail);
-        self::assertEmailHtmlBodyContains($mail, 'Guten Tag');
+        self::assertEmailHtmlBodyContains($mail, 'Hallo');
         self::assertEmailHtmlBodyNotContains($mail, 'evil.example');
         self::assertEmailTextBodyNotContains($mail, 'evil.example');
     }
@@ -151,7 +151,7 @@ final class PasswordResetTest extends WebTestCase
         self::assertResponseRedirects('/konto/locations/neu');
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.toast__message', 'Ihr Passwort ist gespeichert');
+        self::assertSelectorTextContains('.toast__message', 'Dein Passwort ist gespeichert');
 
         $this->client->getCookieJar()->clear();
         $this->submitManagerLogin($user->email());
