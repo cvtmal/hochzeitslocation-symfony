@@ -82,7 +82,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 
 | # | Slug | Wave | Requirements | Depends on | Schema | Gate | Start at | Size | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| 58 | `ci-harness-shape` | W0 | — (harness) | — | — | G1 | Plan | S | Open |
+| 58 | `ci-harness-shape` | W0 | — (harness) | — | — | G1 | Plan | S | ✅ Done |
 | 59 | `venue-kinds` | W0 | R-1, R-2, R-3 | — | `venues` (main kind, apéro), `taxonomy_terms`, `venue_terms` | G4 | Research | L | Open |
 | 60 | `regions` | W0 | R-3, R-4, R-5, R-6, R-20, R-26 | — | creates `regions`, `venue_regions` | G3 | Research | L | Open |
 | 61 | `du-tone` | W0 | R-32 | — | — | G10 | Plan | M | ✅ Done |
