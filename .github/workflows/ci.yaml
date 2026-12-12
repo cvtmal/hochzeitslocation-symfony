@@ -1,9 +1,27 @@
 name: CI
 
+# The harness pushes its own files (docs/harness/**, the cycle plans) to main many times a day. They
+# change no code, so they start no run.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/harness/**'
+      - 'docs/rpi-cycles.md'
+      - 'docs/rpi-cycles-v1.md'
   pull_request:
+    paths-ignore:
+      - 'docs/harness/**'
+      - 'docs/rpi-cycles.md'
+      - 'docs/rpi-cycles-v1.md'
+  workflow_dispatch:
+
+# One group per commit on main, so the run of a landing is never cancelled or left waiting behind
+# another. One group per branch on a pull request, where a newer push cancels the older run. A manual
+# run has a group of its own, so it can replace a run that hangs.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.head_ref) || github.event_name == 'workflow_dispatch' && format('manual-{0}', github.run_id) || format('main-{0}', github.sha) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
