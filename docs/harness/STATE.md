@@ -83,6 +83,7 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - `c59-plan` and `c60-plan` did not read all Settled decisions. Reviews of #59 and #60 check the plan against S5, S18, S19 and S20 before the code.
 - The research of #60 took 21 reading decisions on the rule texts of «Seitenstruktur» (W1–W21 in its research artifact; D-004, D-007). The owner has not seen them: put the list into the outcome file of #60.
 - Demo on Wednesday 2026-12-16. Cut line and what must never be cut: `docs/rpi-cycles.md` § Overview.
+- **L-6 (owner, 2026-12-13 00:05): new sessions run on Opus 5.5.** Add `--model claude-opus-5-5` to every `claude --bg` spawn line. `harness successor` takes no model: before it, the handing-over CTO makes sure `.claude/settings.local.json` in the main checkout holds `{"model": "claude-opus-5-5"}` (git-ignored; it also sets the model of the owner's own sessions started in the main checkout). After starting, a CTO checks its own model once and says so in the log if it is not Opus 5.5. Sessions started before 00:05 (`c65-impl`, `c66-impl`, `c67-review`) stay on Fable 5.2.
 
 ## CTO log
 
