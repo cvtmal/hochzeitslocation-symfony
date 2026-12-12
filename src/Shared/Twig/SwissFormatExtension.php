@@ -16,11 +16,17 @@ use Twig\Attribute\AsTwigFunction;
  *
  * Catalogues receive numbers pre-formatted by these functions, never through ICU
  * `{n, number}`: the translator locale is `de`, not `de_CH`, so ICU would group with `.`.
+ *
+ * The grouping separator is set here and not left to ICU: an ICU update changed the one
+ * of `fr_CH` from the narrow no-break space to the apostrophe, which changes every page.
  */
 final readonly class SwissFormatExtension
 {
     private const TIMEZONE = 'Europe/Zurich';
     private const REGION = 'CH';
+    private const GROUPING_SEPARATOR = "'";
+    /** Languages that do not group with the apostrophe: French uses the narrow no-break space. */
+    private const GROUPING_SEPARATORS = ['fr' => "\u{202F}"];
 
     public function __construct(
         private LocaleSwitcher $localeSwitcher,
@@ -37,6 +43,10 @@ final readonly class SwissFormatExtension
     public function number(int|float $value, ?int $decimals = null): string
     {
         $formatter = new \NumberFormatter($this->locale(), \NumberFormatter::DECIMAL);
+        $formatter->setSymbol(
+            \NumberFormatter::GROUPING_SEPARATOR_SYMBOL,
+            self::GROUPING_SEPARATORS[$this->localeSwitcher->getLocale()] ?? self::GROUPING_SEPARATOR,
+        );
         if (null !== $decimals) {
             $formatter->setAttribute(\NumberFormatter::MIN_FRACTION_DIGITS, $decimals);
             $formatter->setAttribute(\NumberFormatter::MAX_FRACTION_DIGITS, $decimals);
