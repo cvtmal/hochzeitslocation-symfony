@@ -51,16 +51,14 @@ CTO-2 handed over in W0 with no teammate running. Landed: #64 `url-move`, #61 `d
 3. Every spawn prompt carries: L-5 (checkpoint at 200k, never past 220k, go by the number); L-3; "never use Read or Edit under `src/`, `tests/`, `translations/`, `templates/`, `assets/`: edit through Bash or a subagent"; "Save context: send command output to a file and read only the exit code and the failing lines"; headless Chrome for page checks, not the extension (O-4). Lanes C and D do not have L-5 in their `INCIDENTS.md` until their next sync; lane B has it.
 4. Before a review lands: commit and push the harness files (`land` exits 8 on a dirty main checkout) and do not edit tracked files in the main checkout while `land` runs. After a landing: `git pull --ff-only`, `harness lane close <slug>`, overview row ✅ Done, a line under § Mentor updates waiting, and refill the lane once the CI run that contains the landed commit is green (`gh run list --branch main --limit 6`; runs are not cancelled by later pushes).
 5. #59 and #60 both touch `ImportVenueContentHandler`: the later lander rebases and keeps both changes. After both have landed W1 can start: #65 `packages` and #66 `landing-pages` first, then #69, #67, #68. #68's teammates are told that #59's command is `ChangeVenueTerms`; #66's that it writes every redirect of old landing URLs (D-008) and extends `NoOldPathLiteralTest` (exact literal only today; `admin-ui/src`, `tests/Load`, `Makefile`, `.github` unscanned).
-6. «Mentor»: try the writes of § Mentor updates waiting once (Notes below, D-011).
+6. «Mentor»: done by CTO-3 at 20:05; at each landing enter the status (§ Mentor updates waiting says how).
 7. At the end of W0: `chore(harness): state after W0`, push.
 
 ## Mentor updates waiting
 
 For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `docs/rpi-cycles.md` § Requirements.
 
-- 2026-12-12 "in Arbeit": the tasks of R-1 to R-6, R-20, R-26 (#59, #60), R-32 (#61), R-19, R-21, R-22 (#64).
-- 2026-12-12 #64 `url-move` landed (`0f24715`): the tasks of R-22 "erledigt"; R-19 and R-21 stay "in Arbeit" (#66, #80, #81 also cover them).
-- 2026-12-12 #61 `du-tone` landed (`5be2bc6`): the tasks of R-32 "erledigt". #87 `logo` started: the tasks of R-52 "in Arbeit".
+- Nothing waits. 2026-12-12 20:05, CTO-3: the write works (O-3). Entered: T-1 to T-5, T-11, T-15, T-22 "in Arbeit"; T-10 and T-12 "in Arbeit" with a dated remark in G (part #64 landed); T-13 and T-20 "erledigt". T-n is sheet row 16 + n (checked against column A). R-52 (#87) has no task. From now on the CTO enters the status at each start and landing (load only `get_values` and `update_values` of the Sheets connector) and lists here only what a refused write left.
 
 ## Notes for the successor
 
