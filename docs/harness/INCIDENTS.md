@@ -45,6 +45,13 @@ Binds: teammates
 Rule: Until the owner has trimmed the profile (O-1), a teammate reads from `docs/rpi-cycles.md` only § Important, the hotspot table, the settled decisions its cycle section names and its own cycle section, with `sed` line ranges; an implement session reads only the plan's "Read this first" block and its own segment. It never uses the Read tool on files under `src/`, `tests/`, `translations/` or `templates/` (rule files auto-load, about 35k): `sed`/`grep` through Bash for a few lines, a subagent for everything else. The CTO's spawn prompt may name a shorter list.
 Upstream: project only
 
+### L-5 · Teammates may work up to 220k
+Date: 2026-12-12
+From: owner's answer to O-1, typed in CTO-1's session at about 17:10 and relayed by CTO-1 to CTO-2 at 18:50 ("note that teammates may go up to 220k tokens in this project, I allow that")
+Binds: both
+Rule: In this project a teammate checkpoints at 200k and never works past 220k; this replaces the 150k / 180k / 200k of the playbooks for teammates only (the CTO's limits stay). `harness ctx` still prints WARN at 150k and RECYCLE at 180k: go by the number. With this room L-4 is relaxed: a teammate may use the Read tool on the source files its own step changes; bulk reading and bulk steps still go to subagents (L-3), and `docs/rpi-cycles.md` is still read by line ranges.
+Upstream: project only
+
 ## Incidents
 
 What went wrong with the harness itself (not with the application) in this project, why, and what changed so it does not happen again. Newest last, ids `P-<n>`, in the form of the engine's entries:
