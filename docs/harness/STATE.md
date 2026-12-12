@@ -4,7 +4,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 1
+- **CTO generation:** 2
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
 - **Wave in progress:** W0 (nothing landed; four lanes hold work in progress)
 
@@ -75,3 +75,4 @@ One line per CTO, in exactly this form, because a predecessor waits for the firs
 `CTO-<n> active since <date time> · handed over <time> at <tokens> · landed <cycles>`
 
 CTO-1 active since 2026-12-12 15:42 · handed over 17:05 at 240k · landed none (W0 in progress: #59 phase 1 of 7, #60 plan checked, #61 phases 1–2, #64 phases 1–2)
+CTO-2 active since 2026-12-12 17:06
