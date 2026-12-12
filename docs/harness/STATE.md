@@ -5,8 +5,8 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 ## Now
 
 - **CTO generation:** 1
-- **Phase of the project:** set up, nothing built
-- **Wave in progress:** —
+- **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
+- **Wave in progress:** W0
 
 ## Mechanics
 
@@ -35,19 +35,26 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| — | — | — | — | — | — |
+| #59 `venue-kinds` | research | c59-research | C · 8003 | 12-12 15:47 | critical path |
+| #60 `regions` | research | c60-research | D · 8004 | 12-12 15:47 | critical path |
+| #61 `du-tone` | plan | c61-plan | A · 8001 | 12-12 15:47 | — |
+| #64 `url-move` | plan | c64-plan | B · 8002 | 12-12 15:47 | — |
 
 ## Next actions
 
-Bootstrap, in order (generation 0 → 1):
+Bootstrap is done (commits `af18785`, `64ff979`; preflight under § Mechanics; workbook snapshot in `docs/harness/workbook/`).
 
-0. Set **CTO generation** under § Now to 1 and add your line to § CTO log, before anything else.
-1. `git status`: commit everything present on `main` (`chore: project plan and agent harness`), on top of the repository's existing commits if it has any. With "Commit and push" set to `ask first` in `CLAUDE.md`, ask before this commit (the CTO playbook §4, "Ask-first mode").
-2. If `origin` exists, push with `git push origin HEAD:main` (create no repository, add no remote). If no `origin` exists, resolve the repository gate in `docs/rpi-cycles.md` § Owner gates. If creating the remote is refused or fails, create a local bare repository beside the project, add it as `origin`, push, and put the gate in the Owner inbox. If that is refused as well, do not try a third form: put the gate in the Owner inbox, send one push notification saying that the owner has to create `origin`, and stop. Nothing runs without `origin`: lanes branch from `origin/main` and `land` pushes to it.
-3. Preflight as in the CTO playbook §3. Record the results under § Mechanics.
-4. Check whatever the owner gates need from outside the repository (logins, accounts, access). For each one that is missing, add an Owner inbox row, send one push notification if the owner has to act, and continue on the gate's default.
-5. Open the lanes for the cycles of wave 0 and start their first phases.
-6. From here on: the loop in the CTO playbook §4.
+1. Run the loop of the CTO playbook §4 for the lanes on the board. Spawn prompts carry the line about the 80k baseline (D-003).
+2. W0 order for freed lanes: #87 `logo`, #58 `ci-harness-shape`, #62 `inquiry-budget`, #63 `first-request-errors`. #58 goes by the PR route (it changes the CI workflow).
+3. `harness land` needs the lane's stack up; lanes are opened with `--no-install` (L-1).
+4. «Mentor»: writing was refused by auto mode (O-3). Do not write to the workbook; add a line under § Mentor updates waiting when a cycle starts and when it lands. T-n is sheet row 16 + n, column F Status, G Bemerkung.
+5. At the end of W0: `chore(harness): state after W0`, push, then W1 (#65, #66 first).
+
+## Mentor updates waiting
+
+For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `docs/rpi-cycles.md` § Requirements.
+
+- 2026-12-12 "in Arbeit": the tasks of R-1 to R-6, R-20, R-26 (#59, #60), R-32 (#61), R-19, R-21, R-22 (#64).
 
 ## Notes for the successor
 

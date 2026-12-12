@@ -10,6 +10,7 @@ Things only the owner can do or approve. The project keeps moving on the default
 |---|---|---|---|---|
 | O-1 | Trim the `~/.claudepj` profile for harness runs: disconnect the claude.ai connectors and plugins a build does not need (Adobe, Ahrefs, Semrush, Zapier, Bilano, Calendar, Drive, marketing, cyon, cx-*). | A fresh teammate starts at about 80k tokens instead of about 50k, which leaves 70k of working room below the 150k limit. Files under `~/.claude*` are the owner's. | Sessions run as they are; every M and L phase is split over more sessions and bulk work goes to subagents. | open |
 | O-2 | Local rule L-1 (lanes open with `--no-install`) is an upstream candidate for the plugin. | Only the owner writes to the dark-factory repository. | The rule stays local. | open |
+| O-3 | Allow the CTO session to write columns F and G of «Mentor» (rows 16–72), or enter the statuses by hand. | Auto mode refused the write to the Google workbook on 2026-12-12 (a subagent with the Sheets connector); a refused action is not done another way. | G2's default: the «Mentor» updates wait. `docs/harness/STATE.md` § Mentor updates waiting lists what to enter; each outcome file names its `T-n`. | open |
 
 ## Log
 
