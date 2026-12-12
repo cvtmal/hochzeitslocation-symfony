@@ -83,7 +83,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | # | Slug | Wave | Requirements | Depends on | Schema | Gate | Start at | Size | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | 58 | `ci-harness-shape` | W0 | — (harness) | — | — | G1 | Plan | S | ✅ Done |
-| 59 | `venue-kinds` | W0 | R-1, R-2, R-3 | — | `venues` (main kind, apéro), `taxonomy_terms`, `venue_terms` | G4 | Research | L | Open |
+| 59 | `venue-kinds` | W0 | R-1, R-2, R-3 | — | `venues` (main kind, apéro), `taxonomy_terms`, `venue_terms` | G4 | Research | L | ✅ Done |
 | 60 | `regions` | W0 | R-3, R-4, R-5, R-6, R-20, R-26 | — | creates `regions`, `venue_regions` | G3 | Research | L | ✅ Done |
 | 61 | `du-tone` | W0 | R-32 | — | — | G10 | Plan | M | ✅ Done |
 | 62 | `inquiry-budget` | W0 | R-33 | — | `inquiries` (budget) | G6 | Plan | S | Open |
@@ -257,7 +257,7 @@ Unchanged: cookieless, the beacon writes to a day file and never opens the datab
 ### S18. Vocabulary (R-1 to R-3)
 
 - **Kinds** (`Venues\ValueObject\VenueKind`, labels in the `venues` catalogue): `hall` Hochzeitssaal & Eventlokal, `restaurant` Restaurant & Gasthof, `hotel` Hotel, `castle` Schloss & Burg, `farm_barn` Bauernhof & Scheune, `winery` Weingut, `villa` Villa & Herrenhaus, `ship` Schiff, `industrial_loft` Industrie & Loft, `garden_pavilion` Garten & Pavillon, `mountain_lodge` Berghaus & Alp, `monastery_chapel` Kloster & Kapelle, `special` Besondere Location.
-- A venue has one **Haupt-Art** in `venues.main_kind` and up to three **weitere Arten** as terms of the group `kind`; the Haupt-Art is not repeated there. A published venue has a Haupt-Art. The card and the breadcrumb show the Haupt-Art. The kind filter and a kind's landing page match the Haupt-Art and the weitere Arten alike. The query parameter is `kind[]`.
+- A venue has one **Haupt-Art** in `venues.main_kind` and up to three **weitere Arten** as terms of the group `kind`; the Haupt-Art is not repeated there. A published venue has a Haupt-Art. The card and the head of the venue page show the Haupt-Art; the breadcrumb is R-29's (Home → primary region → venue) and does not name it. The kind filter and a kind's landing page match the Haupt-Art and the weitere Arten alike. The query parameter is `kind[]`.
 - The term group `building`, its 39 codes, its filter, its pages and its catalogue keys are removed by #59; every venue is re-keyed by «Kategorien-Mapping».
 - **Lage** is the term group `setting` with `lake`, `river`, `mountains`, `countryside`, `city` (existing) and `forest` (new). `lake` is added by the system when a venue belongs to a region with `is_lake` (#68).
 - **Stil** is the new term group `style`: `romantic`, `rustic`, `elegant`, `modern`, `industrial`, `historic`, `natural`, `boho`, `vintage`. Parameter `style[]`.
@@ -451,6 +451,8 @@ The gates (`make lint`, `make test`) and the CI workflow exist since v1 #0, so c
 - Ranking by S6 in every list. The card and the detail page show a Premium badge, and the award's badge when the venue has one.
 - Back office: staff set package and award on the venue; the CRM's deal sells a package. G15: the invoice task moves from the first publication to the change to a paid package.
 - Demo data: venues of all three packages, with and without an award.
+- From #59's review, in `docs/operations.md`: a count row in "Venue kinds (#59)" for venues that lose a fourth kind or a non-main `special` term; the sentence on `down()` says that codes that became `special` come back only when they were the main term; the two places that name only #55 and #56 as non-additive migrations name #59's second migration and this cycle's too.
+- From #62: a test that no package hides phone, date or budget on the inquiry form (S19). From #67: if it has landed when this cycle is implemented, its enum `RequestedPackage` is replaced by `Package`; if not, that goes under "Carried forward".
 - **Done when:** no tier is left in `src/`, `templates/`, `translations/` or the schema; a list on the demo data shows Premium, then Standard, then Gratis, shuffled per day inside each; setting a venue to Standard in the back office writes the audit entry and the task of G15.
 
 ### 66. `landing-pages`
@@ -461,7 +463,8 @@ The gates (`make lint`, `make test`) and the CI workflow exist since v1 #0, so c
 - The full list moves to `/locations`. R-23 for every list: the `noindex,follow` rules, no canonical from a filtered URL, pagination as links.
 - Remove v1's canton, town and building pages with their content-block keys and back-office screens. Carry a canton page's existing texts over to the region page whose rule is exactly that canton; report the others in the runbook.
 - R-21 for the old list and landing URLs: `/hochzeitslocations` → `/locations`; `/hochzeitslocations/<canton>` → the region of «Redirect-Map»; an old kind → its new page (G5); a town page → `/locations` with the place filter.
-- The sitemap lists every indexable landing page and none of the old URLs, and leaves an extension point for later page types.
+- The sitemap lists every indexable landing page and none of the old URLs, and leaves an extension point for later page types. If #67 has landed, `/fuer-locations` goes into the sitemap and `llms.txt`; if not, that goes under "Carried forward".
+- From #59 and #64: #59 took the kinds' slugs from «Kategorien-Mapping» column F, and six of the 13 kinds have no row in «Seitenstruktur» (G5: no page); the 39 old building slugs answer 404 since #59 and get their one 301 here (D-008); a filtered URL still names the kind page as canonical and loses that here (S5). `NoOldPathLiteralTest` checks the exact literal only and does not scan `admin-ui/src`, `tests/Load`, `Makefile` or `.github`: extend it.
 - **Done when:** every row of «Seitenstruktur» with a concrete URL of type Region (Hub), Teilgebiet, Art, Modifier or Kombi answers 200 with a title and an H1; the demo venue in Kriens is listed on `/vierwaldstaettersee` and `/luzern`; `/hochzeitssaal` lists only halls for 80 guests or more; the region link in a venue page's breadcrumb (#69, once it has landed) opens that region's page; a page with two venues carries `noindex,follow`; each old URL answers one 301; the list HTML budget holds on the largest page.
 
 ### 67. `price-page`
@@ -486,6 +489,7 @@ The gates (`make lint`, `make test`) and the CI workflow exist since v1 #0, so c
 - R-29's head of the venue page: the title "<Name> – Hochzeitslocation in <Ort> (<Kanton>)" with a fallback when the town is missing, the name as H1, the breadcrumb Home → primary region → venue (to the full list when the venue has no region), and the same trail as `BreadcrumbList`. The region's link is its address `/<slug>` (S5); #66, in the same wave, builds the page behind it.
 - Structured data: `EventVenue`/`LocalBusiness` as today, plus `FAQPage` with the 8 standard questions of «FAQ», category "Location-Profil". Each answer is built from the venue's data fields; a question whose field is empty is left out. The same questions and answers are visible on the page.
 - This cycle changes the head and the FAQ block only. What a package shows or hides is #71's.
+- S18: the head names the venue's Haupt-Art, one label at the H1 (where the page shows it since #59, or in that place). The primary region is `venue_regions.is_primary`; `VenueRegionsData::from()` sets the primary only when it is locked, and after staff state a See / Gegend the old primary stays until the next recomputation (#60's outcome file).
 - **Done when:** a demo venue's title, H1 and breadcrumb are as above and the breadcrumb names the primary region with the address `/<slug>`; the structured data validates and holds only questions with an answer.
 
 ## W2 Profile, search, inquiries
