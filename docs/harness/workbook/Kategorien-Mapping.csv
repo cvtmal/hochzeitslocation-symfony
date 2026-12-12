@@ -1,0 +1,24 @@
+Alte Kategorie (deine-hochzeitslocation.ch),Anzahl alt,Heute auf hochzeitslocation.ch (Gebäudeart),Anzahl neu,Finale Haupt-Art (Wording),Slug,Suchbegriff (Volumen),Was zu tun ist
+Originelle Location,86,"Erlebnis, Kreatives",85,→ aufgeteilt (Blatt Location-Zuordnung),–,–,Sammelkategorie aufgelöst. Alle 86 Locations einzeln zugeordnet (Spalte E im Blatt Location-Zuordnung).
+Hotel / Hotel Restaurant,67,"Hotel, Seminarhotel",67,Hotel,hotel,"hochzeit hotel (10), hochzeitslocation mit übernachtung (20)",Wording kürzen auf «Hotel». «Seminarhotel» streichen. Übernachtung bleibt zusätzlich ein Merkmal.
+Restaurant / Gasthof,52,Restaurant,54,Restaurant & Gasthof,restaurant,"hochzeit restaurant (170), hochzeit landgasthof (30)",Wording ergänzen um «Gasthof».
+Burg & Schloss,16,Schloss,16,Schloss & Burg,schloss,"hochzeit im schloss (110), hochzeit schloss schweiz (90), hochzeit burg (20)",Reihenfolge drehen: Schloss zuerst.
+Saal / Eventhalle,18,Eventhalle,18,Hochzeitssaal & Eventlokal,hochzeitssaal,"hochzeitssaal schweiz (1'900), hochzeitssaal (210), eventlocation hochzeit (30)","Wichtigste Umbenennung: «Eventhalle» sucht niemand, «Hochzeitssaal» 1'900×. Eigene URL /hochzeitssaal."
+Gutshof & Weingut,5,"Brauerei, Weingut",5,Weingut,weingut,"weingut hochzeit schweiz (110), hochzeit weingut (30)",«Brauerei» streichen. Brauereien → Industrie & Loft. Slug /brauerei-weingut → /weingut.
+Scheune,2,"Bauernhof, Scheune",2,Bauernhof & Scheune,bauernhof-scheune,"hochzeit bauernhof (170), hochzeit scheune (20), scheunenhochzeit (20)",Wächst durch die Aufteilung auf 15 Locations.
+Waldhaus,1,Waldhütte,1,Restaurant & Gasthof (+ Lage «Auf dem Land»),restaurant,hochzeit im wald (20),Eigene Art lohnt sich bei 1–2 Locations nicht.
+Kloster,1,"Erlebnis, Kreatives",0,Kloster & Kapelle,kloster-kapelle,"hochzeit kloster (20), hochzeit kirche (20)","Klostergarten Rheinau, Klostergut Paradies, Kapello → 3 Locations."
+Kultur-Gästehaus,1,Kulturzentrum,1,Villa & Herrenhaus,villa,–,«Kulturzentrum» als Art streichen; Kulturhäuser → Besondere Location.
+– (neu),0,–,0,Villa & Herrenhaus,villa,"hochzeit villa (110), hochzeitslocation villa (20)","Neu. Villa Sommerlust, Villa Sonnenberg als Haupt-Art; Villa Honegg, Villa Sunneschy als weitere Art."
+– (neu),0,–,0,Schiff,schiff,"hochzeit auf dem schiff (40), schiff hochzeit (50)","Neu. 6 Schiffe aus «Erlebnis, Kreatives»."
+– (neu),0,–,0,Industrie & Loft,industrie-loft,hochzeitslocation industrial (20),"Neu. Fabriken, Hallen, Giesserei, Brauerei, Sägerei."
+– (neu),0,–,0,Garten & Pavillon,garten-pavillon,"hochzeitslocation im freien (30), hochzeit im garten (30), hochzeitszelt mieten (40)","Neu. Pavillons, Gewächshäuser, Gärten, Zeltplätze. «Essen im Freien» bleibt Merkmal für alle anderen."
+– (neu),0,–,0,Berghaus & Alp,berghaus-alp,"hochzeit in den bergen (30), berghochzeit (20), hochzeit auf der alp (30)",Neu. Berggasthäuser und Hütten. Berghotels bleiben «Hotel» + Lage «In den Bergen».
+– (neu),0,–,0,Besondere Location,besondere,–,"Sammelbecken: Museum, Theater, Stadion, Stollen, Themenwelten. Nicht im Startseiten-Dropdown."
+Lage (alt: nur im Text),–,"Lage: Am See, Auf dem Land, In den Bergen, In der Stadt",–,Lage: Am See · Am Fluss · In den Bergen · Auf dem Land · In der Stadt,–,"hochzeitslocation am see (110+), am rhein (30), berge (80)","Lage bleibt getrennt von der Art. «Am Fluss» ergänzen. Am See automatisch, wenn ein See erfasst ist."
+Ambiente (Freitext),–,Ambiente (Freitext),–,Stil: Romantisch · Rustikal · Elegant · Modern · Industrial · Historisch · Naturnah,–,"boho hochzeit (590), vintage hochzeit (20)","Neues Mehrfachauswahl-Feld «Stil», Vorschlag aus dem alten Ambiente-Text abgeleitet. Ambiente-Tagline bleibt als Freitext bestehen. «Boho» kann die Location selbst setzen."
+,,,,,,,
+Finale Liste Haupt-Arten (13): Hochzeitssaal & Eventlokal · Restaurant & Gasthof · Hotel · Schloss & Burg · Bauernhof & Scheune · Weingut · Villa & Herrenhaus · Schiff · Industrie & Loft · Garten & Pavillon · Berghaus & Alp · Kloster & Kapelle · Besondere Location. Jede Location: 1 Haupt-Art (Pflicht) + max. 3 weitere Arten (Chips).,,,,,,,
+"Im Dropdown der Startseite nur die 10 mit Suchvolumen: Hochzeitssaal, Restaurant, Hotel, Schloss, Bauernhof & Scheune, Weingut, Villa, Schiff, Garten, Berghaus. Industrie, Kloster, Besondere nur auf der Ergebnisseite.",,,,,,,
+"Zählung alt: 249 Location-Seiten von deine-hochzeitslocation.ch (Sitemap, 7.11.2026). Zählung neu: Kategorieseiten hochzeitslocation.ch, 7.11.2026 (247 Locations).",,,,,,,
+Preisniveau (Moderat 41 · Mittel 187 · Exklusiv 21) und Nutzung (exklusiv / nicht exklusiv) sind bereits sauber übernommen.,,,,,,,

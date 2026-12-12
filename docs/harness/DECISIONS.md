@@ -8,7 +8,8 @@ Things only the owner can do or approve. The project keeps moving on the default
 
 | # | What is needed | Why | Default we run on | Status |
 |---|---|---|---|---|
-| O-1 | <what the owner has to do or approve> | <why it cannot be decided here> | <the gate and default we use meanwhile> | open |
+| O-1 | Trim the `~/.claudepj` profile for harness runs: disconnect the claude.ai connectors and plugins a build does not need (Adobe, Ahrefs, Semrush, Zapier, Bilano, Calendar, Drive, marketing, cyon, cx-*). | A fresh teammate starts at about 80k tokens instead of about 50k, which leaves 70k of working room below the 150k limit. Files under `~/.claude*` are the owner's. | Sessions run as they are; every M and L phase is split over more sessions and bulk work goes to subagents. | open |
+| O-2 | Local rule L-1 (lanes open with `--no-install`) is an upstream candidate for the plugin. | Only the owner writes to the dark-factory repository. | The rule stays local. | open |
 
 ## Log
 
@@ -16,4 +17,6 @@ Newest last. "Undo" says what it would take to reverse the call.
 
 | ID | Date | By | Decision | Why | Undo |
 |---|---|---|---|---|---|
-| D-001 | <date> | <CTO-n or cycle> | <what was decided> | <one sentence> | <what reversing it takes> |
+| D-001 | 2026-12-12 | CTO-1 | The bootstrap commit `af18785` took everything in the main checkout, including the uncommitted `compose.yaml` change (tmpfs for `var/lock`). | The bootstrap list says to commit what is present, and lanes need the lock fix for `RateLimiterLockTest`. | Revert that hunk of `compose.yaml`. |
+| D-002 | 2026-12-12 | CTO-1 | The workbook snapshot (S23) was written by a subagent of the CTO session through saved connector results and a script, and checked column by column against a second read. | Reading eight tabs in the CTO's own context would have cost about half its budget. | Re-export a tab with File → Download → CSV into `docs/harness/workbook/`. |
+| D-003 | 2026-12-12 | CTO-1 | Teammate limits stay at 150k/180k although the baseline is 80k; spawn prompts tell teammates to delegate bulk reading and to keep output in files. | The limits are the playbook's and `harness ctx` judges by them. | Owner trims the profile (O-1). |

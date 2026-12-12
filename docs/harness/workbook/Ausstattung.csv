@@ -1,0 +1,114 @@
+Bereinigte Ausstattungsliste für das Location-Formular (Stand 8.11.2026),,,,,,,
+"Grundlage: altes Formular deine-hochzeitslocation.ch/listing, heutiges Backoffice, eventlokale.ch, hochzeits-location.info, Bridebook. * = Pflichtfeld. Gestrichene Felder stehen unten.",,,,,,,
+Bereich,Feld,Typ,Werte / Optionen,Suchfilter,Sichtbar ab Paket,Herkunft,Änderung ggü. heute
+1 Grunddaten,Name*,Text,max. 150 Zeichen,nein,Gratis,"alt, heute",behalten
+1 Grunddaten,Firmenname (rechtlich),Text,"für Rechnungen, nicht öffentlich",nein,intern,alt,neu (war im alten Formular)
+1 Grunddaten,Rechnungsadresse,Text,falls abweichend; nicht öffentlich,nein,intern,neu,neu
+1 Grunddaten,"Adresse (Strasse, PLZ, Ort)*",Text,Kanton und Koordinaten automatisch daraus (swisstopo),"Region, Umkreis",Gratis,"alt, heute",Kanton/Koordinaten automatisch
+1 Grunddaten,Haupt-Art*,Auswahl (1),die 13 Haupt-Arten aus «Kategorien-Mapping»,ja,Gratis,heute,gekürzt (heute über 30 Werte)
+1 Grunddaten,Weitere Arten,Mehrfach (max. 3),dieselben 13 Haupt-Arten,ja,Gratis,heute,gekürzt
+1 Grunddaten,Lage,Mehrfach,Am See · Am Fluss · In den Bergen · Auf dem Land · In der Stadt · Im Wald,ja,Gratis,"heute, h-l.info",«Im Wald» neu
+1 Grunddaten,See / Gegend,Mehrfach,"Werte aus Kategorien_hochzeitslocation.xlsx (Seen, Gegenden)",ja (Landingpages),Gratis,neu,neu
+1 Grunddaten,Stil,Mehrfach,Romantisch · Rustikal · Elegant · Modern · Industrial · Historisch · Naturnah · Boho · Vintage,ja,Gratis,"h-l.info, Bridebook",neu
+1 Grunddaten,Ambiente in einem Satz,Text kurz,z. B. «Filmreife Kulisse»,nein,Gratis,"alt, heute («Stimmung»)",umbenannt
+1 Grunddaten,Kurztext (Karte)*,Text,max. 160 Zeichen,nein,Gratis,heute,behalten
+1 Grunddaten,Beschreibung,Text lang,,nein,Gratis,"alt, heute",behalten
+1 Grunddaten,Sprachen des Teams,Mehrfach,Deutsch · Schweizerdeutsch · Französisch · Italienisch · Englisch,nein,Standard,heute,gekürzt (heute 12 Sprachen)
+2 Kapazität und Räume,Gäste Bankett max.*,Zahl,,ja (bis 50 / 100 / 150 / über 150),Gratis,"alt, heute («sitzend»)",umbenannt
+2 Kapazität und Räume,Gäste Bankett min.,Zahl,,nein,Gratis,heute,behalten
+2 Kapazität und Räume,Gäste Apéro max.,Zahl,,nein,Gratis,"alt, heute («stehend»)",umbenannt
+2 Kapazität und Räume,Räume,Liste,"je Raum: Name, Beschreibung, Fläche m², Bankett min./max., Apéro max., Tageslicht ja/nein",nein,Standard,"heute, eventlokale","vereinfacht (ohne Seminar, Konzert, Raumhöhe, Boden)"
+2 Kapazität und Räume,Tischformen,Mehrfach,Runde Tische · Eckige Tische · Lange Tafel,nein,Standard,h-l.info,neu
+2 Kapazität und Räume,Tanzfläche,Checkbox,,ja,Gratis,"alt, heute, Bridebook",behalten
+3 Trauung,Zivile Trauung vor Ort möglich,Checkbox,,ja,Gratis,"alt, heute",behalten
+3 Trauung,Offizielles Trauungslokal (Zivilstandsamt),Checkbox,,ja,Gratis,"heute, h-l.info",behalten
+3 Trauung,Freie Trauung drinnen,Checkbox,,ja («freie Trauung möglich»),Gratis,"alt, heute",aufgeteilt (heute 1 Feld)
+3 Trauung,Freie Trauung draussen,Checkbox,,ja,Gratis,h-l.info,aufgeteilt
+3 Trauung,Kapelle / Kirche vor Ort,Checkbox,,ja,Gratis,"heute, h-l.info",zusammengelegt
+3 Trauung,Kirche in Gehdistanz,Checkbox,,nein,Gratis,"alt, heute, Bridebook",behalten
+3 Trauung,Schlechtwetter-Alternative,Checkbox,,nein,Gratis,"alt, heute",behalten
+4 Feier und Regeln,Party möglich,Auswahl,Ja · Mit Einschränkung · Nein,ja,Gratis,"alt, heute",behalten
+4 Feier und Regeln,Sperrstunde,Uhrzeit + Checkbox,Uhrzeit · «verlängerbar» · «keine Sperrstunde»,ja (open end),Gratis,"alt, heute, h-l.info",«verlängerbar» neu
+4 Feier und Regeln,Hinweis zur Party,Text kurz,z. B. Lautstärke ab 22 Uhr,nein,Gratis,heute,behalten
+4 Feier und Regeln,Nutzung,Auswahl,Exklusiv (nur eure Hochzeit) · Mehrere Anlässe gleichzeitig · Hochzeit + Normalbetrieb,ja (exklusiv),Gratis,"alt, heute, Bridebook",behalten
+4 Feier und Regeln,Live-Band möglich (Starkstrom),Checkbox,,nein,Gratis,h-l.info,neu
+4 Feier und Regeln,Hund erlaubt,Checkbox,,ja,Gratis,"h-l.info, Bridebook",neu
+4 Feier und Regeln,Kerzen erlaubt,Checkbox,,nein,Standard,Bridebook,neu
+4 Feier und Regeln,Feuerwerk / Wunderkerzen erlaubt,Checkbox,,nein,Standard,neu,neu
+4 Feier und Regeln,Konfetti / Reis werfen erlaubt,Checkbox,,nein,Standard,h-l.info,neu
+5 Essen und Getränke,Catering,Auswahl,Nur hauseigen · Hauseigen oder eigener Caterer · Nur eigener Caterer · Fixer Partner-Caterer,ja (eigener Caterer erlaubt),Gratis,"alt, heute, eventlokale, Bridebook",zusammengelegt (ersetzt 4 Felder)
+5 Essen und Getränke,Gebühr für eigenen Caterer,Zahl (CHF),leer = keine,nein,Standard,h-l.info,neu
+5 Essen und Getränke,Zapfengeld,Zahl (CHF pro Flasche),leer = kein Zapfengeld,nein,Standard,"alt, heute, Bridebook",Zahl statt Häkchen
+5 Essen und Getränke,Getränkepauschale möglich,Checkbox,,nein,Standard,Bridebook,neu
+5 Essen und Getränke,Eigene Hochzeitstorte erlaubt,Checkbox,,nein,Gratis,"alt («Torte»), heute",umbenannt
+5 Essen und Getränke,Buffet möglich,Checkbox,,nein,Gratis,"alt, heute, h-l.info",behalten
+5 Essen und Getränke,Grill / BBQ,Checkbox,,nein,Gratis,"alt, heute",nur noch hier (heute doppelt)
+5 Essen und Getränke,Ernährung,Mehrfach,Vegetarisch · Vegan · Glutenfrei · Allergien · Halal · Koscher,"ja (halal, koscher, vegan)",Gratis,"alt, heute","gekürzt (ohne Bio, Diabetiker, «alles möglich»)"
+5 Essen und Getränke,Kindermenü,Checkbox,,nein,Gratis,heute,behalten
+6 Preise,Saalmiete von–bis,2 Zahlen (CHF),leer = keine Saalmiete,nein,Standard,Bridebook,neu
+6 Preise,Menü ab pro Gast,Zahl (CHF),,ja (Budgetfilter),Standard,"h-l.info, WeddyPlace, Bridebook",neu
+6 Preise,Mindestumsatz,Zahl (CHF),,nein,Standard,neu,neu
+6 Preise,Preisniveau,automatisch,"Moderat · Mittel · Exklusiv, berechnet aus Menü pro Gast; ohne Preise manuell",ja («günstig»),Gratis,"alt, heute",wird berechnet
+6 Preise,Hochzeitspakete,Liste,"je Paket: Titel, Preis (pro Gast oder pauschal), Inhalt, Mindestgäste",nein,Standard 1 · Premium unbegrenzt,"h-l.info, Bridebook",neu
+6 Preise,Angebot Nebensaison / Freitag,Text + Zeitraum,z. B. «Nov.–März −20 %»,ja (Angebotsseite),Standard,h-l.info,neu
+7 Übernachtung,Zimmer vor Ort,Zahl,leer = keine,ja («mit Übernachtung»),Gratis,"alt, heute (Häkchen), h-l.info",Zahl statt Häkchen
+7 Übernachtung,Hochzeitssuite,Checkbox,,nein,Gratis,h-l.info,neu
+7 Übernachtung,Hotel in der Nähe,Zahl (km),,nein,Gratis,h-l.info,neu
+8 Paar und Service,Raum zum Umziehen für das Paar,Checkbox,,nein,Gratis,Bridebook,neu
+8 Paar und Service,Hochzeitskoordinator vor Ort,Checkbox,,nein,Gratis,Bridebook,neu
+8 Paar und Service,Deko inklusive,Checkbox,,nein,Gratis,Bridebook,neu
+8 Paar und Service,Tische und Stühle inklusive,Checkbox,,nein,Gratis,"heute, Bridebook",umbenannt (heute Mobiliar)
+9 Umgebung,Garten,Checkbox,,ja,Gratis,"alt, heute",behalten
+9 Umgebung,Terrasse,Checkbox,,nein,Gratis,"alt, heute",behalten
+9 Umgebung,Seeblick,Checkbox,,ja,Gratis,"alt, heute",behalten
+9 Umgebung,Panoramablick,Checkbox,,nein,Gratis,"alt, heute",behalten
+9 Umgebung,Essen im Freien möglich,Checkbox,,ja,Gratis,"alt, heute",behalten
+9 Umgebung,Platz für Apéro draussen,Checkbox,,nein,Gratis,h-l.info,neu
+9 Umgebung,Platz für ein Zelt,Checkbox,,nein,Gratis,"heute («Zelt»), h-l.info",umbenannt
+10 Technik und Ausstattung,Musik- und Tonanlage,Checkbox,,nein,Gratis,"heute, Bridebook",behalten
+10 Technik und Ausstattung,Lichtanlage,Checkbox,,nein,Gratis,"heute, h-l.info",behalten
+10 Technik und Ausstattung,Beamer / Leinwand,Checkbox,,nein,Gratis,"alt, heute",behalten
+10 Technik und Ausstattung,Mikrofon,Checkbox,,nein,Gratis,h-l.info,neu
+10 Technik und Ausstattung,Bühne,Checkbox,,nein,Gratis,"heute, h-l.info",behalten
+10 Technik und Ausstattung,WLAN,Checkbox,,nein,Gratis,heute,behalten
+10 Technik und Ausstattung,Klimaanlage,Checkbox,,nein,Gratis,heute,behalten
+10 Technik und Ausstattung,Garderobe,Checkbox,,nein,Gratis,heute,behalten
+11 Kinder,Kinderraum / Spielecke,Checkbox,,ja (kinderfreundlich),Gratis,"alt, heute",behalten
+11 Kinder,Spielplatz,Checkbox,,ja (kinderfreundlich),Gratis,heute,behalten
+11 Kinder,Kinderbetreuung möglich,Checkbox,,nein,Gratis,"h-l.info, Bridebook",neu
+12 Anreise und Zugang,Rollstuhlgängig,Checkbox,,ja,Gratis,"alt, heute",behalten
+12 Anreise und Zugang,Parkplätze,Zahl + Checkbox,Anzahl · «gratis»,nein,Gratis,"alt, heute, eventlokale",zusammengelegt (ersetzt Parkplätze + Parkbereich)
+12 Anreise und Zugang,Hinweis Parkieren / Anfahrt,Text kurz,,nein,Gratis,heute,behalten
+12 Anreise und Zugang,Shuttle möglich,Checkbox,,nein,Gratis,h-l.info,neu
+12 Anreise und Zugang,"Distanzen Bahnhof, Autobahn, Flughafen",automatisch,"km + Name, aus Koordinaten berechnet",nein,Gratis,"heute, eventlokale",automatisch statt eintippen
+12 Anreise und Zugang,ÖV-Anbindung,automatisch,aus Distanz Bahnhof/Haltestelle,ja,Gratis,"alt, heute",automatisch
+13 Dienstleister,Partner-Dienstleister,Liste,"je Eintrag: Kategorie (Floristik/Deko, Fotografie, Video, Trauredner, DJ, Musiker, Wedding Planner), Name, Website",nein,Standard bis 3 · Premium unbegrenzt,"alt, heute (Häkchen)",ausgebaut (mit Name und Link)
+14 Fragen an die Location,Was ist bei euch einzigartig?,Text kurz,2–3 Sätze,nein,Gratis,Bridebook,neu
+14 Fragen an die Location,Wo ist der schönste Fotospot?,Text kurz,1–2 Sätze,nein,Gratis,"Bridebook, h-l.info",neu
+14 Fragen an die Location,Euer Tipp für Paare,Text kurz,1–2 Sätze,nein,Gratis,Bridebook,neu
+15 Medien und Kontakt,Fotos,Upload,Gratis 1 · Standard 25 · Premium unbegrenzt,nein,Gratis,"alt (max. 12), heute",Anzahl je Paket
+15 Medien und Kontakt,Video,Link (YouTube/Vimeo),,nein,Premium,"h-l.info, Bridebook",neu
+15 Medien und Kontakt,"PDFs (Menüs, Grundriss, Broschüre)",Upload,Standard 3 · Premium unbegrenzt,nein,Standard,"heute, eventlokale",behalten
+15 Medien und Kontakt,Google Place ID,Text,für Google-Sterne live,nein,Standard (Anzeige),heute,behalten
+15 Medien und Kontakt,"Telefon, Website, Instagram",Text,Anzeige auf dem Profil ab Standard,nein,Standard,"alt, heute",behalten
+15 Medien und Kontakt,Anfrage-E-Mail*,E-Mail,"erhält alle Anfragen, nicht öffentlich",nein,Gratis,heute,behalten
+15 Medien und Kontakt,Kontaktperson,Text,intern,nein,intern,"alt, heute",behalten
+15 Medien und Kontakt,Häufige Fragen,Liste,Frage + Antwort,nein,Standard,heute,behalten
+,,,,,,,
+Gestrichen,,,,,,,
+Bereich heute,Feld,Grund,Bestehende Daten,,,,
+Geeignet für,"21 Anlässe (Meeting, Tagung, Kongress, Messe, Sportanlass, Konzert, Theater, Weihnachtsfeier, GV …)",Plattform nur für Hochzeiten; Anlass steht im Anfrageformular,löschen,,,,
+Gebäudeart,"über 30 Werte (Casino, Kino, Hangar, Messehalle, Digitale Location …)",ersetzt durch 13 Haupt-Arten,nach «Kategorien-Mapping» umschlüsseln,,,,
+Infrastruktur,"Dusche, Backstage-Räume, Rednerpult, Heizung & Lüftung",Event-/Seminarfelder; Heizung ist selbstverständlich,löschen,,,,
+Mobiliar,"Flipchart, Magnetwand, Moderatorenkoffer",Seminarfelder,löschen,,,,
+Mobiliar,"Stühle, Tische",ersetzt durch «Tische und Stühle inklusive»,übernehmen,,,,
+Technik,"Dolmetscheranlage, TV / Screens",Seminarfelder,löschen,,,,
+Umgebung,"Golf, Spa & Wellness",kein Bezug zur Feier,löschen,,,,
+Umgebung,Grill,doppelt; bleibt unter Essen,nach Essen übernehmen,,,,
+Geeignet für,"«Party, Feier» und «Party»",doppelt; ersetzt durch «Party möglich»,löschen,,,,
+Ausstattung,Parkbereich,doppelt mit Parkplätze,in Parkplätze übernehmen,,,,
+Essen / FAQ,"Eigene Küche, Catering möglich, Externe Caterer erlaubt, «Eigenes Catering? / Caterer fix»",vier Felder für eine Frage; ersetzt durch «Catering»,in «Catering» umschlüsseln,,,,
+Essen,"Bio, Diabetiker, «Alles möglich»",selten gefragt bzw. ohne Aussage,löschen,,,,
+Räume,"Bestuhlung Seminar und Konzert, Raumhöhe, Bodenbelag",Event-Angaben,löschen,,,,
+Sprachen,"Spanisch, Portugiesisch, Niederländisch, Tschechisch, Russisch, Ungarisch, Rumänisch",auf 5 Sprachen gekürzt,löschen,,,,
+Texte,Öffnungszeiten,für Restaurants; für Hochzeiten zu wenig aussagekräftig,"in Beschreibung übernehmen, falls gefüllt",,,,

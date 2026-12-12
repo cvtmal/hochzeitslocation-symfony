@@ -1,0 +1,554 @@
+Alte URL (www.deine-hochzeitslocation.ch),"Neue URL (finales Schema, hochzeitslocation.ch)",Heute schon erreichbar unter,Typ,Regel,Status,Bemerkung
+/,/,/,Seite,einzeln,Ziel vorhanden,"Startseite. Platz 2 «hochzeitslocation», Platz 3 «hochzeitslocation schweiz», Platz 7 «hochzeitssaal schweiz» – wichtigste Weiterleitung überhaupt"
+/agb,/agb,,Seite,einzeln,Ziel muss gebaut werden,AGB. Seite auf neuer Site anlegen (heute 404) oder → /impressum
+/barrierefreiheit,/impressum,/impressum,Seite,einzeln,Ziel vorhanden,Barrierefreiheit → Impressum. Keine Entsprechung; sonst anlegen
+/datenschutz,/datenschutz,/datenschutz,Seite,einzeln,Ziel vorhanden,Datenschutz. Existiert
+/destinations,/locations,,Seite,einzeln,Ziel muss gebaut werden,Destinations-Übersicht → Location-Übersicht
+/listing,/konto/registrieren,/konto/registrieren,Seite,einzeln,Ziel vorhanden,Location eintragen. Gleiche Funktion
+/magazin,/ratgeber,,Seite,einzeln,Ziel muss gebaut werden,Magazin → Ratgeber-Übersicht. Ratgeber-Übersicht muss existieren (heute 404)
+/magazin/categories/food,/ratgeber/hochzeit-catering,,Seite,einzeln,Ziel muss gebaut werden,Kategorie Food → Catering-Ratgeber
+/magazin/categories/hochzeitsfotografie,/ratgeber,,Seite,einzeln,Ziel muss gebaut werden,Kategorie Fotografie → Ratgeber-Übersicht. Kein Foto-Ratgeber geplant
+/magazin/categories/locations,/die-schoensten-hochzeitslocations,,Seite,einzeln,Ziel muss gebaut werden,Kategorie Locations → «Die schönsten Hochzeitslocations»
+/magazin/categories/planung,/ratgeber/hochzeitsplanung,,Seite,einzeln,Ziel muss gebaut werden,Kategorie Planung → Hochzeitsplanung
+/magazin/categories/tanz,/ratgeber/hochzeits-dj,,Seite,einzeln,Ziel muss gebaut werden,Kategorie Tanz → DJ/Musik-Ratgeber
+/magazin/categories/tipps,/ratgeber,,Seite,einzeln,Ziel muss gebaut werden,Kategorie Tipps → Ratgeber-Übersicht
+/partner,/,/,Seite,einzeln,Ziel vorhanden,Partnerseite entfällt. Keine Entsprechung; Startseite
+/post/den-perfekten-photobus-fuer-eure-hochzeit-mieten,/ratgeber,,Seite,einzeln,Ziel muss gebaut werden,Artikel Photobus (Werbeartikel). Nicht übernehmen → Ratgeber-Übersicht
+/post/hochzeit-sos-call-und-wedding-checkup,/ratgeber/hochzeitsplanung,,Seite,einzeln,Ziel muss gebaut werden,Artikel SOS-Call (Werbeartikel). Nicht übernehmen → Planung
+/post/hochzeitsfotos-mit-gaesten-teilen-die-besten-digitalen-loesungen-im-ueberblick,/ratgeber/hochzeitsfotos-teilen,,Seite,einzeln,Ziel muss gebaut werden,"Artikel Hochzeitsfotos teilen. Rankt Platz 13 «hochzeitsbilder» (260) und Platz 16 «hochzeitsfotos» (720) – als Ratgeber übernehmen, sonst → /ratgeber"
+/post/kreatives-foodtruck-catering-fuer-hochzeiten,/ratgeber/hochzeit-catering,,Seite,einzeln,Ziel muss gebaut werden,Artikel Foodtruck → Catering-Ratgeber
+/post/leichtfuessig-auf-die-tanzflaeche-euer-hochzeitstanz-im-danceorama,/ratgeber/hochzeits-dj,,Seite,einzeln,Ziel muss gebaut werden,Artikel Hochzeitstanz (Werbeartikel) → DJ/Musik
+/hochzeitslocations-aargau,/aargau,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Hauptregion Aargau (Suchvolumen 170)
+/hochzeitslocations-appenzell,/appenzell,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Teilgebiet Appenzell (AR+AI) (Suchvolumen 30)
+/hochzeitslocations-basel,/basel,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Hauptregion Basel (BS+BL) (Suchvolumen 260)
+/hochzeitslocations-bern,/bern,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Hauptregion Bern (Suchvolumen 320)
+/hochzeitslocations-fribourg,/bern,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Freiburg (deutschsprachig) gehört zur Region Bern (Suchvolumen –)
+/hochzeitslocations-glarus,/ostschweiz,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Kein eigener Kanton mehr → Ostschweiz (Suchvolumen –)
+/hochzeitslocations-graubuenden,/graubuenden,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Hauptregion Graubünden (Suchvolumen 30)
+/hochzeitslocations-liechtenstein,/liechtenstein,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Hauptregion Liechtenstein (Suchvolumen 140)
+/hochzeitslocations-luzern,/luzern,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Teilgebiet Luzern (unter Vierwaldstättersee) (Suchvolumen 210)
+/hochzeitslocations-nidwalden,/vierwaldstaettersee,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Kein eigener Kanton mehr – alte Nidwalden-Seite rankt Platz 10 für «hochzeitslocation vierwaldstättersee» (Suchvolumen 1300)
+/hochzeitslocations-obwalden,/vierwaldstaettersee,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Kein eigener Kanton mehr → Vierwaldstättersee (Suchvolumen –)
+/hochzeitslocations-romandie,/locations,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Westschweiz ist nicht mehr im Angebot → Übersicht (Suchvolumen –)
+/hochzeitslocations-schaffhausen,/schaffhausen,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Teilgebiet Schaffhausen (unter Ostschweiz) (Suchvolumen 30)
+/hochzeitslocations-schwyz,/schwyz,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Teilgebiet Schwyz (unter Vierwaldstättersee) (Suchvolumen 30)
+/hochzeitslocations-solothurn,/solothurn,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Teilgebiet Solothurn (unter Bern) (Suchvolumen 110)
+/hochzeitslocations-st-gallen,/ostschweiz,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Hauptregion Ostschweiz – alte St.-Gallen-Seite rankt heute Platz 5 für «hochzeitslocation ostschweiz» (Suchvolumen 170)
+/hochzeitslocations-tessin,/tessin,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Hauptregion Tessin (Suchvolumen 50)
+/hochzeitslocations-thurgau,/thurgau,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Teilgebiet Thurgau (unter Ostschweiz) (Suchvolumen 140)
+/hochzeitslocations-uri,/vierwaldstaettersee,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Kein eigener Kanton mehr → Vierwaldstättersee (Suchvolumen –)
+/hochzeitslocations-wallis,/wallis,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Hauptregion Wallis (Suchvolumen 20)
+/hochzeitslocations-zuerich,/zuerich,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Hauptregion Zürich (Suchvolumen 480)
+/hochzeitslocations-zug,/vierwaldstaettersee,,Kantonsseite,einzeln,Regionsseite muss gebaut werden,Zug-Seite erst ab 3 Locations (/zug); bis dahin → Vierwaldstättersee (Suchvolumen 10)
+/hochzeitslocations-kanton-bern/lenkerhof-gourmet-spa-resort,/interlaken,,Location,einzeln,Location fehlt auf neuer Seite,"Restaurant Bühlberg by Lenkerhof: nachimportieren, dann auf /location/… ändern. Bis dahin Fallback auf passende Kategorie."
+/hochzeitslocations/aentebach,/location/aentebach,/hochzeitslocation/aentebach,Location,einzeln,Ziel vorhanden,Äntebach
+/hochzeitslocations/aff,/location/aff,/hochzeitslocation/aff,Location,einzeln,Ziel vorhanden,aff
+/hochzeitslocations/appenberg-hoteldorf,/location/appenberg-hoteldorf,/hochzeitslocation/appenberg-hoteldorf,Location,einzeln,Ziel vorhanden,Appenberg - Hoteldorf
+/hochzeitslocations/atzmaennig,/location/atzmaennig,/hochzeitslocation/atzmaennig,Location,einzeln,Ziel vorhanden,Atzmännig
+/hochzeitslocations/autohalle-classics,/location/autohalle-classics,/hochzeitslocation/autohalle-classics,Location,einzeln,Ziel vorhanden,Autohalle Classics
+/hochzeitslocations/b12-chur,/location/b12-chur,/hochzeitslocation/b12-chur,Location,einzeln,Ziel vorhanden,B12 Chur
+/hochzeitslocations/bad-ramsach-quellhotel,/location/bad-ramsach-quellhotel,/hochzeitslocation/bad-ramsach-quellhotel,Location,einzeln,Ziel vorhanden,Bad Ramsach Quellhotel
+/hochzeitslocations/bananenreiferei,/location/bananenreiferei,/hochzeitslocation/bananenreiferei,Location,einzeln,Ziel vorhanden,Bananenreiferei
+/hochzeitslocations/bar-rouge,/location/bar-rouge,/hochzeitslocation/bar-rouge,Location,einzeln,Ziel vorhanden,Bar Rouge
+/hochzeitslocations/basso-basel,/location/basso-basel,/hochzeitslocation/basso-basel,Location,einzeln,Ziel vorhanden,Basso Basel
+/hochzeitslocations/berghotel-chaeserstatt,/location/berghotel-chaeserstatt,/hochzeitslocation/berghotel-chaeserstatt,Location,einzeln,Ziel vorhanden,Berghotel Chäserstatt
+/hochzeitslocations/berghotel-obersee,/location/berghotel-obersee,/hochzeitslocation/berghotel-obersee,Location,einzeln,Ziel vorhanden,Berghotel Obersee
+/hochzeitslocations/bergtrotte-osterfingen,/location/bergtrotte-osterfingen,/hochzeitslocation/bergtrotte-osterfingen,Location,einzeln,Ziel vorhanden,Bergtrotte Osterfingen
+/hochzeitslocations/blume-baden-hotel-und-restaurant,/location/blume-baden-hotel-restaurant,/hochzeitslocation/blume-baden-hotel-restaurant,Location,einzeln,Ziel vorhanden (normalisiert),BLUME. Baden Hotel & Restaurant
+/hochzeitslocations/blumenland-schweiz,/location/blumenland-schweiz,/hochzeitslocation/blumenland-schweiz,Location,einzeln,Ziel vorhanden,Blumenland Schweiz
+/hochzeitslocations/boutique-hotel-alpenrose,/location/boutique-hotel-alpenrose,/hochzeitslocation/boutique-hotel-alpenrose,Location,einzeln,Ziel vorhanden,Boutique Hotel Alpenrose
+/hochzeitslocations/boutique-hotel-himmelrich,/location/boutique-hotel-himmelrich,/hochzeitslocation/boutique-hotel-himmelrich,Location,einzeln,Ziel vorhanden,Boutique Hotel Himmelrich
+/hochzeitslocations/boutique-hotel-schluessel,/location/boutique-hotel-schluessel,/hochzeitslocation/boutique-hotel-schluessel,Location,einzeln,Ziel vorhanden,Boutique-Hotel Schlüssel
+/hochzeitslocations/brasilea-stiftung,/location/brasilea-stiftung,/hochzeitslocation/brasilea-stiftung,Location,einzeln,Ziel vorhanden,Brasilea Stiftung
+/hochzeitslocations/braustation-sursee,/location/braustation-sursee,/hochzeitslocation/braustation-sursee,Location,einzeln,Ziel vorhanden,Braustation Sursee
+/hochzeitslocations/campus-hotel-hertenstein,/location/campus-hotel-hertenstein,/hochzeitslocation/campus-hotel-hertenstein,Location,einzeln,Ziel vorhanden,Campus Hotel Hertenstein
+/hochzeitslocations/campus-sursee,/location/campus-sursee,/hochzeitslocation/campus-sursee,Location,einzeln,Ziel vorhanden,CAMPUS SURSEE
+/hochzeitslocations/caribbean-village,/location/caribbean-village,/hochzeitslocation/caribbean-village,Location,einzeln,Ziel vorhanden,Caribbean Village
+/hochzeitslocations/carlton-zuerich,/location/carlton-zuerich,/hochzeitslocation/carlton-zuerich,Location,einzeln,Ziel vorhanden,Carlton Zürich
+/hochzeitslocations/casino-theater,/location/casinotheater-winterthur,/hochzeitslocation/casinotheater-winterthur,Location,einzeln,Ziel vorhanden (ähnlich – prüfen),Casinotheater Winterthur
+/hochzeitslocations/caspar-das-drei-haeuser-hotel,/location/caspar-das-drei-haeuser-hotel,/hochzeitslocation/caspar-das-drei-haeuser-hotel,Location,einzeln,Ziel vorhanden,CASPAR Das Drei-Häuser-Hotel
+/hochzeitslocations/chesselhuus,/location/chesselhuus,/hochzeitslocation/chesselhuus,Location,einzeln,Ziel vorhanden,Chesselhuus
+/hochzeitslocations/chez-smith,/location/chez-smith,/hochzeitslocation/chez-smith,Location,einzeln,Ziel vorhanden,chez Smith
+/hochzeitslocations/clos-tschachtela-salgesch,/location/clos-tschachtela-salgesch,/hochzeitslocation/clos-tschachtela-salgesch,Location,einzeln,Ziel vorhanden,Clos Tschachtela Salgesch
+/hochzeitslocations/culinarium-alpinum,/location/culinarium-alpinum,/hochzeitslocation/culinarium-alpinum,Location,einzeln,Ziel vorhanden,Culinarium Alpinum
+/hochzeitslocations/dachterrasse-zum-wiedehopf,/location/dachterrasse-zum-wiedehopf,/hochzeitslocation/dachterrasse-zum-wiedehopf,Location,einzeln,Ziel vorhanden,Dachterrasse zum Wiedehopf
+/hochzeitslocations/dance-inn-und-schlosshof,/location/dance-inn-schlosshof,/hochzeitslocation/dance-inn-schlosshof,Location,einzeln,Ziel vorhanden (normalisiert),Dance Inn & Schlosshof
+/hochzeitslocations/der-gasthof,/location/der-gasthof,/hochzeitslocation/der-gasthof,Location,einzeln,Ziel vorhanden,der GASTHOF
+/hochzeitslocations/domaines-chevaliers,/location/domaines-chevaliers,/hochzeitslocation/domaines-chevaliers,Location,einzeln,Ziel vorhanden,Domaines Chevaliers
+/hochzeitslocations/don-bosco-basel,/location/don-bosco-basel,/hochzeitslocation/don-bosco-basel,Location,einzeln,Ziel vorhanden,Don Bosco Basel
+/hochzeitslocations/dorfalm,/location/dorfalm,/hochzeitslocation/dorfalm,Location,einzeln,Ziel vorhanden,Dorfalm
+/hochzeitslocations/dorfnaescht-kloten,/location/dorfnaescht-kloten,/hochzeitslocation/dorfnaescht-kloten,Location,einzeln,Ziel vorhanden,Dorfnäscht Kloten
+/hochzeitslocations/emil-frey-classics,/location/emil-frey-classics,/hochzeitslocation/emil-frey-classics,Location,einzeln,Ziel vorhanden,Emil Frey Classics
+/hochzeitslocations/erlebnishof-ischhof,/location/erlebnishof-ischhof,/hochzeitslocation/erlebnishof-ischhof,Location,einzeln,Ziel vorhanden,Erlebnishof Ischhof
+/hochzeitslocations/ermarina,/location/ermarina,/hochzeitslocation/ermarina,Location,einzeln,Ziel vorhanden,erMarina
+/hochzeitslocations/esswerk-essen-und-feiern,/location/esswerk-essen-feiern,/hochzeitslocation/esswerk-essen-feiern,Location,einzeln,Ziel vorhanden (normalisiert),Esswerk - essen&feiern
+/hochzeitslocations/eventalm,/location/eventalm,/hochzeitslocation/eventalm,Location,einzeln,Ziel vorhanden,Eventalm
+/hochzeitslocations/eventgasthof-eberg,/location/eventgasthof-eberg,/hochzeitslocation/eventgasthof-eberg,Location,einzeln,Ziel vorhanden,Eventgasthof EBERG
+/hochzeitslocations/eventhall.lu,/location/eventhall-lu,/hochzeitslocation/eventhall-lu,Location,einzeln,Ziel vorhanden (normalisiert),eventHALL.LU
+/hochzeitslocations/eventkirche-doemli,/location/eventkirche-doemli,/hochzeitslocation/eventkirche-doemli,Location,einzeln,Ziel vorhanden,Eventkirche Dömli
+/hochzeitslocations/eventlokal-baume,/location/eventlokal-baume,/hochzeitslocation/eventlokal-baume,Location,einzeln,Ziel vorhanden,Eventlokal «Baume»
+/hochzeitslocations/eventlokal-zur-sattelkammer,/location/eventlokal-zur-sattelkammer,/hochzeitslocation/eventlokal-zur-sattelkammer,Location,einzeln,Ziel vorhanden,Eventlokal zur Sattelkammer
+/hochzeitslocations/eventraum,/location/eventraum,/hochzeitslocation/eventraum,Location,einzeln,Ziel vorhanden,Eventraum
+/hochzeitslocations/events-in-der-pyramide,/location/events-in-der-pyramide,/hochzeitslocation/events-in-der-pyramide,Location,einzeln,Ziel vorhanden,Events in der Pyramide
+/hochzeitslocations/events-schloss-reichenau,/location/events-schloss-reichenau,/hochzeitslocation/events-schloss-reichenau,Location,einzeln,Ziel vorhanden,Events Schloss Reichenau
+/hochzeitslocations/eventschuer,/location/eventschuer,/hochzeitslocation/eventschuer,Location,einzeln,Ziel vorhanden,Eventschür
+/hochzeitslocations/festschiff,/location/festschiff,/hochzeitslocation/festschiff,Location,einzeln,Ziel vorhanden,Festschiff
+/hochzeitslocations/forsthaus-bremgarten-,/location/forsthaus-bremgarten,/hochzeitslocation/forsthaus-bremgarten,Location,einzeln,Ziel vorhanden (normalisiert),Forsthaus Bremgarten
+/hochzeitslocations/forum-st-katharinen,/location/forum-st-katharinen,/hochzeitslocation/forum-st-katharinen,Location,einzeln,Ziel vorhanden,Forum St. Katharinen
+/hochzeitslocations/gasthaus-albisguetli,/location/gasthaus-albisguetli,/hochzeitslocation/gasthaus-albisguetli,Location,einzeln,Ziel vorhanden,Gasthaus Albisgütli
+/hochzeitslocations/gasthaus-zum-loewen-rickenbach,/location/gasthaus-zum-loewen-rickenbach,/hochzeitslocation/gasthaus-zum-loewen-rickenbach,Location,einzeln,Ziel vorhanden,Gasthaus zum Löwen Rickenbach
+/hochzeitslocations/gasthaus-zum-ochsen,/location/gasthaus-zum-ochsen,/hochzeitslocation/gasthaus-zum-ochsen,Location,einzeln,Ziel vorhanden,Gasthaus zum Ochsen
+/hochzeitslocations/gasthaus-zum-schloss-falkenstein,/location/gasthaus-zum-schloss-falkenstein,/hochzeitslocation/gasthaus-zum-schloss-falkenstein,Location,einzeln,Ziel vorhanden,Gasthaus zum Schloss Falkenstein
+/hochzeitslocations/gasthof-kreuz-egerkingen,/location/gasthof-kreuz-egerkingen,/hochzeitslocation/gasthof-kreuz-egerkingen,Location,einzeln,Ziel vorhanden,Gasthof Kreuz Egerkingen
+/hochzeitslocations/gasthof-schuetzen,/location/gasthof-schuetzen,/hochzeitslocation/gasthof-schuetzen,Location,einzeln,Ziel vorhanden,Gasthof Schützen
+/hochzeitslocations/gasthof-ziegelhuette,/location/gasthof-ziegelhuette,/hochzeitslocation/gasthof-ziegelhuette,Location,einzeln,Ziel vorhanden,Gasthof Ziegelhütte
+/hochzeitslocations/gaswerk-eventbar,/location/gaswerk-eventbar,/hochzeitslocation/gaswerk-eventbar,Location,einzeln,Ziel vorhanden,Gaswerk Eventbar
+/hochzeitslocations/gdi-gottlieb-duttweiler-institute,/location/gdi-gottlieb-duttweiler-institute,/hochzeitslocation/gdi-gottlieb-duttweiler-institute,Location,einzeln,Ziel vorhanden,GDI Gottlieb Duttweiler Institute
+/hochzeitslocations/giessi,/location/giessi,/hochzeitslocation/giessi,Location,einzeln,Ziel vorhanden,GIESSI
+/hochzeitslocations/grand-casino-baden,/location/grand-casino-baden,/hochzeitslocation/grand-casino-baden,Location,einzeln,Ziel vorhanden,Grand Casino Baden
+/hochzeitslocations/grand-casino-luzern,/location/grand-casino-luzern,/hochzeitslocation/grand-casino-luzern,Location,einzeln,Ziel vorhanden,Grand Casino Luzern
+/hochzeitslocations/grand-hotel-national,/location/grand-hotel-national,/hochzeitslocation/grand-hotel-national,Location,einzeln,Ziel vorhanden,Grand Hotel National
+/hochzeitslocations/grotto-flaescher-bad,/location/grotto-flaescher-bad,/hochzeitslocation/grotto-flaescher-bad,Location,einzeln,Ziel vorhanden,Grotto Fläscher Bad
+/hochzeitslocations/hafenrestaurant,/location/hafenrestaurant,/hochzeitslocation/hafenrestaurant,Location,einzeln,Ziel vorhanden,Hafenrestaurant
+/hochzeitslocations/halle-7-in-basel,/location/halle-7-in-basel,/hochzeitslocation/halle-7-in-basel,Location,einzeln,Ziel vorhanden,Halle 7 in Basel
+/hochzeitslocations/hertenstein-panorama-restaurant,/location/hertenstein-panorama,/hochzeitslocation/hertenstein-panorama,Location,einzeln,Ziel vorhanden (ähnlich – prüfen),Hertenstein Panorama
+/hochzeitslocations/heubueni-ortschabe,/location/heubueni-ortschabe,/hochzeitslocation/heubueni-ortschabe,Location,einzeln,Ziel vorhanden,Heubüni Ortschabe
+/hochzeitslocations/himmapan-lodge,/location/himmapan-lodge,/hochzeitslocation/himmapan-lodge,Location,einzeln,Ziel vorhanden,Himmapan Lodge
+/hochzeitslocations/hirschenscheune,/location/hirschenscheune,/hochzeitslocation/hirschenscheune,Location,einzeln,Ziel vorhanden,Hirschenscheune
+/hochzeitslocations/hirsere,/location/hirsere,/hochzeitslocation/hirsere,Location,einzeln,Ziel vorhanden,Hirsere
+/hochzeitslocations/hostellerie-am-schwarzsee,/location/hostellerie-am-schwarzsee,/hochzeitslocation/hostellerie-am-schwarzsee,Location,einzeln,Ziel vorhanden,Hostellerie am Schwarzsee
+/hochzeitslocations/hotel-aare-thun,/location/hotel-aare-thun,/hochzeitslocation/hotel-aare-thun,Location,einzeln,Ziel vorhanden,Hotel Aare Thun
+/hochzeitslocations/hotel-al-ponte,/location/hotel-al-ponte,/hochzeitslocation/hotel-al-ponte,Location,einzeln,Ziel vorhanden,Hotel al ponte
+/hochzeitslocations/hotel-alpenblick-weggis,/location/hotel-alpenblick-weggis,/hochzeitslocation/hotel-alpenblick-weggis,Location,einzeln,Ziel vorhanden,Hotel Alpenblick Weggis
+/hochzeitslocations/hotel-bad-bubendorf,/location/hotel-bad-bubendorf,/hochzeitslocation/hotel-bad-bubendorf,Location,einzeln,Ziel vorhanden,Hotel Bad Bubendorf
+/hochzeitslocations/hotel-bad-murtensee,/location/hotel-bad-murtensee,/hochzeitslocation/hotel-bad-murtensee,Location,einzeln,Ziel vorhanden,Hotel Bad Murtensee
+/hochzeitslocations/hotel-bellevue-terminus,/location/hotel-bellevue-terminus,/hochzeitslocation/hotel-bellevue-terminus,Location,einzeln,Ziel vorhanden,Hotel Bellevue-Terminus
+/hochzeitslocations/hotel-de-londres,/location/hotel-de-londres,/hochzeitslocation/hotel-de-londres,Location,einzeln,Ziel vorhanden,Hotel de Londres
+/hochzeitslocations/hotel-giardino-ascona,/location/hotel-giardino-ascona,/hochzeitslocation/hotel-giardino-ascona,Location,einzeln,Ziel vorhanden,Hotel Giardino Ascona
+/hochzeitslocations/hotel-giardino-lago,/location/hotel-giardino-lago,/hochzeitslocation/hotel-giardino-lago,Location,einzeln,Ziel vorhanden,Hotel Giardino Lago
+/hochzeitslocations/hotel-greuterhof-,/location/hotel-greuterhof,/hochzeitslocation/hotel-greuterhof,Location,einzeln,Ziel vorhanden (normalisiert),Hotel Greuterhof
+/hochzeitslocations/hotel-kommod,/location/hotel-kommod,/hochzeitslocation/hotel-kommod,Location,einzeln,Ziel vorhanden,Hotel Kommod
+/hochzeitslocations/hotel-paladina,/location/hotel-paladina,/hochzeitslocation/hotel-paladina,Location,einzeln,Ziel vorhanden,Hotel Paladina
+/hochzeitslocations/hotel-restaurant-meielisalp,/location/hotel-restaurant-meielisalp,/hochzeitslocation/hotel-restaurant-meielisalp,Location,einzeln,Ziel vorhanden,Hotel Restaurant Meielisalp
+/hochzeitslocations/hotel-restaurant-schifflaende,/location/hotel-restaurant-schifflaende,/hochzeitslocation/hotel-restaurant-schifflaende,Location,einzeln,Ziel vorhanden,Hotel Restaurant Schifflände
+/hochzeitslocations/hotel-restaurant-schoenbuehl,/location/hotel-restaurant-schoenbuehl,/hochzeitslocation/hotel-restaurant-schoenbuehl,Location,einzeln,Ziel vorhanden,Hotel-Restaurant Schönbühl
+/hochzeitslocations/hotel-restaurant-seehof,/location/hotel-restaurant-seehof,/hochzeitslocation/hotel-restaurant-seehof,Location,einzeln,Ziel vorhanden,Hotel Restaurant Seehof
+/hochzeitslocations/hotel-restaurant-wolfensberg,/location/hotel-restaurant-wolfensberg,/hochzeitslocation/hotel-restaurant-wolfensberg,Location,einzeln,Ziel vorhanden,Hotel Restaurant Wolfensberg
+/hochzeitslocations/hotel-rovanada,/location/hotel-rovanada,/hochzeitslocation/hotel-rovanada,Location,einzeln,Ziel vorhanden,Hotel Rovanada
+/hochzeitslocations/hotel-seeblick,/location/hotel-seeblick,/hochzeitslocation/hotel-seeblick,Location,einzeln,Ziel vorhanden,Hotel Seeblick
+/hochzeitslocations/hotel-und-landgasthof-hasenstrick,/location/hotel-landgasthof-hasenstrick,/hochzeitslocation/hotel-landgasthof-hasenstrick,Location,einzeln,Ziel vorhanden (normalisiert),Hotel & Landgasthof Hasenstrick
+/hochzeitslocations/hotel-und-restaurant-nollen,/location/hotel-restaurant-nollen,/hochzeitslocation/hotel-restaurant-nollen,Location,einzeln,Ziel vorhanden (normalisiert),Hotel & Restaurant Nollen
+/hochzeitslocations/hotel-und-restaurant-zollhaus,/location/hotel-und-restaurant-zollhaus,/hochzeitslocation/hotel-und-restaurant-zollhaus,Location,einzeln,Ziel vorhanden,Hotel und Restaurant Zollhaus
+/hochzeitslocations/hotel-und-zentrum-neu-schoenstatt,/location/hotel-zentrum-neu-schoenstatt,/hochzeitslocation/hotel-zentrum-neu-schoenstatt,Location,einzeln,Ziel vorhanden (normalisiert),Hotel & Zentrum Neu-Schönstatt
+/hochzeitslocations/hotel-villa-honegg,/location/hotel-villa-honegg,/hochzeitslocation/hotel-villa-honegg,Location,einzeln,Ziel vorhanden,Hotel Villa Honegg
+/hochzeitslocations/hotel-vitznauerhof,/location/hotel-vitznauerhof,/hochzeitslocation/hotel-vitznauerhof,Location,einzeln,Ziel vorhanden,Hotel Vitznauerhof
+/hochzeitslocations/husky-lodge,/location/husky-lodge,/hochzeitslocation/husky-lodge,Location,einzeln,Ziel vorhanden,Husky-Lodge
+/hochzeitslocations/huus-gstaad-hotel,/location/huus-gstaad-hotel,/hochzeitslocation/huus-gstaad-hotel,Location,einzeln,Ziel vorhanden,HUUS Gstaad Hotel
+/hochzeitslocations/jugendherberge-schloss-burgdorf,/location/jugendherberge-schloss-burgdorf,/hochzeitslocation/jugendherberge-schloss-burgdorf,Location,einzeln,Ziel vorhanden,Jugendherberge Schloss Burgdorf
+/hochzeitslocations/jugendstil-hotel-paxmontana,/location/jugendstil-hotel-paxmontana,/hochzeitslocation/jugendstil-hotel-paxmontana,Location,einzeln,Ziel vorhanden,Jugendstil-Hotel Paxmontana
+/hochzeitslocations/kapello,/location/kapello,/hochzeitslocation/kapello,Location,einzeln,Ziel vorhanden,Kapello
+/hochzeitslocations/klein-rigi,/location/klein-rigi,/hochzeitslocation/klein-rigi,Location,einzeln,Ziel vorhanden,Klein Rigi
+/hochzeitslocations/klostergarten-rheinau,/zuerich,,Location,einzeln,Location fehlt auf neuer Seite,"Klostergarten Rheinau: nachimportieren, dann auf /location/… ändern. Bis dahin Fallback auf passende Kategorie."
+/hochzeitslocations/klostergut-paradies,/location/klostergut-paradies,/hochzeitslocation/klostergut-paradies,Location,einzeln,Ziel vorhanden,Klostergut Paradies
+/hochzeitslocations/klybeck-610,/location/klybeck-610,/hochzeitslocation/klybeck-610,Location,einzeln,Ziel vorhanden,Klybeck 610
+/hochzeitslocations/kmm-kulturzentrum,/location/kmm-kulturzentrum,/hochzeitslocation/kmm-kulturzentrum,Location,einzeln,Ziel vorhanden,KMM Kulturzentrum
+/hochzeitslocations/kneipppavillon-gisikon,/location/kneipppavillon-gisikon,/hochzeitslocation/kneipppavillon-gisikon,Location,einzeln,Ziel vorhanden,KneippPavillon Gisikon
+/hochzeitslocations/kreuz-herzogenbuchsee,/location/kreuz-herzogenbuchsee,/hochzeitslocation/kreuz-herzogenbuchsee,Location,einzeln,Ziel vorhanden,Kreuz Herzogenbuchsee
+/hochzeitslocations/krone-huttwil,/location/krone-huttwil,/hochzeitslocation/krone-huttwil,Location,einzeln,Ziel vorhanden,Krone Huttwil
+/hochzeitslocations/kulinarium-bern,/location/kulinarium-bern,/hochzeitslocation/kulinarium-bern,Location,einzeln,Ziel vorhanden,Kulinarium Bern
+/hochzeitslocations/kultur-gaestehaus-villa-sonnenberg,/location/kultur-gaestehaus-villa-sonnenberg,/hochzeitslocation/kultur-gaestehaus-villa-sonnenberg,Location,einzeln,Ziel vorhanden,Kultur-Gästehaus Villa Sonnenberg
+/hochzeitslocations/kulturmuehle-luetzelflueh,/location/kulturmuehle-luetzelflueh,/hochzeitslocation/kulturmuehle-luetzelflueh,Location,einzeln,Ziel vorhanden,Kulturmühle Lützelflüh
+/hochzeitslocations/kulturzentrum-schuetzi-olten,/location/kulturzentrum-schuetzi-olten,/hochzeitslocation/kulturzentrum-schuetzi-olten,Location,einzeln,Ziel vorhanden,Kulturzentrum Schützi Olten
+/hochzeitslocations/kupferkessel.ch-eventlokal,/location/kupferkessel-ch-eventlokal,/hochzeitslocation/kupferkessel-ch-eventlokal,Location,einzeln,Ziel vorhanden (normalisiert),Kupferkessel.ch Eventlokal
+/hochzeitslocations/kursaal-engelberg,/location/kursaal-engelberg,/hochzeitslocation/kursaal-engelberg,Location,einzeln,Ziel vorhanden,Kursaal Engelberg
+/hochzeitslocations/la-grangerie-au-cheval-blanc,/location/la-grangerie-au-cheval-blanc,/hochzeitslocation/la-grangerie-au-cheval-blanc,Location,einzeln,Ziel vorhanden,"La Grangerie, Au Cheval Blanc"
+/hochzeitslocations/la-pantera,/location/la-pantera,/hochzeitslocation/la-pantera,Location,einzeln,Ziel vorhanden,La Pantera
+/hochzeitslocations/lake-side,/location/lake-side,/hochzeitslocation/lake-side,Location,einzeln,Ziel vorhanden,Lake Side
+/hochzeitslocations/landgasthof-grossteil,/location/landgasthof-grossteil,/hochzeitslocation/landgasthof-grossteil,Location,einzeln,Ziel vorhanden,Landgasthof Grossteil
+/hochzeitslocations/landgasthof-riehen,/location/landgasthof-riehen,/hochzeitslocation/landgasthof-riehen,Location,einzeln,Ziel vorhanden,Landgasthof Riehen
+/hochzeitslocations/landgasthof-schloessli-sax,/location/landgasthof-schloessli-sax,/hochzeitslocation/landgasthof-schloessli-sax,Location,einzeln,Ziel vorhanden,Landgasthof Schlössli Sax
+/hochzeitslocations/landgasthof-schoenbuehl,/location/landgasthof-schoenbuehl,/hochzeitslocation/landgasthof-schoenbuehl,Location,einzeln,Ziel vorhanden,Landgasthof Schönbühl
+/hochzeitslocations/leafs-restaurant-im-engimatt-city-und-garden-hotel,/location/leafs-restaurant-im-engimatt-city-garden-hotel,/hochzeitslocation/leafs-restaurant-im-engimatt-city-garden-hotel,Location,einzeln,Ziel vorhanden (normalisiert),Leafs Restaurant im Engimatt City & Garden Hotel
+/hochzeitslocations/lenkerhof-gourmet-spa-resort,/interlaken,,Location,einzeln,Location fehlt auf neuer Seite,"Restaurant Bühlberg by Lenkerhof: nachimportieren, dann auf /location/… ändern. Bis dahin Fallback auf passende Kategorie."
+/hochzeitslocations/liechtensteiner-braustube,/location/liechtensteiner-braustube,/hochzeitslocation/liechtensteiner-braustube,Location,einzeln,Ziel vorhanden,Liechtensteiner Braustube
+/hochzeitslocations/lilienberg,/location/lilienberg,/hochzeitslocation/lilienberg,Location,einzeln,Ziel vorhanden,Lilienberg
+/hochzeitslocations/limpachs-restaurant-und-events,/location/limpach-s-restaurant-events,/hochzeitslocation/limpach-s-restaurant-events,Location,einzeln,Ziel vorhanden (ähnlich – prüfen),Limpach’s Restaurant & Events
+/hochzeitslocations/lindenhof-churwalden,/location/lindenhof-churwalden,/hochzeitslocation/lindenhof-churwalden,Location,einzeln,Ziel vorhanden,Lindenhof Churwalden
+/hochzeitslocations/lux-am-see,/location/lux-am-see,/hochzeitslocation/lux-am-see,Location,einzeln,Ziel vorhanden,LUX am See
+/hochzeitslocations/macardo-swiss-distillery,/location/macardo-swiss-distillery,/hochzeitslocation/macardo-swiss-distillery,Location,einzeln,Ziel vorhanden,Macardo Swiss Distillery
+/hochzeitslocations/maiensaess-hotel-guarda-val,/location/maiensaess-hotel-guarda-val,/hochzeitslocation/maiensaess-hotel-guarda-val,Location,einzeln,Ziel vorhanden,Maiensäss-Hotel Guarda Val
+/hochzeitslocations/maison-gilliard,/location/maison-gilliard,/hochzeitslocation/maison-gilliard,Location,einzeln,Ziel vorhanden,Maison Gilliard
+/hochzeitslocations/mangerie,/location/mangerie,/hochzeitslocation/mangerie,Location,einzeln,Ziel vorhanden,Mangerie
+/hochzeitslocations/markthalle-burgdorf,/location/markthalle-burgdorf,/hochzeitslocation/markthalle-burgdorf,Location,einzeln,Ziel vorhanden,Markthalle Burgdorf
+/hochzeitslocations/mercure-hotel-krone-lenzburg,/location/mercure-hotel-krone-lenzburg,/hochzeitslocation/mercure-hotel-krone-lenzburg,Location,einzeln,Ziel vorhanden,Mercure Hotel Krone Lenzburg
+/hochzeitslocations/mines-dasphalte-de-la-presta,/location/mines-d-asphalte-de-la-presta,/hochzeitslocation/mines-d-asphalte-de-la-presta,Location,einzeln,Ziel vorhanden (ähnlich – prüfen),Mines d’asphalte de la Presta
+/hochzeitslocations/moschti-staefa,/location/moschti-staefa,/hochzeitslocation/moschti-staefa,Location,einzeln,Ziel vorhanden,Moschti Stäfa
+/hochzeitslocations/mountainhostel-cest-la-vie,/location/mountainhostel-c-est-la-vie,/hochzeitslocation/mountainhostel-c-est-la-vie,Location,einzeln,Ziel vorhanden (ähnlich – prüfen),Mountainhostel C’est la Vie
+/hochzeitslocations/muehlerama-seon,/location/muehlerama-seon,/hochzeitslocation/muehlerama-seon,Location,einzeln,Ziel vorhanden,Muehlerama Seon
+/hochzeitslocations/noa-restaurant,/location/noa-restaurant,/hochzeitslocation/noa-restaurant,Location,einzeln,Ziel vorhanden,NOA Restaurant
+/hochzeitslocations/omnia-dierikon,/location/omnia-dierikon,/hochzeitslocation/omnia-dierikon,Location,einzeln,Ziel vorhanden,OMNIA Dierikon
+/hochzeitslocations/oxn-schenkon,/location/ox-n-schenkon,/hochzeitslocation/ox-n-schenkon,Location,einzeln,Ziel vorhanden (ähnlich – prüfen),OX’n Schenkon
+/hochzeitslocations/panoramarestaurant-golf-kuessnacht,/location/panorama-restaurant-golf-kuessnacht,/hochzeitslocation/panorama-restaurant-golf-kuessnacht,Location,einzeln,Ziel vorhanden (ähnlich – prüfen),Panorama Restaurant Golf Küssnacht
+/hochzeitslocations/papiersaal-loc.,/location/papiersaal-loc,/hochzeitslocation/papiersaal-loc,Location,einzeln,Ziel vorhanden (normalisiert),Papiersaal Loc.
+/hochzeitslocations/park-hotel-winterthur-und-restaurant-bloom,/location/park-hotel-winterthur-restaurant-bloom,/hochzeitslocation/park-hotel-winterthur-restaurant-bloom,Location,einzeln,Ziel vorhanden (normalisiert),Park Hotel Winterthur & Restaurant bloom
+/hochzeitslocations/pavillon-im-circle-park,/location/pavillon-im-circle-park,/hochzeitslocation/pavillon-im-circle-park,Location,einzeln,Ziel vorhanden,Pavillon im Circle Park
+/hochzeitslocations/pearl-events-winterthur,/location/pearl-events-winterthur,/hochzeitslocation/pearl-events-winterthur,Location,einzeln,Ziel vorhanden,Pearl Events Winterthur
+/hochzeitslocations/pflugfabrik,/location/pflugfabrik,/hochzeitslocation/pflugfabrik,Location,einzeln,Ziel vorhanden,PflugFabrik
+/hochzeitslocations/pilgerhaus-maria-rickenbach,/location/pilgerhaus-maria-rickenbach,/hochzeitslocation/pilgerhaus-maria-rickenbach,Location,einzeln,Ziel vorhanden,Pilgerhaus Maria-Rickenbach
+/hochzeitslocations/reberhaus-bolligen,/location/reberhaus-bolligen,/hochzeitslocation/reberhaus-bolligen,Location,einzeln,Ziel vorhanden,Reberhaus Bolligen
+/hochzeitslocations/renaissance-zurich-tower-hotel,/location/renaissance-zurich-tower-hotel,/hochzeitslocation/renaissance-zurich-tower-hotel,Location,einzeln,Ziel vorhanden,Renaissance Zurich Tower Hotel
+/hochzeitslocations/restaurant-adlisberg,/location/restaurant-adlisberg,/hochzeitslocation/restaurant-adlisberg,Location,einzeln,Ziel vorhanden,Restaurant Adlisberg
+/hochzeitslocations/restaurant-baeren,/location/restaurant-baeren,/hochzeitslocation/restaurant-baeren,Location,einzeln,Ziel vorhanden,Restaurant Bären
+/hochzeitslocations/restaurant-bellevue,/location/restaurant-bellevue,/hochzeitslocation/restaurant-bellevue,Location,einzeln,Ziel vorhanden,Restaurant Bellevue
+/hochzeitslocations/restaurant-belvoirpark,/location/restaurant-belvoirpark,/hochzeitslocation/restaurant-belvoirpark,Location,einzeln,Ziel vorhanden,Restaurant Belvoirpark
+/hochzeitslocations/restaurant-buergisweyerbad,/location/restaurant-buergisweyerbad,/hochzeitslocation/restaurant-buergisweyerbad,Location,einzeln,Ziel vorhanden,Restaurant Bürgisweyerbad
+/hochzeitslocations/restaurant-fago-by-meier,/location/restaurant-fago-by-meier,/hochzeitslocation/restaurant-fago-by-meier,Location,einzeln,Ziel vorhanden,Restaurant Fago by Meier
+/hochzeitslocations/restaurant-gartenstadt-mit-pavillon,/location/restaurant-gartenstadt-mit-pavillon,/hochzeitslocation/restaurant-gartenstadt-mit-pavillon,Location,einzeln,Ziel vorhanden,Restaurant Gartenstadt mit Pavillon
+/hochzeitslocations/restaurant-grottino1313,/location/restaurant-grottino1313,/hochzeitslocation/restaurant-grottino1313,Location,einzeln,Ziel vorhanden,Restaurant Grottino1313
+/hochzeitslocations/restaurant-henessenmuehle,/location/restaurant-henessenmuehle,/hochzeitslocation/restaurant-henessenmuehle,Location,einzeln,Ziel vorhanden,Restaurant Henessenmühle
+/hochzeitslocations/restaurant-hotel-de-charme-roemerhof,/location/restaurant-hotel-de-charme-roemerhof,/hochzeitslocation/restaurant-hotel-de-charme-roemerhof,Location,einzeln,Ziel vorhanden,Restaurant-Hotel de Charme Römerhof
+/hochzeitslocations/restaurant-hotel-ruettihubelbad,/location/restaurant-hotel-ruettihubelbad,/hochzeitslocation/restaurant-hotel-ruettihubelbad,Location,einzeln,Ziel vorhanden,Restaurant Hotel Rüttihubelbad
+/hochzeitslocations/restaurant-kantine,/location/restaurant-kantine,/hochzeitslocation/restaurant-kantine,Location,einzeln,Ziel vorhanden,Restaurant Kantine
+/hochzeitslocations/restaurant-klosterhof-roessli,/location/restaurant-klosterhof-roessli,/hochzeitslocation/restaurant-klosterhof-roessli,Location,einzeln,Ziel vorhanden,Restaurant Klosterhof Rössli
+/hochzeitslocations/restaurant-landhaus,/location/restaurant-landhaus,/hochzeitslocation/restaurant-landhaus,Location,einzeln,Ziel vorhanden,Restaurant Landhaus
+/hochzeitslocations/restaurant-loewengarten,/location/restaurant-loewengarten,/hochzeitslocation/restaurant-loewengarten,Location,einzeln,Ziel vorhanden,Restaurant Löwengarten
+/hochzeitslocations/restaurant-metropol,/location/restaurant-metropol,/hochzeitslocation/restaurant-metropol,Location,einzeln,Ziel vorhanden,Restaurant Metropol
+/hochzeitslocations/restaurant-point,/location/restaurant-point,/hochzeitslocation/restaurant-point,Location,einzeln,Ziel vorhanden,Restaurant Point
+/hochzeitslocations/restaurant-raten,/location/restaurant-raten,/hochzeitslocation/restaurant-raten,Location,einzeln,Ziel vorhanden,Restaurant Raten
+/hochzeitslocations/restaurant-schifflaende,/location/restaurant-schifflaende,/hochzeitslocation/restaurant-schifflaende,Location,einzeln,Ziel vorhanden,RESTAURANT SCHIFFLÄNDE
+/hochzeitslocations/restaurant-sonnenberg,/location/restaurant-sonnenberg,/hochzeitslocation/restaurant-sonnenberg,Location,einzeln,Ziel vorhanden,Restaurant Sonnenberg
+/hochzeitslocations/restaurant-villa-sunneschy,/location/restaurant-villa-sunneschy,/hochzeitslocation/restaurant-villa-sunneschy,Location,einzeln,Ziel vorhanden,Restaurant Villa Sunneschy
+/hochzeitslocations/restaurant-woeschi,/location/restaurant-woeschi,/hochzeitslocation/restaurant-woeschi,Location,einzeln,Ziel vorhanden,Restaurant Wöschi
+/hochzeitslocations/rhyality-immersive-art-hall,/location/rhyality-immersive-art-hall,/hochzeitslocation/rhyality-immersive-art-hall,Location,einzeln,Ziel vorhanden,Rhyality Immersive Art Hall
+/hochzeitslocations/ristorante-il-casale,/location/ristorante-il-casale,/hochzeitslocation/ristorante-il-casale,Location,einzeln,Ziel vorhanden,Ristorante il Casale
+/hochzeitslocations/roikkuvas-zeltvermietung,/location/roikkuva-s-zeltvermietung,/hochzeitslocation/roikkuva-s-zeltvermietung,Location,einzeln,Ziel vorhanden (ähnlich – prüfen),Roikkuva’s Zeltvermietung
+/hochzeitslocations/romantik-hotel-baeren,/location/romantik-hotel-baeren,/hochzeitslocation/romantik-hotel-baeren,Location,einzeln,Ziel vorhanden,Romantik Hotel Bären
+/hochzeitslocations/roots-bar-cafe-lounge,/location/roots-bar-cafe-lounge,/hochzeitslocation/roots-bar-cafe-lounge,Location,einzeln,Ziel vorhanden,ROOTS Bar | Cafe | Lounge
+/hochzeitslocations/rote-trotte-eventlocation,/location/rote-trotte-eventlocation,/hochzeitslocation/rote-trotte-eventlocation,Location,einzeln,Ziel vorhanden,Rote Trotte Eventlocation
+/hochzeitslocations/sablier-rooftop-restaurant-und-bar,/location/sablier-rooftop-restaurant-bar,/hochzeitslocation/sablier-rooftop-restaurant-bar,Location,einzeln,Ziel vorhanden (normalisiert),Sablier Rooftop Restaurant & Bar
+/hochzeitslocations/sagi-dallenwil,/location/sagi-dallenwil,/hochzeitslocation/sagi-dallenwil,Location,einzeln,Ziel vorhanden,Sagi Dallenwil
+/hochzeitslocations/sagibeiz,/location/sagibeiz,/hochzeitslocation/sagibeiz,Location,einzeln,Ziel vorhanden,Sagibeiz
+/hochzeitslocations/schiff-auf-dem-thunersee,/location/schiff-auf-dem-thunersee,/hochzeitslocation/schiff-auf-dem-thunersee,Location,einzeln,Ziel vorhanden,Schiff auf dem Thunersee
+/hochzeitslocations/schloss-altishofen,/location/schloss-altishofen,/hochzeitslocation/schloss-altishofen,Location,einzeln,Ziel vorhanden,Schloss Altishofen
+/hochzeitslocations/schloss-binningen,/location/schloss-binningen,/hochzeitslocation/schloss-binningen,Location,einzeln,Ziel vorhanden,Schloss Binningen
+/hochzeitslocations/schloss-freudenfels,/location/schloss-freudenfels,/hochzeitslocation/schloss-freudenfels,Location,einzeln,Ziel vorhanden,Schloss Freudenfels
+/hochzeitslocations/schloss-greifensee,/location/schloss-greifensee,/hochzeitslocation/schloss-greifensee,Location,einzeln,Ziel vorhanden,Schloss Greifensee
+/hochzeitslocations/schloss-grueningen,/location/schloss-grueningen,/hochzeitslocation/schloss-grueningen,Location,einzeln,Ziel vorhanden,Schloss Grüningen
+/hochzeitslocations/schloss-maienfeld,/location/schloss-maienfeld,/hochzeitslocation/schloss-maienfeld,Location,einzeln,Ziel vorhanden,Schloss Maienfeld
+/hochzeitslocations/schloss-muenchenwiler,/location/schloss-muenchenwiler,/hochzeitslocation/schloss-muenchenwiler,Location,einzeln,Ziel vorhanden,Schloss Münchenwiler
+/hochzeitslocations/schloss-spiez,/location/schloss-spiez,/hochzeitslocation/schloss-spiez,Location,einzeln,Ziel vorhanden,Schloss Spiez
+/hochzeitslocations/schlossberg-thun,/location/schlossberg-thun,/hochzeitslocation/schlossberg-thun,Location,einzeln,Ziel vorhanden,Schlossberg Thun
+/hochzeitslocations/schlossturm-pf%C3%A4ffikon-sz,/location/schlossturm-pfaeffikon-sz,/hochzeitslocation/schlossturm-pfaeffikon-sz,Location,einzeln,Ziel vorhanden (ähnlich – prüfen),Schlossturm Pfäffikon SZ
+/hochzeitslocations/schwellenmaetteli-restaurants,/location/schwellenmaetteli-restaurants,/hochzeitslocation/schwellenmaetteli-restaurants,Location,einzeln,Ziel vorhanden,Schwellenmätteli Restaurants
+/hochzeitslocations/see-und-seminarhotel-floraalpina,/location/see-und-seminarhotel-floraalpina,/hochzeitslocation/see-und-seminarhotel-floraalpina,Location,einzeln,Ziel vorhanden,See- und Seminarhotel FloraAlpina
+/hochzeitslocations/seehof-walenstadt,/location/seehof-walenstadt,/hochzeitslocation/seehof-walenstadt,Location,einzeln,Ziel vorhanden,Seehof Walenstadt
+/hochzeitslocations/seehotel-wilerbad-spa-und-seminar,/location/seehotel-wilerbad-spa-seminar,/hochzeitslocation/seehotel-wilerbad-spa-seminar,Location,einzeln,Ziel vorhanden (normalisiert),Seehotel Wilerbad Spa & Seminar
+/hochzeitslocations/seerestaurant-steinburg,/location/seerestaurant-steinburg,/hochzeitslocation/seerestaurant-steinburg,Location,einzeln,Ziel vorhanden,Seerestaurant Steinburg
+/hochzeitslocations/seerose,/location/seerose,/hochzeitslocation/seerose,Location,einzeln,Ziel vorhanden,Seerose
+/hochzeitslocations/seewen-beach,/location/seewen-beach,/hochzeitslocation/seewen-beach,Location,einzeln,Ziel vorhanden,Seewen Beach
+/hochzeitslocations/seminarhotel-lihn,/location/seminarhotel-lihn,/hochzeitslocation/seminarhotel-lihn,Location,einzeln,Ziel vorhanden,Seminarhotel Lihn
+/hochzeitslocations/silk-dance-und-eventfactory,/location/silk-dance-eventfactory,/hochzeitslocation/silk-dance-eventfactory,Location,einzeln,Ziel vorhanden (normalisiert),Silk Dance & Eventfactory
+/hochzeitslocations/silo-rooftop-bar-%7C-events-%7C-gallery,/basel,,Location,einzeln,Location fehlt auf neuer Seite,"SILO Rooftop BAR | EVENTS | GALLERY: nachimportieren, dann auf /location/… ändern. Bis dahin Fallback auf passende Kategorie."
+/hochzeitslocations/soho-zurich,/location/soho-zurich,/hochzeitslocation/soho-zurich,Location,einzeln,Ziel vorhanden,SOHO Zurich
+/hochzeitslocations/sonne-seehotel,/location/sonne-seehotel,/hochzeitslocation/sonne-seehotel,Location,einzeln,Ziel vorhanden,Sonne Seehotel
+/hochzeitslocations/sportcamp-melchtal,/location/sportcamp-melchtal,/hochzeitslocation/sportcamp-melchtal,Location,einzeln,Ziel vorhanden,Sportcamp Melchtal
+/hochzeitslocations/stadthalle-dietikon,/location/stadthalle-dietikon,/hochzeitslocation/stadthalle-dietikon,Location,einzeln,Ziel vorhanden,Stadthalle Dietikon
+/hochzeitslocations/stadtsaal-wil,/location/stadtsaal-wil,/hochzeitslocation/stadtsaal-wil,Location,einzeln,Ziel vorhanden,Stadtsaal Wil
+/hochzeitslocations/stallstube-riethof,/location/stallstube-riethof,/hochzeitslocation/stallstube-riethof,Location,einzeln,Ziel vorhanden,Stallstube Riethof
+/hochzeitslocations/startklar-emmen,/location/startklar-emmen,/hochzeitslocation/startklar-emmen,Location,einzeln,Ziel vorhanden,Startklar Emmen
+/hochzeitslocations/stufenbau-eventlocation,/location/stufenbau-eventlocation,/hochzeitslocation/stufenbau-eventlocation,Location,einzeln,Ziel vorhanden,Stufenbau Eventlocation
+/hochzeitslocations/suedhang,/location/suedhang,/hochzeitslocation/suedhang,Location,einzeln,Ziel vorhanden,Südhang
+/hochzeitslocations/swissporarena,/location/swissporarena,/hochzeitslocation/swissporarena,Location,einzeln,Ziel vorhanden,swissporarena
+/hochzeitslocations/thalvie-cafe-bar,/location/thalvie-cafe-bar,/hochzeitslocation/thalvie-cafe-bar,Location,einzeln,Ziel vorhanden,Thalvie Café & Bar
+/hochzeitslocations/the-alpina-mountain-resort,/location/the-alpina-mountain-resort,/hochzeitslocation/the-alpina-mountain-resort,Location,einzeln,Ziel vorhanden,The Alpina Mountain Resort
+/hochzeitslocations/the-dolder-grand,/location/the-dolder-grand,/hochzeitslocation/the-dolder-grand,Location,einzeln,Ziel vorhanden,The Dolder Grand
+/hochzeitslocations/the-kitchen-lab,/location/the-kitchen-lab,/hochzeitslocation/the-kitchen-lab,Location,einzeln,Ziel vorhanden,The Kitchen Lab
+/hochzeitslocations/the-sky-im-park-unique,/location/the-sky-im-park-unique,/hochzeitslocation/the-sky-im-park-unique,Location,einzeln,Ziel vorhanden,THE SKY im PARK UNIQUE
+/hochzeitslocations/the-valley-und-motorworld,/location/the-valley-motorworld,/hochzeitslocation/the-valley-motorworld,Location,einzeln,Ziel vorhanden (normalisiert),The Valley / Motorworld
+/hochzeitslocations/theos-gastropub,/location/theo-s-gastropub,/hochzeitslocation/theo-s-gastropub,Location,einzeln,Ziel vorhanden (ähnlich – prüfen),Theo’s Gastropub
+/hochzeitslocations/thermalbad-und-camping-resort-brigerbad,/location/thermalbad-camping-resort-brigerbad,/hochzeitslocation/thermalbad-camping-resort-brigerbad,Location,einzeln,Ziel vorhanden (normalisiert),Thermalbad & Camping Resort Brigerbad
+/hochzeitslocations/traumgarten,/location/traumgarten,/hochzeitslocation/traumgarten,Location,einzeln,Ziel vorhanden,Traumgarten
+/hochzeitslocations/triibhuus-rothrist,/location/triibhuus-rothrist,/hochzeitslocation/triibhuus-rothrist,Location,einzeln,Ziel vorhanden,Triibhuus Rothrist
+/hochzeitslocations/unternehmen-mitte,/location/unternehmen-mitte,/hochzeitslocation/unternehmen-mitte,Location,einzeln,Ziel vorhanden,Unternehmen Mitte
+/hochzeitslocations/valentinos-traumtheater,/location/valentinos-traumtheater,/hochzeitslocation/valentinos-traumtheater,Location,einzeln,Ziel vorhanden,Valentinos Traumtheater
+/hochzeitslocations/versuchsstollen-hagerbach,/location/versuchsstollen-hagerbach,/hochzeitslocation/versuchsstollen-hagerbach,Location,einzeln,Ziel vorhanden,VersuchsStollen Hagerbach
+/hochzeitslocations/villa-sommerlust,/location/villa-sommerlust,/hochzeitslocation/villa-sommerlust,Location,einzeln,Ziel vorhanden,Villa Sommerlust
+/hochzeitslocations/viscose-eventhalle,/location/viscose-eventhalle,/hochzeitslocation/viscose-eventhalle,Location,einzeln,Ziel vorhanden,VISCOSE Eventhalle
+/hochzeitslocations/waldhaus-beider-basel,/location/waldhaus-beider-basel,/hochzeitslocation/waldhaus-beider-basel,Location,einzeln,Ziel vorhanden,Waldhaus beider Basel
+/hochzeitslocations/waldhaus-hochwacht,/location/waldhaus-hochwacht,/hochzeitslocation/waldhaus-hochwacht,Location,einzeln,Ziel vorhanden,Waldhaus Hochwacht
+/hochzeitslocations/waldhotel-fletschhorn-saas-fee,/location/waldhotel-fletschhorn-saas-fee,/hochzeitslocation/waldhotel-fletschhorn-saas-fee,Location,einzeln,Ziel vorhanden,Waldhotel Fletschhorn Saas - Fee
+/hochzeitslocations/walensee-schifffahrt,/location/walensee-schifffahrt,/hochzeitslocation/walensee-schifffahrt,Location,einzeln,Ziel vorhanden,Walensee Schifffahrt
+/hochzeitslocations/walliserhof-grand-hotel-und-spa,/location/walliserhof-grand-hotel-spa,/hochzeitslocation/walliserhof-grand-hotel-spa,Location,einzeln,Ziel vorhanden (normalisiert),Walliserhof Grand Hotel & Spa
+/hochzeitslocations/wasserschloss-wyher,/location/wasserschloss-wyher,/hochzeitslocation/wasserschloss-wyher,Location,einzeln,Ziel vorhanden,Wasserschloss Wyher
+/hochzeitslocations/weiherschloss-bottmingen,/location/weiherschloss-bottmingen,/hochzeitslocation/weiherschloss-bottmingen,Location,einzeln,Ziel vorhanden,Weiherschloss Bottmingen
+/hochzeitslocations/weinrausch,/location/weinrausch,/hochzeitslocation/weinrausch,Location,einzeln,Ziel vorhanden,Weinrausch
+/hochzeitslocations/whitestar-bodensee-und-motoryacht-charter,/location/whitestar-bodensee-motoryacht-charter,/hochzeitslocation/whitestar-bodensee-motoryacht-charter,Location,einzeln,Ziel vorhanden (normalisiert),WhiteStar-Bodensee / Motoryacht-Charter
+/hochzeitslocations/wilchinger-bergwy,/location/wilchinger-bergwy,/hochzeitslocation/wilchinger-bergwy,Location,einzeln,Ziel vorhanden,Wilchinger Bergwy
+/hochzeitslocations/wildparkrestaurant-peter-und-paul,/location/wildparkrestaurant-peter-und-paul,/hochzeitslocation/wildparkrestaurant-peter-und-paul,Location,einzeln,Ziel vorhanden,Wildparkrestaurant Peter und Paul
+/hochzeitslocations/zehntenhaus-beim-schloss-elgg,/location/zehntenhaus-beim-schloss-elgg,/hochzeitslocation/zehntenhaus-beim-schloss-elgg,Location,einzeln,Ziel vorhanden,Zehntenhaus beim Schloss Elgg
+/hochzeitslocations/zibris-the-room,/location/zibris-the-room,/hochzeitslocation/zibris-the-room,Location,einzeln,Ziel vorhanden,Zibris – The Room
+/hochzeitslocations/zum-paradies-,/location/zum-paradies,/hochzeitslocation/zum-paradies,Location,einzeln,Ziel vorhanden (normalisiert),Zum Paradies
+/hochzeitslocations/zunfthaus-zur-saffran,/location/zunfthaus-zur-saffran,/hochzeitslocation/zunfthaus-zur-saffran,Location,einzeln,Ziel vorhanden,Zunfthaus zur Saffran
+/hochzeitslocations/zunfthaus-zur-zimmerleuten,/location/zunfthaus-zur-zimmerleuten,/hochzeitslocation/zunfthaus-zur-zimmerleuten,Location,einzeln,Ziel vorhanden,Zunfthaus zur Zimmerleuten
+/hochzeitslocations-fuerstentum-liechtenstein/esswerk-essen-und-feiern,/location/esswerk-essen-feiern,/hochzeitslocation/esswerk-essen-feiern,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),Esswerk - essen&feiern
+/hochzeitslocations-fuerstentum-liechtenstein/hotel-kommod,/location/hotel-kommod,/hochzeitslocation/hotel-kommod,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Kommod
+/hochzeitslocations-fuerstentum-liechtenstein/liechtensteiner-braustube,/location/liechtensteiner-braustube,/hochzeitslocation/liechtensteiner-braustube,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Liechtensteiner Braustube
+/hochzeitslocations-fuerstentum-liechtenstein/restaurant-fago-by-meier,/location/restaurant-fago-by-meier,/hochzeitslocation/restaurant-fago-by-meier,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Fago by Meier
+/hochzeitslocations-kanton-aargau/blume-baden-hotel-und-restaurant,/location/blume-baden-hotel-restaurant,/hochzeitslocation/blume-baden-hotel-restaurant,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),BLUME. Baden Hotel & Restaurant
+/hochzeitslocations-kanton-aargau/caspar-das-drei-haeuser-hotel,/location/caspar-das-drei-haeuser-hotel,/hochzeitslocation/caspar-das-drei-haeuser-hotel,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,CASPAR Das Drei-Häuser-Hotel
+/hochzeitslocations-kanton-aargau/emil-frey-classics,/location/emil-frey-classics,/hochzeitslocation/emil-frey-classics,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Emil Frey Classics
+/hochzeitslocations-kanton-aargau/forsthaus-bremgarten-,/location/forsthaus-bremgarten,/hochzeitslocation/forsthaus-bremgarten,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),Forsthaus Bremgarten
+/hochzeitslocations-kanton-aargau/gasthaus-zum-ochsen,/location/gasthaus-zum-ochsen,/hochzeitslocation/gasthaus-zum-ochsen,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Gasthaus zum Ochsen
+/hochzeitslocations-kanton-aargau/grand-casino-baden,/location/grand-casino-baden,/hochzeitslocation/grand-casino-baden,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Grand Casino Baden
+/hochzeitslocations-kanton-aargau/hertenstein-panorama-restaurant,/location/hertenstein-panorama,/hochzeitslocation/hertenstein-panorama,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (ähnlich – prüfen),Hertenstein Panorama
+/hochzeitslocations-kanton-aargau/hotel-restaurant-schifflaende,/location/hotel-restaurant-schifflaende,/hochzeitslocation/hotel-restaurant-schifflaende,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Restaurant Schifflände
+/hochzeitslocations-kanton-aargau/kultur-gaestehaus-villa-sonnenberg,/location/kultur-gaestehaus-villa-sonnenberg,/hochzeitslocation/kultur-gaestehaus-villa-sonnenberg,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Kultur-Gästehaus Villa Sonnenberg
+/hochzeitslocations-kanton-aargau/mercure-hotel-krone-lenzburg,/location/mercure-hotel-krone-lenzburg,/hochzeitslocation/mercure-hotel-krone-lenzburg,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Mercure Hotel Krone Lenzburg
+/hochzeitslocations-kanton-aargau/muehlerama-seon,/location/muehlerama-seon,/hochzeitslocation/muehlerama-seon,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Muehlerama Seon
+/hochzeitslocations-kanton-aargau/roikkuvas-zeltvermietung,/location/roikkuva-s-zeltvermietung,/hochzeitslocation/roikkuva-s-zeltvermietung,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (ähnlich – prüfen),Roikkuva’s Zeltvermietung
+/hochzeitslocations-kanton-aargau/seerose,/location/seerose,/hochzeitslocation/seerose,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Seerose
+/hochzeitslocations-kanton-aargau/triibhuus-rothrist,/location/triibhuus-rothrist,/hochzeitslocation/triibhuus-rothrist,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Triibhuus Rothrist
+/hochzeitslocations-kanton-aargau/valentinos-traumtheater,/location/valentinos-traumtheater,/hochzeitslocation/valentinos-traumtheater,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Valentinos Traumtheater
+/hochzeitslocations-kanton-appenzell/restaurant-baeren,/location/restaurant-baeren,/hochzeitslocation/restaurant-baeren,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Bären
+/hochzeitslocations-kanton-basel/bad-ramsach-quellhotel,/location/bad-ramsach-quellhotel,/hochzeitslocation/bad-ramsach-quellhotel,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Bad Ramsach Quellhotel
+/hochzeitslocations-kanton-basel/bar-rouge,/location/bar-rouge,/hochzeitslocation/bar-rouge,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Bar Rouge
+/hochzeitslocations-kanton-basel/basso-basel,/location/basso-basel,/hochzeitslocation/basso-basel,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Basso Basel
+/hochzeitslocations-kanton-basel/brasilea-stiftung,/location/brasilea-stiftung,/hochzeitslocation/brasilea-stiftung,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Brasilea Stiftung
+/hochzeitslocations-kanton-basel/don-bosco-basel,/location/don-bosco-basel,/hochzeitslocation/don-bosco-basel,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Don Bosco Basel
+/hochzeitslocations-kanton-basel/halle-7-in-basel,/location/halle-7-in-basel,/hochzeitslocation/halle-7-in-basel,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Halle 7 in Basel
+/hochzeitslocations-kanton-basel/hotel-bad-bubendorf,/location/hotel-bad-bubendorf,/hochzeitslocation/hotel-bad-bubendorf,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Bad Bubendorf
+/hochzeitslocations-kanton-basel/klybeck-610,/location/klybeck-610,/hochzeitslocation/klybeck-610,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Klybeck 610
+/hochzeitslocations-kanton-basel/landgasthof-riehen,/location/landgasthof-riehen,/hochzeitslocation/landgasthof-riehen,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Landgasthof Riehen
+/hochzeitslocations-kanton-basel/restaurant-gartenstadt-mit-pavillon,/location/restaurant-gartenstadt-mit-pavillon,/hochzeitslocation/restaurant-gartenstadt-mit-pavillon,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Gartenstadt mit Pavillon
+/hochzeitslocations-kanton-basel/schloss-binningen,/location/schloss-binningen,/hochzeitslocation/schloss-binningen,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Schloss Binningen
+/hochzeitslocations-kanton-basel/unternehmen-mitte,/location/unternehmen-mitte,/hochzeitslocation/unternehmen-mitte,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Unternehmen Mitte
+/hochzeitslocations-kanton-basel/waldhaus-beider-basel,/location/waldhaus-beider-basel,/hochzeitslocation/waldhaus-beider-basel,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Waldhaus beider Basel
+/hochzeitslocations-kanton-basel/weiherschloss-bottmingen,/location/weiherschloss-bottmingen,/hochzeitslocation/weiherschloss-bottmingen,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Weiherschloss Bottmingen
+/hochzeitslocations-kanton-bern/appenberg-hoteldorf,/location/appenberg-hoteldorf,/hochzeitslocation/appenberg-hoteldorf,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Appenberg - Hoteldorf
+/hochzeitslocations-kanton-bern/boutique-hotel-alpenrose,/location/boutique-hotel-alpenrose,/hochzeitslocation/boutique-hotel-alpenrose,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Boutique Hotel Alpenrose
+/hochzeitslocations-kanton-bern/eventlokal-zur-sattelkammer,/location/eventlokal-zur-sattelkammer,/hochzeitslocation/eventlokal-zur-sattelkammer,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Eventlokal zur Sattelkammer
+/hochzeitslocations-kanton-bern/gasthof-schuetzen,/location/gasthof-schuetzen,/hochzeitslocation/gasthof-schuetzen,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Gasthof Schützen
+/hochzeitslocations-kanton-bern/heubueni-ortschabe,/location/heubueni-ortschabe,/hochzeitslocation/heubueni-ortschabe,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Heubüni Ortschabe
+/hochzeitslocations-kanton-bern/hirsere,/location/hirsere,/hochzeitslocation/hirsere,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hirsere
+/hochzeitslocations-kanton-bern/hotel-aare-thun,/location/hotel-aare-thun,/hochzeitslocation/hotel-aare-thun,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Aare Thun
+/hochzeitslocations-kanton-bern/hotel-al-ponte,/location/hotel-al-ponte,/hochzeitslocation/hotel-al-ponte,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel al ponte
+/hochzeitslocations-kanton-bern/hotel-restaurant-meielisalp,/location/hotel-restaurant-meielisalp,/hochzeitslocation/hotel-restaurant-meielisalp,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Restaurant Meielisalp
+/hochzeitslocations-kanton-bern/hotel-restaurant-schoenbuehl,/location/hotel-restaurant-schoenbuehl,/hochzeitslocation/hotel-restaurant-schoenbuehl,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel-Restaurant Schönbühl
+/hochzeitslocations-kanton-bern/huus-gstaad-hotel,/location/huus-gstaad-hotel,/hochzeitslocation/huus-gstaad-hotel,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,HUUS Gstaad Hotel
+/hochzeitslocations-kanton-bern/jugendherberge-schloss-burgdorf,/location/jugendherberge-schloss-burgdorf,/hochzeitslocation/jugendherberge-schloss-burgdorf,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Jugendherberge Schloss Burgdorf
+/hochzeitslocations-kanton-bern/kreuz-herzogenbuchsee,/location/kreuz-herzogenbuchsee,/hochzeitslocation/kreuz-herzogenbuchsee,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Kreuz Herzogenbuchsee
+/hochzeitslocations-kanton-bern/krone-huttwil,/location/krone-huttwil,/hochzeitslocation/krone-huttwil,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Krone Huttwil
+/hochzeitslocations-kanton-bern/kulinarium-bern,/location/kulinarium-bern,/hochzeitslocation/kulinarium-bern,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Kulinarium Bern
+/hochzeitslocations-kanton-bern/kulturmuehle-luetzelflueh,/location/kulturmuehle-luetzelflueh,/hochzeitslocation/kulturmuehle-luetzelflueh,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Kulturmühle Lützelflüh
+/hochzeitslocations-kanton-bern/landgasthof-schoenbuehl,/location/landgasthof-schoenbuehl,/hochzeitslocation/landgasthof-schoenbuehl,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Landgasthof Schönbühl
+/hochzeitslocations-kanton-bern/markthalle-burgdorf,/location/markthalle-burgdorf,/hochzeitslocation/markthalle-burgdorf,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Markthalle Burgdorf
+/hochzeitslocations-kanton-bern/mountainhostel-cest-la-vie,/location/mountainhostel-c-est-la-vie,/hochzeitslocation/mountainhostel-c-est-la-vie,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (ähnlich – prüfen),Mountainhostel C’est la Vie
+/hochzeitslocations-kanton-bern/noa-restaurant,/location/noa-restaurant,/hochzeitslocation/noa-restaurant,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,NOA Restaurant
+/hochzeitslocations-kanton-bern/pflugfabrik,/location/pflugfabrik,/hochzeitslocation/pflugfabrik,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,PflugFabrik
+/hochzeitslocations-kanton-bern/reberhaus-bolligen,/location/reberhaus-bolligen,/hochzeitslocation/reberhaus-bolligen,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Reberhaus Bolligen
+/hochzeitslocations-kanton-bern/restaurant-buergisweyerbad,/location/restaurant-buergisweyerbad,/hochzeitslocation/restaurant-buergisweyerbad,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Bürgisweyerbad
+/hochzeitslocations-kanton-bern/restaurant-hotel-ruettihubelbad,/location/restaurant-hotel-ruettihubelbad,/hochzeitslocation/restaurant-hotel-ruettihubelbad,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Hotel Rüttihubelbad
+/hochzeitslocations-kanton-bern/romantik-hotel-baeren,/location/romantik-hotel-baeren,/hochzeitslocation/romantik-hotel-baeren,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Romantik Hotel Bären
+/hochzeitslocations-kanton-bern/roots-bar-cafe-lounge,/location/roots-bar-cafe-lounge,/hochzeitslocation/roots-bar-cafe-lounge,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,ROOTS Bar | Cafe | Lounge
+/hochzeitslocations-kanton-bern/schiff-auf-dem-thunersee,/location/schiff-auf-dem-thunersee,/hochzeitslocation/schiff-auf-dem-thunersee,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Schiff auf dem Thunersee
+/hochzeitslocations-kanton-bern/schloss-muenchenwiler,/location/schloss-muenchenwiler,/hochzeitslocation/schloss-muenchenwiler,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Schloss Münchenwiler
+/hochzeitslocations-kanton-bern/schloss-spiez,/location/schloss-spiez,/hochzeitslocation/schloss-spiez,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Schloss Spiez
+/hochzeitslocations-kanton-bern/schlossberg-thun,/location/schlossberg-thun,/hochzeitslocation/schlossberg-thun,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Schlossberg Thun
+/hochzeitslocations-kanton-bern/schwellenmaetteli-restaurants,/location/schwellenmaetteli-restaurants,/hochzeitslocation/schwellenmaetteli-restaurants,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Schwellenmätteli Restaurants
+/hochzeitslocations-kanton-bern/stufenbau-eventlocation,/location/stufenbau-eventlocation,/hochzeitslocation/stufenbau-eventlocation,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Stufenbau Eventlocation
+/hochzeitslocations-kanton-bern/waldhaus-hochwacht,/location/waldhaus-hochwacht,/hochzeitslocation/waldhaus-hochwacht,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Waldhaus Hochwacht
+/hochzeitslocations-kanton-fribourg/hostellerie-am-schwarzsee,/location/hostellerie-am-schwarzsee,/hochzeitslocation/hostellerie-am-schwarzsee,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hostellerie am Schwarzsee
+/hochzeitslocations-kanton-fribourg/hotel-bad-murtensee,/location/hotel-bad-murtensee,/hochzeitslocation/hotel-bad-murtensee,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Bad Murtensee
+/hochzeitslocations-kanton-glarus/berghotel-obersee,/location/berghotel-obersee,/hochzeitslocation/berghotel-obersee,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Berghotel Obersee
+/hochzeitslocations-kanton-glarus/seminarhotel-lihn,/location/seminarhotel-lihn,/hochzeitslocation/seminarhotel-lihn,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Seminarhotel Lihn
+/hochzeitslocations-kanton-graubuenden/b12-chur,/location/b12-chur,/hochzeitslocation/b12-chur,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,B12 Chur
+/hochzeitslocations-kanton-graubuenden/events-schloss-reichenau,/location/events-schloss-reichenau,/hochzeitslocation/events-schloss-reichenau,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Events Schloss Reichenau
+/hochzeitslocations-kanton-graubuenden/grotto-flaescher-bad,/location/grotto-flaescher-bad,/hochzeitslocation/grotto-flaescher-bad,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Grotto Fläscher Bad
+/hochzeitslocations-kanton-graubuenden/hotel-rovanada,/location/hotel-rovanada,/hochzeitslocation/hotel-rovanada,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Rovanada
+/hochzeitslocations-kanton-graubuenden/lindenhof-churwalden,/location/lindenhof-churwalden,/hochzeitslocation/lindenhof-churwalden,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Lindenhof Churwalden
+/hochzeitslocations-kanton-graubuenden/maiensaess-hotel-guarda-val,/location/maiensaess-hotel-guarda-val,/hochzeitslocation/maiensaess-hotel-guarda-val,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Maiensäss-Hotel Guarda Val
+/hochzeitslocations-kanton-graubuenden/schloss-maienfeld,/location/schloss-maienfeld,/hochzeitslocation/schloss-maienfeld,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Schloss Maienfeld
+/hochzeitslocations-kanton-graubuenden/the-alpina-mountain-resort,/location/the-alpina-mountain-resort,/hochzeitslocation/the-alpina-mountain-resort,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,The Alpina Mountain Resort
+/hochzeitslocations-kanton-luzern/boutique-hotel-himmelrich,/location/boutique-hotel-himmelrich,/hochzeitslocation/boutique-hotel-himmelrich,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Boutique Hotel Himmelrich
+/hochzeitslocations-kanton-luzern/braustation-sursee,/location/braustation-sursee,/hochzeitslocation/braustation-sursee,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Braustation Sursee
+/hochzeitslocations-kanton-luzern/campus-hotel-hertenstein,/location/campus-hotel-hertenstein,/hochzeitslocation/campus-hotel-hertenstein,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Campus Hotel Hertenstein
+/hochzeitslocations-kanton-luzern/campus-sursee,/location/campus-sursee,/hochzeitslocation/campus-sursee,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,CAMPUS SURSEE
+/hochzeitslocations-kanton-luzern/caribbean-village,/location/caribbean-village,/hochzeitslocation/caribbean-village,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Caribbean Village
+/hochzeitslocations-kanton-luzern/eventhall.lu,/location/eventhall-lu,/hochzeitslocation/eventhall-lu,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),eventHALL.LU
+/hochzeitslocations-kanton-luzern/eventlokal-baume,/location/eventlokal-baume,/hochzeitslocation/eventlokal-baume,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Eventlokal «Baume»
+/hochzeitslocations-kanton-luzern/gasthaus-zum-loewen-rickenbach,/location/gasthaus-zum-loewen-rickenbach,/hochzeitslocation/gasthaus-zum-loewen-rickenbach,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Gasthaus zum Löwen Rickenbach
+/hochzeitslocations-kanton-luzern/grand-casino-luzern,/location/grand-casino-luzern,/hochzeitslocation/grand-casino-luzern,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Grand Casino Luzern
+/hochzeitslocations-kanton-luzern/grand-hotel-national,/location/grand-hotel-national,/hochzeitslocation/grand-hotel-national,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Grand Hotel National
+/hochzeitslocations-kanton-luzern/hotel-alpenblick-weggis,/location/hotel-alpenblick-weggis,/hochzeitslocation/hotel-alpenblick-weggis,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Alpenblick Weggis
+/hochzeitslocations-kanton-luzern/hotel-vitznauerhof,/location/hotel-vitznauerhof,/hochzeitslocation/hotel-vitznauerhof,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Vitznauerhof
+/hochzeitslocations-kanton-luzern/kapello,/location/kapello,/hochzeitslocation/kapello,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Kapello
+/hochzeitslocations-kanton-luzern/kneipppavillon-gisikon,/location/kneipppavillon-gisikon,/hochzeitslocation/kneipppavillon-gisikon,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,KneippPavillon Gisikon
+/hochzeitslocations-kanton-luzern/kupferkessel.ch-eventlokal,/location/kupferkessel-ch-eventlokal,/hochzeitslocation/kupferkessel-ch-eventlokal,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),Kupferkessel.ch Eventlokal
+/hochzeitslocations-kanton-luzern/mangerie,/location/mangerie,/hochzeitslocation/mangerie,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Mangerie
+/hochzeitslocations-kanton-luzern/omnia-dierikon,/location/omnia-dierikon,/hochzeitslocation/omnia-dierikon,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,OMNIA Dierikon
+/hochzeitslocations-kanton-luzern/oxn-schenkon,/location/ox-n-schenkon,/hochzeitslocation/ox-n-schenkon,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (ähnlich – prüfen),OX’n Schenkon
+/hochzeitslocations-kanton-luzern/restaurant-grottino1313,/location/restaurant-grottino1313,/hochzeitslocation/restaurant-grottino1313,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Grottino1313
+/hochzeitslocations-kanton-luzern/schloss-altishofen,/location/schloss-altishofen,/hochzeitslocation/schloss-altishofen,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Schloss Altishofen
+/hochzeitslocations-kanton-luzern/see-und-seminarhotel-floraalpina,/location/see-und-seminarhotel-floraalpina,/hochzeitslocation/see-und-seminarhotel-floraalpina,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,See- und Seminarhotel FloraAlpina
+/hochzeitslocations-kanton-luzern/sonne-seehotel,/location/sonne-seehotel,/hochzeitslocation/sonne-seehotel,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Sonne Seehotel
+/hochzeitslocations-kanton-luzern/startklar-emmen,/location/startklar-emmen,/hochzeitslocation/startklar-emmen,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Startklar Emmen
+/hochzeitslocations-kanton-luzern/suedhang,/location/suedhang,/hochzeitslocation/suedhang,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Südhang
+/hochzeitslocations-kanton-luzern/swissporarena,/location/swissporarena,/hochzeitslocation/swissporarena,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,swissporarena
+/hochzeitslocations-kanton-luzern/theos-gastropub,/location/theo-s-gastropub,/hochzeitslocation/theo-s-gastropub,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (ähnlich – prüfen),Theo’s Gastropub
+/hochzeitslocations-kanton-luzern/viscose-eventhalle,/location/viscose-eventhalle,/hochzeitslocation/viscose-eventhalle,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,VISCOSE Eventhalle
+/hochzeitslocations-kanton-luzern/wasserschloss-wyher,/location/wasserschloss-wyher,/hochzeitslocation/wasserschloss-wyher,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Wasserschloss Wyher
+/hochzeitslocations-kanton-luzern/weinrausch,/location/weinrausch,/hochzeitslocation/weinrausch,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Weinrausch
+/hochzeitslocations-kanton-luzern/zibris-the-room,/location/zibris-the-room,/hochzeitslocation/zibris-the-room,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Zibris – The Room
+/hochzeitslocations-kanton-nidwalden/boutique-hotel-schluessel,/location/boutique-hotel-schluessel,/hochzeitslocation/boutique-hotel-schluessel,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Boutique-Hotel Schlüssel
+/hochzeitslocations-kanton-nidwalden/culinarium-alpinum,/location/culinarium-alpinum,/hochzeitslocation/culinarium-alpinum,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Culinarium Alpinum
+/hochzeitslocations-kanton-nidwalden/hotel-seeblick,/location/hotel-seeblick,/hochzeitslocation/hotel-seeblick,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Seeblick
+/hochzeitslocations-kanton-nidwalden/hotel-villa-honegg,/location/hotel-villa-honegg,/hochzeitslocation/hotel-villa-honegg,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Villa Honegg
+/hochzeitslocations-kanton-nidwalden/pilgerhaus-maria-rickenbach,/location/pilgerhaus-maria-rickenbach,/hochzeitslocation/pilgerhaus-maria-rickenbach,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Pilgerhaus Maria-Rickenbach
+/hochzeitslocations-kanton-nidwalden/sagi-dallenwil,/location/sagi-dallenwil,/hochzeitslocation/sagi-dallenwil,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Sagi Dallenwil
+/hochzeitslocations-kanton-obwalden/hotel-bellevue-terminus,/location/hotel-bellevue-terminus,/hochzeitslocation/hotel-bellevue-terminus,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Bellevue-Terminus
+/hochzeitslocations-kanton-obwalden/hotel-und-restaurant-zollhaus,/location/hotel-und-restaurant-zollhaus,/hochzeitslocation/hotel-und-restaurant-zollhaus,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel und Restaurant Zollhaus
+/hochzeitslocations-kanton-obwalden/jugendstil-hotel-paxmontana,/location/jugendstil-hotel-paxmontana,/hochzeitslocation/jugendstil-hotel-paxmontana,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Jugendstil-Hotel Paxmontana
+/hochzeitslocations-kanton-obwalden/kursaal-engelberg,/location/kursaal-engelberg,/hochzeitslocation/kursaal-engelberg,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Kursaal Engelberg
+/hochzeitslocations-kanton-obwalden/landgasthof-grossteil,/location/landgasthof-grossteil,/hochzeitslocation/landgasthof-grossteil,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Landgasthof Grossteil
+/hochzeitslocations-kanton-obwalden/seehotel-wilerbad-spa-und-seminar,/location/seehotel-wilerbad-spa-seminar,/hochzeitslocation/seehotel-wilerbad-spa-seminar,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),Seehotel Wilerbad Spa & Seminar
+/hochzeitslocations-kanton-obwalden/sportcamp-melchtal,/location/sportcamp-melchtal,/hochzeitslocation/sportcamp-melchtal,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Sportcamp Melchtal
+/hochzeitslocations-kanton-schaffhausen/bergtrotte-osterfingen,/location/bergtrotte-osterfingen,/hochzeitslocation/bergtrotte-osterfingen,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Bergtrotte Osterfingen
+/hochzeitslocations-kanton-schaffhausen/gasthof-ziegelhuette,/location/gasthof-ziegelhuette,/hochzeitslocation/gasthof-ziegelhuette,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Gasthof Ziegelhütte
+/hochzeitslocations-kanton-schaffhausen/rhyality-immersive-art-hall,/location/rhyality-immersive-art-hall,/hochzeitslocation/rhyality-immersive-art-hall,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Rhyality Immersive Art Hall
+/hochzeitslocations-kanton-schaffhausen/villa-sommerlust,/location/villa-sommerlust,/hochzeitslocation/villa-sommerlust,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Villa Sommerlust
+/hochzeitslocations-kanton-schaffhausen/wilchinger-bergwy,/location/wilchinger-bergwy,/hochzeitslocation/wilchinger-bergwy,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Wilchinger Bergwy
+/hochzeitslocations-kanton-schwyz/gaswerk-eventbar,/location/gaswerk-eventbar,/hochzeitslocation/gaswerk-eventbar,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Gaswerk Eventbar
+/hochzeitslocations-kanton-schwyz/hotel-restaurant-seehof,/location/hotel-restaurant-seehof,/hochzeitslocation/hotel-restaurant-seehof,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Restaurant Seehof
+/hochzeitslocations-kanton-schwyz/husky-lodge,/location/husky-lodge,/hochzeitslocation/husky-lodge,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Husky-Lodge
+/hochzeitslocations-kanton-schwyz/panoramarestaurant-golf-kuessnacht,/location/panorama-restaurant-golf-kuessnacht,/hochzeitslocation/panorama-restaurant-golf-kuessnacht,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (ähnlich – prüfen),Panorama Restaurant Golf Küssnacht
+/hochzeitslocations-kanton-schwyz/restaurant-bellevue,/location/restaurant-bellevue,/hochzeitslocation/restaurant-bellevue,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Bellevue
+/hochzeitslocations-kanton-schwyz/restaurant-point,/location/restaurant-point,/hochzeitslocation/restaurant-point,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Point
+/hochzeitslocations-kanton-schwyz/schlossturm-pfaeffikon-sz,/location/schlossturm-pfaeffikon-sz,/hochzeitslocation/schlossturm-pfaeffikon-sz,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,schlossturm-pfaeffikon-sz
+/hochzeitslocations-kanton-schwyz/seewen-beach,/location/seewen-beach,/hochzeitslocation/seewen-beach,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Seewen Beach
+/hochzeitslocations-kanton-schwyz/zum-paradies,/location/zum-paradies,/hochzeitslocation/zum-paradies,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,zum-paradies
+/hochzeitslocations-kanton-solothurn/erlebnishof-ischhof,/location/erlebnishof-ischhof,/hochzeitslocation/erlebnishof-ischhof,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Erlebnishof Ischhof
+/hochzeitslocations-kanton-solothurn/eventgasthof-eberg,/location/eventgasthof-eberg,/hochzeitslocation/eventgasthof-eberg,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Eventgasthof EBERG
+/hochzeitslocations-kanton-solothurn/events-in-der-pyramide,/location/events-in-der-pyramide,/hochzeitslocation/events-in-der-pyramide,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Events in der Pyramide
+/hochzeitslocations-kanton-solothurn/gasthaus-zum-schloss-falkenstein,/location/gasthaus-zum-schloss-falkenstein,/hochzeitslocation/gasthaus-zum-schloss-falkenstein,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Gasthaus zum Schloss Falkenstein
+/hochzeitslocations-kanton-solothurn/gasthof-kreuz-egerkingen,/location/gasthof-kreuz-egerkingen,/hochzeitslocation/gasthof-kreuz-egerkingen,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Gasthof Kreuz Egerkingen
+/hochzeitslocations-kanton-solothurn/giessi,/location/giessi,/hochzeitslocation/giessi,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,GIESSI
+/hochzeitslocations-kanton-solothurn/kulturzentrum-schuetzi-olten,/location/kulturzentrum-schuetzi-olten,/hochzeitslocation/kulturzentrum-schuetzi-olten,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Kulturzentrum Schützi Olten
+/hochzeitslocations-kanton-solothurn/limpachs-restaurant-und-events,/location/limpach-s-restaurant-events,/hochzeitslocation/limpach-s-restaurant-events,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (ähnlich – prüfen),Limpach’s Restaurant & Events
+/hochzeitslocations-kanton-st-gallen/eventkirche-doemli,/location/eventkirche-doemli,/hochzeitslocation/eventkirche-doemli,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Eventkirche Dömli
+/hochzeitslocations-kanton-st-gallen/festschiff,/location/festschiff,/hochzeitslocation/festschiff,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Festschiff
+/hochzeitslocations-kanton-st-gallen/forum-st-katharinen,/location/forum-st-katharinen,/hochzeitslocation/forum-st-katharinen,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Forum St. Katharinen
+/hochzeitslocations-kanton-st-gallen/himmapan-lodge,/location/himmapan-lodge,/hochzeitslocation/himmapan-lodge,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Himmapan Lodge
+/hochzeitslocations-kanton-st-gallen/hotel-restaurant-wolfensberg,/location/hotel-restaurant-wolfensberg,/hochzeitslocation/hotel-restaurant-wolfensberg,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Restaurant Wolfensberg
+/hochzeitslocations-kanton-st-gallen/hotel-und-zentrum-neu-schoenstatt,/location/hotel-zentrum-neu-schoenstatt,/hochzeitslocation/hotel-zentrum-neu-schoenstatt,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),Hotel & Zentrum Neu-Schönstatt
+/hochzeitslocations-kanton-st-gallen/landgasthof-schloessli-sax,/location/landgasthof-schloessli-sax,/hochzeitslocation/landgasthof-schloessli-sax,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Landgasthof Schlössli Sax
+/hochzeitslocations-kanton-st-gallen/restaurant-henessenmuehle,/location/restaurant-henessenmuehle,/hochzeitslocation/restaurant-henessenmuehle,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Henessenmühle
+/hochzeitslocations-kanton-st-gallen/restaurant-klosterhof-roessli,/location/restaurant-klosterhof-roessli,/hochzeitslocation/restaurant-klosterhof-roessli,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Klosterhof Rössli
+/hochzeitslocations-kanton-st-gallen/restaurant-landhaus,/location/restaurant-landhaus,/hochzeitslocation/restaurant-landhaus,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Landhaus
+/hochzeitslocations-kanton-st-gallen/restaurant-loewengarten,/location/restaurant-loewengarten,/hochzeitslocation/restaurant-loewengarten,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Löwengarten
+/hochzeitslocations-kanton-st-gallen/sagibeiz,/location/sagibeiz,/hochzeitslocation/sagibeiz,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Sagibeiz
+/hochzeitslocations-kanton-st-gallen/seehof-walenstadt,/location/seehof-walenstadt,/hochzeitslocation/seehof-walenstadt,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Seehof Walenstadt
+/hochzeitslocations-kanton-st-gallen/stadtsaal-wil,/location/stadtsaal-wil,/hochzeitslocation/stadtsaal-wil,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Stadtsaal Wil
+/hochzeitslocations-kanton-st-gallen/the-sky-im-park-unique,/location/the-sky-im-park-unique,/hochzeitslocation/the-sky-im-park-unique,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,THE SKY im PARK UNIQUE
+/hochzeitslocations-kanton-st-gallen/versuchsstollen-hagerbach,/location/versuchsstollen-hagerbach,/hochzeitslocation/versuchsstollen-hagerbach,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,VersuchsStollen Hagerbach
+/hochzeitslocations-kanton-st-gallen/walensee-schifffahrt,/location/walensee-schifffahrt,/hochzeitslocation/walensee-schifffahrt,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Walensee Schifffahrt
+/hochzeitslocations-kanton-st-gallen/whitestar-bodensee-und-motoryacht-charter,/location/whitestar-bodensee-motoryacht-charter,/hochzeitslocation/whitestar-bodensee-motoryacht-charter,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),WhiteStar-Bodensee / Motoryacht-Charter
+/hochzeitslocations-kanton-st-gallen/wildparkrestaurant-peter-und-paul,/location/wildparkrestaurant-peter-und-paul,/hochzeitslocation/wildparkrestaurant-peter-und-paul,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Wildparkrestaurant Peter und Paul
+/hochzeitslocations-kanton-tessin/hotel-giardino-ascona,/location/hotel-giardino-ascona,/hochzeitslocation/hotel-giardino-ascona,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Giardino Ascona
+/hochzeitslocations-kanton-tessin/hotel-giardino-lago,/location/hotel-giardino-lago,/hochzeitslocation/hotel-giardino-lago,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Giardino Lago
+/hochzeitslocations-kanton-tessin/hotel-paladina,/location/hotel-paladina,/hochzeitslocation/hotel-paladina,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel Paladina
+/hochzeitslocations-kanton-thurgau/dance-inn-und-schlosshof,/location/dance-inn-schlosshof,/hochzeitslocation/dance-inn-schlosshof,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),Dance Inn & Schlosshof
+/hochzeitslocations-kanton-thurgau/dorfalm,/location/dorfalm,/hochzeitslocation/dorfalm,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Dorfalm
+/hochzeitslocations-kanton-thurgau/ermarina,/location/ermarina,/hochzeitslocation/ermarina,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,erMarina
+/hochzeitslocations-kanton-thurgau/eventraum,/location/eventraum,/hochzeitslocation/eventraum,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Eventraum
+/hochzeitslocations-kanton-thurgau/eventschuer,/location/eventschuer,/hochzeitslocation/eventschuer,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Eventschür
+/hochzeitslocations-kanton-thurgau/hirschenscheune,/location/hirschenscheune,/hochzeitslocation/hirschenscheune,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hirschenscheune
+/hochzeitslocations-kanton-thurgau/hotel-greuterhof,/location/hotel-greuterhof,/hochzeitslocation/hotel-greuterhof,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,hotel-greuterhof
+/hochzeitslocations-kanton-thurgau/hotel-und-restaurant-nollen,/location/hotel-restaurant-nollen,/hochzeitslocation/hotel-restaurant-nollen,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),Hotel & Restaurant Nollen
+/hochzeitslocations-kanton-thurgau/klein-rigi,/location/klein-rigi,/hochzeitslocation/klein-rigi,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Klein Rigi
+/hochzeitslocations-kanton-thurgau/klostergut-paradies,/location/klostergut-paradies,/hochzeitslocation/klostergut-paradies,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Klostergut Paradies
+/hochzeitslocations-kanton-thurgau/lilienberg,/location/lilienberg,/hochzeitslocation/lilienberg,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Lilienberg
+/hochzeitslocations-kanton-thurgau/macardo-swiss-distillery,/location/macardo-swiss-distillery,/hochzeitslocation/macardo-swiss-distillery,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Macardo Swiss Distillery
+/hochzeitslocations-kanton-thurgau/restaurant-hotel-de-charme-roemerhof,/location/restaurant-hotel-de-charme-roemerhof,/hochzeitslocation/restaurant-hotel-de-charme-roemerhof,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant-Hotel de Charme Römerhof
+/hochzeitslocations-kanton-thurgau/schloss-freudenfels,/location/schloss-freudenfels,/hochzeitslocation/schloss-freudenfels,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Schloss Freudenfels
+/hochzeitslocations-kanton-uri/der-gasthof,/location/der-gasthof,/hochzeitslocation/der-gasthof,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,der GASTHOF
+/hochzeitslocations-kanton-wallis/berghotel-chaeserstatt,/location/berghotel-chaeserstatt,/hochzeitslocation/berghotel-chaeserstatt,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Berghotel Chäserstatt
+/hochzeitslocations-kanton-wallis/clos-tschachtela-salgesch,/location/clos-tschachtela-salgesch,/hochzeitslocation/clos-tschachtela-salgesch,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Clos Tschachtela Salgesch
+/hochzeitslocations-kanton-wallis/domaines-chevaliers,/location/domaines-chevaliers,/hochzeitslocation/domaines-chevaliers,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Domaines Chevaliers
+/hochzeitslocations-kanton-wallis/hotel-de-londres,/location/hotel-de-londres,/hochzeitslocation/hotel-de-londres,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hotel de Londres
+/hochzeitslocations-kanton-wallis/maison-gilliard,/location/maison-gilliard,/hochzeitslocation/maison-gilliard,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Maison Gilliard
+/hochzeitslocations-kanton-wallis/thermalbad-und-camping-resort-brigerbad,/location/thermalbad-camping-resort-brigerbad,/hochzeitslocation/thermalbad-camping-resort-brigerbad,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),Thermalbad & Camping Resort Brigerbad
+/hochzeitslocations-kanton-wallis/waldhotel-fletschhorn-saas-fee,/location/waldhotel-fletschhorn-saas-fee,/hochzeitslocation/waldhotel-fletschhorn-saas-fee,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Waldhotel Fletschhorn Saas - Fee
+/hochzeitslocations-kanton-wallis/walliserhof-grand-hotel-und-spa,/location/walliserhof-grand-hotel-spa,/hochzeitslocation/walliserhof-grand-hotel-spa,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),Walliserhof Grand Hotel & Spa
+/hochzeitslocations-kanton-zuerich/aff,/location/aff,/hochzeitslocation/aff,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,aff
+/hochzeitslocations-kanton-zuerich/atzmaennig,/location/atzmaennig,/hochzeitslocation/atzmaennig,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Atzmännig
+/hochzeitslocations-kanton-zuerich/autohalle-classics,/location/autohalle-classics,/hochzeitslocation/autohalle-classics,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Autohalle Classics
+/hochzeitslocations-kanton-zuerich/bananenreiferei,/location/bananenreiferei,/hochzeitslocation/bananenreiferei,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Bananenreiferei
+/hochzeitslocations-kanton-zuerich/blumenland-schweiz,/location/blumenland-schweiz,/hochzeitslocation/blumenland-schweiz,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Blumenland Schweiz
+/hochzeitslocations-kanton-zuerich/carlton-zuerich,/location/carlton-zuerich,/hochzeitslocation/carlton-zuerich,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Carlton Zürich
+/hochzeitslocations-kanton-zuerich/casino-theater,/location/casinotheater-winterthur,/hochzeitslocation/casinotheater-winterthur,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (ähnlich – prüfen),Casinotheater Winterthur
+/hochzeitslocations-kanton-zuerich/chesselhuus,/location/chesselhuus,/hochzeitslocation/chesselhuus,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Chesselhuus
+/hochzeitslocations-kanton-zuerich/chez-smith,/location/chez-smith,/hochzeitslocation/chez-smith,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,chez Smith
+/hochzeitslocations-kanton-zuerich/dachterrasse-zum-wiedehopf,/location/dachterrasse-zum-wiedehopf,/hochzeitslocation/dachterrasse-zum-wiedehopf,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Dachterrasse zum Wiedehopf
+/hochzeitslocations-kanton-zuerich/dorfnaescht-kloten,/location/dorfnaescht-kloten,/hochzeitslocation/dorfnaescht-kloten,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Dorfnäscht Kloten
+/hochzeitslocations-kanton-zuerich/eventalm,/location/eventalm,/hochzeitslocation/eventalm,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Eventalm
+/hochzeitslocations-kanton-zuerich/gasthaus-albisguetli,/location/gasthaus-albisguetli,/hochzeitslocation/gasthaus-albisguetli,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Gasthaus Albisgütli
+/hochzeitslocations-kanton-zuerich/gdi-gottlieb-duttweiler-institute,/location/gdi-gottlieb-duttweiler-institute,/hochzeitslocation/gdi-gottlieb-duttweiler-institute,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,GDI Gottlieb Duttweiler Institute
+/hochzeitslocations-kanton-zuerich/hotel-und-landgasthof-hasenstrick,/location/hotel-landgasthof-hasenstrick,/hochzeitslocation/hotel-landgasthof-hasenstrick,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),Hotel & Landgasthof Hasenstrick
+/hochzeitslocations-kanton-zuerich/kmm-kulturzentrum,/location/kmm-kulturzentrum,/hochzeitslocation/kmm-kulturzentrum,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,KMM Kulturzentrum
+/hochzeitslocations-kanton-zuerich/la-pantera,/location/la-pantera,/hochzeitslocation/la-pantera,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,La Pantera
+/hochzeitslocations-kanton-zuerich/lake-side,/location/lake-side,/hochzeitslocation/lake-side,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Lake Side
+/hochzeitslocations-kanton-zuerich/leafs-restaurant-im-engimatt-city-und-garden-hotel,/location/leafs-restaurant-im-engimatt-city-garden-hotel,/hochzeitslocation/leafs-restaurant-im-engimatt-city-garden-hotel,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),Leafs Restaurant im Engimatt City & Garden Hotel
+/hochzeitslocations-kanton-zuerich/lux-am-see,/location/lux-am-see,/hochzeitslocation/lux-am-see,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,LUX am See
+/hochzeitslocations-kanton-zuerich/moschti-staefa,/location/moschti-staefa,/hochzeitslocation/moschti-staefa,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Moschti Stäfa
+/hochzeitslocations-kanton-zuerich/papiersaal-loc.,/location/papiersaal-loc,/hochzeitslocation/papiersaal-loc,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),Papiersaal Loc.
+/hochzeitslocations-kanton-zuerich/park-hotel-winterthur-und-restaurant-bloom,/location/park-hotel-winterthur-restaurant-bloom,/hochzeitslocation/park-hotel-winterthur-restaurant-bloom,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),Park Hotel Winterthur & Restaurant bloom
+/hochzeitslocations-kanton-zuerich/pavillon-im-circle-park,/location/pavillon-im-circle-park,/hochzeitslocation/pavillon-im-circle-park,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Pavillon im Circle Park
+/hochzeitslocations-kanton-zuerich/pearl-events-winterthur,/location/pearl-events-winterthur,/hochzeitslocation/pearl-events-winterthur,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Pearl Events Winterthur
+/hochzeitslocations-kanton-zuerich/renaissance-zurich-tower-hotel,/location/renaissance-zurich-tower-hotel,/hochzeitslocation/renaissance-zurich-tower-hotel,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Renaissance Zurich Tower Hotel
+/hochzeitslocations-kanton-zuerich/restaurant-adlisberg,/location/restaurant-adlisberg,/hochzeitslocation/restaurant-adlisberg,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Adlisberg
+/hochzeitslocations-kanton-zuerich/restaurant-belvoirpark,/location/restaurant-belvoirpark,/hochzeitslocation/restaurant-belvoirpark,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Belvoirpark
+/hochzeitslocations-kanton-zuerich/restaurant-kantine,/location/restaurant-kantine,/hochzeitslocation/restaurant-kantine,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Kantine
+/hochzeitslocations-kanton-zuerich/restaurant-schifflaende,/location/restaurant-schifflaende,/hochzeitslocation/restaurant-schifflaende,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,RESTAURANT SCHIFFLÄNDE
+/hochzeitslocations-kanton-zuerich/restaurant-sonnenberg,/location/restaurant-sonnenberg,/hochzeitslocation/restaurant-sonnenberg,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Sonnenberg
+/hochzeitslocations-kanton-zuerich/restaurant-villa-sunneschy,/location/restaurant-villa-sunneschy,/hochzeitslocation/restaurant-villa-sunneschy,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Villa Sunneschy
+/hochzeitslocations-kanton-zuerich/restaurant-woeschi,/location/restaurant-woeschi,/hochzeitslocation/restaurant-woeschi,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Wöschi
+/hochzeitslocations-kanton-zuerich/ristorante-il-casale,/location/ristorante-il-casale,/hochzeitslocation/ristorante-il-casale,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Ristorante il Casale
+/hochzeitslocations-kanton-zuerich/rote-trotte-eventlocation,/location/rote-trotte-eventlocation,/hochzeitslocation/rote-trotte-eventlocation,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Rote Trotte Eventlocation
+/hochzeitslocations-kanton-zuerich/sablier-rooftop-restaurant-und-bar,/location/sablier-rooftop-restaurant-bar,/hochzeitslocation/sablier-rooftop-restaurant-bar,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),Sablier Rooftop Restaurant & Bar
+/hochzeitslocations-kanton-zuerich/schloss-greifensee,/location/schloss-greifensee,/hochzeitslocation/schloss-greifensee,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Schloss Greifensee
+/hochzeitslocations-kanton-zuerich/schloss-grueningen,/location/schloss-grueningen,/hochzeitslocation/schloss-grueningen,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Schloss Grüningen
+/hochzeitslocations-kanton-zuerich/seerestaurant-steinburg,/location/seerestaurant-steinburg,/hochzeitslocation/seerestaurant-steinburg,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Seerestaurant Steinburg
+/hochzeitslocations-kanton-zuerich/silk-dance-und-eventfactory,/location/silk-dance-eventfactory,/hochzeitslocation/silk-dance-eventfactory,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),Silk Dance & Eventfactory
+/hochzeitslocations-kanton-zuerich/soho-zurich,/location/soho-zurich,/hochzeitslocation/soho-zurich,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,SOHO Zurich
+/hochzeitslocations-kanton-zuerich/stadthalle-dietikon,/location/stadthalle-dietikon,/hochzeitslocation/stadthalle-dietikon,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Stadthalle Dietikon
+/hochzeitslocations-kanton-zuerich/stallstube-riethof,/location/stallstube-riethof,/hochzeitslocation/stallstube-riethof,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Stallstube Riethof
+/hochzeitslocations-kanton-zuerich/thalvie-cafe-bar,/location/thalvie-cafe-bar,/hochzeitslocation/thalvie-cafe-bar,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Thalvie Café & Bar
+/hochzeitslocations-kanton-zuerich/the-dolder-grand,/location/the-dolder-grand,/hochzeitslocation/the-dolder-grand,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,The Dolder Grand
+/hochzeitslocations-kanton-zuerich/the-kitchen-lab,/location/the-kitchen-lab,/hochzeitslocation/the-kitchen-lab,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,The Kitchen Lab
+/hochzeitslocations-kanton-zuerich/the-valley-und-motorworld,/location/the-valley-motorworld,/hochzeitslocation/the-valley-motorworld,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (normalisiert),The Valley / Motorworld
+/hochzeitslocations-kanton-zuerich/traumgarten,/location/traumgarten,/hochzeitslocation/traumgarten,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Traumgarten
+/hochzeitslocations-kanton-zuerich/zehntenhaus-beim-schloss-elgg,/location/zehntenhaus-beim-schloss-elgg,/hochzeitslocation/zehntenhaus-beim-schloss-elgg,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Zehntenhaus beim Schloss Elgg
+/hochzeitslocations-kanton-zuerich/zunfthaus-zur-saffran,/location/zunfthaus-zur-saffran,/hochzeitslocation/zunfthaus-zur-saffran,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Zunfthaus zur Saffran
+/hochzeitslocations-kanton-zuerich/zunfthaus-zur-zimmerleuten,/location/zunfthaus-zur-zimmerleuten,/hochzeitslocation/zunfthaus-zur-zimmerleuten,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Zunfthaus zur Zimmerleuten
+/hochzeitslocations-kanton-zug/hafenrestaurant,/location/hafenrestaurant,/hochzeitslocation/hafenrestaurant,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Hafenrestaurant
+/hochzeitslocations-kanton-zug/restaurant-raten,/location/restaurant-raten,/hochzeitslocation/restaurant-raten,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,Restaurant Raten
+/hochzeitslocations-region-romandie/la-grangerie-au-cheval-blanc,/location/la-grangerie-au-cheval-blanc,/hochzeitslocation/la-grangerie-au-cheval-blanc,Location (Kanton-Duplikat),einzeln,Ziel vorhanden,"La Grangerie, Au Cheval Blanc"
+/hochzeitslocations-region-romandie/mines-dasphalte-de-la-presta,/location/mines-d-asphalte-de-la-presta,/hochzeitslocation/mines-d-asphalte-de-la-presta,Location (Kanton-Duplikat),einzeln,Ziel vorhanden (ähnlich – prüfen),Mines d’asphalte de la Presta
+/hochzeitslocations-liechtenstein%20%20%20,/liechtenstein,,Variante (Leerzeichen),einzeln,Regionsseite muss gebaut werden,"Backlink zeigt auf URL mit %20 am Ende – Regel: Leerzeichen/%20 am Ende entfernen, dann normal weiterleiten"
+/hochzeitslocations-st-gallen%20,/ostschweiz,,Variante (Leerzeichen),einzeln,Regionsseite muss gebaut werden,"Backlink zeigt auf URL mit %20 am Ende – Regel: Leerzeichen/%20 am Ende entfernen, dann normal weiterleiten"
+/hochzeitslocations-zuerich%20,/zuerich,,Variante (Leerzeichen),einzeln,Regionsseite muss gebaut werden,"Backlink zeigt auf URL mit %20 am Ende – Regel: Leerzeichen/%20 am Ende entfernen, dann normal weiterleiten"
+,,,,,,
+Status,Anzahl,,,,,
+Ziel vorhanden,495,,,,,
+Regionsseite muss gebaut werden,25,,,,,
+Ziel muss gebaut werden,14,,,,,
+Location fehlt auf neuer Seite,4,,,,,
+prüfen,0,,,,,
+Total Weiterleitungen,538,,,,,
+,,,,,,
+"Alle Weiterleitungen als 301 (permanent). Alte Domain nicht kündigen – sie trägt die Backlinks. Die Weiterleitungen müssen auf dem Server der neuen Seite liegen (Domain deine-hochzeitslocation.ch dorthin zeigen lassen), nicht bei Wix.",,,,,,
+"Musterregeln für den Server (ersetzen die Einzelzeilen bei Locations): (1) ^/hochzeitslocations/(.+)$ → /location/$1   (2) ^/hochzeitslocations-(kanton|fuerstentum|region)-[^/]+/(.+)$ → /location/$2   (3) ^/hochzeitslocations-(kanton-)?([^/]+)$ → Kantons-Tabelle oben. Die 34 Slugs mit «normalisiert/ähnlich» brauchen trotzdem Einzelregeln, weil sich der Slug ändert (z.B. -und- → -).",,,,,,
+"Auffangregel: alles ohne Treffer → / (Startseite), per 301. Keine 404 auf der alten Domain.",,,,,,
+"Vor dem Umschalten: Regionsseiten (gelb) müssen existieren, sonst zeigen die Weiterleitungen ins Leere. Wenn eine Seite zum Livegang noch fehlt, vorübergehend auf die übergeordnete Region leiten und später korrigieren – nie auf die Startseite.",,,,,,
+"Zusätzlich in der neuen Seite: /hochzeitslocation/<slug> → /location/<slug> und /hochzeitslocations/<kanton> → /<region> (interne 301), sobald das finale URL-Schema umgesetzt ist. Diese sind nicht in der Tabelle, weil sie die neue Seite betreffen.",,,,,,
+Nach dem Umschalten: Search Console → Adressänderung für deine-hochzeitslocation.ch melden; neue Sitemap einreichen; 4–8 Wochen Rankings und 404-Berichte prüfen.,,,,,,
