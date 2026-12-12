@@ -192,6 +192,11 @@
 .filter-more__section:first-child .filter-more__tiles {
     @include bp.up(md) {
         grid-template-columns: repeat(5, minmax(0, 1fr));
+
+        // Six Lage with «Im Wald» (#59): one row, so the sixth tile does not stand alone under five.
+        &:has(> :nth-child(6)) {
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+        }
     }
 }
 
@@ -298,50 +303,6 @@
     input:focus-visible + label {
         outline: var(--focus-ring);
         outline-offset: 2px;
-    }
-}
-
-// "Alle Gebäudearten": no JS, so the summary sits under the chips (deviation 5) and swaps its text on [open].
-.filter-more__all {
-    margin-top: var(--space-8);
-
-    &[open] > .filter-more__chips {
-        margin-top: var(--space-8);
-    }
-
-    summary::-webkit-details-marker {
-        display: none;
-    }
-}
-
-.filter-more__all-toggle {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    color: var(--c-accent-strong);
-    font-size: var(--fs-small);
-    font-weight: var(--fw-semibold);
-    list-style: none;
-    cursor: pointer;
-
-    span {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--space-8);
-    }
-
-    span + span,
-    .filter-more__all[open] & span:first-child {
-        display: none;
-    }
-
-    .filter-more__all[open] & span + span {
-        display: inline-flex;
-    }
-
-    .icon {
-        width: 1.125rem;
-        height: 1.125rem;
     }
 }
 

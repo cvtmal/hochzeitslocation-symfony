@@ -15,6 +15,7 @@ use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
@@ -24,7 +25,7 @@ use Symfony\Component\Yaml\Yaml;
  * VenueContent, or fails with every problem it found. It never writes.
  *
  * Order: folder name and YAML; the JSON Schema (stops here on errors); the rules a schema
- * cannot express (ranges, main terms, enabled locales, decimals, files on disk, file
+ * cannot express (ranges, main terms, the main kind, enabled locales, decimals, files on disk, file
  * types); then the file hashes and the content hash.
  */
 final class ContentReader
@@ -125,6 +126,14 @@ final class ContentReader
             if (!\in_array($code, $data->terms->{$group} ?? [], true)) {
                 $errors[] = \sprintf('/main_terms/%s: "%s" is not listed under terms.%s', $group, $code, $group);
             }
+        }
+
+        // The import publishes from the status, past VenuePublishGaps, so the kind rules of S18 sit here too.
+        if (!isset($data->main_kind) && VenueStatus::Published->value === ($data->status ?? VenueStatus::Published->value)) {
+            $errors[] = '/main_kind: a published venue needs a main kind';
+        }
+        if (isset($data->main_kind) && \in_array($data->main_kind, $data->terms->kind ?? [], true)) {
+            $errors[] = \sprintf('/terms/kind: "%s" is the main kind, list only further kinds', $data->main_kind);
         }
 
         // chk_venues_address would catch these at the flush, without naming the field.
@@ -328,6 +337,7 @@ final class ContentReader
             contentHash: hash('sha256', ContentFormat::VERSION."\n".self::canonicalJson($data)."\n".implode("\n", $lines)),
             name: $data->name,
             tier: Tier::from($data->tier),
+            mainKind: isset($data->main_kind) ? VenueKind::from($data->main_kind) : null,
             status: VenueStatus::from($data->status ?? VenueStatus::Published->value),
             capacityMax: $data->capacity->max,
             capacityMin: $data->capacity->min ?? null,
@@ -350,6 +360,7 @@ final class ContentReader
             ownCatering: isset($data->faq->own_catering) ? OwnCatering::from($data->faq->own_catering) : null,
             daylight: $data->faq->daylight ?? null,
             priceLevel: isset($data->price_level) ? PriceLevel::from($data->price_level) : null,
+            aperoLocation: $data->apero_location ?? false,
             capacitySeated: $data->capacity->seated ?? null,
             capacityStanding: $data->capacity->standing ?? null,
             party: isset($data->party->allowed) ? PartyAllowed::from($data->party->allowed) : null,

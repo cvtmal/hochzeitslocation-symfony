@@ -12,13 +12,16 @@ use App\Geo\Entity\Town;
 use App\Geo\ValueObject\Canton;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\TermGroup;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 
+use function Zenstruck\Foundry\Persistence\flush_after;
 use function Zenstruck\Foundry\Persistence\repository;
+use function Zenstruck\Foundry\Persistence\save;
 
 /**
  * Published venues in the shapes that switch landing pages on (#17): in a canton without a
- * town, in a town, with a building term. Needs the imported towns for inTown().
+ * town, in a town, with a kind (#59). Needs the imported towns for inTown().
  */
 trait LandingFixtures
 {
@@ -58,15 +61,25 @@ trait LandingFixtures
     }
 
     /**
+     * The kind a kind page counts (#59): the venue's Haupt-Art when it has none yet, else one
+     * more weitere Art (a `kind` term), as a venue holds them.
+     *
      * @param list<Venue> $venues
      *
      * @return list<Venue>
      */
-    private function withBuilding(array $venues, string $code): array
+    private function withKind(array $venues, VenueKind $kind): array
     {
-        foreach ($venues as $venue) {
-            VenueTermFactory::new()->term(TermGroup::Building, $code)->create(['venue' => $venue]);
-        }
+        flush_after(static function () use ($venues, $kind): void {
+            foreach ($venues as $venue) {
+                if (null === $venue->mainKind()) {
+                    $venue->changeMainKind($kind);
+                    save($venue);
+                } elseif ($kind !== $venue->mainKind()) {
+                    VenueTermFactory::new()->term(TermGroup::Kind, $kind->value)->create(['venue' => $venue]);
+                }
+            }
+        });
 
         return $venues;
     }

@@ -6,9 +6,9 @@
 {% if landing is null %}
     {% set heading = 'listing.heading'|trans({}, 'search') %}
     {% set intro = null %}
-{% elseif landing.type.value == 'building' %}
-    {% set heading = ('landing.building.' ~ landing.building ~ '.heading')|trans({}, 'search') %}
-    {% set intro = ('landing.building.' ~ landing.building ~ '.intro')|trans(count, 'search') %}
+{% elseif landing.type.value == 'kind' %}
+    {% set heading = ('landing.kind.' ~ landing.kind ~ '.heading')|trans({}, 'search') %}
+    {% set intro = ('landing.kind.' ~ landing.kind ~ '.intro')|trans(count, 'search') %}
 {% else %}
     {% set place = {canton: landing.canton ? landing.canton|trans : '', canton_code: landing.canton.value ?? '', town: landing.townName ?? ''} %}
     {% set heading = ('landing.' ~ landing.type.value ~ '.heading')|trans(place, 'search') %}

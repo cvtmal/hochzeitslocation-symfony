@@ -9,6 +9,7 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\AdminSession;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -59,6 +60,9 @@ final class VenueCardsValidationTest extends WebTestCase
         yield 'distance name without km' => ['venue_address', ['stationKm' => ''], '#venue_address_stationKm'];
         yield 'distance name too long' => ['venue_address', ['airportName' => $long(151)], '#venue_address_airportName'];
 
+        yield 'no Haupt-Art' => ['venue_terms', ['mainKind' => ''], '#venue_terms_mainKind'];
+        yield 'unknown Haupt-Art' => ['venue_terms', ['mainKind' => 'palace'], '#venue_terms_mainKind'];
+
         yield 'seated capacity 0' => ['venue_wedding', ['capacitySeated' => '0'], '#venue_wedding_capacitySeated'];
         yield 'standing capacity 50001' => ['venue_wedding', ['capacityStanding' => '50001'], '#venue_wedding_capacityStanding'];
         yield 'unknown price level' => ['venue_wedding', ['priceLevel' => 'cheap'], '#venue_wedding_priceLevel_error'];
@@ -108,7 +112,7 @@ final class VenueCardsValidationTest extends WebTestCase
         yield 'basics' => ['venue_basics', ['capacityMax' => '350'], 'SELECT capacity_max::text FROM venues WHERE id = ?', '350', '#venue_basics_capacityMax'];
         yield 'texts' => ['venue_texts', ['texts][de][summary' => 'Ein Schloss am Zürichsee.'], "SELECT summary FROM venue_translations WHERE venue_id = ? AND locale = 'de'", 'Ein Schloss am Zürichsee.', '#venue_texts_texts_de_summary'];
         yield 'address' => ['venue_address', ['stationKm' => '1,4'], 'SELECT distance_station_km::text FROM venues WHERE id = ?', '1.4', '#venue_address_stationKm'];
-        yield 'terms' => ['venue_terms', ['mainBuilding' => ''], "SELECT COUNT(*)::text FROM venue_terms WHERE venue_id = ? AND term_group = 'building' AND is_main", '0', '#venue_terms_mainBuilding'];
+        yield 'terms' => ['venue_terms', ['mainKind' => 'winery'], 'SELECT main_kind FROM venues WHERE id = ?', 'winery', '#venue_terms_mainKind'];
         yield 'wedding' => ['venue_wedding', ['capacitySeated' => '1100'], 'SELECT capacity_seated::text FROM venues WHERE id = ?', '1100', '#venue_wedding_capacitySeated'];
         yield 'contact' => ['venue_contact', ['website' => 'https://neu.seeblick.example'], 'SELECT website FROM venues WHERE id = ?', 'https://neu.seeblick.example', '#venue_contact_website'];
         yield 'faq' => ['venue_faq', ['daylight' => 'no'], 'SELECT daylight::text FROM venues WHERE id = ?', 'false', '#venue_faq_daylight_1'];
@@ -137,10 +141,71 @@ final class VenueCardsValidationTest extends WebTestCase
         };
         self::assertSame(match ($formName) {
             'venue_address' => '1.4',
-            'venue_terms' => '',
             'venue_faq' => 'checked',
             default => array_values($values)[0],
         }, $shown);
+    }
+
+    /** #59: Haupt-Art, weitere Arten, Lage with its main setting, Stil and Apéro-Location are one save of the card "Merkmale". */
+    public function test_the_terms_card_stores_all_five_fields_and_shows_them(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = $this->venue();
+
+        $this->postTerms($venue, [
+            'mainKind' => 'castle',
+            'kind' => ['hotel', 'villa', 'winery'],
+            'setting' => ['lake', 'forest'],
+            'mainSetting' => 'forest',
+            'style' => ['romantic', 'historic'],
+            'aperoLocation' => '1',
+        ]);
+
+        self::assertResponseRedirects();
+        self::assertSame(['castle', true], $this->connection->fetchNumeric('SELECT main_kind, apero_location FROM venues WHERE id = ?', [$venue->id()]));
+        self::assertSame(
+            ['kind' => 'hotel,villa,winery', 'setting' => 'forest*,lake', 'style' => 'historic,romantic'],
+            $this->connection->fetchAllKeyValue(
+                "SELECT term_group, string_agg(term_code || CASE WHEN is_main THEN '*' ELSE '' END, ',' ORDER BY term_code) FROM venue_terms WHERE venue_id = ? AND term_group IN ('kind', 'setting', 'style') GROUP BY term_group ORDER BY term_group",
+                [$venue->id()],
+            ),
+        );
+
+        $card = $this->client->followRedirect()->filter('form[name="venue_terms"]');
+        self::assertSame('castle', $card->filter('#venue_terms_mainKind option[selected]')->attr('value'));
+        // The chips stand in the vocabulary's order.
+        self::assertSame(['hotel', 'winery', 'villa'], $card->filter('input[name="venue_terms[kind][]"][checked]')->extract(['value']));
+        self::assertSame(['romantic', 'historic'], $card->filter('input[name="venue_terms[style][]"][checked]')->extract(['value']));
+        self::assertSame('forest', $card->filter('#venue_terms_mainSetting option[selected]')->attr('value'));
+        self::assertCount(1, $card->filter('#venue_terms_aperoLocation[checked]'));
+        self::assertCount(0, $card->filter('details, [name^="venue_terms[building]"], [name="venue_terms[mainBuilding]"]'));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function refusedKinds(): iterable
+    {
+        yield 'four weitere Arten' => [['mainKind' => 'castle', 'kind' => ['hall', 'hotel', 'villa', 'winery']]];
+        yield 'the Haupt-Art among the weitere Arten' => [['mainKind' => 'castle', 'kind' => ['castle', 'villa']]];
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    #[DataProvider('refusedKinds')]
+    public function test_the_terms_card_refuses_what_breaks_a_kind_rule(array $values): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = $this->venue();
+        $before = $this->snapshot($venue);
+
+        $crawler = $this->postTerms($venue, $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $crawler->filter('#venue_terms_kind_error'));
+        self::assertCount(1, $crawler->filter('.field__error'));
+        self::assertSame($before, $this->snapshot($venue));
     }
 
     /**
@@ -213,9 +278,26 @@ final class VenueCardsValidationTest extends WebTestCase
         $em = self::getContainer()->get(EntityManagerInterface::class);
         self::assertInstanceOf(EntityManagerInterface::class, $em);
         $venue = DetailVenues::full($em);
+        // The card "Merkmale" asks for the Haupt-Art (#59), so the venue has one before a case changes it.
+        $venue->changeMainKind(VenueKind::Hall);
         $em->flush();
 
         return $venue;
+    }
+
+    /**
+     * Submits the card "Merkmale" with the given fields in place of what the editor shows; a chip group is the
+     * list of its ticked codes.
+     *
+     * @param array<string, mixed> $values
+     */
+    private function postTerms(Venue $venue, array $values): Crawler
+    {
+        $form = $this->client->request('GET', '/admin/locations/'.$venue->number())->filter('form[name="venue_terms"]')->form();
+        $shown = $form->getPhpValues()['venue_terms'];
+        \assert(\is_array($shown));
+
+        return $this->client->request('POST', $form->getUri(), ['venue_terms' => $values + $shown]);
     }
 
     /**

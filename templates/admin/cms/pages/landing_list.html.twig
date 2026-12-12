@@ -1,7 +1,7 @@
 {#
-    Landingpages (#26): every canton, town and building page with a published venue. Context from
+    Landingpages (#26): every canton, town and kind page with a published venue. Context from
     `LandingPageListController`: rows list<{entry: LandingPageEntry, updated_at: ?DateTimeImmutable}>, type (null = all),
-    q, counts {all, canton, town, building} (of the search), page, last_page, total, per_page.
+    q, counts {all, canton, town, kind} (of the search), page, last_page, total, per_page.
 #}
 {% extends 'admin/base.html.twig' %}
 
@@ -22,7 +22,7 @@
 
 {% block main %}
     {% set tab_items = [{label: 'landing.list.tabs.all'|trans({}, 'cms'), href: admin_query_path({typ: null}), count: counts.all, active: type is null}] %}
-    {% for tab_type in ['canton', 'town', 'building'] %}
+    {% for tab_type in ['canton', 'town', 'kind'] %}
         {% set tab_items = tab_items|merge([{
             label: ('landing.list.tabs.' ~ tab_type)|trans({}, 'cms'),
             href: admin_query_path({typ: tab_type}),

@@ -11,16 +11,17 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * The 147 taxonomy_terms rows the migrations seed: counts, order, the 11 primary buildings,
- * and a catalogue label for every row (and a row for every label).
+ * The 131 taxonomy_terms rows the migrations seed: counts, order, no primary position since
+ * #59, and a catalogue label for every row (and a row for every label).
  */
 final class TaxonomyTermsTest extends KernelTestCase
 {
     private const CATALOGUE = __DIR__.'/../../../translations/venues+intl-icu.de.yaml';
 
     private const COUNTS = [
-        'setting' => 5,
-        'building' => 39,
+        'setting' => 6,
+        'kind' => 13,
+        'style' => 9,
         'suitable_for' => 21,
         'infrastructure' => 9,
         'furniture' => 5,
@@ -34,11 +35,6 @@ final class TaxonomyTermsTest extends KernelTestCase
         'language' => 12,
     ];
 
-    private const PRIMARY_BUILDINGS = [
-        'bar_club', 'event_venue', 'wedding_venue', 'hotel', 'party_room', 'restaurant',
-        'castle', 'congress_centre', 'forest_hut', 'farm_barn', 'mountain_hut',
-    ];
-
     private Connection $connection;
 
     protected function setUp(): void
@@ -50,7 +46,7 @@ final class TaxonomyTermsTest extends KernelTestCase
 
     public function test_every_group_has_its_terms_at_positions_one_to_n(): void
     {
-        self::assertSame(147, (int) $this->connection->fetchOne('SELECT count(*) FROM taxonomy_terms'));
+        self::assertSame(131, (int) $this->connection->fetchOne('SELECT count(*) FROM taxonomy_terms'));
         self::assertSame(array_map(static fn (TermGroup $group): string => $group->value, TermGroup::cases()), array_keys(self::COUNTS));
 
         foreach (self::COUNTS as $group => $count) {
@@ -60,13 +56,10 @@ final class TaxonomyTermsTest extends KernelTestCase
         }
     }
 
-    public function test_the_eleven_primary_buildings_in_chip_order(): void
+    /** The column stays (#59, P8); the only rows that had a value went with the old Gebäude-Art group. */
+    public function test_no_term_has_a_primary_position(): void
     {
-        $primaries = $this->connection->fetchAllKeyValue('SELECT code, primary_position FROM taxonomy_terms WHERE primary_position IS NOT NULL ORDER BY primary_position');
-
-        self::assertSame(self::PRIMARY_BUILDINGS, array_keys($primaries));
-        self::assertSame(range(1, 11), array_map('intval', array_values($primaries)));
-        self::assertSame(0, (int) $this->connection->fetchOne("SELECT count(*) FROM taxonomy_terms WHERE primary_position IS NOT NULL AND term_group <> 'building'"));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT count(*) FROM taxonomy_terms WHERE primary_position IS NOT NULL'));
     }
 
     public function test_wedding_comes_first_in_suitable_for(): void
@@ -104,9 +97,9 @@ final class TaxonomyTermsTest extends KernelTestCase
 
         $settings = $repository->byGroup(TermGroup::Setting);
 
-        self::assertSame(['river', 'lake', 'countryside', 'mountains', 'city'], array_map(static fn ($term): string => $term->code(), $settings));
+        self::assertSame(['river', 'lake', 'countryside', 'mountains', 'city', 'forest'], array_map(static fn ($term): string => $term->code(), $settings));
         self::assertSame(TermGroup::Setting, $settings[0]->termGroup());
         self::assertSame('term.setting.river', 'term.'.$settings[0]->term()->group->value.'.'.$settings[0]->term()->code);
-        self::assertCount(39, $repository->byGroup(TermGroup::Building));
+        self::assertCount(13, $repository->byGroup(TermGroup::Kind));
     }
 }

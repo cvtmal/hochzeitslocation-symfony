@@ -10,7 +10,8 @@ use App\Venues\ValueObject\Content\OwnerPhoto;
 
 /**
  * Overlays the paths #32 owns (research D1) on a folder #21's export wrote, and keeps every
- * other key: #21's paths, `tier`, `faq.daylight`, `terms.furniture`, rooms, documents. A value
+ * other key: #21's paths, `tier`, `apero_location`, `faq.daylight`, `terms.style`,
+ * `terms.furniture`, rooms, documents. A value
  * the CSV no longer holds removes its path, and a section left empty goes with it. `summary`
  * stays #21's (D18), so the two exports never write the same path and either order leaves
  * the bytes alone.
@@ -31,9 +32,9 @@ final class OwnerFolderWriter
     /** The sections #32 writes into, which must be maps when present. */
     private const array SECTIONS = ['terms', 'main_terms', 'faq', 'party', 'capacity', 'translations', 'translations.de'];
 
-    /** The term groups #32 owns; `furniture` is left to the hand-made folders. */
-    private const array TERM_GROUPS = ['setting', 'building', 'suitable_for', 'infrastructure', 'technology', 'surroundings', 'ceremony', 'amenity', 'dining', 'vendor', 'usage', 'language'];
-    private const array MAIN_TERM_GROUPS = ['setting', 'building', 'suitable_for'];
+    /** The term groups #32 owns; `style` and `furniture` are left to the hand-made folders. */
+    private const array TERM_GROUPS = ['setting', 'kind', 'suitable_for', 'infrastructure', 'technology', 'surroundings', 'ceremony', 'amenity', 'dining', 'vendor', 'usage', 'language'];
+    private const array MAIN_TERM_GROUPS = ['setting', 'suitable_for'];
 
     /**
      * @param list<OwnerPhoto> $photos the gallery in order, each a file `<cacheDir>/<id>`
@@ -85,6 +86,7 @@ final class OwnerFolderWriter
      */
     private static function apply(\stdClass $document, OwnerFacts $facts, array $photos): void
     {
+        self::setTop($document, 'main_kind', $facts->mainKind->value);
         self::setTop($document, 'price_level', $facts->priceLevel?->value);
         ContentYamlFile::set($document, 'capacity', 'seated', $facts->seated);
         ContentYamlFile::set($document, 'capacity', 'standing', $facts->standing);

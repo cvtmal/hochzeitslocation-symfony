@@ -9,6 +9,7 @@ use App\Venues\ValueObject\Content\OwnerFacts;
 use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\VenueKind;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -22,8 +23,9 @@ final class OwnerFactsMapperTest extends TestCase
         $facts = self::map();
 
         self::assertSame(PriceLevel::Medium, $facts->priceLevel);
-        self::assertSame(['building' => ['hotel'], 'suitable_for' => ['wedding']], $facts->terms);
-        self::assertSame(['building' => 'hotel', 'suitable_for' => 'wedding'], $facts->mainTerms);
+        self::assertSame(VenueKind::Hotel, $facts->mainKind);
+        self::assertSame(['suitable_for' => ['wedding']], $facts->terms);
+        self::assertSame(['suitable_for' => 'wedding'], $facts->mainTerms);
         self::assertSame('Gemütlich', $facts->ambience);
         self::assertNull($facts->seated);
         self::assertNull($facts->standing);
@@ -41,48 +43,73 @@ final class OwnerFactsMapperTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, list<string>, string}>
+     * @return iterable<string, array{string, VenueKind, list<string>, list<string>}>
      */
     public static function types(): iterable
     {
-        yield 'Originelle Location' => ['Originelle Location', ['experience_creative'], 'experience_creative'];
-        yield 'Hotel' => ['Hotel', ['hotel'], 'hotel'];
-        yield 'Restaurant' => ['Restaurant', ['restaurant'], 'restaurant'];
-        yield 'Gasthof' => ['Gasthof', ['restaurant'], 'restaurant'];
-        yield 'Burg & Schloss' => ['Burg & Schloss', ['castle'], 'castle'];
-        yield 'Saal' => ['Saal', ['event_hall'], 'event_hall'];
-        yield 'Eventhalle' => ['Eventhalle', ['event_hall'], 'event_hall'];
-        yield 'Gutshof & Weingut' => ['Gutshof & Weingut', ['brewery_winery'], 'brewery_winery'];
-        yield 'Scheune' => ['Scheune', ['farm_barn'], 'farm_barn'];
-        yield 'Hotel Restaurant' => ['Hotel Restaurant', ['hotel', 'restaurant'], 'hotel'];
-        yield 'Kultur-Gästehaus' => ['Kultur-Gästehaus', ['cultural_centre'], 'cultural_centre'];
-        yield 'Waldhaus' => ['Waldhaus', ['forest_hut'], 'forest_hut'];
+        yield 'Originelle Location' => ['Originelle Location', VenueKind::Special, [], []];
+        yield 'Hotel' => ['Hotel', VenueKind::Hotel, [], []];
+        yield 'Restaurant' => ['Restaurant', VenueKind::Restaurant, [], []];
+        yield 'Gasthof' => ['Gasthof', VenueKind::Restaurant, [], []];
+        yield 'Burg & Schloss' => ['Burg & Schloss', VenueKind::Castle, [], []];
+        yield 'Saal' => ['Saal', VenueKind::Hall, [], []];
+        yield 'Eventhalle' => ['Eventhalle', VenueKind::Hall, [], []];
+        yield 'Gutshof & Weingut' => ['Gutshof & Weingut', VenueKind::Winery, [], []];
+        yield 'Scheune' => ['Scheune', VenueKind::FarmBarn, [], []];
+        yield 'Hotel Restaurant' => ['Hotel Restaurant', VenueKind::Hotel, ['restaurant'], []];
+        yield 'Kultur-Gästehaus' => ['Kultur-Gästehaus', VenueKind::Villa, [], []];
+        yield 'Waldhaus' => ['Waldhaus', VenueKind::Restaurant, [], ['countryside']];
     }
 
     /**
-     * @param list<string> $buildings
+     * @param list<string> $furtherKinds
+     * @param list<string> $settings
      */
     #[DataProvider('types')]
-    public function test_every_typ_maps_to_a_building(string $type, array $buildings, string $main): void
+    public function test_every_typ_maps_to_a_main_kind_and_its_further_kinds(string $type, VenueKind $mainKind, array $furtherKinds, array $settings): void
     {
         $facts = self::map(row: ['Typ' => $type]);
 
-        self::assertSame($buildings, $facts->terms['building']);
-        self::assertSame($main, $facts->mainTerms['building']);
+        self::assertSame($mainKind, $facts->mainKind);
+        self::assertSame($furtherKinds, $facts->terms['kind'] ?? []);
+        self::assertNotContains($mainKind->value, $facts->terms['kind'] ?? []);
+        self::assertSame($settings, $facts->terms['setting'] ?? []);
         self::assertSame(['wedding'], $facts->terms['suitable_for']);
-        self::assertSame('wedding', $facts->mainTerms['suitable_for']);
+        self::assertSame(['suitable_for' => 'wedding'], $facts->mainTerms);
         self::assertSame([], $facts->notes);
     }
 
-    public function test_an_unknown_typ_or_preisniveau_is_absent_and_noted(): void
+    public function test_a_waldhaus_keeps_the_main_setting_of_its_ambiente(): void
+    {
+        $facts = self::map(row: ['Typ' => 'Waldhaus', 'Ambiente' => 'Am See']);
+
+        self::assertSame(VenueKind::Restaurant, $facts->mainKind);
+        self::assertSame(['countryside', 'lake'], $facts->terms['setting']);
+        self::assertSame('lake', $facts->mainTerms['setting']);
+    }
+
+    public function test_an_unknown_typ_is_special_and_noted_and_an_unknown_preisniveau_absent_and_noted(): void
     {
         $facts = self::map(row: ['Typ' => 'Raumschiff', 'Preisniveau' => 'Günstig']);
 
-        self::assertArrayNotHasKey('building', $facts->terms);
-        self::assertArrayNotHasKey('building', $facts->mainTerms);
+        self::assertSame(VenueKind::Special, $facts->mainKind);
+        self::assertArrayNotHasKey('kind', $facts->terms);
+        self::assertSame(['suitable_for' => 'wedding'], $facts->mainTerms);
         self::assertNull($facts->priceLevel);
         self::assertSame([OwnerFactsMapper::NOTE_PRICE_LEVEL_UNMAPPED, OwnerFactsMapper::NOTE_TYPE_UNMAPPED], $facts->notes);
         self::assertSame(['preisniveau' => ['Günstig'], 'typ' => ['Raumschiff']], $facts->unmapped);
+    }
+
+    /** As the re-keying of the stored venues: none of the old terms gave `special` (#59). */
+    public function test_an_empty_typ_is_special_and_noted(): void
+    {
+        $facts = self::map(row: ['Typ' => ' ']);
+
+        self::assertSame(VenueKind::Special, $facts->mainKind);
+        self::assertArrayNotHasKey('kind', $facts->terms);
+        self::assertSame([OwnerFactsMapper::NOTE_TYPE_UNMAPPED], $facts->notes);
+        // An empty cell has no token for the report.
+        self::assertSame([], $facts->unmapped);
     }
 
     /**
@@ -136,7 +163,7 @@ final class OwnerFactsMapperTest extends TestCase
 
     public function test_main_terms_keep_their_order(): void
     {
-        self::assertSame(['setting', 'building', 'suitable_for'], array_keys(self::map(row: ['Ambiente' => 'Am See'])->mainTerms));
+        self::assertSame(['setting', 'suitable_for'], array_keys(self::map(row: ['Ambiente' => 'Am See'])->mainTerms));
     }
 
     public function test_an_ambiente_above_60_characters_is_left_out(): void
@@ -677,9 +704,9 @@ final class OwnerFactsMapperTest extends TestCase
         $facts = self::map([
             'Essen / Trinken' => ['Vegan, Bio, Vegan'],
             'Einrichtung' => ['Terrasse, Tanzfläche, Garten, Beamer, Bühne, Kapelle'],
-        ], ['Ambiente' => 'Am See']);
+        ], ['Ambiente' => 'Am See', 'Typ' => 'Hotel Restaurant']);
 
-        self::assertSame(['setting', 'building', 'suitable_for', 'infrastructure', 'technology', 'surroundings', 'ceremony', 'amenity', 'dining'], array_keys($facts->terms));
+        self::assertSame(['setting', 'kind', 'suitable_for', 'infrastructure', 'technology', 'surroundings', 'ceremony', 'amenity', 'dining'], array_keys($facts->terms));
         self::assertSame(['garden', 'terrace'], $facts->terms['surroundings']);
         self::assertSame(['organic', 'vegan'], $facts->terms['dining']);
     }

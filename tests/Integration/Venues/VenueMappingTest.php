@@ -73,17 +73,18 @@ final class VenueMappingTest extends KernelTestCase
     public function test_venue_term_round_trips_its_taxonomy_term(): void
     {
         $venue = $this->venue('Testhaus Drei');
-        $castle = $this->em->find(TaxonomyTerm::class, ['termGroup' => TermGroup::Building, 'code' => 'castle']);
-        self::assertInstanceOf(TaxonomyTerm::class, $castle);
-        $this->em->persist(new VenueTerm($venue, $castle, true));
+        $lake = $this->em->find(TaxonomyTerm::class, ['termGroup' => TermGroup::Setting, 'code' => 'lake']);
+        self::assertInstanceOf(TaxonomyTerm::class, $lake);
+        $this->em->persist(new VenueTerm($venue, $lake, true));
         $this->em->flush();
         $this->em->clear();
 
         $loaded = $this->em->getRepository(VenueTerm::class)->findOneBy(['venue' => $venue->id()]);
         self::assertInstanceOf(VenueTerm::class, $loaded);
-        self::assertSame(TermGroup::Building, $loaded->term()->termGroup());
-        self::assertSame('castle', $loaded->term()->code());
-        self::assertSame(7, $loaded->term()->primaryPosition());
+        self::assertSame(TermGroup::Setting, $loaded->term()->termGroup());
+        self::assertSame('lake', $loaded->term()->code());
+        self::assertSame(2, $loaded->term()->position());
+        self::assertNull($loaded->term()->primaryPosition());
         self::assertTrue($loaded->isMain());
     }
 
@@ -107,15 +108,15 @@ final class VenueMappingTest extends KernelTestCase
         $room->offerSeating(Seating::Banquet, 20, 100);
         $document = new VenueDocument($venue, 1, 'demo/testhaus-vier/1.pdf', 2048);
         $photo = new VenuePhoto($venue, $room, 1, 'demo/testhaus-vier/saal.jpg', new GeneratedImage(2400, 1600, '#8a7f70', new ImageVariants([360, 640, 960, 1280, 1920], [ImageFormat::Avif, ImageFormat::Webp, ImageFormat::Jpeg])));
-        $building = $this->em->find(TaxonomyTerm::class, ['termGroup' => TermGroup::Building, 'code' => 'villa']);
+        $kind = $this->em->find(TaxonomyTerm::class, ['termGroup' => TermGroup::Kind, 'code' => 'villa']);
         $setting = $this->em->find(TaxonomyTerm::class, ['termGroup' => TermGroup::Setting, 'code' => 'lake']);
-        self::assertInstanceOf(TaxonomyTerm::class, $building);
+        self::assertInstanceOf(TaxonomyTerm::class, $kind);
         self::assertInstanceOf(TaxonomyTerm::class, $setting);
 
         foreach ([
             $translation,
             new VenueSlugHistory($venue, 'de', 'testhaus-4-mapping'),
-            new VenueTerm($venue, $building, true),
+            new VenueTerm($venue, $kind, false),
             new VenueTerm($venue, $setting, true),
             new VenueRatingHighlight($venue, 1, RatingHighlight::Location),
             new VenueReview($venue, 'de', 'Anna', ReviewerRole::OrganiserF, new \DateTimeImmutable('2026-03-15'), 'Sehr schön.'),
@@ -161,7 +162,8 @@ final class VenueMappingTest extends KernelTestCase
         $terms = $this->em->getRepository(VenueTerm::class)->findBy(['venue' => $loaded]);
         self::assertCount(2, $terms);
         foreach ($terms as $term) {
-            self::assertTrue($term->isMain());
+            // The main setting is a main term; a kind term never is (the Haupt-Art is `venues.main_kind`).
+            self::assertSame(TermGroup::Setting === $term->termGroup(), $term->isMain());
             self::assertSame($term->termGroup(), $term->term()->termGroup());
             self::assertSame($term->termCode(), $term->term()->code());
         }

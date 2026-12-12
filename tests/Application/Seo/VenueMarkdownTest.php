@@ -70,7 +70,10 @@ final class VenueMarkdownTest extends WebTestCase
             ['## Ausstattung und Eignung', '## Hochzeit', '## Räume', '## Häufige Fragen', '## Standort', '## Kontakt', '## Dokumente'],
             array_values(preg_grep('/^## /', explode("\n", $body)) ?: []),
         );
-        self::assertStringContainsString("\n- 50 - 300 Personen\n\nErster Absatz über das Schloss.\n\nZweiter Absatz mit dem Park.\n", $body);
+        self::assertStringContainsString("\n- Schloss & Burg\n- Am See\n- 50 - 300 Personen\n\nErster Absatz über das Schloss.\n\nZweiter Absatz mit dem Park.\n", $body);
+        self::assertStringContainsString("\n- **Art:** Schloss & Burg, Villa & Herrenhaus\n- **Lage:** Am See\n- **Stil:** Romantisch\n", $body);
+        self::assertStringContainsString("\n- **Apéro-Location:** Ja\n", $body);
+        self::assertStringNotContainsString('Gebäudeart', $body);
         self::assertStringContainsString("\n### Rittersaal\n\n", $body);
         self::assertStringContainsString("\n- Bankett (sitzend): 50 - 180 Personen\n", $body);
         self::assertStringContainsString("\n- Seestrasse 1, ", $body);

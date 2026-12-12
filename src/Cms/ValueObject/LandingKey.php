@@ -6,13 +6,14 @@ namespace App\Cms\ValueObject;
 
 /**
  * A landing page as the back office names it (#26, P11): the key prefix of its content_blocks
- * rows (`canton.zh`, `town.<uuid>`, `building.brewery_winery`), and the limits of its three
- * texts. The limits are #16's: a title of at most 60 and a description of at most 155 code
+ * rows (`canton.zh`, `town.<uuid>`, `kind.winery`), and the limits of its three
+ * texts. Rows under the prefixes of the old Gebäude-Art pages of before #59 stay in the table unread: no
+ * route and no command accepts them, and no reader looks them up (#66 removes them). The limits are #16's: a title of at most 60 and a description of at most 155 code
  * points, counted on the trimmed text, as the editor's counter does.
  */
 final readonly class LandingKey
 {
-    public const string REQUIREMENT = '(?:canton|town|building)\.[a-z0-9_-]+';
+    public const string REQUIREMENT = '(?:canton|town|kind)\.[a-z0-9_-]+';
 
     public const int INTRO_MAX_LENGTH = 600;
     public const int TITLE_MAX_LENGTH = 60;

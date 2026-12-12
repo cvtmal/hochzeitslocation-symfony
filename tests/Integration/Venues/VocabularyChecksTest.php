@@ -17,6 +17,7 @@ use App\Venues\ValueObject\RatingHighlight;
 use App\Venues\ValueObject\ReviewerRole;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueRegionSource;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
@@ -43,6 +44,7 @@ final class VocabularyChecksTest extends KernelTestCase
         yield 'term group' => ['chk_taxonomy_terms_term_group', TermGroup::class];
         yield 'price level' => ['chk_venues_price_level', PriceLevel::class];
         yield 'party' => ['chk_venues_party', PartyAllowed::class];
+        yield 'main kind' => ['chk_venues_main_kind', VenueKind::class];
         yield 'admin role' => ['chk_admin_users_role', AdminRole::class];
         yield 'audit actor type' => ['chk_admin_audit_log_actor_type', AuditActorType::class];
         yield 'portal venue access status' => ['chk_portal_venue_access_status', PortalVenueAccessStatus::class];

@@ -8,20 +8,27 @@ use App\Factory\VenueFactory;
 use App\Factory\VenueTermFactory;
 use App\Geo\Entity\Canton as CantonRow;
 use App\Geo\ValueObject\Canton;
+use App\Search\ReadModel\KnownTermsQuery;
 use App\Search\ReadModel\LandingFooter;
 use App\Search\ReadModel\LandingPage;
 use App\Search\ReadModel\LandingPages;
+use App\Search\ReadModel\ListingQuery;
+use App\Search\ReadModel\SearchCriteria;
 use App\Search\ValueObject\LandingType;
+use App\Shared\Translation\TranslationJoin;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Search\LandingFixtures;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\ValueObject\TermGroup;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -145,23 +152,64 @@ final class LandingPagesTest extends KernelTestCase
         self::assertNotNull($this->pages->canton(Canton::ZH), 'Its canton has the same venues and more.');
     }
 
-    public function test_a_building_page_needs_five_venues_with_the_building(): void
+    public function test_a_kind_page_needs_five_venues_of_the_kind(): void
     {
-        $this->withBuilding($this->inCanton(Canton::ZH, 4), 'castle');
-        self::assertSame([], $this->pages->buildings());
+        $this->withKind($this->inCanton(Canton::ZH, 4), VenueKind::Castle);
+        self::assertSame([], $this->pages->kinds());
 
-        $venue = $this->withBuilding($this->inCanton(Canton::BE, 1), 'castle')[0];
+        $venue = $this->withKind($this->inCanton(Canton::BE, 1), VenueKind::Castle)[0];
         VenueTermFactory::new()->term(TermGroup::Setting, 'lake')->create(['venue' => $venue]);
         $this->pages->reset();
 
-        $page = $this->pages->building('castle');
+        $page = $this->pages->kind('castle');
         self::assertNotNull($page);
-        self::assertSame(LandingType::Building, $page->type);
+        self::assertSame(LandingType::Kind, $page->type);
         self::assertSame('schloss', $page->slug);
+        self::assertSame('castle', $page->kind);
+        self::assertSame(5, $page->venues);
         self::assertNull($page->canton);
         self::assertSame($page, $this->pages->bySlug('schloss'));
-        self::assertSame(['building' => ['castle']], $page->facetQuery());
-        self::assertSame([$page], $this->pages->buildings());
+        self::assertSame(['kind' => ['castle']], $page->facetQuery());
+        self::assertSame(['kind'], $page->consumes());
+        self::assertSame('kind.castle', $page->keyPrefix());
+        self::assertSame([$page], $this->pages->kinds());
+    }
+
+    public function test_a_kind_page_lists_venues_by_main_and_further_kind(): void
+    {
+        // Three castles by Haupt-Art, two hotels that are also castles: five on the castle page.
+        $this->withKind($this->inCanton(Canton::ZH, 3), VenueKind::Castle);
+        $hotels = $this->withKind($this->inCanton(Canton::BE, 2), VenueKind::Hotel);
+        $this->withKind($hotels, VenueKind::Castle);
+        self::assertSame(VenueKind::Hotel, $hotels[0]->mainKind(), 'The castle is a weitere Art of the hotels.');
+
+        $page = $this->pages->kind('castle');
+        self::assertNotNull($page);
+        self::assertSame(5, $page->venues);
+        self::assertNull($this->pages->kind('hotel'), 'Two hotels are under the threshold.');
+        self::assertSame(['castle' => 5, 'hotel' => 2], $this->kindCounts($this->pages->candidates()));
+
+        // The page's listing is those five venues: the page and ListingSql count a kind alike.
+        $locale = ListingQueryTest::enabledLocale();
+        $listing = new ListingQuery($this->connection, new TranslationJoin($locale), $locale, new MockClock('2026-10-15 12:00:00', 'UTC'));
+        /** @var InputBag<string> $query */
+        $query = new InputBag($page->facetQuery());
+        $criteria = SearchCriteria::fromQuery($query, new KnownTermsQuery($this->connection)->all());
+        self::assertSame(5, $listing->count($criteria));
+    }
+
+    public function test_a_venue_counts_once_per_kind_and_only_when_published(): void
+    {
+        // A `kind` term equal to the Haupt-Art cannot come from the write side; the page would
+        // still count the venue once.
+        $castles = $this->withKind($this->inCanton(Canton::ZH, 4), VenueKind::Castle);
+        VenueTermFactory::new()->term(TermGroup::Kind, 'castle')->create(['venue' => $castles[0]]);
+        // A further kind on a venue without a Haupt-Art counts for its own kind only.
+        VenueTermFactory::new()->term(TermGroup::Kind, 'villa')->create(['venue' => $this->inCanton(Canton::ZH, 1)[0]]);
+        $this->withKind($this->inCanton(Canton::ZH, 3, VenueStatus::Unpublished), VenueKind::Castle);
+
+        self::assertNull($this->pages->kind('castle'));
+        self::assertSame(['castle' => 4, 'villa' => 1], $this->kindCounts($this->pages->candidates()));
     }
 
     public function test_an_unknown_or_thin_slug_has_no_page(): void
@@ -181,11 +229,11 @@ final class LandingPagesTest extends KernelTestCase
         $holder->reset();
         $this->pages->cantons();
         $this->pages->towns();
-        $this->pages->buildings();
+        $this->pages->kinds();
         $this->pages->bySlug('zuerich');
         $this->pages->byTown('zuerich', 'staefa');
         $this->pages->canton(Canton::ZH);
-        $this->pages->building('castle');
+        $this->pages->kind('castle');
         self::assertCount(1, $holder->getData()['default'] ?? []);
 
         $this->inCanton(Canton::BE, 5);
@@ -226,7 +274,7 @@ final class LandingPagesTest extends KernelTestCase
     public function test_candidates_list_pages_under_the_threshold_with_their_counts(): void
     {
         $this->inCanton(Canton::BE, 2);
-        $this->withBuilding($this->inCanton(Canton::ZH, 6), 'castle');
+        $this->withKind($this->inCanton(Canton::ZH, 6), VenueKind::Castle);
         $this->inTown('Stäfa', 1);
 
         $candidates = $this->pages->candidates();
@@ -255,6 +303,23 @@ final class LandingPagesTest extends KernelTestCase
     public function test_no_published_venue_gives_no_page(): void
     {
         self::assertSame([], $this->pages->all());
+    }
+
+    /**
+     * @param list<LandingPage> $pages
+     *
+     * @return array<string, int> kind → venues, in the pages' order
+     */
+    private function kindCounts(array $pages): array
+    {
+        $counts = [];
+        foreach ($pages as $page) {
+            if (LandingType::Kind === $page->type) {
+                $counts[(string) $page->kind] = $page->venues;
+            }
+        }
+
+        return $counts;
     }
 
     private function holder(): BacktraceDebugDataHolder

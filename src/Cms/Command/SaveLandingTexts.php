@@ -15,7 +15,7 @@ use App\Shared\Messenger\AuditSubject;
 final readonly class SaveLandingTexts implements AuditableCommand
 {
     /**
-     * @param string                                $keyPrefix     `canton.zh`, `town.<uuid>`, `building.<code>`
+     * @param string                                $keyPrefix     `canton.zh`, `town.<uuid>`, `kind.<kind>`
      * @param array<string, array<string, ?string>> $texts         locale → field (`intro`, `title`, `description`) → text
      * @param string                                $version       ContentVersion of the page's rows when the form was loaded
      * @param list<string>                          $changedFields the fields that differ from the loaded values, for the audit log

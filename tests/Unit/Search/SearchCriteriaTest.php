@@ -25,6 +25,8 @@ final class SearchCriteriaTest extends TestCase
     {
         $this->known = KnownTerms::of([
             'setting' => ['city', 'lake', 'countryside'],
+            'kind' => ['castle', 'farm_barn', 'hotel'],
+            'style' => ['rustic', 'modern'],
             'building' => ['castle', 'farm'],
             'infrastructure' => ['wifi', 'air_conditioning'],
             'furniture' => ['chairs'],
@@ -40,7 +42,7 @@ final class SearchCriteriaTest extends TestCase
     {
         $criteria = $this->fromUrl(
             'canton=zh&place='.self::TOWN.'&radius=12&guests=100&q=Gasthof%20M%C3%BCller'
-            .'&setting[]=lake&setting[]=countryside&access[]=station&access[]=airport&building[]=farm'
+            .'&setting[]=lake&setting[]=countryside&access[]=station&access[]=airport&kind[]=farm_barn&kind[]=castle&style[]=rustic'
             .'&infra[]=wifi&infra[]=air_conditioning&furniture[]=chairs&tech[]=projector_screen&surroundings[]=garden'
             .'&rooms=2&area=100&height=3.5&page=3',
         );
@@ -52,6 +54,8 @@ final class SearchCriteriaTest extends TestCase
         self::assertSame('Gasthof Müller', $criteria->q);
         self::assertSame(['countryside', 'lake'], $criteria->termCodes(TermGroup::Setting));
         self::assertSame([Access::Airport, Access::Station], $criteria->access);
+        self::assertSame(['castle', 'farm_barn'], $criteria->termCodes(TermGroup::Kind));
+        self::assertSame(['rustic'], $criteria->termCodes(TermGroup::Style));
         self::assertSame(2, $criteria->rooms);
         self::assertSame(100, $criteria->area);
         self::assertSame(3.5, $criteria->height);
@@ -61,7 +65,7 @@ final class SearchCriteriaTest extends TestCase
         self::assertEquals($criteria, $again);
         self::assertSame($criteria->toQuery(), $again->toQuery());
         self::assertSame(
-            ['canton', 'place', 'radius', 'guests', 'q', 'setting', 'access', 'building', 'infra', 'furniture', 'tech', 'surroundings', 'rooms', 'area', 'height', 'page'],
+            ['canton', 'place', 'radius', 'guests', 'q', 'setting', 'access', 'kind', 'style', 'infra', 'furniture', 'tech', 'surroundings', 'rooms', 'area', 'height', 'page'],
             array_keys($criteria->toQuery()),
         );
     }
@@ -90,11 +94,35 @@ final class SearchCriteriaTest extends TestCase
 
     public function test_a_url_without_the_wedding_filters_keeps_its_query(): void
     {
-        $query = 'canton=zh&place=8712&radius=12&guests=100&q=See&setting%5B0%5D=lake&access%5B0%5D=station&building%5B0%5D=farm'
+        $query = 'canton=zh&place=8712&radius=12&guests=100&q=See&setting%5B0%5D=lake&access%5B0%5D=station&kind%5B0%5D=farm_barn&style%5B0%5D=modern'
             .'&infra%5B0%5D=wifi&furniture%5B0%5D=chairs&tech%5B0%5D=projector_screen&surroundings%5B0%5D=garden'
             .'&rooms=2&area=100&height=3.5&page=3';
 
         self::assertSame($query, http_build_query($this->fromUrl($query)->toQuery()));
+    }
+
+    public function test_building_in_the_query_string_is_ignored(): void
+    {
+        $criteria = $this->fromUrl('building[]=castle&kind[]=hotel&building=farm');
+
+        self::assertSame(['kind' => ['hotel']], $criteria->toQuery());
+        self::assertEquals(SearchCriteria::none(), $this->fromUrl('building[]=castle'));
+    }
+
+    /**
+     * A kind landing page stands for `kind[]` (LandingPage::facetQuery()), which ListingController
+     * merges over the query string: the codec reads it like any other parameter.
+     */
+    public function test_a_kind_from_a_landing_path_is_kept_and_written(): void
+    {
+        /** @var InputBag<string> $bag */
+        $bag = new InputBag(['kind' => ['castle', 'unknown']] + ['kind' => ['hotel'], 'building' => ['castle'], 'guests' => '100']);
+
+        $criteria = SearchCriteria::fromQuery($bag, $this->known);
+
+        self::assertSame(['castle'], $criteria->termCodes(TermGroup::Kind));
+        self::assertSame(['guests' => '100', 'kind' => ['castle']], $criteria->toQuery());
+        self::assertSame(['castle'], $criteria->withPage(2)->termCodes(TermGroup::Kind));
     }
 
     public function test_with_page_and_with_canton_keep_the_wedding_filters(): void

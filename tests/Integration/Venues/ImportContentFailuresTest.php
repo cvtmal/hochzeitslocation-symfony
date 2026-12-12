@@ -18,18 +18,45 @@ final class ImportContentFailuresTest extends KernelTestCase
 
     public function test_an_unknown_vocabulary_code_fails_that_venue_only(): void
     {
-        $this->content->venue('a-venue', ['terms' => ['building' => ['palace']]])->venue('b-venue');
+        $this->content->venue('a-venue', ['terms' => ['kind' => ['palace']]])->venue('b-venue');
 
         self::assertSame(Command::FAILURE, $this->import());
 
-        self::assertStringContainsString('a-venue: /terms/building/0: "palace" is not an allowed value', $this->display());
+        self::assertStringContainsString('a-venue: /terms/kind/0: "palace" is not an allowed value', $this->display());
         self::assertFalse($this->venueRow('a-venue'));
         self::assertIsArray($this->venueRow('b-venue'));
         $import = $this->connection->fetchAssociative('SELECT venues_failed, venues_created, errors FROM content_imports');
         self::assertIsArray($import);
         self::assertSame([1, 1], [$import['venues_failed'], $import['venues_created']]);
-        self::assertSame([['key' => 'a-venue', 'messages' => ['/terms/building/0: "palace" is not an allowed value']]], json_decode((string) $import['errors'], true, flags: \JSON_THROW_ON_ERROR));
+        self::assertSame([['key' => 'a-venue', 'messages' => ['/terms/kind/0: "palace" is not an allowed value']]], json_decode((string) $import['errors'], true, flags: \JSON_THROW_ON_ERROR));
         self::assertSame([[$this->venueNumber('b-venue')], 1], [$this->purger()->venues, $this->purger()->listings], 'only the imported venue is purged');
+    }
+
+    public function test_the_kind_rules_of_a_venue_fail_that_venue_only(): void
+    {
+        $this->content
+            ->venue('a-venue', ['main_kind' => null])
+            ->venue('b-venue', ['terms' => ['kind' => ['hotel', 'castle', 'villa', 'winery']]])
+            ->venue('c-venue', ['main_kind' => 'hotel', 'terms' => ['kind' => ['castle', 'hotel']]])
+            ->venue('d-venue', ['main_kind' => null, 'status' => 'unpublished'])
+            ->venue('e-venue', ['terms' => ['kind' => ['hotel', 'castle', 'villa']]]);
+
+        self::assertSame(Command::FAILURE, $this->import());
+
+        self::assertStringContainsString('a-venue: /main_kind: a published venue needs a main kind', $this->display());
+        self::assertStringContainsString('b-venue: /terms/kind: ', $this->display());
+        self::assertStringContainsString('c-venue: /terms/kind: "hotel" is the main kind, list only further kinds', $this->display());
+        self::assertStringContainsString('Venues: 5 seen, 2 created, 0 updated, 0 unchanged, 3 failed', $this->display());
+        self::assertFalse($this->venueRow('a-venue'));
+        self::assertFalse($this->venueRow('b-venue'));
+        self::assertFalse($this->venueRow('c-venue'));
+        $draft = $this->venueRow('d-venue');
+        self::assertIsArray($draft);
+        self::assertSame(['unpublished', null], [$draft['status'], $draft['main_kind']]);
+        self::assertSame(
+            ['castle', 'hotel', 'villa'],
+            $this->connection->fetchFirstColumn("SELECT term_code FROM venue_terms WHERE venue_id = ? AND term_group = 'kind' ORDER BY term_code", [$this->venueId('e-venue')]),
+        );
     }
 
     public function test_unknown_and_ambiguous_towns_fail_and_the_canton_disambiguates(): void

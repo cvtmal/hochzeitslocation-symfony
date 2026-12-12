@@ -5,7 +5,8 @@
 
 term_group:
     setting: Lage
-    building: Gebäudeart
+    kind: Art
+    style: Stil
     suitable_for: Geeignet für
     infrastructure: Infrastruktur
     furniture: Mobiliar
@@ -25,46 +26,31 @@ term:
         countryside: Auf dem Land
         mountains: In den Bergen
         city: In der Stadt
-    building:
-        bar_club: 'Bar, Club'
-        farm_barn: 'Bauernhof, Scheune'
-        mountain_hut: 'Berghütte, Alphütte'
-        brewery_winery: 'Brauerei, Weingut'
-        medieval_castle: Burg
-        cafe: Café
-        casino: Casino
-        digital_venue: Digitale Location
-        experience_creative: 'Erlebnis, Kreatives'
-        event_hall: Eventhalle
-        event_venue: Eventlocation
-        factory_hall: Fabrikhalle
-        mobile_venue: Fahrbare Location
-        leisure_facility: Freizeitanlage
-        gallery_studio: 'Galerie, Atelier'
-        garden_greenhouse: 'Garten, Treibhaus'
-        hangar_shipyard: 'Hangar, Werft'
-        historic_site: Historische Stätte
-        wedding_venue: Hochzeitslocation
-        cave_fortress: 'Höhle, Festung'
-        hotel: 'Hotel, Seminarhotel'
-        cinema: Kino
-        congress_centre: Kongresszentrum
-        cultural_centre: Kulturzentrum
-        exhibition_hall: Messehalle
-        museum: Museum
-        open_air: 'Openair, Outdoor'
-        party_room: Partyraum
-        restaurant: Restaurant
+        forest: Im Wald
+    kind:
+        hall: 'Hochzeitssaal & Eventlokal'
+        restaurant: 'Restaurant & Gasthof'
+        hotel: Hotel
+        castle: 'Schloss & Burg'
+        farm_barn: 'Bauernhof & Scheune'
+        winery: Weingut
+        villa: 'Villa & Herrenhaus'
         ship: Schiff
-        castle: Schloss
-        seminar_room: Seminarraum
-        meeting_room: Sitzungszimmer
-        theatre: Theater
-        tram_train_bus: 'Tram, Bahn, Bus'
-        villa: Villa
-        forest_hut: Waldhütte
-        tent: 'Zelt, Zirkuszelt'
-        guild_hall: Zunfthaus
+        industrial_loft: 'Industrie & Loft'
+        garden_pavilion: 'Garten & Pavillon'
+        mountain_lodge: 'Berghaus & Alp'
+        monastery_chapel: 'Kloster & Kapelle'
+        special: Besondere Location
+    style:
+        romantic: Romantisch
+        rustic: Rustikal
+        elegant: Elegant
+        modern: Modern
+        industrial: Industrial
+        historic: Historisch
+        natural: Naturnah
+        boho: Boho
+        vintage: Vintage
     suitable_for:
         wedding: Hochzeit
         family_celebration: Familienfeier
@@ -293,6 +279,8 @@ detail:
         link: Bewertungen auf Google Maps ansehen
     facts:
         heading: Ausstattung und Eignung
+        apero_location: Apéro-Location
+        apero_location_yes: Ja
     wedding:
         heading: Hochzeit
         price_level: Preisniveau

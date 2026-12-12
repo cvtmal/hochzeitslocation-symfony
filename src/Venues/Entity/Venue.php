@@ -12,6 +12,7 @@ use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -50,6 +51,9 @@ use Doctrine\ORM\Mapping as ORM;
  * - The owner facts (#31, S14) are all nullable, NULL meaning unknown, and the page shows
  *   nothing for them. `capacity_seated` / `capacity_standing` are the owner's numbers and are
  *   not checked against `capacity_max`. Their translated texts live in VenueTranslation.
+ * - `main_kind` (#59, S18) is the Haupt-Art. NULL is a draft's: a published venue has one
+ *   (guarded on the write side, not by a CHECK). The weitere Arten are terms of the group
+ *   `kind` and never repeat it. `apero_location` is the venue's own statement.
  * - `google_place_id` (#53) is the only Google value we may store (Maps Platform Terms §3.2.3,
  *   Places API policies): Google's own element draws the rating in the browser. It is outside
  *   the content format, so no import writes it. `google_rating_hidden` is staff's switch to hide
@@ -78,6 +82,12 @@ class Venue
 
     #[ORM\Column(type: Types::SMALLINT, insertable: false, updatable: false, generated: 'ALWAYS')]
     private ?int $tierRank = null;
+
+    #[ORM\Column(type: Types::STRING, length: 20, nullable: true, enumType: VenueKind::class)]
+    private ?VenueKind $mainKind = null;
+
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $aperoLocation = false;
 
     #[ORM\Column(type: Types::STRING, length: 20, enumType: VenueStatus::class)]
     private VenueStatus $status;
@@ -283,6 +293,18 @@ class Venue
     public function changeTier(Tier $tier): void
     {
         $this->tier = $tier;
+        $this->touch();
+    }
+
+    public function changeMainKind(?VenueKind $mainKind): void
+    {
+        $this->mainKind = $mainKind;
+        $this->touch();
+    }
+
+    public function changeAperoLocation(bool $aperoLocation): void
+    {
+        $this->aperoLocation = $aperoLocation;
         $this->touch();
     }
 
@@ -494,6 +516,16 @@ class Venue
     public function tierRank(): ?int
     {
         return $this->tierRank;
+    }
+
+    public function mainKind(): ?VenueKind
+    {
+        return $this->mainKind;
+    }
+
+    public function aperoLocation(): bool
+    {
+        return $this->aperoLocation;
     }
 
     public function status(): VenueStatus

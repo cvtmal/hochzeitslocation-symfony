@@ -6,14 +6,13 @@ namespace App\Tests\Application\Cms;
 
 use App\Admin\ValueObject\AdminRole;
 use App\Factory\VenuePhotoFactory;
-use App\Factory\VenueTermFactory;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\AdminSession;
 use App\Tests\Support\Content\ContentFolder;
 use App\Tests\Support\Http\RecordingHttpCachePurger;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
-use App\Venues\ValueObject\TermGroup;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -49,14 +48,15 @@ final class VenueStatusActionsTest extends WebTestCase
         self::assertResponseRedirects('/admin/locations/'.$number);
         $crawler = $this->client->followRedirect();
         $toast = $crawler->filter('.toast')->text();
-        self::assertSame('Noch nicht publizierbar. Es fehlt: Kurztext, Haupt-Gebäudeart, Mindestens ein Foto.', $toast);
+        self::assertSame('Noch nicht publizierbar. Es fehlt: Kurztext, Haupt-Art, Mindestens ein Foto.', $toast);
         self::assertSame(1, substr_count($toast, 'fehlt'), 'the frame says it once, each gap is a noun (#45 F-m2)');
         self::assertSame('unpublished', $this->venueStatus($number));
         self::assertSame(1, $this->auditRows($number), 'only the creation');
 
         $venue = $this->entity($number);
         $this->connection->executeStatement("UPDATE venue_translations SET summary = 'Eine Scheune am Waldrand.' WHERE venue_id = ? AND locale = 'de'", [$venue->id()]);
-        VenueTermFactory::new()->term(TermGroup::Building, 'farm_barn')->main()->create(['venue' => $venue]);
+        // "Neue Location" made the venue, so no factory state reaches it.
+        $this->connection->executeStatement('UPDATE venues SET main_kind = ? WHERE id = ?', [VenueKind::FarmBarn->value, $venue->id()]);
         VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
         $this->purger()->venues = [];
         $this->purger()->listings = 0;
@@ -106,8 +106,7 @@ final class VenueStatusActionsTest extends WebTestCase
     public function test_publishing_an_imported_or_seeded_venue_writes_no_invoice_task(): void
     {
         $this->logInAs();
-        $venue = DetailVenues::minimal();
-        VenueTermFactory::new()->term(TermGroup::Building, 'farm_barn')->main()->create(['venue' => $venue]);
+        $venue = DetailVenues::minimal(mainKind: VenueKind::FarmBarn);
         VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
         $this->connection->executeStatement("UPDATE venues SET status = 'unpublished' WHERE id = ?", [$venue->id()]);
         $crawler = $this->client->request('GET', $this->url($venue));
@@ -259,7 +258,8 @@ final class VenueStatusActionsTest extends WebTestCase
         $number = (int) $this->connection->fetchOne('SELECT number FROM venues WHERE name = ?', [$name]);
         $venue = $this->entity($number);
         $this->connection->executeStatement("UPDATE venue_translations SET summary = 'Eine Scheune am Waldrand.' WHERE venue_id = ? AND locale = 'de'", [$venue->id()]);
-        VenueTermFactory::new()->term(TermGroup::Building, 'farm_barn')->main()->create(['venue' => $venue]);
+        // "Neue Location" made the venue, so no factory state reaches it.
+        $this->connection->executeStatement('UPDATE venues SET main_kind = ? WHERE id = ?', [VenueKind::FarmBarn->value, $venue->id()]);
         VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
 
         return $number;

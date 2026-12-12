@@ -145,23 +145,28 @@ final class VenueSitemapQuery
 
     /**
      * One statement for every landing page's `lastmod` (#17). `PUBLISHED` ends in its WHERE, so the
-     * venues are a CTE and the building terms join it.
+     * venues are a CTE and the kinds join it: a venue's Haupt-Art and its `kind` terms, each once
+     * (#59), the set `Search\ReadModel\LandingPages` counts for a kind page.
      */
     public function newestChangeByGroup(): SitemapChanges
     {
         $rows = $this->connection->fetchAllAssociative(
-            'WITH changed AS (SELECT v.id, v.canton_code, v.town_id, '.self::LASTMOD.' AS lastmod '.self::PUBLISHED.")
+            'WITH changed AS (SELECT v.id, v.canton_code, v.town_id, v.main_kind, '.self::LASTMOD.' AS lastmod '.self::PUBLISHED.")
              SELECT 'canton' AS grp, canton_code AS key, max(lastmod) AS lastmod FROM changed WHERE canton_code IS NOT NULL GROUP BY canton_code
              UNION ALL
              SELECT 'town', town_id::text, max(lastmod) FROM changed WHERE town_id IS NOT NULL GROUP BY town_id
              UNION ALL
-             SELECT 'building', vt.term_code, max(c.lastmod) FROM changed c
-             JOIN venue_terms vt ON vt.venue_id = c.id AND vt.term_group = 'building'
-             GROUP BY vt.term_code",
+             SELECT 'kind', k.code, max(c.lastmod) FROM changed c
+             CROSS JOIN LATERAL (
+                 SELECT c.main_kind AS code WHERE c.main_kind IS NOT NULL
+                 UNION
+                 SELECT x.term_code FROM venue_terms x WHERE x.venue_id = c.id AND x.term_group = 'kind'
+             ) k
+             GROUP BY k.code",
             ['default_locale' => $this->enabledLocale->default()],
         );
 
-        $groups = ['canton' => [], 'town' => [], 'building' => []];
+        $groups = ['canton' => [], 'town' => [], 'kind' => []];
         foreach ($rows as $row) {
             \assert(\is_string($row['grp']) && isset($groups[$row['grp']]));
             \assert(\is_string($row['key']));
@@ -169,7 +174,7 @@ final class VenueSitemapQuery
             $groups[$row['grp']][$row['key']] = new \DateTimeImmutable($row['lastmod']);
         }
 
-        return new SitemapChanges($groups['canton'], $groups['town'], $groups['building']);
+        return new SitemapChanges($groups['canton'], $groups['town'], $groups['kind']);
     }
 
     /**

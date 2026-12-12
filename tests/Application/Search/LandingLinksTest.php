@@ -7,6 +7,7 @@ namespace App\Tests\Application\Search;
 use App\Geo\ValueObject\Canton;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Search\LandingFixtures;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -49,14 +50,14 @@ final class LandingLinksTest extends WebTestCase
         $this->inTown('Meilen', 6);
         $this->inTown('Stäfa', 5);
         $this->inTown('Zürich', 4); // under the threshold: no town page
-        $this->withBuilding($this->inCanton(Canton::BE, 6), 'hotel');
+        $this->withKind($this->inCanton(Canton::BE, 6), VenueKind::Hotel);
         foreach (self::CANTONS_AT_FIVE as $canton) {
             $venues = $this->inCanton($canton, 5);
             if (Canton::AG === $canton) {
-                $this->withBuilding($venues, 'castle');
+                $this->withKind($venues, VenueKind::Castle);
             }
         }
-        $this->withBuilding($this->inCanton(Canton::GE, 4), 'cafe'); // thin canton, thin building
+        $this->withKind($this->inCanton(Canton::GE, 4), VenueKind::Ship); // thin canton, thin kind
     }
 
     protected function tearDown(): void
@@ -65,7 +66,7 @@ final class LandingLinksTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function test_the_listing_links_the_top_nine_cantons_then_the_buildings(): void
+    public function test_the_listing_links_the_top_nine_cantons_then_the_kinds(): void
     {
         $links = $this->related($this->get('/hochzeitslocations'));
 
@@ -74,7 +75,7 @@ final class LandingLinksTest extends WebTestCase
             '/hochzeitslocations/hotel', '/hochzeitslocations/schloss',
         ], array_column($links, 'href'));
         self::assertSame(
-            ['Hochzeit Zürich', 'Hochzeit Bern', 'Hochzeit Aargau', 'Hochzeit Graubünden', 'Hochzeit Luzern', 'Hochzeit St. Gallen', 'Hochzeit Solothurn', 'Hochzeit Schwyz', 'Hochzeit Thurgau', 'Hochzeit im Hotel', 'Hochzeit im Schloss'],
+            ['Hochzeit Zürich', 'Hochzeit Bern', 'Hochzeit Aargau', 'Hochzeit Graubünden', 'Hochzeit Luzern', 'Hochzeit St. Gallen', 'Hochzeit Solothurn', 'Hochzeit Schwyz', 'Hochzeit Thurgau', 'Hochzeit im Hotel', 'Hochzeit in Schloss & Burg'],
             array_column($links, 'label'),
         );
     }
@@ -103,7 +104,7 @@ final class LandingLinksTest extends WebTestCase
         self::assertSame(['Hochzeit Stäfa', 'Hochzeit Zürich'], \array_slice(array_column($links, 'label'), 0, 2));
     }
 
-    public function test_a_building_page_links_the_cantons_and_the_other_buildings(): void
+    public function test_a_kind_page_links_the_cantons_and_the_other_kinds(): void
     {
         $links = $this->related($this->get('/hochzeitslocations/hotel'));
 
@@ -128,9 +129,9 @@ final class LandingLinksTest extends WebTestCase
             'zh' => '/hochzeitslocations/zuerich',
         ], $paths);
 
-        // P1: the region form keeps the plain listing as its action and carries the building page's facet.
+        // P1: the region form keeps the plain listing as its action and carries the kind page's facet.
         self::assertSame('/hochzeitslocations', $form->attr('action'));
-        self::assertSame(['building[]' => ['castle']], $this->hiddenState($crawler, '#filter-region-form'));
+        self::assertSame(['kind[]' => ['castle']], $this->hiddenState($crawler, '#filter-region-form'));
     }
 
     public function test_the_more_form_on_a_canton_page_submits_to_its_path_without_the_canton(): void
@@ -143,14 +144,15 @@ final class LandingLinksTest extends WebTestCase
         self::assertSame('/_search/count?canton=zh&', $form->attr('data-live-count-url'));
     }
 
-    public function test_the_more_form_on_a_building_page_owns_the_building_and_submits_to_the_listing(): void
+    public function test_the_more_form_on_a_kind_page_owns_the_kind_and_submits_to_the_listing(): void
     {
         $crawler = $this->get('/hochzeitslocations/hotel');
 
         $form = $crawler->filter('form#filter-more-form');
         self::assertSame('/hochzeitslocations', $form->attr('action'));
         self::assertSame([], $this->hiddenState($crawler, '#filter-more-form'));
-        self::assertCount(1, $form->filter('input[name="building[]"][value="hotel"][checked]'));
+        self::assertCount(1, $form->filter('input[name="kind[]"][value="hotel"][checked]'));
+        self::assertSame('/_search/count?', $form->attr('data-live-count-url'), 'The form holds the kind itself, so the count URL carries no facet.');
     }
 
     public function test_the_canton_chip_on_a_canton_page_removes_the_path(): void

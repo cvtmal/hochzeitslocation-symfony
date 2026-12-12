@@ -24,7 +24,7 @@ enum WizardStep: string
     /** The gap codes in the wizard's order: the first one missing decides. */
     private const array GAPS = [
         'summary' => self::Texts,
-        'main_building' => self::Terms,
+        'main_kind' => self::Terms,
         'photo' => self::Photos,
         'inquiry_email' => self::Contact,
     ];

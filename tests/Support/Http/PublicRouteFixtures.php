@@ -10,6 +10,7 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Inquiries\InquiryFormFields;
 use App\Tests\Support\Search\LandingFixtures;
 use App\Tests\Support\Venues\DetailVenues;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -30,7 +31,7 @@ trait PublicRouteFixtures
     private const HISTORY_SLUG = 'altes-schloss-seeblick';
 
     /**
-     * @return array{number: int, gone: string, town: string, building: string, started: string}
+     * @return array{number: int, gone: string, town: string, kind: string, started: string}
      */
     private function seedPublicRoutes(): array
     {
@@ -39,7 +40,7 @@ trait PublicRouteFixtures
 
         $venue = DetailVenues::full($em);
         VenueSlugHistoryFactory::createOne(['venue' => $venue, 'slug' => self::HISTORY_SLUG]);
-        $this->withBuilding($this->inCanton(Canton::ZH, 5), 'castle');
+        $this->withKind($this->inCanton(Canton::ZH, 5), VenueKind::Castle);
         $this->inTown('Stäfa', 5);
         $gone = $this->inCanton(Canton::BE, 1, VenueStatus::Unpublished)[0];
 
@@ -56,7 +57,7 @@ trait PublicRouteFixtures
             'number' => $venue->number(),
             'gone' => (string) $em->getConnection()->fetchOne('SELECT slug FROM venue_translations WHERE venue_id = ?', [$gone->id()]),
             'town' => $this->town('Stäfa')->slug(),
-            'building' => $translator->trans('landing.building.castle.slug', [], 'search'),
+            'kind' => $translator->trans('landing.kind.castle.slug', [], 'search'),
             'started' => InquiryFormFields::tokenFrom(self::FILL_STARTED),
         ];
     }

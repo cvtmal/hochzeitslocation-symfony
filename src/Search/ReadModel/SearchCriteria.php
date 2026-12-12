@@ -25,9 +25,11 @@ use Symfony\Component\Uid\Uuid;
  *   canonical 50|100|150|151, so a legacy count keeps working.
  * - `q`: name search, trimmed, whitespace collapsed, at most 100 characters, needs a letter
  *   or digit.
- * - `setting[]`, `building[]` (OR inside the group), `infra[]`, `furniture[]`, `tech[]`,
+ * - `setting[]`, `kind[]`, `style[]` (OR inside the group), `infra[]`, `furniture[]`, `tech[]`,
  *   `surroundings[]`, `ceremony[]`, `amenity[]`, `usage[]` (AND inside the group): known codes
- *   of the matching TermGroup; `amenity[]` and `usage[]` only those of FILTER_CODES.
+ *   of the matching TermGroup; `amenity[]` and `usage[]` only those of FILTER_CODES. `kind[]`
+ *   matches a venue's Haupt-Art or one of its weitere Arten. The parameter of the old
+ *   Gebäude-Art group is gone with #59 and is dropped like any unknown parameter.
  * - `access[]`: Access values (AND).
  * - `price[]`: PriceLevel values (OR, a venue has one).
  * - `curfew`: exactly `none`, the venue stated it has no curfew.
@@ -43,7 +45,8 @@ final readonly class SearchCriteria
     /** Query parameter → term group, in toQuery() order. */
     public const PARAMS = [
         'setting' => TermGroup::Setting,
-        'building' => TermGroup::Building,
+        'kind' => TermGroup::Kind,
+        'style' => TermGroup::Style,
         'infra' => TermGroup::Infrastructure,
         'furniture' => TermGroup::Furniture,
         'tech' => TermGroup::Technology,

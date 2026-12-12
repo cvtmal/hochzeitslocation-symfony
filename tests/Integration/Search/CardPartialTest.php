@@ -6,7 +6,9 @@ namespace App\Tests\Integration\Search;
 
 use App\Search\ReadModel\CardPhoto;
 use App\Search\ReadModel\ListingCard;
+use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenuePlace;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -15,7 +17,7 @@ use Twig\Environment;
 /**
  * The `heading` parameter of `search/_card` (#37). A page that has its own h2 above the cards passes h3; the listing's
  * default stays h2. Rendered on its own, because no page passes `heading` yet. The same goes for the track's tab stop:
- * demo data has no venue with one photo.
+ * demo data has no venue with one photo. And the tags (#59): Haupt-Art, at most two Stile, then price and ambience.
  */
 final class CardPartialTest extends KernelTestCase
 {
@@ -79,15 +81,66 @@ final class CardPartialTest extends KernelTestCase
         self::assertCount(2, (new Crawler($this->render()))->filter('.card-facts__item'));
     }
 
+    public function test_the_tags_are_the_main_kind_then_two_styles_then_price_and_ambience(): void
+    {
+        $card = $this->card(mainKind: VenueKind::Castle->value, styles: ['romantic', 'rustic', 'historic'], priceLevel: PriceLevel::Moderate, ambience: 'Festlich');
+
+        $tags = (new Crawler($this->renderCard($card)))->filter('.card__tags > li');
+
+        self::assertSame(
+            ['Schloss & Burg', 'Romantisch', 'Rustikal', 'Preisniveau: Moderat', 'Festlich'],
+            $tags->each(static fn (Crawler $tag): string => $tag->text()),
+        );
+        self::assertCount(5, $tags->filter('.tag'));
+    }
+
+    public function test_a_card_with_only_a_main_kind_shows_that_one_tag(): void
+    {
+        $tags = (new Crawler($this->renderCard($this->card(mainKind: VenueKind::FarmBarn->value))))->filter('.card__tags > li');
+
+        self::assertSame(['Bauernhof & Scheune'], $tags->each(static fn (Crawler $tag): string => $tag->text()));
+    }
+
+    public function test_every_main_kind_has_its_label_on_the_card(): void
+    {
+        foreach (VenueKind::cases() as $kind) {
+            $tag = (new Crawler($this->renderCard($this->card(mainKind: $kind->value))))->filter('.card__tags .tag');
+
+            self::assertCount(1, $tag);
+            self::assertStringNotContainsString('term.kind.', $tag->text(), $kind->value);
+        }
+    }
+
+    public function test_a_card_without_kind_style_price_and_ambience_has_no_tags(): void
+    {
+        self::assertCount(0, (new Crawler($this->render()))->filter('.card__tags'));
+    }
+
     /**
      * @param array<string, string> $context
      */
     private function render(array $context = [], int $photos = 0): string
     {
+        return $this->renderCard($this->card($photos), $context);
+    }
+
+    /**
+     * @param array<string, string> $context
+     */
+    private function renderCard(ListingCard $card, array $context = []): string
+    {
         $twig = self::getContainer()->get('twig');
         self::assertInstanceOf(Environment::class, $twig);
 
-        $card = new ListingCard(
+        return $twig->render('search/_card.html.twig', ['card' => $card] + $context);
+    }
+
+    /**
+     * @param list<string> $styles
+     */
+    private function card(int $photos = 0, ?string $mainKind = null, array $styles = [], ?PriceLevel $priceLevel = null, ?string $ambience = null): ListingCard
+    {
+        return new ListingCard(
             id: '0190b7a0-0000-7000-8000-000000000001',
             number: 1,
             slug: 'schloss-seeburg',
@@ -97,12 +150,12 @@ final class CardPartialTest extends KernelTestCase
             capacityMax: 450,
             place: new VenuePlace('Stäfa', null, null),
             summary: 'Ein Schloss am See.',
-            priceLevel: null,
-            ambience: null,
+            priceLevel: $priceLevel,
+            ambience: $ambience,
+            mainKind: $mainKind,
+            styles: $styles,
             photos: $photos > 0 ? array_map($this->photo(...), range(1, $photos)) : [],
         );
-
-        return $twig->render('search/_card.html.twig', ['card' => $card] + $context);
     }
 
     private function photo(int $position): CardPhoto

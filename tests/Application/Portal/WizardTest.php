@@ -8,13 +8,11 @@ use App\Factory\PortalVenueAccessFactory;
 use App\Factory\SubmissionFactory;
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
-use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Portal\Entity\PortalUser;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Portal\PortalSession;
 use App\Venues\Entity\Venue;
-use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueStatus;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -35,7 +33,7 @@ final class WizardTest extends WebTestCase
 
     private const string SUMMARY = 'Ein Haus am See.';
     private const string ADDRESS = 'info@seehaus.example';
-    private const array EVERYTHING = ['summary', 'main_building', 'photo', 'inquiry_email'];
+    private const array EVERYTHING = ['summary', 'main_kind', 'photo', 'inquiry_email'];
 
     /**
      * @return iterable<string, array{string, string}>
@@ -43,7 +41,7 @@ final class WizardTest extends WebTestCase
     public static function gaps(): iterable
     {
         yield 'summary' => ['summary', 'texte'];
-        yield 'main building' => ['main_building', 'ausstattung'];
+        yield 'main kind' => ['main_kind', 'ausstattung'];
         yield 'photo' => ['photo', 'fotos'];
         yield 'inquiry address' => ['inquiry_email', 'kontakt'];
     }
@@ -125,7 +123,7 @@ final class WizardTest extends WebTestCase
     public function test_kontakt_is_prefilled_with_the_account_email(): void
     {
         $manager = $this->logInAsManager();
-        $venue = $this->location($manager, ['summary', 'main_building', 'photo']);
+        $venue = $this->location($manager, ['summary', 'main_kind', 'photo']);
 
         $crawler = $this->client->request('GET', $this->url($venue, 'kontakt'));
 
@@ -135,7 +133,7 @@ final class WizardTest extends WebTestCase
 
     public function test_kontakt_cleared_is_refused_with_422(): void
     {
-        $venue = $this->location($this->logInAsManager(), ['summary', 'main_building', 'photo']);
+        $venue = $this->location($this->logInAsManager(), ['summary', 'main_kind', 'photo']);
 
         $crawler = $this->save($venue, 'kontakt', 'venue_contact', ['venue_contact[inquiryEmail]' => '']);
 
@@ -147,7 +145,7 @@ final class WizardTest extends WebTestCase
     public function test_a_kept_prefill_is_stored(): void
     {
         $manager = $this->logInAsManager();
-        $venue = $this->location($manager, ['summary', 'main_building', 'photo']);
+        $venue = $this->location($manager, ['summary', 'main_kind', 'photo']);
 
         $this->save($venue, 'kontakt', 'venue_contact');
 
@@ -194,11 +192,9 @@ final class WizardTest extends WebTestCase
      */
     private function location(PortalUser $manager, array $has = self::EVERYTHING): Venue
     {
-        $venue = VenueFactory::createOne(['status' => VenueStatus::Unpublished]);
+        $factory = \in_array('main_kind', $has, true) ? VenueFactory::new()->mainKind() : VenueFactory::new();
+        $venue = $factory->create(['status' => VenueStatus::Unpublished]);
         VenueTranslationFactory::createOne(['venue' => $venue, 'summary' => \in_array('summary', $has, true) ? self::SUMMARY : '']);
-        if (\in_array('main_building', $has, true)) {
-            VenueTermFactory::new()->term(TermGroup::Building, 'castle')->main()->create(['venue' => $venue]);
-        }
         if (\in_array('photo', $has, true)) {
             VenuePhotoFactory::createOne(['venue' => $venue]);
         }

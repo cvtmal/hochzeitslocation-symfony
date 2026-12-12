@@ -34,6 +34,7 @@ final class ImportContentCommandTest extends KernelTestCase
         $venue = $this->venueRow('schloss-beispiel');
         self::assertIsArray($venue);
         self::assertSame(['Schloss Beispiel', 'premium', 'published', 180, 20, '8001', 'zh'], [$venue['name'], $venue['tier'], $venue['status'], $venue['capacity_max'], $venue['capacity_min'], $venue['zip'], $venue['canton_code']]);
+        self::assertSame(['castle', true], [$venue['main_kind'], $venue['apero_location']]);
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', (string) $venue['content_hash']);
         self::assertSame('Zürich', $this->connection->fetchOne('SELECT name FROM towns WHERE id = ?', [$venue['town_id']]));
         self::assertSame(['+41441234567', 'anfragen@example.ch', '0.9', 'Bahnhof Beispiel', 'allowed', true, null, null], [
@@ -44,7 +45,7 @@ final class ImportContentCommandTest extends KernelTestCase
         $id = $venue['id'];
         self::assertSame('schloss-beispiel', $this->connection->fetchOne("SELECT slug FROM venue_translations WHERE venue_id = ? AND locale = 'de'", [$id]));
         self::assertSame(
-            [['term_group' => 'building', 'term_code' => 'castle', 'is_main' => true], ['term_group' => 'building', 'term_code' => 'villa', 'is_main' => false], ['term_group' => 'setting', 'term_code' => 'lake', 'is_main' => false]],
+            [['term_group' => 'kind', 'term_code' => 'hotel', 'is_main' => false], ['term_group' => 'kind', 'term_code' => 'villa', 'is_main' => false], ['term_group' => 'setting', 'term_code' => 'lake', 'is_main' => true], ['term_group' => 'style', 'term_code' => 'romantic', 'is_main' => false]],
             $this->connection->fetchAllAssociative('SELECT term_group, term_code, is_main FROM venue_terms WHERE venue_id = ? ORDER BY term_group, term_code', [$id]),
         );
         self::assertSame(0, $this->rows('venue_rating_highlights') + $this->rows('venue_reviews'));
@@ -109,7 +110,9 @@ final class ImportContentCommandTest extends KernelTestCase
             'tier' => 'top_premium',
             'capacity' => ['max' => 250],
             'translations' => ['de' => ['summary' => 'Neu zusammengefasst.']],
-            'terms' => ['building' => ['castle', 'hotel']],
+            'main_kind' => 'hotel',
+            'apero_location' => null,
+            'terms' => ['kind' => ['castle', 'winery']],
         ]);
         self::assertSame(Command::SUCCESS, $this->import(), $this->display());
 
@@ -119,7 +122,8 @@ final class ImportContentCommandTest extends KernelTestCase
         self::assertSame(['top_premium', 250, $number], [$venue['tier'], $venue['capacity_max'], $venue['number']]);
         self::assertSame('Neu zusammengefasst.', $this->connection->fetchOne('SELECT summary FROM venue_translations WHERE venue_id = ?', [$venue['id']]));
         self::assertSame('schloss-beispiel', $this->connection->fetchOne('SELECT slug FROM venue_translations WHERE venue_id = ?', [$venue['id']]));
-        self::assertSame(['castle', 'hotel'], $this->connection->fetchFirstColumn("SELECT term_code FROM venue_terms WHERE venue_id = ? AND term_group = 'building' ORDER BY term_code", [$venue['id']]));
+        self::assertSame(['hotel', false], [$venue['main_kind'], $venue['apero_location']]);
+        self::assertSame(['castle', 'winery'], $this->connection->fetchFirstColumn("SELECT term_code FROM venue_terms WHERE venue_id = ? AND term_group = 'kind' ORDER BY term_code", [$venue['id']]));
         self::assertSame(['Laura'], $this->connection->fetchFirstColumn('SELECT first_name FROM venue_reviews WHERE venue_id = ?', [$venue['id']]));
         self::assertSame(['9.0', 47], [$venue['rating_score'], $venue['rating_count']]);
         self::assertSame($photoId, $this->connection->fetchOne('SELECT id FROM venue_photos'));
@@ -286,8 +290,10 @@ final class ImportContentCommandTest extends KernelTestCase
             'distances' => ['station' => ['km' => 0.9, 'name' => 'Bahnhof Beispiel']],
             'contact' => ['phone' => '+41441234567', 'inquiry_email' => 'anfragen@example.ch'],
             'faq' => ['own_catering' => 'allowed', 'daylight' => true],
-            'terms' => ['building' => ['castle', 'villa'], 'setting' => ['lake']],
-            'main_terms' => ['building' => 'castle'],
+            'main_kind' => 'castle',
+            'apero_location' => true,
+            'terms' => ['kind' => ['villa', 'hotel'], 'style' => ['romantic'], 'setting' => ['lake']],
+            'main_terms' => ['setting' => 'lake'],
             'rooms' => [
                 ['key' => 'rittersaal', 'translations' => ['de' => ['name' => 'Rittersaal']], 'area_m2' => 180, 'height_m' => 6.5, 'seating' => ['banquet' => ['min' => 20, 'max' => 100]]],
                 ['key' => 'gewoelbekeller', 'translations' => ['de' => ['name' => 'Gewölbekeller']], 'area_m2' => 60, 'height_m' => 2.4, 'seating' => ['apero' => ['max' => 60]]],

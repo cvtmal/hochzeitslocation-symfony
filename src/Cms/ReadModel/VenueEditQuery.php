@@ -9,6 +9,7 @@ use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\TownText;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -42,7 +43,7 @@ final class VenueEditQuery
                        v.own_catering, v.daylight,
                        v.price_level, v.capacity_seated, v.capacity_standing, v.party, v.has_curfew,
                        to_char(v.curfew_at, 'HH24:MI') AS curfew_at,
-                       v.google_place_id, v.google_rating_hidden,
+                       v.google_place_id, v.google_rating_hidden, v.main_kind, v.apero_location,
                        (SELECT COUNT(*) FROM venue_photos p WHERE p.venue_id = v.id AND p.room_id IS NULL) AS gallery_photo_count,
                        (SELECT COALESCE(jsonb_agg(jsonb_build_object('group', vt.term_group, 'code', vt.term_code, 'main', vt.is_main)
                                                   ORDER BY vt.term_group, tt.position), '[]')
@@ -105,6 +106,8 @@ final class VenueEditQuery
             translations: self::translations((string) $row['translations']),
             terms: $terms,
             mainTerms: $mainTerms,
+            mainKind: null === $row['main_kind'] ? null : VenueKind::from((string) $row['main_kind']),
+            aperoLocation: (bool) $row['apero_location'],
             galleryPhotoCount: (int) $row['gallery_photo_count'],
             googlePlaceId: self::string($row['google_place_id']),
             googleRatingHidden: (bool) $row['google_rating_hidden'],

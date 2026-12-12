@@ -28,7 +28,7 @@ final class TermOptionsQueryTest extends KernelTestCase
         $byGroup = $this->query->byGroup();
 
         self::assertSame(array_map(static fn (TermGroup $group): string => $group->value, TermGroup::cases()), array_keys($byGroup));
-        self::assertSame(147, array_sum(array_map(\count(...), $byGroup)));
+        self::assertSame(131, array_sum(array_map(\count(...), $byGroup)));
     }
 
     public function test_each_group_is_in_position_order(): void
@@ -40,21 +40,10 @@ final class TermOptionsQueryTest extends KernelTestCase
         }
     }
 
-    public function test_only_building_has_primary_chips_numbered_one_to_eleven(): void
+    /** `taxonomy_terms.primary_position` stays as a column (#59 P8); the editor reads `position` only. */
+    public function test_an_option_carries_its_code_and_nothing_else(): void
     {
-        $primary = [];
-        foreach ($this->query->byGroup() as $group => $options) {
-            foreach ($options as $option) {
-                if (null !== $option->primaryPosition) {
-                    $primary[$group][] = $option->primaryPosition;
-                }
-            }
-        }
-
-        self::assertSame([TermGroup::Building->value], array_keys($primary));
-        $positions = $primary[TermGroup::Building->value];
-        sort($positions);
-        self::assertSame(range(1, 11), $positions);
+        self::assertSame(['code'], array_keys(get_object_vars($this->query->byGroup()[TermGroup::Kind->value][0])));
     }
 
     public function test_it_reads_once_until_reset(): void
@@ -62,7 +51,7 @@ final class TermOptionsQueryTest extends KernelTestCase
         $first = $this->query->byGroup();
         $this->connection->beginTransaction();
         try {
-            $this->connection->executeStatement('UPDATE taxonomy_terms SET primary_position = NULL');
+            $this->connection->executeStatement("INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('style', 'probe', 99)");
 
             self::assertEquals($first, $this->query->byGroup());
             $this->query->reset();

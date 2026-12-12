@@ -34,6 +34,7 @@ use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use App\Venues\VenueEditing;
 use App\Venues\VenueSlugs;
@@ -188,29 +189,100 @@ final class VenueWriteCommandsTest extends KernelTestCase
         self::assertSame(['changed' => ['summary', 'description']], $this->auditRows($venue->number())[0]['changes']);
     }
 
-    public function test_terms_set_and_change_the_main_building_and_setting_and_leave_the_wedding_groups(): void
+    public function test_terms_store_the_haupt_art_kinds_styles_setting_and_apero_location_and_leave_the_wedding_groups(): void
     {
         $venue = $this->venueWithSlug('merkmale');
-        VenueTermFactory::new()->term(TermGroup::Building, 'castle')->main()->create(['venue' => $venue]);
         VenueTermFactory::new()->term(TermGroup::Ceremony, 'chapel')->create(['venue' => $venue]);
 
-        $this->dispatch(new ChangeVenueTerms($venue->number(), $this->token($venue), ['terms'], [
-            'building' => ['castle', 'villa'],
+        $this->dispatch(new ChangeVenueTerms($venue->number(), $this->token($venue), ['mainKind', 'terms'], [
+            'kind' => ['hotel', 'restaurant', 'villa'],
+            'style' => ['elegant', 'historic'],
+            'setting' => ['forest', 'lake'],
+        ], ['setting' => 'lake'], VenueKind::Castle, true));
+
+        self::assertSame(
+            ['ceremony:chapel', 'kind:hotel', 'kind:restaurant', 'kind:villa', 'setting:forest', 'setting:lake*', 'style:elegant', 'style:historic'],
+            $this->terms($venue),
+        );
+        $saved = $this->reload($venue);
+        self::assertSame(VenueKind::Castle, $saved->mainKind());
+        self::assertTrue($saved->aperoLocation());
+        self::assertNotNull($saved->cmsEditedAt());
+        self::assertSame(['changed' => ['mainKind', 'terms']], $this->auditRows($venue->number())[0]['changes']);
+
+        $this->dispatch(new ChangeVenueTerms($venue->number(), $this->token($venue), ['terms'], ['kind' => ['castle'], 'setting' => ['forest']], ['setting' => null], VenueKind::Villa, false));
+
+        self::assertSame(['ceremony:chapel', 'kind:castle', 'setting:forest'], $this->terms($venue));
+        $saved = $this->reload($venue);
+        self::assertSame(VenueKind::Villa, $saved->mainKind());
+        self::assertFalse($saved->aperoLocation());
+    }
+
+    public function test_terms_refuse_a_fourth_weitere_art(): void
+    {
+        $venue = $this->venueWithSlug('vier-arten');
+        VenueTermFactory::new()->term(TermGroup::Kind, 'ship')->create(['venue' => $venue]);
+
+        $violation = $this->violation(new ChangeVenueTerms($venue->number(), $this->token($venue), ['terms'], [
+            'kind' => ['hotel', 'restaurant', 'villa', 'winery'],
             'setting' => ['lake'],
-        ], ['building' => 'villa', 'setting' => 'lake']));
+        ], [], VenueKind::Castle, true));
 
-        self::assertSame(['building:castle', 'building:villa*', 'ceremony:chapel', 'setting:lake*'], $this->terms($venue));
+        self::assertSame('venue.error.too_many_kinds', $violation->translationKey());
+        self::assertSame('kind', $violation->field);
+        $this->assertTermsUntouched($venue, ['kind:ship']);
+    }
 
-        $this->dispatch(new ChangeVenueTerms($venue->number(), $this->token($venue), ['terms'], ['building' => ['castle']], ['building' => 'castle', 'setting' => null]));
+    public function test_terms_count_a_repeated_weitere_art_once(): void
+    {
+        $venue = $this->venueWithSlug('doppelt');
 
-        self::assertSame(['building:castle*', 'ceremony:chapel'], $this->terms($venue));
-        self::assertNotNull($this->reload($venue)->cmsEditedAt());
+        $this->dispatch(new ChangeVenueTerms($venue->number(), $this->token($venue), ['terms'], ['kind' => ['hotel', 'hotel', 'restaurant', 'villa']], [], VenueKind::Castle, false));
+
+        self::assertSame(['kind:hotel', 'kind:restaurant', 'kind:villa'], $this->terms($venue));
+    }
+
+    public function test_terms_refuse_the_haupt_art_among_the_weitere_arten(): void
+    {
+        $venue = $this->venueWithSlug('haupt-art-doppelt');
+        VenueTermFactory::new()->term(TermGroup::Kind, 'ship')->create(['venue' => $venue]);
+
+        $violation = $this->violation(new ChangeVenueTerms($venue->number(), $this->token($venue), ['terms'], ['kind' => ['castle', 'villa']], [], VenueKind::Castle, true));
+
+        self::assertSame('venue.error.main_kind_among_kinds', $violation->translationKey());
+        self::assertSame('kind', $violation->field);
+        $this->assertTermsUntouched($venue, ['kind:ship']);
+    }
+
+    public function test_terms_refuse_a_published_venue_without_haupt_art(): void
+    {
+        $venue = VenueFactory::new()->mainKind()->create(['status' => VenueStatus::Published]);
+        VenueTranslationFactory::createOne(['venue' => $venue, 'slug' => 'online', 'summary' => 'Ein Ort für die Hochzeit.']);
+        VenueTermFactory::new()->term(TermGroup::Kind, 'ship')->create(['venue' => $venue]);
+
+        $violation = $this->violation(new ChangeVenueTerms($venue->number(), $this->token($venue), ['mainKind'], ['kind' => ['villa']], [], null, true));
+
+        self::assertSame('venue.error.main_kind_required', $violation->translationKey());
+        self::assertSame('mainKind', $violation->field);
+        self::assertSame(['kind:ship'], $this->terms($venue));
+        self::assertSame('hall', $this->connection->fetchOne('SELECT main_kind FROM venues WHERE id = ?', [$venue->id()]));
+        self::assertFalse((bool) $this->connection->fetchOne('SELECT apero_location FROM venues WHERE id = ?', [$venue->id()]));
+    }
+
+    public function test_terms_let_a_draft_go_without_haupt_art(): void
+    {
+        $venue = $this->venueWithSlug('entwurf');
+
+        $this->dispatch(new ChangeVenueTerms($venue->number(), $this->token($venue), ['terms'], ['style' => ['boho']], [], null, false));
+
+        self::assertSame(['style:boho'], $this->terms($venue));
+        self::assertNull($this->reload($venue)->mainKind());
     }
 
     public function test_wedding_facts_round_trip_and_leave_the_filter_groups(): void
     {
         $venue = $this->venueWithSlug('hochzeit');
-        VenueTermFactory::new()->term(TermGroup::Building, 'castle')->main()->create(['venue' => $venue]);
+        VenueTermFactory::new()->term(TermGroup::Setting, 'lake')->main()->create(['venue' => $venue]);
 
         $this->dispatch(new ChangeVenueWeddingFacts(
             $venue->number(),
@@ -237,7 +309,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
             ['ambience' => 'Romantisch', 'capacity_note' => 'Mit Tanzfläche.', 'party_note' => 'Bis halb eins.', 'opening_hours' => 'Mai bis Oktober'],
             $this->connection->fetchAssociative('SELECT ambience, capacity_note, party_note, opening_hours FROM venue_translations WHERE venue_id = ?', [$venue->id()]),
         );
-        self::assertSame(['building:castle*', 'ceremony:chapel', 'ceremony:free_ceremony', 'language:de', 'language:en', 'usage:exclusive'], $this->terms($venue));
+        self::assertSame(['ceremony:chapel', 'ceremony:free_ceremony', 'language:de', 'language:en', 'setting:lake*', 'usage:exclusive'], $this->terms($venue));
 
         $this->dispatch(new ChangeVenueWeddingFacts($venue->number(), $this->token($venue), ['priceLevel'], null, null, null, null, null, null, ['de' => ['ambience' => null, 'capacityNote' => null, 'partyNote' => null, 'openingHours' => null]], []));
 
@@ -245,7 +317,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
         self::assertNull($cleared->priceLevel());
         self::assertNull($cleared->hasCurfew());
         self::assertNull($cleared->curfewAt());
-        self::assertSame(['building:castle*'], $this->terms($venue));
+        self::assertSame(['setting:lake*'], $this->terms($venue));
     }
 
     public function test_a_new_maximum_saves_marks_the_edit_purges_and_audits(): void
@@ -414,7 +486,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
     public static function publishGaps(): iterable
     {
         yield 'summary' => ['summary'];
-        yield 'main building' => ['main_building'];
+        yield 'main kind' => ['main_kind'];
         yield 'photo' => ['photo'];
     }
 
@@ -424,7 +496,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
         $venue = $this->publishable();
         match ($gap) {
             'summary' => $this->connection->executeStatement("UPDATE venue_translations SET summary = '  ' WHERE venue_id = ?", [$venue->id()]),
-            'main_building' => $this->connection->executeStatement("UPDATE venue_terms SET is_main = FALSE WHERE venue_id = ? AND term_group = 'building'", [$venue->id()]),
+            'main_kind' => $this->connection->executeStatement('UPDATE venues SET main_kind = NULL WHERE id = ?', [$venue->id()]),
             'photo' => $this->connection->executeStatement('DELETE FROM venue_photos WHERE venue_id = ?', [$venue->id()]),
             default => self::fail($gap),
         };
@@ -457,7 +529,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
         self::assertSame(VenueStatus::Unpublished, $this->reload($venue)->status());
         self::assertSame(['changes' => ['status' => 'unpublished']], array_intersect_key($this->auditRows($venue->number())[0], ['changes' => true]));
         $violation = $this->violation(new PublishVenue($venue->number()));
-        self::assertSame(['summary', 'main_building', 'photo'], $violation->missing);
+        self::assertSame(['summary', 'main_kind', 'photo'], $violation->missing);
         self::assertSame(['count' => 3], $violation->parameters);
     }
 
@@ -471,7 +543,8 @@ final class VenueWriteCommandsTest extends KernelTestCase
         self::assertTrue($this->reload($number)->awaitsFirstPublish());
         $venue = $this->reload($number);
         $this->connection->executeStatement("UPDATE venue_translations SET summary = 'Eine Scheune.' WHERE venue_id = ?", [$venue->id()]);
-        VenueTermFactory::new()->term(TermGroup::Building, 'farm_barn')->main()->create(['venue' => $venue]);
+        // `CreateVenue` made the venue, so no factory state reaches it.
+        $this->connection->executeStatement('UPDATE venues SET main_kind = ? WHERE id = ?', [VenueKind::FarmBarn->value, $venue->id()]);
         VenuePhotoFactory::createOne(['venue' => $venue]);
 
         self::assertTrue($this->dispatch(new PublishVenue($number)));
@@ -498,24 +571,36 @@ final class VenueWriteCommandsTest extends KernelTestCase
         self::assertSame([], $this->purger()->venues);
     }
 
-    private function venueWithSlug(string $slug): Venue
+    private function venueWithSlug(string $slug, ?VenueKind $mainKind = null): Venue
     {
-        $venue = VenueFactory::createOne(['status' => VenueStatus::Unpublished]);
+        $factory = null === $mainKind ? VenueFactory::new() : VenueFactory::new()->mainKind($mainKind);
+        $venue = $factory->create(['status' => VenueStatus::Unpublished]);
         VenueTranslationFactory::createOne(['venue' => $venue, 'slug' => $slug, 'summary' => 'Ein Ort für die Hochzeit.']);
 
         return $venue;
     }
 
     /**
-     * Offline, with a summary, a main building and a gallery photo.
+     * Offline, with a summary, a Haupt-Art and a gallery photo.
      */
     private function publishable(): Venue
     {
-        $venue = $this->venueWithSlug('bereit');
-        VenueTermFactory::new()->term(TermGroup::Building, 'castle')->main()->create(['venue' => $venue]);
+        $venue = $this->venueWithSlug('bereit', VenueKind::Castle);
         VenuePhotoFactory::createOne(['venue' => $venue]);
 
         return $venue;
+    }
+
+    /**
+     * A refused save wrote nothing: the terms, the Haupt-Art and Apéro-Location are as before.
+     *
+     * @param list<string> $terms
+     */
+    private function assertTermsUntouched(Venue $venue, array $terms): void
+    {
+        self::assertSame($terms, $this->terms($venue));
+        self::assertNull($this->connection->fetchOne('SELECT main_kind FROM venues WHERE id = ?', [$venue->id()]));
+        self::assertFalse((bool) $this->connection->fetchOne('SELECT apero_location FROM venues WHERE id = ?', [$venue->id()]));
     }
 
     private function slug(Venue|int $venue): string

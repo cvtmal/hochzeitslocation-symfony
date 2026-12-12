@@ -12,7 +12,6 @@ use App\Factory\PortalVenueAccessFactory;
 use App\Factory\SubmissionFactory;
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
-use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Portal\Command\AcceptSubmission;
 use App\Portal\Command\RejectSubmission;
@@ -21,7 +20,6 @@ use App\Tests\Application\Crm\ForgedPosts;
 use App\Tests\Support\Admin\AdminSession;
 use App\Tests\Support\Portal\PortalSession;
 use App\Venues\Entity\Venue;
-use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueStatus;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -530,9 +528,11 @@ final class SubmissionReviewTest extends WebTestCase
         return PortalUserFactory::createOne(['firstName' => $firstName, 'lastName' => $lastName, 'email' => $email]);
     }
 
-    private function unpublished(string $name): Venue
+    private function unpublished(string $name, bool $mainKind = false): Venue
     {
-        return VenueFactory::new()->withoutLocation()->create(['name' => $name, 'status' => VenueStatus::Unpublished]);
+        $factory = $mainKind ? VenueFactory::new()->mainKind() : VenueFactory::new();
+
+        return $factory->withoutLocation()->create(['name' => $name, 'status' => VenueStatus::Unpublished]);
     }
 
     /**
@@ -541,13 +541,12 @@ final class SubmissionReviewTest extends WebTestCase
      */
     private function waiting(string $name = 'Seehaus', ?PortalUser $manager = null, bool $photo = true, bool $new = false): Venue
     {
-        $venue = $this->unpublished($name);
+        $venue = $this->unpublished($name, mainKind: true);
         if ($new) {
             // As `CreateVenue` leaves it, which the wizard's `CreateOwnLocation` dispatches (Q20).
             $this->connection->executeStatement('UPDATE venues SET awaits_first_publish = true WHERE id = ?', [$venue->id()]);
         }
         VenueTranslationFactory::createOne(['venue' => $venue, 'summary' => 'Ein Haus am See.']);
-        VenueTermFactory::new()->term(TermGroup::Building, 'castle')->main()->create(['venue' => $venue]);
         if ($photo) {
             VenuePhotoFactory::createOne(['venue' => $venue]);
         }

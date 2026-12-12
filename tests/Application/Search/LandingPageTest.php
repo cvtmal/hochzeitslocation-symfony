@@ -12,6 +12,7 @@ use App\Search\ReadModel\LandingPages;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Search\LandingFixtures;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -21,7 +22,7 @@ use Zenstruck\Foundry\Test\Factories;
 use function Zenstruck\Foundry\Persistence\repository;
 
 /**
- * The landing pages (#17): `/hochzeitslocations/{canton}`, `…/{canton}/{town}` and `…/{building}`,
+ * The landing pages (#17): `/hochzeitslocations/{canton}`, `…/{canton}/{town}` and `…/{kind}`,
  * switched on by data at `%landing.min_venues%` (5 in test). The client shares the test's
  * connection (no reboot), so the venues created here are visible to the request and rolled
  * back afterwards; the kernel resets LandingPages' memo between requests.
@@ -122,7 +123,7 @@ final class LandingPageTest extends WebTestCase
         $pages = $this->landingPages();
         self::assertCount(13, $pages->cantons());
         self::assertSame([], $pages->towns());
-        self::assertSame([], $pages->buildings());
+        self::assertSame([], $pages->kinds());
         foreach (['/hochzeitslocations/schloss', '/hochzeitslocations/hotel', '/hochzeitslocations/zuerich/zuerich', '/hochzeitslocations/bern/bern'] as $uri) {
             $this->client->request('GET', $uri);
             self::assertResponseStatusCodeSame(404, $uri);
@@ -207,25 +208,42 @@ final class LandingPageTest extends WebTestCase
         self::assertResponseStatusCodeSame(404, 'A town has no single-segment path.');
     }
 
-    public function test_five_castles_switch_the_building_page_on(): void
+    public function test_five_castles_switch_the_kind_page_on(): void
     {
-        $this->withBuilding($this->inCanton(Canton::ZH, 4), 'castle');
+        $this->withKind($this->inCanton(Canton::ZH, 4), VenueKind::Castle);
         $this->client->request('GET', '/hochzeitslocations/schloss');
         self::assertResponseStatusCodeSame(404);
 
-        $this->withBuilding($this->inCanton(Canton::BE, 1), 'castle');
+        // The fifth is a hotel that is also a castle: a weitere Art counts like the Haupt-Art.
+        $this->withKind($this->withKind($this->inCanton(Canton::BE, 1), VenueKind::Hotel), VenueKind::Castle);
         $this->inCanton(Canton::BE, 1);
 
         $crawler = $this->get('/hochzeitslocations/schloss');
 
-        self::assertSelectorTextSame('.listing-hero__title', 'Hochzeit im Schloss');
+        self::assertSelectorTextSame('.listing-hero__title', 'Hochzeit in Schloss & Burg');
         self::assertSame(
-            '5 Locations für deine Hochzeit im Schloss: Vergleiche Fotos und Platz für Gäste und frage direkt an.',
+            '5 Locations für deine Hochzeit in Schloss oder Burg: Vergleiche Fotos und Platz für Gäste und frage direkt an.',
             $crawler->filter('.listing-hero__intro > p')->text(),
         );
         self::assertCount(5, $crawler->filter('article.card'));
-        self::assertSame(['Hochzeitslocations', 'Hochzeit im Schloss'], $crawler->filter('nav.breadcrumb li.breadcrumb__item')->each(static fn (Crawler $item): string => $item->text()));
+        self::assertSame(['Hochzeitslocations', 'Hochzeit in Schloss & Burg'], $crawler->filter('nav.breadcrumb li.breadcrumb__item')->each(static fn (Crawler $item): string => $item->text()));
         $this->assertPublicAndCookieFree();
+    }
+
+    public function test_an_old_building_slug_answers_404_like_any_unknown_slug(): void
+    {
+        // Five venues that were event halls: the kind page is live under the kind's slug, the
+        // building slug of before #59 is gone without a redirect (#66 writes the redirects).
+        $this->withKind($this->inCanton(Canton::ZH, 5), VenueKind::Hall);
+
+        $this->get('/hochzeitslocations/hochzeitssaal');
+        self::assertSelectorTextSame('.listing-hero__title', 'Hochzeitssäle & Eventlokale');
+
+        foreach (['eventhalle', 'brauerei-weingut', 'gibt-es-nicht'] as $slug) {
+            $this->client->request('GET', '/hochzeitslocations/'.$slug);
+            self::assertResponseStatusCodeSame(404, $slug);
+            self::assertFalse($this->client->getResponse()->headers->has('Location'), $slug);
+        }
     }
 
     public function test_the_path_wins_over_the_same_parameter_in_the_query(): void

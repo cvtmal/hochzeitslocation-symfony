@@ -33,11 +33,13 @@ final class LandingPageTest extends TestCase
         self::assertSame('landing.town.'.self::TOWN_ID.'.title', $page->blockKey('title'));
     }
 
-    public function test_a_building_page_is_keyed_by_its_code(): void
+    public function test_a_kind_page_is_keyed_by_its_kind_and_stands_for_the_kind_filter(): void
     {
-        $page = new LandingPage(LandingType::Building, 'weingut-brauerei', 5, building: 'brewery_winery');
+        $page = new LandingPage(LandingType::Kind, 'weingut', 5, kind: 'winery');
 
-        self::assertSame('building.brewery_winery', $page->keyPrefix());
-        self::assertSame('landing.building.brewery_winery.description', $page->blockKey('description'));
+        self::assertSame('kind.winery', $page->keyPrefix());
+        self::assertSame('landing.kind.winery.description', $page->blockKey('description'));
+        self::assertSame(['kind' => ['winery']], $page->facetQuery());
+        self::assertSame(['kind'], $page->consumes());
     }
 }

@@ -29,7 +29,7 @@ parameters:
     site.operator_uid: 'CHE-134.034.546 MWST'
     # LEG-2: app:inquiries:purge deletes inquiries older than this (#18 documents it).
     inquiries.retention_months: 12
-    # #17: a canton, town or building landing page exists from this many published venues, below it 404 (one rule, #26 reads it).
+    # #17: a canton, town or kind landing page (#59) exists from this many published venues, below it 404 (one rule, #26 reads it).
     landing.min_venues: 5
     # Q18, #36: the home page's hero, the SHA-256 of the original file of a venue photo. No published
     # photo with this hash: the hero is the first Spotlight card's photo (HomeHero::fromCards).

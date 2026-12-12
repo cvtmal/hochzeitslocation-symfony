@@ -10,7 +10,7 @@ home:
     description: 'Finde die passende Hochzeitslocation in der Schweiz: nach Region, Location-Art und Gästezahl suchen und direkt bei der Location anfragen.'
 # Landing pages (#17), first fit wins (TitleChain), the h1 cut as the last resort:
 # canton and town title_count, title, title_short, title_name, numbered title_page, title_page_short, title_page_bare;
-# building title_count, title, numbered title_page, title_page_bare. A bare title drops {site}, so a numbered page keeps its number. {heading} is the building page's h1 (search catalogue).
+# kind title_count, title, numbered title_page, title_page_bare. A bare title drops {site}, so a numbered page keeps its number. {heading} is the kind page's h1 (search catalogue).
 landing:
     canton:
         title_count: '{count, plural, one {# Hochzeitslocation} other {# Hochzeitslocations}} {canton_code, select, li {in} other {im Kanton}} {canton} | {site}'
@@ -30,7 +30,7 @@ landing:
         title_page_short: 'Hochzeitslocations {town} – Seite {page} | {site}'
         title_page_bare: 'Hochzeit {town} – Seite {page}'
         description: 'Hochzeitslocations in {town}: {count, plural, one {# Location} other {# Locations}} mit Fotos, Platz für Gäste und Lage im Vergleich.'
-    building:
+    kind:
         title_count: '{heading}: {count, plural, one {# Location} other {# Locations}} | {site}'
         title: '{heading} | {site}'
         title_page: '{heading} – Seite {page} | {site}'
@@ -45,7 +45,7 @@ llms:
         search: Suche
         cantons: Kantone
         towns: Orte
-        buildings: Location-Arten
+        kinds: Location-Arten
         venues: Locations
         optional: Optional
     home: Startseite

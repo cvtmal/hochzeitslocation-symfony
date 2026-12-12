@@ -11,6 +11,7 @@ use App\Geo\Entity\Town;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Search\LandingFixtures;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -38,7 +39,7 @@ final class ListingSeoTest extends WebTestCase
     private const string TOWN = 'http://localhost/hochzeitslocations/zuerich/zuerich';
     private const string TOWN_TITLE = '49 Hochzeitslocations in Zürich | Hochzeitslocation';
     private const string CASTLE = 'http://localhost/hochzeitslocations/schloss';
-    private const string CASTLE_TITLE = 'Hochzeit im Schloss: 49 Locations | Hochzeitslocation';
+    private const string CASTLE_TITLE = 'Hochzeit in Schloss & Burg: 49 Locations | Hochzeitslocation';
 
     private KernelBrowser $client;
     private Connection $connection;
@@ -91,7 +92,7 @@ final class ListingSeoTest extends WebTestCase
 
     public function test_every_landing_url_shape_has_its_canonical_robots_hreflang_and_title(): void
     {
-        $this->withBuilding($this->venues(49), 'castle');
+        $this->withKind($this->venues(49), VenueKind::Castle);
         $town = $this->town('Zürich')->id();
 
         // [url, canonical, noindex, hreflang links, title]
@@ -101,7 +102,9 @@ final class ListingSeoTest extends WebTestCase
             ['/hochzeitslocations/zuerich?utm_source=x', self::ZURICH, false, 2, self::ZURICH_TITLE],
             ['/hochzeitslocations/zuerich?page=2', self::ZURICH.'?page=2', false, 2, 'Hochzeitslocations Zürich – Seite 2 | Hochzeitslocation'],
             ['/hochzeitslocations/zuerich?guests=100', self::ZURICH, true, 0, self::ZURICH_TITLE],
-            ['/hochzeitslocations/zuerich?building[]=castle', self::ZURICH, true, 0, self::ZURICH_TITLE],
+            ['/hochzeitslocations/zuerich?kind[]=castle', self::ZURICH, true, 0, self::ZURICH_TITLE],
+            // `building[]` went with #59: dropped like any unknown parameter, so this is the clean canton page.
+            ['/hochzeitslocations/zuerich?building[]=castle', self::ZURICH, false, 2, self::ZURICH_TITLE],
             // The path wins over the query (P3), so this is the clean canton page.
             ['/hochzeitslocations/zuerich?canton=be', self::ZURICH, false, 2, self::ZURICH_TITLE],
             ['/hochzeitslocations?canton=zh', self::ZURICH, true, 0, self::ZURICH_TITLE],
@@ -113,10 +116,10 @@ final class ListingSeoTest extends WebTestCase
             ['/hochzeitslocations/zuerich?place='.$town.'&radius=0', self::TOWN, true, 0, self::TOWN_TITLE],
 
             ['/hochzeitslocations/schloss', self::CASTLE, false, 2, self::CASTLE_TITLE],
-            ['/hochzeitslocations/schloss?page=2', self::CASTLE.'?page=2', false, 2, 'Hochzeit im Schloss – Seite 2 | Hochzeitslocation'],
+            ['/hochzeitslocations/schloss?page=2', self::CASTLE.'?page=2', false, 2, 'Hochzeit in Schloss & Burg – Seite 2 | Hochzeitslocation'],
             ['/hochzeitslocations/schloss?guests=100', self::CASTLE, true, 0, self::CASTLE_TITLE],
-            ['/hochzeitslocations?building[]=castle', self::CASTLE, true, 0, self::CASTLE_TITLE],
-            // A canton outranks a building: the facet the canton page cannot hold stays in the query.
+            ['/hochzeitslocations?kind[]=castle', self::CASTLE, true, 0, self::CASTLE_TITLE],
+            // A canton outranks a kind: the facet the canton page cannot hold stays in the query.
             ['/hochzeitslocations/schloss?canton=zh', self::ZURICH, true, 0, self::ZURICH_TITLE],
         ];
 
@@ -127,7 +130,7 @@ final class ListingSeoTest extends WebTestCase
 
     public function test_an_indexable_landing_page_lists_its_venues_and_a_filtered_one_does_not(): void
     {
-        $this->withBuilding($this->venues(49), 'castle');
+        $this->withKind($this->venues(49), VenueKind::Castle);
 
         foreach (['/hochzeitslocations/zuerich', '/hochzeitslocations/zuerich/zuerich', '/hochzeitslocations/schloss'] as $url) {
             $items = $this->itemList($this->get($url));
@@ -143,7 +146,7 @@ final class ListingSeoTest extends WebTestCase
 
     public function test_landing_titles_and_descriptions_fit_and_differ_by_page(): void
     {
-        $this->withBuilding($this->venues(49), 'castle');
+        $this->withKind($this->venues(49), VenueKind::Castle);
 
         foreach (['/hochzeitslocations/zuerich', '/hochzeitslocations/zuerich/zuerich', '/hochzeitslocations/schloss'] as $url) {
             $first = $this->get($url);

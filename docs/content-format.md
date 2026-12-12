@@ -51,8 +51,10 @@ Every field, with fictional values. Only `name`, `tier`, `capacity.max` and
 # yaml-language-server: $schema=../../../docs/content-format.schema.json
 name: Schloss Beispiel                # ≤ 150 characters, not translated; the URL slug comes from it
 tier: premium                         # beliebte_location | empfehlung | top_premium | premium | basic
+main_kind: castle                     # optional in a file, required for a published venue; one of the 13 kinds below
 status: published                     # optional: published (default) or unpublished
 price_level: medium                   # optional: moderate | medium | exclusive
+apero_location: true                  # optional: true or false (default)
 capacity:
   min: 20                             # optional, 1–50000, at most max
   max: 180                            # required, 1–50000
@@ -85,7 +87,8 @@ party:                                # optional; missing = unknown; its fields 
   curfew_at: '02:00'                  # HH:MM 00:00–23:59, quoted; needs has_curfew: true
 terms:                                # lists of codes per group (see the table below)
   setting: [lake, countryside]
-  building: [castle, event_venue]
+  kind: [hotel, restaurant]           # further kinds: at most three, never the main_kind
+  style: [romantic, historic]
   suitable_for: [wedding, birthday, corporate_event]
   infrastructure: [wifi, kitchen, cloakroom]
   furniture: [chairs, tables]
@@ -99,7 +102,6 @@ terms:                                # lists of codes per group (see the table 
   language: [de, en, fr]
 main_terms:                           # optional; each code must be listed under terms
   setting: lake
-  building: castle
   suitable_for: wedding
 translations:
   de:                                 # required
@@ -149,8 +151,10 @@ documents:                            # in display order; files in documents/
 |---|---|---|
 | `name` | text ≤ 150, required | Proper noun, not translated. Changing it changes the URL slug; the old slug redirects. |
 | `tier` | code, required | `beliebte_location`, `empfehlung`, `top_premium`, `premium`, `basic` (S6: sets the listing order). |
+| `main_kind` | code | The main kind (Haupt-Art), one of the 13 `kind` codes of the vocabulary below. A venue with `status: published` (the default) needs one; an unpublished venue may have none. It must not be repeated under `terms.kind`. |
 | `status` | code | `published` (default) or `unpublished` (hidden, kept). |
 | `price_level` | code | `moderate`, `medium`, `exclusive`. |
+| `apero_location` | true, false | Apéro-Location. Missing means `false`. |
 | `capacity.min`, `capacity.max` | 1–50000 | `max` required; `min` ≤ `max`. |
 | `capacity.seated`, `capacity.standing` | 1–50000 | The venue's own numbers; not compared with `max`. |
 | `address.street` | text ≤ 150 | Needs `zip` and `town`. |
@@ -170,7 +174,7 @@ documents:                            # in display order; files in documents/
 | `party.has_curfew` | true, false, null | `false` means no curfew, null unknown. |
 | `party.curfew_at` | `'HH:MM'` `00:00`–`23:59`, null | Quote it. Needs `has_curfew: true`. Midnight is `'00:00'`. |
 | `terms.<group>` | list of codes | See the vocabulary below. |
-| `main_terms.<setting\|building\|suitable_for>` | one code | Must also be listed under `terms`. |
+| `main_terms.<setting\|suitable_for>` | one code | Must also be listed under `terms`. The main kind is `main_kind`, not a main term. |
 | `translations.<locale>` | `summary` ≤ 200 (required), `description`, `meta_description` ≤ 160, `parking_text` ≤ 250, `ambience` ≤ 60, `capacity_note`, `party_note`, `opening_hours` ≤ 250, `region` ≤ 60 | `de` is required; other locales only once the site serves them (today only `de`). |
 | `photos[]` | `file`, `alt.<locale>` ≤ 700 | Order = display order. |
 | `rooms[]` | `key`, `translations.<locale>.name` ≤ 100 (+ `description`), `capacity`, `area_m2` 1–50000, `height_m` (> 0, ≤ 30, two decimals), `floor_material`, `seating`, `photos` | Order = display order. A seating entry needs `min` or `max`. |
@@ -187,8 +191,9 @@ resets to unknown.
 
 | Group | Codes |
 |---|---|
-| `setting` | `river`, `lake`, `countryside`, `mountains`, `city` |
-| `building` | `bar_club`, `farm_barn`, `mountain_hut`, `brewery_winery`, `medieval_castle`, `cafe`, `casino`, `digital_venue`, `experience_creative`, `event_hall`, `event_venue`, `factory_hall`, `mobile_venue`, `leisure_facility`, `gallery_studio`, `garden_greenhouse`, `hangar_shipyard`, `historic_site`, `wedding_venue`, `cave_fortress`, `hotel`, `cinema`, `congress_centre`, `cultural_centre`, `exhibition_hall`, `museum`, `open_air`, `party_room`, `restaurant`, `ship`, `castle`, `seminar_room`, `meeting_room`, `theatre`, `tram_train_bus`, `villa`, `forest_hut`, `tent`, `guild_hall` |
+| `setting` | `river`, `lake`, `countryside`, `mountains`, `city`, `forest` |
+| `kind` (at most three, without the `main_kind`; the same codes are the values of `main_kind`) | `hall`, `restaurant`, `hotel`, `castle`, `farm_barn`, `winery`, `villa`, `ship`, `industrial_loft`, `garden_pavilion`, `mountain_lodge`, `monastery_chapel`, `special` |
+| `style` | `romantic`, `rustic`, `elegant`, `modern`, `industrial`, `historic`, `natural`, `boho`, `vintage` |
 | `suitable_for` | `wedding`, `family_celebration`, `birthday`, `club_event`, `party_celebration`, `class_reunion`, `private_event`, `meeting`, `conference`, `congress`, `corporate_event`, `general_assembly`, `apero`, `team_event`, `christmas_party`, `concert`, `theatre`, `party`, `sports_event`, `trade_fair`, `public_event` |
 | `infrastructure` | `wifi`, `air_conditioning`, `stage`, `shower`, `cloakroom`, `heating_ventilation`, `kitchen`, `backstage_rooms`, `lectern` |
 | `furniture` | `flipchart`, `magnetic_board`, `moderation_kit`, `chairs`, `tables` |
@@ -201,7 +206,7 @@ resets to unknown.
 | `usage` | `exclusive`, `multiple_weddings`, `wedding_and_regular` |
 | `language` | `de`, `en`, `fr`, `it`, `es`, `pt`, `nl`, `cs`, `ru`, `hu`, `gsw`, `ro` |
 
-An unknown code fails the venue with its position, e.g. `/terms/building/0: "palace" is not an allowed value`.
+An unknown code fails the venue with its position, e.g. `/terms/kind/0: "palace" is not an allowed value`.
 
 ### YAML pitfalls
 
@@ -307,7 +312,7 @@ first line comment; the path is relative to the `venue.yaml`:
 # yaml-language-server: $schema=<path to the checkout>/docs/content-format.schema.json
 ```
 
-The editor then completes codes (`tier`, `terms.building`, …) and shows each field's limits.
+The editor then completes codes (`tier`, `main_kind`, `terms.kind`, …) and shows each field's limits.
 
 ## Generated folders
 
@@ -339,18 +344,22 @@ make sf c="--no-debug app:venues:import"
 
 It owns exactly these paths and keeps every other key, including the paths above:
 
-- `price_level`, `capacity.seated`, `capacity.standing`, `party`, `faq.own_catering`
-- `terms.setting`, `terms.building`, `terms.suitable_for`, `terms.infrastructure`,
+- `main_kind`, `price_level`, `capacity.seated`, `capacity.standing`, `party`,
+  `faq.own_catering`
+- `terms.setting`, `terms.kind`, `terms.suitable_for`, `terms.infrastructure`,
   `terms.technology`, `terms.surroundings`, `terms.ceremony`, `terms.amenity`,
   `terms.dining`, `terms.vendor`, `terms.usage`, `terms.language`
-- `main_terms.setting`, `main_terms.building`, `main_terms.suitable_for`
+- `main_terms.setting`, `main_terms.suitable_for`
 - `translations.de.ambience`, `translations.de.capacity_note`,
   `translations.de.party_note`, `translations.de.opening_hours`,
   `translations.de.parking_text`
 - `photos` and the files in `photos/`
 
-It never touches `tier`, `faq.daylight`, `terms.furniture`, `rooms`, `documents` or
-`contact.instagram`. A value the CSV no longer holds removes its path, and a
+It never touches `tier`, `apero_location`, `faq.daylight`, `terms.style`, `terms.furniture`,
+`rooms`, `documents` or `contact.instagram`. `main_kind` is the first kind of the CSV's `Typ`
+and `terms.kind` its further kinds; an empty `Typ`, or one no table holds, gives
+`main_kind: special` and is reported, so the folder stays importable while it is published. A value the CSV no longer
+holds removes its path, and a
 section left empty goes with it; the codes in a group are sorted, so running either export
 again, in either order, leaves the file byte-identical. Facts come only from the CSV's
 fixed columns and its form answers, matched whole against fixed tables; anything else goes

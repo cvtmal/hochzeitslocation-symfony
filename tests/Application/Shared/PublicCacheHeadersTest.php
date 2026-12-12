@@ -58,7 +58,7 @@ final class PublicCacheHeadersTest extends WebTestCase
     }
 
     /**
-     * The URLs may hold {number}, {gone}, {town} and {building}. The route is null outside the public table.
+     * The URLs may hold {number}, {gone}, {town} and {kind}. The route is null outside the public table.
      *
      * @return iterable<string, array{?string, string, string, int, string, ?string}> route, method, URL, status, Cache-Control, Vary
      */
@@ -67,7 +67,7 @@ final class PublicCacheHeadersTest extends WebTestCase
         yield 'listing' => ['listing', 'GET', '/hochzeitslocations', 200, self::LISTING, null];
         yield 'listing past the last page' => ['listing', 'GET', '/hochzeitslocations?page=2', 404, self::MISSING, null];
         yield 'canton page' => ['listing_landing', 'GET', '/hochzeitslocations/zuerich', 200, self::LISTING, null];
-        yield 'building page' => ['listing_landing', 'GET', '/hochzeitslocations/{building}', 200, self::LISTING, null];
+        yield 'kind page' => ['listing_landing', 'GET', '/hochzeitslocations/{kind}', 200, self::LISTING, null];
         yield 'unknown landing page' => ['listing_landing', 'GET', '/hochzeitslocations/unbekannt', 404, self::MISSING, null];
         yield 'town page' => ['listing_town', 'GET', '/hochzeitslocations/zuerich/{town}', 200, self::LISTING, null];
         yield 'unknown town page' => ['listing_town', 'GET', '/hochzeitslocations/zuerich/unbekannt', 404, self::MISSING, null];
@@ -129,7 +129,7 @@ final class PublicCacheHeadersTest extends WebTestCase
 
         $this->client->request(
             $method,
-            strtr($url, ['{number}' => (string) $data['number'], '{gone}' => $data['gone'], '{town}' => $data['town'], '{building}' => $data['building']]),
+            strtr($url, ['{number}' => (string) $data['number'], '{gone}' => $data['gone'], '{town}' => $data['town'], '{kind}' => $data['kind']]),
             'POST' === $method ? $posted : [],
             [],
             ['HTTP_SEC_FETCH_SITE' => 'same-origin'],

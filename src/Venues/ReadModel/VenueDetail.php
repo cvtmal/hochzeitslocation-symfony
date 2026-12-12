@@ -8,6 +8,7 @@ use App\Media\ValueObject\Picture;
 use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\Term;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenuePlace;
 
 /**
@@ -20,12 +21,14 @@ use App\Venues\ValueObject\VenuePlace;
 final readonly class VenueDetail
 {
     /**
-     * @param list<DetailFactGroup> $factGroups in DP-7 order, empty groups dropped
-     * @param list<DetailDistance>  $distances  station, highway, airport (those with a distance)
-     * @param list<DetailDocument>  $documents  in position order
-     * @param list<DetailRoom>      $rooms      in position order
-     * @param list<Picture>         $photos     venue-level photos in position order
-     * @param ?string               $instagram  `https://www.instagram.com/<handle>`, null when the stored value names no profile (`InstagramProfile`)
+     * @param ?VenueKind            $mainKind      the Haupt-Art (S18); null only on an unpublished venue (the CMS preview)
+     * @param list<DetailFactGroup> $factGroups    in DP-7 order, empty groups dropped; "Art" leads with the Haupt-Art
+     * @param bool                  $aperoLocation one fact line of its own, shown only when true
+     * @param list<DetailDistance>  $distances     station, highway, airport (those with a distance)
+     * @param list<DetailDocument>  $documents     in position order
+     * @param list<DetailRoom>      $rooms         in position order
+     * @param list<Picture>         $photos        venue-level photos in position order
+     * @param ?string               $instagram     `https://www.instagram.com/<handle>`, null when the stored value names no profile (`InstagramProfile`)
      */
     public function __construct(
         public string $id,
@@ -43,9 +46,10 @@ final readonly class VenueDetail
         public ?float $lng,
         public ?int $capacityMin,
         public int $capacityMax,
-        public ?Term $mainBuilding,
+        public ?VenueKind $mainKind,
         public ?Term $mainSetting,
         public array $factGroups,
+        public bool $aperoLocation,
         public ?OwnCatering $ownCatering,
         public ?bool $daylight,
         public ?string $parkingText,
@@ -83,7 +87,7 @@ final readonly class VenueDetail
 
     public function hasFacts(): bool
     {
-        return [] !== $this->factGroups;
+        return [] !== $this->factGroups || $this->aperoLocation;
     }
 
     public function hasFaq(): bool

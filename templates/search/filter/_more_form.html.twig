@@ -8,7 +8,7 @@
 {%- set query = criteria.toQuery() -%}
 {%- set groups = constant('App\\Search\\ReadModel\\SearchCriteria::PARAMS') -%}
 {%- set active_access = query.access|default([]) -%}
-{%- set setting_icons = {river: 'waves', lake: 'sailboat', countryside: 'trees', mountains: 'mountain-snow', city: 'building-2'} -%}
+{%- set setting_icons = {river: 'waves', lake: 'sailboat', countryside: 'trees', mountains: 'mountain-snow', city: 'building-2', forest: 'tree-pine'} -%}
 {%- set access_icons = {station: 'train-front', highway: 'car', airport: 'plane'} -%}
 {%- set active_setting = criteria.termCodes(groups.setting) -%}
 {%- set max_rooms = constant('App\\Search\\ReadModel\\SearchCriteria::MAX_ROOMS') -%}
@@ -34,8 +34,10 @@
     }, with_context = false) }}
 {%- endset -%}
 
-{%- set buildings -%}
-    {{ include('search/filter/_more_terms.html.twig', {param: 'building', group: groups.building, criteria: criteria, collapse: true}, with_context = false) }}
+{%- set kinds -%}
+    {%- for param in ['kind', 'style'] -%}
+        {{ include('search/filter/_more_terms.html.twig', {param: param, group: groups[param], criteria: criteria}, with_context = false) }}
+    {%- endfor -%}
 {%- endset -%}
 
 {%- set properties -%}
@@ -81,7 +83,7 @@
     <div class="filter-more__group">
         {{ include('components/_text_input.html.twig', {id: 'filter-more-q', name: 'q', label: 'filter.more_name_title'|trans({}, 'search'), label_hidden: false, placeholder: 'filter.more_name_placeholder'|trans({}, 'search'), value: criteria.q}, with_context = false) }}
     </div>
-    {%- for name, group in {wedding: wedding, location: location, buildings: buildings, properties: properties, rooms: rooms} %}
+    {%- for name, group in {wedding: wedding, location: location, kinds: kinds, properties: properties, rooms: rooms} %}
         {%- if group|trim is not empty %}
     <div class="filter-more__group filter-more__group--{{ name }}">{{ group }}</div>
         {%- endif %}

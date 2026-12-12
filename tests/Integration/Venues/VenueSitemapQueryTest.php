@@ -17,6 +17,7 @@ use App\Venues\ReadModel\IndexedVenue;
 use App\Venues\ReadModel\SitemapFile;
 use App\Venues\ReadModel\SitemapVenue;
 use App\Venues\ReadModel\VenueSitemapQuery;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -161,15 +162,15 @@ final class VenueSitemapQueryTest extends KernelTestCase
 
         self::assertSame([], $changes->cantons);
         self::assertSame([], $changes->towns);
-        self::assertSame([], $changes->buildings);
+        self::assertSame([], $changes->kinds);
     }
 
-    public function test_newest_change_by_group_is_the_newest_venue_of_each_canton_town_and_building(): void
+    public function test_newest_change_by_group_is_the_newest_venue_of_each_canton_town_and_kind(): void
     {
-        $staefa = $this->withBuilding($this->inTown('Stäfa', 2), 'castle');
+        $staefa = $this->withKind($this->inTown('Stäfa', 2), VenueKind::Castle);
         $zurichOnly = $this->inCanton(Canton::ZH, 1);
-        $bern = $this->withBuilding($this->inCanton(Canton::BE, 2), 'hotel');
-        $this->withBuilding([$bern[0]], 'castle');
+        $bern = $this->withKind($this->inCanton(Canton::BE, 2), VenueKind::Hotel);
+        $this->withKind([$bern[0]], VenueKind::Castle);
         $this->backdateAll();
         $this->setUpdatedAt('venues', 'id', $staefa[1]->id(), '2026-02-01 10:00:00+00');
         $this->setUpdatedAt('venues', 'id', $zurichOnly[0]->id(), '2026-03-01 10:00:00+00');
@@ -180,16 +181,16 @@ final class VenueSitemapQueryTest extends KernelTestCase
 
         self::assertSame(['be' => '2026-04-01T10:00:00+00:00', 'zh' => '2026-03-01T10:00:00+00:00'], $this->formatted($changes->cantons));
         self::assertSame([$this->town('Stäfa')->id() => '2026-02-01T10:00:00+00:00'], $this->formatted($changes->towns));
-        self::assertSame(['castle' => '2026-02-01T10:00:00+00:00', 'hotel' => '2026-04-01T10:00:00+00:00'], $this->formatted($changes->buildings));
+        self::assertSame(['castle' => '2026-02-01T10:00:00+00:00', 'hotel' => '2026-04-01T10:00:00+00:00'], $this->formatted($changes->kinds));
     }
 
     public function test_newest_change_by_group_ignores_unpublished_and_untranslated_venues(): void
     {
-        $this->withBuilding($this->inTown('Stäfa', 1), 'castle');
-        $unpublished = $this->withBuilding($this->inCanton(Canton::ZH, 1, VenueStatus::Unpublished), 'castle');
-        $hidden = $this->withBuilding($this->inCanton(Canton::BE, 1, VenueStatus::Unpublished), 'hotel');
+        $this->withKind($this->inTown('Stäfa', 1), VenueKind::Castle);
+        $unpublished = $this->withKind($this->inCanton(Canton::ZH, 1, VenueStatus::Unpublished), VenueKind::Castle);
+        $hidden = $this->withKind($this->inCanton(Canton::BE, 1, VenueStatus::Unpublished), VenueKind::Hotel);
         $untranslated = VenueFactory::createOne(['town' => $this->town('Stäfa')]);
-        $this->withBuilding([$untranslated], 'castle');
+        $this->withKind([$untranslated], VenueKind::Castle);
         $this->backdateAll();
         $this->setUpdatedAt('venues', 'id', $unpublished[0]->id(), '2030-01-01 10:00:00+00');
         $this->setUpdatedAt('venues', 'id', $hidden[0]->id(), '2030-01-01 10:00:00+00');
@@ -199,32 +200,32 @@ final class VenueSitemapQueryTest extends KernelTestCase
 
         self::assertSame(['zh' => '2026-01-01T10:00:00+00:00'], $this->formatted($changes->cantons));
         self::assertSame([$this->town('Stäfa')->id() => '2026-01-01T10:00:00+00:00'], $this->formatted($changes->towns));
-        self::assertSame(['castle' => '2026-01-01T10:00:00+00:00'], $this->formatted($changes->buildings));
+        self::assertSame(['castle' => '2026-01-01T10:00:00+00:00'], $this->formatted($changes->kinds));
     }
 
     public function test_newest_change_by_group_follows_the_translation_and_the_photos(): void
     {
-        $staefa = $this->withBuilding($this->inTown('Stäfa', 2), 'castle');
+        $staefa = $this->withKind($this->inTown('Stäfa', 2), VenueKind::Castle);
         VenuePhotoFactory::createOne(['venue' => $staefa[1], 'position' => 1]);
-        $bern = $this->withBuilding($this->inCanton(Canton::BE, 1), 'hotel');
+        $bern = $this->withKind($this->inCanton(Canton::BE, 1), VenueKind::Hotel);
         $this->backdateAll();
 
         $this->setUpdatedAt('venue_translations', 'venue_id', $staefa[0]->id(), '2026-03-01 10:00:00+00');
         $changes = $this->query->newestChangeByGroup();
         self::assertSame('2026-03-01T10:00:00+00:00', $changes->cantons['zh']->format('c'));
         self::assertSame('2026-03-01T10:00:00+00:00', $changes->towns[$this->town('Stäfa')->id()]->format('c'));
-        self::assertSame('2026-03-01T10:00:00+00:00', $changes->buildings['castle']->format('c'));
-        self::assertSame(self::BASE_C, $changes->buildings['hotel']->format('c'));
+        self::assertSame('2026-03-01T10:00:00+00:00', $changes->kinds['castle']->format('c'));
+        self::assertSame(self::BASE_C, $changes->kinds['hotel']->format('c'));
 
         $this->setUpdatedAt('venue_photos', 'venue_id', $staefa[1]->id(), '2026-05-01 10:00:00+00');
         $changes = $this->query->newestChangeByGroup();
         self::assertSame('2026-05-01T10:00:00+00:00', $changes->cantons['zh']->format('c'));
         self::assertSame('2026-05-01T10:00:00+00:00', $changes->towns[$this->town('Stäfa')->id()]->format('c'));
-        self::assertSame('2026-05-01T10:00:00+00:00', $changes->buildings['castle']->format('c'));
+        self::assertSame('2026-05-01T10:00:00+00:00', $changes->kinds['castle']->format('c'));
         self::assertSame(self::BASE_C, $changes->cantons['be']->format('c'));
 
         $this->setUpdatedAt('venue_translations', 'venue_id', $bern[0]->id(), '2026-06-01 10:00:00+00');
-        self::assertSame('2026-06-01T10:00:00+00:00', $this->query->newestChangeByGroup()->buildings['hotel']->format('c'));
+        self::assertSame('2026-06-01T10:00:00+00:00', $this->query->newestChangeByGroup()->kinds['hotel']->format('c'));
     }
 
     public function test_the_index_lists_the_sitemaps_venues_only(): void

@@ -29,6 +29,7 @@ use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use Faker\Generator;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -43,8 +44,11 @@ use function Zenstruck\Foundry\Persistence\flush_after;
  *
  * - Every canton (venue i is in canton i % 26, in its 1st–3rd most populous town), plus one
  *   Liechtenstein venue (#46), and every tier (3/6/9/12/30, spread over the cantons).
- * - 1–5 rooms, 0–2 documents, terms of every group (one main building and one main setting
- *   each, "Hochzeit" always). No own rating or reviews: #53 retired them.
+ * - 1–5 rooms, 0–2 documents, terms of every group (one main setting each, "Hochzeit"
+ *   always). No own rating or reviews: #53 retired them.
+ * - Art and Stil (#59): every venue has a Haupt-Art, 0–3 weitere Arten (never the Haupt-Art),
+ *   0–2 Stile, and about one in four is an Apéro-Location. They come from a seeded RNG of
+ *   their own per venue, so faker's sequence carries none of them.
  * - Deterministic: faker is seeded and the distribution is index-based.
  * - Idempotent: it does nothing when venues exist, because `make seed` appends.
  * - Needs the towns of app:geo:import-towns (make seed runs it first).
@@ -83,6 +87,8 @@ final class DemoStory extends Story
 
     /** Venue i gets TIERS[(i * 13) % 60]; 13 is coprime to 60, so the tiers spread over the cantons. */
     private const TIER_STRIDE = 13;
+    /** Base seed of a venue's Art, Stil and Apéro RNG (#59); the venue's index is added. */
+    private const KIND_SEED = 20261212;
 
     private const CAPACITIES = [40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600, 800, 1000, 1200];
     private const ROOM_NAMES = ['Saal', 'Foyer', 'Gewölbekeller', 'Salon', 'Wintergarten'];
@@ -169,7 +175,10 @@ final class DemoStory extends Story
     private function createVenue(Generator $faker, int $i, string $name, string $slug, Tier $tier, Town $town, array $terms): array
     {
         $capacityMax = (int) $faker->randomElement(self::CAPACITIES);
-        $factory = VenueFactory::new()->withFaq();
+        // Art, Stil and Apéro draw from this RNG alone, never from faker (see the class docblock).
+        $random = new Randomizer(new Mt19937(self::KIND_SEED + $i));
+        $mainKind = VenueKind::cases()[$random->getInt(0, \count(VenueKind::cases()) - 1)];
+        $factory = VenueFactory::new()->withFaq()->mainKind($mainKind);
         if (0 !== $i % 4) {
             $factory = $factory->withContact();
         }
@@ -214,7 +223,7 @@ final class DemoStory extends Story
         }
 
         $rooms = $this->createRooms($faker, $venue, $capacityMax);
-        $this->assignTerms($faker, $venue, $terms);
+        $this->assignTerms($faker, $random, $venue, $mainKind, $terms);
 
         $documents = [];
         for ($position = 1, $count = $faker->numberBetween(0, 2); $position <= $count; ++$position) {
@@ -377,16 +386,16 @@ final class DemoStory extends Story
     }
 
     /**
-     * 1–2 settings and 1–3 buildings (the first of each is the main one), "Hochzeit" plus
-     * 0–4 other occasions, and 0–4 terms of every other group.
+     * 1–2 settings (the first is the main one), "Hochzeit" plus 0–4 other occasions and 0–4
+     * terms of every other group, from faker. 0–3 weitere Arten without the Haupt-Art, 0–2 Stile
+     * and the Apéro-Location flag (one in four), from the venue's own RNG.
      *
      * @param array<string, list<TaxonomyTerm>> $terms
      */
-    private function assignTerms(Generator $faker, Venue $venue, array $terms): void
+    private function assignTerms(Generator $faker, Randomizer $random, Venue $venue, VenueKind $mainKind, array $terms): void
     {
         $picks = [
             'setting' => $faker->randomElements($terms['setting'], $faker->numberBetween(1, 2)),
-            'building' => $faker->randomElements($terms['building'], $faker->numberBetween(1, 3)),
             'suitable_for' => [
                 $terms['suitable_for'][0],
                 ...$faker->randomElements(\array_slice($terms['suitable_for'], 1), $faker->numberBetween(0, 4)),
@@ -396,15 +405,36 @@ final class DemoStory extends Story
             $picks[$group] = $faker->randomElements($terms[$group], $faker->numberBetween(0, 4));
         }
 
+        $furtherKinds = array_values(array_filter($terms['kind'], static fn (TaxonomyTerm $term): bool => $term->code() !== $mainKind->value));
+        $picks['kind'] = self::pick($random, $furtherKinds, $random->getInt(0, 3));
+        $picks['style'] = self::pick($random, $terms['style'], $random->getInt(0, 2));
+        if (0 === $random->getInt(0, 3)) {
+            $venue->changeAperoLocation(true);
+        }
+
         foreach ($picks as $group => $groupTerms) {
             foreach (array_values($groupTerms) as $index => $term) {
                 VenueTermFactory::createOne([
                     'venue' => $venue,
                     'term' => $term,
-                    'isMain' => 0 === $index && \in_array($group, ['setting', 'building'], true),
+                    'isMain' => 0 === $index && 'setting' === $group,
                 ]);
             }
         }
+    }
+
+    /**
+     * @param list<TaxonomyTerm> $terms
+     *
+     * @return list<TaxonomyTerm> $count of them, in vocabulary order
+     */
+    private static function pick(Randomizer $random, array $terms, int $count): array
+    {
+        if ($count < 1 || [] === $terms) {
+            return [];
+        }
+
+        return array_map(static fn (int $key): TaxonomyTerm => $terms[$key], $random->pickArrayKeys($terms, $count));
     }
 
     /**

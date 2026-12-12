@@ -9,6 +9,7 @@ use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
+use App\Venues\ValueObject\VenueKind;
 
 /**
  * Maps one CSV row and its Vorstellungstext to the S14 facts #32 owns (research D3–D7,
@@ -47,21 +48,30 @@ final class OwnerFactsMapper
         'exklusiv' => PriceLevel::Exclusive,
     ];
 
-    /** All 12 values of the form's `Typ`; the first code is the main building (S14). */
+    /**
+     * All 12 values of the form's `Typ` as kinds (S18), by the table that re-keys the stored
+     * venues, so a folder and the database agree. The first kind is the main kind.
+     */
     private const array TYPES = [
-        'originelle location' => ['experience_creative'],
-        'hotel' => ['hotel'],
-        'restaurant' => ['restaurant'],
-        'gasthof' => ['restaurant'],
-        'burg & schloss' => ['castle'],
-        'saal' => ['event_hall'],
-        'eventhalle' => ['event_hall'],
-        'gutshof & weingut' => ['brewery_winery'],
-        'scheune' => ['farm_barn'],
-        'hotel restaurant' => ['hotel', 'restaurant'],
-        'kultur-gästehaus' => ['cultural_centre'],
-        'waldhaus' => ['forest_hut'],
+        'originelle location' => [VenueKind::Special],
+        'hotel' => [VenueKind::Hotel],
+        'restaurant' => [VenueKind::Restaurant],
+        'gasthof' => [VenueKind::Restaurant],
+        'burg & schloss' => [VenueKind::Castle],
+        'saal' => [VenueKind::Hall],
+        'eventhalle' => [VenueKind::Hall],
+        'gutshof & weingut' => [VenueKind::Winery],
+        'scheune' => [VenueKind::FarmBarn],
+        'hotel restaurant' => [VenueKind::Hotel, VenueKind::Restaurant],
+        'kultur-gästehaus' => [VenueKind::Villa],
+        'waldhaus' => [VenueKind::Restaurant],
     ];
+
+    /** A `Typ` that also says where the venue is: a Waldhaus is a restaurant in the countryside. */
+    private const array TYPE_SETTINGS = ['waldhaus' => 'countryside'];
+
+    /** The content format takes at most three further kinds beside the main kind. */
+    private const int MAX_FURTHER_KINDS = 3;
 
     /** Whole words of `Ambiente` that name the lake setting (PD11). */
     private const array LAKE_WORDS = ['see', 'seeanstoss', 'seeanstross', 'seeblick', 'seesicht', 'seenahe', 'seenähe'];
@@ -296,15 +306,23 @@ final class OwnerFactsMapper
         }
 
         $typeText = self::text($row['Typ'] ?? '');
-        $buildings = self::TYPES[LegacyVenueText::fold($typeText)] ?? [];
-        if ([] === $buildings) {
+        $type = LegacyVenueText::fold($typeText);
+        $kinds = self::TYPES[$type] ?? [];
+        if ([] === $kinds) {
+            // An empty `Typ`, or one no table holds, is `special`: the rule of the migration that re-keyed the
+            // stored venues (none of the old terms → `special`), so a published folder stays importable. The
+            // note and the report still name the row.
             $notes[] = self::NOTE_TYPE_UNMAPPED;
             $unmapped['typ'] = '' === $typeText ? [] : [$typeText];
-        } else {
-            foreach ($buildings as $building) {
-                $codes['building'][$building] = true;
-            }
-            $main['building'] = $buildings[0];
+            $kinds = [VenueKind::Special];
+        }
+        $mainKind = $kinds[0];
+        foreach (self::furtherKinds($kinds) as $kind) {
+            $codes['kind'][$kind->value] = true;
+        }
+        // The term alone: the main setting stays the one `Ambiente` names.
+        if (isset(self::TYPE_SETTINGS[$type])) {
+            $codes['setting'][self::TYPE_SETTINGS[$type]] = true;
         }
 
         $ambience = self::text($row['Ambiente'] ?? '');
@@ -404,9 +422,9 @@ final class OwnerFactsMapper
             $curfewAt ??= $partyCurfewAt;
         }
 
-        // The writer dumps in this order, so it is fixed: setting, building, suitable_for.
+        // The writer dumps in this order, so it is fixed: setting, suitable_for.
         $main['suitable_for'] = 'wedding';
-        $mainTerms = array_filter(['setting' => $main['setting'] ?? null, 'building' => $main['building'] ?? null, 'suitable_for' => $main['suitable_for']]);
+        $mainTerms = array_filter(['setting' => $main['setting'] ?? null, 'suitable_for' => $main['suitable_for']]);
 
         $terms = [];
         foreach (TermGroup::cases() as $group) {
@@ -418,6 +436,7 @@ final class OwnerFactsMapper
         }
 
         return new OwnerFacts(
+            $mainKind,
             $priceLevel,
             $seated,
             $standing,
@@ -436,6 +455,26 @@ final class OwnerFactsMapper
             array_filter(array_map(static fn (array $tokens): array => array_values(array_unique($tokens)), $unmapped)),
             $spotCheck,
         );
+    }
+
+    /**
+     * The further kinds (weitere Arten) of a `Typ`: its kinds after the main one, each once,
+     * without the main kind and without `special`, at most three.
+     *
+     * @param list<VenueKind> $kinds the kinds of the `Typ`, the main kind first
+     *
+     * @return list<VenueKind>
+     */
+    private static function furtherKinds(array $kinds): array
+    {
+        $further = [];
+        foreach (\array_slice($kinds, 1) as $kind) {
+            if ($kind !== $kinds[0] && VenueKind::Special !== $kind && !\in_array($kind, $further, true)) {
+                $further[] = $kind;
+            }
+        }
+
+        return \array_slice($further, 0, self::MAX_FURTHER_KINDS);
     }
 
     /**

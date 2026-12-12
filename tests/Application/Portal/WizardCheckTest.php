@@ -8,13 +8,11 @@ use App\Factory\PortalVenueAccessFactory;
 use App\Factory\SubmissionFactory;
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
-use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Portal\Entity\PortalUser;
 use App\Portal\Event\LocationSubmitted;
 use App\Tests\Support\Portal\PortalSession;
 use App\Venues\Entity\Venue;
-use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueStatus;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -38,8 +36,8 @@ final class WizardCheckTest extends WebTestCase
     }
 
     private const string ADDRESS = 'info@seehaus.example';
-    private const array EVERYTHING = ['summary', 'main_building', 'photo', 'inquiry_email'];
-    private const array NO_ADDRESS = ['summary', 'main_building', 'photo'];
+    private const array EVERYTHING = ['summary', 'main_kind', 'photo', 'inquiry_email'];
+    private const array NO_ADDRESS = ['summary', 'main_kind', 'photo'];
 
     /** @var list<string> the subjects of every mail a submit tried to send */
     private array $mails = [];
@@ -61,7 +59,7 @@ final class WizardCheckTest extends WebTestCase
 
     public function test_a_publish_with_something_missing_names_it_and_writes_nothing(): void
     {
-        $venue = $this->draft($this->logInAsManager(), ['summary', 'main_building', 'inquiry_email']);
+        $venue = $this->draft($this->logInAsManager(), ['summary', 'main_kind', 'inquiry_email']);
 
         $crawler = $this->client->request('GET', $this->url($venue));
 
@@ -87,13 +85,13 @@ final class WizardCheckTest extends WebTestCase
 
         $crawler = $this->client->request('GET', $this->url($venue));
 
-        self::assertSame(['Kurztext', 'Haupt-Gebäudeart', 'Mindestens ein Foto'], $crawler->filter('section[aria-labelledby="check-missing"] li a')->each(static fn (Crawler $gap): string => $gap->text()));
+        self::assertSame(['Kurztext', 'Haupt-Art', 'Mindestens ein Foto'], $crawler->filter('section[aria-labelledby="check-missing"] li a')->each(static fn (Crawler $gap): string => $gap->text()));
 
         $crawler = $this->press($venue);
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         $error = $crawler->filter('.form-error')->text();
-        self::assertSame('Die Location ist noch nicht vollständig. Es fehlt: Kurztext, Haupt-Gebäudeart, Mindestens ein Foto', $error);
+        self::assertSame('Die Location ist noch nicht vollständig. Es fehlt: Kurztext, Haupt-Art, Mindestens ein Foto', $error);
         self::assertSame(1, substr_count($error, 'fehlt'));
     }
 
@@ -258,11 +256,9 @@ final class WizardCheckTest extends WebTestCase
      */
     private function venue(PortalUser $manager, array $has = self::EVERYTHING): Venue
     {
-        $venue = VenueFactory::new()->withoutLocation()->create(['status' => VenueStatus::Unpublished]);
+        $factory = \in_array('main_kind', $has, true) ? VenueFactory::new()->mainKind() : VenueFactory::new();
+        $venue = $factory->withoutLocation()->create(['status' => VenueStatus::Unpublished]);
         VenueTranslationFactory::createOne(['venue' => $venue, 'summary' => \in_array('summary', $has, true) ? 'Ein Haus am See.' : '']);
-        if (\in_array('main_building', $has, true)) {
-            VenueTermFactory::new()->term(TermGroup::Building, 'castle')->main()->create(['venue' => $venue]);
-        }
         if (\in_array('photo', $has, true)) {
             VenuePhotoFactory::createOne(['venue' => $venue]);
         }

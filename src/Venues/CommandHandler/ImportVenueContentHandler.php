@@ -362,7 +362,10 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
         $venue->changeContact($content->phone, $content->inquiryEmail, $content->website, $content->contactPerson);
         $venue->changeDistances($content->stationKm, $content->stationName, $content->highwayKm, $content->highwayName, $content->airportKm, $content->airportName);
         $venue->answerFaq($content->ownCatering, $content->daylight);
+        // ContentReader refused a published file without a main kind, and a main kind among the further kinds.
+        $venue->changeMainKind($content->mainKind);
         $venue->changePriceLevel($content->priceLevel);
+        $venue->changeAperoLocation($content->aperoLocation);
         $venue->changeSeatingCapacity($content->capacitySeated, $content->capacityStanding);
         $venue->describePartyRules($content->party, $content->hasCurfew, $content->curfewAt);
         $venue->changeInstagram($content->instagram);

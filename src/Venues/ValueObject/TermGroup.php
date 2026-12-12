@@ -8,9 +8,10 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The thirteen taxonomy groups. The first seven are the groups of the venue filters (DP-7,
+ * The fourteen taxonomy groups. The first eight are the groups of the venue filters (DP-7,
  * FI-4), in filter order; the six added by #31 are owner facts (S14, DP-17) with no filter
- * yet (#33).
+ * yet (#33). `kind` and `style` come from #59 (S18), in the place of the old Gebäude-Art
+ * group: the codes of `kind` are the values of VenueKind.
  *
  * The value is stored in `taxonomy_terms.term_group` / `venue_terms.term_group`
  * (chk_taxonomy_terms_term_group); the Search\ReadModel\SearchCriteria codec maps the groups
@@ -21,7 +22,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 enum TermGroup: string implements TranslatableInterface
 {
     case Setting = 'setting';
-    case Building = 'building';
+    case Kind = 'kind';
+    case Style = 'style';
     case SuitableFor = 'suitable_for';
     case Infrastructure = 'infrastructure';
     case Furniture = 'furniture';

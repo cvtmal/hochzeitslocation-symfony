@@ -70,7 +70,7 @@ final class PagesSitemap
         return match ($page->type) {
             LandingType::Canton => $changes->cantons[$page->canton->value ?? ''] ?? null,
             LandingType::Town => $changes->towns[$page->townId ?? ''] ?? null,
-            LandingType::Building => $changes->buildings[$page->building ?? ''] ?? null,
+            LandingType::Kind => $changes->kinds[$page->kind ?? ''] ?? null,
         };
     }
 }

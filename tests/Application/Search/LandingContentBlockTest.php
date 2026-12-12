@@ -13,6 +13,7 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Tests\Support\Search\LandingFixtures;
 use App\Tests\Support\Venues\DetailVenues;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Cache\CacheItemPoolInterface;
@@ -59,7 +60,7 @@ final class LandingContentBlockTest extends WebTestCase
 
     public function test_without_a_row_every_landing_page_shows_its_catalogue_intro(): void
     {
-        $this->withBuilding($this->inTown('Stäfa', 5), 'castle');
+        $this->withKind($this->inTown('Stäfa', 5), VenueKind::Castle);
 
         self::assertSame(
             '5 Hochzeitslocations im Kanton Zürich: Vergleiche Fotos und Platz für Gäste und frage direkt bei der Location an.',
@@ -70,9 +71,28 @@ final class LandingContentBlockTest extends WebTestCase
             $this->intro('/hochzeitslocations/zuerich/staefa')->filter('p')->text(),
         );
         self::assertSame(
-            '<p>5 Locations für deine Hochzeit im Schloss: Vergleiche Fotos und Platz für Gäste und frage direkt an.</p>',
+            '<p>5 Locations für deine Hochzeit in Schloss oder Burg: Vergleiche Fotos und Platz für Gäste und frage direkt an.</p>',
             trim($this->intro('/hochzeitslocations/schloss')->html()),
         );
+        $this->assertPublicAndSessionFree();
+    }
+
+    public function test_a_kind_page_reads_its_kind_key_and_never_an_old_building_key(): void
+    {
+        $this->withKind($this->inCanton(Canton::ZH, 5), VenueKind::Castle);
+        // P6 of #59: rows under the building keys of before stay in the table, unread.
+        $this->store(['landing.building.castle.intro' => 'Alter Text zur Gebäudeart.']);
+
+        self::assertSame(
+            '<p>5 Locations für deine Hochzeit in Schloss oder Burg: Vergleiche Fotos und Platz für Gäste und frage direkt an.</p>',
+            trim($this->intro('/hochzeitslocations/schloss')->html()),
+        );
+
+        $this->store(['landing.kind.castle.intro' => 'Im **Schloss** feiern.']);
+
+        $intro = $this->intro('/hochzeitslocations/schloss');
+        self::assertSame('Im Schloss feiern.', $intro->filter('p')->text());
+        self::assertSame('Schloss', $intro->filter('strong')->text());
         $this->assertPublicAndSessionFree();
     }
 

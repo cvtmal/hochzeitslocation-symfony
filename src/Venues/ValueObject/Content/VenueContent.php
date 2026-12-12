@@ -8,6 +8,7 @@ use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 
 /**
@@ -17,7 +18,7 @@ use App\Venues\ValueObject\VenueStatus;
 final readonly class VenueContent
 {
     /**
-     * @param array<string, list<string>>                                                                                                                                                                                       $terms        codes by TermGroup value
+     * @param array<string, list<string>>                                                                                                                                                                                       $terms        codes by TermGroup value; `kind` holds the further kinds, never the main kind
      * @param array<string, string>                                                                                                                                                                                             $mainTerms    code by TermGroup value
      * @param array<string, array{summary: string, description: ?string, metaDescription: ?string, parkingText: ?string, ambience: ?string, capacityNote: ?string, partyNote: ?string, openingHours: ?string, region: ?string}> $translations by locale
      * @param list<PhotoContent>                                                                                                                                                                                                $photos       gallery photos
@@ -29,6 +30,7 @@ final readonly class VenueContent
         public string $contentHash,
         public string $name,
         public Tier $tier,
+        public ?VenueKind $mainKind,
         public VenueStatus $status,
         public int $capacityMax,
         public ?int $capacityMin,
@@ -51,6 +53,7 @@ final readonly class VenueContent
         public ?OwnCatering $ownCatering,
         public ?bool $daylight,
         public ?PriceLevel $priceLevel,
+        public bool $aperoLocation,
         public ?int $capacitySeated,
         public ?int $capacityStanding,
         public ?PartyAllowed $party,

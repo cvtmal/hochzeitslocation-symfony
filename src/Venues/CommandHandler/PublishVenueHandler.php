@@ -11,8 +11,8 @@ use App\Venues\ReadModel\VenuePublishGaps;
 use App\Venues\VenueEditing;
 
 /**
- * CMS-3, D14: a venue goes online only with a summary in the default locale, a main
- * building and at least one gallery photo (`room_id IS NULL`; a room's photo is not on the
+ * CMS-3, D14: a venue goes online only with a summary in the default locale, a Haupt-Art
+ * (`venues.main_kind`, #59) and at least one gallery photo (`room_id IS NULL`; a room's photo is not on the
  * card). Every gap is named at once. Publishing an online venue changes nothing.
  *
  * The answer says whether this was the first publish of a venue CreateVenue made (Q20). The caller then fires

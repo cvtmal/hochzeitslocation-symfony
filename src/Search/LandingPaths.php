@@ -12,7 +12,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 /**
  * The path-facet rule (#17): which landing page a filter state belongs on. A town page when
  * `place` is a town with a page, `radius` is 0 and `canton` is absent or the town's; else the
- * canton page; else the building page when `building` is exactly one code with a page; else
+ * canton page; else the kind page when `kind` is exactly one kind with a page; else
  * the plain listing. The path's facets leave the query, every other parameter stays in
  * SearchCriteria::toQuery() order. Every listing URL goes through here, so a filter state
  * has one URL.
@@ -32,7 +32,7 @@ final class LandingPaths
      */
     public function locate(array $query): array
     {
-        $page = $this->townPage($query) ?? $this->cantonPage($query) ?? $this->buildingPage($query);
+        $page = $this->townPage($query) ?? $this->cantonPage($query) ?? $this->kindPage($query);
         if (null === $page) {
             return [null, $query];
         }
@@ -64,7 +64,7 @@ final class LandingPaths
         return match ($page?->type) {
             null => $this->urls->generate('listing', $rest, $referenceType),
             LandingType::Town => $this->urls->generate('listing_town', ['canton' => $page->cantonSlug, 'town' => $page->slug] + $rest, $referenceType),
-            LandingType::Canton, LandingType::Building => $this->urls->generate('listing_landing', ['slug' => $page->slug] + $rest, $referenceType),
+            LandingType::Canton, LandingType::Kind => $this->urls->generate('listing_landing', ['slug' => $page->slug] + $rest, $referenceType),
         };
     }
 
@@ -100,10 +100,10 @@ final class LandingPaths
     /**
      * @param array<string, string|list<string>> $query
      */
-    private function buildingPage(array $query): ?LandingPage
+    private function kindPage(array $query): ?LandingPage
     {
-        $building = $query['building'] ?? null;
+        $kinds = $query['kind'] ?? null;
 
-        return \is_array($building) && 1 === \count($building) ? $this->pages->building($building[0]) : null;
+        return \is_array($kinds) && 1 === \count($kinds) ? $this->pages->kind($kinds[0]) : null;
     }
 }

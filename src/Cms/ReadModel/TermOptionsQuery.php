@@ -42,12 +42,11 @@ final class TermOptionsQuery implements ResetInterface
     {
         $byGroup = array_fill_keys(array_map(static fn (TermGroup $group): string => $group->value, TermGroup::cases()), []);
 
-        $rows = $this->connection->fetchAllAssociative('SELECT term_group, code, primary_position FROM taxonomy_terms ORDER BY term_group, position');
+        $rows = $this->connection->fetchAllAssociative('SELECT term_group, code FROM taxonomy_terms ORDER BY term_group, position');
         foreach ($rows as $row) {
             \assert(\is_string($row['term_group']) && \is_string($row['code']));
-            \assert(null === $row['primary_position'] || \is_int($row['primary_position']));
 
-            $byGroup[$row['term_group']][] = new TermOption($row['code'], $row['primary_position']);
+            $byGroup[$row['term_group']][] = new TermOption($row['code']);
         }
 
         return $byGroup;

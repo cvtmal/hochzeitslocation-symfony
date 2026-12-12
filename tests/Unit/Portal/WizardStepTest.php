@@ -17,14 +17,14 @@ final class WizardStepTest extends TestCase
     public static function gaps(): iterable
     {
         yield 'summary' => [['summary'], WizardStep::Texts];
-        yield 'main building' => [['main_building'], WizardStep::Terms];
+        yield 'main kind' => [['main_kind'], WizardStep::Terms];
         yield 'photo' => [['photo'], WizardStep::Photos];
         yield 'inquiry address' => [['inquiry_email'], WizardStep::Contact];
-        yield 'summary and main building' => [['summary', 'main_building'], WizardStep::Texts];
+        yield 'summary and main kind' => [['summary', 'main_kind'], WizardStep::Texts];
         yield 'summary and photo' => [['summary', 'photo'], WizardStep::Texts];
         yield 'summary and inquiry address' => [['summary', 'inquiry_email'], WizardStep::Texts];
-        yield 'main building and photo' => [['main_building', 'photo'], WizardStep::Terms];
-        yield 'main building and inquiry address' => [['main_building', 'inquiry_email'], WizardStep::Terms];
+        yield 'main kind and photo' => [['main_kind', 'photo'], WizardStep::Terms];
+        yield 'main kind and inquiry address' => [['main_kind', 'inquiry_email'], WizardStep::Terms];
         yield 'photo and inquiry address' => [['photo', 'inquiry_email'], WizardStep::Photos];
         yield 'the wizard\'s order decides, not the list\'s' => [['inquiry_email', 'summary'], WizardStep::Texts];
     }
@@ -53,7 +53,7 @@ final class WizardStepTest extends TestCase
     public function test_a_gap_maps_to_its_own_step(): void
     {
         self::assertSame(WizardStep::Texts, WizardStep::forGap('summary'));
-        self::assertSame(WizardStep::Terms, WizardStep::forGap('main_building'));
+        self::assertSame(WizardStep::Terms, WizardStep::forGap('main_kind'));
         self::assertSame(WizardStep::Photos, WizardStep::forGap('photo'));
         self::assertSame(WizardStep::Contact, WizardStep::forGap('inquiry_email'));
     }

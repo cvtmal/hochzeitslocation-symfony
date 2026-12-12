@@ -38,6 +38,7 @@ use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -76,7 +77,7 @@ final class VenueCommandAuditTest extends TestCase
         yield 'capacity' => [new ChangeVenueCapacity(self::NUMBER, '1', $changed, 180)];
         yield 'texts' => [new ChangeVenueTexts(self::NUMBER, '1', $changed, ['de' => ['summary' => $text, 'description' => $text, 'metaDescription' => $text, 'parkingText' => $text]])];
         yield 'relocate' => [new RelocateVenue(self::NUMBER, '1', $changed, '8706 Meilen', 'zh', 'Seestrasse 99', 47.123456, 8.654321, '1.5', $text, '2.5', $text, '30.0', $text, ['de' => 'Geheimregion'], true, true)];
-        yield 'terms' => [new ChangeVenueTerms(self::NUMBER, '1', $changed, ['building' => ['castle']], ['building' => 'castle'])];
+        yield 'terms' => [new ChangeVenueTerms(self::NUMBER, '1', $changed, ['kind' => ['castle']], ['setting' => 'lake'], VenueKind::Hall, true)];
         yield 'wedding facts' => [new ChangeVenueWeddingFacts(self::NUMBER, '1', $changed, PriceLevel::Medium, 80, 120, PartyAllowed::Yes, true, '23:00', ['de' => ['ambience' => $text, 'capacityNote' => $text, 'partyNote' => $text, 'openingHours' => $text]], ['ceremony' => ['chapel']])];
         yield 'contact' => [new ChangeVenueContact(self::NUMBER, '1', $changed, '+41449998877', 'geheim@beispiel.ch', 'https://geheim.example', 'Geheime Person', 'https://geheim.example/insta')];
         yield 'faq' => [new AnswerVenueFaq(self::NUMBER, '1', $changed, OwnCatering::Allowed, true)];

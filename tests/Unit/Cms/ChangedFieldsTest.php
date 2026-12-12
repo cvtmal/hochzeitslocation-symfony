@@ -73,14 +73,14 @@ final class ChangedFieldsTest extends TestCase
     public function test_reordered_chips_change_nothing(): void
     {
         $before = new VenueTermsData();
-        $before->terms = ['building' => ['castle', 'barn'], 'setting' => []];
+        $before->terms = ['kind' => ['castle', 'hotel'], 'setting' => []];
         $after = new VenueTermsData();
-        $after->terms = ['building' => ['barn', 'castle'], 'setting' => []];
+        $after->terms = ['kind' => ['hotel', 'castle'], 'setting' => []];
 
         self::assertSame([], ChangedFields::between($before, $after));
 
-        $after->terms['building'][] = 'villa';
-        self::assertSame(['terms.building'], ChangedFields::between($before, $after));
+        $after->terms['kind'][] = 'villa';
+        self::assertSame(['terms.kind'], ChangedFields::between($before, $after));
     }
 
     public function test_nested_locale_data_names_its_path(): void

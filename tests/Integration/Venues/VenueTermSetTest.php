@@ -52,20 +52,20 @@ final class VenueTermSetTest extends KernelTestCase
 
     public function test_only_the_listed_groups_change(): void
     {
-        $venue = $this->venue([['building', 'cafe', true], ['setting', 'lake', true], ['ceremony', 'chapel', false]]);
+        $venue = $this->venue([['suitable_for', 'wedding', true], ['setting', 'lake', true], ['ceremony', 'chapel', false]]);
 
         $this->replace($venue, ['ceremony' => ['civil_ceremony', 'free_ceremony']], []);
 
-        self::assertSame(['building:cafe*', 'ceremony:civil_ceremony', 'ceremony:free_ceremony', 'setting:lake*'], $this->terms($venue));
+        self::assertSame(['ceremony:civil_ceremony', 'ceremony:free_ceremony', 'setting:lake*', 'suitable_for:wedding*'], $this->terms($venue));
     }
 
     public function test_the_main_term_changes(): void
     {
-        $venue = $this->venue([['building', 'cafe', true], ['building', 'casino', false]]);
+        $venue = $this->venue([['setting', 'city', true], ['setting', 'lake', false]]);
 
-        $this->replace($venue, ['building' => ['cafe', 'casino']], ['building' => 'casino']);
+        $this->replace($venue, ['setting' => ['city', 'lake']], ['setting' => 'lake']);
 
-        self::assertSame(['building:cafe', 'building:casino*'], $this->terms($venue));
+        self::assertSame(['setting:city', 'setting:lake*'], $this->terms($venue));
     }
 
     public function test_a_null_main_clears_it(): void
@@ -97,9 +97,9 @@ final class VenueTermSetTest extends KernelTestCase
 
     public function test_an_empty_group_removes_its_terms(): void
     {
-        $venue = $this->venue([['building', 'cafe', true], ['setting', 'lake', false]]);
+        $venue = $this->venue([['suitable_for', 'wedding', true], ['setting', 'lake', false]]);
 
-        $this->replace($venue, ['building' => []], ['building' => null]);
+        $this->replace($venue, ['suitable_for' => []], ['suitable_for' => null]);
 
         self::assertSame(['setting:lake'], $this->terms($venue));
     }
@@ -110,7 +110,7 @@ final class VenueTermSetTest extends KernelTestCase
 
         $this->expectException(\InvalidArgumentException::class);
 
-        $this->set->replace($venue, ['building' => ['igloo']], []);
+        $this->set->replace($venue, ['kind' => ['igloo']], []);
     }
 
     /**

@@ -19,6 +19,7 @@ use App\Venues\Command\ChangeVenueTexts;
 use App\Venues\Command\ChangeVenueWeddingFacts;
 use App\Venues\Command\RelocateVenue;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\VenueKind;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -238,7 +239,8 @@ final class LocationCardsTest extends WebTestCase
 
     private function managedVenue(PortalUser $manager): Venue
     {
-        $venue = DetailVenues::minimal();
+        // Published, so it has a Haupt-Art: without one the Merkmale card saves nothing (#59).
+        $venue = DetailVenues::minimal(mainKind: VenueKind::Hall);
         PortalVenueAccessFactory::new()->active()->create(['user' => $manager, 'venue' => $venue]);
 
         return $venue;

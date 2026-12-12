@@ -10,7 +10,6 @@ use App\Factory\PortalUserFactory;
 use App\Factory\SubmissionFactory;
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
-use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Portal\Command\AcceptSubmission;
 use App\Portal\Command\RejectSubmission;
@@ -20,7 +19,6 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Venues\Entity\Venue;
 use App\Venues\Exception\VenueRuleViolation;
-use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueStatus;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -46,7 +44,7 @@ final class SubmissionCommandsTest extends KernelTestCase
 
         $violation = $this->refusal(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number()), VenueRuleViolation::class);
 
-        self::assertSame(['summary', 'main_building', 'photo'], $violation->missing);
+        self::assertSame(['summary', 'main_kind', 'photo'], $violation->missing);
         self::assertSame('draft', $this->row($venue)['status']);
     }
 
@@ -238,12 +236,11 @@ final class SubmissionCommandsTest extends KernelTestCase
      */
     private function complete(bool $new = false): Venue
     {
-        $venue = VenueFactory::createOne(['status' => VenueStatus::Unpublished]);
+        $venue = VenueFactory::new()->mainKind()->create(['status' => VenueStatus::Unpublished]);
         if ($new) {
             $this->connection->executeStatement('UPDATE venues SET awaits_first_publish = true WHERE id = ?', [$venue->id()]);
         }
         VenueTranslationFactory::createOne(['venue' => $venue, 'summary' => 'Ein Ort für die Hochzeit.']);
-        VenueTermFactory::new()->term(TermGroup::Building, 'castle')->main()->create(['venue' => $venue]);
         VenuePhotoFactory::createOne(['venue' => $venue]);
 
         return $venue;

@@ -15,7 +15,6 @@ use App\Factory\PortalUserFactory;
 use App\Factory\RoomFactory;
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
-use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Geo\Entity\Canton;
 use App\Shared\Uid\EntityId;
@@ -23,8 +22,8 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Integration\Search\ListingQueryTest;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
-use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -93,7 +92,7 @@ final class VenueListQueryTest extends KernelTestCase
         self::assertNull($row->slug);
         self::assertSame(0, $row->photoCount);
         self::assertNull($row->thumbnail);
-        self::assertSame([VenueListRow::MISSING_PHOTO, VenueListRow::MISSING_INQUIRY_EMAIL, VenueListRow::MISSING_SUMMARY, VenueListRow::MISSING_MAIN_BUILDING], $row->missing);
+        self::assertSame([VenueListRow::MISSING_PHOTO, VenueListRow::MISSING_INQUIRY_EMAIL, VenueListRow::MISSING_SUMMARY, VenueListRow::MISSING_MAIN_KIND], $row->missing);
     }
 
     public function test_each_gap_alone_makes_a_venue_incomplete(): void
@@ -104,8 +103,8 @@ final class VenueListQueryTest extends KernelTestCase
         $this->connection->executeStatement('UPDATE venues SET inquiry_email = NULL WHERE id = ?', [$noEmail->id()]);
         $blankSummary = $this->complete('Ohne Text');
         $this->connection->executeStatement("UPDATE venue_translations SET summary = '  ' WHERE venue_id = ?", [$blankSummary->id()]);
-        $noMain = $this->complete('Ohne Hauptgebäude');
-        $this->connection->executeStatement('UPDATE venue_terms SET is_main = FALSE WHERE venue_id = ?', [$noMain->id()]);
+        $noMain = $this->complete('Ohne Haupt-Art');
+        $this->connection->executeStatement('UPDATE venues SET main_kind = NULL WHERE id = ?', [$noMain->id()]);
         $roomPhotoOnly = $this->complete('Nur Raumfoto');
         $this->connection->executeStatement('DELETE FROM venue_photos WHERE venue_id = ?', [$roomPhotoOnly->id()]);
         VenuePhotoFactory::createOne(['venue' => $roomPhotoOnly, 'room' => RoomFactory::createOne(['venue' => $roomPhotoOnly, 'position' => 1]), 'position' => 1]);
@@ -119,7 +118,7 @@ final class VenueListQueryTest extends KernelTestCase
         self::assertSame([
             'Nur Raumfoto' => [VenueListRow::MISSING_PHOTO],
             'Ohne Foto' => [VenueListRow::MISSING_PHOTO],
-            'Ohne Hauptgebäude' => [VenueListRow::MISSING_MAIN_BUILDING],
+            'Ohne Haupt-Art' => [VenueListRow::MISSING_MAIN_KIND],
             'Ohne Mail' => [VenueListRow::MISSING_INQUIRY_EMAIL],
             'Ohne Text' => [VenueListRow::MISSING_SUMMARY],
         ], $missing);
@@ -391,11 +390,11 @@ final class VenueListQueryTest extends KernelTestCase
     }
 
     /**
-     * A venue with nothing missing: a gallery photo, an inquiry address, a summary and a main building.
+     * A venue with nothing missing: a gallery photo, an inquiry address, a summary and a Haupt-Art.
      */
     private function complete(string $name, ?string $town = null, Tier $tier = Tier::Basic, int $capacityMax = 120, VenueStatus $status = VenueStatus::Published, ?string $email = 'info@example.ch'): Venue
     {
-        $venue = VenueFactory::createOne([
+        $venue = VenueFactory::new()->mainKind(VenueKind::FarmBarn)->create([
             'name' => $name,
             'tier' => $tier,
             'status' => $status,
@@ -404,7 +403,6 @@ final class VenueListQueryTest extends KernelTestCase
         ]);
         $venue->changeContact(null, $email, null, null);
         VenueTranslationFactory::createOne(['venue' => $venue, 'slug' => self::slug($name, $venue), 'summary' => 'Ein Ort für die Hochzeit.']);
-        VenueTermFactory::new()->term(TermGroup::Building, 'farm_barn')->main()->create(['venue' => $venue]);
         VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
         $this->em->flush();
 

@@ -90,11 +90,12 @@ final class VenueEditQueryTest extends KernelTestCase
         self::assertNull($edit->translation('fr'));
 
         self::assertSame(array_map(static fn (TermGroup $group): string => $group->value, TermGroup::cases()), array_keys($edit->terms));
-        self::assertSame(['castle', 'villa'], $edit->terms['building']);
+        self::assertSame(['villa'], $edit->terms['kind']);
+        self::assertSame(['romantic'], $edit->terms['style']);
         self::assertSame(['lake'], $edit->terms['setting']);
         self::assertSame(['de', 'en'], $edit->terms['language']);
         self::assertSame([], $edit->terms['technology']);
-        self::assertSame(['building' => 'castle', 'setting' => 'lake'], $edit->mainTerms);
+        self::assertSame(['setting' => 'lake'], $edit->mainTerms);
         self::assertSame([], $edit->missingForPublish('de'));
 
         $header = $edit->header;
@@ -154,7 +155,7 @@ final class VenueEditQueryTest extends KernelTestCase
         self::assertSame([null, false], [$edit->googlePlaceId, $edit->googleRatingHidden]);
         self::assertSame(0, $edit->galleryPhotoCount);
         self::assertNull($edit->header->cover);
-        self::assertSame([VenueEdit::MISSING_MAIN_BUILDING, VenueEdit::MISSING_PHOTO], $edit->missingForPublish('de'));
+        self::assertSame([VenueEdit::MISSING_MAIN_KIND, VenueEdit::MISSING_PHOTO], $edit->missingForPublish('de'));
     }
 
     public function test_a_venue_without_place(): void
@@ -246,7 +247,8 @@ final class VenueEditQueryTest extends KernelTestCase
         $this->connection->executeStatement("UPDATE venue_translations SET summary = '' WHERE venue_id = ?", [$cases['no summary']->id()]);
         $this->connection->executeStatement('DELETE FROM venue_photos WHERE venue_id = ? AND room_id IS NULL', [$cases['room photo only']->id()]);
         VenuePhotoFactory::createOne(['venue' => $cases['only a photo'], 'position' => 1]);
-        VenueTermFactory::new()->term(TermGroup::Building, 'farm_barn')->create(['venue' => $cases['two gaps']]);
+        // A Weitere Art is no Haupt-Art: the gap stays.
+        VenueTermFactory::new()->term(TermGroup::Kind, 'farm_barn')->create(['venue' => $cases['two gaps']]);
         $this->connection->executeStatement("UPDATE venues SET status = 'unpublished'");
 
         foreach ($cases as $label => $venue) {

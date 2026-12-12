@@ -21,7 +21,7 @@ interface LandingPageSource
     public function pages(): array;
 
     /**
-     * The page with this key prefix (`canton.zh`, `town.<uuid>`, `building.<code>`), or null.
+     * The page with this key prefix (`canton.zh`, `town.<uuid>`, `kind.<kind>`), or null.
      */
     public function page(string $keyPrefix): ?LandingPageEntry;
 }

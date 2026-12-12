@@ -47,7 +47,7 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         "INSERT INTO venues (id, name, tier, status, capacity_max, zip, town_id, canton_code, lat, lng) VALUES ('{venue}', 'Testhaus', 'premium', 'published', 100, '8999', '{town}', 'zh', 47.3, 8.5), ('{venue2}', 'Zweithaus', 'basic', 'published', 50, '8999', '{town}', 'zh', 47.3, 8.5)",
         "INSERT INTO venue_translations (id, venue_id, locale, slug, summary) VALUES (gen_random_uuid(), '{venue}', 'de', 'testhaus-venues', 'Kurz.'), (gen_random_uuid(), '{venue2}', 'de', 'zweithaus-venues', 'Kurz.')",
         "INSERT INTO venue_slug_history (id, venue_id, locale, slug) VALUES (gen_random_uuid(), '{venue}', 'de', 'altes-testhaus')",
-        "INSERT INTO venue_terms (venue_id, term_group, term_code, is_main) VALUES ('{venue}', 'setting', 'lake', TRUE), ('{venue}', 'building', 'castle', TRUE), ('{venue}', 'building', 'villa', FALSE)",
+        "INSERT INTO venue_terms (venue_id, term_group, term_code, is_main) VALUES ('{venue}', 'setting', 'lake', TRUE), ('{venue}', 'setting', 'city', FALSE), ('{venue}', 'kind', 'castle', FALSE)",
         "INSERT INTO venue_rating_highlights (venue_id, position, code) VALUES ('{venue}', 1, 'food')",
         "INSERT INTO venue_reviews (id, venue_id, locale, first_name, role, reviewed_month, text) VALUES (gen_random_uuid(), '{venue}', 'de', 'Anna', 'visitor_f', '2026-05-01', 'Schön.')",
         "INSERT INTO rooms (id, venue_id, position) VALUES ('{room}', '{venue}', 1)",
@@ -93,6 +93,7 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         // either way an unknown tier is rejected. VocabularyChecksTest pins the IN list.
         yield 'unknown tier' => ['chk_venues_tier', ["UPDATE venues SET tier = 'gold' WHERE id = '{venue}'"], '"tier_rank"'];
         yield 'unknown status' => ['chk_venues_status', ["UPDATE venues SET status = 'draft' WHERE id = '{venue}'"]];
+        yield 'unknown main kind' => ['chk_venues_main_kind', ["UPDATE venues SET main_kind = 'palace' WHERE id = '{venue}'"]];
         yield 'capacity above 50000' => ['chk_venues_capacity', ["UPDATE venues SET capacity_max = 50001 WHERE id = '{venue}'"]];
         yield 'capacity zero' => ['chk_venues_capacity', ["UPDATE venues SET capacity_max = 0 WHERE id = '{venue}'"]];
         yield 'capacity min above max' => ['chk_venues_capacity', ["UPDATE venues SET capacity_min = 101 WHERE id = '{venue}'"]];
@@ -167,21 +168,22 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         yield 'history of unknown venue' => ['fk_venue_slug_history_venue_id', ["INSERT INTO venue_slug_history (id, venue_id, locale, slug) VALUES (gen_random_uuid(), '{missing}', 'de', 'weg')"]];
 
         // taxonomy_terms
-        yield 'duplicate term' => ['pk_taxonomy_terms', ["INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('building', 'castle', 99)"]];
-        yield 'duplicate term position' => ['uk_taxonomy_terms_term_group_position', ["INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('building', 'igloo', 1)"]];
-        yield 'duplicate primary position' => ['uk_taxonomy_terms_term_group_primary_position', ["INSERT INTO taxonomy_terms (term_group, code, position, primary_position) VALUES ('building', 'igloo', 99, 1)"]];
+        yield 'duplicate term' => ['pk_taxonomy_terms', ["INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('kind', 'castle', 99)"]];
+        yield 'duplicate term position' => ['uk_taxonomy_terms_term_group_position', ["INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('kind', 'igloo', 1)"]];
+        yield 'duplicate primary position' => ['uk_taxonomy_terms_term_group_primary_position', ["INSERT INTO taxonomy_terms (term_group, code, position, primary_position) VALUES ('kind', 'igloo', 98, 1), ('kind', 'treehouse', 99, 1)"]];
         yield 'unknown term group' => ['chk_taxonomy_terms_term_group', ["INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('colour', 'red', 1)"]];
-        yield 'term code not snake case' => ['chk_taxonomy_terms_code', ["INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('building', 'Igloo-Bar', 99)"]];
-        yield 'term position zero' => ['chk_taxonomy_terms_position', ["INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('building', 'igloo', 0)"]];
-        yield 'primary position zero' => ['chk_taxonomy_terms_primary_position', ["INSERT INTO taxonomy_terms (term_group, code, position, primary_position) VALUES ('building', 'igloo', 99, 0)"]];
+        yield 'the group removed by #59' => ['chk_taxonomy_terms_term_group', ["INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('building', 'castle', 1)"]];
+        yield 'term code not snake case' => ['chk_taxonomy_terms_code', ["INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('kind', 'Igloo-Bar', 99)"]];
+        yield 'term position zero' => ['chk_taxonomy_terms_position', ["INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('kind', 'igloo', 0)"]];
+        yield 'primary position zero' => ['chk_taxonomy_terms_primary_position', ["INSERT INTO taxonomy_terms (term_group, code, position, primary_position) VALUES ('kind', 'igloo', 99, 0)"]];
 
         // venue_terms
-        yield 'term assigned twice' => ['pk_venue_terms', ["INSERT INTO venue_terms (venue_id, term_group, term_code) VALUES ('{venue}', 'building', 'villa')"]];
-        yield 'second main building' => ['uk_venue_terms_venue_id_term_group_main', ["UPDATE venue_terms SET is_main = TRUE WHERE venue_id = '{venue}' AND term_code = 'villa'"]];
-        yield 'term of unknown venue' => ['fk_venue_terms_venue_id', ["INSERT INTO venue_terms (venue_id, term_group, term_code) VALUES ('{missing}', 'building', 'villa')"]];
-        yield 'unknown term' => ['fk_venue_terms_term', ["INSERT INTO venue_terms (venue_id, term_group, term_code) VALUES ('{venue}', 'building', 'spaceship')"]];
+        yield 'term assigned twice' => ['pk_venue_terms', ["INSERT INTO venue_terms (venue_id, term_group, term_code) VALUES ('{venue}', 'kind', 'castle')"]];
+        yield 'second main setting' => ['uk_venue_terms_venue_id_term_group_main', ["UPDATE venue_terms SET is_main = TRUE WHERE venue_id = '{venue}' AND term_code = 'city'"]];
+        yield 'term of unknown venue' => ['fk_venue_terms_venue_id', ["INSERT INTO venue_terms (venue_id, term_group, term_code) VALUES ('{missing}', 'kind', 'villa')"]];
+        yield 'unknown term' => ['fk_venue_terms_term', ["INSERT INTO venue_terms (venue_id, term_group, term_code) VALUES ('{venue}', 'kind', 'spaceship')"]];
         yield 'term in the wrong group' => ['fk_venue_terms_term', ["INSERT INTO venue_terms (venue_id, term_group, term_code) VALUES ('{venue}', 'setting', 'castle')"]];
-        yield 'used term is not deleted' => ['fk_venue_terms_term', ["DELETE FROM taxonomy_terms WHERE term_group = 'building' AND code = 'castle'"]];
+        yield 'used term is not deleted' => ['fk_venue_terms_term', ["DELETE FROM taxonomy_terms WHERE term_group = 'kind' AND code = 'castle'"]];
 
         // venue_rating_highlights
         yield 'highlight position taken' => ['pk_venue_rating_highlights', ["INSERT INTO venue_rating_highlights (venue_id, position, code) VALUES ('{venue}', 1, 'value')"]];
@@ -275,8 +277,8 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         yield 'FAQ answers' => [["UPDATE venues SET own_catering = 'fixed_caterer', daylight = FALSE WHERE id = '{venue}'"]];
         yield 'wedding facts at their bounds' => [["UPDATE venues SET price_level = 'exclusive', capacity_seated = 1, capacity_standing = 50000, party = 'limited', has_curfew = TRUE, curfew_at = '00:00', instagram = 'https://www.instagram.com/testhaus' WHERE id = '{venue}'"]];
         yield 'same slug in another locale' => [["INSERT INTO venue_translations (id, venue_id, locale, slug, summary) VALUES (gen_random_uuid(), '{venue2}', 'fr', 'testhaus-venues', 'Court.')"]];
-        yield 'many terms without primary position' => [["INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('building', 'igloo', 40), ('building', 'treehouse', 41)"]];
-        yield 'main setting and main building, other venue main building' => [["INSERT INTO venue_terms (venue_id, term_group, term_code, is_main) VALUES ('{venue2}', 'building', 'castle', TRUE), ('{venue2}', 'setting', 'lake', TRUE), ('{venue2}', 'setting', 'city', FALSE)"]];
+        yield 'many terms without primary position' => [["INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('kind', 'igloo', 14), ('kind', 'treehouse', 15)"]];
+        yield 'the same main setting and kind on another venue' => [["INSERT INTO venue_terms (venue_id, term_group, term_code, is_main) VALUES ('{venue2}', 'kind', 'castle', FALSE), ('{venue2}', 'setting', 'lake', TRUE), ('{venue2}', 'setting', 'city', FALSE)"]];
         yield 'three highlights' => [["INSERT INTO venue_rating_highlights (venue_id, position, code) VALUES ('{venue}', 2, 'value'), ('{venue}', 3, 'location')"]];
         yield 'room at its bounds' => [["UPDATE rooms SET capacity_min = 1, capacity_max = 50000, area_m2 = 50000, height_m = 30, floor_material = 'parquet', capacity_seminar_min = 20, capacity_seminar_max = 20, capacity_concert_max = 50000 WHERE id = '{room}'"]];
         yield 'photo with a single width in webp and jpg' => [["UPDATE venue_photos SET width = 300, height = 1, dominant_color = '#000000', variants = '{\"widths\": [300], \"formats\": [\"webp\", \"jpg\"]}' WHERE id = '{photo}'"]];

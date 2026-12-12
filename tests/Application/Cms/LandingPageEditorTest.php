@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Application\Cms;
 
 use App\Admin\ValueObject\AdminRole;
-use App\Factory\VenueTermFactory;
 use App\Geo\ValueObject\Canton;
 use App\Shared\ReadModel\ContentBlocks;
 use App\Tests\Integration\Geo\ImportsTownDataset;
@@ -14,7 +13,7 @@ use App\Tests\Support\Cms\HoldsAdvisoryLocks;
 use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Tests\Support\Http\RecordingHttpCachePurger;
 use App\Tests\Support\Search\LandingFixtures;
-use App\Venues\ValueObject\TermGroup;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\ArrayParameterType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -108,7 +107,7 @@ final class LandingPageEditorTest extends WebTestCase
 
         $this->inCanton(Canton::ZH, 1);
 
-        foreach (['q=xyz-unbekannt', 'typ=town', 'typ=building&q=zürich'] as $query) {
+        foreach (['q=xyz-unbekannt', 'typ=town', 'typ=kind&q=zürich'] as $query) {
             $empty = $this->client->request('GET', '/admin/landingpages?'.$query)->filter('.empty')->text();
             self::assertStringContainsString('Keine Seite passt zu diesem Filter.', $empty, $query);
             self::assertStringNotContainsString('sobald ein publizierter Eintrag', $empty, $query);
@@ -118,17 +117,21 @@ final class LandingPageEditorTest extends WebTestCase
     public function test_the_list_pages_by_fifty(): void
     {
         $this->logInAs(AdminRole::Editor);
-        $venue = $this->inCanton(Canton::ZH, 1)[0];
-        $codes = $this->connection->fetchFirstColumn("SELECT code FROM taxonomy_terms WHERE term_group = 'building' ORDER BY position");
-        foreach ($codes as $code) {
-            VenueTermFactory::new()->term(TermGroup::Building, (string) $code)->create(['venue' => $venue]);
-        }
-        $cantons = [Canton::BE, Canton::LU, Canton::UR, Canton::SZ, Canton::OW, Canton::NW, Canton::GL, Canton::ZG, Canton::FR, Canton::SO, Canton::BS];
-        foreach ($cantons as $canton) {
+        // 27 cantons, 13 kinds (one venue of every kind) and 12 towns: 52 pages.
+        foreach (Canton::cases() as $canton) {
             $this->inCanton($canton, 1);
         }
-        $total = 1 + \count($codes) + \count($cantons);
-        self::assertGreaterThan(50, $total);
+        $venue = $this->inCanton(Canton::ZH, 1);
+        foreach (VenueKind::cases() as $kind) {
+            $this->withKind($venue, $kind);
+        }
+        /** @var list<string> $towns */
+        $towns = $this->connection->fetchFirstColumn('SELECT name FROM towns GROUP BY name HAVING count(*) = 1 ORDER BY name LIMIT 12');
+        foreach ($towns as $town) {
+            $this->inTown($town, 1);
+        }
+        $total = \count(Canton::cases()) + \count(VenueKind::cases()) + \count($towns);
+        self::assertSame(52, $total);
 
         $first = $this->client->request('GET', '/admin/landingpages');
         $second = $this->client->request('GET', '/admin/landingpages?page=2');
@@ -222,15 +225,44 @@ final class LandingPageEditorTest extends WebTestCase
         self::assertSame('Seeufer', $public->filter('.listing-hero__intro strong')->text());
     }
 
-    public function test_a_save_reaches_the_public_page_of_a_building(): void
+    public function test_a_save_reaches_the_public_page_of_a_kind(): void
     {
         $this->logInAs(AdminRole::Editor);
-        $this->withBuilding($this->inCanton(Canton::ZH, 5), 'castle');
+        $this->withKind($this->inCanton(Canton::ZH, 5), VenueKind::Castle);
 
-        $public = $this->saveAndOpen('building.castle', '/hochzeitslocations/schloss');
+        $public = $this->saveAndOpen('kind.castle', '/hochzeitslocations/schloss');
 
         self::assertSame('Heiraten am See', $public->filter('title')->text());
         self::assertSame('Seeufer', $public->filter('.listing-hero__intro strong')->text());
+    }
+
+    public function test_the_list_names_kind_pages_and_never_reads_an_old_building_key(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $this->withKind($this->inCanton(Canton::ZH, 5), VenueKind::Castle);
+        // P6 of #59: rows under the building keys of before stay in the table, unread.
+        $this->store('landing.building.castle.intro', 'Alter Text zur Gebäudeart.');
+        $this->store('landing.building.castle.title', 'Alter Titel');
+
+        $crawler = $this->client->request('GET', '/admin/landingpages?typ=kind');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['kind.castle'], $this->prefixes($crawler));
+        self::assertStringContainsString('Location-Arten', $crawler->filter('.tab[aria-current="page"]')->text());
+        self::assertSame('Hochzeit in Schloss & Burg', $this->row($crawler, 'kind.castle')->filter('td')->eq(0)->text());
+        self::assertSame('Location-Art', $this->row($crawler, 'kind.castle')->filter('td')->eq(1)->text());
+        self::assertSame(['online', 'Standard'], $this->pills($crawler, 'kind.castle'));
+
+        $editor = $this->client->request('GET', '/admin/landingpages/kind.castle');
+        self::assertResponseIsSuccessful();
+        self::assertSame('', (string) $editor->filter('#landing_texts_locales_de_intro')->text());
+        self::assertSame('', (string) $editor->filter('#landing_texts_locales_de_title')->attr('value'));
+
+        $this->client->request('GET', '/admin/landingpages/building.castle');
+        self::assertResponseStatusCodeSame(404);
+        $this->client->request('GET', '/admin/landingpages?typ=building');
+        self::assertResponseIsSuccessful();
+        self::assertSame(['canton.zh', 'kind.castle'], $this->prefixes($this->client->getCrawler()), 'An unknown type is all types.');
     }
 
     public function test_clearing_every_field_deletes_the_rows_and_brings_the_default_back(): void
@@ -379,7 +411,7 @@ final class LandingPageEditorTest extends WebTestCase
         $this->logInAs(AdminRole::Editor);
         $this->inCanton(Canton::ZH, 5);
 
-        foreach (['canton.be', 'town.0199f0d0-0000-7000-8000-000000000001', 'building.castle', 'region.zh'] as $landing) {
+        foreach (['canton.be', 'town.0199f0d0-0000-7000-8000-000000000001', 'kind.castle', 'building.castle', 'region.zh'] as $landing) {
             $this->client->request('GET', '/admin/landingpages/'.$landing);
             self::assertResponseStatusCodeSame(404, $landing);
         }

@@ -20,7 +20,7 @@ final readonly class VenueListRow
     public const string MISSING_PHOTO = 'photo';
     public const string MISSING_INQUIRY_EMAIL = 'inquiry_email';
     public const string MISSING_SUMMARY = 'summary';
-    public const string MISSING_MAIN_BUILDING = 'main_building';
+    public const string MISSING_MAIN_KIND = 'main_kind';
 
     /**
      * @param list<string> $missing

@@ -17,8 +17,8 @@
 {{ venue.place|trans|md }}
 
 {% endif %}
-{% if venue.mainBuilding %}
-- {{ venue.mainBuilding|trans|md }}
+{% if venue.mainKind %}
+- {{ venue.mainKind|trans|md }}
 {% endif %}
 {% if venue.mainSetting %}
 - {{ venue.mainSetting|trans|md }}
@@ -33,6 +33,9 @@
 {% for group in venue.factGroups %}
 - **{{ group.group|trans|md }}:** {{ group.terms|map(term => term|trans)|join(', ')|md }}
 {% endfor %}
+{% if venue.aperoLocation %}
+- **{{ 'detail.facts.apero_location'|trans({}, 'venues')|md }}:** {{ 'detail.facts.apero_location_yes'|trans({}, 'venues')|md }}
+{% endif %}
 
 {% endif %}
 {% if wedding.hasAny() %}

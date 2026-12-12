@@ -1063,6 +1063,244 @@ is not reverted and need not be: the previous release has no code and no command
 stay, with what staff stated in them, for the day #60 comes back. The migration's `down()` drops
 both tables; nothing in production calls it.
 
+### Venue kinds (#59)
+
+#59 replaces the old Gebäude-Art group (39 codes, `term_group = 'building'`) by the 13 venue kinds.
+Every venue gets one Haupt-Art (`venues.main_kind`) and up to three weitere Arten (terms of the
+group `kind`). Two migrations, in this order:
+
+- M1 `Version20261212161438` is additive: the columns `venues.main_kind` and
+  `venues.apero_location`, the term groups `kind` and `style`, the setting `forest`.
+- M2 `Version20261212204830` re-keys every venue, then deletes the old group from `venue_terms`
+  and `taxonomy_terms`.
+
+M2's rule for a venue: the Haupt-Art is the kind of its main old term; without a main one, the
+kind of its old term with the lowest position; without any old term, `special`. Its other old
+terms become weitere Arten, without the Haupt-Art and without `special`, three at most. A venue
+with the old term `forest_hut` also gets the setting `countryside`. No Stil is derived.
+
+M2 guards itself, in one transaction: a failed precondition or postcondition rolls it back. A
+deploy runs each migration in its own transaction, so M1 stays applied when M2 stops. M1 is
+additive, so the old code goes on serving.
+
+**1. Before the deploy (read-only).** In the main checkout, with `make up` running, as in §CRM
+one Eintrag per Location (#56) step 1. The query writes nothing. Its labels are those of M2's
+`#59 pre:` lines in the deploy log, in the same order.
+
+The query is not M2's own, word for word: M2 reads `venues.main_kind` and the group `kind`, which
+production gets only with M1 in the same deploy. This query reads neither, so it runs on the
+schema before the deploy. It prints 0 for G1 and G2 without counting them: both count venues that
+have a main kind or a `kind` term, and a database without M1 cannot hold either. Every other row
+is M2's count. On a development database with old terms its output was the same as M2's, line for
+line.
+
+```sh
+read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+WITH m (code, kind) AS (VALUES
+    ('bar_club', 'special'), ('farm_barn', 'farm_barn'), ('mountain_hut', 'mountain_lodge'), ('brewery_winery',
+    'winery'), ('medieval_castle', 'castle'), ('cafe', 'special'), ('casino', 'special'), ('digital_venue',
+    'special'), ('experience_creative', 'special'), ('event_hall', 'hall'), ('event_venue', 'special'),
+    ('factory_hall', 'industrial_loft'), ('mobile_venue', 'special'), ('leisure_facility', 'special'),
+    ('gallery_studio', 'special'), ('garden_greenhouse', 'garden_pavilion'), ('hangar_shipyard', 'special'),
+    ('historic_site', 'special'), ('wedding_venue', 'special'), ('cave_fortress', 'special'), ('hotel', 'hotel'),
+    ('cinema', 'special'), ('congress_centre', 'special'), ('cultural_centre', 'villa'), ('exhibition_hall',
+    'special'), ('museum', 'special'), ('open_air', 'special'), ('party_room', 'special'), ('restaurant',
+    'restaurant'), ('ship', 'ship'), ('castle', 'castle'), ('seminar_room', 'special'), ('meeting_room',
+    'special'), ('theatre', 'special'), ('tram_train_bus', 'special'), ('villa', 'villa'), ('forest_hut',
+    'restaurant'), ('tent', 'garden_pavilion'), ('guild_hall', 'special')
+), main AS (
+    SELECT v.id, b.code, b.kind, b.position
+    FROM venues v
+    LEFT JOIN LATERAL (
+        SELECT m.code, m.kind, t.position
+        FROM venue_terms vt
+        JOIN taxonomy_terms t ON t.term_group = vt.term_group AND t.code = vt.term_code
+        JOIN m ON m.code = vt.term_code
+        WHERE vt.venue_id = v.id AND vt.term_group = 'building'
+        ORDER BY vt.is_main DESC, t.position
+        LIMIT 1
+    ) b ON TRUE
+)
+SELECT label, n FROM (
+    SELECT 1 AS ord, 0 AS pos, 'G1 venues with a building term and a main kind already' AS label, 0::bigint AS n
+    UNION ALL SELECT 2, 0, 'G2 venues without a main kind that have a kind term already', 0
+    UNION ALL SELECT 3, 0, 'G3 building codes outside the re-keying table', (SELECT count(*) FROM taxonomy_terms t WHERE t.term_group = 'building' AND NOT EXISTS (SELECT 1 FROM m WHERE m.code = t.code))
+    UNION ALL SELECT 4, 0, 'R1 venues', (SELECT count(*) FROM venues)
+    UNION ALL SELECT 5, 0, 'R2 venues without a building term', (SELECT count(*) FROM venues v WHERE NOT EXISTS (SELECT 1 FROM venue_terms x WHERE x.venue_id = v.id AND x.term_group = 'building'))
+    UNION ALL SELECT 6, 0, 'R3 venues whose main kind is special afterwards', (SELECT count(*) FROM main WHERE COALESCE(kind, 'special') = 'special')
+    UNION ALL SELECT 7, 0, 'R4 published venues without a main building term', (SELECT count(*) FROM venues v WHERE v.status = 'published' AND NOT EXISTS (SELECT 1 FROM venue_terms x WHERE x.venue_id = v.id AND x.term_group = 'building' AND x.is_main))
+    UNION ALL SELECT 8, 0, 'R5 content_blocks rows under landing.building.%', (SELECT count(*) FROM content_blocks WHERE key LIKE 'landing.building.%')
+    UNION ALL SELECT 9, position, 'main ' || code || ' -> ' || kind, count(*) FROM main WHERE code IS NOT NULL GROUP BY code, kind, position
+) c
+ORDER BY ord, pos;
+SQL
+```
+
+No expected figure is written here: production's counts are known only when the owner has run the
+query. The first three rows are the guards. Each must be 0; one above 0 aborts M2 in the deploy,
+with nothing changed.
+
+| Row | Must be | Meaning, and what to do |
+|---|---|---|
+| G1 venues with a building term and a main kind already | 0 | Printed, not counted (see above). Counted by the query "G1 and G2" below, once M1 is applied |
+| G2 venues without a main kind that have a kind term already | 0 | As G1 |
+| G3 building codes outside the re-keying table | 0 | Above 0: the old group holds a code M2's table does not know, so a row was added by hand. Do not deploy. List the group with the query "G3" below and tell the lead: M2 needs a kind for that code first |
+| R1 venues | any | All venues, every status. Informational; a postcondition starts from the live value |
+| R2 venues without a building term | any | Each of them gets `special` |
+| R3 venues whose main kind is special afterwards | the owner decides | **The number to look at before deploying.** R2, plus the venues whose deciding old code has no kind of its own. The query "R3" below lists them. Staff give each its real Haupt-Art in the CMS afterwards, or cycle #68's import does. If the number is not acceptable, do not deploy and tell the lead |
+| R4 published venues without a main building term | any | Published venues whose Haupt-Art does not come from a main old term: it comes from their old term with the lowest position, or it is `special`. Informational |
+| R5 content_blocks rows under landing.building.% | any | Texts staff wrote for the old group's landing pages. They stay in the table and nothing reads them after the deploy (step 3) |
+| main `<code>` -> `<kind>` | any | One row per old code that decides the Haupt-Art of at least one venue, in the old position order. The sum of these rows plus R2 is R1. No such row: no venue has an old term |
+
+```sql
+-- R3: the venues whose main kind becomes special. deciding_code is NULL for a venue without an old term.
+WITH m (code, kind) AS (VALUES
+    ('bar_club', 'special'), ('farm_barn', 'farm_barn'), ('mountain_hut', 'mountain_lodge'), ('brewery_winery',
+    'winery'), ('medieval_castle', 'castle'), ('cafe', 'special'), ('casino', 'special'), ('digital_venue',
+    'special'), ('experience_creative', 'special'), ('event_hall', 'hall'), ('event_venue', 'special'),
+    ('factory_hall', 'industrial_loft'), ('mobile_venue', 'special'), ('leisure_facility', 'special'),
+    ('gallery_studio', 'special'), ('garden_greenhouse', 'garden_pavilion'), ('hangar_shipyard', 'special'),
+    ('historic_site', 'special'), ('wedding_venue', 'special'), ('cave_fortress', 'special'), ('hotel', 'hotel'),
+    ('cinema', 'special'), ('congress_centre', 'special'), ('cultural_centre', 'villa'), ('exhibition_hall',
+    'special'), ('museum', 'special'), ('open_air', 'special'), ('party_room', 'special'), ('restaurant',
+    'restaurant'), ('ship', 'ship'), ('castle', 'castle'), ('seminar_room', 'special'), ('meeting_room',
+    'special'), ('theatre', 'special'), ('tram_train_bus', 'special'), ('villa', 'villa'), ('forest_hut',
+    'restaurant'), ('tent', 'garden_pavilion'), ('guild_hall', 'special')
+), main AS (
+    SELECT v.id, b.code, b.kind, b.position
+    FROM venues v
+    LEFT JOIN LATERAL (
+        SELECT m.code, m.kind, t.position
+        FROM venue_terms vt
+        JOIN taxonomy_terms t ON t.term_group = vt.term_group AND t.code = vt.term_code
+        JOIN m ON m.code = vt.term_code
+        WHERE vt.venue_id = v.id AND vt.term_group = 'building'
+        ORDER BY vt.is_main DESC, t.position
+        LIMIT 1
+    ) b ON TRUE
+)
+SELECT v.number, v.name, v.status, main.code AS deciding_code FROM main JOIN venues v ON v.id = main.id WHERE COALESCE(main.kind, 'special') = 'special' ORDER BY v.number;
+```
+
+```sql
+-- G3 above 0: the codes of the old group. A code that is not in the VALUES list of the first query is the one M2 refuses.
+SELECT code, position FROM taxonomy_terms WHERE term_group = 'building' ORDER BY position;
+```
+
+```sql
+-- G1 and G2, M2's own queries, word for word. They run only once M1 is applied, so after a deploy that M2 stopped.
+-- Before that the answer is: column v.main_kind does not exist.
+SELECT 'G1 venues with a building term and a main kind already' AS label, (SELECT count(*) FROM venues v WHERE v.main_kind IS NOT NULL AND EXISTS (SELECT 1 FROM venue_terms x WHERE x.venue_id = v.id AND x.term_group = 'building')) AS n
+UNION ALL SELECT 'G2 venues without a main kind that have a kind term already', (SELECT count(*) FROM venues v WHERE v.main_kind IS NULL AND EXISTS (SELECT 1 FROM venue_terms x WHERE x.venue_id = v.id AND x.term_group = 'kind'));
+```
+
+**2. What the deploy prints.**
+
+- **All three guards 0:** the deploy goes on. Its log shows these lines in this order, each after
+  Doctrine's `[notice]`, then one `main` line per deciding old code:
+
+  ```text
+  #59 pre: G1 venues with a building term and a main kind already = <n>
+  #59 pre: G2 venues without a main kind that have a kind term already = <n>
+  #59 pre: G3 building codes outside the re-keying table = <n>
+  #59 pre: R1 venues = <n>
+  #59 pre: R2 venues without a building term = <n>
+  #59 pre: R3 venues whose main kind is special afterwards = <n>
+  #59 pre: R4 published venues without a main building term = <n>
+  #59 pre: R5 content_blocks rows under landing.building.% = <n>
+  #59 pre: main <code> -> <kind> = <n>
+  ```
+
+  The numbers are those of step 1, unless staff saved a venue in between.
+- **A guard above 0:** M2 aborts with one message that names every failing row, for example
+  `#59 precondition failed: G3 = 1 (building codes outside the re-keying table). Nothing was changed. See docs/operations.md "Venue kinds (#59)".`,
+  then `bin/deploy` says `the migration failed, the app is unchanged`. "Nothing was changed" is
+  M2's: M1 is applied and stays, and the old code serves. For G3, do what the table says. G1 or
+  G2 above 0 means a venue holds a main kind or a `kind` term next to its old terms. Neither M1
+  nor the old code writes one, so it is a hand-written statement; M2 overwrites nothing. Tell the
+  lead, and do not deploy again before the row is 0.
+- **A postcondition fails:** `#59 postcondition failed: <check>: expected <n>, got <m>[; <check>: …]. Nothing was changed. See docs/operations.md "Venue kinds (#59)".`
+  The checks are `P-venues` (R1), `P-main` (0 venues without a main kind), `P-special` (venues
+  with the main kind `special` = R3), `P-kinds` (0 venues with more than three `kind` terms),
+  `P-kind-is-main` (0 `kind` terms equal to the venue's main kind), `P-venue-terms` and `P-terms`
+  (0 rows of the old group left in `venue_terms` and in `taxonomy_terms`). Same state as above;
+  tell the lead, do not retry. Concurrent traffic cannot cause it: before its first count M2
+  locks `venues`, `venue_terms` and `taxonomy_terms` against writers (SHARE ROW EXCLUSIVE mode),
+  so a staff save sent meanwhile waits the second the migration takes.
+- **`canceling statement due to lock timeout`:** a query held one of those tables for 15 s, so M2
+  gave up before changing anything. The first lock lets readers through, but the later
+  `ALTER TABLE` takes ACCESS EXCLUSIVE on `taxonomy_terms`, so a long reader can cause it too.
+  Same state as above; deploy again at a quieter moment.
+
+A note on the deploy window: M2 is not additive (§Deploy and purge, step 3, names #55 and #56
+only). For the seconds between M2 and the sync the old code runs on the re-keyed data: it finds no
+term of the old group and does not know the group `kind`, so a venue page that is not in the HTTP
+cache can answer 500. This is read from the code, not rehearsed. Deploy on a quiet evening.
+
+**3. After the deploy (read-only).** From the main checkout, as in step 1:
+
+```sql
+SELECT 'M2 applied' AS metric, (SELECT count(*) FROM doctrine_migration_versions WHERE version = 'DoctrineMigrations\Version20261212204830') AS n
+UNION ALL SELECT 'old group rows in venue_terms', (SELECT count(*) FROM venue_terms WHERE term_group = 'building')
+UNION ALL SELECT 'old group rows in taxonomy_terms', (SELECT count(*) FROM taxonomy_terms WHERE term_group = 'building')
+UNION ALL SELECT 'published venues without a main kind', (SELECT count(*) FROM venues WHERE status = 'published' AND main_kind IS NULL)
+UNION ALL SELECT 'venues without a main kind', (SELECT count(*) FROM venues WHERE main_kind IS NULL)
+UNION ALL SELECT 'venues with the main kind special', (SELECT count(*) FROM venues WHERE main_kind = 'special')
+UNION ALL SELECT 'content_blocks rows under landing.building.%', (SELECT count(*) FROM content_blocks WHERE key LIKE 'landing.building.%');
+```
+
+| Row | Expected | Otherwise |
+|---|---|---|
+| M2 applied | 1 | 0: M2 did not run. Read the migration step of the deploy log (step 2) |
+| old group rows in venue_terms | 0 | Tell the lead: no code can read such a row |
+| old group rows in taxonomy_terms | 0 | As above |
+| published venues without a main kind | 0 | Tell the lead: the CMS and the import refuse to publish a venue without a Haupt-Art, so it is a hand-written statement |
+| venues without a main kind | 0 right after the deploy | Above 0 later: drafts created since. A draft may have no Haupt-Art |
+| venues with the main kind special | R3 of the deploy log | Lower later, as staff or #68 give these venues their real Haupt-Art |
+| content_blocks rows under landing.building.% | R5 of the deploy log | See below |
+
+- **The rows under `landing.building.%`** are left in place and never read. A kind's landing page
+  reads `landing.kind.<kind>.…` and shows its catalogue text until staff write one. Do not delete
+  the old rows: cycle #66 decides what happens to them.
+- **The old landing pages:** `/hochzeitslocations/<old-slug>` answers 404 until cycle #66 writes
+  the redirects. An old slug that is also a kind's slug is that kind's page, when the kind has
+  one. The deploy cleared the HTTP cache, so no `purge` is needed.
+- **The R3 list** of step 1 is the work list: each of those venues shows `special` as its
+  Haupt-Art until staff choose another in the CMS.
+
+**Undo.** Revert the #59 commits on `main` and wait for CI. Then restore Neon to just before the
+deploy (§Restore production) and deploy at once. Only the restore brings back every venue's exact
+old terms; the writes made since the deploy are lost with it. Reverting the code alone fails: the
+old code needs the old group's rows and does not know the group `kind`.
+
+M2's `down()` is not complete. It restores the vocabulary exactly (the 39 rows with their
+positions, and the CHECK with the old group). It gives every venue one old term per kind, the
+Haupt-Art as the main term, then deletes the venues' `kind` terms and sets every `main_kind` to
+NULL. It cannot restore:
+
+- an old code that shared its kind with another. `tent`, `medieval_castle`, `forest_hut`,
+  `cultural_centre` and the 23 codes besides `experience_creative` that became `special` come back
+  as `garden_greenhouse`, `castle`, `restaurant`, `villa` and `experience_creative`;
+- a fourth and later weitere Art, which M2 cut;
+- which venue had no old term at all: it comes back with `experience_creative` as its main term;
+- the kind `monastery_chapel`, set in the CMS since the deploy: it comes back as
+  `experience_creative`;
+- and it does not remove the `countryside` terms M2 added.
+
+So the lead takes `down()` only when the writes made since the deploy count for more than the
+exact old terms. In the app directory, before deploying the revert:
+
+```sh
+/usr/local/php85/bin/php bin/console doctrine:migrations:execute 'DoctrineMigrations\Version20261212204830' --down --no-interaction
+```
+
+This path is not rehearsed. Two things are read from the code only. Between `down()` and the sync
+of the revert the new code runs on rows of the old group, which it does not know (the deploy
+window in reverse). And M1 stays applied: a Stil saved since the deploy stays in `venue_terms`,
+and the reverted code does not know the group `style`. M1's `down()` (`Version20261212161438`, the
+same command) deletes those terms and drops `main_kind` and `apero_location`; it runs after M2's.
+
 ## Content import
 
 The server has too little memory and a slow AVIF encoder, so it never imports. `bin/prod-import`

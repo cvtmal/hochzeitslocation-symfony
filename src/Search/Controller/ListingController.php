@@ -21,7 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The public listing `/hochzeitslocations` (LP-1…LP-6) and its landing pages (#17):
- * `/hochzeitslocations/{slug}` (a canton, else a building type) and
+ * `/hochzeitslocations/{slug}` (a canton, else a kind of venue) and
  * `/hochzeitslocations/{canton}/{town}`. A landing path stands for its facets, which win over
  * the same parameters in the query string; every other filter stays in the query (#6 codec).
  * An unknown or under-threshold landing page and a page beyond the last answer 404, never a

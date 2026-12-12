@@ -129,7 +129,7 @@ final class ListingExtension
     }
 
     /**
-     * Listing and building pages: the top canton pages, then the building pages. A canton page
+     * Listing and kind pages: the top canton pages, then the kind pages. A canton page
      * puts its town pages first, a town page its sibling towns and its canton. The current page
      * is never linked.
      *
@@ -149,7 +149,7 @@ final class ListingExtension
         )), 0, self::RELATED_CANTONS);
 
         $links = [];
-        foreach ([...$first, ...$cantons, ...$this->landings->buildings()] as $page) {
+        foreach ([...$first, ...$cantons, ...$this->landings->kinds()] as $page) {
             if ($page !== $current) {
                 $links[] = ['label' => $this->landingLabel($page, 'related'), 'href' => $this->paths->path($page)];
             }
@@ -224,7 +224,7 @@ final class ListingExtension
 
     /**
      * A landing page's link text: `related` for "Andere suchten auch nach", `breadcrumb` for
-     * its breadcrumb step. A building page is its heading in both.
+     * its breadcrumb step. A kind page is its heading in both.
      */
     private function landingLabel(LandingPage $page, string $context): string
     {
@@ -235,7 +235,7 @@ final class ListingExtension
             LandingType::Town => 'related' === $context
                 ? $this->translator->trans('related.town', ['town' => $page->townName], 'search')
                 : (string) $page->townName,
-            LandingType::Building => $this->translator->trans('landing.building.'.$page->building.'.heading', [], 'search'),
+            LandingType::Kind => $this->translator->trans('landing.kind.'.$page->kind.'.heading', [], 'search'),
         };
     }
 }

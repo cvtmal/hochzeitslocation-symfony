@@ -8,7 +8,7 @@ use App\Shared\Messenger\AuditableCommand;
 use App\Shared\Messenger\AuditSubject;
 
 /**
- * Puts the venue online (#24, CMS-3, D14). It needs a summary in the default locale, a main building and at least one gallery photo (venue-level, not a room's); a gap is a VenueRuleViolation listing it.
+ * Puts the venue online (#24, CMS-3, D14). It needs a summary in the default locale, a Haupt-Art and at least one gallery photo (venue-level, not a room's); a gap is a VenueRuleViolation listing it.
  */
 final readonly class PublishVenue implements AuditableCommand
 {

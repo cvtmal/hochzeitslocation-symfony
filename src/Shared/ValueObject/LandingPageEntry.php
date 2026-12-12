@@ -14,8 +14,8 @@ final readonly class LandingPageEntry
     public const array FIELDS = ['intro', 'title', 'description'];
 
     /**
-     * @param 'canton'|'town'|'building' $type
-     * @param string|null                $url  absolute public URL, only for a page that passes the threshold
+     * @param 'canton'|'town'|'kind' $type
+     * @param string|null            $url  absolute public URL, only for a page that passes the threshold
      */
     public function __construct(
         public string $keyPrefix,

@@ -11,7 +11,7 @@ use App\Shared\Http\HttpCacheClearer;
  * request already reading a body is not broken (HttpCacheClearer::invalidate()). A venue
  * appears on more pages than a URL list could name: its detail page under every current and
  * history slug, the listing pages of every filter state that matches it, its canton, town and
- * building landing pages, the similar-venues fragment of other venues' pages, the sitemaps and
+ * kind landing pages, the similar-venues fragment of other venues' pages, the sitemaps and
  * the footer's canton list. Symfony's store has no tags, so a precise purge would miss some;
  * invalidating everything never does, and edits are rare enough that a cold store costs little.
  *

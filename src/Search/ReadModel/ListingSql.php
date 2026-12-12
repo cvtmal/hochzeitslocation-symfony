@@ -16,8 +16,9 @@ use Doctrine\DBAL\ParameterType;
  *
  * - Published means status published and a translation in the default locale (the card
  *   needs a slug and a summary).
- * - Groups combine with AND; inside a group setting, building and price are OR, the other
- *   term groups and access AND. Guests pick a GuestBand on capacity_max alone (#51);
+ * - Groups combine with AND; inside a group setting, kind, style and price are OR, the other
+ *   term groups and access AND. A kind matches the venue's Haupt-Art (venues.main_kind) or one
+ *   of its weitere Arten (terms of the group kind). Guests pick a GuestBand on capacity_max alone (#51);
  *   capacity_min is not read. No curfew means the venue stated it: has_curfew NULL is unknown
  *   and never matches.
  * - The radius centre is a joined MATERIALIZED CTE (`centre c`): only that shape lets the
@@ -28,7 +29,7 @@ use Doctrine\DBAL\ParameterType;
 final readonly class ListingSql
 {
     /** Term groups whose values match any of (OR); every other filtered group needs all (AND). */
-    private const OR_GROUPS = [TermGroup::Setting, TermGroup::Building];
+    private const OR_GROUPS = [TermGroup::Setting, TermGroup::Kind, TermGroup::Style];
 
     /** `WITH centre AS MATERIALIZED (…)` for a radius search, else ''. */
     public string $with;
@@ -97,7 +98,9 @@ final readonly class ListingSql
             $params['g_'.$g] = $g;
             $params['c_'.$g] = $codes;
             $types['c_'.$g] = ArrayParameterType::STRING;
-            if (\in_array($group, self::OR_GROUPS, true)) {
+            if (TermGroup::Kind === $group) {
+                $where[] = "(v.main_kind IN (:c_{$g}) OR EXISTS (SELECT 1 FROM venue_terms x WHERE x.venue_id = v.id AND x.term_group = :g_{$g} AND x.term_code IN (:c_{$g})))";
+            } elseif (\in_array($group, self::OR_GROUPS, true)) {
                 $where[] = "EXISTS (SELECT 1 FROM venue_terms x WHERE x.venue_id = v.id AND x.term_group = :g_{$g} AND x.term_code IN (:c_{$g}))";
             } else {
                 $where[] = "(SELECT count(*) FROM venue_terms x WHERE x.venue_id = v.id AND x.term_group = :g_{$g} AND x.term_code IN (:c_{$g})) = :n_{$g}";

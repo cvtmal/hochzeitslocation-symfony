@@ -87,7 +87,10 @@ final class DemoStoryTest extends KernelTestCase
             SELECT v.room_count,
                 (SELECT count(*) FROM rooms r WHERE r.venue_id = v.id) AS rooms,
                 (SELECT count(*) FROM venue_documents d WHERE d.venue_id = v.id) AS documents,
-                (SELECT count(*) FROM venue_terms t WHERE t.venue_id = v.id AND t.term_group = 'building' AND t.is_main) AS main_buildings,
+                v.main_kind,
+                (SELECT count(*) FROM venue_terms t WHERE t.venue_id = v.id AND t.term_group = 'kind') AS kinds,
+                (SELECT count(*) FROM venue_terms t WHERE t.venue_id = v.id AND t.term_group = 'kind' AND t.term_code = v.main_kind) AS main_kind_among_kinds,
+                (SELECT count(*) FROM venue_terms t WHERE t.venue_id = v.id AND t.term_group = 'style') AS styles,
                 (SELECT count(*) FROM venue_terms t WHERE t.venue_id = v.id AND t.term_group = 'setting' AND t.is_main) AS main_settings,
                 (SELECT count(*) FROM venue_terms t WHERE t.venue_id = v.id AND t.term_group = 'suitable_for' AND t.term_code = 'wedding') AS wedding,
                 (SELECT max(r.capacity_max) FROM rooms r WHERE r.venue_id = v.id) AS largest_room_capacity,
@@ -99,11 +102,22 @@ final class DemoStoryTest extends KernelTestCase
             self::assertGreaterThanOrEqual(1, (int) $venue['rooms']);
             self::assertLessThanOrEqual(5, (int) $venue['rooms']);
             self::assertLessThanOrEqual(2, (int) $venue['documents']);
-            self::assertSame(1, (int) $venue['main_buildings']);
+            self::assertNotNull($venue['main_kind']);
+            self::assertLessThanOrEqual(3, (int) $venue['kinds']);
+            self::assertSame(0, (int) $venue['main_kind_among_kinds']);
+            self::assertLessThanOrEqual(2, (int) $venue['styles']);
             self::assertSame(1, (int) $venue['main_settings']);
             self::assertSame(1, (int) $venue['wedding']);
             self::assertSame((int) $venue['capacity_max'], (int) $venue['largest_room_capacity']);
         }
+
+        // #59: no venue carries a building any more; Art, Stil and Apéro are spread, not constant.
+        self::assertSame(0, $this->rows("SELECT count(*) FROM venue_terms WHERE term_group = 'building'"));
+        self::assertSame(0, $this->rows("SELECT count(*) FROM venue_terms WHERE is_main AND term_group <> 'setting'"));
+        self::assertGreaterThan(0, $this->rows("SELECT count(*) FROM venue_terms WHERE term_group = 'kind'"));
+        self::assertGreaterThan(0, $this->rows("SELECT count(*) FROM venue_terms WHERE term_group = 'style'"));
+        self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE apero_location'));
+        self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE NOT apero_location'));
 
         $this->assertWeddingFacts();
         $this->assertPhotos();

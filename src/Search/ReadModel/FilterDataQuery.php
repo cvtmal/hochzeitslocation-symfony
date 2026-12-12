@@ -58,8 +58,9 @@ final class FilterDataQuery implements ResetInterface
     }
 
     /**
-     * The group's codes that have data or are active, in vocabulary order: primary_position
-     * first, then position. A group that is not a listing filter has none.
+     * The group's codes that have data or are active, in vocabulary order (position). A kind
+     * has data when it is a published venue's Haupt-Art or one of its weitere Arten. A group
+     * that is not a listing filter has none.
      *
      * @param list<string> $active
      *
@@ -107,10 +108,12 @@ final class FilterDataQuery implements ResetInterface
                 SELECT t.term_group, t.code, EXISTS (
                     SELECT 1 FROM venue_terms x JOIN {$published->from} ON v.id = x.venue_id
                     WHERE x.term_group = t.term_group AND x.term_code = t.code AND {$published->where}
-                ) AS has_data
+                ) OR (t.term_group = 'kind' AND EXISTS (
+                    SELECT 1 FROM {$published->from} WHERE v.main_kind = t.code AND {$published->where}
+                )) AS has_data
                 FROM taxonomy_terms t
                 WHERE t.term_group IN (:groups)
-                ORDER BY t.term_group, t.primary_position NULLS LAST, t.position
+                ORDER BY t.term_group, t.position
                 SQL,
             $published->params + ['groups' => array_map(static fn (TermGroup $group): string => $group->value, array_values(SearchCriteria::PARAMS))],
             $published->types + ['groups' => ArrayParameterType::STRING],

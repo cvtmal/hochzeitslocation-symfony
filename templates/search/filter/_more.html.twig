@@ -6,7 +6,7 @@
     `params` drives the pill's N, its × link, the reset link and _hidden_state; #33's are the last five.
     The form lives in search/filter/_more_form.html.twig; the footer's submit button joins it by its `form` attribute.
 #}
-{%- set params = ['q', 'setting', 'access', 'building', 'infra', 'furniture', 'tech', 'surroundings', 'rooms', 'area', 'height', 'price', 'ceremony', 'amenity', 'usage', 'curfew'] -%}
+{%- set params = ['q', 'setting', 'access', 'kind', 'style', 'infra', 'furniture', 'tech', 'surroundings', 'rooms', 'area', 'height', 'price', 'ceremony', 'amenity', 'usage', 'curfew'] -%}
 {%- if part == 'trigger' -%}
     {%- set query = criteria.toQuery() -%}
     {%- set active = params|filter(param => query[param] is defined)|length -%}

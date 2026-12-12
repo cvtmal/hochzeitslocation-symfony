@@ -24,8 +24,10 @@ final class ContentSchemaTest extends TestCase
         return [
             'name' => 'Schloss Beispiel',
             'tier' => 'premium',
+            'main_kind' => 'castle',
             'status' => 'published',
             'price_level' => 'medium',
+            'apero_location' => true,
             'capacity' => ['min' => 20, 'max' => 180, 'seated' => 120, 'standing' => 180],
             'address' => ['street' => 'Seestrasse 1', 'zip' => '8001', 'town' => 'Zürich', 'canton' => 'zh'],
             'geo' => ['lat' => 47.37, 'lng' => 8.54],
@@ -38,10 +40,10 @@ final class ContentSchemaTest extends TestCase
             'faq' => ['own_catering' => 'allowed', 'daylight' => null],
             'party' => ['allowed' => 'limited', 'has_curfew' => true, 'curfew_at' => '02:00'],
             'terms' => [
-                'setting' => ['lake'], 'building' => ['castle', 'event_venue'], 'suitable_for' => ['wedding'], 'surroundings' => ['garden'],
+                'setting' => ['lake'], 'kind' => ['hotel', 'restaurant'], 'style' => ['romantic'], 'suitable_for' => ['wedding'], 'surroundings' => ['garden'],
                 'ceremony' => ['free_ceremony'], 'amenity' => ['overnight', 'dance_floor'], 'dining' => ['vegan'], 'vendor' => ['dj'], 'usage' => ['exclusive'], 'language' => ['de', 'gsw'],
             ],
-            'main_terms' => ['building' => 'castle', 'setting' => 'lake'],
+            'main_terms' => ['setting' => 'lake'],
             'translations' => ['de' => [
                 'summary' => 'Kurz.', 'description' => 'Lang.', 'meta_description' => 'Meta.', 'parking_text' => 'Parkplätze.',
                 'ambience' => 'Romantisch am See', 'capacity_note' => 'Mit Tanzfläche 100 Plätze.', 'party_note' => 'Musik bis 2 Uhr.', 'opening_hours' => 'Mai bis Oktober',
@@ -82,7 +84,12 @@ final class ContentSchemaTest extends TestCase
             return $data;
         };
 
-        yield 'unknown term code' => [$set($full, 'terms.building', ['castle', 'palace']), '/terms/building/1: "palace" is not an allowed value'];
+        yield 'unknown term code' => [$set($full, 'terms.kind', ['hotel', 'palace']), '/terms/kind/1: "palace" is not an allowed value'];
+        yield 'unknown main kind' => [$set($full, 'main_kind', 'palace'), '/main_kind: "palace" is not an allowed value'];
+        yield 'four further kinds' => [$set($full, 'terms.kind', ['hotel', 'restaurant', 'villa', 'winery']), '/terms/kind:'];
+        yield 'apero location as text' => [$set($full, 'apero_location', 'yes'), '/apero_location:'];
+        yield 'a building group, removed in #59' => [$set($full, 'terms.building', ['castle']), '/terms: Unknown properties: building'];
+        yield 'a main building, removed in #59' => [$set($full, 'main_terms.building', 'castle'), '/main_terms: Unknown properties: building'];
         yield 'unknown tier' => [$set($full, 'tier', 'gold'), '/tier: "gold" is not an allowed value'];
         yield 'extra property' => [$set($full, 'slug', 'schloss'), '/: Unknown properties: slug'];
         yield 'unquoted zip' => [$set($full, 'address.zip', 8001), '/address/zip:'];
@@ -118,11 +125,11 @@ final class ContentSchemaTest extends TestCase
     public function test_one_failing_field_does_not_report_its_valid_siblings_as_unknown(): void
     {
         $data = self::full();
-        $data['terms']['building'] = ['palace'];
+        $data['terms']['kind'] = ['palace'];
 
         $errors = self::schema()->validate(self::object($data));
 
-        self::assertSame(['/terms/building/0: "palace" is not an allowed value'], $errors);
+        self::assertSame(['/terms/kind/0: "palace" is not an allowed value'], $errors);
     }
 
     public function test_several_failures_come_back_together(): void

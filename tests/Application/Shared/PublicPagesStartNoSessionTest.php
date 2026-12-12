@@ -60,7 +60,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
             'legacy_venue_markdown' => [['slug' => DetailVenues::FULL_SLUG], ['slug' => self::HISTORY_SLUG]],
             'legacy_venue_phone' => [['slug' => DetailVenues::FULL_SLUG], ['slug' => self::HISTORY_SLUG]],
             'legacy_inquiry_submit' => [['slug' => DetailVenues::FULL_SLUG]],
-            'listing_landing' => [['slug' => 'zuerich'], ['slug' => $data['building']]],
+            'listing_landing' => [['slug' => 'zuerich'], ['slug' => $data['kind']]],
             'listing_town' => [['canton' => 'zuerich', 'town' => $data['town']]],
             'sitemap_venues' => [['n' => 1]],
             'merkliste_toggle' => [['number' => $data['number']]],

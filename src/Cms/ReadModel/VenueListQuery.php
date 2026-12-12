@@ -30,7 +30,7 @@ final class VenueListQuery
         VenueListRow::MISSING_PHOTO => 'NOT EXISTS (SELECT 1 FROM venue_photos p WHERE p.venue_id = v.id AND p.room_id IS NULL)',
         VenueListRow::MISSING_INQUIRY_EMAIL => 'v.inquiry_email IS NULL',
         VenueListRow::MISSING_SUMMARY => "(t.summary IS NULL OR btrim(t.summary) = '')",
-        VenueListRow::MISSING_MAIN_BUILDING => "NOT EXISTS (SELECT 1 FROM venue_terms vt WHERE vt.venue_id = v.id AND vt.term_group = 'building' AND vt.is_main)",
+        VenueListRow::MISSING_MAIN_KIND => 'v.main_kind IS NULL',
     ];
 
     /** `default_locale` is bound by every statement. */

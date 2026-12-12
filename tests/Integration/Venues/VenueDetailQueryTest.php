@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Venues;
 
 use App\Factory\VenueFactory;
 use App\Factory\VenueSlugHistoryFactory;
+use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Geo\ValueObject\Canton;
 use App\Media\ValueObject\Picture;
@@ -25,6 +26,7 @@ use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\Term;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenuePlace;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use Doctrine\DBAL\Connection;
@@ -256,12 +258,14 @@ final class VenueDetailQueryTest extends KernelTestCase
         self::assertEqualsWithDelta(DetailVenues::town('Zürich')->lat(), $detail->lat, 0.0001);
         self::assertFalse($detail->coordinatesFromTown);
 
-        self::assertEquals(new Term(TermGroup::Building, 'castle'), $detail->mainBuilding);
+        self::assertSame(VenueKind::Castle, $detail->mainKind);
+        self::assertTrue($detail->aperoLocation);
         self::assertEquals(new Term(TermGroup::Setting, 'lake'), $detail->mainSetting);
         self::assertSame(
             [
-                'building' => ['castle', 'villa'],
+                'kind' => ['castle', 'villa'],
                 'setting' => ['lake'],
+                'style' => ['romantic'],
                 'suitable_for' => ['wedding', 'family_celebration'],
                 'infrastructure' => ['wifi', 'stage'],
                 'surroundings' => ['garden'],
@@ -340,7 +344,8 @@ final class VenueDetailQueryTest extends KernelTestCase
         self::assertNull($detail->metaDescription);
         self::assertNull($detail->street);
         self::assertNull($detail->capacityMin);
-        self::assertNull($detail->mainBuilding);
+        self::assertNull($detail->mainKind);
+        self::assertFalse($detail->aperoLocation);
         self::assertNull($detail->mainSetting);
         self::assertSame([], $detail->factGroups);
         self::assertFalse($detail->hasFacts());
@@ -353,6 +358,55 @@ final class VenueDetailQueryTest extends KernelTestCase
         self::assertSame([], $detail->documents);
         self::assertSame([], $detail->rooms);
         self::assertSame([], $detail->photos);
+    }
+
+    public function test_the_art_row_leads_with_the_haupt_art_then_the_further_kinds_in_vocabulary_order(): void
+    {
+        // Villa comes after hall and hotel in the vocabulary; the terms are written against its order.
+        $venue = DetailVenues::minimal(mainKind: VenueKind::Villa);
+        foreach (['hotel', 'hall'] as $code) {
+            VenueTermFactory::new()->term(TermGroup::Kind, $code)->create(['venue' => $venue]);
+        }
+        foreach (['vintage', 'rustic'] as $code) {
+            VenueTermFactory::new()->term(TermGroup::Style, $code)->create(['venue' => $venue]);
+        }
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        self::assertSame(VenueKind::Villa, $detail->mainKind);
+        self::assertSame(
+            ['kind' => ['villa', 'hall', 'hotel'], 'style' => ['rustic', 'vintage']],
+            array_merge(...array_map(
+                static fn (DetailFactGroup $group): array => [$group->group->value => array_map(static fn (Term $term): string => $term->code, $group->terms)],
+                $detail->factGroups,
+            )),
+        );
+    }
+
+    public function test_a_haupt_art_alone_is_the_art_row(): void
+    {
+        $venue = DetailVenues::minimal(mainKind: VenueKind::Ship);
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        self::assertEquals([new DetailFactGroup(TermGroup::Kind, [new Term(TermGroup::Kind, 'ship')])], $detail->factGroups);
+        self::assertTrue($detail->hasFacts());
+    }
+
+    public function test_an_apero_location_alone_has_facts(): void
+    {
+        $venue = DetailVenues::minimal();
+        $venue->changeAperoLocation(true);
+        $this->em->flush();
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        self::assertTrue($detail->aperoLocation);
+        self::assertSame([], $detail->factGroups);
+        self::assertTrue($detail->hasFacts());
     }
 
     public function test_maps_every_wedding_fact_of_a_full_venue(): void
@@ -380,7 +434,7 @@ final class VenueDetailQueryTest extends KernelTestCase
         self::assertSame('https://www.instagram.com/schloss.seeblick', $detail->instagram);
 
         self::assertSame(
-            [TermGroup::Building, TermGroup::Setting, TermGroup::SuitableFor, TermGroup::Infrastructure, TermGroup::Surroundings],
+            [TermGroup::Kind, TermGroup::Setting, TermGroup::Style, TermGroup::SuitableFor, TermGroup::Infrastructure, TermGroup::Surroundings],
             array_map(static fn (DetailFactGroup $group): TermGroup => $group->group, $detail->factGroups),
             'the owner groups stay out of the fact lists',
         );

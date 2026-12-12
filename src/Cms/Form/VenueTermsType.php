@@ -4,19 +4,20 @@ declare(strict_types=1);
 
 namespace App\Cms\Form;
 
-use App\Cms\ReadModel\TermOption;
 use App\Cms\ReadModel\TermOptionsQuery;
 use App\Venues\ValueObject\TermGroup;
+use App\Venues\ValueObject\VenueKind;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\FormBuilderInterface;
-use Symfony\Component\Form\FormInterface;
-use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * The Merkmale card. The building chips show the `primary_position` terms first (the listing's chips); the
- * view carries them in that order as `primary_building_codes`, so the template can put the rest in a
- * `<details>`. Main building and main setting are two selects under their chips (P15).
+ * The Merkmale card (#59 D4): the Haupt-Art as a required select of `VenueKind`, one chip group per group of
+ * `VenueTermsData::GROUPS` (the group `kind` holds the weitere Arten), the main setting as a select under its
+ * chips (P15) and the Apéro-Location switch. The field names `mainKind` and `kind` are the `field` of the
+ * handler's `VenueRuleViolation`s, which `VenueCardSaver` puts on the child of that name.
  */
 final class VenueTermsType extends VenueCardType
 {
@@ -29,30 +30,34 @@ final class VenueTermsType extends VenueCardType
     {
         parent::buildForm($builder, $options);
 
+        // The empty option keeps a browser from preselecting the first kind for a venue that has none.
+        $builder->add('mainKind', EnumType::class, [
+            'class' => VenueKind::class,
+            'label' => 'terms.field.main_kind',
+            'placeholder' => 'terms.placeholder.main_kind',
+        ]);
+
         $byGroup = $this->termOptions->byGroup();
         foreach (VenueTermsData::GROUPS as $group) {
-            TermChoices::add($builder, $group, $byGroup[$group->value] ?? []);
+            TermChoices::add($builder, $group, $byGroup[$group->value] ?? [], TermGroup::Kind === $group ? [
+                'label' => 'terms.field.kinds',
+                'help' => 'terms.help.kinds',
+            ] : []);
         }
-        foreach (['mainBuilding' => TermGroup::Building, 'mainSetting' => TermGroup::Setting] as $name => $group) {
-            $builder->add($name, ChoiceType::class, [
-                'label' => 'terms.field.'.('mainBuilding' === $name ? 'main_building' : 'main_setting'),
+
+        $builder
+            ->add('mainSetting', ChoiceType::class, [
+                'label' => 'terms.field.main_setting',
                 'required' => false,
                 'placeholder' => 'terms.placeholder.main',
-                'choices' => TermChoices::codes($byGroup[$group->value] ?? []),
-                'choice_label' => static fn (string $code): string => 'term.'.$group->value.'.'.$code,
+                'choices' => TermChoices::codes($byGroup[TermGroup::Setting->value] ?? []),
+                'choice_label' => static fn (string $code): string => 'term.'.TermGroup::Setting->value.'.'.$code,
                 'choice_translation_domain' => 'venues',
+            ])
+            ->add('aperoLocation', CheckboxType::class, [
+                'label' => 'terms.field.apero_location',
+                'required' => false,
             ]);
-        }
-    }
-
-    public function buildView(FormView $view, FormInterface $form, array $options): void
-    {
-        $primary = array_filter(
-            $this->termOptions->byGroup()[TermGroup::Building->value] ?? [],
-            static fn (TermOption $option): bool => null !== $option->primaryPosition,
-        );
-        usort($primary, static fn (TermOption $a, TermOption $b): int => $a->primaryPosition <=> $b->primaryPosition);
-        $view->vars['primary_building_codes'] = array_map(static fn (TermOption $option): string => $option->code, $primary);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

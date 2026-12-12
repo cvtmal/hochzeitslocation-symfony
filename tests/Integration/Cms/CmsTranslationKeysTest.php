@@ -73,10 +73,10 @@ final class CmsTranslationKeysTest extends KernelTestCase
         foreach ($locales->all() as $locale) {
             $keys[] = 'editor.locale.'.$locale;
         }
-        foreach ([VenueEdit::MISSING_SUMMARY, VenueEdit::MISSING_MAIN_BUILDING, VenueEdit::MISSING_PHOTO] as $code) {
+        foreach ([VenueEdit::MISSING_SUMMARY, VenueEdit::MISSING_MAIN_KIND, VenueEdit::MISSING_PHOTO] as $code) {
             $keys[] = 'editor.checklist.item.'.$code;
         }
-        foreach ([VenueListRow::MISSING_PHOTO, VenueListRow::MISSING_INQUIRY_EMAIL, VenueListRow::MISSING_SUMMARY, VenueListRow::MISSING_MAIN_BUILDING] as $code) {
+        foreach ([VenueListRow::MISSING_PHOTO, VenueListRow::MISSING_INQUIRY_EMAIL, VenueListRow::MISSING_SUMMARY, VenueListRow::MISSING_MAIN_KIND] as $code) {
             $keys[] = 'dashboard.incomplete.missing.'.$code;
         }
         foreach (VenueStatus::cases() as $status) {

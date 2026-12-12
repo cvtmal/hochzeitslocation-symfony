@@ -20,12 +20,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * The landing pages the back office writes texts for (#26, P3): every candidate of #17's
  * LandingPages (one counting SQL, threshold 1), with what the public page shows without a
  * staff text. Seo implements it because the default title and description are ListingMeta's,
- * and Search may not depend on Seo. Ordered by type (canton, town, building), then by name.
+ * and Search may not depend on Seo. Ordered by type (canton, town, kind), then by name.
  * Memoized per request; tagged kernel.reset by autoconfiguration.
  */
 final class LandingPageCatalogue implements LandingPageSource, ResetInterface
 {
-    private const array TYPE_ORDER = [LandingType::Canton->value => 0, LandingType::Town->value => 1, LandingType::Building->value => 2];
+    private const array TYPE_ORDER = [LandingType::Canton->value => 0, LandingType::Town->value => 1, LandingType::Kind->value => 2];
 
     /** @var array<string, LandingPageEntry>|null by key prefix */
     private ?array $entries = null;
@@ -98,16 +98,16 @@ final class LandingPageCatalogue implements LandingPageSource, ResetInterface
     /** The page's h1, as `search/listing.html.twig` builds it. */
     private function heading(LandingPage $page): string
     {
-        return LandingType::Building === $page->type
-            ? $this->translator->trans('landing.building.'.$page->building.'.heading', [], 'search')
+        return LandingType::Kind === $page->type
+            ? $this->translator->trans('landing.kind.'.$page->kind.'.heading', [], 'search')
             : $this->translator->trans('landing.'.$page->type->value.'.heading', $this->place($page), 'search');
     }
 
     /** #17's intro sentence with its count, as `search/listing.html.twig` builds it. */
     private function intro(LandingPage $page): string
     {
-        return LandingType::Building === $page->type
-            ? $this->translator->trans('landing.building.'.$page->building.'.intro', ['count' => $page->venues], 'search')
+        return LandingType::Kind === $page->type
+            ? $this->translator->trans('landing.kind.'.$page->kind.'.intro', ['count' => $page->venues], 'search')
             : $this->translator->trans('landing.'.$page->type->value.'.intro', $this->place($page) + ['count' => $page->venues], 'search');
     }
 

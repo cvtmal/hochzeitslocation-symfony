@@ -18,6 +18,7 @@ use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\Term;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenuePlace;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Uid\Uuid;
@@ -39,10 +40,11 @@ final class VenueDetailQuery
      */
     private const PUBLISHED = "v.status = 'published' AND EXISTS (SELECT 1 FROM venue_translations dt WHERE dt.venue_id = v.id AND dt.locale = :default_locale)";
 
-    /** DP-7: Gebäudeart, Lage, Geeignet für │ Infrastruktur, Mobiliar, Technik, Umgebung. */
+    /** DP-7 with S18's classification: Art, Lage, Stil, Geeignet für │ Infrastruktur, Mobiliar, Technik, Umgebung. */
     private const FACT_GROUP_ORDER = [
-        TermGroup::Building,
+        TermGroup::Kind,
         TermGroup::Setting,
+        TermGroup::Style,
         TermGroup::SuitableFor,
         TermGroup::Infrastructure,
         TermGroup::Furniture,
@@ -124,7 +126,8 @@ final class VenueDetailQuery
 
         $row = $this->connection->fetchAssociative(
             <<<SQL
-                SELECT v.id, v.number, v.name, v.tier, v.capacity_min, v.capacity_max, v.street, v.zip,
+                SELECT v.id, v.number, v.name, v.tier, v.main_kind, v.apero_location,
+                    v.capacity_min, v.capacity_max, v.street, v.zip,
                     tw.name AS town_name, v.canton_code, v.lat, v.lng,
                     v.distance_station_km, v.station_name, v.distance_highway_km, v.highway_name,
                     v.distance_airport_km, v.airport_name,
@@ -159,6 +162,8 @@ final class VenueDetailQuery
         \assert(\is_int($row['number']));
         \assert(\is_string($row['name']));
         \assert(\is_string($row['tier']));
+        \assert(null === $row['main_kind'] || \is_string($row['main_kind']));
+        \assert(\is_bool($row['apero_location']));
         \assert(\is_string($row['slug']));
         \assert(\is_string($row['summary']));
         \assert(null === $row['zip'] || \is_string($row['zip']));
@@ -174,7 +179,8 @@ final class VenueDetailQuery
         \assert(\is_string($row['documents']));
 
         $venueId = $row['id'];
-        [$mainBuilding, $mainSetting, $factGroups, $termsByGroup] = $this->terms(self::decode($row['terms']));
+        $mainKind = null === $row['main_kind'] ? null : VenueKind::from($row['main_kind']);
+        [$mainSetting, $factGroups, $termsByGroup] = $this->terms(self::decode($row['terms']), $mainKind);
         $rooms = $this->rooms($venueId, $locale);
         [$venuePhotos, $roomPhotos] = $this->photos($venueId, $row['number'], $row['name'], $rooms, $locale);
 
@@ -194,9 +200,10 @@ final class VenueDetailQuery
             self::nullableFloat($row['lng']),
             $row['capacity_min'],
             $row['capacity_max'],
-            $mainBuilding,
+            $mainKind,
             $mainSetting,
             $factGroups,
+            $row['apero_location'],
             null === $row['own_catering'] ? null : OwnCatering::from($row['own_catering']),
             $row['daylight'],
             self::nullableString($row['parking_text']),
@@ -240,35 +247,42 @@ final class VenueDetailQuery
     }
 
     /**
+     * The row "Art" leads with the Haupt-Art (`venues.main_kind`), then the weitere Arten (terms of
+     * the group `kind`, which never carry `is_main`); a venue with a Haupt-Art alone still has the row.
+     *
      * @param list<mixed> $terms decoded `{group, code, main}` objects in taxonomy position order
      *
-     * @return array{?Term, ?Term, list<DetailFactGroup>, array<string, list<Term>>} the last one by TermGroup value, every group
+     * @return array{?Term, list<DetailFactGroup>, array<string, list<Term>>} the main setting, the fact groups, every group by TermGroup value
      */
-    private function terms(array $terms): array
+    private function terms(array $terms, ?VenueKind $mainKind): array
     {
-        $mainBuilding = null;
         $mainSetting = null;
         $byGroup = [];
         foreach ($terms as $item) {
             \assert(\is_array($item) && \is_string($item['group']) && \is_string($item['code']) && \is_bool($item['main']));
             $term = new Term(TermGroup::from($item['group']), $item['code']);
             $byGroup[$term->group->value][] = $term;
-            if ($item['main'] && TermGroup::Building === $term->group) {
-                $mainBuilding = $term;
-            }
             if ($item['main'] && TermGroup::Setting === $term->group) {
                 $mainSetting = $term;
             }
         }
 
+        $facts = $byGroup;
+        if (null !== $mainKind) {
+            $facts[TermGroup::Kind->value] = [
+                new Term(TermGroup::Kind, $mainKind->value),
+                ...array_filter($byGroup[TermGroup::Kind->value] ?? [], static fn (Term $term): bool => $term->code !== $mainKind->value),
+            ];
+        }
+
         $groups = [];
         foreach (self::FACT_GROUP_ORDER as $group) {
-            if (isset($byGroup[$group->value])) {
-                $groups[] = new DetailFactGroup($group, $byGroup[$group->value]);
+            if (isset($facts[$group->value])) {
+                $groups[] = new DetailFactGroup($group, $facts[$group->value]);
             }
         }
 
-        return [$mainBuilding, $mainSetting, $groups, $byGroup];
+        return [$mainSetting, $groups, $byGroup];
     }
 
     /**

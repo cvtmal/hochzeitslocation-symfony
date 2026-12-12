@@ -7,6 +7,7 @@ namespace App\Venues\ValueObject\Content;
 use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\VenueKind;
 
 /**
  * One CSV row as the S14 facts #32 owns in a venue.yaml (research D1). A null or an empty
@@ -16,8 +17,11 @@ final readonly class OwnerFacts
 {
     /**
      * @param ?string                     $curfewAt  `HH:MM`, only with $hasCurfew true
-     * @param array<string, list<string>> $terms     group to its sorted codes, groups in TermGroup order, no empty group
-     * @param array<string, string>       $mainTerms `setting`, `building`, `suitable_for` to one code listed in $terms
+     * @param VenueKind                   $mainKind  the first kind of the row's `Typ`; `special` when the `Typ` is
+     *                                               empty or maps to none (then $notes names it)
+     * @param array<string, list<string>> $terms     group to its sorted codes, groups in TermGroup order, no empty group;
+     *                                               `kind` holds the further kinds, never the main kind
+     * @param array<string, string>       $mainTerms `setting`, `suitable_for` to one code listed in $terms
      * @param list<string>                $notes     what the owner should look at; never a cell's value
      * @param array<string, list<string>> $unmapped  folded section label (or `typ`, `preisniveau`) to the
      *                                               tokens no table holds, for the report file only: they are cells
@@ -25,6 +29,7 @@ final readonly class OwnerFacts
      *                                               `Räumlichkeiten für standesamtliche Hochzeiten` (D7)
      */
     public function __construct(
+        public VenueKind $mainKind,
         public ?PriceLevel $priceLevel,
         public ?int $seated,
         public ?int $standing,

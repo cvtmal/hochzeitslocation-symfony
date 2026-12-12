@@ -59,7 +59,7 @@ final class LlmsTxtTest extends WebTestCase
         self::assertStringContainsString("\n- [Alle Hochzeitslocations](http://localhost/hochzeitslocations): ", $body);
         self::assertStringContainsString("\n- [Hochzeitslocations im Kanton Zürich](http://localhost/hochzeitslocations/zuerich): 11 Locations\n", $body);
         self::assertStringContainsString('](http://localhost/hochzeitslocations/zuerich/'.$data['town'].'): 5 Locations', $body);
-        self::assertStringContainsString('](http://localhost/hochzeitslocations/'.$data['building'].'): 6 Locations', $body);
+        self::assertStringContainsString('](http://localhost/hochzeitslocations/'.$data['kind'].'): 6 Locations', $body);
         self::assertMatchesRegularExpression(
             '~\n- \[Schloss Seeblick\]\(http://localhost/location/'.DetailVenues::FULL_SLUG.'\.md\): \d{4} Zürich, Kanton Zürich, bis 300 Personen\n~',
             $body,

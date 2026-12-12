@@ -53,7 +53,7 @@ final class VenueEditorTest extends WebTestCase
             self::assertSame($card->anchor(), $form->attr('id'), $card->value);
             self::assertSame('', $form->attr('data-unsaved-guard'), $card->value);
         }
-        self::assertSame(['Kurztext', 'Haupt-Gebäudeart', 'Mindestens ein Foto'], $crawler->filter('.venue-checklist__item > span:not(.visually-hidden)')->each(static fn (Crawler $item): string => $item->text()));
+        self::assertSame(['Kurztext', 'Haupt-Art', 'Mindestens ein Foto'], $crawler->filter('.venue-checklist__item > span:not(.visually-hidden)')->each(static fn (Crawler $item): string => $item->text()));
         self::assertSelectorTextContains('section[aria-labelledby="venue-history"]', 'Noch keine Änderungen');
     }
 
@@ -148,6 +148,10 @@ final class VenueEditorTest extends WebTestCase
         $venue = $this->venue($shape);
         if ('full' === $shape) {
             $this->connection->executeStatement("UPDATE venue_translations SET description = E'Absatz eins.\\r\\n\\r\\nAbsatz zwei. ' WHERE venue_id = ?", [$venue->id()]);
+        }
+        if (VenueCard::Terms === $card) {
+            // The card "Merkmale" asks for the Haupt-Art on every save (#59), so an idle save needs a stored one.
+            $this->connection->executeStatement("UPDATE venues SET main_kind = 'hall' WHERE id = ?", [$venue->id()]);
         }
         $updatedAt = $this->connection->fetchOne('SELECT updated_at FROM venues WHERE id = ?', [$venue->id()]);
 

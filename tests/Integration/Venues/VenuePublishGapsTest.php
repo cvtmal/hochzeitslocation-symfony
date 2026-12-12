@@ -33,7 +33,24 @@ final class VenuePublishGapsTest extends KernelTestCase
     {
         $venue = VenueFactory::createOne(['status' => VenueStatus::Unpublished]);
 
-        self::assertSame(['summary', 'main_building', 'photo'], $this->gaps()->missing($venue->id()));
+        self::assertSame(['summary', 'main_kind', 'photo'], $this->gaps()->missing($venue->id()));
+    }
+
+    public function test_a_venue_without_haupt_art_lacks_the_main_kind(): void
+    {
+        $venue = $this->complete();
+        $this->connection->executeStatement('UPDATE venues SET main_kind = NULL WHERE id = ?', [$venue->id()]);
+
+        self::assertSame(['main_kind'], $this->gaps()->missing($venue->id()));
+    }
+
+    public function test_a_weitere_art_is_no_haupt_art(): void
+    {
+        $venue = $this->complete();
+        $this->connection->executeStatement('UPDATE venues SET main_kind = NULL WHERE id = ?', [$venue->id()]);
+        VenueTermFactory::new()->term(TermGroup::Kind, 'castle')->create(['venue' => $venue]);
+
+        self::assertSame(['main_kind'], $this->gaps()->missing($venue->id()));
     }
 
     public function test_a_room_photo_does_not_count(): void
@@ -71,9 +88,8 @@ final class VenuePublishGapsTest extends KernelTestCase
 
     private function complete(): Venue
     {
-        $venue = VenueFactory::createOne(['status' => VenueStatus::Unpublished]);
+        $venue = VenueFactory::new()->mainKind()->create(['status' => VenueStatus::Unpublished]);
         VenueTranslationFactory::createOne(['venue' => $venue, 'summary' => 'Ein Ort für die Hochzeit.']);
-        VenueTermFactory::new()->term(TermGroup::Building, 'castle')->main()->create(['venue' => $venue]);
         VenuePhotoFactory::createOne(['venue' => $venue]);
 
         return $venue;

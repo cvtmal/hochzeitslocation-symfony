@@ -14,6 +14,7 @@ use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use PHPUnit\Framework\TestCase;
 
@@ -58,8 +59,10 @@ final class ContentReaderTest extends TestCase
         self::assertSame(['8001', 'Zürich', 'zh'], [$venue->zip, $venue->townName, $venue->cantonCode]);
         self::assertSame(['0.9', 'Bahnhof Beispiel', '3.2', 'A1', '12.0', null], [$venue->stationKm, $venue->stationName, $venue->highwayKm, $venue->highwayName, $venue->airportKm, $venue->airportName]);
         self::assertSame([OwnCatering::Allowed, null], [$venue->ownCatering, $venue->daylight]);
-        self::assertSame(['castle', 'event_venue'], $venue->terms['building']);
-        self::assertSame(['building' => 'castle', 'setting' => 'lake'], $venue->mainTerms);
+        self::assertSame([VenueKind::Castle, true], [$venue->mainKind, $venue->aperoLocation]);
+        self::assertSame(['hotel', 'restaurant'], $venue->terms['kind']);
+        self::assertSame(['romantic'], $venue->terms['style']);
+        self::assertSame(['setting' => 'lake'], $venue->mainTerms);
         self::assertSame(['summary' => 'Kurz.', 'description' => 'Lang.', 'metaDescription' => 'Meta.', 'parkingText' => 'Parkplätze.', 'ambience' => 'Romantisch am See', 'capacityNote' => 'Mit Tanzfläche 100 Plätze.', 'partyNote' => 'Musik bis 2 Uhr.', 'openingHours' => 'Mai bis Oktober', 'region' => null], $venue->translations['de']);
         self::assertSame([PriceLevel::Medium, 120, 180], [$venue->priceLevel, $venue->capacitySeated, $venue->capacityStanding]);
         self::assertSame([PartyAllowed::Limited, true, '02:00'], [$venue->party, $venue->hasCurfew, $venue->curfewAt?->format('H:i')]);
@@ -81,7 +84,17 @@ final class ContentReaderTest extends TestCase
         $venue = $this->reader->read($this->content->folder('a-venue'));
 
         self::assertSame(VenueStatus::Published, $venue->status);
+        self::assertSame([VenueKind::Restaurant, false], [$venue->mainKind, $venue->aperoLocation]);
         self::assertSame([], $venue->photos);
+    }
+
+    public function test_an_unpublished_folder_needs_no_main_kind(): void
+    {
+        $this->content->venue('a-venue', ['main_kind' => null, 'status' => 'unpublished']);
+
+        $venue = $this->reader->read($this->content->folder('a-venue'));
+
+        self::assertSame([VenueStatus::Unpublished, null], [$venue->status, $venue->mainKind]);
     }
 
     public function test_a_folder_with_only_a_canton_is_read(): void
@@ -181,10 +194,35 @@ final class ContentReaderTest extends TestCase
             return 'a-venue';
         }, '/rooms/0/seating/banquet: min (90) is greater than max (10)'];
         yield 'main term not listed' => [static function (ContentFolder $c): string {
-            $c->venue('a-venue', ['terms' => ['building' => ['villa']], 'main_terms' => ['building' => 'castle']]);
+            $c->venue('a-venue', ['terms' => ['setting' => ['lake']], 'main_terms' => ['setting' => 'city']]);
 
             return 'a-venue';
-        }, '/main_terms/building: "castle" is not listed under terms.building'];
+        }, '/main_terms/setting: "city" is not listed under terms.setting'];
+        yield 'published without a main kind' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['main_kind' => null]);
+
+            return 'a-venue';
+        }, '/main_kind: a published venue needs a main kind'];
+        yield 'published by status without a main kind' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['main_kind' => null, 'status' => 'published']);
+
+            return 'a-venue';
+        }, '/main_kind: a published venue needs a main kind'];
+        yield 'main kind among the further kinds' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['main_kind' => 'castle', 'terms' => ['kind' => ['hotel', 'castle']]]);
+
+            return 'a-venue';
+        }, '/terms/kind: "castle" is the main kind, list only further kinds'];
+        yield 'four further kinds' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['terms' => ['kind' => ['hotel', 'castle', 'villa', 'winery']]]);
+
+            return 'a-venue';
+        }, '/terms/kind:'];
+        yield 'a building group' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['terms' => ['building' => ['castle']]]);
+
+            return 'a-venue';
+        }, '/terms: Unknown properties: building'];
         yield 'curfew time without has_curfew' => [static function (ContentFolder $c): string {
             $c->venue('a-venue', ['party' => ['curfew_at' => '02:00']]);
 

@@ -46,7 +46,7 @@ final class LlmsTxtController extends AbstractController
             'site_name' => $this->siteName,
             'cantons' => self::ofType($live, LandingType::Canton),
             'towns' => self::ofType($live, LandingType::Town),
-            'buildings' => self::ofType($live, LandingType::Building),
+            'kinds' => self::ofType($live, LandingType::Kind),
             'venues' => $this->venues->index(),
         ]);
 

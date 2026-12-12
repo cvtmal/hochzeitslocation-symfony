@@ -100,9 +100,9 @@ final class ListingMeta
         $prefix = 'landing.'.$landing->type->value.'.';
         $parameters = $this->parameters($landing) + ['count' => (string) $landing->venues, 'page' => (string) $page];
         $keys = match (true) {
-            $numbered && LandingType::Building === $landing->type => ['title_page', 'title_page_bare'],
+            $numbered && LandingType::Kind === $landing->type => ['title_page', 'title_page_bare'],
             $numbered => ['title_page', 'title_page_short', 'title_page_bare'],
-            LandingType::Building === $landing->type => ['title_count', 'title'],
+            LandingType::Kind === $landing->type => ['title_count', 'title'],
             default => ['title_count', 'title', 'title_short', 'title_name'],
         };
 
@@ -120,15 +120,15 @@ final class ListingMeta
         return match ($landing->type) {
             LandingType::Canton => ['canton' => (string) $landing->canton?->trans($this->translator), 'canton_code' => (string) $landing->canton?->value],
             LandingType::Town => ['town' => (string) $landing->townName],
-            LandingType::Building => ['heading' => $this->heading($landing)],
+            LandingType::Kind => ['heading' => $this->heading($landing)],
         };
     }
 
     /** The page's h1, also TitleChain's last resort. */
     private function heading(LandingPage $landing): string
     {
-        return LandingType::Building === $landing->type
-            ? $this->translator->trans('landing.building.'.$landing->building.'.heading', [], 'search')
+        return LandingType::Kind === $landing->type
+            ? $this->translator->trans('landing.kind.'.$landing->kind.'.heading', [], 'search')
             : $this->translator->trans('landing.'.$landing->type->value.'.heading', $this->parameters($landing), 'search');
     }
 }

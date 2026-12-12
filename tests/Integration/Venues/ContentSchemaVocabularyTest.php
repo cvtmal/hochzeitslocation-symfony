@@ -13,6 +13,7 @@ use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -30,6 +31,7 @@ final class ContentSchemaVocabularyTest extends KernelTestCase
     public static function enums(): iterable
     {
         yield 'tier' => ['properties.tier.enum', Tier::class];
+        yield 'main kind' => ['properties.main_kind.enum', VenueKind::class];
         yield 'status' => ['properties.status.enum', VenueStatus::class];
         yield 'own catering' => ['properties.faq.properties.own_catering.enum', OwnCatering::class];
         yield 'floor material' => ['properties.rooms.items.properties.floor_material.enum', FloorMaterial::class];
@@ -63,12 +65,14 @@ final class ContentSchemaVocabularyTest extends KernelTestCase
 
             self::assertSame($codes, self::at('properties.terms.properties.'.$group->value.'.items.enum'), $group->value);
         }
-        foreach (['setting', 'building', 'suitable_for'] as $group) {
+        foreach (['setting', 'suitable_for'] as $group) {
             self::assertSame(self::at('properties.terms.properties.'.$group.'.items.enum'), self::at('properties.main_terms.properties.'.$group.'.enum'), $group);
         }
+        self::assertSame(self::at('properties.main_kind.enum'), self::at('properties.terms.properties.kind.items.enum'));
+        self::assertSame(3, self::at('properties.terms.properties.kind.maxItems'));
         $main = self::at('properties.main_terms.properties');
         self::assertInstanceOf(\stdClass::class, $main);
-        self::assertSame(['setting', 'building', 'suitable_for'], array_keys(get_object_vars($main)));
+        self::assertSame(['setting', 'suitable_for'], array_keys(get_object_vars($main)));
     }
 
     public function test_key_patterns_equal_the_php_pattern(): void

@@ -114,8 +114,9 @@ final class ExportLegacyContentCommandTest extends KernelTestCase
         $overlaid = $this->yaml(self::key());
         $overlaid['tier'] = 'premium';
         $overlaid['price_level'] = 'medium';
-        $overlaid['terms'] = ['building' => ['barn'], 'amenity' => ['parking']];
-        $overlaid['main_terms'] = ['building' => 'barn'];
+        $overlaid['main_kind'] = 'farm_barn';
+        $overlaid['terms'] = ['kind' => ['restaurant'], 'amenity' => ['parking']];
+        $overlaid['main_terms'] = ['setting' => 'countryside'];
         $overlaid['party'] = ['allowed' => 'limited', 'has_curfew' => true, 'curfew_at' => '02:00'];
         $overlaid['photos'] = [['file' => 'aussen.jpg', 'alt' => ['de' => 'Aussen']]];
         $overlaid['capacity'] = ['max' => 120, 'seated' => 100];
@@ -289,6 +290,12 @@ final class ExportLegacyContentCommandTest extends KernelTestCase
             WixCsv::row(['Name' => 'Scheune Zwei', 'ID' => self::SECOND_ID, 'Region' => 'Schweizweit', 'Vorstellungstext' => WixCsv::richText()]),
         ]);
         $this->export();
+        // A published folder needs a main kind (#59). It is not one of this export's paths: the owner export or a hand sets it.
+        foreach ($this->folders() as $key) {
+            $data = $this->yaml($key);
+            $data['main_kind'] = 'farm_barn';
+            $this->overwrite($key, $data);
+        }
         self::assertSame(Command::SUCCESS, $this->import(), $this->display());
         self::assertStringContainsString('2 created, 0 updated, 0 unchanged, 0 failed', $this->display());
         $venue = $this->venueRow(self::key());

@@ -20,7 +20,7 @@
         <div class="text-input">
             <label class="text-input__label" for="home-type">{{ 'home.search.type'|trans({}, 'search') }}</label>
             <div class="text-input__control">
-                <select class="text-input__field" id="home-type" name="building[]">
+                <select class="text-input__field" id="home-type" name="kind[]">
                     <option value="">{{ 'home.search.type_all'|trans({}, 'search') }}</option>
                     {%- for c in categories %}
                     <option value="{{ c.category.value }}">{{ c.category|trans }}</option>

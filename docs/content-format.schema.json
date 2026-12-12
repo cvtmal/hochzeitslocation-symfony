@@ -103,6 +103,25 @@
             ],
             "type": "string"
         },
+        "main_kind": {
+            "description": "Main kind (Haupt-Art, S18). A published venue needs one; missing means none yet. It is never repeated under terms.kind.",
+            "enum": [
+                "hall",
+                "restaurant",
+                "hotel",
+                "castle",
+                "farm_barn",
+                "winery",
+                "villa",
+                "ship",
+                "industrial_loft",
+                "garden_pavilion",
+                "mountain_lodge",
+                "monastery_chapel",
+                "special"
+            ],
+            "type": "string"
+        },
         "status": {
             "description": "published (default) or unpublished to hide the venue.",
             "enum": [
@@ -120,6 +139,11 @@
                 "exclusive"
             ],
             "type": "string"
+        },
+        "apero_location": {
+            "description": "Apéro-Location (S18): true or false; missing means false.",
+            "type": "boolean",
+            "default": false
         },
         "capacity": {
             "type": "object",
@@ -371,56 +395,51 @@
                             "lake",
                             "countryside",
                             "mountains",
-                            "city"
+                            "city",
+                            "forest"
                         ]
                     }
                 },
-                "building": {
+                "kind": {
                     "type": "array",
                     "uniqueItems": true,
-                    "description": "Building type (Art der Location).",
+                    "maxItems": 3,
+                    "description": "Further kinds (weitere Arten) beside the main kind: at most three.",
                     "items": {
                         "type": "string",
                         "enum": [
-                            "bar_club",
-                            "farm_barn",
-                            "mountain_hut",
-                            "brewery_winery",
-                            "medieval_castle",
-                            "cafe",
-                            "casino",
-                            "digital_venue",
-                            "experience_creative",
-                            "event_hall",
-                            "event_venue",
-                            "factory_hall",
-                            "mobile_venue",
-                            "leisure_facility",
-                            "gallery_studio",
-                            "garden_greenhouse",
-                            "hangar_shipyard",
-                            "historic_site",
-                            "wedding_venue",
-                            "cave_fortress",
-                            "hotel",
-                            "cinema",
-                            "congress_centre",
-                            "cultural_centre",
-                            "exhibition_hall",
-                            "museum",
-                            "open_air",
-                            "party_room",
+                            "hall",
                             "restaurant",
-                            "ship",
+                            "hotel",
                             "castle",
-                            "seminar_room",
-                            "meeting_room",
-                            "theatre",
-                            "tram_train_bus",
+                            "farm_barn",
+                            "winery",
                             "villa",
-                            "forest_hut",
-                            "tent",
-                            "guild_hall"
+                            "ship",
+                            "industrial_loft",
+                            "garden_pavilion",
+                            "mountain_lodge",
+                            "monastery_chapel",
+                            "special"
+                        ]
+                    }
+                },
+                "style": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "description": "Style (Stil).",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "romantic",
+                            "rustic",
+                            "elegant",
+                            "modern",
+                            "industrial",
+                            "historic",
+                            "natural",
+                            "boho",
+                            "vintage"
                         ]
                     }
                 },
@@ -651,54 +670,10 @@
                         "lake",
                         "countryside",
                         "mountains",
-                        "city"
+                        "city",
+                        "forest"
                     ],
                     "description": "Main setting term."
-                },
-                "building": {
-                    "type": "string",
-                    "enum": [
-                        "bar_club",
-                        "farm_barn",
-                        "mountain_hut",
-                        "brewery_winery",
-                        "medieval_castle",
-                        "cafe",
-                        "casino",
-                        "digital_venue",
-                        "experience_creative",
-                        "event_hall",
-                        "event_venue",
-                        "factory_hall",
-                        "mobile_venue",
-                        "leisure_facility",
-                        "gallery_studio",
-                        "garden_greenhouse",
-                        "hangar_shipyard",
-                        "historic_site",
-                        "wedding_venue",
-                        "cave_fortress",
-                        "hotel",
-                        "cinema",
-                        "congress_centre",
-                        "cultural_centre",
-                        "exhibition_hall",
-                        "museum",
-                        "open_air",
-                        "party_room",
-                        "restaurant",
-                        "ship",
-                        "castle",
-                        "seminar_room",
-                        "meeting_room",
-                        "theatre",
-                        "tram_train_bus",
-                        "villa",
-                        "forest_hut",
-                        "tent",
-                        "guild_hall"
-                    ],
-                    "description": "Main building term."
                 },
                 "suitable_for": {
                     "type": "string",

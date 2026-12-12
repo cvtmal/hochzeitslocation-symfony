@@ -2,7 +2,7 @@
 
 ## Source
 
-- `sprite.svg`: 44 icons. 39 from [`lucide-static` 1.57.0](https://cdn.jsdelivr.net/npm/lucide-static@1.57.0/) (`icons/<name>.svg`), the inner elements copied unchanged into `<symbol id="<name>" viewBox="0 0 24 24">`. The presentation attributes (`stroke`, `fill`, `stroke-width`, …) of the Lucide root were dropped; `.icon` in `assets/styles/components/_icon.scss` sets them. The other five (`beer`, `castle`, `grape`, `hotel`, `warehouse`, #36) match the boards' `docs/reference/public/assets/cat-*.svg` path for path, same treatment.
+- `sprite.svg`: 45 icons. 40 from [`lucide-static` 1.57.0](https://cdn.jsdelivr.net/npm/lucide-static@1.57.0/) (`icons/<name>.svg`), the inner elements copied unchanged into `<symbol id="<name>" viewBox="0 0 24 24">`. The presentation attributes (`stroke`, `fill`, `stroke-width`, …) of the Lucide root were dropped; `.icon` in `assets/styles/components/_icon.scss` sets them. The other five (`beer`, `castle`, `grape`, `hotel`, `warehouse`, #36) match the boards' `docs/reference/public/assets/cat-*.svg` path for path, same treatment.
 - `admin-sprite.svg`: 33 icons for the back office (#22, #23, #24, #27b), same source and treatment. A separate file, so public pages never download them.
 - `favicon.svg`: derived from the Lucide `heart` icon (pink stroke).
 - Nothing in this directory is copied from eventlokale.
@@ -10,7 +10,7 @@
 ## Icons
 
 - **UI:** calendar, camera (#31, Instagram), car, check (#8, detail fact lists), chevron-down, chevron-left, chevron-right, file-text, globe, heart (also the filled heart via `.icon--filled`), house (#8, building type on the detail page), info, mail, map-pin, maximize, menu, phone, plane, printer, search, share-2, thumbs-up, train-front, user, x.
-- **Lage** (taxonomy key → icon): `am_fluss` → `waves`, `am_see` → `sailboat`, `auf_dem_land` → `trees`, `in_den_bergen` → `mountain-snow`, `in_der_stadt` → `building-2`.
+- **Lage** (taxonomy key → icon): `am_fluss` → `waves`, `am_see` → `sailboat`, `auf_dem_land` → `trees`, `in_den_bergen` → `mountain-snow`, `in_der_stadt` → `building-2`, `im_wald` → `tree-pine` (#59).
 - **Highlights** (rating category → icon): `architektur` → `landmark`, `stil_atmosphare` → `sparkles`, `ausstattung` → `sofa`, `lage_aussicht` → `binoculars`, `erreichbarkeit` → `route`, `kulinarik` → `utensils`, `programm` → `music`, `freundlichkeit` → `smile`, `preis_leistung` → `coins`.
 - **Home categories** (#36, tile → icon): Burg & Schloss → `castle`, Eventhalle & Saal → `warehouse`, Restaurant & Gasthof → `beer`, Weingut → `grape`, Hotel → `hotel`.
 

@@ -71,7 +71,7 @@ final class HomeController extends AbstractController
         return array_map(
             fn (HomeCategory $category): array => [
                 'category' => $category,
-                'href' => $this->paths->url(['building' => [$category->value]]),
+                'href' => $this->paths->url(['kind' => [$category->value]]),
             ],
             HomeCategory::cases(),
         );

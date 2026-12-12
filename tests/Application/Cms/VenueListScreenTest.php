@@ -7,15 +7,14 @@ namespace App\Tests\Application\Cms;
 use App\Admin\ValueObject\AdminRole;
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
-use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Geo\Entity\Canton;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\AdminSession;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
-use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -208,11 +207,10 @@ final class VenueListScreenTest extends WebTestCase
      */
     private function venue(string $name, string $town = 'Bern', Tier $tier = Tier::Basic, int $capacityMax = 120): Venue
     {
-        $venue = VenueFactory::createOne(['name' => $name, 'tier' => $tier, 'status' => VenueStatus::Published, 'capacityMax' => $capacityMax, 'town' => DetailVenues::town($town)]);
+        $venue = VenueFactory::new()->mainKind(VenueKind::FarmBarn)->create(['name' => $name, 'tier' => $tier, 'status' => VenueStatus::Published, 'capacityMax' => $capacityMax, 'town' => DetailVenues::town($town)]);
         $venue->changeContact(null, 'info@example.ch', null, null);
         $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower(strtr($name, ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue']))), '-');
         VenueTranslationFactory::createOne(['venue' => $venue, 'slug' => $slug, 'summary' => 'Ein Ort für die Hochzeit.']);
-        VenueTermFactory::new()->term(TermGroup::Building, 'farm_barn')->main()->create(['venue' => $venue]);
         VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
 
         return $venue;

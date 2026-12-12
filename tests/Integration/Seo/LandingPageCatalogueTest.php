@@ -12,6 +12,7 @@ use App\Shared\Extension\LandingPageSource;
 use App\Shared\ValueObject\LandingPageEntry;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Search\LandingFixtures;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -49,7 +50,7 @@ final class LandingPageCatalogueTest extends KernelTestCase
 
     public function test_the_entries_over_the_threshold_are_the_live_landing_pages(): void
     {
-        $this->withBuilding($this->inCanton(Canton::ZH, 5), 'castle');
+        $this->withKind($this->inCanton(Canton::ZH, 5), VenueKind::Castle);
         $this->inCanton(Canton::BE, 2);
         $this->inTown('Stäfa', 1);
 
@@ -64,7 +65,7 @@ final class LandingPageCatalogueTest extends KernelTestCase
 
         sort($live);
         sort($passing);
-        self::assertSame(['building.castle', 'canton.zh'], $live);
+        self::assertSame(['canton.zh', 'kind.castle'], $live);
         self::assertSame($live, $passing);
         self::assertCount(4, $this->catalogue()->pages(), 'Bern and Stäfa are candidates under the threshold.');
     }
@@ -114,10 +115,10 @@ final class LandingPageCatalogueTest extends KernelTestCase
 
     public function test_a_page_with_one_venue_reads_in_the_singular(): void
     {
-        $this->withBuilding($this->inTown('Stäfa', 1), 'castle');
+        $this->withKind($this->inTown('Stäfa', 1), VenueKind::Castle);
 
         self::assertSame('1 Hochzeitslocation im Kanton Zürich | Hochzeitslocation', $this->catalogue()->page('canton.zh')?->defaultTitle);
-        self::assertSame('Hochzeit im Schloss: 1 Location | Hochzeitslocation', $this->catalogue()->page('building.castle')?->defaultTitle);
+        self::assertSame('Hochzeit in Schloss & Burg: 1 Location | Hochzeitslocation', $this->catalogue()->page('kind.castle')?->defaultTitle);
         $town = array_values(array_filter($this->catalogue()->pages(), static fn (LandingPageEntry $entry): bool => 'town' === $entry->type));
         self::assertCount(1, $town);
         self::assertSame('1 Hochzeitslocation in Stäfa | Hochzeitslocation', $town[0]->defaultTitle);
@@ -125,10 +126,10 @@ final class LandingPageCatalogueTest extends KernelTestCase
 
     public function test_two_venues_keep_the_plural(): void
     {
-        $this->withBuilding($this->inTown('Stäfa', 2), 'castle');
+        $this->withKind($this->inTown('Stäfa', 2), VenueKind::Castle);
 
         self::assertSame('2 Hochzeitslocations im Kanton Zürich | Hochzeitslocation', $this->catalogue()->page('canton.zh')?->defaultTitle);
-        self::assertSame('Hochzeit im Schloss: 2 Locations | Hochzeitslocation', $this->catalogue()->page('building.castle')?->defaultTitle);
+        self::assertSame('Hochzeit in Schloss & Burg: 2 Locations | Hochzeitslocation', $this->catalogue()->page('kind.castle')?->defaultTitle);
         $town = array_values(array_filter($this->catalogue()->pages(), static fn (LandingPageEntry $entry): bool => 'town' === $entry->type));
         self::assertCount(1, $town);
         self::assertSame('2 Hochzeitslocations in Stäfa | Hochzeitslocation', $town[0]->defaultTitle);
@@ -144,13 +145,13 @@ final class LandingPageCatalogueTest extends KernelTestCase
 
     public function test_entries_are_ordered_by_type_then_name(): void
     {
-        $this->withBuilding($this->inCanton(Canton::ZH, 1), 'castle');
+        $this->withKind($this->inCanton(Canton::ZH, 1), VenueKind::Castle);
         $this->inCanton(Canton::BE, 3);
         $this->inTown('Stäfa', 1);
         $this->inTown('Bern', 1);
 
         self::assertSame(
-            ['canton:Hochzeitslocations im Kanton Bern', 'canton:Hochzeitslocations im Kanton Zürich', 'town:Hochzeitslocations in Bern', 'town:Hochzeitslocations in Stäfa', 'building:Hochzeit im Schloss'],
+            ['canton:Hochzeitslocations im Kanton Bern', 'canton:Hochzeitslocations im Kanton Zürich', 'town:Hochzeitslocations in Bern', 'town:Hochzeitslocations in Stäfa', 'kind:Hochzeit in Schloss & Burg'],
             array_map(static fn (LandingPageEntry $entry): string => $entry->type.':'.$entry->name, $this->catalogue()->pages()),
         );
     }

@@ -176,8 +176,8 @@ final class OnboardingWalkTest extends WebTestCase
 
         $crawler = $this->client->followRedirect();
         $form = $crawler->filter('form[name="venue_terms"]')->form();
-        $this->tick($form, 'venue_terms[building]', 'castle');
-        $this->client->submit($form, ['venue_terms[mainBuilding]' => 'castle']);
+        $this->tick($form, 'venue_terms[kind]', 'villa');
+        $this->client->submit($form, ['venue_terms[mainKind]' => 'castle']);
         self::assertResponseRedirects($this->step($number, 'hochzeit'), Response::HTTP_SEE_OTHER);
 
         $crawler = $this->client->followRedirect();

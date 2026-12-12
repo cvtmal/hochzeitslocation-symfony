@@ -175,6 +175,7 @@ styleguide:
         auf_dem_land: Auf dem Land
         in_den_bergen: In den Bergen
         in_der_stadt: In der Stadt
+        im_wald: Im Wald
     dialog:
         heading: Dialog
         open: Dialog öffnen

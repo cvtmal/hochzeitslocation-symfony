@@ -11,6 +11,7 @@ use App\Geo\ValueObject\Canton;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Search\LandingFixtures;
 use App\Tests\Support\Venues\DetailVenues;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -108,8 +109,8 @@ final class SitemapTest extends WebTestCase
     public function test_the_pages_file_lists_every_live_landing_page_once_with_its_newest_change(): void
     {
         $staefa = $this->inTown('Stäfa', 5);
-        $this->withBuilding(\array_slice($staefa, 0, 4), 'hotel');
-        $bern = $this->withBuilding($this->inCanton(Canton::BE, 5), 'castle');
+        $this->withKind(\array_slice($staefa, 0, 4), VenueKind::Hotel);
+        $bern = $this->withKind($this->inCanton(Canton::BE, 5), VenueKind::Castle);
         $luzern = $this->inCanton(Canton::LU, 4);
         VenuePhotoFactory::createOne(['venue' => $bern[4], 'position' => 1]);
         $this->em->flush();

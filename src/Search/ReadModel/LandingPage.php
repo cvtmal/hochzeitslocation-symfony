@@ -8,8 +8,8 @@ use App\Geo\ValueObject\Canton;
 use App\Search\ValueObject\LandingType;
 
 /**
- * A live landing page: a canton, a town or a building type with at least
- * `%landing.min_venues%` published venues. The path holds the facet, so a landing request
+ * A live landing page: a canton, a town or a kind of venue (a VenueKind value, #59) with at
+ * least `%landing.min_venues%` published venues. The path holds the facet, so a landing request
  * parses `facetQuery()` before the query string and the path wins (P3).
  */
 final readonly class LandingPage
@@ -18,7 +18,7 @@ final readonly class LandingPage
     public const SLUG_REQUIREMENT = '[a-z0-9]+(?:-[a-z0-9]+)*';
 
     /**
-     * @param string      $slug       the last path segment: `cantons.slug`, `towns.slug` or the building's catalogue slug
+     * @param string      $slug       the last path segment: `cantons.slug`, `towns.slug` or the kind's catalogue slug
      * @param string|null $cantonSlug the first path segment of a town page, and a canton page's own slug
      */
     public function __construct(
@@ -29,7 +29,7 @@ final readonly class LandingPage
         public ?string $cantonSlug = null,
         public ?string $townId = null,
         public ?string $townName = null,
-        public ?string $building = null,
+        public ?string $kind = null,
     ) {
     }
 
@@ -43,7 +43,7 @@ final readonly class LandingPage
         return match ($this->type) {
             LandingType::Canton => ['canton' => $this->canton()->value],
             LandingType::Town => ['canton' => $this->canton()->value, 'place' => (string) $this->townId, 'radius' => '0'],
-            LandingType::Building => ['building' => [(string) $this->building]],
+            LandingType::Kind => ['kind' => [(string) $this->kind]],
         };
     }
 
@@ -59,14 +59,14 @@ final readonly class LandingPage
 
     /**
      * The page's identity in `content_blocks` keys (#26): `canton.<code>`, `town.<towns.id>` or
-     * `building.<code>`. Never the slug, so a renamed town or building slug keeps its texts.
+     * `kind.<kind>`. Never the slug, so a renamed town or kind slug keeps its texts.
      */
     public function keyPrefix(): string
     {
         return match ($this->type) {
             LandingType::Canton => 'canton.'.$this->canton()->value,
             LandingType::Town => 'town.'.$this->townId,
-            LandingType::Building => 'building.'.$this->building,
+            LandingType::Kind => 'kind.'.$this->kind,
         };
     }
 

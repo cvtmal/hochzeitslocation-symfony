@@ -16,11 +16,12 @@ use Symfony\Component\Form\FormBuilderInterface;
 final class TermChoices
 {
     /**
-     * @param list<TermOption> $options
+     * @param list<TermOption>     $options
+     * @param array<string, mixed> $overrides field options that replace the defaults, a `cms` label for example
      */
-    public static function add(FormBuilderInterface $builder, TermGroup $group, array $options): void
+    public static function add(FormBuilderInterface $builder, TermGroup $group, array $options, array $overrides = []): void
     {
-        $builder->add($group->value, ChoiceType::class, [
+        $builder->add($group->value, ChoiceType::class, $overrides + [
             'label' => $group,
             'property_path' => 'terms['.$group->value.']',
             'multiple' => true,

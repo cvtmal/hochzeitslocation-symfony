@@ -14,8 +14,10 @@ use Symfony\Contracts\Service\ResetInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The live landing pages (#17): every canton, town and building type with at least
- * `%landing.min_venues%` published venues, by ListingSql's definition of published. One
+ * The live landing pages (#17): every canton, town and kind of venue with at least
+ * `%landing.min_venues%` published venues, by ListingSql's definition of published. A venue
+ * counts for a kind when it is its Haupt-Art (`venues.main_kind`) or one of its weitere Arten
+ * (terms of the group `kind`), once per kind, as ListingSql's `kind[]` filter matches (#59). One
  * threshold for every type, so a page switches on and off with the data and never needs code.
  * Under the threshold a page does not exist (404), which keeps thin pages out of the index.
  *
@@ -25,7 +27,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class LandingPages implements ResetInterface
 {
-    /** @var list<LandingPage>|null cantons, towns, buildings; each by count desc, then town name or code */
+    /** @var list<LandingPage>|null cantons, towns, kinds; each by count desc, then town name or code */
     private ?array $pages = null;
 
     public function __construct(
@@ -73,9 +75,9 @@ final class LandingPages implements ResetInterface
     /**
      * @return list<LandingPage>
      */
-    public function buildings(): array
+    public function kinds(): array
     {
-        return $this->ofType(LandingType::Building);
+        return $this->ofType(LandingType::Kind);
     }
 
     public function canton(Canton $canton): ?LandingPage
@@ -88,18 +90,18 @@ final class LandingPages implements ResetInterface
         return $this->first(static fn (LandingPage $page): bool => LandingType::Town === $page->type && $page->townId === $townId);
     }
 
-    public function building(string $code): ?LandingPage
+    public function kind(string $kind): ?LandingPage
     {
-        return $this->first(static fn (LandingPage $page): bool => LandingType::Building === $page->type && $page->building === $code);
+        return $this->first(static fn (LandingPage $page): bool => LandingType::Kind === $page->type && $page->kind === $kind);
     }
 
     /**
-     * The page of `/hochzeitslocations/{slug}`: a canton first, then a building type.
+     * The page of `/hochzeitslocations/{slug}`: a canton first, then a kind.
      */
     public function bySlug(string $slug): ?LandingPage
     {
         return $this->first(static fn (LandingPage $page): bool => LandingType::Canton === $page->type && $page->slug === $slug)
-            ?? $this->first(static fn (LandingPage $page): bool => LandingType::Building === $page->type && $page->slug === $slug);
+            ?? $this->first(static fn (LandingPage $page): bool => LandingType::Kind === $page->type && $page->slug === $slug);
     }
 
     public function byTown(string $cantonSlug, string $townSlug): ?LandingPage
@@ -108,7 +110,7 @@ final class LandingPages implements ResetInterface
     }
 
     /**
-     * Every canton, town and building type with at least one published venue, with its count,
+     * Every canton, town and kind with at least one published venue, with its count,
      * for the back office's landing-page list (#26): the same statement as `all()` with the
      * threshold at 1, so there is one counting SQL. Not memoized and never touches the footer.
      *
@@ -148,10 +150,14 @@ final class LandingPages implements ResetInterface
                 GROUP BY v.town_id, tw.slug, c.slug, tw.canton_code, tw.name
                 HAVING count(*) >= :min
                 UNION ALL
-                SELECT 'building', x.term_code, NULL, NULL, NULL, NULL, count(*)
-                FROM {$published->from} JOIN venue_terms x ON x.venue_id = v.id AND x.term_group = 'building'
+                SELECT 'kind', k.code, NULL, NULL, NULL, NULL, count(*)
+                FROM {$published->from} CROSS JOIN LATERAL (
+                    SELECT v.main_kind AS code WHERE v.main_kind IS NOT NULL
+                    UNION
+                    SELECT x.term_code FROM venue_terms x WHERE x.venue_id = v.id AND x.term_group = 'kind'
+                ) k
                 WHERE {$published->where}
-                GROUP BY x.term_code
+                GROUP BY k.code
                 HAVING count(*) >= :min
                 ORDER BY venues DESC, town_name, code
                 SQL,
@@ -196,11 +202,11 @@ final class LandingPages implements ResetInterface
             return match ($type) {
                 LandingType::Canton => new LandingPage($type, (string) $cantonSlug, $row['venues'], $canton, $cantonSlug),
                 LandingType::Town => new LandingPage($type, (string) $row['slug'], $row['venues'], $canton, $cantonSlug, $row['code'], (string) $row['town_name']),
-                LandingType::Building => new LandingPage(
+                LandingType::Kind => new LandingPage(
                     $type,
-                    $this->translator->trans('landing.building.'.$row['code'].'.slug', [], 'search'),
+                    $this->translator->trans('landing.kind.'.$row['code'].'.slug', [], 'search'),
                     $row['venues'],
-                    building: $row['code'],
+                    kind: $row['code'],
                 ),
             };
         }, $this->connection->fetchAllAssociative($statement->sql, $statement->params, $statement->types));

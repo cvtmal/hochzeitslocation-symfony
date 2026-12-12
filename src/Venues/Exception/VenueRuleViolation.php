@@ -16,7 +16,7 @@ final class VenueRuleViolation extends DomainException
 {
     /**
      * @param array<string, int|string> $parameters
-     * @param list<string>              $missing    what a publish lacks: `summary`, `main_building`, `photo`
+     * @param list<string>              $missing    what a publish lacks: `summary`, `main_kind`, `photo`
      */
     private function __construct(
         string $translationKey,
@@ -58,7 +58,7 @@ final class VenueRuleViolation extends DomainException
     }
 
     /**
-     * @param list<string> $missing `summary`, `main_building`, `photo`
+     * @param list<string> $missing `summary`, `main_kind`, `photo`
      */
     public static function notPublishable(array $missing): self
     {
@@ -73,6 +73,30 @@ final class VenueRuleViolation extends DomainException
     public static function tooManyPhotos(): self
     {
         return new self('venue.error.too_many_photos', 'file');
+    }
+
+    /**
+     * More than three weitere Arten (S18): the Haupt-Art is not one of them.
+     */
+    public static function tooManyKinds(): self
+    {
+        return new self('venue.error.too_many_kinds', 'kind');
+    }
+
+    /**
+     * The Haupt-Art is `venues.main_kind`; it is never also a weitere Art (S18).
+     */
+    public static function mainKindAmongKinds(): self
+    {
+        return new self('venue.error.main_kind_among_kinds', 'kind');
+    }
+
+    /**
+     * A published venue keeps its Haupt-Art: the publication rule (`VenuePublishGaps`) holds after publication too.
+     */
+    public static function mainKindRequired(): self
+    {
+        return new self('venue.error.main_kind_required', 'mainKind');
     }
 
     /**
@@ -142,6 +166,9 @@ final class VenueRuleViolation extends DomainException
             self::notPublishable(['summary']),
             self::stillPublished(),
             self::tooManyPhotos(),
+            self::tooManyKinds(),
+            self::mainKindAmongKinds(),
+            self::mainKindRequired(),
             self::documentAlreadyUploaded(),
             self::documentTitleRequired('de'),
             self::roomNameRequired('de'),

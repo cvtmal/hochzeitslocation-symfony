@@ -38,6 +38,9 @@ cms:
             range: Bitte zwischen {min} und {max} km eingeben.
             needs_km: Zu einem Namen gehört die Distanz in km.
         terms:
+            main_kind_required: Bitte eine Haupt-Art wählen.
+            too_many_kinds: Höchstens drei weitere Arten. Bitte eine abwählen.
+            main_kind_among_kinds: Die Haupt-Art zählt nicht zu den weiteren Arten. Bitte dort abwählen.
             main_not_selected: Die Hauptangabe muss oben ausgewählt sein.
         curfew:
             needs_yes: Eine Uhrzeit gibt es nur, wenn die Sperrstunde auf «Ja» steht.

@@ -77,8 +77,9 @@ final class ExportOwnerContentCommandTest extends KernelTestCase
         \assert(false !== $older);
         self::assertSame(['medium', 120, 150, null, true, null], [$older['price_level'], $older['capacity_seated'], $older['capacity_standing'], $older['party'], $older['has_curfew'], $older['own_catering']]);
         self::assertSame('02:00', $this->curfew(self::key()));
+        self::assertSame('farm_barn', $older['main_kind']);
         self::assertSame([
-            'amenity.dance_floor', 'building.farm_barn*', 'ceremony.chapel', 'ceremony.civil_ceremony', 'dining.vegan', 'dining.vegetarian',
+            'amenity.dance_floor', 'ceremony.chapel', 'ceremony.civil_ceremony', 'dining.vegan', 'dining.vegetarian',
             'language.de', 'language.en', 'setting.countryside*', 'suitable_for.wedding*', 'surroundings.garden', 'usage.exclusive', 'vendor.dj', 'vendor.photography',
         ], $this->terms(self::key()));
         self::assertSame(['Ländlich', null, null, null, null], $this->texts(self::key()));
@@ -88,9 +89,10 @@ final class ExportOwnerContentCommandTest extends KernelTestCase
         \assert(false !== $newer);
         self::assertSame(['exclusive', 120, 100, 'yes', true, 'allowed'], [$newer['price_level'], $newer['capacity_seated'], $newer['capacity_standing'], $newer['party'], $newer['has_curfew'], $newer['own_catering']]);
         self::assertSame('00:00', $this->curfew(self::newerKey()));
+        self::assertSame('hotel', $newer['main_kind']);
         self::assertSame([
-            'amenity.dance_floor', 'amenity.external_caterers', 'amenity.parking', 'building.hotel*', 'building.restaurant', 'ceremony.civil_ceremony', 'ceremony.free_ceremony',
-            'dining.gluten_free', 'dining.kids_menu', 'language.de', 'language.fr', 'setting.city', 'setting.lake', 'suitable_for.wedding*',
+            'amenity.dance_floor', 'amenity.external_caterers', 'amenity.parking', 'ceremony.civil_ceremony', 'ceremony.free_ceremony',
+            'dining.gluten_free', 'dining.kids_menu', 'kind.restaurant', 'language.de', 'language.fr', 'setting.city', 'setting.lake', 'suitable_for.wedding*',
             'usage.wedding_and_regular', 'vendor.officiant', 'vendor.wedding_planner',
         ], $this->terms(self::newerKey()));
         [$ambience, $capacityNote, $partyNote, $openingHours, $parkingText] = $this->texts(self::newerKey());

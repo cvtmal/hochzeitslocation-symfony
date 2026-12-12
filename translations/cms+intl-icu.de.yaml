@@ -13,6 +13,9 @@ venue:
         too_many_photos: 'Eine Location zeigt höchstens 30 Fotos. Entferne zuerst ein Foto.'
         region_not_statable: 'Diese Region lässt sich nicht als See / Gegend angeben.'
         primary_region_not_assigned: 'Die Hauptregion muss eine Region dieses Eintrags sein.'
+        too_many_kinds: 'Eine Location hat höchstens drei weitere Arten. Entferne zuerst eine.'
+        main_kind_among_kinds: 'Die Haupt-Art zählt nicht zu den weiteren Arten. Wähle sie dort ab.'
+        main_kind_required: 'Eine veröffentlichte Location braucht eine Haupt-Art.'
 
 nav:
     section: CMS
@@ -80,7 +83,7 @@ create:
     intro: Der Eintrag startet unpubliziert. Alles Weitere folgt im Editor.
     submit: Erfassen
     cancel: Abbrechen
-    flash: '«{name}» ist erfasst. Sie bleibt unpubliziert, bis Kurztext, Haupt-Gebäudeart und ein Foto da sind.'
+    flash: '«{name}» ist erfasst. Sie bleibt unpubliziert, bis Kurztext, Haupt-Art und ein Foto da sind.'
 
 editor:
     title: '{name} bearbeiten'
@@ -121,7 +124,7 @@ editor:
         missing: fehlt
         item:
             summary: Kurztext
-            main_building: Haupt-Gebäudeart
+            main_kind: Haupt-Art
             photo: Mindestens ein Foto
 
 basics:
@@ -174,11 +177,15 @@ address:
 
 terms:
     legend: Merkmale
-    more: '+ {count} weitere'
     field:
-        main_building: Haupt-Gebäudeart
+        main_kind: Haupt-Art
+        kinds: Weitere Arten
         main_setting: Haupt-Lage
+        apero_location: Apéro-Location
+    help:
+        kinds: Höchstens drei, ohne die Haupt-Art.
     placeholder:
+        main_kind: Bitte wählen
         main: Keine
 
 wedding:
@@ -343,7 +350,7 @@ dashboard:
             photo: Keine Fotos
             inquiry_email: Keine Anfrage-E-Mail
             summary: Kurztext fehlt
-            main_building: Haupt-Gebäudeart fehlt
+            main_kind: Haupt-Art fehlt
     recent:
         title: Zuletzt bearbeitet
         empty: Noch nichts im Backoffice bearbeitet.
@@ -525,7 +532,7 @@ landing:
             all: Alle
             canton: Kantone
             town: Orte
-            building: Gebäudearten
+            kind: Location-Arten
         filter:
             search: Seite suchen
             search_placeholder: Name der Seite
@@ -552,7 +559,7 @@ landing:
     type:
         canton: Kanton
         town: Ort
-        building: Gebäudeart
+        kind: Location-Art
     threshold:
         online: online
         below: unter Schwelle

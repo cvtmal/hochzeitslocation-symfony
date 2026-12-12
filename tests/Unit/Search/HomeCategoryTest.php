@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Search;
 
 use App\Search\ValueObject\HomeCategory;
+use App\Venues\ValueObject\VenueKind;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The HomeCategory enum, its catalogue keys and its icons agree; the order is the board's.
+ * The HomeCategory enum, its catalogue keys and its icons agree; the order is the board's and
+ * every value is a kind of the listing filter (#59).
  */
 final class HomeCategoryTest extends TestCase
 {
@@ -19,9 +21,19 @@ final class HomeCategoryTest extends TestCase
     public function test_five_cases_in_the_boards_order(): void
     {
         self::assertSame(
-            ['castle', 'event_hall', 'restaurant', 'brewery_winery', 'hotel'],
+            ['castle', 'hall', 'restaurant', 'winery', 'hotel'],
             array_map(static fn (HomeCategory $category): string => $category->value, HomeCategory::cases()),
         );
+    }
+
+    public function test_every_case_is_a_kind_of_the_listing_filter(): void
+    {
+        $kinds = array_map(static fn (VenueKind $kind): string => $kind->value, VenueKind::cases());
+
+        self::assertSame([], array_values(array_diff(
+            array_map(static fn (HomeCategory $category): string => $category->value, HomeCategory::cases()),
+            $kinds,
+        )));
     }
 
     public function test_the_catalogue_has_one_label_per_case(): void
@@ -71,6 +83,6 @@ final class HomeCategoryTest extends TestCase
         };
 
         self::assertSame('Weingut', HomeCategory::Winery->trans($translator, 'de'));
-        self::assertSame([['home.category.brewery_winery', [], 'search', 'de']], $translator->calls);
+        self::assertSame([['home.category.winery', [], 'search', 'de']], $translator->calls);
     }
 }

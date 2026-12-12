@@ -13,8 +13,8 @@ use Doctrine\ORM\Mapping as ORM;
  * (term_group, term_code), so the search filters by code without a join while the
  * composite FK keeps every code valid.
  *
- * `is_main` marks the venue's main term of a group (its main building type, main setting):
- * at most one per venue and group (uk_venue_terms_venue_id_term_group_main, a partial
+ * `is_main` marks the venue's main term of a group (its main setting; the Haupt-Art is no
+ * term, it is `venues.main_kind`): at most one per venue and group (uk_venue_terms_venue_id_term_group_main, a partial
  * unique index WHERE is_main).
  *
  * Mapping: Doctrine cannot use an association to an entity with a composite key

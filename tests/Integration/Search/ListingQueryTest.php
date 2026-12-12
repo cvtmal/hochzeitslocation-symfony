@@ -14,9 +14,11 @@ use App\Geo\Entity\Town;
 use App\Geo\ValueObject\Canton;
 use App\Search\ReadModel\KnownTerms;
 use App\Search\ReadModel\KnownTermsQuery;
+use App\Search\ReadModel\LandingPage;
 use App\Search\ReadModel\ListingCard;
 use App\Search\ReadModel\ListingQuery;
 use App\Search\ReadModel\SearchCriteria;
+use App\Search\ValueObject\LandingType;
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\TranslationJoin;
 use App\Tests\Integration\Geo\ImportsTownDataset;
@@ -26,6 +28,7 @@ use App\Venues\Entity\VenueTranslation;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenuePlace;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
@@ -230,13 +233,74 @@ final class ListingQueryTest extends KernelTestCase
         $this->assertMatches(['Land', 'See'], 'setting[]=lake&setting[]=countryside');
     }
 
-    public function test_building_values_combine_with_or(): void
+    public function test_a_kind_finds_a_venue_by_its_main_kind_and_by_a_further_kind(): void
     {
-        $this->venue('Schloss', terms: [[TermGroup::Building, 'castle']]);
-        $this->venue('Scheune', terms: [[TermGroup::Building, 'farm_barn']]);
-        $this->venue('Hotel', terms: [[TermGroup::Building, 'hotel']]);
+        $this->venue('Schloss', change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Castle));
+        $this->venue('Schlosshotel', terms: [[TermGroup::Kind, 'castle'], [TermGroup::Kind, 'restaurant']], change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Hotel));
+        $this->venue('Scheune', change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::FarmBarn));
+        $this->venue('Ohne Art');
 
-        $this->assertMatches(['Scheune', 'Schloss'], 'building[]=castle&building[]=farm_barn');
+        $this->assertMatches(['Schloss', 'Schlosshotel'], 'kind[]=castle');
+        $this->assertMatches(['Schlosshotel'], 'kind[]=hotel');
+        $this->assertMatches(['Schlosshotel'], 'kind[]=restaurant');
+        $this->assertMatches([], 'kind[]=winery');
+    }
+
+    public function test_kind_values_combine_with_or(): void
+    {
+        $this->venue('Schloss', change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Castle));
+        $this->venue('Scheune', terms: [[TermGroup::Kind, 'farm_barn']], change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Restaurant));
+        $this->venue('Hotel', change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Hotel));
+
+        $this->assertMatches(['Scheune', 'Schloss'], 'kind[]=castle&kind[]=farm_barn');
+    }
+
+    public function test_two_styles_widen_the_result(): void
+    {
+        $this->venue('Rustikal', terms: [[TermGroup::Style, 'rustic']]);
+        $this->venue('Modern', terms: [[TermGroup::Style, 'modern'], [TermGroup::Style, 'elegant']]);
+        $this->venue('Boho', terms: [[TermGroup::Style, 'boho']]);
+        $this->venue('Ohne Stil');
+
+        $this->assertMatches(['Rustikal'], 'style[]=rustic');
+        $this->assertMatches(['Modern', 'Rustikal'], 'style[]=rustic&style[]=modern');
+    }
+
+    public function test_kind_and_style_combine_with_and(): void
+    {
+        $this->venue('Rustikales Schloss', terms: [[TermGroup::Style, 'rustic']], change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Castle));
+        $this->venue('Modernes Schloss', terms: [[TermGroup::Style, 'modern']], change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Castle));
+        $this->venue('Rustikale Scheune', terms: [[TermGroup::Style, 'rustic']], change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::FarmBarn));
+
+        $this->assertMatches(['Rustikales Schloss'], 'kind[]=castle&style[]=rustic');
+    }
+
+    public function test_building_in_the_query_string_is_ignored(): void
+    {
+        $this->venue('Schloss', change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Castle));
+        $this->venue('Hotel', change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Hotel));
+
+        $this->assertMatches(['Hotel', 'Schloss'], 'building[]=castle');
+        $this->assertMatches(['Hotel', 'Schloss'], 'building=castle');
+        self::assertSame([], $this->criteria('building[]=castle')->toQuery());
+    }
+
+    public function test_a_kind_landing_path_filters_by_main_and_further_kind(): void
+    {
+        $this->venue('Schloss', change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Castle));
+        $this->venue('Scheune', terms: [[TermGroup::Kind, 'castle']], change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::FarmBarn));
+        $this->venue('Hotel', change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Hotel));
+        // As ListingController::page() does: the page's facets over the request's query string.
+        /** @var InputBag<string> $bag */
+        $bag = new InputBag(new LandingPage(LandingType::Kind, 'schloss', 5, kind: 'castle')->facetQuery() + ['kind' => ['hotel']]);
+
+        $criteria = SearchCriteria::fromQuery($bag, $this->known);
+
+        $names = array_map(static fn (ListingCard $card): string => $card->name, $this->query()->results($criteria, 'de')->cards);
+        sort($names);
+
+        self::assertSame(['Scheune', 'Schloss'], $names);
+        self::assertSame(2, $this->query()->count($criteria));
     }
 
     #[DataProvider('andGroups')]
@@ -454,6 +518,27 @@ final class ListingQueryTest extends KernelTestCase
         self::assertSame('Romantisch', $cards['Schloss Mit Fakten']->ambience);
         self::assertNull($cards['Ohne Fakten']->priceLevel);
         self::assertNull($cards['Ohne Fakten']->ambience);
+    }
+
+    public function test_a_card_carries_the_main_kind_and_the_styles_in_vocabulary_order(): void
+    {
+        $this->venue(
+            'Schloss',
+            terms: [[TermGroup::Style, 'vintage'], [TermGroup::Style, 'romantic'], [TermGroup::Style, 'historic'], [TermGroup::Kind, 'hotel'], [TermGroup::Setting, 'lake']],
+            change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Castle),
+        );
+        $plain = $this->venue('Ohne Art und Stil');
+
+        $cards = $this->byName($this->query()->results(SearchCriteria::none(), 'de')->cards);
+
+        self::assertSame('castle', $cards['Schloss']->mainKind);
+        self::assertSame(['romantic', 'historic', 'vintage'], $cards['Schloss']->styles);
+        self::assertNull($cards['Ohne Art und Stil']->mainKind);
+        self::assertSame([], $cards['Ohne Art und Stil']->styles);
+
+        $byNumber = $this->query()->cardsByNumbers([$plain->number(), $cards['Schloss']->number], 'de');
+        self::assertSame([null, 'castle'], array_map(static fn (ListingCard $card): ?string => $card->mainKind, $byNumber));
+        self::assertSame([[], ['romantic', 'historic', 'vintage']], array_map(static fn (ListingCard $card): array => $card->styles, $byNumber));
     }
 
     public function test_card_fields(): void

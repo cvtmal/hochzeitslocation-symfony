@@ -7,6 +7,7 @@ namespace App\Cms\ReadModel;
 use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\VenueKind;
 
 /**
  * Every card's values of the venue editor, read in one statement with `loadedAt`, so the stale token and
@@ -21,7 +22,8 @@ use App\Venues\ValueObject\PriceLevel;
  * - `coordinatesFromTown` (L1): the coordinates are the town centre ("Ortsmitte übernehmen"), so the public
  *   page shows no map; `townCentreHint()` names the town for the editor's hint.
  * - `terms` has a key for every `TermGroup` (codes in `position` order, `[]` when none); `mainTerms` holds
- *   the main code of a group that has one (building, setting).
+ *   the main code of a group that has one (setting). `mainKind` is the
+ *   Haupt-Art (`venues.main_kind`, #59), null while a draft has none; `aperoLocation` is `venues.apero_location`.
  * - `translations` is keyed by locale and holds only the rows that exist.
  * - `googlePlaceId` and `googleRatingHidden` (#53) are the card "Google-Bewertung"; the switch is only true with an ID.
  * - `regions` (#60) are the venue's `venue_regions` rows by region name, the card "Regionen"; `[]` when none.
@@ -29,7 +31,7 @@ use App\Venues\ValueObject\PriceLevel;
 final readonly class VenueEdit
 {
     public const string MISSING_SUMMARY = 'summary';
-    public const string MISSING_MAIN_BUILDING = 'main_building';
+    public const string MISSING_MAIN_KIND = 'main_kind';
     public const string MISSING_PHOTO = 'photo';
 
     /**
@@ -70,6 +72,8 @@ final readonly class VenueEdit
         public array $translations,
         public array $terms,
         public array $mainTerms,
+        public ?VenueKind $mainKind,
+        public bool $aperoLocation,
         public int $galleryPhotoCount,
         public ?string $googlePlaceId,
         public bool $googleRatingHidden,
@@ -97,7 +101,7 @@ final readonly class VenueEdit
 
     /**
      * What `PublishVenue` would refuse, as its codes and in its order: a summary in the default locale
-     * (`btrim` strips spaces only, so does this), a main building, a gallery photo (a room's does not count).
+     * (`btrim` strips spaces only, so does this), a Haupt-Art, a gallery photo (a room's does not count).
      *
      * @return list<string>
      */
@@ -107,8 +111,8 @@ final readonly class VenueEdit
         if ('' === trim($this->translation($defaultLocale)->summary ?? '', ' ')) {
             $missing[] = self::MISSING_SUMMARY;
         }
-        if (!isset($this->mainTerms['building'])) {
-            $missing[] = self::MISSING_MAIN_BUILDING;
+        if (null === $this->mainKind) {
+            $missing[] = self::MISSING_MAIN_KIND;
         }
         if (0 === $this->galleryPhotoCount) {
             $missing[] = self::MISSING_PHOTO;

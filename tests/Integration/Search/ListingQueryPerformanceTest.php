@@ -181,7 +181,7 @@ final class ListingQueryPerformanceTest extends KernelTestCase
             'amenity[]=overnight',
             'usage[]=exclusive',
         ];
-        $groups = ['setting' => 3, 'building' => 4, 'infra' => 1, 'furniture' => 1, 'tech' => 1, 'surroundings' => 1, 'ceremony' => 1];
+        $groups = ['setting' => 3, 'kind' => 4, 'style' => 2, 'infra' => 1, 'furniture' => 1, 'tech' => 1, 'surroundings' => 1, 'ceremony' => 1];
         $values = ['infra' => 'infrastructure', 'tech' => 'technology'];
         foreach ($groups as $param => $n) {
             foreach ($this->topCodes($values[$param] ?? $param, $n) as $code) {
@@ -199,7 +199,7 @@ final class ListingQueryPerformanceTest extends KernelTestCase
     private function matchingHeaviestQuery(): string
     {
         $venue = $this->connection->fetchAssociative(<<<'SQL'
-            SELECT v.id, v.name, v.capacity_max, v.room_count, v.largest_room_m2, v.price_level, v.has_curfew,
+            SELECT v.id, v.name, v.capacity_max, v.room_count, v.largest_room_m2, v.price_level, v.has_curfew, v.main_kind,
                 v.distance_station_km <= 1 AS station, v.distance_highway_km <= 10 AS highway, v.distance_airport_km <= 30 AS airport
             FROM venues v, towns z
             WHERE z.name = 'Zürich'
@@ -217,6 +217,7 @@ final class ListingQueryPerformanceTest extends KernelTestCase
         self::assertIsInt($venue['capacity_max']);
         self::assertIsInt($venue['room_count']);
         self::assertIsInt($venue['largest_room_m2']);
+        self::assertIsString($venue['main_kind']);
         $access = array_values(array_filter(['station', 'highway', 'airport'], static fn (string $a): bool => true === $venue[$a]))[0] ?? self::fail('The venue is near nothing.');
 
         $parts = [
@@ -236,7 +237,7 @@ final class ListingQueryPerformanceTest extends KernelTestCase
         if (false === $venue['has_curfew']) {
             $parts[] = 'curfew=none';
         }
-        $groups = ['setting' => 3, 'building' => 4, 'infra' => 1, 'furniture' => 1, 'tech' => 1, 'surroundings' => 1, 'ceremony' => 1];
+        $groups = ['setting' => 3, 'kind' => 4, 'style' => 2, 'infra' => 1, 'furniture' => 1, 'tech' => 1, 'surroundings' => 1, 'ceremony' => 1];
         $values = ['infra' => 'infrastructure', 'tech' => 'technology'];
         foreach ($groups as $param => $n) {
             $group = $values[$param] ?? $param;
@@ -244,8 +245,12 @@ final class ListingQueryPerformanceTest extends KernelTestCase
                 'SELECT term_code FROM venue_terms WHERE venue_id = :id AND term_group = :g ORDER BY term_code LIMIT :n',
                 ['id' => $venue['id'], 'g' => $group, 'n' => $n],
             );
-            if (\in_array($param, ['setting', 'building'], true)) {
-                // OR groups: fill up with the most used codes.
+            if ('kind' === $param) {
+                // The Haupt-Art is a column, not a term: it leads, so the venue matches without a further kind.
+                $codes = [$venue['main_kind'], ...$codes];
+            }
+            if (\in_array($param, ['setting', 'kind', 'style'], true) && [] !== $codes) {
+                // OR groups: fill up with the most used codes. A venue without a style gets no style filter.
                 $codes = \array_slice(array_values(array_unique([...$codes, ...$this->topCodes($group, $n)])), 0, $n);
             }
             foreach ($codes as $code) {

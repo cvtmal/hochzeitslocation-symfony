@@ -14,6 +14,7 @@ use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use Doctrine\DBAL\Connection;
@@ -260,24 +261,45 @@ final class FilterDataQueryTest extends KernelTestCase
         $this->venue();
 
         self::assertSame([], $this->query->terms(TermGroup::Setting));
-        self::assertSame([], $this->query->terms(TermGroup::Building));
+        self::assertSame([], $this->query->terms(TermGroup::Kind));
+        self::assertSame([], $this->query->terms(TermGroup::Style));
     }
 
     public function test_terms_come_in_vocabulary_order(): void
     {
         $venue = $this->venue();
-        foreach (['cafe', 'brewery_winery', 'castle', 'hotel'] as $code) {
-            VenueTermFactory::new()->term(TermGroup::Building, $code)->create(['venue' => $venue]);
+        foreach (['vintage', 'modern', 'romantic', 'historic'] as $code) {
+            VenueTermFactory::new()->term(TermGroup::Style, $code)->create(['venue' => $venue]);
         }
 
-        self::assertSame(['hotel', 'castle', 'brewery_winery', 'cafe'], $this->query->terms(TermGroup::Building));
+        self::assertSame(['romantic', 'modern', 'historic', 'vintage'], $this->query->terms(TermGroup::Style));
+    }
+
+    public function test_a_kind_has_data_as_a_main_kind_and_as_a_further_kind(): void
+    {
+        $venue = $this->venue(static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Special));
+        foreach (['winery', 'castle', 'hotel'] as $code) {
+            VenueTermFactory::new()->term(TermGroup::Kind, $code)->create(['venue' => $venue]);
+        }
+        $this->venue(static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Hall));
+
+        self::assertSame(['hall', 'hotel', 'castle', 'winery', 'special'], $this->query->terms(TermGroup::Kind));
+    }
+
+    public function test_the_main_kind_of_an_unpublished_venue_is_no_data(): void
+    {
+        $draft = VenueFactory::new()->mainKind(VenueKind::Ship)->create(['status' => VenueStatus::Unpublished]);
+        VenueTranslationFactory::createOne(['venue' => $draft]);
+        VenueFactory::new()->mainKind(VenueKind::Villa)->create();
+
+        self::assertSame([], $this->query->terms(TermGroup::Kind), 'Unpublished, and published without a translation.');
     }
 
     public function test_an_active_code_without_data_is_kept_in_vocabulary_order(): void
     {
-        VenueTermFactory::new()->term(TermGroup::Building, 'hotel')->create(['venue' => $this->venue()]);
+        VenueTermFactory::new()->term(TermGroup::Kind, 'hotel')->create(['venue' => $this->venue()]);
 
-        self::assertSame(['bar_club', 'hotel', 'cafe'], $this->query->terms(TermGroup::Building, ['cafe', 'bar_club']));
+        self::assertSame(['hall', 'hotel', 'ship'], $this->query->terms(TermGroup::Kind, ['ship', 'hall']));
     }
 
     public function test_all_groups_take_one_query_and_reset_asks_again(): void

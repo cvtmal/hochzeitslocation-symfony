@@ -10,8 +10,8 @@
     js/region-filter.js reads these elements unguarded. A bookmarked ?place= keeps the full form for that request.
     While no published venue has a town (filter_has_data('town')) the Umkreis starts at 1 km, because 0 means "only
     that town or ZIP" and would match nothing; a bookmarked ?radius=0 still parses and the slider shows 1.
-    Landing pages (#17): the action stays the plain listing and the hidden state keeps every other filter, a building
-    page's `building` included. `data-landing` maps each canton with a page to its path; region-filter.js submits a
+    Landing pages (#17): the action stays the plain listing and the hidden state keeps every other filter, a kind
+    page's `kind` included. `data-landing` maps each canton with a page to its path; region-filter.js submits a
     canton choice there (S5: no redirect). Without JS a canton is ?canton=…, noindexed and canonical to its path.
 #}
 {%- set cantons = enum_cases('App\\Geo\\ValueObject\\Canton')|map(c => {code: c.value, label: c|trans})|sort((a, b) => a.label <=> b.label) -%}

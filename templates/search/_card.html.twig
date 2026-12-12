@@ -1,7 +1,7 @@
 {#
     One venue card (LP-2, LP-3). Owned by #7; #13 reuses it on /merkliste. Include with `only`:
       card (a ListingCard, or anything with its public properties: number, slug, name, tier, capacityMin, capacityMax,
-      place, summary, priceLevel, ambience, photos),
+      place, summary, priceLevel, ambience, mainKind, styles, photos),
       index (0-based position on the page; 0 = the LCP image, 1 = eager; default 99 = lazy),
       action: merken|remove|none (default merken),
       heading: the title's element, h1 to h6 (default h2; a page with its own h2 above the cards passes h3),
@@ -12,8 +12,8 @@
     of a venue without photos is the same link (#21: without one the whole column would be dead), and the
     Merken form sits above both. No interactive content is nested in the title link. A card with one photo sets
     scrollable false: its track would be a tab stop that scrolls nothing and has no name.
-    The owner's price level and ambience are .tag pills under the summary (#33, LP-7), price first; a card without either
-    has no .card__tags, so it stays exactly LP-2.
+    The tags are .tag pills under the summary: the Haupt-Art, then at most two Stile in vocabulary order (#59), then the
+    owner's price level and ambience (#33, LP-7); a card with none of them has no .card__tags, so it stays exactly LP-2.
     `sizes` follows the photo column of _card.scss: 400 px from lg, 320 px from md, the page less 80 px of padding below.
     Only the first slide keeps its alt text: each slide's link is aria-hidden, so no reader meets them, and real alts are
     long and all different, about 19 KB gzip on a full listing (#41). The detail page shows every photo with its alt.
@@ -55,8 +55,15 @@
             <a class="card__link" href="{{ href }}">{{ card.name }}</a>
         </h{{ level }}>
         <p class="card__summary">{{ card.summary }}</p>
-        {%- if card.priceLevel is not null or card.ambience is not null %}
+        {%- set styles = card.styles|slice(0, 2) %}
+        {%- if card.mainKind is not null or styles is not empty or card.priceLevel is not null or card.ambience is not null %}
         <ul class="card__tags">
+            {%- if card.mainKind is not null %}
+            <li><span class="tag">{{ ('term.kind.' ~ card.mainKind)|trans({}, 'venues') }}</span></li>
+            {%- endif %}
+            {%- for style in styles %}
+            <li><span class="tag">{{ ('term.style.' ~ style)|trans({}, 'venues') }}</span></li>
+            {%- endfor %}
             {%- if card.priceLevel is not null %}
             <li><span class="visually-hidden">{{ 'card.price_level'|trans({}, 'search') }} </span><span class="tag">{{ card.priceLevel|trans }}</span></li>
             {%- endif %}

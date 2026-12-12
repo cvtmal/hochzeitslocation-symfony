@@ -10,12 +10,14 @@ use App\Venues\ValueObject\VenuePlace;
 
 /**
  * One venue card of the listing (LP-2): everything the card renders, including its first
- * eight venue-level photos in position order, and the owner's price level and ambience as
- * tags (LP-7, both NULL when not stated).
+ * eight venue-level photos in position order, and its tags: the Haupt-Art and the Stile
+ * (#59; a VenueKind value, NULL only without one, and `style` codes in vocabulary order),
+ * then the owner's price level and ambience (LP-7, both NULL when not stated).
  */
 final readonly class ListingCard
 {
     /**
+     * @param list<string>    $styles every `style` code of the venue, in vocabulary order; the card shows the first two
      * @param list<CardPhoto> $photos at most 8, in position order
      */
     public function __construct(
@@ -30,6 +32,8 @@ final readonly class ListingCard
         public string $summary,
         public ?PriceLevel $priceLevel,
         public ?string $ambience,
+        public ?string $mainKind,
+        public array $styles,
         public array $photos,
     ) {
     }

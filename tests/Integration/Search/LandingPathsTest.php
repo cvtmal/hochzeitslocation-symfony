@@ -13,6 +13,7 @@ use App\Search\ReadModel\SearchCriteria;
 use App\Search\ValueObject\LandingType;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Search\LandingFixtures;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -46,7 +47,7 @@ final class LandingPathsTest extends KernelTestCase
         $this->connection->beginTransaction();
 
         $this->inTown('Stäfa', 5);
-        $this->withBuilding($this->inCanton(Canton::BE, 5), 'castle');
+        $this->withKind($this->inCanton(Canton::BE, 5), VenueKind::Castle);
         $this->staefa = $this->town('Stäfa')->id();
 
         $translator = self::getContainer()->get('translator');
@@ -101,7 +102,7 @@ final class LandingPathsTest extends KernelTestCase
     public function test_a_live_canton_is_its_canton_page(): void
     {
         self::assertSame('/hochzeitslocations/zuerich', $this->paths->url($this->query(['canton' => 'zh'])));
-        self::assertSame('/hochzeitslocations/bern?building%5B0%5D=castle', $this->paths->url($this->query(['canton' => 'be', 'building' => ['castle']])), 'The canton wins over the building.');
+        self::assertSame('/hochzeitslocations/bern?kind%5B0%5D=castle', $this->paths->url($this->query(['canton' => 'be', 'kind' => ['castle']])), 'The canton wins over the kind.');
         self::assertMatchesRegularExpression('~^http://localhost(:\d+)?/hochzeitslocations/zuerich$~', $this->paths->url($this->query(['canton' => 'zh']), UrlGeneratorInterface::ABSOLUTE_URL));
     }
 
@@ -110,11 +111,22 @@ final class LandingPathsTest extends KernelTestCase
         self::assertSame('/hochzeitslocations?canton=ti', $this->paths->url($this->query(['canton' => 'ti'])));
     }
 
-    public function test_exactly_one_live_building_is_its_building_page(): void
+    public function test_exactly_one_live_kind_is_its_kind_page(): void
     {
-        self::assertSame('/hochzeitslocations/schloss?guests=100', $this->paths->url($this->query(['guests' => '100', 'building' => ['castle']])));
-        self::assertSame('/hochzeitslocations?building%5B0%5D=castle&building%5B1%5D=hotel', $this->paths->url($this->query(['building' => ['castle', 'hotel']])));
-        self::assertSame('/hochzeitslocations?building%5B0%5D=hotel', $this->paths->url($this->query(['building' => ['hotel']])));
+        $query = $this->query(['guests' => '100', 'kind' => ['castle']]);
+        [$page, $rest] = $this->paths->locate($query);
+
+        self::assertSame(LandingType::Kind, $page?->type);
+        self::assertSame(['guests' => '100'], $rest);
+        self::assertSame('/hochzeitslocations/schloss?guests=100', $this->paths->url($query));
+        self::assertSame('/hochzeitslocations?kind%5B0%5D=castle&kind%5B1%5D=hotel', $this->paths->url($this->query(['kind' => ['castle', 'hotel']])));
+        self::assertSame('/hochzeitslocations?kind%5B0%5D=hotel', $this->paths->url($this->query(['kind' => ['hotel']])));
+    }
+
+    public function test_an_old_building_parameter_reaches_no_page(): void
+    {
+        self::assertSame('/hochzeitslocations', $this->paths->url($this->query(['building' => ['castle']])));
+        self::assertSame('/hochzeitslocations?building%5B0%5D=castle', $this->paths->url(['building' => ['castle']]), 'LandingPaths reads `kind` only; the codec never writes `building`.');
     }
 
     public function test_nothing_live_is_the_plain_listing(): void

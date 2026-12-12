@@ -15,6 +15,7 @@ use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Tests\Support\Search\LandingFixtures;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\TermGroup;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -34,12 +35,6 @@ final class MoreFilterTest extends WebTestCase
     use ImportsTownDataset;
     use LandingFixtures;
     use ResetsContentBlocks;
-
-    /** FI-4's 11 building chips, in order. */
-    private const PRIMARY_BUILDINGS = [
-        'bar_club', 'event_venue', 'wedding_venue', 'hotel', 'party_room', 'restaurant',
-        'castle', 'congress_centre', 'forest_hut', 'farm_barn', 'mountain_hut',
-    ];
 
     private KernelBrowser $client;
     private Connection $connection;
@@ -70,7 +65,8 @@ final class MoreFilterTest extends WebTestCase
         yield 'q' => ['q=Seeblick', '#filter-more-q[value="Seeblick"]'];
         yield 'setting' => ['setting[]=lake', '#filter-more-setting-lake[checked]'];
         yield 'access' => ['access[]=station', '#filter-more-access-station[checked]'];
-        yield 'building' => ['building[]=castle', '#filter-more-building-castle[checked]'];
+        yield 'kind' => ['kind[]=castle', '#filter-more-kind-castle[checked]'];
+        yield 'style' => ['style[]=rustic', '#filter-more-style-rustic[checked]'];
         yield 'infra' => ['infra[]=wifi', '#filter-more-infra-wifi[checked]'];
         yield 'furniture' => ['furniture[]=flipchart', '#filter-more-furniture-flipchart[checked]'];
         yield 'tech' => ['tech[]=sound_system', '#filter-more-tech-sound_system[checked]'];
@@ -208,36 +204,127 @@ final class MoreFilterTest extends WebTestCase
         self::assertCount(1, $this->get('/hochzeitslocations')->filter('#filter-more-setting-lake'));
     }
 
-    public function test_eleven_buildings_stay_flat(): void
+    public function test_all_thirteen_kinds_are_flat_chips_in_vocabulary_order(): void
     {
-        $this->buildings(self::PRIMARY_BUILDINGS);
+        // In reverse, so the order is the vocabulary's and not the venues'.
+        foreach (array_reverse(VenueKind::cases()) as $kind) {
+            $this->venue([], static fn (Venue $venue) => $venue->changeMainKind($kind));
+        }
 
         $crawler = $this->get('/hochzeitslocations');
 
-        self::assertCount(0, $crawler->filter('#filter-more details'));
-        self::assertCount(11, $crawler->filter('#filter-more input[name="building[]"]'));
+        self::assertSame(
+            array_map(static fn (VenueKind $kind): string => $kind->value, VenueKind::cases()),
+            $crawler->filter('#filter-more fieldset > .filter-more__chips input[name="kind[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')),
+        );
+        self::assertSame('Schloss & Burg', $crawler->filter('label[for="filter-more-kind-castle"]')->text());
+        self::assertCount(0, $crawler->filter('#filter-more details'), 'No expander: every kind is a flat chip.');
+        self::assertCount(0, $crawler->filter('#filter-more summary'));
+        self::assertCount(0, $crawler->filter('#filter-more input[name="building[]"]'));
     }
 
-    public function test_a_twelfth_building_goes_into_the_expander(): void
+    public function test_a_kind_chip_shows_for_a_haupt_art_and_for_a_further_kind(): void
     {
-        $this->buildings([...self::PRIMARY_BUILDINGS, 'cafe']);
+        $venue = $this->venue([], static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Hotel));
+        $this->terms($venue, [[TermGroup::Kind, 'winery']]);
 
         $crawler = $this->get('/hochzeitslocations');
 
-        self::assertSame(self::PRIMARY_BUILDINGS, $crawler->filter('#filter-more fieldset > .filter-more__chips input[name="building[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')));
-        self::assertSame(['cafe'], $crawler->filter('#filter-more details input[name="building[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')));
-        self::assertCount(0, $crawler->filter('#filter-more details[open]'));
-        self::assertCount(2, $crawler->filter('#filter-more summary svg'));
-        self::assertSame(['Alle Gebäudearten', 'Gebäudearten schliessen'], $crawler->filter('#filter-more summary span')->each(static fn (Crawler $text): string => $text->text()));
+        self::assertSame(
+            ['hotel', 'winery'],
+            $crawler->filter('#filter-more input[name="kind[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')),
+        );
     }
 
-    public function test_an_active_building_opens_the_expander(): void
+    public function test_a_kind_finds_the_haupt_art_and_the_further_kinds(): void
     {
-        $this->buildings([...self::PRIMARY_BUILDINGS, 'cafe']);
+        $this->venue(['name' => 'Schloss Hauptart'], static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Castle));
+        $further = $this->venue(['name' => 'Hotel mit Schloss'], static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Hotel));
+        $this->terms($further, [[TermGroup::Kind, 'castle']]);
+        $this->venue(['name' => 'Remise Anderswo'], static fn (Venue $venue) => $venue->changeMainKind(VenueKind::FarmBarn));
 
-        $crawler = $this->get('/hochzeitslocations?building[]=hotel');
+        $crawler = $this->get('/hochzeitslocations?kind[]=castle');
 
-        self::assertCount(1, $crawler->filter('#filter-more details[open]'));
+        $names = $this->names($crawler);
+        sort($names);
+        self::assertSame(['Hotel mit Schloss', 'Schloss Hauptart'], $names);
+        self::assertCount(1, $crawler->filter('#filter-more-kind-castle[checked]'));
+        self::assertCount(0, $crawler->filter('#filter-more-kind-hotel[checked]'));
+    }
+
+    public function test_the_stil_chips_follow_the_kinds_in_vocabulary_order(): void
+    {
+        $venue = $this->venue([], static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Villa));
+        $this->terms($venue, [[TermGroup::Style, 'vintage'], [TermGroup::Style, 'romantic']]);
+
+        $crawler = $this->get('/hochzeitslocations');
+
+        self::assertSame(['Art', 'Stil'], $crawler->filter('.filter-more__group--kinds legend')->each(static fn (Crawler $legend): string => $legend->text()));
+        self::assertSame(
+            ['romantic', 'vintage'],
+            $crawler->filter('.filter-more__group--kinds input[name="style[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')),
+        );
+        self::assertSame('Romantisch', $crawler->filter('label[for="filter-more-style-romantic"]')->text());
+        self::assertCount(0, $crawler->filter('#filter-more-style-modern'), 'A style no venue has is no chip.');
+    }
+
+    public function test_two_styles_widen_the_result(): void
+    {
+        $rustic = $this->venue(['name' => 'Scheune Rustikal']);
+        $this->terms($rustic, [[TermGroup::Style, 'rustic']]);
+        $modern = $this->venue(['name' => 'Loft Modern']);
+        $this->terms($modern, [[TermGroup::Style, 'modern']]);
+        $this->venue(['name' => 'Remise Anderswo']);
+
+        self::assertSame(['Scheune Rustikal'], $this->names($this->get('/hochzeitslocations?style[]=rustic')));
+
+        $crawler = $this->get('/hochzeitslocations?style[]=rustic&style[]=modern');
+
+        $names = $this->names($crawler);
+        sort($names);
+        self::assertSame(['Loft Modern', 'Scheune Rustikal'], $names);
+        self::assertCount(2, $crawler->filter('#filter-more input[name="style[]"][checked]'));
+        self::assertSame(['weitere Filter (1)'], $this->chips($crawler), 'The pill counts params, not values.');
+    }
+
+    public function test_an_active_style_without_data_stays_and_is_no_hidden_input(): void
+    {
+        $this->venue();
+
+        $crawler = $this->get('/hochzeitslocations?style[]=boho&kind[]=ship');
+
+        self::assertCount(1, $crawler->filter('#filter-more-style-boho[checked]'));
+        self::assertCount(1, $crawler->filter('#filter-more-kind-ship[checked]'));
+        self::assertSame(['weitere Filter (2)'], $this->chips($crawler));
+        self::assertSame('/hochzeitslocations', $crawler->filter('.chip--more a')->attr('href'));
+        self::assertCount(0, $crawler->filter('#filter-more input[type="hidden"]'));
+    }
+
+    public function test_an_old_building_parameter_is_ignored(): void
+    {
+        $this->venue(['name' => 'Schloss Seeblick'], static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Castle));
+        $this->venue(['name' => 'Remise Anderswo'], static fn (Venue $venue) => $venue->changeMainKind(VenueKind::FarmBarn));
+
+        $crawler = $this->get('/hochzeitslocations?building[]=castle');
+
+        self::assertCount(2, $this->names($crawler));
+        self::assertSame([], $this->chips($crawler));
+        self::assertCount(0, $crawler->filter('#filter-more input[name="building[]"]'));
+        self::assertCount(0, $crawler->filter('#filter-more input[checked]'));
+    }
+
+    public function test_the_sixth_lage_tile_has_its_icon(): void
+    {
+        $this->terms($this->venue(), array_map(
+            static fn (string $code): array => [TermGroup::Setting, $code],
+            ['river', 'lake', 'countryside', 'mountains', 'city', 'forest'],
+        ));
+
+        $crawler = $this->get('/hochzeitslocations');
+
+        self::assertCount(6, $crawler->filter('.filter-more__group--location input[name="setting[]"]'));
+        self::assertSame('Im Wald', $crawler->filter('label[for="filter-more-setting-forest"]')->text());
+        self::assertCount(1, $crawler->filter('label[for="filter-more-setting-forest"] use[href$="#tree-pine"]'));
     }
 
     public function test_groups_name_their_layout(): void
@@ -247,6 +334,7 @@ final class MoreFilterTest extends WebTestCase
         $crawler = $this->get('/hochzeitslocations');
 
         self::assertCount(2, $crawler->filter('.filter-more__group--location .filter-more__tiles'));
+        self::assertCount(2, $crawler->filter('.filter-more__group--kinds .filter-more__chips'));
         self::assertCount(4, $crawler->filter('.filter-more__group--properties .filter-more__chips'));
     }
 
@@ -313,7 +401,7 @@ final class MoreFilterTest extends WebTestCase
         $crawler = $this->get('/hochzeitslocations');
 
         self::assertSame(
-            ['Lage', 'Erreichbarkeit', 'Gebäudeart', 'Infrastruktur', 'Mobiliar', 'Technik', 'Umgebung', 'Raumangebot'],
+            ['Lage', 'Erreichbarkeit', 'Art', 'Stil', 'Infrastruktur', 'Mobiliar', 'Technik', 'Umgebung', 'Raumangebot'],
             $crawler->filter('#filter-more legend')->each(static fn (Crawler $legend): string => $legend->text()),
         );
         self::assertSame('Wähle weitere Filter und Möglichkeiten', $crawler->filter('#filter-more-title')->text());
@@ -356,9 +444,9 @@ final class MoreFilterTest extends WebTestCase
         self::assertSame(7, $this->queriesOf('/hochzeitslocations/zuerich'));
     }
 
-    public function test_a_building_page_runs_seven_queries(): void
+    public function test_a_kind_page_runs_seven_queries(): void
     {
-        $this->withBuilding($this->inCanton(Canton::ZH, 5), 'castle');
+        $this->withKind($this->inCanton(Canton::ZH, 5), VenueKind::Castle);
 
         self::assertSame(7, $this->queriesOf('/hochzeitslocations/schloss'));
     }
@@ -464,21 +552,13 @@ final class MoreFilterTest extends WebTestCase
         });
         $this->terms($venue, [
             [TermGroup::Setting, 'lake'],
-            [TermGroup::Building, 'castle'],
+            [TermGroup::Kind, 'castle'],
+            [TermGroup::Style, 'rustic'],
             [TermGroup::Infrastructure, 'wifi'],
             [TermGroup::Furniture, 'flipchart'],
             [TermGroup::Technology, 'sound_system'],
             [TermGroup::Surroundings, 'garden'],
         ]);
-    }
-
-    /**
-     * @param list<string> $codes
-     */
-    private function buildings(array $codes): void
-    {
-        $venue = $this->venue();
-        $this->terms($venue, array_map(static fn (string $code): array => [TermGroup::Building, $code], $codes));
     }
 
     /**

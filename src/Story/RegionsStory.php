@@ -6,13 +6,11 @@ namespace App\Story;
 
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
-use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Geo\Repository\TownRepository;
 use App\Venues\Command\RecomputeVenueRegions;
-use App\Venues\Repository\TaxonomyTermRepository;
 use App\Venues\Repository\VenueRepository;
-use App\Venues\ValueObject\TermGroup;
+use App\Venues\ValueObject\VenueKind;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Story;
 
@@ -28,7 +26,6 @@ final class RegionsStory extends Story
     public function __construct(
         private readonly VenueRepository $venues,
         private readonly TownRepository $towns,
-        private readonly TaxonomyTermRepository $terms,
         private readonly DemoMedia $media,
         private readonly MessageBusInterface $commandBus,
     ) {
@@ -48,10 +45,8 @@ final class RegionsStory extends Story
     {
         $town = $this->towns->findByZipAndName('6010', 'Kriens', 'lu')[0]
             ?? throw new \LogicException('RegionsStory needs towns: run "bin/console app:geo:import-towns" first (make seed does).');
-        $building = $this->terms->byGroup(TermGroup::Building)[0]
-            ?? throw new \LogicException('RegionsStory needs the building terms the migrations seed.');
 
-        $venue = VenueFactory::new()->withContact()->create([
+        $venue = VenueFactory::new()->withContact()->mainKind(VenueKind::Hall)->create([
             'name' => 'Festsaal Sonnenberg',
             'capacityMax' => 140,
             'town' => $town,
@@ -63,7 +58,6 @@ final class RegionsStory extends Story
             'slug' => self::KRIENS_SLUG,
             'summary' => 'Heller Festsaal über Kriens mit Blick auf den Pilatus, für Feiern bis 140 Gäste.',
         ]);
-        VenueTermFactory::createOne(['venue' => $venue, 'term' => $building, 'isMain' => true]);
 
         $number = $venue->number();
         $this->media->resetVenue($number);

@@ -9,6 +9,7 @@ use App\Geo\Entity\Town;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -72,6 +73,14 @@ final class VenueFactory extends PersistentObjectFactory
     public function withRoomFacts(int $roomCount, ?int $largestRoomM2, ?string $maxRoomHeightM): self
     {
         return $this->afterInstantiate(static fn (Venue $venue) => $venue->summariseRooms($roomCount, $largestRoomM2, $maxRoomHeightM));
+    }
+
+    /**
+     * The Haupt-Art a published venue needs (#59). Without this state a venue has none, like a draft.
+     */
+    public function mainKind(VenueKind $kind = VenueKind::Hall): self
+    {
+        return $this->afterInstantiate(static fn (Venue $venue) => $venue->changeMainKind($kind));
     }
 
     protected function initialize(): static

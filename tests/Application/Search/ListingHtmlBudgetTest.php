@@ -19,7 +19,9 @@ use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueTranslation;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -31,9 +33,12 @@ use function Zenstruck\Foundry\Persistence\repository;
 
 /**
  * S11: the listing HTML stays ≤ 60 KB gzip in the worst case, a full page of 48 cards with
- * eight photos (three widths × three formats each), a 200-character summary, both tags (a price
- * level, all three across the page, and a 60-character ambience) and a badge, with the "weitere Filter" overlay full: one venue carries every value, so 90
- * checkboxes (83 terms, 3 access, 3 price, 1 curfew) and 21 options render. All 48 venues sit in
+ * eight photos (three widths × three formats each), a 200-character summary, all five tags (the
+ * Haupt-Art, every kind across the page, two Stile, every style across the page, a price level,
+ * all three across the page, and a 60-character ambience) and a badge, with the "weitere Filter"
+ * overlay full: one venue carries every value, so 74 checkboxes (67 terms since #59, with the 13
+ * kinds in the 39 buildings' place and the nine Stil chips, 3 access, 3 price, 1 curfew) and 21
+ * options render. All 48 venues sit in
  * different towns of one canton, so the same page also renders as that canton's landing page
  * (#17: breadcrumb, intro, canton chip, its JSON-LD), which must fit the same budget. Staff
  * texts (#26) are at their maximum: a 600-character listing intro and canton intro, the
@@ -70,9 +75,11 @@ final class ListingHtmlBudgetTest extends WebTestCase
             $towns = $connection->fetchFirstColumn('SELECT id FROM towns WHERE canton_code = ? ORDER BY name LIMIT ?', ['zh', ListingQuery::PER_PAGE]);
             self::assertCount(ListingQuery::PER_PAGE, $towns);
             $ambience = mb_substr(str_repeat('Romantisch und ländlich am See. ', 2), 0, 60);
+            $styles = $connection->fetchFirstColumn("SELECT code FROM taxonomy_terms WHERE term_group = 'style' ORDER BY position");
             for ($i = 1; $i <= ListingQuery::PER_PAGE; ++$i) {
                 $price = PriceLevel::cases()[$i % 3];
                 $factory = VenueFactory::new()
+                    ->mainKind(VenueKind::cases()[$i % \count(VenueKind::cases())])
                     ->afterInstantiate(static fn (Venue $venue) => $venue->changePriceLevel($price));
                 if (1 === $i) {
                     $factory = $factory->withRoomFacts(6, 300, '5.0')
@@ -96,6 +103,12 @@ final class ListingHtmlBudgetTest extends WebTestCase
                 }
                 if (1 === $i) {
                     $this->giveEveryTerm($connection, $venue);
+                } else {
+                    // Two styles per card, every style across the page; venue 1 has all nine and shows two.
+                    foreach ([$styles[$i % \count($styles)], $styles[($i + 1) % \count($styles)]] as $style) {
+                        self::assertIsString($style);
+                        VenueTermFactory::new()->term(TermGroup::Style, $style)->create(['venue' => $venue]);
+                    }
                 }
             }
 
@@ -120,8 +133,8 @@ final class ListingHtmlBudgetTest extends WebTestCase
         self::assertResponseIsSuccessful($path);
         self::assertCount(ListingQuery::PER_PAGE, $crawler->filter('.card'));
         self::assertCount(ListingQuery::PER_PAGE * 8, $crawler->filter('.listing__results img'));
-        self::assertCount(ListingQuery::PER_PAGE * 2, $crawler->filter('.card__tags .tag'));
-        self::assertCount(90, $crawler->filter('#filter-more input[type="checkbox"]'));
+        self::assertCount(ListingQuery::PER_PAGE * 5, $crawler->filter('.card__tags .tag'));
+        self::assertCount(74, $crawler->filter('#filter-more input[type="checkbox"]'));
         self::assertCount(21, $crawler->filter('#filter-more option'));
 
         $html = (string) $client->getResponse()->getContent();

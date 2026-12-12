@@ -23,6 +23,7 @@ use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -41,7 +42,7 @@ final class DetailVenues
 
     public static function full(EntityManagerInterface $em, string $slug = self::FULL_SLUG, string $name = 'Schloss Seeblick'): Venue
     {
-        $venue = VenueFactory::createOne([
+        $venue = VenueFactory::new()->mainKind(VenueKind::Castle)->create([
             'name' => $name,
             'tier' => Tier::Premium,
             'status' => VenueStatus::Published,
@@ -57,6 +58,7 @@ final class DetailVenues
         $venue->changeSeatingCapacity(1200, 1500);
         $venue->describePartyRules(PartyAllowed::Limited, true, new \DateTimeImmutable('1970-01-01 02:00:00'));
         $venue->changeInstagram('https://www.instagram.com/schloss.seeblick');
+        $venue->changeAperoLocation(true);
         $em->flush();
 
         $translation = VenueTranslationFactory::createOne([
@@ -70,8 +72,9 @@ final class DetailVenues
         $translation->describeWedding('Romantisch am Wasser', 'Mit Tanzfläche 900 Sitzplätze.', 'Musik im Saal bis 2 Uhr.', 'Mai bis Oktober, täglich ab 10 Uhr');
         $em->flush();
 
-        VenueTermFactory::new()->term(TermGroup::Building, 'castle')->main()->create(['venue' => $venue]);
-        VenueTermFactory::new()->term(TermGroup::Building, 'villa')->create(['venue' => $venue]);
+        // The Haupt-Art is castle (above): one weitere Art, one Stil, and an Apéro-Location (#59).
+        VenueTermFactory::new()->term(TermGroup::Kind, 'villa')->create(['venue' => $venue]);
+        VenueTermFactory::new()->term(TermGroup::Style, 'romantic')->create(['venue' => $venue]);
         VenueTermFactory::new()->term(TermGroup::Setting, 'lake')->main()->create(['venue' => $venue]);
         VenueTermFactory::new()->term(TermGroup::SuitableFor, 'family_celebration')->create(['venue' => $venue]);
         VenueTermFactory::new()->term(TermGroup::SuitableFor, 'wedding')->create(['venue' => $venue]);
@@ -115,9 +118,10 @@ final class DetailVenues
         return $venue;
     }
 
-    public static function minimal(string $slug = self::MINIMAL_SLUG, string $name = 'Gartenhaus Minimal'): Venue
+    public static function minimal(string $slug = self::MINIMAL_SLUG, string $name = 'Gartenhaus Minimal', ?VenueKind $mainKind = null): Venue
     {
-        $venue = VenueFactory::createOne([
+        $factory = null === $mainKind ? VenueFactory::new() : VenueFactory::new()->mainKind($mainKind);
+        $venue = $factory->create([
             'name' => $name,
             'tier' => Tier::Basic,
             'status' => VenueStatus::Published,

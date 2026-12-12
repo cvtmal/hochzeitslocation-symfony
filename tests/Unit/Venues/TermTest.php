@@ -14,7 +14,7 @@ final class TermTest extends TestCase
     {
         $translator = new RecordingTranslator();
 
-        self::assertSame('label', (new Term(TermGroup::Building, 'castle'))->trans($translator, 'de'));
-        self::assertSame([['term.building.castle', [], 'venues', 'de']], $translator->calls);
+        self::assertSame('label', (new Term(TermGroup::Kind, 'castle'))->trans($translator, 'de'));
+        self::assertSame([['term.kind.castle', [], 'venues', 'de']], $translator->calls);
     }
 }

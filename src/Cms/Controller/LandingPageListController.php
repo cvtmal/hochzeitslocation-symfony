@@ -15,7 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The landing pages staff can write texts for (#26, CMS-12): every canton, town and building page with at
+ * The landing pages staff can write texts for (#26, CMS-12): every canton, town and kind page with at
  * least one published venue, live or under the threshold. `typ` picks a type (anything else is all), `q`
  * matches the name case-insensitively, a page outside the range is clamped. Two queries: the pages and the
  * newest change per page.
@@ -24,7 +24,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class LandingPageListController extends AbstractController
 {
     public const int PER_PAGE = 50;
-    public const array TYPES = ['canton', 'town', 'building'];
+    public const array TYPES = ['canton', 'town', 'kind'];
 
     #[Route('/admin/landingpages', name: 'admin_landing_pages', methods: ['GET'], options: [LocalizedRoutes::UNLOCALIZED => true])]
     public function __invoke(Request $request, LandingPageSource $landingPages, ContentBlockStatusQuery $status): Response

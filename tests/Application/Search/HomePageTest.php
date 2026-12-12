@@ -7,6 +7,7 @@ namespace App\Tests\Application\Search;
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
 use App\Factory\VenuePhotoTranslationFactory;
+use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Geo\ValueObject\Canton;
 use App\Search\ReadModel\KnownTermsQuery;
@@ -20,7 +21,9 @@ use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Tests\Support\Search\LandingFixtures;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use Doctrine\DBAL\Connection;
@@ -139,14 +142,16 @@ final class HomePageTest extends WebTestCase
 
     public function test_the_form_submits_to_the_listing_and_all_three_fields_reach_the_criteria(): void
     {
-        $this->withBuilding($this->inCanton(Canton::ZH, 5), 'castle');
+        foreach ($this->inCanton(Canton::ZH, 5) as $venue) {
+            VenueTermFactory::new()->term(TermGroup::Kind, 'castle')->create(['venue' => $venue]);
+        }
 
         $crawler = $this->get('/');
         $form = $crawler->filter('form.home-search');
         self::assertSame('/hochzeitslocations', $form->attr('action'));
         self::assertSame('get', $form->attr('method'));
 
-        $this->client->submit($form->form(), ['canton' => 'zh', 'building[0]' => 'castle', 'guests' => '100']);
+        $this->client->submit($form->form(), ['canton' => 'zh', 'kind[0]' => 'castle', 'guests' => '100']);
 
         self::assertResponseIsSuccessful();
         self::assertSame('/hochzeitslocations', $this->client->getRequest()->getPathInfo());
@@ -155,7 +160,7 @@ final class HomePageTest extends WebTestCase
         $criteria = SearchCriteria::fromQuery($this->client->getRequest()->query, $terms->all());
         self::assertSame(Canton::ZH, $criteria->canton);
         self::assertSame(GuestBand::UpTo100, $criteria->guests);
-        self::assertSame(['building' => ['castle']], $criteria->terms);
+        self::assertSame(['kind' => ['castle']], $criteria->terms);
     }
 
     public function test_the_form_submitted_empty_is_the_unfiltered_listing(): void
@@ -189,9 +194,13 @@ final class HomePageTest extends WebTestCase
             ['', 'ti', 'tg', 'zh'],
             $crawler->filter('#home-canton option')->each(static fn (Crawler $option): string => (string) $option->attr('value')),
         );
-        $kinds = $crawler->filter('#home-type option');
+        $kinds = $crawler->filter('select#home-type[name="kind[]"] option');
         self::assertCount(6, $kinds);
         self::assertSame('Alle Arten', $kinds->first()->text());
+        self::assertSame(
+            ['', 'castle', 'hall', 'restaurant', 'winery', 'hotel'],
+            $kinds->each(static fn (Crawler $option): string => (string) $option->attr('value')),
+        );
     }
 
     public function test_the_guests_select_offers_all_and_the_four_bands(): void
@@ -207,13 +216,13 @@ final class HomePageTest extends WebTestCase
 
     public function test_a_tile_links_to_the_landing_page_over_the_threshold_and_to_the_filter_under_it(): void
     {
-        $this->withBuilding($this->inCanton(Canton::ZH, 5), 'castle');
+        $this->withKind($this->inCanton(Canton::ZH, 5), VenueKind::Castle);
 
         $links = $this->get('/')->filter('.home-category')->each(static fn (Crawler $tile): string => (string) $tile->attr('href'));
 
         self::assertCount(5, $links);
         self::assertContains('/hochzeitslocations/schloss', $links);
-        self::assertContains('/hochzeitslocations?building%5B0%5D=hotel', $links);
+        self::assertContains('/hochzeitslocations?kind%5B0%5D=hotel', $links);
     }
 
     public function test_spotlight_shows_the_head_of_the_listing_with_one_photo_each(): void

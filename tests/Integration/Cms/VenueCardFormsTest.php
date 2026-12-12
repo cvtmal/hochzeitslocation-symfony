@@ -22,6 +22,7 @@ use App\Tests\Integration\Search\ListingQueryTest;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Command\ChangeVenueBasics;
 use App\Venues\Command\ChangeVenueGooglePlace;
+use App\Venues\Command\ChangeVenueTerms;
 use App\Venues\Command\ChangeVenueTexts;
 use App\Venues\Command\ChangeVenueWeddingFacts;
 use App\Venues\Command\CreateVenue;
@@ -29,7 +30,9 @@ use App\Venues\Command\RelocateVenue;
 use App\Venues\CommandHandler\ChangeVenueTermsHandler;
 use App\Venues\CommandHandler\ChangeVenueWeddingFactsHandler;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -107,9 +110,85 @@ final class VenueCardFormsTest extends KernelTestCase
             $form->submit(self::values($form->createView()));
 
             self::assertTrue($form->isSynchronized(), $card->value);
-            self::assertTrue($form->isValid(), $card->value.': '.$form->getErrors(true));
+            if (VenueCard::Terms === $card && null === $edit->mainKind) {
+                // The Merkmale card asks for the Haupt-Art on every save (#59 D4): without one, that is its one error.
+                self::assertSame(['mainKind' => ['cms.venue.terms.main_kind_required']], self::errors($form), $shape);
+            } else {
+                self::assertTrue($form->isValid(), $card->value.': '.$form->getErrors(true));
+            }
             self::assertSame([], ChangedFields::between($card->dataClass()::from($edit), $form->getData()), $card->value);
         }
+    }
+
+    public function test_the_terms_card_with_a_haupt_art_saves_what_it_loaded_as_a_no_op(): void
+    {
+        $venue = DetailVenues::full($this->em);
+        // full() is an Apéro-Location with the weitere Art villa and the Stil romantic.
+        $venue->changeMainKind(VenueKind::Hall);
+        $this->em->flush();
+        $edit = $this->edit($venue);
+
+        $form = $this->card(VenueCard::Terms, $edit);
+        $view = $form->createView();
+        self::assertSame('hall', $view['mainKind']->vars['value']);
+        self::assertTrue($view['aperoLocation']->vars['checked']);
+        $values = self::values($view);
+        self::assertSame([['villa'], ['romantic'], ['lake'], 'lake'], [$values['kind'], $values['style'], $values['setting'], $values['mainSetting']]);
+        $form->submit($values);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertSame([], ChangedFields::between(VenueTermsData::from($edit), $form->getData()));
+    }
+
+    public function test_the_terms_card_carries_all_five_fields_to_its_command(): void
+    {
+        // full() is an Apéro-Location since #59; switched off here, so the submitted field is a change.
+        $venue = DetailVenues::full($this->em);
+        $venue->changeAperoLocation(false);
+        $edit = $this->edit($this->withMainKind($venue));
+        $form = $this->card(VenueCard::Terms, $edit);
+        $form->submit(self::merge(self::values($form->createView()), [
+            'mainKind' => 'castle',
+            'kind' => ['hotel', 'villa', 'winery'],
+            'setting' => ['forest', 'lake'],
+            'mainSetting' => 'forest',
+            'style' => ['historic', 'romantic'],
+            'aperoLocation' => '1',
+        ]));
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        $changed = ChangedFields::between(VenueTermsData::from($edit), $form->getData());
+        self::assertSame(['mainKind', 'terms.setting', 'terms.kind', 'terms.style', 'mainSetting', 'aperoLocation'], $changed);
+        $command = $form->getData()->toCommand($edit->number(), $edit, $changed);
+        self::assertInstanceOf(ChangeVenueTerms::class, $command);
+        self::assertSame([VenueKind::Castle, true, ['setting' => 'forest']], [$command->mainKind, $command->aperoLocation, $command->main]);
+        self::assertEqualsCanonicalizing(['hotel', 'villa', 'winery'], $command->terms['kind']);
+        self::assertEqualsCanonicalizing(['forest', 'lake'], $command->terms['setting']);
+        self::assertEqualsCanonicalizing(['historic', 'romantic'], $command->terms['style']);
+        self::assertSame(array_map(static fn (TermGroup $group): string => $group->value, VenueTermsData::GROUPS), array_keys($command->terms));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string, string}> changed values, the field with the error, its message key
+     */
+    public static function kindRules(): iterable
+    {
+        yield 'four weitere Arten' => [['mainKind' => 'castle', 'kind' => ['hall', 'hotel', 'villa', 'winery']], 'kind', 'cms.venue.terms.too_many_kinds'];
+        yield 'the Haupt-Art among the weitere Arten' => [['mainKind' => 'castle', 'kind' => ['castle', 'villa']], 'kind', 'cms.venue.terms.main_kind_among_kinds'];
+        yield 'no Haupt-Art' => [['mainKind' => ''], 'mainKind', 'cms.venue.terms.main_kind_required'];
+    }
+
+    /**
+     * @param array<string, mixed> $changes
+     */
+    #[DataProvider('kindRules')]
+    public function test_the_terms_card_refuses_what_breaks_a_kind_rule(array $changes, string $field, string $message): void
+    {
+        $edit = $this->edit($this->withMainKind(DetailVenues::full($this->em)));
+        $form = $this->card(VenueCard::Terms, $edit);
+        $form->submit(self::merge(self::values($form->createView()), $changes));
+
+        self::assertSame([$field => [$message]], self::errors($form));
     }
 
     public function test_every_card_builds_its_command(): void
@@ -200,8 +279,9 @@ final class VenueCardFormsTest extends KernelTestCase
         yield 'distance over 500' => [VenueCard::Address, ['stationKm' => '500.1'], 'stationKm'];
         yield 'distance with two decimals' => [VenueCard::Address, ['stationKm' => '1.25'], 'stationKm'];
         yield 'distance name without km' => [VenueCard::Address, ['highwayKm' => '', 'highwayName' => 'A3'], 'highwayKm'];
-        yield 'unknown term' => [VenueCard::Terms, ['building' => ['palace-on-the-moon']], 'building'];
-        yield 'main building not selected' => [VenueCard::Terms, ['building' => [], 'mainBuilding' => 'castle'], 'mainBuilding'];
+        yield 'unknown term' => [VenueCard::Terms, ['kind' => ['palace-on-the-moon']], 'kind'];
+        yield 'unknown Haupt-Art' => [VenueCard::Terms, ['mainKind' => 'palace'], 'mainKind'];
+        yield 'main setting not selected' => [VenueCard::Terms, ['setting' => [], 'mainSetting' => 'lake'], 'mainSetting'];
         yield 'seated 0' => [VenueCard::Wedding, ['capacitySeated' => '0'], 'capacitySeated'];
         yield 'standing 50001' => [VenueCard::Wedding, ['capacityStanding' => '50001'], 'capacityStanding'];
         yield 'curfew time without Ja' => [VenueCard::Wedding, ['hasCurfew' => 'unknown', 'curfewAt' => '23:00'], 'curfewAt'];
@@ -386,6 +466,7 @@ final class VenueCardFormsTest extends KernelTestCase
     public function test_the_cards_own_the_groups_their_handlers_replace(): void
     {
         self::assertSame(ChangeVenueTermsHandler::GROUPS, VenueTermsData::GROUPS);
+        self::assertSame(ChangeVenueTermsHandler::MAX_KINDS, VenueTermsData::MAX_KINDS);
         self::assertSame(ChangeVenueWeddingFactsHandler::GROUPS, VenueWeddingData::GROUPS);
     }
 
@@ -442,6 +523,32 @@ final class VenueCardFormsTest extends KernelTestCase
             'region' => DetailVenues::inRegionOnly($this->em, 'Basel'),
             default => throw new \LogicException($shape),
         };
+    }
+
+    /** The Haupt-Art the Merkmale card asks for, so that a case fails for its own rule only. */
+    private function withMainKind(Venue $venue): Venue
+    {
+        $venue->changeMainKind(VenueKind::Hall);
+        $this->em->flush();
+
+        return $venue;
+    }
+
+    /**
+     * @param FormInterface<mixed> $form
+     *
+     * @return array<string, list<string>> field name ('' for the form) → message keys
+     */
+    private static function errors(FormInterface $form): array
+    {
+        $errors = [];
+        foreach ($form->getErrors(true) as $error) {
+            \assert($error instanceof FormError);
+            $origin = $error->getOrigin();
+            $errors[null === $origin || $origin->isRoot() ? '' : $origin->getName()][] = $error->getMessageTemplate();
+        }
+
+        return $errors;
     }
 
     private function edit(Venue $venue): VenueEdit

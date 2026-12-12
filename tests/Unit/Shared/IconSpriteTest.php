@@ -16,7 +16,7 @@ final class IconSpriteTest extends TestCase
         'calendar', 'camera', 'car', 'check', 'chevron-down', 'chevron-left', 'chevron-right', 'file-text', 'globe', 'heart', 'house', 'info', 'mail',
         'map-pin', 'maximize', 'menu', 'phone', 'plane', 'printer', 'search', 'share-2', 'thumbs-up', 'train-front', 'user', 'x',
         // Lage
-        'building-2', 'mountain-snow', 'sailboat', 'trees', 'waves',
+        'building-2', 'mountain-snow', 'sailboat', 'tree-pine', 'trees', 'waves',
         // Highlights
         'binoculars', 'coins', 'landmark', 'music', 'route', 'smile', 'sofa', 'sparkles', 'utensils',
         // Home categories
@@ -40,7 +40,7 @@ final class IconSpriteTest extends TestCase
         $missing = array_diff(self::REQUIRED, self::ids());
 
         self::assertSame([], array_values($missing));
-        self::assertCount(44, self::REQUIRED);
+        self::assertCount(45, self::REQUIRED);
     }
 
     public function test_symbols_carry_no_presentation_attributes(): void

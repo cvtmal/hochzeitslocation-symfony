@@ -20,6 +20,7 @@ use App\Seo\ValueObject\PageMeta;
 use App\Shared\Markdown\MarkdownRenderer;
 use App\Shared\ReadModel\ContentBlocks;
 use App\Tests\Integration\Search\ListingQueryTest;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -30,7 +31,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * SEO-1 on the landing pages (#17, D13 and C2): the titles and descriptions ListingMeta gives
- * every canton and building page, at any count and page. The pages are hand-made rows of
+ * every canton and kind page (#59), at any count and page. The pages are hand-made rows of
  * LandingPages' statement (a stubbed connection), so a count of 999 needs no venues; only the
  * vocabulary (`taxonomy_terms`) is read from app_test.
  */
@@ -42,9 +43,12 @@ final class LandingTitleTest extends KernelTestCase
         'vs' => 8, 'so' => 8, 'gr' => 8, 'ow' => 7, 'nw' => 6, 'sh' => 5,
     ];
 
-    /** The building pages #32's import is forecast to switch on, with their forecast counts. */
-    private const array FORECAST_BUILDINGS = [
-        'experience_creative' => 85, 'hotel' => 66, 'restaurant' => 51, 'event_hall' => 18, 'castle' => 16, 'brewery_winery' => 5,
+    /**
+     * The kind pages (#59) of the six building pages #32's import was forecast to switch on, each
+     * with that forecast count (special ← experience_creative, hall ← event_hall, winery ← brewery_winery).
+     */
+    private const array FORECAST_KINDS = [
+        'special' => 85, 'hotel' => 66, 'restaurant' => 51, 'hall' => 18, 'castle' => 16, 'winery' => 5,
     ];
 
     private TranslatorInterface $translator;
@@ -134,17 +138,17 @@ final class LandingTitleTest extends KernelTestCase
         );
     }
 
-    public function test_every_building_title_fits_at_any_count_and_page(): void
+    public function test_every_kind_title_fits_at_any_count_and_page(): void
     {
-        $codes = $this->buildingCodes();
-        self::assertCount(39, $codes);
+        $codes = array_map(static fn (VenueKind $kind): string => $kind->value, VenueKind::cases());
+        self::assertCount(13, $codes);
 
         foreach ([5, 52, 999] as $count) {
-            [$pages, $meta] = $this->landing(array_map(static fn (string $code): array => self::buildingRow($code, $count), $codes));
+            [$pages, $meta] = $this->landing(array_map(static fn (string $code): array => self::kindRow($code, $count), $codes));
             $lastPage = (int) ceil($count / ListingQuery::PER_PAGE);
 
             foreach ($codes as $code) {
-                $page = $pages->building($code);
+                $page = $pages->kind($code);
                 self::assertNotNull($page, $code);
                 foreach (array_unique([1, 2, $lastPage]) as $number) {
                     $this->assertFits($meta->for($this->criteria($page, $number), $this->listingPage($count, $number), $page), $code.' '.$count.' p'.$number);
@@ -153,18 +157,18 @@ final class LandingTitleTest extends KernelTestCase
         }
     }
 
-    public function test_the_forecast_building_pages_never_need_the_last_resort(): void
+    public function test_the_forecast_kind_pages_never_need_the_last_resort(): void
     {
         [$pages, $meta] = $this->landing(array_map(
-            static fn (string $code, int $count): array => self::buildingRow($code, $count),
-            array_keys(self::FORECAST_BUILDINGS),
-            self::FORECAST_BUILDINGS,
+            static fn (string $code, int $count): array => self::kindRow($code, $count),
+            array_keys(self::FORECAST_KINDS),
+            self::FORECAST_KINDS,
         ));
 
-        foreach (self::FORECAST_BUILDINGS as $code => $count) {
-            $page = $pages->building($code);
+        foreach (self::FORECAST_KINDS as $code => $count) {
+            $page = $pages->kind($code);
             self::assertNotNull($page, $code);
-            $heading = $this->translator->trans('landing.building.'.$code.'.heading', [], 'search');
+            $heading = $this->translator->trans('landing.kind.'.$code.'.heading', [], 'search');
             if ('' === $heading) {
                 self::fail($code.': no heading');
             }
@@ -213,9 +217,9 @@ final class LandingTitleTest extends KernelTestCase
     /**
      * @return array<string, mixed>
      */
-    private static function buildingRow(string $code, int $venues): array
+    private static function kindRow(string $code, int $venues): array
     {
-        return ['type' => 'building', 'code' => $code, 'slug' => null, 'canton_slug' => null, 'canton' => null, 'town_name' => null, 'venues' => $venues];
+        return ['type' => 'kind', 'code' => $code, 'slug' => null, 'canton_slug' => null, 'canton' => null, 'town_name' => null, 'venues' => $venues];
     }
 
     private function criteria(LandingPage $page, int $number): SearchCriteria
@@ -239,17 +243,5 @@ final class LandingTitleTest extends KernelTestCase
         self::assertLessThanOrEqual(155, mb_strlen($meta->description), $case.': '.$meta->description);
         self::assertGreaterThan(0, mb_strlen($meta->description), $case);
         self::assertFalse($meta->noindex, $case);
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function buildingCodes(): array
-    {
-        $connection = self::getContainer()->get(Connection::class);
-        self::assertInstanceOf(Connection::class, $connection);
-
-        /* @var list<string> */
-        return $connection->fetchFirstColumn("SELECT code FROM taxonomy_terms WHERE term_group = 'building' ORDER BY code");
     }
 }

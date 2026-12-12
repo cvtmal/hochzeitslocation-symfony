@@ -61,25 +61,6 @@
     min-width: 0;
 }
 
-.venue-card__more {
-    margin-top: var(--a-space-2);
-
-    > summary {
-        width: fit-content;
-        color: var(--a-link);
-        font-size: 13px;
-        cursor: pointer;
-
-        &:hover {
-            color: var(--a-link-hover);
-        }
-    }
-
-    > .choice-list {
-        margin-top: var(--a-space-2);
-    }
-}
-
 .venue-card__stale {
     margin: 0;
     font-weight: 600;

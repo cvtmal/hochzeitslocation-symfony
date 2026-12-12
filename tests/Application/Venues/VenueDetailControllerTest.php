@@ -13,6 +13,7 @@ use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PhoneNumber;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -96,14 +97,21 @@ final class VenueDetailControllerTest extends WebTestCase
         // Head.
         self::assertSelectorTextContains('.venue-head__place', '8001 Zürich');
         $facts = $crawler->filter('.venue-head__facts li')->each(static fn (Crawler $li): string => $li->text());
-        self::assertSame(['Schloss', 'Am See', '50 - 300 Personen'], $facts);
+        self::assertSame(['Schloss & Burg', 'Am See', '50 - 300 Personen'], $facts);
+        self::assertCount(1, $crawler->filter('.venue-head__facts li')->first()->filter('use[href$="#house"]'));
         self::assertCount(2, $crawler->filter('.venue-head__description p'));
 
         // Fact lists: groups in DP-7 order, two lists and no rule between them (no board draws one).
         self::assertSame(
-            ['Gebäudeart', 'Lage', 'Geeignet für', 'Infrastruktur', 'Umgebung'],
+            ['Art', 'Lage', 'Stil', 'Geeignet für', 'Apéro-Location', 'Infrastruktur', 'Umgebung'],
             $crawler->filter('.venue-facts dt')->each(static fn (Crawler $dt): string => $dt->text()),
         );
+        // S18: the Haupt-Art leads its row, the weitere Arten follow; Stil and the Apéro line are rows of the first list.
+        $values = $crawler->filter('.venue-facts dl')->first()->filter('.venue-facts__row')->each(
+            static fn (Crawler $row): array => $row->filter('dd li')->each(static fn (Crawler $li): string => $li->text()),
+        );
+        self::assertSame([['Schloss & Burg', 'Villa & Herrenhaus'], ['Am See'], ['Romantisch'], ['Hochzeit', 'Familienfeier'], ['Ja']], $values);
+        self::assertStringNotContainsString('Gebäudeart', $crawler->filter('main')->text());
         self::assertCount(2, $crawler->filter('.venue-facts dl'));
         self::assertCount(0, $crawler->filter('.venue-facts hr'));
 
@@ -304,6 +312,18 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertSame('Instagram', $instagram->text());
         self::assertSame('nofollow noopener', $instagram->attr('rel'));
         self::assertSame('_blank', $instagram->attr('target'));
+    }
+
+    public function test_a_venue_that_is_no_apero_location_has_no_apero_line(): void
+    {
+        DetailVenues::minimal(mainKind: VenueKind::Hall);
+
+        $crawler = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);
+
+        self::assertSame(['Hochzeitssaal & Eventlokal', '80 Personen'], $crawler->filter('.venue-head__facts li')->each(static fn (Crawler $li): string => $li->text()));
+        self::assertSame(['Art'], $crawler->filter('.venue-facts dt')->each(static fn (Crawler $dt): string => $dt->text()));
+        self::assertSame(['Hochzeitssaal & Eventlokal'], $crawler->filter('.venue-facts dd li')->each(static fn (Crawler $li): string => $li->text()));
+        self::assertCount(1, $crawler->filter('.venue-facts dl'));
     }
 
     public function test_the_wedding_section_shows_only_known_facts(): void
