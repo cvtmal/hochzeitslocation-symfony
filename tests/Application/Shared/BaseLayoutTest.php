@@ -88,9 +88,10 @@ final class BaseLayoutTest extends WebTestCase
     {
         $crawler = $this->home();
 
-        foreach (['.site-header__wordmark img' => ['135', '30'], '.site-footer__brand img' => ['126', '28']] as $selector => [$width, $height]) {
+        foreach (['.site-header__wordmark img' => ['113', '30'], '.site-footer__brand img' => ['106', '28']] as $selector => [$width, $height]) {
             $logo = $crawler->filter($selector);
-            self::assertStringStartsWith('/assets/images/logo-hzl-', (string) $logo->attr('src'));
+            self::assertStringStartsWith('/assets/images/logo-pos-', (string) $logo->attr('src'));
+            self::assertStringEndsWith('.svg', (string) $logo->attr('src'));
             self::assertNotSame('', (string) $logo->attr('alt'));
             self::assertSame($width, $logo->attr('width'));
             self::assertSame($height, $logo->attr('height'));

@@ -51,6 +51,16 @@
     font-weight: 700;
 }
 
+// The /konto login shows the logo where the back-office login keeps its text wordmark (#87, D-012).
+// The brand block is a flex column, so the image would stretch without align-self.
+.auth__logo {
+    align-self: flex-start;
+    width: auto;
+    height: 48px;
+    // The file has no space under its letters; the text wordmark has its line's leading.
+    margin-bottom: 6px;
+}
+
 .auth__subtitle {
     color: var(--a-nav-muted);
 }

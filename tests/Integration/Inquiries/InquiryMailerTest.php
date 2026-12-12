@@ -236,7 +236,7 @@ final class InquiryMailerTest extends KernelTestCase
         $found = preg_match($pattern, (string) $mail->getHtmlBody(), $image);
         self::assertSame(1, $found);
         self::assertStringContainsString('alt="hochzeitslocation.ch"', $image[0]);
-        self::assertStringContainsString('width="126"', $image[0]);
+        self::assertStringContainsString('width="106"', $image[0]);
         self::assertStringContainsString('height="28"', $image[0]);
     }
 

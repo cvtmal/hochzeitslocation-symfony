@@ -90,6 +90,18 @@ final class PortalLoginTest extends WebTestCase
         self::assertResponseRedirects('/konto/anmelden');
     }
 
+    public function test_the_login_page_shows_the_logo_for_dark_ground_with_its_size(): void
+    {
+        $logo = $this->client->request('GET', '/konto/anmelden')->filter('.auth__brand img.auth__logo');
+
+        self::assertCount(1, $logo);
+        self::assertStringStartsWith('/assets/images/logo-neg-', (string) $logo->attr('src'));
+        self::assertStringEndsWith('.svg', (string) $logo->attr('src'));
+        self::assertNotSame('', (string) $logo->attr('alt'));
+        self::assertSame('181', $logo->attr('width'));
+        self::assertSame('48', $logo->attr('height'));
+    }
+
     public function test_a_wrong_password_is_refused(): void
     {
         $this->submitManagerLogin($this->createManager()->email(), 'wrong-password');
