@@ -25,7 +25,7 @@ final readonly class InquiryFingerprint
 
     public static function of(SubmitInquiry $inquiry, string $secret): self
     {
-        $payload = json_encode([
+        $typed = [
             $inquiry->venueId,
             $inquiry->occasion,
             $inquiry->guests,
@@ -35,9 +35,13 @@ final readonly class InquiryFingerprint
             self::text($inquiry->lastName),
             mb_strtolower(self::text($inquiry->email)),
             self::text($inquiry->phone ?? ''),
-        ], \JSON_THROW_ON_ERROR);
+        ];
+        // Only when given: an inquiry without a budget keeps the hash it had before the field existed (#62).
+        if (null !== $inquiry->budget) {
+            $typed[] = $inquiry->budget;
+        }
 
-        return new self(hash_hmac('sha256', $payload, $secret));
+        return new self(hash_hmac('sha256', json_encode($typed, \JSON_THROW_ON_ERROR), $secret));
     }
 
     private static function text(string $value): string

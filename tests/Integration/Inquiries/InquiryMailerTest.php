@@ -8,6 +8,7 @@ use App\Factory\InquiryFactory;
 use App\Factory\VenueFactory;
 use App\Inquiries\Entity\Inquiry;
 use App\Inquiries\Mailer\InquiryMailer;
+use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\Occasion;
 use App\Shared\Twig\SwissFormatExtension;
 use App\Tests\Integration\Geo\ImportsTownDataset;
@@ -56,7 +57,7 @@ final class InquiryMailerTest extends KernelTestCase
 
     public function test_venue_mail_through_the_pipeline(): void
     {
-        $inquiry = $this->inquiry(['eventDate' => new \DateTimeImmutable('2026-09-12'), 'phone' => '044 123 45 67', 'guestCount' => 1200]);
+        $inquiry = $this->inquiry(['eventDate' => new \DateTimeImmutable('2026-09-12'), 'phone' => '044 123 45 67', 'budget' => Budget::From120To200, 'guestCount' => 1200]);
 
         $deliveredTo = $this->mailer()->sendToVenue($inquiry);
 
@@ -79,19 +80,56 @@ final class InquiryMailerTest extends KernelTestCase
         $text = (string) $mail->getTextBody();
         self::assertStringContainsString('Anlass: Hochzeit', $text);
         self::assertStringContainsString('Wunschtermin: 12.09.2026', $text);
+        self::assertStringContainsString('Budget pro Gast: CHF 120–200', $text);
+        self::assertStringContainsString('Telefon: 044 123 45 67', $text);
         self::assertStringContainsString("Gäste: 1'200", $text);
+        $positions = array_map(
+            static fn (string $label): int|false => strpos($text, $label.': '),
+            ['Anlass', 'Gäste', 'Wunschtermin', 'Budget pro Gast', 'Name', 'E-Mail', 'Telefon'],
+        );
+        self::assertNotContains(false, $positions);
+        $ordered = $positions;
+        sort($ordered);
+        self::assertSame($ordered, $positions);
         self::assertStringContainsString('Ist der Termin frei?', $text);
         self::assertStringNotContainsString('<', $text);
     }
 
-    public function test_an_open_date_says_so_and_no_phone_shows_no_row(): void
+    public function test_without_date_phone_and_budget_none_of_the_three_is_shown(): void
     {
-        $this->mailer()->sendToVenue($this->inquiry(['eventDate' => null, 'phone' => null]));
+        $this->mailer()->sendToVenue($this->inquiry(['eventDate' => null, 'phone' => null, 'budget' => null]));
 
         $mail = $this->sentMail();
-        self::assertStringContainsString(', offen,', (string) $mail->getSubject());
-        self::assertStringContainsString('Wunschtermin: offen', (string) $mail->getTextBody());
-        self::assertStringNotContainsString('Telefon', (string) $mail->getTextBody());
+        self::assertSame('Neue Anfrage für Schloss Seeblick: Anna Muster, 120 Gäste', $mail->getSubject());
+        foreach ([(string) $mail->getHtmlBody(), (string) $mail->getTextBody()] as $body) {
+            foreach (['Wunschtermin', 'Telefon', 'Budget', 'offen'] as $absent) {
+                self::assertStringNotContainsString($absent, $body);
+            }
+        }
+    }
+
+    public function test_an_open_budget_is_shown_as_such(): void
+    {
+        $this->mailer()->sendToVenue($this->inquiry(['budget' => Budget::Open]));
+
+        self::assertStringContainsString('Budget pro Gast: noch offen', (string) $this->sentMail()->getTextBody());
+    }
+
+    public function test_the_guest_copy_shows_the_three_only_when_given(): void
+    {
+        $this->mailer()->sendToGuest($this->inquiry(['eventDate' => new \DateTimeImmutable('2026-09-12'), 'phone' => '044 123 45 67', 'budget' => Budget::Under120]));
+        $this->mailer()->sendToGuest($this->inquiry(['eventDate' => null, 'phone' => null, 'budget' => null]));
+
+        [$with, $without] = $this->sentMails(2);
+        $text = (string) $with->getTextBody();
+        self::assertStringContainsString('Wunschtermin: 12.09.2026', $text);
+        self::assertStringContainsString('Budget pro Gast: unter CHF 120', $text);
+        self::assertStringContainsString('Telefon: 044 123 45 67', $text);
+        foreach ([(string) $without->getHtmlBody(), (string) $without->getTextBody()] as $body) {
+            foreach (['Wunschtermin', 'Telefon', 'Budget', 'offen'] as $absent) {
+                self::assertStringNotContainsString($absent, $body);
+            }
+        }
     }
 
     public function test_free_text_cannot_inject_markup(): void
@@ -213,15 +251,27 @@ final class InquiryMailerTest extends KernelTestCase
 
     private function sentMail(): Email
     {
+        return $this->sentMails(1)[0];
+    }
+
+    /**
+     * @return list<Email>
+     */
+    private function sentMails(int $expected): array
+    {
         $events = array_values(array_filter(
             self::getMailerEvents(),
             static fn (MessageEvent $event): bool => !$event->isQueued(),
         ));
-        self::assertCount(1, $events);
-        $message = $events[0]->getMessage();
-        self::assertInstanceOf(Email::class, $message);
+        self::assertCount($expected, $events);
+        $mails = [];
+        foreach ($events as $event) {
+            $message = $event->getMessage();
+            self::assertInstanceOf(Email::class, $message);
+            $mails[] = $message;
+        }
 
-        return $message;
+        return $mails;
     }
 
     private function assertLogoIsEmbedded(Email $mail): void

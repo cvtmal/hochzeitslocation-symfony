@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inquiries\Entity;
 
+use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\MailStatus;
 use App\Inquiries\ValueObject\Occasion;
 use App\Shared\Uid\EntityId;
@@ -74,6 +75,9 @@ class Inquiry
     #[ORM\Column(type: Types::STRING, length: 40, nullable: true)]
     private ?string $phone;
 
+    #[ORM\Column(type: Types::STRING, length: 20, nullable: true, enumType: Budget::class)]
+    private ?Budget $budget;
+
     #[ORM\Column(type: Types::STRING, length: 64)]
     private string $fingerprint;
 
@@ -107,6 +111,7 @@ class Inquiry
         string $lastName,
         string $email,
         ?string $phone,
+        ?Budget $budget,
         string $fingerprint,
         \DateTimeImmutable $createdAt,
     ) {
@@ -125,6 +130,7 @@ class Inquiry
         $this->lastName = $lastName;
         $this->email = $email;
         $this->phone = $phone;
+        $this->budget = $budget;
         $this->fingerprint = $fingerprint;
         $this->createdAt = $createdAt;
         $this->updatedAt = $createdAt;
@@ -230,6 +236,11 @@ class Inquiry
     public function phone(): ?string
     {
         return $this->phone;
+    }
+
+    public function budget(): ?Budget
+    {
+        return $this->budget;
     }
 
     public function fingerprint(): string

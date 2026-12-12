@@ -51,18 +51,21 @@ final class InquiryMailer
         $override = (string) $this->recipientOverride;
         $recipient = '' === $override ? $inquiry->recipientEmail() : $override;
         $guestName = $inquiry->firstName().' '.$inquiry->lastName();
+        $eventDate = $inquiry->eventDate();
+        $subjectParameters = [
+            'venue' => $inquiry->venueName(),
+            'name' => $guestName,
+            'guests' => $this->format->number($inquiry->guestCount()),
+        ];
+        // Without a date the subject names none: what the guest left out is not shown.
+        $subject = null === $eventDate
+            ? $this->translator->trans('email.venue.subject_undated', $subjectParameters, 'inquiries', $inquiry->locale())
+            : $this->translator->trans('email.venue.subject', $subjectParameters + ['date' => $this->format->date($eventDate)], 'inquiries', $inquiry->locale());
 
         $message = (new TemplatedEmail())
             ->to($recipient)
             ->replyTo(new Address($inquiry->email(), $guestName))
-            ->subject($this->translator->trans('email.venue.subject', [
-                'venue' => $inquiry->venueName(),
-                'name' => $guestName,
-                'date' => null === $inquiry->eventDate()
-                    ? $this->translator->trans('email.date_open', [], 'inquiries', $inquiry->locale())
-                    : $this->format->date($inquiry->eventDate()),
-                'guests' => $this->format->number($inquiry->guestCount()),
-            ], 'inquiries', $inquiry->locale()))
+            ->subject($subject)
             ->htmlTemplate('inquiries/email/venue.html.twig')
             ->locale($inquiry->locale())
             ->context($this->context($inquiry));
@@ -103,6 +106,7 @@ final class InquiryMailer
             'occasion' => $inquiry->occasion(),
             'guests' => $inquiry->guestCount(),
             'event_date' => $inquiry->eventDate(),
+            'budget' => $inquiry->budget(),
             'message' => $inquiry->message(),
             'first_name' => $inquiry->firstName(),
             'last_name' => $inquiry->lastName(),

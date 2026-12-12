@@ -10,6 +10,7 @@ use App\Crm\Exception\InquiryNotFound;
 use App\Crm\ValueObject\InquiryStatus;
 use App\Factory\InquiryFactory;
 use App\Factory\VenueFactory;
+use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\Occasion;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\AdminSession;
@@ -175,6 +176,7 @@ final class InquiryInboxTest extends WebTestCase
             'occasion' => Occasion::CivilWedding,
             'guestCount' => 80,
             'eventDate' => new \DateTimeImmutable('2027-06-12'),
+            'budget' => Budget::From120To200,
             'email' => 'sina@example.ch',
             'phone' => '+41 79 000 00 01',
             'message' => "Liebes Team\n\nist der Juni frei?",
@@ -191,6 +193,7 @@ final class InquiryInboxTest extends WebTestCase
             'Anlass' => 'Standesamtliche Trauung',
             'Anzahl Gäste' => '80',
             'Wunschtermin' => '12.06.2027',
+            'Budget pro Gast' => 'CHF 120–200',
             'E-Mail' => 'sina@example.ch',
             'Telefon' => '+41 79 000 00 01',
         ], $this->facts($detail));
@@ -205,15 +208,15 @@ final class InquiryInboxTest extends WebTestCase
         self::assertStringContainsString('12 Monaten', $detail->filter('.crm-inbox__retention')->text());
     }
 
-    public function test_an_empty_event_date_and_phone_show_a_dash(): void
+    public function test_without_date_phone_and_budget_the_three_rows_are_absent(): void
     {
         $this->logInAs(AdminRole::Editor);
-        $this->inquiry();
+        $this->inquiry(fields: ['eventDate' => null, 'phone' => null, 'budget' => null]);
 
         $facts = $this->facts($this->client->request('GET', self::LIST)->filter('#anfrage-detail'));
 
-        self::assertSame('–', $facts['Wunschtermin']);
-        self::assertSame('–', $facts['Telefon']);
+        self::assertSame(['Anlass', 'Anzahl Gäste', 'E-Mail'], array_keys($facts));
+        self::assertNotContains('–', $facts);
     }
 
     public function test_the_open_inquiry_need_not_be_in_the_tab(): void

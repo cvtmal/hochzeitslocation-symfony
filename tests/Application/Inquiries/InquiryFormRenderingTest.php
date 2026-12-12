@@ -62,7 +62,7 @@ final class InquiryFormRenderingTest extends WebTestCase
         self::assertSelectorTextContains('#anfrage h2', 'Schloss Seeblick kontaktieren');
         self::assertSame(['Kostenlos', 'Unverbindlich', 'Direkt zur Location'], $crawler->filter('.inquiry-form__promises li')->each(static fn (Crawler $li): string => $li->text()));
 
-        foreach (['occasion', 'guests', 'eventDate', 'message', 'firstName', 'lastName', 'email', 'phone'] as $field) {
+        foreach (['occasion', 'guests', 'eventDate', 'budget', 'message', 'firstName', 'lastName', 'email', 'phone'] as $field) {
             self::assertCount(1, $crawler->filter(\sprintf('#anfrage label[for="inquiry_%s"]', $field)), $field);
             self::assertCount(1, $crawler->filter('#anfrage #inquiry_'.$field), $field);
         }
@@ -71,6 +71,11 @@ final class InquiryFormRenderingTest extends WebTestCase
 
         self::assertSame('wedding', $crawler->filter('#inquiry_occasion option[selected]')->attr('value'));
         self::assertSame(['Hochzeit', 'Standesamtliche Trauung', 'Hochzeitsapéro', 'Verlobungsfeier', 'Anderer Anlass'], $crawler->filter('#inquiry_occasion option')->each(static fn (Crawler $option): string => $option->text()));
+        self::assertSame(['Bitte wählen', 'unter CHF 120', 'CHF 120–200', 'über CHF 200', 'noch offen'], $crawler->filter('#inquiry_budget option')->each(static fn (Crawler $option): string => $option->text()));
+        self::assertSame(['', 'under_120', '120_200', 'over_200', 'open'], $crawler->filter('#inquiry_budget option')->each(static fn (Crawler $option): string => (string) $option->attr('value')));
+        self::assertNull($crawler->filter('#inquiry_budget')->attr('required'));
+        self::assertCount(0, $crawler->filter('#inquiry_budget option[selected]'));
+        self::assertSame('Budget pro Gast (optional)', $crawler->filter('#anfrage label[for="inquiry_budget"]')->text());
         self::assertStringStartsWith('Liebes Schloss Seeblick-Team', $crawler->filter('#inquiry_message')->text(normalizeWhitespace: false));
     }
 

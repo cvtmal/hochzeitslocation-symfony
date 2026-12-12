@@ -33,12 +33,20 @@
         <dd>{{ detail.occasion|trans }}</dd>
         <dt>{{ 'inquiry.detail.guests'|trans({}, 'crm') }}</dt>
         <dd>{{ detail.guestCount|swiss_number }}</dd>
-        <dt>{{ 'inquiry.detail.event_date'|trans({}, 'crm') }}</dt>
-        <dd>{{ detail.eventDate ? detail.eventDate|swiss_date : '–' }}</dd>
+        {% if detail.eventDate %}
+            <dt>{{ 'inquiry.detail.event_date'|trans({}, 'crm') }}</dt>
+            <dd>{{ detail.eventDate|swiss_date }}</dd>
+        {% endif %}
+        {% if detail.budget %}
+            <dt>{{ 'inquiry.detail.budget'|trans({}, 'crm') }}</dt>
+            <dd>{{ detail.budget|trans }}</dd>
+        {% endif %}
         <dt>{{ 'inquiry.detail.email'|trans({}, 'crm') }}</dt>
         <dd><a href="mailto:{{ detail.email }}">{{ detail.email }}</a></dd>
-        <dt>{{ 'inquiry.detail.phone'|trans({}, 'crm') }}</dt>
-        <dd>{{ detail.phone ?? '–' }}</dd>
+        {% if detail.phone %}
+            <dt>{{ 'inquiry.detail.phone'|trans({}, 'crm') }}</dt>
+            <dd>{{ detail.phone }}</dd>
+        {% endif %}
     </dl>
 
     <div class="crm-inbox__block">

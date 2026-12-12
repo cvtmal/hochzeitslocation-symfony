@@ -24,6 +24,7 @@ use App\Factory\EmailTemplateFactory;
 use App\Factory\InquiryFactory;
 use App\Factory\TaskFactory;
 use App\Inquiries\Entity\Inquiry;
+use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\MailStatus;
 use App\Venues\Entity\Venue;
 use App\Venues\Repository\VenueRepository;
@@ -53,6 +54,11 @@ final class CrmStory extends Story
     /** The venue mail's outcome and the age in days, newest first. The last two end up `seen` and `done`, the others stay `new`. */
     private const INQUIRIES = [
         [MailStatus::Pending, 1], [MailStatus::Failed, 2], [MailStatus::Sent, 3], [MailStatus::Failed, 6], [MailStatus::Sent, 10], [MailStatus::Sent, 17],
+    ];
+    /** By index in INQUIRIES: the two with a Wunschtermin (days from today), a phone and a budget (#62); the other four have none of the three. */
+    private const INQUIRY_EXTRAS = [
+        0 => [240, '044 123 45 67', Budget::From120To200],
+        2 => [410, '079 123 45 67', Budget::Open],
     ];
     /** Name, subject and Markdown, each template using all three merge fields. */
     private const EMAIL_TEMPLATES = [
@@ -208,7 +214,7 @@ final class CrmStory extends Story
                         $inquiry->recordGuestMail(MailStatus::Skipped, $at);
                     }
                 })
-                ->create(['venue' => $addressed[$index % \count($addressed)], 'createdAt' => $at]);
+                ->create(['venue' => $addressed[$index % \count($addressed)], 'createdAt' => $at] + $this->inquiryExtras($index, $today));
 
             $this->commandBus->dispatch(new IngestInquiry($inquiry->id()));
             $ids[] = $inquiry->id();
@@ -216,5 +222,19 @@ final class CrmStory extends Story
 
         $this->commandBus->dispatch(new ChangeInquiryStatus($ids[4], InquiryStatus::Seen));
         $this->commandBus->dispatch(new ChangeInquiryStatus($ids[5], InquiryStatus::Done));
+    }
+
+    /**
+     * @return array{}|array{eventDate: \DateTimeImmutable, phone: string, budget: Budget}
+     */
+    private function inquiryExtras(int $index, \DateTimeImmutable $today): array
+    {
+        if (!isset(self::INQUIRY_EXTRAS[$index])) {
+            return [];
+        }
+
+        [$daysAhead, $phone, $budget] = self::INQUIRY_EXTRAS[$index];
+
+        return ['eventDate' => $today->modify(\sprintf('+%d days', $daysAhead)), 'phone' => $phone, 'budget' => $budget];
     }
 }

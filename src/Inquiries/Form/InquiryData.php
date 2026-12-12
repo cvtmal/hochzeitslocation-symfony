@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inquiries\Form;
 
+use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\Occasion;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -37,6 +38,8 @@ final class InquiryData
     public ?int $guests = null;
 
     public ?\DateTimeImmutable $eventDate = null;
+
+    public ?Budget $budget = null;
 
     #[Assert\NotBlank(message: 'inquiry.message.required')]
     #[Assert\Length(max: 5000, maxMessage: 'inquiry.message.too_long')]

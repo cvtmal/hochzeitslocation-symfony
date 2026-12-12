@@ -6,7 +6,7 @@ namespace App\Inquiries\Command;
 
 /**
  * Stores an inquiry, or finds the row it repeats; the handler returns a `SubmittedInquiry`.
- * `eventDate` is `Y-m-d` or null.
+ * `eventDate` is `Y-m-d` or null; `budget` is a `Budget` code or null.
  */
 final readonly class SubmitInquiry
 {
@@ -22,6 +22,7 @@ final readonly class SubmitInquiry
         public string $lastName,
         public string $email,
         public ?string $phone,
+        public ?string $budget,
     ) {
     }
 }

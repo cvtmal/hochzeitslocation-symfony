@@ -11,6 +11,7 @@ use App\Crm\ReadModel\InquiryInboxRow;
 use App\Crm\ValueObject\InquiryStatus;
 use App\Factory\InquiryFactory;
 use App\Factory\VenueFactory;
+use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\MailStatus;
 use App\Inquiries\ValueObject\Occasion;
 use App\Shared\Uid\EntityId;
@@ -182,6 +183,7 @@ final class InquiryInboxQueryTest extends KernelTestCase
             'occasion' => Occasion::CivilWedding,
             'guestCount' => 80,
             'eventDate' => new \DateTimeImmutable('2027-06-12'),
+            'budget' => Budget::From120To200,
             'message' => "Erste Zeile\nZweite Zeile",
         ])->id();
         $this->dispatch(new IngestInquiry($id));
@@ -197,12 +199,21 @@ final class InquiryInboxQueryTest extends KernelTestCase
         self::assertSame(Occasion::CivilWedding, $detail->occasion);
         self::assertSame(80, $detail->guestCount);
         self::assertSame('2027-06-12', $detail->eventDate?->format('Y-m-d'));
+        self::assertSame(Budget::From120To200, $detail->budget);
         self::assertSame('sina@example.ch', $detail->email);
         self::assertSame('044 123 45 67', $detail->phone);
         self::assertSame("Erste Zeile\nZweite Zeile", $detail->message);
         self::assertSame(InquiryStatus::New, $detail->status);
         self::assertSame(MailStatus::Pending, $detail->venueMail);
         self::assertSame(MailStatus::Pending, $detail->guestMail);
+    }
+
+    public function test_the_detail_of_an_inquiry_without_a_budget_carries_none(): void
+    {
+        $detail = $this->query()->detail($this->inquiry());
+
+        self::assertNotNull($detail);
+        self::assertNull($detail->budget);
     }
 
     public function test_the_detail_survives_a_deleted_venue(): void

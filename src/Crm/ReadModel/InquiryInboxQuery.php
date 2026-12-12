@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Crm\ReadModel;
 
 use App\Crm\ValueObject\InquiryStatus;
+use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\MailStatus;
 use App\Inquiries\ValueObject\Occasion;
 use Doctrine\DBAL\Connection;
@@ -64,7 +65,7 @@ final class InquiryInboxQuery
     {
         $row = $this->connection->fetchAssociative(
             'SELECT i.id, i.first_name, i.last_name, i.venue_name, i.venue_id, i.venue_number, i.occasion, i.guest_count, i.event_date,'
-            .' i.email, i.phone, i.message, l.status, i.venue_mail_status, i.guest_mail_status, i.created_at '
+            .' i.budget, i.email, i.phone, i.message, l.status, i.venue_mail_status, i.guest_mail_status, i.created_at '
             .self::FROM.' WHERE l.inquiry_id = :id',
             ['id' => $id],
         );
@@ -81,6 +82,7 @@ final class InquiryInboxQuery
             Occasion::from((string) $row['occasion']),
             (int) $row['guest_count'],
             self::eventDate($row),
+            null === $row['budget'] ? null : Budget::from((string) $row['budget']),
             (string) $row['email'],
             null === $row['phone'] ? null : (string) $row['phone'],
             (string) $row['message'],

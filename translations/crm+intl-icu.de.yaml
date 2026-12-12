@@ -561,6 +561,7 @@ inquiry:
         event_date: Wunschtermin
         email: E-Mail
         phone: Telefon
+        budget: Budget pro Gast
         message: Nachricht
         delivery: Zustellung
         resend: Erneut senden

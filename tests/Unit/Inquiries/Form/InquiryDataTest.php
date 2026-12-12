@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Inquiries\Form;
 
 use App\Inquiries\Form\InquiryData;
+use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\Occasion;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -22,6 +23,7 @@ final class InquiryDataTest extends TestCase
     {
         $data = self::data();
         $data->eventDate = null;
+        $data->budget = null;
         $data->phone = null;
 
         self::assertSame([], $this->violations($data));
@@ -101,6 +103,7 @@ final class InquiryDataTest extends TestCase
         $data->occasion = Occasion::Wedding;
         $data->guests = 120;
         $data->eventDate = new \DateTimeImmutable('2030-06-01');
+        $data->budget = Budget::From120To200;
         $data->message = 'Liebes Team';
         $data->firstName = 'Anna';
         $data->lastName = 'Muster';

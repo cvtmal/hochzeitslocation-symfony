@@ -40,6 +40,7 @@ final class InquiryFactory extends PersistentObjectFactory
             'lastName' => self::faker()->lastName(),
             'email' => self::faker()->safeEmail(),
             'phone' => null,
+            'budget' => null,
             'fingerprint' => self::faker()->sha256(),
             'createdAt' => new \DateTimeImmutable(),
         ];

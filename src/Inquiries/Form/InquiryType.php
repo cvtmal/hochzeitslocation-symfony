@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inquiries\Form;
 
+use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\Occasion;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
@@ -20,7 +21,9 @@ use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * The "{Name} kontaktieren" form (DP-13), in DP-13's order, plus the two spam fields of IQ-3.
+ * The "{Name} kontaktieren" form (DP-13): DP-13's fields in its order, the optional budget of
+ * #62 after the date, plus the two spam fields of IQ-3. A page cached before #62 posts no
+ * `budget`, so it is never required.
  * Labels are in `inquiries/_form.html.twig`. `website` is the honeypot; `started` always gets a
  * fresh `FillTimeToken`, so a re-render after an error can be sent again.
  */
@@ -47,6 +50,12 @@ final class InquiryType extends AbstractType
                 'input' => 'datetime_immutable',
                 'required' => false,
                 'invalid_message' => 'inquiry.event_date.invalid',
+            ])
+            ->add('budget', EnumType::class, [
+                'class' => Budget::class,
+                'required' => false,
+                'placeholder' => 'form.placeholder.budget',
+                'invalid_message' => 'inquiry.budget.invalid',
             ])
             ->add('message', TextareaType::class, ['attr' => ['rows' => 7]])
             ->add('firstName', TextType::class, ['attr' => ['autocomplete' => 'given-name']])

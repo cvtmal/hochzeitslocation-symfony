@@ -77,12 +77,6 @@
     }
 }
 
-.inquiry-form__row--three {
-    @include bp.up(md) {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
 // Grid children must be able to shrink: a date input has a wide intrinsic size.
 .inquiry-form__field {
     min-width: 0;

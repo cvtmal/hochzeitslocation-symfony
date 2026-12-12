@@ -11,6 +11,7 @@ use App\Inquiries\Exception\EventDateInPast;
 use App\Inquiries\Exception\GuestCountOutOfRange;
 use App\Inquiries\Exception\InquiryNotAccepted;
 use App\Inquiries\Repository\InquiryRepository;
+use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\MailStatus;
 use App\Inquiries\ValueObject\Occasion;
 use App\Inquiries\ValueObject\SubmittedInquiry;
@@ -67,7 +68,7 @@ final class SubmitInquiryHandlerTest extends KernelTestCase
     {
         $venue = $this->venue();
 
-        $id = ($this->handler)($this->command($venue->id(), eventDate: '2026-09-12', phone: '044 123 45 67'))->id;
+        $id = ($this->handler)($this->command($venue->id(), eventDate: '2026-09-12', phone: '044 123 45 67', budget: '120_200'))->id;
         $this->em->flush();
         $this->em->clear();
 
@@ -87,6 +88,7 @@ final class SubmitInquiryHandlerTest extends KernelTestCase
         self::assertSame('Muster', $inquiry->lastName());
         self::assertSame('anna@example.ch', $inquiry->email());
         self::assertSame('044 123 45 67', $inquiry->phone());
+        self::assertSame(Budget::From120To200, $inquiry->budget());
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/D', $inquiry->fingerprint());
         self::assertSame(MailStatus::Pending, $inquiry->venueMailStatus());
         self::assertSame(MailStatus::Pending, $inquiry->guestMailStatus());
@@ -102,6 +104,7 @@ final class SubmitInquiryHandlerTest extends KernelTestCase
         $inquiry = $this->inquiries->get($id);
         self::assertNull($inquiry->eventDate());
         self::assertNull($inquiry->phone());
+        self::assertNull($inquiry->budget());
     }
 
     public function test_an_unknown_venue_is_refused(): void
@@ -245,8 +248,8 @@ final class SubmitInquiryHandlerTest extends KernelTestCase
         return VenueFactory::new()->withContact()->create();
     }
 
-    private function command(string $venueId, int $guests = 120, ?string $eventDate = null, ?string $phone = null): SubmitInquiry
+    private function command(string $venueId, int $guests = 120, ?string $eventDate = null, ?string $phone = null, ?string $budget = null): SubmitInquiry
     {
-        return new SubmitInquiry($venueId, 'schloss-seeblick', 'de', 'civil_wedding', $guests, $eventDate, 'Liebes Team', 'Anna', 'Muster', 'anna@example.ch', $phone);
+        return new SubmitInquiry($venueId, 'schloss-seeblick', 'de', 'civil_wedding', $guests, $eventDate, 'Liebes Team', 'Anna', 'Muster', 'anna@example.ch', $phone, $budget);
     }
 }

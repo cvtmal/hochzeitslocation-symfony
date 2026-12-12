@@ -33,10 +33,13 @@
         </div>
     {% endif %}
     {{ form_start(form, {attr: {class: 'inquiry-form__form'}}) }}
-        <div class="inquiry-form__row inquiry-form__row--three">
+        <div class="inquiry-form__row">
             {{ inquiry.field(form.occasion, 'form.field.occasion'|trans({}, 'inquiries')) }}
             {{ inquiry.field(form.guests, 'form.field.guests'|trans({}, 'inquiries')) }}
+        </div>
+        <div class="inquiry-form__row">
             {{ inquiry.field(form.eventDate, 'form.field.event_date'|trans({}, 'inquiries'), true) }}
+            {{ inquiry.field(form.budget, 'form.field.budget'|trans({}, 'inquiries'), true) }}
         </div>
         {{ inquiry.field(form.message, 'form.field.message'|trans({}, 'inquiries')) }}
         <div class="inquiry-form__row">

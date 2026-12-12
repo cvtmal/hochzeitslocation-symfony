@@ -127,3 +127,9 @@ Back-office companies (Locations) with their contact card, deals, tasks, activit
 - **Merge, matching, timeline:** `{venue.name}` is the Eintrag's name whenever there is one; `CustomerMatchQuery` keeps `cantons` as a list of 0..1; system rows are the Eintrag's audit rows only.
 - **Migration:** locks `LOCKED` (`crm_companies`, `crm_company_venues`, `venues`), prints `#56 pre:` for A6, V2, A1, A5, links, B1, B2, K2; aborts as `#56 precondition failed: …` on A6 or V2; adds, fills (no `updated_at` change), constrains; postconditions `P-links`, `P-copied`, `P-companies`, `P-venues`, `P-B2`, `P-K2` (`#56 postcondition failed: …`) while the link table still exists; drops it. `down()` is complete (new link ids and timestamps). The runbook's queries are the constants, word for word; change one, change both. Tests: `CrmOneEintragMigrationTest`; `CrmContactsSwitchMigrationTest` runs #56's `down()` first when `crm_companies.venue_id` exists.
 - **Deploy window:** the second non-additive migration: for the seconds before the sync the old code finds no `crm_company_venues` (CRM pages 500, an inquiry not ingested until the backfill, a confirmed manager without a row, a first-published venue without an invoice task). Deploy alone, after #55, on a quiet evening.
+
+## Built in #62 (inquiry-budget)
+
+- The inbox detail pane (`templates/admin/crm/inquiry/_detail.html.twig`) prints the rows Wunschtermin, Budget pro Gast and Telefon only when the inquiry has them; no "–" stands in for an empty one. Order: Anlass, Anzahl Gäste, Wunschtermin, Budget pro Gast, E-Mail, Telefon.
+- `InquiryDetail::$budget` is `?App\Inquiries\ValueObject\Budget`, read live from `inquiries.budget` by `InquiryInboxQuery` (detail SELECT only). The row label is `inquiry.detail.budget` in `crm`; the value's label comes from the enum in `inquiries` through `|trans`.
+- The list row, the dashboard widget and the timeline do not show the budget.

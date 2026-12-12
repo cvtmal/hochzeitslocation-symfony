@@ -9,12 +9,15 @@ form:
         occasion: Anlass
         guests: Anzahl Gäste
         event_date: Wunschtermin
+        budget: Budget pro Gast
         message: Deine Nachricht
         first_name: Vorname
         last_name: Name
         email: E-Mail
         phone: Telefon
         website: Dieses Feld bitte leer lassen
+    placeholder:
+        budget: Bitte wählen
     optional: (optional)
     submit: Anfragen
     privacy: Deine Angaben gehen direkt an {name}.
@@ -34,12 +37,16 @@ occasion:
     wedding_aperitif: Hochzeitsapéro
     engagement: Verlobungsfeier
     other: Anderer Anlass
+budget:
+    under_120: unter CHF 120
+    '120_200': CHF 120–200
+    over_200: über CHF 200
+    open: noch offen
 confirmation:
     heading: Danke! Deine Anfrage ist unterwegs.
     text: '{name} hat deine Anfrage erhalten und antwortet dir direkt. Eine Kopie findest du in deinem Postfach.'
     again: Weitere Anfrage senden
 email:
-    date_open: offen
     fact:
         occasion: Anlass
         guests: Gäste
@@ -47,8 +54,10 @@ email:
         name: Name
         email: E-Mail
         phone: Telefon
+        budget: Budget pro Gast
     venue:
         subject: 'Neue Anfrage für {venue}: {name}, {date}, {guests} Gäste'
+        subject_undated: 'Neue Anfrage für {venue}: {name}, {guests} Gäste'
         preheader: '{name} fragt für {guests} Gäste an.'
         greeting: Neue Anfrage für {venue}
         intro: '{name} hat über hochzeitslocation.ch diese Anfrage gesendet.'

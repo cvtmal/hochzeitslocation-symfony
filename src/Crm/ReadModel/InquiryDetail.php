@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Crm\ReadModel;
 
 use App\Crm\ValueObject\InquiryStatus;
+use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\MailStatus;
 use App\Inquiries\ValueObject\Occasion;
 
@@ -24,6 +25,7 @@ final readonly class InquiryDetail
         public Occasion $occasion,
         public int $guestCount,
         public ?\DateTimeImmutable $eventDate,
+        public ?Budget $budget,
         public string $email,
         public ?string $phone,
         public string $message,

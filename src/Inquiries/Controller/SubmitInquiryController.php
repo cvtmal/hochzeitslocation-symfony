@@ -159,6 +159,7 @@ final class SubmitInquiryController extends AbstractController
             $data->lastName,
             $data->email,
             $data->phone,
+            $data->budget?->value,
         );
     }
 

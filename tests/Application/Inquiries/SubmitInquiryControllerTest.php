@@ -47,7 +47,7 @@ final class SubmitInquiryControllerTest extends WebTestCase
         DetailVenues::full($this->em);
         $received = $this->listen();
 
-        $this->post(self::SLUG, InquiryFormFields::valid(['eventDate' => '2030-06-15']));
+        $this->post(self::SLUG, InquiryFormFields::valid(['eventDate' => '2030-06-15', 'budget' => '120_200']));
 
         self::assertResponseStatusCodeSame(303);
         $this->assertPrivate();
@@ -66,6 +66,7 @@ final class SubmitInquiryControllerTest extends WebTestCase
         self::assertSame('wedding', $rows[0]['occasion']);
         self::assertSame(120, $rows[0]['guest_count']);
         self::assertSame('2030-06-15', $rows[0]['event_date']);
+        self::assertSame('120_200', $rows[0]['budget']);
         self::assertSame('Anna', $rows[0]['first_name']);
         self::assertSame('Muster', $rows[0]['last_name']);
         self::assertSame('anna@example.ch', $rows[0]['email']);
@@ -82,6 +83,23 @@ final class SubmitInquiryControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('#anfrage form');
         self::assertSelectorTextContains('#anfrage h2', 'Danke');
+    }
+
+    /**
+     * A page cached before #62 has no budget select, so its POST has no such key.
+     */
+    public function test_a_post_without_the_budget_field_is_stored_without_one(): void
+    {
+        DetailVenues::full($this->em);
+        $fields = InquiryFormFields::valid();
+        unset($fields['inquiry']['budget']);
+
+        $this->post(self::SLUG, $fields);
+
+        self::assertResponseStatusCodeSame(303);
+        $rows = $this->rows();
+        self::assertCount(1, $rows);
+        self::assertNull($rows[0]['budget']);
     }
 
     public function test_the_same_inquiry_twice_is_one_row_and_one_pair_of_mails(): void
@@ -217,6 +235,7 @@ final class SubmitInquiryControllerTest extends WebTestCase
         yield 'invalid UTF-8 in the name' => [['firstName' => "An\xc3na"]];
         yield 'unknown occasion' => [['occasion' => 'birthday']];
         yield 'no occasion' => [['occasion' => '']];
+        yield 'unknown budget' => [['budget' => 'foo']];
         yield 'array as guests' => [['guests' => ['1']]];
         yield 'text as guests' => [['guests' => 'viele']];
         yield 'huge guests' => [['guests' => '99999999999999999999999']];

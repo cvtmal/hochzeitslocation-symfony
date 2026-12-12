@@ -56,6 +56,7 @@ final class InquirySchemaMigrationTest extends KernelTestCase
     {
         yield 'upper-case locale' => ['chk_inquiries_locale', "UPDATE inquiries SET locale = 'DE'"];
         yield 'unknown occasion' => ['chk_inquiries_occasion', "UPDATE inquiries SET occasion = 'birthday'"];
+        yield 'unknown budget' => ['chk_inquiries_budget', "UPDATE inquiries SET budget = '200_300'"];
         yield 'no guests' => ['chk_inquiries_guest_count', 'UPDATE inquiries SET guest_count = 0'];
         yield '5001 guests' => ['chk_inquiries_guest_count', 'UPDATE inquiries SET guest_count = 5001'];
         yield 'blank message' => ['chk_inquiries_message', "UPDATE inquiries SET message = '   '"];
@@ -94,6 +95,8 @@ final class InquirySchemaMigrationTest extends KernelTestCase
         yield 'umlaut domain' => ["UPDATE inquiries SET email = 'info@schüür.be'"];
         yield 'every status' => ["UPDATE inquiries SET venue_mail_status = 'failed', guest_mail_status = 'skipped'"];
         yield 'open date, no phone' => ['UPDATE inquiries SET event_date = NULL, phone = NULL'];
+        yield 'a budget' => ["UPDATE inquiries SET budget = '120_200'"];
+        yield 'no budget' => ['UPDATE inquiries SET budget = NULL'];
     }
 
     #[DataProvider('acceptances')]

@@ -10,6 +10,7 @@ use App\Inquiries\Exception\EventDateInPast;
 use App\Inquiries\Exception\GuestCountOutOfRange;
 use App\Inquiries\Exception\InquiryNotAccepted;
 use App\Inquiries\Repository\InquiryRepository;
+use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\InquiryFingerprint;
 use App\Inquiries\ValueObject\Occasion;
 use App\Inquiries\ValueObject\SubmittedInquiry;
@@ -80,6 +81,7 @@ final class SubmitInquiryHandler implements CommandHandlerInterface
             $command->lastName,
             $command->email,
             $command->phone,
+            null === $command->budget ? null : Budget::from($command->budget),
             $fingerprint,
             $now,
         );

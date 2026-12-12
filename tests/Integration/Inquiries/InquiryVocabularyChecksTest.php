@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Inquiries;
 
+use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\MailStatus;
 use App\Inquiries\ValueObject\Occasion;
 use Doctrine\DBAL\Connection;
@@ -22,6 +23,7 @@ final class InquiryVocabularyChecksTest extends KernelTestCase
     public static function checks(): iterable
     {
         yield 'occasion' => ['chk_inquiries_occasion', Occasion::class];
+        yield 'budget' => ['chk_inquiries_budget', Budget::class];
         yield 'venue mail status' => ['chk_inquiries_venue_mail_status', MailStatus::class];
         yield 'guest mail status' => ['chk_inquiries_guest_mail_status', MailStatus::class];
     }

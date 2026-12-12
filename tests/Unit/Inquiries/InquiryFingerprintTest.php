@@ -30,6 +30,7 @@ final class InquiryFingerprintTest extends TestCase
             'lastName' => 'Müller',
             'email' => 'anna@example.ch',
             'phone' => '044 123 45 67',
+            'budget' => null,
         ]);
     }
 
@@ -72,6 +73,7 @@ final class InquiryFingerprintTest extends TestCase
         yield 'another address' => [['email' => 'anna@example.com']];
         yield 'another phone' => [['phone' => '044 123 45 68']];
         yield 'no phone' => [['phone' => null]];
+        yield 'a budget' => [['budget' => '120_200']];
     }
 
     /**
@@ -81,6 +83,24 @@ final class InquiryFingerprintTest extends TestCase
     public function test_anything_the_guest_changed_is_another_inquiry(array $overrides): void
     {
         self::assertNotSame(self::fingerprint(), self::fingerprint($overrides));
+    }
+
+    public function test_an_inquiry_without_a_budget_keeps_its_fingerprint(): void
+    {
+        // The nine-element list hashed before the budget existed (#62): a repeat is still found across the deploy.
+        $payload = json_encode([
+            '019a0000-0000-7000-8000-000000000101',
+            'wedding',
+            120,
+            '2030-06-15',
+            'Liebes Team Ist der Termin frei?',
+            'Anna',
+            'Müller',
+            'anna@example.ch',
+            '044 123 45 67',
+        ], \JSON_THROW_ON_ERROR);
+
+        self::assertSame(hash_hmac('sha256', $payload, self::SECRET), self::fingerprint());
     }
 
     public function test_two_fields_cannot_run_into_each_other(): void

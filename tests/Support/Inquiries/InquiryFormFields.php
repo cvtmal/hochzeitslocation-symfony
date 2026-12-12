@@ -26,6 +26,7 @@ final class InquiryFormFields
             'occasion' => 'wedding',
             'guests' => '120',
             'eventDate' => '',
+            'budget' => '',
             'message' => "Liebes Team\n\nIst der Termin noch frei?",
             'firstName' => 'Anna',
             'lastName' => 'Muster',
