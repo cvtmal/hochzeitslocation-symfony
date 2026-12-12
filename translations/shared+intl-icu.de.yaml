@@ -17,7 +17,7 @@ legal:
         page_title: Datenschutz | Hochzeitslocation
         meta_description: Welche Daten Hochzeitslocation bearbeitet, wofür, wie lange und welche Rechte du hast.
         # TODO owner: review the whole text before go-live (T7). Draft, not legal advice.
-        updated: 'Stand: Oktober 2026'
+        updated: 'Stand: Dezember 2026'
         intro: Hier steht, welche Personendaten wir bearbeiten, wofür und wie lange. Du kannst die Website ohne Konto nutzen. Wir setzen keine Analyse- oder Werbedienste ein, und die Schriften liefern wir selbst aus.
         controller:
             title: Verantwortliche Stelle
@@ -34,6 +34,8 @@ legal:
             data: 'Wenn du für eine Location arbeitest, bearbeiten wir deine geschäftlichen Kontaktdaten: Name, Rolle, E-Mail-Adresse, Telefonnummer und deine Location. Dazu kommen unsere Notizen zur Zusammenarbeit mit deiner Location.'
             purpose: Wir nutzen sie, um die Zusammenarbeit mit den Locations zu pflegen. Diese Daten sind nur in unserem internen Bereich sichtbar und liegen in derselben Datenbank wie die Anfragen.
             retention: Wir speichern sie, solange wir sie für die Zusammenarbeit brauchen. Verlangst du die Löschung, löschen wir sie früher.
+            # The form on /fuer-locations (#67): the request becomes an activity and a task on the Location's card in the CRM.
+            request: 'Wenn du uns über das Formular auf der Seite «Für Locations» schreibst, speichern wir deine Angaben: Name, Location, E-Mail-Adresse, das gewünschte Paket sowie Telefonnummer und Nachricht, falls du sie angibst. Wir nutzen sie, um deine Anfrage zu beantworten, und führen den Kontakt danach in unserer Kundenkartei.'
         merkliste:
             title: Merkliste und Cookie
             text: 'Die Merkliste funktioniert ohne Konto. Dafür setzen wir ein einziges Cookie mit dem Namen «merkliste». Es merkt sich, welche Locations du gespeichert hast. Es ist für diese Funktion nötig, darum fragen wir nicht nach deiner Einwilligung.'

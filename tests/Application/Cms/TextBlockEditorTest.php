@@ -65,6 +65,16 @@ final class TextBlockEditorTest extends WebTestCase
         self::assertSame(
             [
                 ['Hinweis in der Fusszeile', 'Fusszeile jeder öffentlichen Seite, unter den Links', 'eigener Text'],
+                ['Für Locations: Leistungen Gratis', 'Seite «Für Locations»: Liste der Leistungen im Paket Gratis', 'leer'],
+                ['Für Locations: Leistungen Premium', 'Seite «Für Locations»: Liste der Leistungen im Paket Premium', 'leer'],
+                ['Für Locations: Leistungen Standard', 'Seite «Für Locations»: Liste der Leistungen im Paket Standard', 'leer'],
+                ['Für Locations: Häufige Fragen', 'Seite «Für Locations»: Abschnitt «Häufige Fragen»', 'leer'],
+                ['Für Locations: Einleitung', 'Seite «Für Locations»: unter dem Titel', 'leer'],
+                ['Für Locations: Angebote und Extras', 'Seite «Für Locations»: Abschnitt «Angebote und Extras»', 'leer'],
+                ['Für Locations: Preis Gratis', 'Seite «Für Locations»: Preiszeile im Paket Gratis', 'leer'],
+                ['Für Locations: Preis Premium', 'Seite «Für Locations»: Preiszeile im Paket Premium', 'leer'],
+                ['Für Locations: Preis Standard', 'Seite «Für Locations»: Preiszeile im Paket Standard', 'leer'],
+                ['Für Locations: Vertrag und Kündigung', 'Seite «Für Locations»: Abschnitt «Vertrag und Kündigung»', 'leer'],
                 ['Text der Startseite', 'Auf der Startseite, über den Regionen', 'leer'],
                 ['Einleitung der Suchseite', 'Unter dem Titel der Suchseite ohne Filter, nur auf Seite 1', 'leer'],
             ],

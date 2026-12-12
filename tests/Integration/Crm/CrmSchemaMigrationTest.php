@@ -284,7 +284,7 @@ final class CrmSchemaMigrationTest extends KernelTestCase
     public function test_the_activity_types_are_seeded_in_design_order(): void
     {
         self::assertSame(
-            ['note', 'email_logged', 'call', 'meeting', 'deal_stage_changed', 'inquiry', 'email_sent'],
+            ['note', 'email_logged', 'call', 'meeting', 'deal_stage_changed', 'inquiry', 'email_sent', 'package_request'],
             $this->connection->fetchFirstColumn('SELECT code FROM crm_activity_types ORDER BY position'),
         );
     }

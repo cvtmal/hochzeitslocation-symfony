@@ -125,6 +125,44 @@ final class PortalMailer
         ]);
     }
 
+    /**
+     * Tells staff, at `site.contact_email`, that a location asked for a paid package on the price page
+     * (`OfferRequestController`). The answer goes to the sender, so staff reply from the mail. The text is a
+     * stranger's, and it goes to staff alone: nothing of it is sent to the address the stranger typed.
+     */
+    public function sendPackageRequestNotice(string $name, string $location, string $email, ?string $phone, string $packageLabel, ?string $message): bool
+    {
+        $template = 'portal/email/package_request.html.twig';
+
+        try {
+            $this->mailer->send((new TemplatedEmail())
+                ->to($this->contactEmail)
+                ->replyTo($email)
+                ->subject($this->translator->trans('offer.mail.subject', ['location' => $location], 'portal'))
+                ->htmlTemplate($template)
+                ->context([
+                    'packageLabel' => $packageLabel,
+                    'name' => $name,
+                    'location' => $location,
+                    'senderEmail' => $email,
+                    'phone' => $phone,
+                    'message' => $message,
+                ]));
+
+            return true;
+        } catch (TransportExceptionInterface|RfcComplianceException|HandlerFailedException $exception) {
+            $cause = $exception instanceof HandlerFailedException ? $exception->getPrevious() ?? $exception : $exception;
+            $this->logger->error('The portal mail {template} failed ({exception_class} at {file}:{line}).', [
+                'template' => $template,
+                'exception_class' => $cause::class,
+                'file' => $cause->getFile(),
+                'line' => $cause->getLine(),
+            ]);
+
+            return false;
+        }
+    }
+
     private function sendAccessMail(string $email, string $firstName, string $venueName, string $subjectKey, string $template): bool
     {
         return $this->sendLocationMail($email, $subjectKey, $venueName, $template, ['firstName' => $firstName]);

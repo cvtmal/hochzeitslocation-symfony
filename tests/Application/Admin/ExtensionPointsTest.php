@@ -104,11 +104,11 @@ final class ExtensionPointsTest extends WebTestCase
 
         // The fake type outranks the CRM ones, needs ROLE_ADMIN and cannot be written by hand.
         $tokens->setToken(self::tokenFor('ROLE_ADMIN'));
-        self::assertSame(['fake_activity', 'note', 'email_logged', 'email_sent', 'call', 'meeting', 'inquiry', 'deal_stage_changed'], self::codes($registry->visible()));
+        self::assertSame(['fake_activity', 'note', 'email_logged', 'email_sent', 'call', 'meeting', 'inquiry', 'package_request', 'deal_stage_changed'], self::codes($registry->visible()));
         self::assertSame(['note', 'email_logged', 'call', 'meeting'], self::codes($registry->composable()));
 
         $tokens->setToken(self::tokenFor('ROLE_EDITOR'));
-        self::assertSame(['note', 'email_logged', 'email_sent', 'call', 'meeting', 'inquiry', 'deal_stage_changed'], self::codes($registry->visible()));
+        self::assertSame(['note', 'email_logged', 'email_sent', 'call', 'meeting', 'inquiry', 'package_request', 'deal_stage_changed'], self::codes($registry->visible()));
     }
 
     /**

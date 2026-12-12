@@ -6,6 +6,7 @@ namespace App\Tests\Application\Shared;
 
 use App\Tests\Support\Http\PublicRouteFixtures;
 use App\Tests\Support\Inquiries\InquiryFormFields;
+use App\Tests\Support\Portal\PackageRequestFields;
 use App\Tests\Support\Venues\DetailVenues;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -77,6 +78,8 @@ final class PublicCacheHeadersTest extends WebTestCase
         yield 'detail, unpublished' => ['venue_show', 'GET', '/location/{gone}', 410, self::MISSING, null];
         yield 'impressum' => ['impressum', 'GET', '/impressum', 200, self::PAGE, null];
         yield 'datenschutz' => ['datenschutz', 'GET', '/datenschutz', 200, self::PAGE, null];
+        yield 'offer' => ['portal_offer', 'GET', '/fuer-locations', 200, self::PAGE, null];
+        yield 'offer request' => ['portal_offer_request', 'POST', '/fuer-locations/anfrage', 303, self::PRIVATE, null];
         yield 'near me' => ['nearby', 'GET', '/in-meiner-naehe', 200, self::PAGE, null];
         yield 'near me with a place' => ['nearby', 'GET', '/in-meiner-naehe?ort=8001', 200, self::PAGE, null];
         yield 'sitemap index' => ['sitemap', 'GET', '/sitemap.xml', 200, self::PAGE, null];
@@ -125,7 +128,7 @@ final class PublicCacheHeadersTest extends WebTestCase
     public function test_a_route_sends_its_cache_headers(?string $route, string $method, string $url, int $status, string $cacheControl, ?string $vary): void
     {
         $data = $this->seedPublicRoutes();
-        $posted = ['_token' => 'csrf-token'] + InquiryFormFields::valid(['started' => $data['started']]);
+        $posted = self::posted($route, ['_token' => 'csrf-token'] + InquiryFormFields::valid(['started' => $data['started']]));
 
         $this->client->request(
             $method,
@@ -139,6 +142,21 @@ final class PublicCacheHeadersTest extends WebTestCase
         self::assertSame($status, $response->getStatusCode());
         self::assertSame($cacheControl, $response->headers->get('Cache-Control'));
         self::assertSame($vary, $response->headers->get('Vary'));
+    }
+
+    /**
+     * Every POST route takes the inquiry's body, which the routes without a form ignore; the package request has its own form.
+     *
+     * @param array<string, mixed> $inquiryBody
+     *
+     * @return array<string, mixed>
+     */
+    private static function posted(?string $route, array $inquiryBody): array
+    {
+        return match ($route) {
+            'portal_offer_request' => ['_token' => 'csrf-token'] + PackageRequestFields::valid(),
+            default => $inquiryBody,
+        };
     }
 
     public function test_the_phone_limit_answers_private(): void

@@ -118,6 +118,8 @@ final class LegalPagesTest extends WebTestCase
         self::assertStringContainsString('Wenn du für eine Location arbeitest, bearbeiten wir deine geschäftlichen Kontaktdaten', $text);
         self::assertStringContainsString('um die Zusammenarbeit mit den Locations zu pflegen', $text);
         self::assertStringContainsString('Verlangst du die Löschung, löschen wir sie früher', $text);
+        // The request form of the price page (#67) feeds the same customer file.
+        self::assertStringContainsString('über das Formular auf der Seite «Für Locations» schreibst, speichern wir deine Angaben', $text);
     }
 
     public function test_the_datenschutz_page_explains_the_statistics_and_how_to_refuse(): void

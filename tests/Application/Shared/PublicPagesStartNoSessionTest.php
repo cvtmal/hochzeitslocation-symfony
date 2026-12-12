@@ -7,6 +7,7 @@ namespace App\Tests\Application\Shared;
 use App\Tests\Support\Admin\AdminSession;
 use App\Tests\Support\Http\PublicRouteFixtures;
 use App\Tests\Support\Inquiries\InquiryFormFields;
+use App\Tests\Support\Portal\PackageRequestFields;
 use App\Tests\Support\Venues\DetailVenues;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
@@ -42,7 +43,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     private const COOKIE_ROUTES = ['merkliste', 'merkliste_toggle', 'merkliste_sync'];
 
     /** The routes outside the shared cache. Every other 2xx/3xx GET is `public` with an `s-maxage`. */
-    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'health', '_stats_collect'];
+    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'portal_offer_request', 'health', '_stats_collect'];
 
     public function test_no_public_page_starts_a_session_or_sets_a_cookie(): void
     {
@@ -103,7 +104,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     private function walk(string $route, string $method, string $url, array $posted): void
     {
         $label = $method.' '.$url;
-        $this->client->request($method, $url, 'POST' === $method ? $posted : [], [], ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        $this->client->request($method, $url, 'POST' === $method ? self::posted($route, $posted) : [], [], ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
         $response = $this->client->getResponse();
         $request = $this->client->getRequest();
 
@@ -127,6 +128,21 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
             self::assertTrue($response->headers->hasCacheControlDirective('public'), $label.' is public.');
             self::assertTrue($response->headers->hasCacheControlDirective('s-maxage'), $label.' has an s-maxage.');
         }
+    }
+
+    /**
+     * Every POST route takes the inquiry's body, which the routes without a form ignore; the package request has its own form.
+     *
+     * @param array<string, mixed> $inquiryBody
+     *
+     * @return array<string, mixed>
+     */
+    private static function posted(string $route, array $inquiryBody): array
+    {
+        return match ($route) {
+            'portal_offer_request' => ['_token' => 'csrf-token'] + PackageRequestFields::valid(),
+            default => $inquiryBody,
+        };
     }
 
     private static function isBehindAFirewall(Route $route): bool

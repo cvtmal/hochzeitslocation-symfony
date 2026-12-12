@@ -1,0 +1,7 @@
+{# The confirmation of a package request, on the signed ?anfrage=gesendet URL. Constant: no personal data, so it stays cacheable. The page prints the section's heading, so this one is an h3. No params. #}
+<div class="inquiry-form inquiry-form--sent">
+    <span class="inquiry-form__sent-icon">{{ icon('check') }}</span>
+    <h3 class="offer-request__sent-title">{{ 'offer.form.confirmation.heading'|trans({}, 'portal') }}</h3>
+    <p>{{ 'offer.form.confirmation.text'|trans({}, 'portal') }}</p>
+    <p><a href="{{ path('portal_offer') }}#anfrage">{{ 'offer.form.confirmation.again'|trans({}, 'portal') }}</a></p>
+</div>

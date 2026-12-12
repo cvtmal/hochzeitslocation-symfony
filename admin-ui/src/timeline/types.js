@@ -10,6 +10,7 @@ export default {
     deal_stage_changed: { icon: 'square-kanban', tone: 'grey', renderer: 'text' },
     inquiry: { icon: 'inbox', tone: 'pink', renderer: 'inquiry' },
     email_sent: { icon: 'mail', tone: 'blue', renderer: 'email' },
+    package_request: { icon: 'file-text', tone: 'pink', renderer: 'text' },
 };
 
 // The fallback for a code this file does not know yet (a type added by a newer deploy than the cached bundle).

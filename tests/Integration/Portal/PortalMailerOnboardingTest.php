@@ -10,7 +10,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Mime\Email;
 
 /**
- * The four mails of the review (#45, POR-12, POR-13), and staff's notice of an access request (`portal-b4-followups`).
+ * The four mails of the review (#45, POR-12, POR-13), staff's notice of an access request (`portal-b4-followups`)
+ * and staff's notice of a package request (#67).
  * The `rejected` row needs Phase 3's route, `portal_location_setup_step`, and both notices need #43's `admin_portal_review`.
  */
 final class PortalMailerOnboardingTest extends KernelTestCase
@@ -37,6 +38,12 @@ final class PortalMailerOnboardingTest extends KernelTestCase
             'contact',
             'Neue Zugriffsanfrage: Seehaus Meilen',
             ['Für Seehaus Meilen liegt eine neue Zugriffsanfrage vor.', 'Anna Meier', 'anna@example.ch', '/admin/pruefung?tab=requests'],
+        ];
+        yield 'package request notice' => [
+            static fn (PortalMailer $mailer): bool => $mailer->sendPackageRequestNotice('Anna Meier', 'Seehaus Meilen', 'anna@example.ch', '044 123 45 67', 'Premium', 'Bitte ruft mich am Nachmittag an.'),
+            'contact',
+            'Neue Paketanfrage: Seehaus Meilen',
+            ['Seehaus Meilen fragt das Paket Premium an.', 'Anna Meier', 'anna@example.ch', '044 123 45 67', 'Bitte ruft mich am Nachmittag an.'],
         ];
         yield 'accepted' => [
             static fn (PortalMailer $mailer): bool => $mailer->sendLocationAccepted('anna@example.ch', 'Anna', 'Seehaus Meilen', 1234),

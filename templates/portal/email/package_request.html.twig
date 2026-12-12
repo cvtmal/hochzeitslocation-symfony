@@ -1,0 +1,19 @@
+{% extends 'emails/layout.html.twig' %}
+{% import 'emails/_blocks.html.twig' as blocks %}
+
+{% block preheader %}{{ 'offer.mail.preheader'|trans({location: location, package: packageLabel}, 'portal') }}{% endblock %}
+
+{% block content %}
+{{ blocks.greeting('offer.mail.greeting'|trans({}, 'portal')) }}
+{{ blocks.p('offer.mail.intro'|trans({location: location, package: packageLabel}, 'portal')) }}
+{% set rows = [
+    {label: 'offer.mail.package'|trans({}, 'portal'), value: packageLabel},
+    {label: 'offer.mail.name'|trans({}, 'portal'), value: name},
+    {label: 'offer.mail.location'|trans({}, 'portal'), value: location},
+    {label: 'offer.mail.email'|trans({}, 'portal'), value: senderEmail},
+] %}
+{% if phone %}{% set rows = rows|merge([{label: 'offer.mail.phone'|trans({}, 'portal'), value: phone}]) %}{% endif %}
+{{ blocks.facts(rows) }}
+{% if message %}{{ blocks.quote(message) }}{% endif %}
+{{ blocks.note('offer.mail.reply_note'|trans({name: name}, 'portal')) }}
+{% endblock %}

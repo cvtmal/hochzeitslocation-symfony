@@ -163,6 +163,25 @@ inquiry:
         too_long: Die E-Mail-Adresse darf höchstens 254 Zeichen lang sein.
     phone:
         invalid: Bitte gib eine gültige Telefonnummer an.
+package_request:
+    name:
+        required: Bitte gib deinen Namen an.
+        too_long: Der Name darf höchstens 120 Zeichen lang sein.
+        invalid: Der Name enthält ungültige Zeichen.
+    location:
+        required: Bitte gib den Namen der Location an.
+        too_long: Der Name der Location darf höchstens 150 Zeichen lang sein.
+        invalid: Der Name der Location enthält ungültige Zeichen.
+    email:
+        required: Bitte gib deine E-Mail-Adresse an.
+        invalid: Bitte gib eine gültige E-Mail-Adresse an.
+        too_long: Die E-Mail-Adresse darf höchstens 254 Zeichen lang sein.
+    phone:
+        too_long: Die Telefonnummer darf höchstens 40 Zeichen lang sein.
+    package:
+        required: Bitte wähle ein Paket.
+    message:
+        too_long: Die Nachricht darf höchstens 2000 Zeichen lang sein.
 portal:
     onboarding:
         town_required: Bitte gib PLZ und Ort an.

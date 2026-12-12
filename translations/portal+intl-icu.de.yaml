@@ -377,3 +377,171 @@ invite:
             greeting: Hallo {name}
             intro: Das Team von Hochzeitslocation hat dich als Location-Manager für {venue} eingetragen. Du kannst die Location jetzt in deinem Konto verwalten.
             button: Zu meinem Konto
+offer:
+    package:
+        free:
+            name: Gratis
+        standard:
+            name: Standard
+        premium:
+            name: Premium
+    # #67: the public page /fuer-locations. Every `default` is what the page shows until staff write the block.
+    title: 'Für Locations: Pakete und Preise | Hochzeitslocation'
+    meta_description: 'Trag deine Hochzeitslocation gratis ein oder wähle Standard oder Premium: Pakete, Preise und Leistungen für Locations auf einen Blick.'
+    heading: Pakete und Preise für Locations
+    intro:
+        default: 'Zeig deine Location den Paaren, die in der Schweiz ihren Ort für die Hochzeit suchen. Der Eintrag ist gratis, und mit Standard oder Premium zeigst du mehr und stehst weiter oben.'
+    vat_note: zzgl. MWST
+    packages:
+        heading: Die drei Pakete
+    button:
+        register: Gratis eintragen
+        claim: Eintrag übernehmen
+        standard: Standard anfragen
+        premium: Premium anfragen
+    # The sentence in front of the "Eintrag übernehmen" link under the three cards.
+    claim:
+        lead: Deine Location ist schon eingetragen?
+    price:
+        free:
+            default: 'CHF 0, für immer'
+        standard:
+            default: CHF 250 pro Jahr
+        premium:
+            default: CHF 650 pro Jahr
+    contents:
+        free:
+            default:
+                photo: 1 Foto
+                profile: 'Beschreibung, Hochzeitsfelder, Kapazität und Lage'
+                inquiries: 'Anfragen von Paaren mit Telefon, Datum und Budget'
+                pin: Grauer Pin auf der Karte
+                similar: Ähnliche Locations auf deinem Profil
+                rank: Platz hinter allen bezahlten Einträgen
+        standard:
+            default:
+                photos: 25 Fotos
+                contact: 'Telefon, E-Mail und Website sichtbar (Website-Link dofollow)'
+                rooms: Alle Räume und 3 PDFs
+                prices: Preise in CHF und häufige Fragen
+                wedding_package: 1 Hochzeitspaket
+                google_rating: Google-Sterne live
+                no_similar: Keine fremden Locations auf deinem Profil
+                rank: 'Platz vor den Gratis-Einträgen, normaler Pin'
+                statistics: Statistik im Konto
+                multi_inquiries: Mehrfachanfragen ähnlicher Locations
+                guides: Verlinkung aus passenden Ratgebern
+                special_offer: Sonderangebot für freie Termine
+        premium:
+            default:
+                standard: Alles aus Standard
+                photos: Unbegrenzt Fotos und Video
+                rooms: Unbegrenzt Räume und PDFs
+                wedding_packages: Hochzeitspakete unbegrenzt und hervorgehoben
+                rank: 'Zuoberst in Region und Art, mit Badge'
+                pin: Farbiger Pin
+                report: Monatsreport per Mail mit Vergleich zur Region
+                multi_inquiries: Mehrfachanfragen zuerst
+                best_of: Platz in «Die schönsten Hochzeitslocations»
+                blog_post: 1 Blogbeitrag pro Jahr mit Dienstleister
+                spotlight: Startseite (Spotlight)
+                instagram: 1 Instagram-Post
+    offers:
+        heading: Angebote und Extras
+        default:
+            blog_post: Blogbeitrag einzeln CHF 250
+            founding: 'Gründungsangebot: −50 % im ersten Jahr bei Abschluss in den ersten 6 Monaten'
+            trial: 30 Tage gratis testen
+            prepay: '2 Jahre im Voraus: −10 %'
+    terms:
+        heading: Vertrag und Kündigung
+        default:
+            duration: Vertrag über 12 Monate
+            renewal: Automatische Verlängerung
+            notice: Kündigung 1 Monat vor Ablauf
+    faq:
+        heading: Häufige Fragen
+        default:
+            free_cost:
+                question: Was kostet der Gratis-Eintrag?
+                answer: 'Nichts. Der Gratis-Eintrag kostet CHF 0, und das bleibt so. Standard oder Premium kannst du später jederzeit anfragen.'
+            contract:
+                question: 'Wie lange läuft der Vertrag, und wie kündige ich?'
+                answer: 'Standard und Premium laufen 12 Monate und verlängern sich danach automatisch. Kündigen kannst du bis 1 Monat vor Ablauf.'
+            trial:
+                question: Kann ich ein Paket zuerst testen?
+                answer: 'Ja, du kannst 30 Tage gratis testen. Schreib uns das einfach in deine Anfrage.'
+            invoice:
+                question: Wie bezahle ich?
+                answer: 'Per Rechnung. Nach deiner Anfrage melden wir uns bei dir und schicken dir die Rechnung für das gewählte Paket. Online bezahlst du nichts.'
+            existing:
+                question: Meine Location ist schon eingetragen. Was nun?
+                answer: 'Dann musst du sie nicht neu erfassen. Erstelle ein Konto, suche deine Location über «Eintrag übernehmen» und frag den Zugriff an. Unser Team prüft die Anfrage und schaltet dich frei.'
+    request:
+        heading: Paket anfragen
+    # The rows of the back office's text-block list, in the page's order.
+    blocks:
+        intro:
+            label: 'Für Locations: Einleitung'
+            placement: 'Seite «Für Locations»: unter dem Titel'
+        price_free:
+            label: 'Für Locations: Preis Gratis'
+            placement: 'Seite «Für Locations»: Preiszeile im Paket Gratis'
+        price_standard:
+            label: 'Für Locations: Preis Standard'
+            placement: 'Seite «Für Locations»: Preiszeile im Paket Standard'
+        price_premium:
+            label: 'Für Locations: Preis Premium'
+            placement: 'Seite «Für Locations»: Preiszeile im Paket Premium'
+        contents_free:
+            label: 'Für Locations: Leistungen Gratis'
+            placement: 'Seite «Für Locations»: Liste der Leistungen im Paket Gratis'
+        contents_standard:
+            label: 'Für Locations: Leistungen Standard'
+            placement: 'Seite «Für Locations»: Liste der Leistungen im Paket Standard'
+        contents_premium:
+            label: 'Für Locations: Leistungen Premium'
+            placement: 'Seite «Für Locations»: Liste der Leistungen im Paket Premium'
+        offers:
+            label: 'Für Locations: Angebote und Extras'
+            placement: 'Seite «Für Locations»: Abschnitt «Angebote und Extras»'
+        terms:
+            label: 'Für Locations: Vertrag und Kündigung'
+            placement: 'Seite «Für Locations»: Abschnitt «Vertrag und Kündigung»'
+        faq:
+            label: 'Für Locations: Häufige Fragen'
+            placement: 'Seite «Für Locations»: Abschnitt «Häufige Fragen»'
+    # The request form (Steps 5.1 and 5.4); its heading is offer.request.heading.
+    form:
+        field:
+            package: Paket
+            name: Dein Name
+            location: Name der Location
+            email: E-Mail
+            phone: Telefon
+            message: Deine Nachricht
+            website: Dieses Feld bitte leer lassen
+        optional: (optional)
+        submit: Anfrage senden
+        privacy: Deine Angaben gehen an unser Team.
+        privacy_link: Datenschutz
+        error:
+            summary: Bitte prüfe deine Angaben.
+            rate_limited: Du hast gerade mehrere Anfragen gesendet. Bitte versuche es später noch einmal.
+            not_sent: Deine Anfrage konnte nicht gesendet werden. Bitte versuche es später noch einmal.
+        confirmation:
+            heading: Danke! Deine Anfrage ist bei uns.
+            text: Wir melden uns so bald wie möglich bei dir.
+            again: Weitere Anfrage senden
+    # Staff's notice of a package request, to site.contact_email.
+    mail:
+        subject: 'Neue Paketanfrage: {location}'
+        preheader: '{location} fragt das Paket {package} an.'
+        greeting: Neue Paketanfrage
+        intro: '{location} fragt das Paket {package} an.'
+        package: Paket
+        name: Name
+        location: Location
+        email: E-Mail
+        phone: Telefon
+        reply_note: Antworte direkt auf diese E-Mail, deine Antwort geht an {name}.

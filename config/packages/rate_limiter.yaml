@@ -12,6 +12,9 @@
 # a UUID, so it needs no ClientIpKey. Every attempt counts, a refused file too; staff are not limited.
 # `stats_collect` (#47) guards POST /_stats, the statistics beacon: 120 sends per 10 minutes per client
 # IP. Over the limit the beacon gets its 204 and nothing is written. Filesystem only, so no Neon.
+# `portal_package_request` (#67) guards POST /fuer-locations/anfrage, the price page's request for a paid
+# package: 5 per hour per client IP, consumed only after the form is valid. Its own budget, so a request
+# takes nothing from register and forgot.
 framework:
     rate_limiter:
         phone_reveal:
@@ -39,6 +42,11 @@ framework:
             limit: 120
             interval: '10 minutes'
             cache_pool: cache.stats_collect
+        portal_package_request:
+            policy: sliding_window
+            limit: 5
+            interval: '1 hour'
+            cache_pool: cache.portal_package_request
     cache:
         pools:
             cache.phone_reveal:
@@ -50,6 +58,8 @@ framework:
             cache.portal_upload:
                 adapter: cache.app
             cache.stats_collect:
+                adapter: cache.app
+            cache.portal_package_request:
                 adapter: cache.app
 
 # Tests clear the pools in setUp(): an array adapter would not work there, because the test client

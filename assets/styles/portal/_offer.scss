@@ -1,0 +1,228 @@
+@use '../abstracts/breakpoints' as bp;
+@use '../abstracts/check';
+@use '../abstracts/staff-text';
+@use '../venues/detail/shared';
+
+// /fuer-locations (#67): three package cards, then extras, contract terms, questions and the request form. No board
+// draws this page, so it is built from what the others have: the detail page's frame and card, the legal pages' head.
+
+// A list of what a package holds. The mark hangs in the padding, so an item with a link or bold text still wraps as one
+// run of text, which a flex row would cut into pieces.
+@mixin checklist {
+    display: grid;
+    gap: var(--space-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        position: relative;
+        padding-left: var(--space-24);
+    }
+
+    li::before {
+        @include check.mark;
+
+        position: absolute;
+        top: var(--space-4);
+        left: var(--space-4);
+    }
+}
+
+.offer {
+    @include shared.frame;
+
+    padding-block: var(--space-16) var(--space-64);
+
+    @include bp.up(md) {
+        padding-top: var(--space-40);
+    }
+}
+
+// 45.5rem is the legal pages' column: running text never spans the whole frame.
+.offer__head {
+    max-width: 45.5rem;
+}
+
+.offer__title {
+    margin-bottom: var(--space-16);
+    font-size: var(--fs-h1);
+    line-height: var(--lh-h1);
+}
+
+.offer__intro p {
+    margin: 0;
+
+    + p {
+        margin-top: var(--space-12);
+    }
+}
+
+.offer__section {
+    margin-top: var(--space-40);
+
+    @include bp.up(md) {
+        margin-top: var(--space-64);
+    }
+}
+
+.offer__heading {
+    margin-bottom: var(--space-24);
+    font-size: var(--fs-h2);
+    line-height: var(--lh-h2);
+}
+
+.offer__claim {
+    margin: var(--space-24) 0 0;
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        color: var(--c-accent-strong);
+        font-weight: var(--fw-semibold);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+
+        &:hover {
+            color: var(--c-ink);
+        }
+
+        @include bp.up(md) {
+            min-height: var(--space-24);
+        }
+    }
+}
+
+.offer-cards {
+    display: grid;
+    gap: var(--space-24);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @include bp.up(lg) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+// A column, so the three buttons share one line whatever the lists' lengths.
+.offer-card {
+    display: flex;
+    flex-direction: column;
+
+    @include shared.card;
+}
+
+.offer-card__name {
+    font-size: var(--fs-h3);
+    line-height: var(--lh-h3);
+}
+
+.offer-card__price {
+    margin: var(--space-8) 0 0;
+    font-size: var(--fs-h2);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-h2);
+    overflow-wrap: anywhere;
+}
+
+.offer-card__vat {
+    margin: 0;
+    color: var(--c-ink-muted);
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+}
+
+.offer-card__contents {
+    flex: 1;
+    margin-top: var(--space-24);
+}
+
+.offer-card__action {
+    margin: var(--space-32) 0 0;
+
+    .btn {
+        width: 100%;
+    }
+}
+
+.offer-list {
+    @include checklist;
+}
+
+// Staff Markdown in place of a default: a list keeps the cards' check marks.
+.offer-staff {
+    @include staff-text.flow;
+
+    > ul {
+        @include checklist;
+    }
+}
+
+// Default and staff text alike: a question is a heading, its answer the paragraphs under it.
+.offer-faq {
+    max-width: 45.5rem;
+
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        margin: var(--space-24) 0 var(--space-4);
+        font-size: var(--fs-h3);
+        line-height: var(--lh-h3);
+    }
+
+    > :first-child {
+        margin-top: 0;
+    }
+
+    p {
+        margin: 0;
+
+        + p {
+            margin-top: var(--space-8);
+        }
+    }
+}
+
+// The request form is the inquiry form's card and fields (`inquiries/_form.scss`); only the package choice and the
+// confirmation's heading are this page's own.
+.offer-request__packages {
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    // Without the browser's 2 px inline padding the legend starts where the field labels start.
+    legend {
+        padding: 0;
+    }
+}
+
+.offer-request__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8) var(--space-24);
+}
+
+// 44 px high, so a choice is a fair target for a thumb.
+.offer-request__choice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-height: 2.75rem;
+
+    input {
+        width: 1.25rem;
+        height: 1.25rem;
+        margin: 0;
+        accent-color: var(--c-accent-strong);
+    }
+}
+
+.offer-request__sent-title {
+    margin: 0 0 var(--space-8);
+    font-size: var(--fs-h3);
+    line-height: var(--lh-h3);
+}

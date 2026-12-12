@@ -376,6 +376,13 @@ deal:
 activity:
     location_manager: 'Location-Zugriff bestätigt: {venue}'
     location_submitted: 'Neuer Eintrag eingereicht: {venue}'
+    package_request:
+        title: 'Anfrage {package, select, standard {Standard} premium {Premium} other {Paket}}'
+        name: 'Name: {name}'
+        location: 'Location: {location}'
+        email: 'E-Mail: {email}'
+        phone: 'Telefon: {phone}'
+        message: 'Nachricht: {message}'
     type:
         note: Notiz
         email_logged: E-Mail
@@ -384,6 +391,7 @@ activity:
         deal_stage_changed: Deal-Phase
         inquiry: Anfrage
         email_sent: E-Mail gesendet
+        package_request: Paketanfrage
     tab:
         note: Notizen
         email_logged: Erfasste E-Mails
@@ -392,6 +400,7 @@ activity:
         deal_stage_changed: Deal-Phasen
         inquiry: Anfragen
         email_sent: Gesendete E-Mails
+        package_request: Paketanfragen
     compose:
         note:
             placeholder: Notiz schreiben …
@@ -478,6 +487,7 @@ task:
         reopen: '«{title}» wieder öffnen'
     renewal_title: 'Verlängerung: {name}'
     invoice_title: Rechnung stellen
+    package_request_title: 'Paketanfrage beantworten: {location}'
     object:
         company: Location
         deal: Deal
