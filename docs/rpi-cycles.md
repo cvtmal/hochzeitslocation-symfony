@@ -87,7 +87,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 60 | `regions` | W0 | R-3, R-4, R-5, R-6, R-20, R-26 | — | creates `regions`, `venue_regions` | G3 | Research | L | ✅ Done |
 | 61 | `du-tone` | W0 | R-32 | — | — | G10 | Plan | M | ✅ Done |
 | 62 | `inquiry-budget` | W0 | R-33 | — | `inquiries` (budget) | G6 | Plan | S | ✅ Done |
-| 63 | `first-request-errors` | W0 | R-35 | — | — | — | Research | S | Open |
+| 63 | `first-request-errors` | W0 | R-35 | — | — | — | Research | S | ✅ Done |
 | 64 | `url-move` | W0 | R-19, R-21, R-22 | — | — | — | Plan | M | ✅ Done |
 | 65 | `packages` | W1 | R-7, R-9 | 59 | `venues` (package, award; drops tier), `crm_deals` (tier → package) | G8, G15 | Research | L | Open |
 | 66 | `landing-pages` | W1 | R-17, R-18, R-19, R-20, R-21, R-23, R-24, R-25, R-26 | 59, 60 | creates `landing_pages`; `content_blocks` (old landing keys) | G5, G14, G16 | Research | L | Open |
