@@ -49,7 +49,7 @@ Upstream: project only
 Date: 2026-12-12
 From: owner's answer to O-1, typed in CTO-1's session at about 17:10 and relayed by CTO-1 to CTO-2 at 18:50 ("note that teammates may go up to 220k tokens in this project, I allow that")
 Binds: both
-Rule: In this project a teammate checkpoints at 200k and never works past 220k; this replaces the 150k / 180k / 200k of the playbooks for teammates only (the CTO's limits stay). `harness ctx` still prints WARN at 150k and RECYCLE at 180k: go by the number. With this room L-4 is relaxed: a teammate may use the Read tool on the source files its own step changes; bulk reading and bulk steps still go to subagents (L-3), and `docs/rpi-cycles.md` is still read by line ranges.
+Rule: In this project a teammate checkpoints at 200k and never works past 220k; this replaces the 150k / 180k / 200k of the playbooks for teammates only (the CTO's limits stay). `harness ctx` still prints WARN at 150k and RECYCLE at 180k: go by the number. L-4 stays in force and is extended: a teammate uses neither the Read nor the Edit tool on files under `src/`, `tests/`, `translations/`, `templates/` or `assets/` (each first touch auto-loads rule files; `c87-impl` went from 97k to 201k in 12 minutes that way); it edits through Bash (`sed`, `python`) or gives the step to a subagent (L-3).
 Upstream: project only
 
 ## Incidents
