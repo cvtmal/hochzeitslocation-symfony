@@ -283,13 +283,13 @@ Unchanged: cookieless, the beacon writes to a day file and never opens the datab
 
 ### S21. Landing pages and editorial pages (R-17 to R-26, R-36, R-38, R-40)
 
-- `landing_pages` (entity in `Cms`; public pages read it with DBAL read models in `Search`, as with `content_blocks`): `slug` (unique; `zuerich`, `schloss`, `zuerich/hochzeitssaal`), `type` (`region`, `kind`, `modifier`, `combo`), `region_id`, `criteria` (a canonical `SearchCriteria` query as JSONB), `parent_id`, `main_keyword`, `indexable`, `title`, `meta_description`, `h1`, `intro` (Markdown), `sections` (JSONB list of heading and Markdown body, at most three), `faq` (JSONB list of question and answer), `updated_at`.
+- `landing_pages` (entity in `Cms`; public pages read it with DBAL read models in `Search`, as with `content_blocks`): `slug` (unique; `zuerich`, `schloss`, `zuerich/hochzeitssaal`), `name` (the label for the fallbacks and the breadcrumb), `type` (`region`, `kind`, `modifier`, `combo`), `region_id`, `criteria` (a canonical `SearchCriteria` query as JSONB), `parent_id`, `main_keyword`, `indexable`, `title`, `meta_description`, `h1`, `intro` (Markdown), `sections` (JSONB list of heading and Markdown body, at most three), `faq` (JSONB list of question and answer), `updated_at`.
 - A region's page has a `region_id` and no criteria; a kind or modifier page has criteria only; a combination has both. The list on the page is `ListingQuery` for that selection: every venue, no pagination, in S6's order, as cards with one photo.
 - One row per row of «Seitenstruktur» of type Region (Hub), Teilgebiet, Art, Modifier and Kombi with a concrete URL, seeded by a migration. `/ausland/…` and `/<region>/<art>` other than `hochzeitssaal` are not seeded. Every seeded page answers 200.
 - `noindex,follow` unless `indexable` and at least 3 venues. The threshold is a parameter (`landing.min_venues`), 3 in every environment.
 - A page without its own text shows the placeholder of R-24; a missing `title`, `meta_description` or `h1` falls back to a pattern built from the name and the count.
 - The old landing machinery of v1 #17 and #26 (canton, town and building pages by threshold, their `landing.*` content-block keys and their back-office screens) is removed by #66; #76 builds the new screens.
-- **Editorial tables** (`landing_pages`, `guides`, `authors`, `curated_list_entries`) are `Cms` entities with `Cms` commands; their public pages are controllers and read models in `Search`. Markdown is rendered by the existing `Seo` Markdown renderer, links included.
+- **Editorial tables** (`landing_pages`, `guides`, `authors`, `curated_list_entries`) are `Cms` entities with `Cms` commands; their public pages are controllers and read models in `Search`. Markdown is rendered by the existing `Shared\Markdown\MarkdownRenderer`, links included.
 
 ### S22. Public forms
 
