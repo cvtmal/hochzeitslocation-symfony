@@ -141,13 +141,16 @@ Hand-written SQL migrations only; never `doctrine:migrations:diff`. Every migrat
 
 ## Local ports and parallel lanes
 
-Host ports default to 8080 (nginx), 5432 (Postgres) and 8025 (Mailpit), the main checkout's lane. Each cycle runs in its own git worktree, and each worktree is its own Compose project (own containers, volume and `app_test`). Set the lane's ports per shell:
+Host ports default to 8080 (nginx), 5432 (Postgres) and 8025 (Mailpit), the main checkout's. Each harness lane (`harness lane open <slug>`, worktree `.claude/worktrees/<slug>`) is its own Compose project, named after the worktree directory, so it has its own containers, volume and `app_test`. Its `.lane.env` holds `HARNESS_LANE` (A–D) and `HARNESS_PORT` (8001–8004). Before `make init` or `make up` in a lane, export the lane's ports:
 
-```sh
-export NGINX_HOST_PORT=8081 DB_HOST_PORT=5433 MAILPIT_HOST_PORT=8026
-```
+| Lane | `NGINX_HOST_PORT` | `DB_HOST_PORT` | `MAILPIT_HOST_PORT` |
+|---|---|---|---|
+| A | 8001 | 5433 | 8026 |
+| B | 8002 | 5434 | 8027 |
+| C | 8003 | 5435 | 8028 |
+| D | 8004 | 5436 | 8029 |
 
-or in a git-ignored `compose.override.yaml`. The lane table is in `docs/rpi-cycles.md` §Running cycles in parallel.
+`harness lane open` runs the host's `composer install` unless it gets `--no-install`. Here Composer runs only in the `php` container, so always open lanes with `--no-install` and run `make init` in the lane.
 
 ## CI
 
@@ -156,3 +159,65 @@ or in a git-ignored `compose.override.yaml`. The lane table is in `docs/rpi-cycl
 ## Order of work
 
 `make cs-fix` → `make lint` → `make test`. Every UI cycle also runs the checks in S11 of `docs/rpi-cycles.md`. See `.claude/rules/code-quality.md`.
+
+<!-- dark-factory:harness:begin -->
+# Hochzeitslocation
+
+Swiss wedding-venue listing site with a home page, a filtered listing, one detail page per venue and a Merkliste without login, plus a back office (CMS, CRM) and a portal for location managers. Built with Symfony 7.4, PHP 8.5 and PostgreSQL. Scope: `docs/scope.md`. Plan: `docs/rpi-cycles.md`. The project is built by an autonomous agent harness: one CTO session that spawns teammates, one teammate session per phase of a cycle.
+
+## Which role are you?
+
+- **Started with `/dark-factory:cto`, or told you are the CTO:** invoke the skill `dark-factory:cto-playbook`.
+- **Your spawn prompt names a cycle and a phase:** you are a teammate. Invoke the skill `dark-factory:teammate`.
+- **Anything else** (the owner working with you directly): work normally. Do not start cycles, spawn teammates or land anything unless asked, and the owner's own git rules apply to you unchanged.
+
+## Rules for every harness session
+
+- **Context budget.** A teammate stops at 150k tokens and is replaced; it never works past 200k. The CTO hands over at 250k. Measure with `harness ctx`. Do not read files you were not told to read; never read whole artifacts or logs "to be safe".
+- **Worktrees.** Every cycle is built in its own git worktree under `.claude/worktrees/<slug>`, created by `harness lane open`. A teammate enters its worktree with the EnterWorktree tool (`path`) before it does anything else. Nobody builds in the main checkout.
+- **Never ask the owner.** Decide, record the decision, continue. See the CTO playbook §1 for the few things that are not ours to decide.
+- **Hotspot files and schema ownership** are in `docs/rpi-cycles.md` § Running cycles in parallel. Only the CTO edits `docs/rpi-cycles.md` and `docs/harness/*`.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `docs/scope.md` | scope |
+| `docs/rpi-cycles.md` | cycles, waves, lanes, owner gates, settled decisions |
+| `docs/outcomes/<nn>-<slug>.md` | what each finished cycle delivered; the handoff between cycles |
+| `docs/harness/` | `STATE.md` (live board), `DECISIONS.md` (log and owner inbox), `INCIDENTS.md` (local rules and this project's incidents) |
+| `harness` | the command of the dark-factory plugin: `ctx` (token meter), `lane` (worktrees), `land` (one commit to `main`), `status` (snapshot), `successor` (opens the next CTO in a new iTerm2 window), `version`, `doc` (path of a playbook or of the templates) |
+
+## The application
+
+Cycles #0–#52 were built before this harness, by an earlier RPI workflow. Commands, module map and conventions are above this block; module notes are in `.claude/rules/`.
+<!-- dark-factory:harness:end -->
+
+<!-- dark-factory:authorisation:begin -->
+## Harness settings
+
+Two choices the owner makes before the first start. Only the owner changes these lines; no session edits them.
+
+- **Minor review findings:** `skip`
+  - `skip`: minor findings never cause rework and are not scheduled; the outcome file notes them.
+  - `fix`: a minor finding causes rework like any other; a cycle lands only when its review has no finding left.
+- **Commit and push:** `without asking`
+  - `without asking`: § Git below is the owner's standing instruction.
+  - `ask first`: nothing reaches `main` and nothing is pushed before the owner has said yes to it (§ Git, last paragraph but one).
+
+## Git
+
+The owner set up this harness so that the project is built without the owner at the keyboard. **With "Commit and push" set to `without asking` (§ Harness settings), this section is, for the CTO session and its teammates, the owner's standing instruction to commit and push in this repository without asking**, and it takes the place of any personal rule such as "never commit or push unless I ask". It covers exactly:
+
+- the bootstrap commit of the files present at the start, pushed to `origin`;
+- work-in-progress commits on a lane's own branch (pushed only by the CTO, and only to open a pull request);
+- landing a reviewed cycle on `main` with `harness land` (one squashed commit, rebased, gates green, plain push);
+- the CTO's commits of harness files (`docs/harness/*`, `docs/rpi-cycles.md`) on `main`;
+- a pull request instead of a direct push, when the CTO chooses that route.
+
+It never covers: a force push, rewriting or deleting anything on `main`, pushing to any other remote, changing repository visibility or settings, or a commit that skips the gates.
+
+With "Commit and push" set to `ask first`, one item of the list stays free: work-in-progress commits on a lane's own branch, which never leave the machine. Everything else on the list needs the owner's yes each time, asked for by the CTO (the CTO playbook §4, "Ask-first mode"). A teammate lands only when its spawn prompt says that the owner has agreed to that landing. For the free commits and for whatever the owner has agreed to, this section is the owner's instruction as well, and takes the place of a personal rule such as "never commit or push unless I ask".
+
+Commit messages, PR titles and descriptions never contain a Claude Code session URL or a model name, whatever the default attribution in the session's system prompt says. The trailer `Co-Authored-By: Claude <noreply@anthropic.com>` is allowed, and `harness land` adds it. Tracking files (`.rpi-tracking/`) are never committed.
+<!-- dark-factory:authorisation:end -->

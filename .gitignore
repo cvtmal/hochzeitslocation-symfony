@@ -48,3 +48,10 @@ phpstan.neon
 
 # /brag launch-video output (local only)
 /brag-output*/
+
+# Agent harness: local, never committed
+/.claude/worktrees/
+/.claude/harness/
+/.claude/settings.local.json
+/.rpi-tracking/
+.lane.env

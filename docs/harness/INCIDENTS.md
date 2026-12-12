@@ -1,0 +1,46 @@
+# Incidents and local rules
+
+This project's own harness rules and harness failures. The incidents of the engine (I-1 to I-4, the reasons for some rules of the playbooks) ship with the dark-factory plugin: `harness doc incidents` prints the path of that file. Only the CTO edits this file.
+
+## Local rules
+
+A local rule is a rule for harness sessions that the playbooks do not have. The playbooks belong to the plugin and are not edited in a project, so a rule made during a run is written here. Every CTO and every teammate reads this section when it starts. Newest last, in this form:
+
+```
+### L-<n> · <title>
+Date: <date>
+From: <id of the incident or decision it comes from>
+Binds: <CTO | teammates | both>
+Rule: <the rule, in one or two sentences>
+Upstream: <candidate | project only | ported in v<version>>
+```
+
+`candidate` means the rule would hold in any project; the owner ports it into the plugin between runs (`/dark-factory:harvest`). `project only` stays here. A rule marked `ported in v<version>` is deleted by the next CTO that runs on that version or a later one.
+
+### L-1 · Lanes open without host Composer
+Date: 2026-12-12
+From: init (owner's rule in CLAUDE.md § Commands: never run `composer` or `bin/console` on the host)
+Binds: both
+Rule: Open every lane with `harness lane open <slug> --no-install`, export the lane's ports from CLAUDE.md § Local ports and parallel lanes, then run `make init` inside the lane; never let the harness run the host's `composer install`.
+Upstream: candidate
+
+### L-2 · Only the claudepj profile
+Date: 2026-12-12
+From: owner, until the owner says otherwise
+Binds: both
+Rule: Every harness session runs with `CLAUDE_CONFIG_DIR=~/.claudepj`: the CTO is started that way, and every teammate, background session and successor inherits it; never start one under `~/.claude` or `~/.claudep`. The hook `.claude/hooks/require-claudepj.sh` refuses `/dark-factory:*`, `harness …` and dark-factory skills in any other profile.
+Upstream: project only
+
+## Incidents
+
+What went wrong with the harness itself (not with the application) in this project, why, and what changed so it does not happen again. Newest last, ids `P-<n>`, in the form of the engine's entries:
+
+```
+### P-<n> · <title>
+**What happened.** …
+**Why.** …
+**What changed.** <the local rule L-<n> it produced, or what else changed>
+**Sign for next time.** …
+```
+
+(no entries yet)
