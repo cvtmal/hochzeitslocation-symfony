@@ -3,6 +3,14 @@ services:
     build: ./docker/php
     volumes:
       - .:/var/www/html
+      # The rate limiters lock with flock in var/lock (lock.yaml). Docker Desktop's bind mount on macOS
+      # does not enforce flock, so a second process takes a held lock and RateLimiterLockTest fails.
+      # In the container's own memory the lock holds; the files are gone when the container is.
+      # World-writable, because php-fpm's workers (www-data) take the locks too.
+      - type: tmpfs
+        target: /var/www/html/var/lock
+        tmpfs:
+          mode: 01777
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

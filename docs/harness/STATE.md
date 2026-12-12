@@ -4,7 +4,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 0 (not started)
+- **CTO generation:** 1
 - **Phase of the project:** set up, nothing built
 - **Wave in progress:** —
 
@@ -12,7 +12,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 How the harness expects Claude Code to behave. The first CTO confirms the lines marked "Verify" in its preflight (the CTO playbook §3) and corrects this section to match what it finds.
 
-- Engine: not recorded yet. The first CTO writes `harness version` and the config directory here; a successor compares.
+- Engine: dark-factory 1.0.0 · config `/Users/damianermanni/.claudepj` (recorded by CTO-1, 2026-12-12).
 - Verify: `harness` is on PATH for a pane teammate in its lane and for a `claude --bg` session, and the Skill tool of a teammate lists `dark-factory:teammate` (preflight steps 2 and 6).
 - Agent teams are switched on for this repository in `.claude/settings.json` (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`). A teammate is spawned by an Agent call that has a `name` and no `isolation`. Teammates load `CLAUDE.md`, skills and MCP servers but not the lead's conversation. They start in the lead's permission mode. No nested teams; the lead cannot change; in-process teammates do not survive a resume of the lead.
 - The model's context window is much larger than the budgets in the CTO playbook §2, and nothing compacts or stops a session at those budgets. They are enforced only by us.
@@ -59,4 +59,4 @@ One line per CTO, in exactly this form, because a predecessor waits for the firs
 
 `CTO-<n> active since <date time> · handed over <time> at <tokens> · landed <cycles>`
 
-(no entries yet)
+CTO-1 active since 2026-12-12 15:42
