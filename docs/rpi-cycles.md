@@ -84,7 +84,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 |---|---|---|---|---|---|---|---|---|---|
 | 58 | `ci-harness-shape` | W0 | — (harness) | — | — | G1 | Plan | S | ✅ Done |
 | 59 | `venue-kinds` | W0 | R-1, R-2, R-3 | — | `venues` (main kind, apéro), `taxonomy_terms`, `venue_terms` | G4 | Research | L | Open |
-| 60 | `regions` | W0 | R-3, R-4, R-5, R-6, R-20, R-26 | — | creates `regions`, `venue_regions` | G3 | Research | L | Open |
+| 60 | `regions` | W0 | R-3, R-4, R-5, R-6, R-20, R-26 | — | creates `regions`, `venue_regions` | G3 | Research | L | ✅ Done |
 | 61 | `du-tone` | W0 | R-32 | — | — | G10 | Plan | M | ✅ Done |
 | 62 | `inquiry-budget` | W0 | R-33 | — | `inquiries` (budget) | G6 | Plan | S | Open |
 | 63 | `first-request-errors` | W0 | R-35 | — | — | — | Research | S | Open |
@@ -111,7 +111,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 84 | `badge-partner` | W5 | R-50, R-51 | 59, 60, 67 | creates `partner_submissions` | — | Research | L | Open |
 | 85 | `geo-auto` | W6 | R-45, R-46, R-47 | 60, 83 | `venues` (distances), creates `transport_points` | — | Research | L | Open |
 | 86 | `konto-form` | W7 | R-42, R-43, R-44, R-48, R-49 | 83, 85 | — | — | Research | M | Open |
-| 87 | `logo` | W0 | R-52 | — | — | — | Plan | S | Open |
+| 87 | `logo` | W0 | R-52 | — | — | — | Plan | S | ✅ Done |
 
 ### Waves at a glance
 
@@ -542,6 +542,7 @@ The gates (`make lint`, `make test`) and the CI workflow exist since v1 #0, so c
 - Back-office screens for landing pages, in place of the ones #66 removed: a list (type, slug, venue count, indexable, last change) and an editor for slug, main keyword, indexable, title, meta description, H1, introduction, up to three sections and the FAQ, with the search-result preview that exists.
 - Screens for regions: name, slug, type, parent, `is_lake`, `stated`, and the rule (cantons, towns, circles). Saving a rule recomputes the venues' regions.
 - A slug that is reserved or taken is refused in the form and in the handler (R-20). Changing a slug keeps the old address as a 301.
+- `Shared\Routing\ReservedPaths` (#60) knows the routes but not the directories under `public/` (`media`, `assets`, `admin-build`): a slug equal to one of them is refused as well.
 - **Done when:** staff can create a region with a circle rule, see its venues, give it a landing page and open that page; the slug `admin` is refused; an edit by the import between load and save is reported as stale.
 
 ## W3 Last Must
@@ -611,6 +612,7 @@ The gates (`make lint`, `make test`) and the CI workflow exist since v1 #0, so c
 - R-42, R-43, R-49: the manager's form shows Haupt-Art, weitere Arten, Lage, Stil and Apéro-Location with one line of help for Haupt-Art and Lage; "Gäste max." stands with the basic data at the top.
 - R-44: one save button for the whole form, fixed at the bottom, and a question before leaving with unsaved changes.
 - R-48: long checkbox lists grouped and collapsible; "Profil zu X % vollständig" at the top, naming what is missing.
+- The manager states the venue's See / Gegend here too (S20, "added by staff or a manager"): the `/konto` form carries the stated regions of the card "Regionen" (#60), not the primary region.
 - **Done when:** a manager changes fields in three areas and saves once; leaving with a change asks; the percentage rises when a named field is filled.
 
 ## Out of scope / proposals (not scheduled)
