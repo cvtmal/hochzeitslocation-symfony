@@ -251,6 +251,22 @@ Migrations are never reverted, so the reverted code runs on the newer schema. Th
 migrations are additive, except #55's and #56's (their own undo is in §CRM contacts switch (#55)
 and §CRM one Eintrag per Location (#56)). If data itself is wrong, see [Backups and restore](#backups-and-restore).
 
+### CI on harness-only commits (#58)
+
+Since #58, CI starts no run for a push that changes only `docs/harness/**`, `docs/rpi-cycles.md` or
+`docs/rpi-cycles-v1.md`. The deploy still asks for a green `ci.yaml` run on the exact commit it
+deploys, the head of `main`. When that head is a harness-only commit, it has no run: the deploy's
+first step prints `CI for <sha>: none` and fails, and nothing is deployed.
+
+Before such a deploy, start a CI run on that commit and wait until it is green:
+
+```sh
+gh workflow run ci.yaml --ref main
+```
+
+**Actions → CI → Run workflow**, on `main`, does the same. The run belongs to the head of `main` at
+that moment. If `main` moves before the deploy, start another one.
+
 ## `.env.local`
 
 `deploy/env.local.example` is the template. A deploy leaves the file alone, and `bin/deploy` changes
