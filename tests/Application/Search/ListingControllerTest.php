@@ -69,13 +69,13 @@ final class ListingControllerTest extends WebTestCase
         self::assertCount(3, $crawler->filter('.card'));
 
         $card = $this->card($crawler, 'Schloss Seeburg');
-        self::assertSame('/hochzeitslocation/schloss-seeburg', $card->filter('.card__link')->attr('href'));
+        self::assertSame('/location/schloss-seeburg', $card->filter('.card__link')->attr('href'));
         self::assertSame(['50 - 450', 'Stäfa'], $card->filter('.card-facts__item')->each(static fn (Crawler $item): string => $item->text()));
         self::assertSame('Premium', $card->filter('.card__title .badge')->text());
         self::assertCount(0, $crawler->filter('.card__rating, .rating-summary__line'), 'No own rating on a card since #53.');
 
         $basic = $this->card($crawler, 'Gasthof Linde');
-        self::assertSame('/hochzeitslocation/gasthof-linde', $basic->filter('.card__link')->attr('href'));
+        self::assertSame('/location/gasthof-linde', $basic->filter('.card__link')->attr('href'));
         self::assertCount(0, $basic->filter('.badge'));
 
         $this->get('/hochzeitslocations?q=Linde');
@@ -138,7 +138,7 @@ final class ListingControllerTest extends WebTestCase
         foreach (['Schloss Seeburg', 'Gasthof Linde', 'Remise Au'] as $name) {
             $card = $this->card($crawler, $name);
             $href = (string) $card->filter('.card__link')->attr('href');
-            self::assertStringStartsWith('/hochzeitslocation/', $href);
+            self::assertStringStartsWith('/location/', $href);
             self::assertCount(2, $card->filter('.carousel__slide'));
             self::assertCount(2, $card->filter(\sprintf(
                 '.carousel__slide > a.card__photo-link[href="%s"][tabindex="-1"][aria-hidden="true"] img',

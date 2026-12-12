@@ -957,6 +957,16 @@ rsync -rlnc --itemize-changes site@host.example:www/hochzeitslocation.ch/public/
     expect_failure "a pull refuses without BACKUP_DIR"
 }
 
+# R-22 (#64): a URL built outside a request (a mail, the warm-up, the sitemap from the console) takes its
+# host from DEFAULT_URI. Production's value is the owner's copy of this template, and app:prod:check-env
+# refuses any other, so the template must name the bare host over https: no www, no slash, no path.
+env_template() {
+    template="$ROOT/deploy/env.local.example"
+    out="$(grep '^DEFAULT_URI=' "$template" || true)"
+    [ "$out" = "DEFAULT_URI=https://hochzeitslocation.ch" ] || fail "deploy/env.local.example sets DEFAULT_URI to the bare host once"
+    ok "deploy/env.local.example sets DEFAULT_URI to https://hochzeitslocation.ch, without www"
+}
+
 prepare() {
     mkdir -p "$work" "$APP" "$DEPLOY_WORK" "$work/checkout/bin" "$work/checkout/var/prod-media/originals/content" "$work/checkout/var/prod-media/public" \
         "$work/checkout/content/owner"
@@ -988,6 +998,7 @@ main() {
     prod_import_refusals
     prod_import_commands
     pull_media_backup
+    env_template
     printf '%s\n' "run.sh: all cases passed"
 }
 

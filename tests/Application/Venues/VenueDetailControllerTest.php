@@ -59,7 +59,7 @@ final class VenueDetailControllerTest extends WebTestCase
             DetailVenues::minimal('andere-location-'.$i, 'Andere Location '.$i);
         }
 
-        $crawler = $this->page('/hochzeitslocation/'.DetailVenues::FULL_SLUG);
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
 
         self::assertSame('Schloss Seeblick in Zürich mieten | Hochzeitslocation', $crawler->filter('title')->text());
         self::assertSame('Schloss Seeblick: Hochzeit am See.', $crawler->filter('meta[name="description"]')->attr('content'));
@@ -88,7 +88,7 @@ final class VenueDetailControllerTest extends WebTestCase
         // Actions card.
         self::assertSelectorExists('aside.venue-actions a[href="#anfrage"]');
         self::assertSelectorExists('aside.venue-actions [data-print][hidden]');
-        self::assertSelectorExists('aside.venue-actions [popovertarget="venue-share"][data-share-url="http://localhost/hochzeitslocation/schloss-seeblick"]');
+        self::assertSelectorExists('aside.venue-actions [popovertarget="venue-share"][data-share-url="http://localhost/location/schloss-seeblick"]');
         self::assertSelectorExists('#venue-share[popover] a[href^="https://wa.me/?text="]');
         // Merken: #7's no-JS form (#13 adds the route and the behaviour).
         self::assertSelectorExists('aside.venue-actions form.merken--detail[method="post"][action="/merkliste/'.$venue->number().'"] button.merken__button');
@@ -135,7 +135,7 @@ final class VenueDetailControllerTest extends WebTestCase
         );
 
         // Kontakt: the reveal link, never the number.
-        self::assertSelectorExists('#kontakt a[data-phone-reveal][rel="nofollow"][href="/hochzeitslocation/schloss-seeblick/telefon"]');
+        self::assertSelectorExists('#kontakt a[data-phone-reveal][rel="nofollow"][href="/location/schloss-seeblick/telefon"]');
         self::assertSelectorExists('#kontakt a[href="mailto:info@seeblick.example"][data-address="info@seeblick.example"]');
         self::assertSelectorExists('#kontakt a[href="https://seeblick.example"][rel="nofollow noopener"]');
         self::assertSelectorTextContains('#kontakt p.venue-contact__person', 'Anna Muster');
@@ -157,7 +157,7 @@ final class VenueDetailControllerTest extends WebTestCase
         // Ähnliche Locations: 12 cards, linking to the detail pages, and "Alle Locations".
         self::assertSelectorTextContains('.similar-venues h2', 'Ähnliche Locations');
         self::assertCount(12, $crawler->filter('.similar-venues .similar-card'));
-        self::assertSelectorExists('.similar-venues .similar-card a[href^="/hochzeitslocation/andere-location-"]');
+        self::assertSelectorExists('.similar-venues .similar-card a[href^="/location/andere-location-"]');
         self::assertSelectorTextContains('.similar-venues__all', 'Alle Locations');
         self::assertSame('/hochzeitslocations', $crawler->filter('.similar-venues__all')->attr('href'));
         self::assertCount(12, $crawler->filter('.similar-venues .similar-card .card-facts'));
@@ -173,7 +173,7 @@ final class VenueDetailControllerTest extends WebTestCase
     {
         DetailVenues::minimal();
 
-        $this->page('/hochzeitslocation/'.DetailVenues::MINIMAL_SLUG);
+        $this->page('/location/'.DetailVenues::MINIMAL_SLUG);
         $this->assertPublicCache();
     }
 
@@ -181,7 +181,7 @@ final class VenueDetailControllerTest extends WebTestCase
     {
         DetailVenues::minimal();
 
-        $crawler = $this->page('/hochzeitslocation/'.DetailVenues::MINIMAL_SLUG);
+        $crawler = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);
 
         self::assertSame(['#beschreibung', '#standort'], $crawler->filter('.venue-nav a')->each(static fn (Crawler $a): string => (string) $a->attr('href')));
         self::assertSelectorNotExists('#bilder');
@@ -212,7 +212,7 @@ final class VenueDetailControllerTest extends WebTestCase
         DetailVenues::withoutPlace();
         DetailVenues::minimal();
 
-        $crawler = $this->page('/hochzeitslocation/wiesenhof-ohne-ort');
+        $crawler = $this->page('/location/wiesenhof-ohne-ort');
 
         self::assertSame('Wiesenhof Ohne Ort | Hochzeitslocation', $crawler->filter('title')->text());
         self::assertCount(0, $crawler->filter('#standort'));
@@ -226,7 +226,7 @@ final class VenueDetailControllerTest extends WebTestCase
     {
         DetailVenues::inCantonOnly();
 
-        $crawler = $this->page('/hochzeitslocation/scheune-nur-kanton');
+        $crawler = $this->page('/location/scheune-nur-kanton');
 
         self::assertSame('Scheune Nur Kanton im Kanton Zürich | Hochzeitslocation', $crawler->filter('title')->text());
         self::assertSelectorTextSame('.venue-head__place', 'Kanton Zürich');
@@ -238,7 +238,7 @@ final class VenueDetailControllerTest extends WebTestCase
     {
         DetailVenues::inCantonOnly('remise-vaduz', 'Remise Vaduz', 'li');
 
-        $crawler = $this->page('/hochzeitslocation/remise-vaduz');
+        $crawler = $this->page('/location/remise-vaduz');
 
         self::assertSame('Remise Vaduz in Liechtenstein | Hochzeitslocation', $crawler->filter('title')->text());
         self::assertSelectorTextSame('.venue-head__place', 'Liechtenstein');
@@ -250,7 +250,7 @@ final class VenueDetailControllerTest extends WebTestCase
     {
         DetailVenues::inRegionOnly($this->em, 'Schweizweit');
 
-        $crawler = $this->page('/hochzeitslocation/remise-nur-region');
+        $crawler = $this->page('/location/remise-nur-region');
 
         self::assertSame('Remise Nur Region | Hochzeitslocation', $crawler->filter('title')->text());
         self::assertSelectorTextSame('.venue-head__place', 'Schweizweit');
@@ -263,7 +263,7 @@ final class VenueDetailControllerTest extends WebTestCase
         $venue->changeDistances('0.9', 'Bahnhof Beispiel', null, null, null, null);
         $this->em->flush();
 
-        $crawler = $this->page('/hochzeitslocation/wiesenhof-ohne-ort');
+        $crawler = $this->page('/location/wiesenhof-ohne-ort');
 
         self::assertCount(1, $crawler->filter('#standort'));
         self::assertCount(1, $crawler->filter('.venue-nav a[href="#standort"]'));
@@ -275,7 +275,7 @@ final class VenueDetailControllerTest extends WebTestCase
     {
         DetailVenues::full($this->em);
 
-        $crawler = $this->page('/hochzeitslocation/'.DetailVenues::FULL_SLUG);
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
 
         self::assertSelectorTextSame('.venue-wedding h2', 'Hochzeit');
         self::assertSame(
@@ -313,7 +313,7 @@ final class VenueDetailControllerTest extends WebTestCase
         $venue->describePartyRules(null, false, null);
         $this->em->flush();
 
-        $crawler = $this->page('/hochzeitslocation/'.DetailVenues::MINIMAL_SLUG);
+        $crawler = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);
 
         self::assertSame(['Preisniveau', 'Party und Sperrstunde'], $crawler->filter('.venue-wedding dt')->each(static fn (Crawler $dt): string => $dt->text()));
         self::assertSame(['Exklusiv', 'Keine Sperrstunde'], $crawler->filter('.venue-wedding dd')->each(static fn (Crawler $dd): string => $dd->text()));
@@ -339,7 +339,7 @@ final class VenueDetailControllerTest extends WebTestCase
         $venue->describePartyRules(PartyAllowed::Yes, $hasCurfew, null === $time ? null : new \DateTimeImmutable('1970-01-01 '.$time));
         $this->em->flush();
 
-        $crawler = $this->page('/hochzeitslocation/'.DetailVenues::MINIMAL_SLUG);
+        $crawler = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);
 
         self::assertSame($expected, $crawler->filter('.venue-wedding dd')->text());
     }
@@ -348,7 +348,7 @@ final class VenueDetailControllerTest extends WebTestCase
     {
         DetailVenues::minimal();
 
-        $crawler = $this->page('/hochzeitslocation/'.DetailVenues::MINIMAL_SLUG);
+        $crawler = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);
 
         self::assertCount(0, $crawler->filter('.venue-wedding'));
         self::assertCount(0, $crawler->filter('a[href*="instagram"]'));
@@ -375,7 +375,7 @@ final class VenueDetailControllerTest extends WebTestCase
         $this->em->flush();
         $this->connection->executeStatement('UPDATE venues SET instagram = ? WHERE id = ?', [$stored, $venue->id()]);
 
-        $crawler = $this->page('/hochzeitslocation/'.DetailVenues::FULL_SLUG);
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
 
         $links = $crawler->filter('#kontakt a[data-stats-click="instagram"]')->each(static fn (Crawler $a): string => (string) $a->attr('href'));
         self::assertSame(null === $expected ? [] : [$expected], $links);
@@ -388,7 +388,7 @@ final class VenueDetailControllerTest extends WebTestCase
         // #53: the rows stay until the drop migration, but no page reads them.
         VenueReviewFactory::createOne(['venue' => $venue, 'firstName' => 'Lea', 'reviewedMonth' => new \DateTimeImmutable('2024-11-01')]);
 
-        $crawler = $this->page('/hochzeitslocation/'.DetailVenues::MINIMAL_SLUG);
+        $crawler = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);
 
         self::assertSame(['#beschreibung', '#standort'], $crawler->filter('.venue-nav a')->each(static fn (Crawler $a): string => (string) $a->attr('href')));
         self::assertCount(0, $crawler->filter('#bewertung, .venue-reviews, .venue-review'));
@@ -400,10 +400,10 @@ final class VenueDetailControllerTest extends WebTestCase
         $venue = DetailVenues::minimal();
         VenueSlugHistoryFactory::createOne(['venue' => $venue, 'slug' => 'altes-gartenhaus']);
 
-        $this->client->request('GET', '/hochzeitslocation/altes-gartenhaus');
+        $this->client->request('GET', '/location/altes-gartenhaus');
 
         self::assertResponseStatusCodeSame(301);
-        self::assertResponseRedirects('/hochzeitslocation/'.DetailVenues::MINIMAL_SLUG, 301);
+        self::assertResponseRedirects('/location/'.DetailVenues::MINIMAL_SLUG, 301);
         $this->assertPublicCache();
     }
 
@@ -411,13 +411,13 @@ final class VenueDetailControllerTest extends WebTestCase
     {
         DetailVenues::minimal();
 
-        $this->client->request('GET', '/hochzeitslocation/gibt-es-nicht');
+        $this->client->request('GET', '/location/gibt-es-nicht');
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->request('GET', '/hochzeitslocation/Foo%20Bar');
+        $this->client->request('GET', '/location/Foo%20Bar');
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->request('GET', '/hochzeitslocation/-kaputt-');
+        $this->client->request('GET', '/location/-kaputt-');
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -428,10 +428,10 @@ final class VenueDetailControllerTest extends WebTestCase
         $venue->unpublish();
         $this->em->flush();
 
-        $this->client->request('GET', '/hochzeitslocation/'.DetailVenues::MINIMAL_SLUG);
+        $this->client->request('GET', '/location/'.DetailVenues::MINIMAL_SLUG);
         self::assertResponseStatusCodeSame(410);
 
-        $this->client->request('GET', '/hochzeitslocation/altes-gartenhaus');
+        $this->client->request('GET', '/location/altes-gartenhaus');
         self::assertResponseStatusCodeSame(410);
     }
 
@@ -441,7 +441,7 @@ final class VenueDetailControllerTest extends WebTestCase
         $venue = VenueFactory::createOne(['town' => DetailVenues::town('Bern')]);
         VenueTranslationFactory::createOne(['venue' => $venue, 'locale' => 'fr', 'slug' => 'maison-sans-allemand']);
 
-        $this->client->request('GET', '/hochzeitslocation/maison-sans-allemand');
+        $this->client->request('GET', '/location/maison-sans-allemand');
         self::assertResponseStatusCodeSame(404);
     }
 

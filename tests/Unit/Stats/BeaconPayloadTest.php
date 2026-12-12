@@ -18,12 +18,12 @@ final class BeaconPayloadTest extends TestCase
 
     public function test_a_view_on_a_detail_page_carries_its_venue(): void
     {
-        [$event] = self::parse(['p' => 'detail', 'v' => '46', 'u' => '/hochzeitslocation/x', 'e' => ['view']]);
+        [$event] = self::parse(['p' => 'detail', 'v' => '46', 'u' => '/location/x', 'e' => ['view']]);
 
         self::assertSame(EventType::PageView, $event->type);
         self::assertSame([46], $event->venues);
         self::assertSame(PageType::Detail, $event->page);
-        self::assertSame('/hochzeitslocation/x', $event->path);
+        self::assertSame('/location/x', $event->path);
         self::assertSame('Mozilla/5.0', $event->userAgent);
         self::assertSame(self::HASH, $event->visitorHash);
         self::assertFalse($event->automated);

@@ -54,7 +54,7 @@ final class ErrorPagesTest extends WebTestCase
 
     public function test_an_unknown_venue_is_the_not_found_page(): void
     {
-        $crawler = $this->client->request('GET', '/hochzeitslocation/gibt-es-nicht');
+        $crawler = $this->client->request('GET', '/location/gibt-es-nicht');
 
         self::assertResponseStatusCodeSame(404);
         self::assertSame('Seite nicht gefunden | Hochzeitslocation', $crawler->filter('title')->text());
@@ -90,7 +90,7 @@ final class ErrorPagesTest extends WebTestCase
             'slug' => 'abgemeldet',
         ]);
 
-        $crawler = $this->client->request('GET', '/hochzeitslocation/abgemeldet');
+        $crawler = $this->client->request('GET', '/location/abgemeldet');
 
         self::assertResponseStatusCodeSame(410);
         self::assertSelectorTextSame('h1', 'Diese Location ist nicht mehr dabei');

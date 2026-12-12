@@ -71,7 +71,7 @@ final class SecurityHeadersTest extends WebTestCase
             'venue' => VenueFactory::createOne(['status' => VenueStatus::Unpublished, 'town' => DetailVenues::town('Bern')]),
             'slug' => 'abgemeldet',
         ]);
-        $detail = '/hochzeitslocation/'.DetailVenues::FULL_SLUG;
+        $detail = '/location/'.DetailVenues::FULL_SLUG;
 
         // [url, status, a text/html response, Accept]
         $rows = [
@@ -83,11 +83,11 @@ final class SecurityHeadersTest extends WebTestCase
             ['/_search/places?q=zu', 200, false, null],
             ['/health', 200, false, null],
             ['/', 200, true, null],
-            ['/hochzeitslocation/alter-name', 301, true, null],
+            ['/location/alter-name', 301, true, null],
             ['/robots.txt', 200, false, null],
             ['/sitemap.xml', 200, false, null],
-            ['/hochzeitslocation/gibt-es-nicht', 404, true, null],
-            ['/hochzeitslocation/abgemeldet', 410, true, null],
+            ['/location/gibt-es-nicht', 404, true, null],
+            ['/location/abgemeldet', 410, true, null],
             ['/admin/login', 200, true, null],
         ];
 
@@ -123,7 +123,7 @@ final class SecurityHeadersTest extends WebTestCase
     {
         DetailVenues::full($this->em);
 
-        foreach (['/hochzeitslocations', '/hochzeitslocation/'.DetailVenues::FULL_SLUG] as $url) {
+        foreach (['/hochzeitslocations', '/location/'.DetailVenues::FULL_SLUG] as $url) {
             $this->client->request('GET', $url);
 
             self::assertSame(self::POLICY, $this->client->getResponse()->headers->get('Content-Security-Policy'), $url);
@@ -133,7 +133,7 @@ final class SecurityHeadersTest extends WebTestCase
 
     public function test_the_near_me_page_carries_the_maps_policy(): void
     {
-        $this->client->request('GET', '/hochzeitslocation-in-meiner-naehe?ort=8712');
+        $this->client->request('GET', '/in-meiner-naehe?ort=8712');
         $response = $this->client->getResponse();
 
         self::assertSame(200, $response->getStatusCode());
@@ -154,7 +154,7 @@ final class SecurityHeadersTest extends WebTestCase
             $this->em->flush();
             $this->connection->executeStatement("UPDATE venues SET google_place_id = 'ChIJN1t_tDeuEmsRUsoyG83frY4' WHERE id = ?", [$venue->id()]);
 
-            $this->client->request('GET', '/hochzeitslocation/'.DetailVenues::FULL_SLUG);
+            $this->client->request('GET', '/location/'.DetailVenues::FULL_SLUG);
             $response = $this->client->getResponse();
 
             self::assertSame(200, $response->getStatusCode());
@@ -196,7 +196,7 @@ final class SecurityHeadersTest extends WebTestCase
         self::ensureKernelShutdown();
         $client = self::createClient();
 
-        $client->request('GET', '/hochzeitslocation/gibt-es-nicht');
+        $client->request('GET', '/location/gibt-es-nicht');
 
         self::assertResponseStatusCodeSame(404);
         self::assertTrue($client->getResponse()->headers->has('X-Debug-Exception'));

@@ -76,7 +76,7 @@ final class IngestStatsHandlerTest extends KernelTestCase
     public function test_events_reach_stats_events_with_every_column(): void
     {
         $this->spool->append([
-            new SpoolEvent(self::at('2026-11-03T10:15:30'), EventType::Click, ClickKind::Website, [$this->a], PageType::Detail, '/hochzeitslocation/a', 'www.google.com', 'Mozilla/5.0', self::H1, true),
+            new SpoolEvent(self::at('2026-11-03T10:15:30'), EventType::Click, ClickKind::Website, [$this->a], PageType::Detail, '/location/a', 'www.google.com', 'Mozilla/5.0', self::H1, true),
             new SpoolEvent(self::at('2026-11-03T10:16:00'), EventType::PageView, null, null, PageType::Home, '/', null, null, null, false),
         ]);
         file_put_contents($this->paths->spoolDir().'/2026-11-03.ndjson', "{\"broken\n", \FILE_APPEND);
@@ -90,7 +90,7 @@ final class IngestStatsHandlerTest extends KernelTestCase
                 'kind' => 'website',
                 'page' => 'detail',
                 'venues' => '['.$this->a.']',
-                'path' => '/hochzeitslocation/a',
+                'path' => '/location/a',
                 'referrer_host' => 'www.google.com',
                 'user_agent' => 'Mozilla/5.0',
                 'visitor_hash' => self::H1,

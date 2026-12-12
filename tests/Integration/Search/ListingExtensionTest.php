@@ -182,7 +182,7 @@ final class ListingExtensionTest extends KernelTestCase
 
     public function test_venue_path(): void
     {
-        self::assertSame('/hochzeitslocation/schloss-au', $this->extension->venuePath('schloss-au'));
+        self::assertSame('/location/schloss-au', $this->extension->venuePath('schloss-au'));
     }
 
     public function test_hidden_state_keeps_the_other_groups(): void

@@ -135,7 +135,7 @@ final class LandingContentBlockTest extends WebTestCase
         DetailVenues::minimal();
         $this->store([FooterNoteBlock::KEY => 'Alle Angaben [ohne Gewähr](/datenschutz).']);
 
-        foreach (['/hochzeitslocations/zuerich', '/hochzeitslocation/'.DetailVenues::MINIMAL_SLUG] as $uri) {
+        foreach (['/hochzeitslocations/zuerich', '/location/'.DetailVenues::MINIMAL_SLUG] as $uri) {
             $crawler = $this->client->request('GET', $uri);
             self::assertResponseIsSuccessful($uri);
             $note = $crawler->filter('footer.site-footer .site-footer__note');
@@ -206,7 +206,7 @@ final class LandingContentBlockTest extends WebTestCase
         }
 
         $this->resetContentBlocks();
-        $this->client->request('GET', '/hochzeitslocation/'.DetailVenues::MINIMAL_SLUG);
+        $this->client->request('GET', '/location/'.DetailVenues::MINIMAL_SLUG);
         self::assertResponseIsSuccessful();
         $this->assertPublicAndSessionFree();
         self::assertFalse($pool->getItem(ContentBlocks::ITEM)->isHit(), 'A page that only peeks stores nothing.');

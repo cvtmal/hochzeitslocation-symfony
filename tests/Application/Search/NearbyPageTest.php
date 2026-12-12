@@ -29,7 +29,7 @@ final class NearbyPageTest extends WebTestCase
     use Factories;
     use ImportsTownDataset;
 
-    private const string URL = '/hochzeitslocation-in-meiner-naehe';
+    private const string URL = '/in-meiner-naehe';
     private const string PAGE_CACHE = 'public, s-maxage=86400, stale-if-error=86400, stale-while-revalidate=86400';
     private const array KEYS = ['GOOGLE_MAPS_JS_KEY', 'GOOGLE_MAPS_MAP_ID'];
     private const string RAW_KEY = 'test-key-"<&';
@@ -264,7 +264,7 @@ final class NearbyPageTest extends WebTestCase
         self::assertSame('Stäfa am See', $pins[0]['v'][0]['n']);
         self::assertSame('1 km', $pins[0]['v'][0]['k']);
         self::assertSame('Stäfa', $pins[0]['v'][0]['p']);
-        self::assertStringStartsWith('/hochzeitslocation/', $pins[0]['v'][0]['u']);
+        self::assertStringStartsWith('/location/', $pins[0]['v'][0]['u']);
         self::assertSame('#nearby-results', $crawler->filter('a[data-near-me-skip]:not([hidden])')->attr('href'));
         $this->assertNoGoogleScript($crawler, $html);
     }

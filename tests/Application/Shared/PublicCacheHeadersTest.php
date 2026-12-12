@@ -34,7 +34,8 @@ final class PublicCacheHeadersTest extends WebTestCase
     private const PRIVATE = 'no-store, private';
     private const NEVER_STORED = 'no-cache, private';
 
-    private const DETAIL = '/hochzeitslocation/'.DetailVenues::FULL_SLUG;
+    private const DETAIL = '/location/'.DetailVenues::FULL_SLUG;
+    private const OLD_DETAIL = '/hochzeitslocation/'.DetailVenues::FULL_SLUG;
 
     private KernelBrowser $client;
     private Connection $connection;
@@ -71,13 +72,13 @@ final class PublicCacheHeadersTest extends WebTestCase
         yield 'town page' => ['listing_town', 'GET', '/hochzeitslocations/zuerich/{town}', 200, self::LISTING, null];
         yield 'unknown town page' => ['listing_town', 'GET', '/hochzeitslocations/zuerich/unbekannt', 404, self::MISSING, null];
         yield 'detail' => ['venue_show', 'GET', self::DETAIL, 200, self::PAGE, null];
-        yield 'detail, history slug' => ['venue_show', 'GET', '/hochzeitslocation/'.self::HISTORY_SLUG, 301, self::PAGE, null];
-        yield 'detail, unknown' => ['venue_show', 'GET', '/hochzeitslocation/unbekannt', 404, self::MISSING, null];
-        yield 'detail, unpublished' => ['venue_show', 'GET', '/hochzeitslocation/{gone}', 410, self::MISSING, null];
+        yield 'detail, history slug' => ['venue_show', 'GET', '/location/'.self::HISTORY_SLUG, 301, self::PAGE, null];
+        yield 'detail, unknown' => ['venue_show', 'GET', '/location/unbekannt', 404, self::MISSING, null];
+        yield 'detail, unpublished' => ['venue_show', 'GET', '/location/{gone}', 410, self::MISSING, null];
         yield 'impressum' => ['impressum', 'GET', '/impressum', 200, self::PAGE, null];
         yield 'datenschutz' => ['datenschutz', 'GET', '/datenschutz', 200, self::PAGE, null];
-        yield 'near me' => ['nearby', 'GET', '/hochzeitslocation-in-meiner-naehe', 200, self::PAGE, null];
-        yield 'near me with a place' => ['nearby', 'GET', '/hochzeitslocation-in-meiner-naehe?ort=8001', 200, self::PAGE, null];
+        yield 'near me' => ['nearby', 'GET', '/in-meiner-naehe', 200, self::PAGE, null];
+        yield 'near me with a place' => ['nearby', 'GET', '/in-meiner-naehe?ort=8001', 200, self::PAGE, null];
         yield 'sitemap index' => ['sitemap', 'GET', '/sitemap.xml', 200, self::PAGE, null];
         yield 'pages sitemap' => ['sitemap_pages', 'GET', '/sitemap-pages.xml', 200, self::PAGE, null];
         yield 'venue sitemap' => ['sitemap_venues', 'GET', '/sitemap-venues-1.xml', 200, self::PAGE, null];
@@ -85,13 +86,13 @@ final class PublicCacheHeadersTest extends WebTestCase
         yield 'robots' => ['robots', 'GET', '/robots.txt', 200, self::PAGE, null];
         yield 'llms.txt' => ['llms_txt', 'GET', '/llms.txt', 200, self::PAGE, null];
         yield 'venue markdown' => ['venue_markdown', 'GET', self::DETAIL.'.md', 200, self::PAGE, null];
-        yield 'venue markdown, history slug' => ['venue_markdown', 'GET', '/hochzeitslocation/'.self::HISTORY_SLUG.'.md', 301, self::PAGE, null];
-        yield 'venue markdown, unknown' => ['venue_markdown', 'GET', '/hochzeitslocation/unbekannt.md', 404, self::MISSING, null];
-        yield 'venue markdown, unpublished' => ['venue_markdown', 'GET', '/hochzeitslocation/{gone}.md', 410, self::MISSING, null];
+        yield 'venue markdown, history slug' => ['venue_markdown', 'GET', '/location/'.self::HISTORY_SLUG.'.md', 301, self::PAGE, null];
+        yield 'venue markdown, unknown' => ['venue_markdown', 'GET', '/location/unbekannt.md', 404, self::MISSING, null];
+        yield 'venue markdown, unpublished' => ['venue_markdown', 'GET', '/location/{gone}.md', 410, self::MISSING, null];
         yield 'count' => ['_search_count', 'GET', '/_search/count', 200, self::COUNT, null];
         yield 'places' => ['_search_places', 'GET', '/_search/places?q=Zue', 200, self::PLACES, null];
         yield 'phone' => ['venue_phone', 'GET', self::DETAIL.'/telefon', 200, self::PRIVATE, 'Accept'];
-        yield 'phone, history slug' => ['venue_phone', 'GET', '/hochzeitslocation/'.self::HISTORY_SLUG.'/telefon', 301, self::PRIVATE, 'Accept'];
+        yield 'phone, history slug' => ['venue_phone', 'GET', '/location/'.self::HISTORY_SLUG.'/telefon', 301, self::PRIVATE, 'Accept'];
         yield 'merkliste' => ['merkliste', 'GET', '/merkliste', 200, self::PRIVATE, null];
         yield 'merkliste toggle' => ['merkliste_toggle', 'POST', '/merkliste/{number}', 303, self::PRIVATE, null];
         yield 'merkliste sync' => ['merkliste_sync', 'POST', '/merkliste', 204, self::PRIVATE, null];
@@ -100,6 +101,22 @@ final class PublicCacheHeadersTest extends WebTestCase
         yield 'home, HEAD' => ['home', 'HEAD', '/', 200, self::LISTING, null];
         yield 'health' => ['health', 'GET', '/health', 200, self::PRIVATE, null];
         yield 'stats' => ['_stats_collect', 'POST', '/_stats', 204, self::PRIVATE, null];
+        // #64: the paths before the move. The redirects are public like the slug 301, the old telefon path too.
+        yield 'old detail path' => ['legacy_venue_show', 'GET', self::OLD_DETAIL, 301, self::PAGE, null];
+        yield 'old detail path, history slug' => ['legacy_venue_show', 'GET', '/hochzeitslocation/'.self::HISTORY_SLUG, 301, self::PAGE, null];
+        yield 'old detail path, unknown' => ['legacy_venue_show', 'GET', '/hochzeitslocation/unbekannt', 404, self::MISSING, null];
+        yield 'old detail path, unpublished' => ['legacy_venue_show', 'GET', '/hochzeitslocation/{gone}', 410, self::MISSING, null];
+        yield 'old markdown path' => ['legacy_venue_markdown', 'GET', self::OLD_DETAIL.'.md', 301, self::PAGE, null];
+        yield 'old markdown path, history slug' => ['legacy_venue_markdown', 'GET', '/hochzeitslocation/'.self::HISTORY_SLUG.'.md', 301, self::PAGE, null];
+        yield 'old markdown path, unknown' => ['legacy_venue_markdown', 'GET', '/hochzeitslocation/unbekannt.md', 404, self::MISSING, null];
+        yield 'old markdown path, unpublished' => ['legacy_venue_markdown', 'GET', '/hochzeitslocation/{gone}.md', 410, self::MISSING, null];
+        yield 'old phone path' => ['legacy_venue_phone', 'GET', self::OLD_DETAIL.'/telefon', 301, self::PAGE, null];
+        yield 'old phone path, history slug' => ['legacy_venue_phone', 'GET', '/hochzeitslocation/'.self::HISTORY_SLUG.'/telefon', 301, self::PAGE, null];
+        yield 'old phone path, unknown' => ['legacy_venue_phone', 'GET', '/hochzeitslocation/unbekannt/telefon', 404, self::MISSING, null];
+        yield 'old phone path, unpublished' => ['legacy_venue_phone', 'GET', '/hochzeitslocation/{gone}/telefon', 410, self::MISSING, null];
+        yield 'old inquiry path' => ['legacy_inquiry_submit', 'POST', self::OLD_DETAIL.'/anfrage', 308, self::PRIVATE, null];
+        yield 'old near me path' => ['legacy_nearby', 'GET', '/hochzeitslocation-in-meiner-naehe', 301, self::PAGE, null];
+        yield 'old near me path with a place' => ['legacy_nearby', 'GET', '/hochzeitslocation-in-meiner-naehe?ort=8001', 301, self::PAGE, null];
         yield 'no route' => [null, 'GET', '/gibt-es-nicht', 404, self::NEVER_STORED, null];
         yield 'back office' => [null, 'GET', '/admin/login', 200, self::PRIVATE, null];
     }

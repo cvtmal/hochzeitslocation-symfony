@@ -218,7 +218,7 @@ final class ListingSeoTest extends WebTestCase
 
         self::assertCount(48, $first);
         self::assertSame(range(1, 48), array_column($first, 'position'));
-        self::assertStringStartsWith('http://localhost/hochzeitslocation/', $first[0]['url']);
+        self::assertStringStartsWith('http://localhost/location/', $first[0]['url']);
         self::assertNotSame('', $first[0]['name']);
         self::assertSame([49], array_column($second, 'position'));
     }

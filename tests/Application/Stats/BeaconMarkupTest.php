@@ -58,7 +58,7 @@ final class BeaconMarkupTest extends WebTestCase
             '/' => ['home', ''],
             '/hochzeitslocations' => ['listing', ''],
             '/hochzeitslocations/zuerich' => ['landing', ''],
-            '/hochzeitslocation/'.DetailVenues::FULL_SLUG => ['detail', (string) $venue->number()],
+            '/location/'.DetailVenues::FULL_SLUG => ['detail', (string) $venue->number()],
             '/merkliste' => ['merkliste', ''],
             '/datenschutz' => ['other', ''],
         ];
@@ -90,7 +90,7 @@ final class BeaconMarkupTest extends WebTestCase
     {
         DetailVenues::full($this->em);
 
-        $crawler = $this->get('/hochzeitslocation/'.DetailVenues::FULL_SLUG);
+        $crawler = $this->get('/location/'.DetailVenues::FULL_SLUG);
 
         self::assertSame(
             ['phone', 'email', 'website', 'instagram'],

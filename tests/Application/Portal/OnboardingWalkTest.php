@@ -112,7 +112,7 @@ final class OnboardingWalkTest extends WebTestCase
         $this->inCanton(Canton::ZH, 5);
         $number = $this->walkToTheCheck();
         $this->pressPublish($number, 'Veröffentlichen');
-        $path = '/hochzeitslocation/'.$this->slug($number);
+        $path = '/location/'.$this->slug($number);
 
         foreach ([self::LISTING, self::CANTON_PAGE] as $page) {
             $links = $this->cardLinks($page);
@@ -296,7 +296,7 @@ final class OnboardingWalkTest extends WebTestCase
 
     private function assertPublicPage(int $number, int $status): void
     {
-        $this->client->request('GET', '/hochzeitslocation/'.$this->slug($number));
+        $this->client->request('GET', '/location/'.$this->slug($number));
 
         self::assertResponseStatusCodeSame($status);
     }

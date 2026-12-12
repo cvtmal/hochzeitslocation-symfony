@@ -39,7 +39,7 @@ final class HttpCachePurgeTest extends WebTestCase
     use ResetsContentBlocks;
     use ThroughHttpCache;
 
-    private const DETAIL = '/hochzeitslocation/'.DetailVenues::FULL_SLUG;
+    private const DETAIL = '/location/'.DetailVenues::FULL_SLUG;
     private const LISTING = '/hochzeitslocations';
     private const CANTON = '/hochzeitslocations/zuerich';
     private const HOME = '/';

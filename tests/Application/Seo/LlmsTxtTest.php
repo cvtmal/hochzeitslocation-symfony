@@ -61,7 +61,7 @@ final class LlmsTxtTest extends WebTestCase
         self::assertStringContainsString('](http://localhost/hochzeitslocations/zuerich/'.$data['town'].'): 5 Locations', $body);
         self::assertStringContainsString('](http://localhost/hochzeitslocations/'.$data['building'].'): 6 Locations', $body);
         self::assertMatchesRegularExpression(
-            '~\n- \[Schloss Seeblick\]\(http://localhost/hochzeitslocation/'.DetailVenues::FULL_SLUG.'\.md\): \d{4} Zürich, Kanton Zürich, bis 300 Personen\n~',
+            '~\n- \[Schloss Seeblick\]\(http://localhost/location/'.DetailVenues::FULL_SLUG.'\.md\): \d{4} Zürich, Kanton Zürich, bis 300 Personen\n~',
             $body,
         );
         self::assertStringContainsString("\n- [Sitemap](http://localhost/sitemap.xml): ", $body);
@@ -80,7 +80,7 @@ final class LlmsTxtTest extends WebTestCase
         $body = $this->llmsTxt();
 
         self::assertStringNotContainsString($data['gone'], $body);
-        $this->client->request('GET', '/hochzeitslocation/'.$data['gone'].'.md');
+        $this->client->request('GET', '/location/'.$data['gone'].'.md');
         self::assertResponseStatusCodeSame(410);
 
         preg_match_all('~\]\((http://localhost[^)]*)\)~', $body, $links);
@@ -97,7 +97,7 @@ final class LlmsTxtTest extends WebTestCase
     {
         $this->seedPublicRoutes();
 
-        preg_match_all('~^- \[(.+)\]\(http://localhost/hochzeitslocation/~m', $this->llmsTxt(), $names);
+        preg_match_all('~^- \[(.+)\]\(http://localhost/location/~m', $this->llmsTxt(), $names);
         $sorted = $names[1];
         $collator = new \Collator('de');
         usort($sorted, static fn (string $a, string $b): int => (int) $collator->compare($a, $b));
@@ -114,7 +114,7 @@ final class LlmsTxtTest extends WebTestCase
         $body = $this->llmsTxt();
 
         self::assertStringNotContainsString('http://', $body);
-        self::assertStringContainsString('](https://localhost/hochzeitslocation/'.DetailVenues::FULL_SLUG.'.md)', $body);
+        self::assertStringContainsString('](https://localhost/location/'.DetailVenues::FULL_SLUG.'.md)', $body);
     }
 
     private function llmsTxt(): string

@@ -127,6 +127,13 @@ expect_front_controller() { # expect_front_controller <case>
     ok "$1"
 }
 
+expect_not_front_controller() { # expect_not_front_controller <case>
+    if grep -q "$INDEX_MARKER" "$work/body"; then
+        fail "$1: the body is index.php"
+    fi
+    ok "$1"
+}
+
 expect_header_has() { # expect_header_has <case> <header> <text>
     case "$(header "$2")" in
         *"$3"*) ok "$1" ;;
@@ -176,12 +183,27 @@ redirects() {
     expect_no_header "an encoded line break cannot add a header" set-cookie
     request "$SITE" /x -H "$TLS"
     expect_front_controller "a proxy that ended TLS gets no redirect"
+    # R-22 (#64): no page is ever rendered under www. The host rule answers before the front controller,
+    # so a venue, the near-me page and the sitemap leave www in one hop, whatever the proxy says about TLS.
+    for path in /location/seehaus-mittelwil /in-meiner-naehe /sitemap.xml; do
+        request "$WWW" "$path"
+        expect_redirect "www$path goes to the bare host in one hop" "https://$SITE$path"
+        expect_not_front_controller "www$path never reaches index.php"
+        request "$WWW" "$path" -H "$TLS"
+        expect_redirect "www$path goes to the bare host behind a TLS proxy too" "https://$SITE$path"
+        expect_not_front_controller "www$path never reaches index.php behind a TLS proxy"
+    done
 }
 
 front_controller() {
-    for path in /robots.txt /sitemap.xml /hochzeitslocations /hochzeitslocation/seehaus-mittelwil /; do
+    for path in /robots.txt /sitemap.xml /hochzeitslocations /location/seehaus-mittelwil /; do
         request "$SITE" "$path" -H "$TLS"
         expect_front_controller "$path reaches index.php"
+    done
+    # The paths #64 moved: .htaccess knows no path, so the old ones reach Symfony, which answers their 301.
+    for path in /hochzeitslocation/seehaus-mittelwil /hochzeitslocation-in-meiner-naehe; do
+        request "$SITE" "$path" -H "$TLS"
+        expect_front_controller "the old path $path reaches index.php"
     done
     request "$SITE" /media/1/ -H "$TLS"
     expect_front_controller "a directory is no listing, it reaches index.php"

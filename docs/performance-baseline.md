@@ -135,12 +135,14 @@ Transfer of the median run, in bytes, headers included:
 
 Run 1 of each page below was a miss, not a hit: the warm-up sent `Host: nginx` and Lighthouse `Host: localhost`, a different store key, so only runs 2 and 3 came from the cache. `make perf-lighthouse` now warms with `Host: localhost`, so future runs are all hits. The medians would not move, for the reason in §1.
 
+The detail page was measured at `/hochzeitslocation/zunftsaal-erlenhof`; #64 moved it to `/location/zunftsaal-erlenhof`, the path both tables now show. The figures are the measured ones.
+
 | Page | Perf | A11y | BP | SEO | LCP | CLS | TBT | FCP | LCP element |
 |---|---|---|---|---|---|---|---|---|---|
 | `/hochzeitslocations` | 99 | 100 | 100 | 100 | 1,879 ms | 0.026 | 0 ms | 1,654 ms | first card photo (960w AVIF) |
 | `?canton=zh&guests=80&setting[]=countryside` | 99 | 100 | 100 | 66 | 1,728 ms | 0.026 | 0 ms | 1,653 ms | first card photo |
 | `/hochzeitslocations/zuerich` | 99 | 100 | 100 | 100 | 1,729 ms | 0.024 | 0 ms | 1,654 ms | first card photo |
-| `/hochzeitslocation/zunftsaal-erlenhof` | 100 | 100 | 100 | 100 | 1,353 ms | 0.000 | 0 ms | 1,052 ms | first gallery slide (960w AVIF) |
+| `/location/zunftsaal-erlenhof` | 100 | 100 | 100 | 100 | 1,353 ms | 0.000 | 0 ms | 1,052 ms | first gallery slide (960w AVIF) |
 
 **Before (no HttpCache)**
 
@@ -149,7 +151,7 @@ Run 1 of each page below was a miss, not a hit: the warm-up sent `Host: nginx` a
 | `/hochzeitslocations` | 99 | 100 | 100 | 100 | 1,880 ms | 0.026 | 0 ms | 1,655 ms |
 | `?canton=zh&guests=80&setting[]=countryside` | 99 | 100 | 100 | 66 | 1,728 ms | 0.026 | 0 ms | 1,653 ms |
 | `/hochzeitslocations/zuerich` | 99 | 100 | 100 | 100 | 1,728 ms | 0.024 | 0 ms | 1,503 ms |
-| `/hochzeitslocation/zunftsaal-erlenhof` | 100 | 100 | 100 | 100 | 1,354 ms | 0.000 | 0 ms | 1,097 ms |
+| `/location/zunftsaal-erlenhof` | 100 | 100 | 100 | 100 | 1,354 ms | 0.000 | 0 ms | 1,097 ms |
 
 Transfer of the median run after #19, in bytes:
 

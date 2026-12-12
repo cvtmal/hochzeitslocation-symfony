@@ -4,7 +4,7 @@
 //   listing   /hochzeitslocations
 //   filtered  /hochzeitslocations?<FILTERS>      three filters
 //   canton    /hochzeitslocations/<CANTON>       a canton landing page
-//   detail    /hochzeitslocation/<DETAIL_SLUG>   the richest venue (run.sh picks it)
+//   detail    /location/<DETAIL_SLUG>   the richest venue (run.sh picks it)
 //
 // MODE=uncached: per page a 10 s warm-up, then 60 s at 5 requests/s, pages one after the other. Each
 // request carries k6=<run>-<iteration>, a new HttpCache key that SearchCriteria drops and the home page
@@ -41,7 +41,7 @@ const PAGES = {
     listing: { path: '/hochzeitslocations', p95: 200 },
     filtered: { path: `/hochzeitslocations?${FILTERS}`, p95: 200 },
     canton: { path: `/hochzeitslocations/${CANTON}`, p95: 200 },
-    detail: { path: `/hochzeitslocation/${DETAIL_SLUG}`, p95: 120 },
+    detail: { path: `/location/${DETAIL_SLUG}`, p95: 120 },
 };
 const WARMUP_S = 10;
 const UNCACHED_S = 60;

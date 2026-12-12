@@ -314,7 +314,7 @@ A forgotten password is `app:admin:reset-password <e-mail>`.
 
 ### Near-me map key (#52)
 
-The page `/hochzeitslocation-in-meiner-naehe` shows its list without a key. The map needs a Maps
+The page `/in-meiner-naehe` shows its list without a key. The map needs a Maps
 JavaScript API key and a Map ID, both the owner's to create:
 
 1. In the Google Cloud console, open the project that holds the Embed key, and check under Billing
@@ -390,7 +390,7 @@ the element has not yet rendered with a real one. Before or right after the rele
    - the labels are German (`language=de`);
    - the console shows no CSP violation, and the element fires `gmp-load` (the link to Google Maps
      disappears);
-   - `make lighthouse URL=/hochzeitslocation/<slug>` with the box in view: LCP and CLS as without
+   - `make lighthouse URL=/location/<slug>` with the box in view: LCP and CLS as without
      the key. A miss caused only by Google's script is accepted (#53's Outcome).
 4. Afterwards remove the key from `.env.local` and reset the venue
    (`UPDATE venues SET google_place_id = NULL, google_rating_hidden = FALSE WHERE number = 1;`).
@@ -866,6 +866,48 @@ timestamps), so the lead may instead run, in the app directory before deploying 
 ```
 
 which keeps the writes made since the deploy.
+
+### URL move (#64)
+
+#64 moves the venue pages from `/hochzeitslocation/<slug>` to `/location/<slug>`: the page, its
+`.md` twin, `/telefon` and the inquiry POST `/anfrage`. The near-me page moves from
+`/hochzeitslocation-in-meiner-naehe` to `/in-meiner-naehe`. Each old path answers a permanent
+redirect to the new one. There is no migration and no new `.env.local` variable, and
+`public/.htaccess` is unchanged. A deploy ends with `app:http-cache:clear` (§Deploy and purge,
+step 5), so no page cached before the deploy keeps a link to an old path.
+
+**After the deploy**, check both redirects from the canonical origin, with the slug of a published
+venue:
+
+```sh
+curl -sI https://hochzeitslocation.ch/hochzeitslocation/<slug>
+curl -sI https://hochzeitslocation.ch/hochzeitslocation-in-meiner-naehe
+```
+
+Expect one 301 each, the first with `location: /location/<slug>`, the second with
+`location: /in-meiner-naehe`. A slug the venue had earlier also answers one 301, straight to
+`/location/<current slug>`. An unknown slug answers 404 and an unpublished venue 410. The venue
+redirects drop the query, the near-me redirect keeps it. The old inquiry POST answers 308, not 301,
+so a form sent from a page opened before the deploy keeps its method and its fields.
+
+**`www` or `http` plus an old path takes two hops.** `public/.htaccess` first redirects host and
+scheme to `https://hochzeitslocation.ch` and keeps the old path, then the app redirects the path:
+
+```sh
+curl -sIL http://www.hochzeitslocation.ch/hochzeitslocation/<slug> | grep -i '^location:'
+```
+
+Expect two lines: `https://hochzeitslocation.ch/hochzeitslocation/<slug>`, then `/location/<slug>`.
+
+**`DEFAULT_URI`.** Canonical links and sitemap entries take their host from it. On the server:
+
+```sh
+grep -n '^DEFAULT_URI=' ~/www/hochzeitslocation.ch/.env.local
+```
+
+Expect exactly one line. After the line number it reads exactly
+`DEFAULT_URI=https://hochzeitslocation.ch`: no `www`, no trailing slash. With any other result,
+correct `.env.local` (§`.env.local`), run `sh bin/deploy check`, then run the `purge` action.
 
 ## Content import
 

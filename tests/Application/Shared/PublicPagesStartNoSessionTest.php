@@ -42,7 +42,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     private const COOKIE_ROUTES = ['merkliste', 'merkliste_toggle', 'merkliste_sync'];
 
     /** The routes outside the shared cache. Every other 2xx/3xx GET is `public` with an `s-maxage`. */
-    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'health', '_stats_collect'];
+    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'health', '_stats_collect'];
 
     public function test_no_public_page_starts_a_session_or_sets_a_cookie(): void
     {
@@ -55,6 +55,11 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
             'venue_markdown' => [['slug' => DetailVenues::FULL_SLUG], ['slug' => self::HISTORY_SLUG]],
             'venue_phone' => [['slug' => DetailVenues::FULL_SLUG]],
             'inquiry_submit' => [['slug' => DetailVenues::FULL_SLUG]],
+            // #64: the old paths. Their redirects are public, the old telefon path too; the old POST is no-store.
+            'legacy_venue_show' => [['slug' => DetailVenues::FULL_SLUG], ['slug' => self::HISTORY_SLUG]],
+            'legacy_venue_markdown' => [['slug' => DetailVenues::FULL_SLUG], ['slug' => self::HISTORY_SLUG]],
+            'legacy_venue_phone' => [['slug' => DetailVenues::FULL_SLUG], ['slug' => self::HISTORY_SLUG]],
+            'legacy_inquiry_submit' => [['slug' => DetailVenues::FULL_SLUG]],
             'listing_landing' => [['slug' => 'zuerich'], ['slug' => $data['building']]],
             'listing_town' => [['canton' => 'zuerich', 'town' => $data['town']]],
             'sitemap_venues' => [['n' => 1]],
