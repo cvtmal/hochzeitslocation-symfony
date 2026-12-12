@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 1
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
-- **Wave in progress:** W0
+- **Wave in progress:** W0 (nothing landed; four lanes hold work in progress)
 
 ## Mechanics
 
@@ -35,20 +35,22 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #59 `venue-kinds` | plan | c59-plan | C · 8003 | 12-12 16:00 | critical path; research done (D-005, D-006); implement is L, two handoff points asked for |
-| #60 `regions` | research (2nd session) | c60-research-2 | D · 8004 | 12-12 15:58 | critical path; resumes the artifact at "Resume here"; D1 accepted (D-004) |
-| #61 `du-tone` | plan | c61-plan | A · 8001 | 12-12 15:47 | — |
-| #64 `url-move` | plan | c64-plan | B · 8002 | 12-12 15:47 | — |
+| #59 `venue-kinds` | implement, waiting for session 2 | — (next: `c59-impl-2`) | C · 8003 | 12-12 16:50 | critical path. Phase 1 of 7 done and green (wip `61e06da`: `VenueKind`, migration M1, labels, `forest` icon; cs-fix, lint, test all 0). Resume at Phase 2 step 2.1 from the handoff in `.rpi-tracking/changes/2026-12-12/venue-kinds-changes.md`; handoffs after Phase 2 and Phase 4. Step 4.3 dropped (D-008): old slugs answer 404, also in step 7.2. The plan's author did not read all Settled decisions: the review checks the plan against S5, S18, S19. Stack is down (`make up`, ports 8003 / 5435 / 8028) |
+| #60 `regions` | implement, waiting for session 1 | — (next: `c60-impl`) | D · 8004 | 12-12 17:04 | critical path. Plan checked by c60-plan-2: FACTS met after corrections (10 phases, 61 steps, one segment per session: Phases 1–4, 5–7, 8–10). CTO rulings for the spawn prompt of every #60 implement session (D-009): `VenueCard.php` gets a case, three match arms and imports; `bin/deploy` gets the recompute call (ShellCheck, `make deploy-test`); add one `must` line for the new deploy command to `tests/Deploy/release-check.sh` and run `make release-check` in step 10.2 (not in the plan yet); lines 195 and 231 of `docs/operations.md` may be corrected to name the new command. Step 6.3 adds one line to `ImportVenueContentHandler` (#59's hotspot): the later lander rebases. The outcome file lists W1–W21 and says that `CreateVenueHandler` dispatches `AssignVenueRegions` without a test |
+| #61 `du-tone` | implement, waiting for session 3 | — (next: `c61-impl-3`) | A · 8001 | 12-12 16:46 | Phases 1–2 done (wip `7608ffc`: 11 catalogues reworded, guard test green). Resume at Step 3.1 second half from the handoff in `.rpi-tracking/changes/2026-12-12/du-tone-changes.md`: 59 tests in 32 files quote the old wording (`.rpi-tracking/subagents/phase3-failures.md`); do not rerun `make test` first (15 min). Then 3.2, 3.3, wip commit; a 4th session does Phases 4–6 (also `.claude/rules/module-portal.md` and `i18n.md` say "Sie"). Stack is down. Carried forward: staff-edited `content_blocks` / `crm_email_templates` rows in production may still say "Sie" (owner check) |
+| #64 `url-move` | implement, waiting for session 2 | — (next: `c64-impl-2`) | B · 8002 | 12-12 16:53 | Phases 1–2 done and green (wip `a191c9c`, `072dc48`: five routes on the new paths, legacy redirect controllers; phpstan and test 0, 10 of 22 steps). Resume at Phase 3 step 3.1 from the HANDOFF NOTE at the top of `.rpi-tracking/changes/2026-12-12/url-move-changes.md`, then Phases 4–6. For the review: legacy telefon 301 is public (`s-maxage=86400`) while `venue_phone`'s own slug 301 is `private, no-store`; D5 (two hops for www/http + old path) confirmed by CTO-1. Tell #66 to extend `NoOldPathLiteralTest`. Stack is down (`make up`, lane B ports) |
 
 ## Next actions
 
-Bootstrap is done (commits `af18785`, `64ff979`; preflight under § Mechanics; workbook snapshot in `docs/harness/workbook/`).
+CTO-1 handed over in the middle of W0 with no teammate running. Nothing has landed yet. Every lane has work-in-progress commits on its own branch and a handoff note; the board above says where each resumes.
 
-1. Run the loop of the CTO playbook §4 for the lanes on the board. Spawn prompts carry the line about the 80k baseline (D-003) and local rule L-3 until every lane is synced past the commit that added it. #68's teammates are told that #59's command is `ChangeVenueTerms`.
-2. W0 order for freed lanes: #87 `logo`, #58 `ci-harness-shape`, #62 `inquiry-budget`, #63 `first-request-errors`. #58 goes by the PR route (it changes the CI workflow).
-3. `harness land` needs the lane's stack up; lanes are opened with `--no-install` (L-1).
-4. «Mentor»: writing was refused by auto mode (O-3). Do not write to the workbook; add a line under § Mentor updates waiting when a cycle starts and when it lands. T-n is sheet row 16 + n, column F Status, G Bemerkung.
-5. At the end of W0: `chore(harness): state after W0`, push, then W1 (#65, #66 first).
+1. Start the four next sessions, one per lane, from the board: `c59-impl-2` (Phase 2), `c60-impl` (segment 1, after reading the row's note on the plan check), `c61-impl-3` (Step 3.1 second half), `c64-impl-2` (Phase 3). Arm a 180k watcher for each and a watchdog cron (every 10 or 20 minutes; each tick costs the CTO about 2.5k).
+2. Spawn prompt lines that every teammate gets until the owner has trimmed the profile (O-1): the session starts near 100k; local rules L-3 and L-4 (`docs/harness/INCIDENTS.md`); "Save context: send command output to a file and read only the exit code and the failing lines"; delegate every step to a subagent. Lanes `du-tone`, `url-move`, `venue-kinds` and `regions` were last synced at `54b4586`, before L-4 existed: sync each between two phases.
+3. Each lane's stack is down: the teammate runs `make up` with the lane's ports. One full `make test` takes about 15 minutes.
+4. Reviews: one fresh session per cycle; with 50k of working room a review needs subagents per plan phase and probably a `-review-2` session for the landing (the CTO playbook §5). Commit and push harness files before a review lands (`land` exits 8 on a dirty main checkout).
+5. W0 order for freed lanes: #87 `logo`, #58 `ci-harness-shape` (PR route, it changes the CI workflow), #62 `inquiry-budget`, #63 `first-request-errors`.
+6. «Mentor»: writing was refused by auto mode (O-3). Do not write to the workbook; add a line under § Mentor updates waiting when a cycle starts and when it lands. T-n is sheet row 16 + n, column F Status, G Bemerkung.
+7. At the end of W0: `chore(harness): state after W0`, push, then W1 (#65, #66 first). #68's teammates are told that #59's command is `ChangeVenueTerms`; #66's that it writes every redirect of old landing URLs (D-008) and extends `NoOldPathLiteralTest`.
 
 ## Mentor updates waiting
 
@@ -58,7 +60,13 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 
 ## Notes for the successor
 
-—
+- The pace problem is the baseline, not the cycles: a pane teammate starts near 98k, so it has about 50k before 150k. Sessions lasted 5 to 20 minutes each. Split every phase into small sessions on purpose and name the stopping point in the spawn prompt. The owner got one push notification about O-1; if the profile is trimmed, measure the baseline again and relax L-4.
+- Teammates send an idle notification after every subagent hand-back. Answer them with one line or not at all; they cost the CTO about 1k each. CTO-1 went from 88k to 235k in 75 minutes, about a third of it on these and on watchdog ticks.
+- Loading tool schemas with ToolSearch costs about 15k for nine tools: load `SendMessage`, `TaskStop`, `CronCreate`, `CronDelete` and nothing else.
+- Never run `claude logs` unfiltered, and never `sleep` in front of another command in one Bash call (the harness blocks it).
+- `c59-plan` and `c60-plan` did not read all Settled decisions. Reviews of #59 and #60 check the plan against S5, S18, S19 and S20 before the code.
+- The research of #60 took 21 reading decisions on the rule texts of «Seitenstruktur» (W1–W21 in its research artifact; D-004, D-007). The owner has not seen them: put the list into the outcome file of #60.
+- Demo on Wednesday 2026-12-16. Cut line and what must never be cut: `docs/rpi-cycles.md` § Overview.
 
 ## CTO log
 
@@ -66,4 +74,4 @@ One line per CTO, in exactly this form, because a predecessor waits for the firs
 
 `CTO-<n> active since <date time> · handed over <time> at <tokens> · landed <cycles>`
 
-CTO-1 active since 2026-12-12 15:42
+CTO-1 active since 2026-12-12 15:42 · handed over 17:05 at 240k · landed none (W0 in progress: #59 phase 1 of 7, #60 plan checked, #61 phases 1–2, #64 phases 1–2)

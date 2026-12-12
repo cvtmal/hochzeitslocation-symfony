@@ -38,6 +38,13 @@ Binds: teammates
 Rule: A teammate that starts subagents tells each one to write its findings to a file under `.rpi-tracking/` in the lane and to return at most 15 lines; it starts at most two at a time and never takes a full subagent report into its own context.
 Upstream: candidate
 
+### L-4 · Reading diet while sessions start near 100k
+Date: 2026-12-12
+From: P-1, O-1 (reports of c59-plan, c60-plan, c61-impl)
+Binds: teammates
+Rule: Until the owner has trimmed the profile (O-1), a teammate reads from `docs/rpi-cycles.md` only § Important, the hotspot table, the settled decisions its cycle section names and its own cycle section, with `sed` line ranges; an implement session reads only the plan's "Read this first" block and its own segment. It never uses the Read tool on files under `src/`, `tests/`, `translations/` or `templates/` (rule files auto-load, about 35k): `sed`/`grep` through Bash for a few lines, a subagent for everything else. The CTO's spawn prompt may name a shorter list.
+Upstream: project only
+
 ## Incidents
 
 What went wrong with the harness itself (not with the application) in this project, why, and what changed so it does not happen again. Newest last, ids `P-<n>`, in the form of the engine's entries:
