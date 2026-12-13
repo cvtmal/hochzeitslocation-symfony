@@ -20,7 +20,7 @@ use Psr\Clock\ClockInterface;
  *
  * Order (S6): package first (Premium, Standard, Gratis), then a shuffle that is stable for a day and changes with the date
  * (md5 of the venue id and today's date in Europe/Zurich), then the id so the order is total.
- * The ORDER BY is written once, in statementFor(): results(), first() and all() share it.
+ * The ORDER BY is written once, in statementFor(): results(), first(), all() and top() share it.
  */
 final class ListingQuery
 {
@@ -72,6 +72,19 @@ final class ListingQuery
         $cards = $this->cards($rows, $locale, $photosPerCard);
 
         return ListingPage::of($cards, \count($cards), 1, max(1, \count($cards)));
+    }
+
+    /**
+     * The first `$limit` matches in results()'s order with one photo per card, and the total of
+     * every match, for a guide's venue list (#80, P3). `$criteria->page` is not read. Three
+     * queries (cards, their photos, the count), two when nothing matches.
+     */
+    public function top(SearchCriteria $criteria, int $limit, string $locale): ListingPage
+    {
+        $statement = $this->statementFor($criteria->withPage(1), $locale, $limit);
+        $rows = $this->connection->fetchAllAssociative($statement->sql, $statement->params, $statement->types);
+
+        return ListingPage::of($this->cards($rows, $locale, 1), $this->count($criteria), 1, $limit);
     }
 
     /**

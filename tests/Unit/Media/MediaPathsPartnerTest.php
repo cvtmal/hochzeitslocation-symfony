@@ -31,4 +31,13 @@ final class MediaPathsPartnerTest extends TestCase
         self::assertSame('/media/partners/'.self::ID.'-360.jpg', MediaPaths::partnerLogoUrl(self::ID, 360, ImageFormat::Jpeg));
         self::assertSame('/media/partners/'.self::ID.'-640.avif', MediaPaths::partnerLogoUrl(self::ID, 640, ImageFormat::Avif));
     }
+
+    public function test_an_author_photo_lies_under_its_own_directories(): void
+    {
+        $paths = new MediaPaths('/srv/media/', '/srv/public/media/');
+
+        self::assertSame('/srv/media/authors/'.self::ID.'.webp', $paths->authorPhotoOriginal(self::ID, 'webp'));
+        self::assertSame('/srv/public/media/authors', $paths->authorPhotoDirectory());
+        self::assertSame('/media/authors/'.self::ID.'-360.webp', MediaPaths::authorPhotoUrl(self::ID, 360, ImageFormat::Webp));
+    }
 }

@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Search\Controller;
+
+use App\Search\ReadModel\AuthorQuery;
+use App\Search\ReadModel\GuideQuery;
+use App\Shared\Http\PublicCache;
+use Psr\Clock\ClockInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * An author of the guides (#80, R-39, D8): photo, role, bio and their published guides. An
+ * unknown author is a 404; a 200 is cached until the next Zurich midnight (P2), because the list
+ * of guides changes on a guide's publication day.
+ */
+final class AuthorController extends AbstractController
+{
+    private const string SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
+
+    public function __construct(
+        private readonly AuthorQuery $authors,
+        private readonly GuideQuery $guides,
+        private readonly ClockInterface $clock,
+    ) {
+    }
+
+    #[Route(path: ['de' => '/ratgeber/autor/{slug}'], name: 'guide_author', requirements: ['slug' => self::SLUG], methods: ['GET'])]
+    public function __invoke(string $slug): Response
+    {
+        $now = $this->clock->now();
+        $author = $this->authors->bySlug($slug);
+        if (null === $author) {
+            throw $this->createNotFoundException();
+        }
+
+        return $this->render('search/guide/author.html.twig', [
+            'author' => $author,
+            'guides' => $this->guides->byAuthor($author->slug, $now),
+        ])->setCache(PublicCache::listing($now));
+    }
+}

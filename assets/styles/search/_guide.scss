@@ -1,0 +1,242 @@
+@use '../abstracts/breakpoints' as bp;
+@use '../abstracts/staff-text';
+
+// Ratgeber, author pages and /ueber-uns (#80, D15): the landing page's hero band and frame, an article column of
+// about 68 characters, guide cards, author box and cards, the initials circle. Tokens only.
+
+.guide-hero__byline {
+    margin: 0;
+    color: var(--c-ink);
+    font-size: var(--fs-small);
+
+    a {
+        color: var(--c-ink);
+        font-weight: var(--fw-semibold);
+    }
+}
+
+.guide-hero__separator,
+.guide-card__separator {
+    margin-inline: var(--space-8);
+}
+
+// The landing page's frame (.listing.container) without its listing class.
+.guide.container {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-32);
+    max-width: 75rem;
+    padding: var(--space-24) var(--space-24) var(--space-64);
+
+    @include bp.up(md) {
+        gap: var(--space-40);
+        padding-top: var(--space-40);
+    }
+}
+
+.guide__body {
+    max-width: 68ch;
+
+    @include staff-text.flow;
+
+    > * + * {
+        margin-top: var(--space-16);
+    }
+
+    // After the mixin, so the article keeps its heading sizes.
+    > h2 {
+        margin-top: var(--space-40);
+        font-size: var(--fs-h2);
+        line-height: var(--lh-h2);
+    }
+
+    > h3 {
+        margin-top: var(--space-32);
+        font-size: var(--fs-h3);
+        line-height: var(--lh-h3);
+    }
+
+    > h2 + *,
+    > h3 + * {
+        margin-top: var(--space-12);
+    }
+
+    ul,
+    ol {
+        padding-inline-start: 1.25em;
+    }
+
+    li + li {
+        margin-top: var(--space-4);
+    }
+
+    a {
+        color: var(--c-accent-strong);
+    }
+}
+
+.guide__all,
+.guide__about,
+.author__link {
+    margin: 0;
+
+    a {
+        color: var(--c-accent-strong);
+        font-weight: var(--fw-semibold);
+    }
+}
+
+.guide__all {
+    margin-top: var(--space-24);
+}
+
+.guides__list,
+.author-cards {
+    display: grid;
+    gap: var(--space-16);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.guides__list {
+    max-width: 48rem;
+}
+
+.guides__empty {
+    margin: 0;
+}
+
+.guide-card {
+    padding-bottom: var(--space-16);
+    border-bottom: 1px solid var(--c-line-soft);
+}
+
+.guide-card__title {
+    margin: 0;
+    font-size: var(--fs-h3);
+    line-height: var(--lh-h3);
+}
+
+.guide-card__link {
+    color: var(--c-ink-strong);
+}
+
+.guide-card__summary,
+.guide-card__meta {
+    margin: var(--space-8) 0 0;
+}
+
+.guide-card__meta,
+.author-box__label,
+.author-box__role,
+.author-card__role,
+.author-profile__role {
+    color: var(--c-ink-muted);
+    font-size: var(--fs-small);
+}
+
+.author-photo {
+    display: block;
+    flex: none;
+    width: 4rem;
+    height: 4rem;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--c-accent-soft);
+
+    @include bp.up(md) {
+        width: 6rem;
+        height: 6rem;
+    }
+}
+
+.author-photo--lg {
+    width: 7.5rem;
+    height: 7.5rem;
+    margin-inline: auto;
+
+    @include bp.up(md) {
+        width: 10rem;
+        height: 10rem;
+    }
+}
+
+.author-photo__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+// Only --c-ink on --c-accent-soft.
+.author-photo--initials {
+    display: grid;
+    place-items: center;
+    color: var(--c-ink);
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-bold);
+}
+
+.author-photo--lg.author-photo--initials {
+    font-size: var(--fs-h2);
+}
+
+.author-box,
+.author-card {
+    display: flex;
+    gap: var(--space-16);
+    align-items: center;
+}
+
+.author-box {
+    max-width: 48rem;
+    padding: var(--space-24);
+    border-radius: var(--radius-small);
+    background: var(--c-surface-raised);
+
+    p {
+        margin: 0;
+    }
+}
+
+.author-box__name {
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-h3);
+}
+
+.author-box__link {
+    display: inline-block;
+    margin-top: var(--space-8);
+    color: var(--c-accent-strong);
+    font-weight: var(--fw-semibold);
+}
+
+.author-cards {
+    @include bp.up(md) {
+        grid-template-columns: 1fr 1fr;
+        gap: var(--space-24);
+    }
+}
+
+.author-card__name {
+    margin: 0;
+    font-size: var(--fs-h3);
+    line-height: var(--lh-h3);
+}
+
+.author-card__link {
+    color: var(--c-ink-strong);
+}
+
+.author-card__role,
+.author-profile__role {
+    margin: var(--space-4) 0 0;
+}
+
+.author-profile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+    align-items: center;
+}

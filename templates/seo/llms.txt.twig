@@ -4,7 +4,8 @@
     Autoescape is off (Markdown, not HTML): every text value goes through `md`; URLs come from the router.
     Params: site_name; regions (region and combination pages), kinds, modifiers: the indexable landing pages of
     Seo\Extension\LandingPageCatalogue (#66), each {page: LandingPageView, count, url}; venues (list<IndexedVenue>).
-    `portal_offer` is a route name only, so Seo takes no class of Portal (CLAUDE.md module table).
+    `portal_offer` is a route name only, so Seo takes no class of Portal (CLAUDE.md module table). The Ratgeber
+    section (#80) is fixed, `guides` and `about`: `/ratgeber` shows its empty state until a guide is published.
 #}
 {% macro landings(heading, entries) %}
 {% if entries is not empty %}
@@ -45,6 +46,11 @@
 {% endfor %}
 
 {% endif %}
+## {{ 'llms.section.guides'|trans({}, 'seo')|md }}
+
+- [{{ 'llms.guides'|trans({}, 'seo')|md }}]({{ url('guides') }}): {{ 'llms.guides_note'|trans({}, 'seo')|md }}
+- [{{ 'llms.about_page'|trans({}, 'seo')|md }}]({{ url('about') }}): {{ 'llms.about_note'|trans({}, 'seo')|md }}
+
 ## {{ 'llms.section.optional'|trans({}, 'seo')|md }}
 
 - [{{ 'llms.offer'|trans({}, 'seo')|md }}]({{ url('portal_offer') }}): {{ 'llms.offer_note'|trans({}, 'seo')|md }}

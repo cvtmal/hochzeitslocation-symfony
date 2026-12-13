@@ -1,0 +1,126 @@
+{#
+    One guide, new or existing (#80). Context from `GuideEditController`: guide (?GuideEditorRow, null for a new
+    one), form, stale (a 409 re-render), last_edit (?AuditLogRow). The FAQ is one fieldset per row of
+    `form.faqRows` (stored entries, then blank rows); an entry is added by filling a blank row and saving.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% form_theme form 'admin/form/theme.html.twig' %}
+
+{% set heading = guide ? guide.h1 : 'guides.editor.new_title'|trans({}, 'cms') %}
+
+{% block title %}{{ heading }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_guides') }}">{{ 'guides.list.title'|trans({}, 'cms') }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ heading }}</li>
+{% endblock %}
+
+{% block page_header %}
+    {%- set subtitle = null -%}
+    {%- if last_edit -%}
+        {%- set when = last_edit.createdAt|swiss_date ~ ', ' ~ last_edit.createdAt|date('H:i', 'Europe/Zurich') -%}
+        {%- set subtitle = last_edit.actorName
+            ? 'editor.meta.edited_by'|trans({name: last_edit.actorName, date: when}, 'cms')
+            : 'editor.meta.edited_at'|trans({date: when}, 'cms') -%}
+    {%- endif -%}
+    {#- The public page answers only from its publication date on (Europe/Zurich); `publishedOn` is `Y-m-d`. -#}
+    {%- set live = guide and guide.publishedOn is not null and guide.publishedOn <= 'now'|date('Y-m-d', 'Europe/Zurich') -%}
+    {% embed 'admin/components/_record_header.html.twig' with {title: heading, subtitle: subtitle, guide: guide, live: live} only %}
+        {% block actions %}
+            {% if live %}
+                {{ include('admin/components/_button.html.twig', {
+                    label: 'editor.action.website'|trans({}, 'cms'),
+                    icon: 'external-link',
+                    href: path('guide', {slug: guide.slug}),
+                    attributes: {target: '_blank', rel: 'noopener'},
+                }, with_context = false) }}
+            {% endif %}
+            {% if guide %}
+                {{ include('admin/components/_button.html.twig', {
+                    label: 'guides.delete.action'|trans({}, 'cms'),
+                    variant: 'ghost',
+                    attributes: {commandfor: 'guide-delete', command: 'show-modal'},
+                }, with_context = false) }}
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}
+
+{% block main %}
+    {{ form_start(form, {attr: {id: 'guide-form', class: 'content-editor', novalidate: 'novalidate', 'data-unsaved-guard': ''}}) }}
+        {{ include('admin/components/_required_hint.html.twig', {}, with_context = false) }}
+        {% embed 'admin/components/_card.html.twig' with {title: 'guides.editor.card.content'|trans({}, 'cms'), id: 'guide-content', editor_form: form, stale: stale, guide: guide} only %}
+            {% block body %}
+                {{ form_errors(editor_form) }}
+                {% if stale and guide %}
+                    <p class="content-editor__stale"><a href="{{ path('admin_guides_edit', {id: guide.id}) }}">{{ 'text.error.stale_reload'|trans({}, 'cms') }}</a></p>
+                {% endif %}
+                <div class="form-grid">
+                    {{ form_row(editor_form.h1) }}
+                    {{ form_row(editor_form.slug) }}
+                    {{ form_row(editor_form.title) }}
+                    {{ form_row(editor_form.metaDescription) }}
+                </div>
+                {{ form_row(editor_form.intro) }}
+                {{ form_row(editor_form.body) }}
+            {% endblock %}
+        {% endembed %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'guides.editor.card.venues'|trans({}, 'cms'), id: 'guide-venues', editor_form: form} only %}
+            {% block body %}
+                {{ form_row(editor_form.criteria) }}
+                {{ form_row(editor_form.listHeading) }}
+            {% endblock %}
+        {% endembed %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'guides.editor.card.faq'|trans({}, 'cms'), id: 'guide-faq', editor_form: form} only %}
+            {% block body %}
+                <p class="muted">{{ 'guides.editor.faq_hint'|trans({}, 'cms') }}</p>
+                {{ form_errors(editor_form.faqRows) }}
+                {% for row in editor_form.faqRows %}
+                    <fieldset class="field field--group venue-card__row">
+                        <legend class="field__label">{{ 'guides.editor.faq_row'|trans({n: loop.index}, 'cms') }}</legend>
+                        {{ form_errors(row) }}
+                        {{ form_row(row.question) }}
+                        {{ form_row(row.answer) }}
+                        <div class="field-row">
+                            {{ form_row(row.position) }}
+                            {{ form_row(row.remove) }}
+                        </div>
+                    </fieldset>
+                {% endfor %}
+                {% do editor_form.faqRows.setRendered() %}
+            {% endblock %}
+        {% endembed %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'guides.editor.card.publication'|trans({}, 'cms'), id: 'guide-publication', editor_form: form} only %}
+            {% block body %}
+                <div class="form-grid">
+                    {{ form_row(editor_form.authorId) }}
+                    {{ form_row(editor_form.publishedOn) }}
+                </div>
+            {% endblock %}
+            {% block foot %}
+                {{ include('admin/components/_button.html.twig', {label: 'editor.save'|trans({}, 'cms'), variant: 'primary', type: 'submit'}, with_context = false) }}
+            {% endblock %}
+        {% endembed %}
+    {{ form_end(form) }}
+
+    {% if guide %}
+        {% embed 'admin/components/_modal.html.twig' with {
+            id: 'guide-delete',
+            title: 'guides.delete.title'|trans({}, 'cms'),
+            close_label: 'guides.delete.close'|trans({}, 'cms'),
+            danger: true,
+            guide: guide,
+        } only %}
+            {% block body %}<p>{{ 'guides.delete.text'|trans({name: guide.h1}, 'cms') }}</p>{% endblock %}
+            {% block footer %}
+                <form method="dialog"><button class="btn" autofocus>{{ 'guides.delete.cancel'|trans({}, 'cms') }}</button></form>
+                <form method="post" action="{{ path('admin_guides_delete', {id: guide.id}) }}" id="guide-delete-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete-guide-' ~ guide.id) }}">
+                    {{ include('admin/components/_button.html.twig', {label: 'guides.delete.confirm'|trans({}, 'cms'), variant: 'danger', type: 'submit'}, with_context = false) }}
+                </form>
+            {% endblock %}
+        {% endembed %}
+    {% endif %}
+{% endblock %}

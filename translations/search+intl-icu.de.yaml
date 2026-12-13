@@ -217,6 +217,43 @@ nearby:
         group: '{count, plural, other {{formatted} Locations}}'
         error: 'Die Karte kann gerade nicht angezeigt werden.'
 # #26: labels of the Search module's text blocks in the back office's text-block list.
+# #80 (R-38, R-39, D8): the guides ("Ratgeber"), their authors and /ueber-uns, in "du".
+guides:
+    title: 'Ratgeber für deine Hochzeit | Hochzeitslocation'
+    meta_description: 'Tipps rund um deine Hochzeit in der Schweiz: Trauung, Location, Planung, mit passenden Hochzeitslocations zu jedem Thema.'
+    heading: Ratgeber
+    intro: 'Tipps und Wissen rund um deine Hochzeit in der Schweiz, mit passenden Locations zu jedem Thema.'
+    breadcrumb: Ratgeber
+    empty: 'Hier erscheinen bald die ersten Beiträge.'
+    about_link: 'Wer hinter hochzeitslocation.ch steht'
+    footer_link: Ratgeber
+guide:
+    by: 'von {name}'
+    by_prefix: von
+    separator: ' · '
+    list:
+        heading: Passende Locations
+        all: '{count, plural, one {Die passende Location ansehen} other {Alle {formatted} passenden Locations ansehen}}'
+    author_box:
+        label: Geschrieben von
+        more: 'Mehr über {name}'
+author:
+    title: '{name} | Ratgeber | Hochzeitslocation'
+    meta_description: '{name} schreibt im Ratgeber von hochzeitslocation.ch.'
+    link: Website
+    guides_heading: 'Beiträge von {name}'
+about:
+    title: 'Über uns | Hochzeitslocation'
+    meta_description: 'Wer hinter hochzeitslocation.ch steht, wie die Plattform Geld verdient und wie du uns erreichst.'
+    heading: Über uns
+    breadcrumb: Über uns
+    authors_heading: Wer für dich schreibt
+    guides_link: Zum Ratgeber
+    default:
+        who: 'Hinter hochzeitslocation.ch steht die Pick n Roll GmbH aus Zürich. Wir sammeln Hochzeitslocations aus der ganzen Schweiz an einem Ort, damit du deine Location ohne langes Suchen findest.'
+        since: 'Seit dem Start wächst die Plattform mit jeder Location, die sich einträgt. Du findest Schlösser, Hotels, Restaurants, Weingüter und viele besondere Orte, jeweils mit Fotos, Kapazitäten und den Infos, die für eine Hochzeit zählen.'
+        money: 'Für dich ist hochzeitslocation.ch kostenlos. Wir verdienen kein Geld mit Provisionen auf deine Buchung: Locations können sich gratis eintragen oder ein bezahltes Paket mit mehr Fotos und besserer Platzierung wählen. Deine Anfrage geht direkt an die Location.'
+        contact: 'Fragen, Hinweise oder eine Location, die fehlt? Schreib uns an hallo@hochzeitslocation.ch, wir antworten gern.'
 blocks:
     home_text:
         label: Text der Startseite
@@ -224,3 +261,6 @@ blocks:
     listing_intro:
         label: Einleitung der Suchseite
         placement: Unter dem Titel der Suchseite ohne Filter, nur auf Seite 1
+    about_text:
+        label: Text der Seite «Über uns»
+        placement: 'Auf /ueber-uns, über den Autorinnen und Autoren'

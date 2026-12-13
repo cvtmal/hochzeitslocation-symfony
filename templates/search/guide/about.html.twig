@@ -1,0 +1,54 @@
+{% extends 'base.html.twig' %}
+
+{#-
+    /ueber-uns (#80, D8): the text block `ueber_uns.text` (AboutTextBlock), else its DEFAULT_PARAGRAPHS, exactly as
+    `site/offer/show.html.twig` reads its blocks; the authors with a published guide; a link to /ratgeber.
+    Staff text is safe HTML from content_block(), and a captured set stays Markup: no |raw.
+-#}
+{% set breadcrumb = [
+    {name: 'breadcrumb.home'|trans({}, 'seo'), url: url('home')},
+    {name: 'about.breadcrumb'|trans({}, 'search')},
+] %}
+
+{% block title %}{{ 'about.title'|trans({}, 'search') }}{% endblock %}
+
+{% block meta %}<meta name="description" content="{{ 'about.meta_description'|trans({}, 'search') }}">{% endblock %}
+
+{% block canonical %}<link rel="canonical" href="{{ url('about') }}">{% endblock %}
+
+{% block jsonld %}{{ parent() }}{{ breadcrumb_jsonld(breadcrumb) }}{{ about_jsonld() }}{% endblock %}
+
+{% block hero %}
+    <section class="listing-hero landing-hero guide-hero" aria-labelledby="about-title">
+        <div class="container">
+            {{ include('components/_breadcrumb.html.twig', {items: breadcrumb, label: 'landing.breadcrumb_label'|trans({}, 'search')}, with_context = false) }}
+            <h1 class="listing-hero__title" id="about-title">{{ 'about.heading'|trans({}, 'search') }}</h1>
+        </div>
+    </section>
+{% endblock %}
+
+{% block main %}
+    <div class="guide about container">
+        {%- set text -%}{{- content_block(constant('App\\Search\\Extension\\AboutTextBlock::KEY')) -}}{%- endset -%}
+        {%- if text|trim %}
+        <div class="guide__body about__text">{{ text }}</div>
+        {%- else %}
+        <div class="guide__body about__text">
+            {%- for key in constant('App\\Search\\Extension\\AboutTextBlock::DEFAULT_PARAGRAPHS') %}
+            <p>{{ key|trans({}, 'search') }}</p>
+            {%- endfor %}
+        </div>
+        {%- endif %}
+        {%- if authors is not empty %}
+        <section class="about__authors" aria-labelledby="about-authors-title">
+            <h2 class="landing__heading" id="about-authors-title">{{ 'about.authors_heading'|trans({}, 'search') }}</h2>
+            <ul class="author-cards">
+                {%- for author in authors %}
+                <li class="author-cards__item">{{ include('search/guide/_author_card.html.twig', {author: author}, with_context = false) }}</li>
+                {%- endfor %}
+            </ul>
+        </section>
+        {%- endif %}
+        <p class="guide__about"><a href="{{ path('guides') }}">{{ 'about.guides_link'|trans({}, 'search') }}</a></p>
+    </div>
+{% endblock %}

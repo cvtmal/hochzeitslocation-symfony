@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{#-
+    One guide (#80, R-38, D3, D4, D7, D15): breadcrumb, h1, introduction and byline in the hero; the article; at most
+    GuideController::LIMIT lean cards of the stored query with a link to all of them; the FAQ; the author box.
+    Staff texts are Markdown (`staff_markdown`). No script of its own: merkliste.js comes with base.html.twig.
+-#}
+{% set seo = guide_seo(guide) %}
+{% set breadcrumb = [
+    {name: 'breadcrumb.home'|trans({}, 'seo'), url: url('home')},
+    {name: 'guides.breadcrumb'|trans({}, 'search'), url: url('guides')},
+    {name: guide.h1},
+] %}
+
+{% block title %}{{ seo.title }}{% endblock %}
+
+{% block meta %}{{ include('seo/_meta.html.twig', {seo: seo, picture: null}, with_context = false) }}{% endblock %}
+
+{% block canonical %}{% if seo.canonical is not null %}<link rel="canonical" href="{{ seo.canonical }}">{% endif %}{% endblock %}
+
+{% block jsonld %}{{ parent() }}{{ breadcrumb_jsonld(breadcrumb) }}{{ guide_jsonld(guide) }}{{ faq_jsonld(guide.faq, true) }}{% endblock %}
+
+{% block hero %}
+    <section class="listing-hero landing-hero guide-hero" aria-labelledby="guide-title">
+        <div class="container">
+            {{ include('components/_breadcrumb.html.twig', {items: breadcrumb, label: 'landing.breadcrumb_label'|trans({}, 'search')}, with_context = false) }}
+            <h1 class="listing-hero__title" id="guide-title">{{ guide.h1 }}</h1>
+            {%- if guide.intro is not null and guide.intro|trim is not empty %}
+            <div class="listing-hero__intro">{{ guide.intro|staff_markdown }}</div>
+            {%- endif %}
+            <p class="guide-hero__byline">
+                <span>{{ 'guide.by_prefix'|trans({}, 'search') }}</span> <a href="{{ path('guide_author', {slug: guide.author.slug}) }}">{{ guide.author.name }}</a><span class="guide-hero__separator" aria-hidden="true">{{ 'guide.separator'|trans({}, 'search') }}</span><time datetime="{{ guide.publishedOn.format('Y-m-d') }}">{{ guide.publishedOn|swiss_date }}</time>
+            </p>
+        </div>
+    </section>
+{% endblock %}
+
+{% block main %}
+    <div class="guide landing container">
+        <article class="guide__body">{{ guide.body|staff_markdown }}</article>
+        {%- if listing is not null and listing.cards is not empty %}
+        <section class="guide__venues" aria-labelledby="guide-venues-title">
+            <h2 class="landing__heading" id="guide-venues-title">{{ guide.listHeading ?? 'guide.list.heading'|trans({}, 'search') }}</h2>
+            <ol class="listing__results" aria-label="{{ 'listing.results_label'|trans({}, 'search') }}">
+                {%- for card in listing.cards %}
+                <li class="listing__item">{{ include('search/landing/_card.html.twig', {card: card}, with_context = false) }}</li>
+                {%- endfor %}
+            </ol>
+            <p class="guide__all"><a href="{{ path('listing', listing_query) }}">{{ 'guide.list.all'|trans({count: listing.total, formatted: listing.total|swiss_number}, 'search') }}</a></p>
+        </section>
+        {%- endif %}
+        {{ include('search/landing/_faq.html.twig', {faq: guide.faq}, with_context = false) }}
+        {{ include('search/guide/_author_box.html.twig', {author: guide.author}, with_context = false) }}
+    </div>
+{% endblock %}

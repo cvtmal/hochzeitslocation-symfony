@@ -1,0 +1,18 @@
+{#
+    One guide in a list (#80, P5): its h1 as the link, the meta description as plain text, then author and date.
+    Include with `only`: guide (GuideSummary), heading (h2 to h6, default h2), show_author (default true; false on the
+    author's own page).
+#}
+{%- set level = heading|default('h2')|slice(1) -%}
+<article class="guide-card">
+    <h{{ level }} class="guide-card__title"><a class="guide-card__link" href="{{ path('guide', {slug: guide.slug}) }}">{{ guide.h1 }}</a></h{{ level }}>
+    {%- if guide.metaDescription is not null and guide.metaDescription|trim is not empty %}
+    <p class="guide-card__summary">{{ guide.metaDescription }}</p>
+    {%- endif %}
+    <p class="guide-card__meta">
+        {%- if show_author ?? true -%}
+        <span class="guide-card__author">{{ 'guide.by'|trans({name: guide.authorName}, 'search') }}</span><span class="guide-card__separator" aria-hidden="true">{{ 'guide.separator'|trans({}, 'search') }}</span>
+        {%- endif -%}
+        <time datetime="{{ guide.publishedOn.format('Y-m-d') }}">{{ guide.publishedOn|swiss_date }}</time>
+    </p>
+</article>

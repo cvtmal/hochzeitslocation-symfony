@@ -18,5 +18,6 @@ final class AppStory extends Story
         CrmStory::load();
         RegionsStory::load();
         ProfilePackagesStory::load();
+        GuideStory::load();
     }
 }

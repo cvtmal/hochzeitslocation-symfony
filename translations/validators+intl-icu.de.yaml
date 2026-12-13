@@ -152,6 +152,36 @@ cms:
             failed: Die Datei kam nicht vollständig an. Bitte noch einmal versuchen.
         title:
             required: Bitte einen Titel eingeben.
+    author:
+        slug:
+            required: Bitte einen Slug eingeben.
+        name:
+            required: Bitte einen Namen eingeben.
+        photo:
+            empty: Die Datei ist leer.
+            type: Bitte ein Foto als JPEG, PNG oder WebP hochladen.
+            too_large: Das Foto darf höchstens 5 MB gross sein.
+            too_narrow: Das Foto muss mindestens 360 Pixel breit sein.
+            too_many_pixels: Das Foto hat zu viele Pixel. Bitte eine kleinere Version hochladen.
+            unreadable: Das Foto lässt sich nicht lesen. Bitte als JPEG, PNG oder WebP neu speichern.
+            failed: Die Datei kam nicht vollständig an. Bitte noch einmal versuchen.
+    guide:
+        slug:
+            required: Bitte einen Slug eingeben.
+            reserved: 'Der Slug «autor» ist für die Seiten der Autor:innen reserviert.'
+        h1:
+            required: Bitte eine Überschrift eingeben.
+        body:
+            required: Bitte einen Text eingeben.
+        author:
+            required: Bitte eine Autor:in wählen.
+        criteria:
+            invalid: Diese Adresse lässt sich nicht als Filter lesen. Bitte die Adresse von /locations neu einfügen.
+        published_on:
+            invalid: Bitte ein gültiges Datum eingeben.
+        faq:
+            question_required: Bitte eine Frage eingeben.
+            answer_required: Bitte eine Antwort eingeben.
 crm:
     property:
         unknown_field: Dieses Feld lässt sich nicht bearbeiten.

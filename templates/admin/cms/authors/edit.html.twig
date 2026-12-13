@@ -1,0 +1,64 @@
+{#
+    One author of guides, new or existing (#80). Context from `AuthorEditController`: author (?AuthorEditorRow, null
+    for a new one), form, stale (a 409 re-render), last_edit (?AuditLogRow).
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% form_theme form 'admin/form/theme.html.twig' %}
+
+{% set heading = author ? author.name : 'authors.editor.new_title'|trans({}, 'cms') %}
+
+{% block title %}{{ heading }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_authors') }}">{{ 'authors.list.title'|trans({}, 'cms') }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ heading }}</li>
+{% endblock %}
+
+{% block page_header %}
+    {%- set subtitle = null -%}
+    {%- if last_edit -%}
+        {%- set when = last_edit.createdAt|swiss_date ~ ', ' ~ last_edit.createdAt|date('H:i', 'Europe/Zurich') -%}
+        {%- set subtitle = last_edit.actorName
+            ? 'editor.meta.edited_by'|trans({name: last_edit.actorName, date: when}, 'cms')
+            : 'editor.meta.edited_at'|trans({date: when}, 'cms') -%}
+    {%- endif -%}
+    {% embed 'admin/components/_record_header.html.twig' with {title: heading, subtitle: subtitle} only %}{% endembed %}
+{% endblock %}
+
+{% block main %}
+    {{ form_start(form, {attr: {id: 'author-form', class: 'content-editor', novalidate: 'novalidate', 'data-unsaved-guard': ''}}) }}
+        {{ include('admin/components/_required_hint.html.twig', {}, with_context = false) }}
+        {% embed 'admin/components/_card.html.twig' with {title: 'authors.editor.card.details'|trans({}, 'cms'), id: 'author-details', editor_form: form, stale: stale, author: author} only %}
+            {% block body %}
+                {{ form_errors(editor_form) }}
+                {% if stale and author %}
+                    <p class="content-editor__stale"><a href="{{ path('admin_authors_edit', {id: author.id}) }}">{{ 'text.error.stale_reload'|trans({}, 'cms') }}</a></p>
+                {% endif %}
+                <div class="form-grid">
+                    {{ form_row(editor_form.name) }}
+                    {{ form_row(editor_form.slug) }}
+                    {{ form_row(editor_form.role) }}
+                    {{ form_row(editor_form.linkUrl) }}
+                </div>
+                {{ form_row(editor_form.bio) }}
+            {% endblock %}
+        {% endembed %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'authors.editor.card.photo'|trans({}, 'cms'), id: 'author-photo', editor_form: form, author: author} only %}
+            {% block body %}
+                {% if author and author.hasPhoto %}
+                    <img src="{{ author.photoUrl }}" alt="{{ 'authors.editor.current_photo'|trans({name: author.name}, 'cms') }}" width="120">
+                    {{ form_row(editor_form.removePhoto) }}
+                {% else %}
+                    <p class="muted">{{ 'authors.editor.no_photo'|trans({}, 'cms') }}</p>
+                    {% do editor_form.removePhoto.setRendered %}
+                {% endif %}
+                {{ form_row(editor_form.photo) }}
+            {% endblock %}
+            {% block foot %}
+                {{ include('admin/components/_button.html.twig', {label: 'editor.save'|trans({}, 'cms'), variant: 'primary', type: 'submit'}, with_context = false) }}
+            {% endblock %}
+        {% endembed %}
+    {{ form_end(form) }}
+{% endblock %}

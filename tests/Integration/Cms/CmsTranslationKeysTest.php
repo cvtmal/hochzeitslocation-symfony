@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Cms;
 
 use App\Admin\ValueObject\AuditActorType;
+use App\Cms\Command\DeleteGuide;
+use App\Cms\Command\SaveAuthor;
+use App\Cms\Command\SaveGuide;
 use App\Cms\ReadModel\VenueEdit;
 use App\Cms\ReadModel\VenueListRow;
+use App\Cms\ValueObject\GuideStatus;
 use App\Cms\ValueObject\TriState;
 use App\Cms\ValueObject\VenueCard;
 use App\Geo\Exception\InvalidRegion;
@@ -94,6 +98,9 @@ final class CmsTranslationKeysTest extends KernelTestCase
         foreach (TriState::cases() as $state) {
             $keys[] = 'tri_state.'.$state->value;
         }
+        foreach (GuideStatus::cases() as $status) {
+            $keys[] = 'guides.status.'.$status->value;
+        }
         foreach (VenueRegionSource::cases() as $case) {
             $keys[] = 'regions.source.'.$case->value;
         }
@@ -118,6 +125,7 @@ final class CmsTranslationKeysTest extends KernelTestCase
             AddVenueDocument::class, RetitleVenueDocument::class, ReorderVenueDocuments::class, RemoveVenueDocument::class,
             ChangeVenueGooglePlace::class, AssignVenueGooglePlace::class, ChangeVenueRegions::class,
             ChangeVenuePrices::class, ChangeVenueWeddingPackages::class, ChangeVenueStory::class, ChangeVenuePartners::class,
+            SaveGuide::class, DeleteGuide::class, SaveAuthor::class,
         ];
         foreach ($commands as $command) {
             $keys[] = 'history.command.'.substr($command, strrpos($command, '\\') + 1);

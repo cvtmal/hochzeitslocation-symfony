@@ -4,17 +4,23 @@ declare(strict_types=1);
 
 namespace App\Seo\Twig;
 
+use App\Search\ReadModel\AuthorView;
+use App\Search\ReadModel\GuideView;
 use App\Search\ReadModel\LandingFooter;
 use App\Search\ReadModel\LandingPageView;
 use App\Search\ReadModel\ListingPage;
 use App\Search\ReadModel\SearchCriteria;
+use App\Seo\AboutPageJsonLd;
+use App\Seo\ArticleJsonLd;
 use App\Seo\BreadcrumbJsonLd;
 use App\Seo\FaqPageJsonLd;
+use App\Seo\GuideMeta;
 use App\Seo\HomeMeta;
 use App\Seo\JsonLdScript;
 use App\Seo\LandingPageMeta;
 use App\Seo\ListingJsonLd;
 use App\Seo\ListingMeta;
+use App\Seo\PersonJsonLd;
 use App\Seo\SiteJsonLd;
 use App\Seo\ValueObject\PageMeta;
 use App\Seo\ValueObject\VenueFacts;
@@ -44,6 +50,9 @@ use Twig\Attribute\AsTwigFunction;
  *   takes its Markdown answers.
  * - `footer_landing_cantons()`: the hub regions' landing pages for the footer (#66), by name, from the
  *   cache item only, never a query (error pages render it).
+ * - `guide_seo(guide)`: the PageMeta of a guide (#80); `guide_jsonld(guide)` its Article,
+ *   `author_jsonld(author)` an author page's ProfilePage with the Person, `about_jsonld()` the
+ *   AboutPage of `/ueber-uns`. The Organization they reference stays in `site_jsonld()` alone.
  */
 final class SeoExtension
 {
@@ -64,6 +73,7 @@ final class SeoExtension
         private readonly UrlHelper $urlHelper,
         private readonly LandingFooter $landingFooter,
         private readonly TranslatorInterface $translator,
+        private readonly GuideMeta $guideMeta,
     ) {
     }
 
@@ -170,6 +180,48 @@ final class SeoExtension
     public function landingSeo(LandingPageView $page, int $count, bool $hasQuery): PageMeta
     {
         return $this->landingMeta->for($page, $count, $hasQuery, $this->minVenues);
+    }
+
+    #[AsTwigFunction('guide_seo')]
+    public function guideSeo(GuideView $guide): PageMeta
+    {
+        return $this->guideMeta->for($guide);
+    }
+
+    #[AsTwigFunction('guide_jsonld', isSafe: ['html'])]
+    public function guideJsonLd(GuideView $guide): string
+    {
+        return JsonLdScript::render(ArticleJsonLd::build(
+            $guide,
+            $this->urls->generate('guide', ['slug' => $guide->slug], UrlGeneratorInterface::ABSOLUTE_URL),
+            $this->urls->generate('guide_author', ['slug' => $guide->author->slug], UrlGeneratorInterface::ABSOLUTE_URL),
+            $this->home(),
+        ));
+    }
+
+    #[AsTwigFunction('author_jsonld', isSafe: ['html'])]
+    public function authorJsonLd(AuthorView $author): string
+    {
+        return JsonLdScript::render(PersonJsonLd::build(
+            $author,
+            $this->urls->generate('guide_author', ['slug' => $author->slug], UrlGeneratorInterface::ABSOLUTE_URL),
+            $this->home(),
+            null === $author->photo ? null : $this->urlHelper->getAbsoluteUrl($author->photo->largestUrl()),
+        ));
+    }
+
+    #[AsTwigFunction('about_jsonld', isSafe: ['html'])]
+    public function aboutJsonLd(): string
+    {
+        return JsonLdScript::render(AboutPageJsonLd::build(
+            $this->urls->generate('about', [], UrlGeneratorInterface::ABSOLUTE_URL),
+            $this->home(),
+        ));
+    }
+
+    private function home(): string
+    {
+        return $this->urls->generate('home', [], UrlGeneratorInterface::ABSOLUTE_URL);
     }
 
     private function facts(VenueDetail $venue): VenueFacts

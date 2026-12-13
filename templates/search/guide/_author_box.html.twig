@@ -1,0 +1,15 @@
+{#
+    The author box under a guide (#80, R-39): photo or initials, name, role, link to the author's page.
+    Include with `only`: author (AuthorSummary).
+#}
+<aside class="author-box" aria-labelledby="author-box-name">
+    {{ include('search/guide/_author_photo.html.twig', {photo: author.photo, initials: author.initials(), sizes: '96px'}, with_context = false) }}
+    <div class="author-box__body">
+        <p class="author-box__label">{{ 'guide.author_box.label'|trans({}, 'search') }}</p>
+        <p class="author-box__name" id="author-box-name">{{ author.name }}</p>
+        {%- if author.role is not null and author.role|trim is not empty %}
+        <p class="author-box__role">{{ author.role }}</p>
+        {%- endif %}
+        <a class="author-box__link" href="{{ path('guide_author', {slug: author.slug}) }}">{{ 'guide.author_box.more'|trans({name: author.name}, 'search') }}</a>
+    </div>
+</aside>

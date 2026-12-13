@@ -77,6 +77,7 @@ final class TextBlockEditorTest extends WebTestCase
                 ['Für Locations: Vertrag und Kündigung', 'Seite «Für Locations»: Abschnitt «Vertrag und Kündigung»', 'leer'],
                 ['Text der Startseite', 'Auf der Startseite, über den Regionen', 'leer'],
                 ['Einleitung der Suchseite', 'Unter dem Titel der Suchseite ohne Filter, nur auf Seite 1', 'leer'],
+                ['Text der Seite «Über uns»', 'Auf /ueber-uns, über den Autorinnen und Autoren', 'leer'],
             ],
             $crawler->filter('#block-list tbody tr')->each(static fn (Crawler $row): array => \array_slice($row->filter('td')->each(static fn (Crawler $cell): string => $cell->text()), 0, 3)),
         );

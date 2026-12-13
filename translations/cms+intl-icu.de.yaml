@@ -410,6 +410,9 @@ history:
         ChangeVenueGooglePlace: die Google-Bewertung geändert
         ChangeVenueRegions: die Regionen geändert
         AssignVenueGooglePlace: die Google Place ID gesetzt
+        SaveGuide: einen Ratgeber gespeichert
+        DeleteGuide: einen Ratgeber gelöscht
+        SaveAuthor: eine Autor:in gespeichert
         # Retired in #53; old audit rows still name them.
         RateVenue: die Bewertung geändert
         AddVenueReview: eine Bewertung hinzugefügt
@@ -869,3 +872,126 @@ region:
             parent_loop: Diese Region liegt unter der gewählten. Bitte wähle eine andere übergeordnete Region.
             town_unknown: Bitte einen Ort aus der Liste wählen.
             rule: 'Die Regel lässt sich so nicht speichern: höchstens 300 Gemeinden und 10 Umkreise.'
+
+# #80 (guides): the authors of guides.
+authors:
+    breadcrumb:
+        guides: Ratgeber
+    list:
+        title: Autor:innen
+        new: Neue Autor:in
+        table_label: Autor:innen
+        column:
+            name: Name
+            slug: Slug
+            role: Rolle
+            guides: Ratgeber
+        empty:
+            title: Noch keine Autor:innen
+    editor:
+        new_title: Neue Autor:in
+        card:
+            details: Angaben
+            photo: Foto
+        current_photo: 'Foto von {name}'
+        no_photo: Noch kein Foto.
+    field:
+        name: Name
+        slug: Slug
+        role: Rolle
+        bio: Über die Autor:in
+        link_url: Link
+        photo: Neues Foto
+        remove_photo: Foto entfernen
+    help:
+        slug: 'Teil der Adresse /ratgeber/autor/…: Kleinbuchstaben, Ziffern und Bindestriche.'
+        role: 'Zum Beispiel «Hochzeitsplanerin».'
+        bio: 'Markdown: **fett**, *kursiv*, Links und Listen, keine Bilder.'
+        link_url: 'Eine Adresse mit https://, zum Beispiel die eigene Website oder ein Profil.'
+        photo: JPEG, PNG oder WebP, mindestens 360 Pixel breit, höchstens 5 MB. Ersetzt das bisherige Foto.
+    error:
+        stale: Diese Autor:in wurde inzwischen geändert. Bitte neu laden; die Eingaben auf dieser Seite gehen dabei verloren.
+        slug_format: Nur Kleinbuchstaben, Ziffern und einzelne Bindestriche, höchstens 64 Zeichen.
+        slug_taken: Diesen Slug hat schon eine andere Autor:in.
+        link: Bitte eine Adresse mit http:// oder https:// eingeben.
+        photo: Das Foto lässt sich nicht lesen. Bitte als JPEG, PNG oder WebP neu speichern.
+        invalid: Dieser Wert lässt sich nicht speichern.
+    flash:
+        saved: '«{name}» gespeichert.'
+        unchanged: 'Keine Änderungen an «{name}».'
+
+# #80 (guides): the guide screens; the authors are under `authors`.
+guides:
+    nav: Ratgeber
+    list:
+        title: Ratgeber
+        new: Neuer Ratgeber
+        authors: Autor:innen
+        table_label: Ratgeber
+        column:
+            h1: Überschrift
+            slug: Slug
+            author: Autor:in
+            published_on: Datum
+            status: Status
+        empty:
+            title: Noch keine Ratgeber
+    status:
+        draft: Entwurf
+        scheduled: Geplant
+        live: Live
+    editor:
+        new_title: Neuer Ratgeber
+        card:
+            content: Inhalt
+            venues: Locations-Liste
+            faq: Häufige Fragen
+            publication: Veröffentlichung
+        faq_hint: Leere Zeilen werden nicht gespeichert. Für mehr Fragen speichern; danach erscheinen neue leere Zeilen (höchstens 20).
+        faq_row: 'Frage {n}'
+    field:
+        h1: Überschrift (H1)
+        slug: Slug
+        title: Seitentitel
+        meta_description: Meta-Beschreibung
+        intro: Einleitung
+        body: Text
+        criteria: Filter
+        list_heading: Überschrift der Liste
+        author: Autor:in
+        published_on: Veröffentlicht am
+        faq_question: Frage
+        faq_answer: Antwort
+        faq_position: Reihenfolge
+        faq_remove: Frage entfernen
+    help:
+        slug: 'Teil der Adresse /ratgeber/…: Kleinbuchstaben, Ziffern und Bindestriche. «autor» ist reserviert.'
+        title: Für Suchmaschinen und den Browser-Tab. Leer lassen, dann gilt die Überschrift.
+        meta_description: Kurze Zusammenfassung für Suchmaschinen und die Ratgeber-Übersicht.
+        markdown: 'Markdown: **fett**, *kursiv*, Links und Listen, keine Bilder.'
+        body: 'Markdown mit Zwischentiteln: ## für H2, ### für H3.'
+        criteria: Filter auf /locations setzen und die Adresse hier einfügen. Leer lassen für keine Liste.
+        list_heading: 'Zum Beispiel «Locations mit freier Trauung».'
+        published_on: Leer lassen für einen Entwurf. Ein Datum in der Zukunft veröffentlicht den Ratgeber an diesem Tag.
+    placeholder:
+        author: Bitte wählen
+    delete:
+        action: Löschen
+        title: Ratgeber löschen
+        close: Schliessen
+        text: '«{name}» wird endgültig gelöscht. Die Autor:in bleibt.'
+        cancel: Abbrechen
+        confirm: Endgültig löschen
+    error:
+        stale: Dieser Ratgeber wurde inzwischen geändert. Bitte neu laden; die Eingaben auf dieser Seite gehen dabei verloren.
+        slug_format: Nur Kleinbuchstaben, Ziffern und einzelne Bindestriche, höchstens 64 Zeichen.
+        slug_taken: Diesen Slug hat schon ein anderer Ratgeber.
+        criteria: Diese Adresse lässt sich nicht als Filter lesen. Bitte die Adresse von /locations neu einfügen.
+        faq: Jede Frage braucht eine Antwort, höchstens 20 Fragen.
+        author: Bitte eine Autor:in wählen.
+        published_on: Bitte ein gültiges Datum eingeben.
+        invalid: Dieser Wert lässt sich nicht speichern.
+    flash:
+        saved: '«{name}» gespeichert.'
+        unchanged: 'Keine Änderungen an «{name}».'
+        deleted: '«{name}» gelöscht.'

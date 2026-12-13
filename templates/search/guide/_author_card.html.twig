@@ -1,0 +1,13 @@
+{#
+    One author on /ueber-uns (#80, D8): photo or initials, the name linking the author's page, the role.
+    Include with `only`: author (AuthorSummary).
+#}
+<article class="author-card">
+    {{ include('search/guide/_author_photo.html.twig', {photo: author.photo, initials: author.initials(), sizes: '96px'}, with_context = false) }}
+    <div class="author-card__body">
+        <h3 class="author-card__name"><a class="author-card__link" href="{{ path('guide_author', {slug: author.slug}) }}">{{ author.name }}</a></h3>
+        {%- if author.role is not null and author.role|trim is not empty %}
+        <p class="author-card__role">{{ author.role }}</p>
+        {%- endif %}
+    </div>
+</article>

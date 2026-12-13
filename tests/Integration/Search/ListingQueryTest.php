@@ -813,6 +813,35 @@ final class ListingQueryTest extends KernelTestCase
         self::assertCount(1, $holder->getData()['default'] ?? []);
     }
 
+    public function test_top_is_the_head_of_the_filtered_listing_with_the_total(): void
+    {
+        for ($i = 0; $i < 20; ++$i) {
+            $venue = $this->venue('Venue '.$i, ['capacityMax' => 100], change: static fn (Venue $venue) => $venue->changePackage(Package::cases()[$i % \count(Package::cases())], null));
+            VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
+            VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 2]);
+        }
+        $this->venue('Zu klein', ['capacityMax' => 20]);
+        $criteria = $this->criteria('capacity_min=80');
+
+        $query = $this->query();
+        $ids = static fn (array $cards): array => array_map(static fn (ListingCard $card): string => $card->id, $cards);
+        $top = $query->top($criteria->withPage(2), 12, 'de');
+
+        self::assertCount(12, $top->cards);
+        self::assertSame(\array_slice($ids($query->results($criteria, 'de')->cards), 0, 12), $ids($top->cards));
+        self::assertSame(20, $top->total);
+        self::assertSame($query->count($criteria), $top->total);
+        self::assertSame(1, $top->page);
+        foreach ($top->cards as $card) {
+            self::assertCount(1, $card->photos);
+            self::assertSame(1, $card->photos[0]->position);
+        }
+
+        $empty = $query->top($this->criteria('region=gibt-es-nicht'), 12, 'de');
+        self::assertSame([], $empty->cards);
+        self::assertSame(0, $empty->total);
+    }
+
     public function test_cards_by_numbers_keep_the_given_order(): void
     {
         $first = $this->venue('Erste');

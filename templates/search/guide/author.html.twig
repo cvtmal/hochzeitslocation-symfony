@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{#-
+    An author's page (#80, R-39, D7): photo or initials, name, role, bio (Markdown), external link, their published
+    guides (GuideQuery::byAuthor), a link to /ueber-uns. ProfilePage with Person through author_jsonld().
+-#}
+{% set breadcrumb = [
+    {name: 'breadcrumb.home'|trans({}, 'seo'), url: url('home')},
+    {name: 'guides.breadcrumb'|trans({}, 'search'), url: url('guides')},
+    {name: author.name},
+] %}
+
+{% block title %}{{ 'author.title'|trans({name: author.name}, 'search') }}{% endblock %}
+
+{% block meta %}<meta name="description" content="{{ 'author.meta_description'|trans({name: author.name}, 'search') }}">{% endblock %}
+
+{% block canonical %}<link rel="canonical" href="{{ url('guide_author', {slug: author.slug}) }}">{% endblock %}
+
+{% block jsonld %}{{ parent() }}{{ breadcrumb_jsonld(breadcrumb) }}{{ author_jsonld(author) }}{% endblock %}
+
+{% block hero %}
+    <section class="listing-hero landing-hero guide-hero" aria-labelledby="author-title">
+        <div class="container">
+            {{ include('components/_breadcrumb.html.twig', {items: breadcrumb, label: 'landing.breadcrumb_label'|trans({}, 'search')}, with_context = false) }}
+            <div class="author-profile">
+                {{ include('search/guide/_author_photo.html.twig', {photo: author.photo, initials: author.initials(), sizes: '160px', modifier: 'lg'}, with_context = false) }}
+                <div class="author-profile__body">
+                    <h1 class="listing-hero__title" id="author-title">{{ author.name }}</h1>
+                    {%- if author.role is not null and author.role|trim is not empty %}
+                    <p class="author-profile__role">{{ author.role }}</p>
+                    {%- endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}
+
+{% block main %}
+    <div class="guide author container">
+        {%- if author.bio is not null and author.bio|trim is not empty %}
+        <div class="guide__body author__bio">{{ author.bio|staff_markdown }}</div>
+        {%- endif %}
+        {%- if author.linkUrl is not null %}
+        <p class="author__link"><a href="{{ author.linkUrl }}" rel="noopener">{{ 'author.link'|trans({}, 'search') }}</a></p>
+        {%- endif %}
+        {%- if guides is not empty %}
+        <section class="author__guides" aria-labelledby="author-guides-title">
+            <h2 class="landing__heading" id="author-guides-title">{{ 'author.guides_heading'|trans({name: author.name}, 'search') }}</h2>
+            <ul class="guides__list">
+                {%- for guide in guides %}
+                <li class="guides__item">{{ include('search/guide/_guide_card.html.twig', {guide: guide, heading: 'h3', show_author: false}, with_context = false) }}</li>
+                {%- endfor %}
+            </ul>
+        </section>
+        {%- endif %}
+        <p class="guide__about"><a href="{{ path('about') }}">{{ 'guides.about_link'|trans({}, 'search') }}</a></p>
+    </div>
+{% endblock %}

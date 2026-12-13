@@ -22,3 +22,5 @@ Image variant generation, `<picture>` Twig helper.
 - **Tests:** test images are drawn at runtime (`tests/Support/Media/TestImages.php`, no binary fixtures); media tests clean up with `MediaFiles::removeDirectory()`.
 
 **Built in #16.** `Picture::shareImage(): ShareImage` (`url`, `width`, `height`): JPEG at `ImageVariants::shareWidth()`, the smallest width ≥ 1200, else the largest. It is the one source of a photo's public share URL (`og:image`, JSON-LD, sitemap).
+
+**Built in #80 (`guides`).** `MediaPaths` gains the author photo paths, beside the partner logos: `authorPhotoOriginal(basename, ext)` → `<media_root>/authors/<basename>.<ext>`, `authorPhotoDirectory()` → `<public>/authors`, `static authorPhotoUrl(basename, width, ImageFormat)` → `/media/authors/<basename>-<width>.<format>`. The basename is a fresh `EntityId` per upload (stored in `authors.photo->>'basename'`), so a replaced photo never shares a URL. Variants come from `ImageVariantGenerator::generate()` in `Cms\CommandHandler\SaveAuthorHandler`. Author photos are not covered by `app:media:regenerate`, and replaced or removed files stay on disk (#80 P7). Test: `MediaPathsPartnerTest`.

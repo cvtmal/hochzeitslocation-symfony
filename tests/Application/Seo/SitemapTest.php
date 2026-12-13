@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Application\Seo;
 
+use App\Cms\Command\SaveAuthor;
+use App\Cms\Command\SaveGuide;
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
 use App\Factory\VenueTranslationFactory;
@@ -18,9 +20,11 @@ use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -106,7 +110,7 @@ final class SitemapTest extends WebTestCase
 
         $xml = $this->fetch('/sitemap-pages.xml');
 
-        self::assertSame(['http://localhost/', 'http://localhost/locations', 'http://localhost/fuer-locations', 'http://localhost/backlink', 'http://localhost/in-meiner-naehe', 'http://localhost/impressum', 'http://localhost/datenschutz'], $this->values($xml, 'loc', self::SITEMAP_NS));
+        self::assertSame(['http://localhost/', 'http://localhost/locations', 'http://localhost/fuer-locations', 'http://localhost/backlink', 'http://localhost/ueber-uns', 'http://localhost/in-meiner-naehe', 'http://localhost/impressum', 'http://localhost/datenschutz'], $this->values($xml, 'loc', self::SITEMAP_NS));
         self::assertCount(3, $xml->getElementsByTagNameNS(self::SITEMAP_NS, 'lastmod'));
         $this->assertValid($xml, 'sitemap-with-images.xsd');
     }
@@ -140,6 +144,7 @@ final class SitemapTest extends WebTestCase
             'http://localhost/impressum' => null,
             'http://localhost/in-meiner-naehe' => '2026-03-01T10:00:00+00:00',
             'http://localhost/locations' => '2026-03-01T10:00:00+00:00',
+            'http://localhost/ueber-uns' => null,
             'http://localhost/zuerich' => '2026-03-01T10:00:00+00:00',
         ], $lastmods);
         $this->assertValid($xml, 'sitemap-with-images.xsd');
@@ -194,10 +199,57 @@ final class SitemapTest extends WebTestCase
         $after = $this->lastmods($xml);
 
         self::assertSame('2026-12-01T10:00:00+00:00', $after['http://localhost/partner'] ?? null);
-        self::assertSame(['http://localhost/fuer-locations', 'http://localhost/backlink', 'http://localhost/partner', 'http://localhost/in-meiner-naehe'], \array_slice(array_keys($after), 2, 4));
+        self::assertSame(['http://localhost/fuer-locations', 'http://localhost/backlink', 'http://localhost/partner', 'http://localhost/ueber-uns', 'http://localhost/in-meiner-naehe'], \array_slice(array_keys($after), 2, 5));
         $this->assertValid($xml, 'sitemap-with-images.xsd');
         $this->client->request('GET', '/partner');
         self::assertResponseIsSuccessful();
+    }
+
+    public function test_published_guides_and_their_authors_are_listed_and_drafts_are_not(): void
+    {
+        $clock = self::getContainer()->get(ClockInterface::class);
+        self::assertInstanceOf(ClockInterface::class, $clock);
+        $today = $clock->now()->setTimezone(new \DateTimeZone('Europe/Zurich'));
+        $toni = $this->saveAuthor('toni-test');
+        $vera = $this->saveAuthor('vera-entwurf');
+        $this->saveGuide('freie-trauung', $toni, $today->modify('-1 day')->format('Y-m-d'));
+        $this->saveGuide('apero-planen', $toni, $today->format('Y-m-d'));
+        $this->saveGuide('entwurf', $vera, null);
+        $this->saveGuide('morgen', $vera, $today->modify('+1 day')->format('Y-m-d'));
+        $this->connection->executeStatement("UPDATE authors SET updated_at = '2026-01-01 10:00:00+00'");
+        $this->connection->executeStatement("UPDATE guides SET updated_at = '2026-02-01 10:00:00+00'");
+        $this->connection->executeStatement("UPDATE guides SET updated_at = '2026-03-01 10:00:00+00' WHERE slug = 'apero-planen'");
+
+        $xml = $this->fetch('/sitemap-pages.xml');
+        $lastmods = $this->lastmods($xml);
+
+        self::assertSame([
+            'http://localhost/ratgeber' => '2026-03-01T10:00:00+00:00',
+            'http://localhost/ratgeber/apero-planen' => '2026-03-01T10:00:00+00:00',
+            'http://localhost/ratgeber/freie-trauung' => '2026-02-01T10:00:00+00:00',
+            // The later of the author's and their newest published guide's change: the page lists the guides.
+            'http://localhost/ratgeber/autor/toni-test' => '2026-03-01T10:00:00+00:00',
+            'http://localhost/ueber-uns' => null,
+        ], \array_slice($lastmods, 4, 5, true));
+        $this->assertValid($xml, 'sitemap-with-images.xsd');
+        foreach (['entwurf', 'morgen', 'autor/vera-entwurf'] as $hidden) {
+            self::assertArrayNotHasKey('http://localhost/ratgeber/'.$hidden, $lastmods);
+        }
+        foreach (array_keys(\array_slice($lastmods, 4, 5, true)) as $loc) {
+            $this->client->request('GET', $loc);
+            self::assertResponseIsSuccessful($loc);
+        }
+    }
+
+    public function test_without_a_published_guide_the_guide_index_is_not_listed(): void
+    {
+        $this->saveGuide('entwurf', $this->saveAuthor('vera-entwurf'), null);
+
+        $lastmods = $this->lastmods($this->fetch('/sitemap-pages.xml'));
+
+        self::assertArrayNotHasKey('http://localhost/ratgeber', $lastmods);
+        self::assertArrayNotHasKey('http://localhost/ratgeber/autor/vera-entwurf', $lastmods);
+        self::assertArrayHasKey('http://localhost/ueber-uns', $lastmods);
     }
 
     public function test_without_venues_the_listing_has_no_lastmod(): void
@@ -278,6 +330,27 @@ final class SitemapTest extends WebTestCase
         }
 
         return $lastmods;
+    }
+
+    private function saveAuthor(string $slug): string
+    {
+        $id = $this->bus()->dispatch(new SaveAuthor(null, $slug, ucwords(str_replace('-', ' ', $slug)), null, null, null))->last(HandledStamp::class)?->getResult();
+        self::assertIsString($id);
+
+        return $id;
+    }
+
+    private function saveGuide(string $slug, string $authorId, ?string $publishedOn): void
+    {
+        $this->bus()->dispatch(new SaveGuide(null, $slug, null, null, 'Ratgeber '.$slug, null, "## Abschnitt\n\nText.", [], null, [], $authorId, $publishedOn));
+    }
+
+    private function bus(): MessageBusInterface
+    {
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        self::assertInstanceOf(MessageBusInterface::class, $bus);
+
+        return $bus;
     }
 
     private function setUpdatedAt(string $table, string $column, string $id, string $at): void

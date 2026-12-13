@@ -1,0 +1,54 @@
+{#
+    Autor:innen of the guides (#80). Context from `AuthorListController`: rows list<AuthorListRow>.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ 'authors.list.title'|trans({}, 'cms') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_guides') }}">{{ 'authors.breadcrumb.guides'|trans({}, 'cms') }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'authors.list.title'|trans({}, 'cms') }}</li>
+{% endblock %}
+
+{% block page_actions %}
+    {{ include('admin/components/_button.html.twig', {label: 'authors.list.new'|trans({}, 'cms'), variant: 'primary', icon: 'plus', href: path('admin_authors_new')}, with_context = false) }}
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'authors.list.title'|trans({}, 'cms') }} <span class="muted">{{ rows|length|swiss_number }}</span></h1>
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    {% embed 'admin/components/_table.html.twig' with {
+        label: 'authors.list.table_label'|trans({}, 'cms'),
+        id: 'author-list',
+        columns: [
+            {label: 'authors.list.column.name'|trans({}, 'cms')},
+            {label: 'authors.list.column.slug'|trans({}, 'cms')},
+            {label: 'authors.list.column.role'|trans({}, 'cms')},
+            {label: 'authors.list.column.guides'|trans({}, 'cms')},
+        ],
+        rows: rows,
+    } only %}
+        {% block rows %}
+            {% for row in rows %}
+                {% embed 'admin/components/_table_row.html.twig' with {row: row} only %}
+                    {% block cells %}
+                        <td><a class="block-list__link" href="{{ path('admin_authors_edit', {id: row.id}) }}">{{ row.name }}</a></td>
+                        <td class="muted">{{ row.slug }}</td>
+                        <td>{{ row.role }}</td>
+                        <td>{{ row.guideCount|swiss_number }}</td>
+                    {% endblock %}
+                {% endembed %}
+            {% endfor %}
+        {% endblock %}
+        {% block empty %}
+            {{ include('admin/components/_empty.html.twig', {icon: 'users', title: 'authors.list.empty.title'|trans({}, 'cms')}, with_context = false) }}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

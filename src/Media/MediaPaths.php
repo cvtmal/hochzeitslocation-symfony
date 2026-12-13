@@ -88,6 +88,31 @@ final class MediaPaths
         return \sprintf('%s/partners/%s-%d.%s', self::URL_PREFIX, $id, $width, $format->value);
     }
 
+    /**
+     * The original of an author's photo (#80): `<media_root>/authors/<basename>.<ext>`. The
+     * basename is fresh per upload, so a replaced photo never shares a URL with the old one.
+     */
+    public function authorPhotoOriginal(string $basename, string $extension): string
+    {
+        return \sprintf('%s/authors/%s.%s', rtrim($this->mediaRoot, '/'), $basename, $extension);
+    }
+
+    /**
+     * Where an author photo's variants live: `<public dir>/authors`, served as `/media/authors/…`.
+     */
+    public function authorPhotoDirectory(): string
+    {
+        return rtrim($this->publicDirectory, '/').'/authors';
+    }
+
+    /**
+     * The URL of one variant ImageVariantGenerator::generate() wrote into authorPhotoDirectory() under `$basename`.
+     */
+    public static function authorPhotoUrl(string $basename, int $width, ImageFormat $format): string
+    {
+        return \sprintf('%s/authors/%s-%d.%s', self::URL_PREFIX, $basename, $width, $format->value);
+    }
+
     public function mediaRoot(): string
     {
         return $this->mediaRoot;

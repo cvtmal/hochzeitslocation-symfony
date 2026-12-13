@@ -1,0 +1,16 @@
+{#
+    An author's photo (#80): a `<picture>` of the stored formats (JPEG last, in the `<img>`), else the initials in a
+    circle. Include with `only`: photo (?AuthorPhoto), initials (string), sizes (the `sizes` attribute, e.g. '96px'),
+    modifier (optional, `author-photo--<modifier>`). The photo is decorative: the name always stands beside it.
+#}
+{%- set class = 'author-photo' ~ (modifier is defined and modifier ? ' author-photo--' ~ modifier : '') -%}
+{%- if photo -%}
+<picture class="{{ class }}">
+    {%- for format in photo.sourceFormats() %}
+    <source type="{{ format.mimeType() }}" srcset="{{ photo.srcset(format) }}" sizes="{{ sizes }}">
+    {%- endfor %}
+    <img class="author-photo__img" src="{{ photo.fallbackUrl() }}" srcset="{{ photo.srcset(constant('App\\Media\\ValueObject\\ImageFormat::Jpeg')) }}" sizes="{{ sizes }}" width="{{ photo.width }}" height="{{ photo.height }}" alt="" loading="lazy" decoding="async">
+</picture>
+{%- else -%}
+<span class="{{ class }} author-photo--initials" aria-hidden="true">{{ initials }}</span>
+{%- endif -%}

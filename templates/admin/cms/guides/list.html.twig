@@ -1,0 +1,56 @@
+{#
+    Ratgeber (#80). Context from `GuideListController`: rows list<GuideListRow>, the last edited first.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ 'guides.list.title'|trans({}, 'cms') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'guides.list.title'|trans({}, 'cms') }}</li>
+{% endblock %}
+
+{% block page_actions %}
+    {{ include('admin/components/_button.html.twig', {label: 'guides.list.authors'|trans({}, 'cms'), icon: 'users', href: path('admin_authors')}, with_context = false) }}
+    {{ include('admin/components/_button.html.twig', {label: 'guides.list.new'|trans({}, 'cms'), variant: 'primary', icon: 'plus', href: path('admin_guides_new')}, with_context = false) }}
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'guides.list.title'|trans({}, 'cms') }} <span class="muted">{{ rows|length|swiss_number }}</span></h1>
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    {% embed 'admin/components/_table.html.twig' with {
+        label: 'guides.list.table_label'|trans({}, 'cms'),
+        id: 'guide-list',
+        columns: [
+            {label: 'guides.list.column.h1'|trans({}, 'cms')},
+            {label: 'guides.list.column.slug'|trans({}, 'cms')},
+            {label: 'guides.list.column.author'|trans({}, 'cms')},
+            {label: 'guides.list.column.published_on'|trans({}, 'cms')},
+            {label: 'guides.list.column.status'|trans({}, 'cms')},
+        ],
+        rows: rows,
+    } only %}
+        {% block rows %}
+            {% for row in rows %}
+                {% embed 'admin/components/_table_row.html.twig' with {row: row} only %}
+                    {% block cells %}
+                        <td><a class="block-list__link" href="{{ path('admin_guides_edit', {id: row.id}) }}">{{ row.h1 }}</a></td>
+                        <td class="muted">{{ row.slug }}</td>
+                        <td>{{ row.authorName }}</td>
+                        <td>{{ row.publishedOn ? row.publishedOn|swiss_date : '–' }}</td>
+                        <td>{{ include('admin/components/_pill.html.twig', {label: row.status|trans, tone: row.status.tone}, with_context = false) }}</td>
+                    {% endblock %}
+                {% endembed %}
+            {% endfor %}
+        {% endblock %}
+        {% block empty %}
+            {{ include('admin/components/_empty.html.twig', {icon: 'file-text', title: 'guides.list.empty.title'|trans({}, 'cms')}, with_context = false) }}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

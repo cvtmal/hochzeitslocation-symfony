@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{#-
+    /ratgeber (#80, R-38): every published guide, newest first (GuideQuery::published), as `_guide_card`s; an empty
+    state while there is none; a link to /ueber-uns.
+-#}
+{% set breadcrumb = [
+    {name: 'breadcrumb.home'|trans({}, 'seo'), url: url('home')},
+    {name: 'guides.breadcrumb'|trans({}, 'search')},
+] %}
+
+{% block title %}{{ 'guides.title'|trans({}, 'search') }}{% endblock %}
+
+{% block meta %}<meta name="description" content="{{ 'guides.meta_description'|trans({}, 'search') }}">{% endblock %}
+
+{% block canonical %}<link rel="canonical" href="{{ url('guides') }}">{% endblock %}
+
+{% block jsonld %}{{ parent() }}{{ breadcrumb_jsonld(breadcrumb) }}{% endblock %}
+
+{% block hero %}
+    <section class="listing-hero landing-hero guide-hero" aria-labelledby="guides-title">
+        <div class="container">
+            {{ include('components/_breadcrumb.html.twig', {items: breadcrumb, label: 'landing.breadcrumb_label'|trans({}, 'search')}, with_context = false) }}
+            <h1 class="listing-hero__title" id="guides-title">{{ 'guides.heading'|trans({}, 'search') }}</h1>
+            <div class="listing-hero__intro"><p>{{ 'guides.intro'|trans({}, 'search') }}</p></div>
+        </div>
+    </section>
+{% endblock %}
+
+{% block main %}
+    <div class="guide guides container">
+        {%- if guides is empty %}
+        <p class="guides__empty">{{ 'guides.empty'|trans({}, 'search') }}</p>
+        {%- else %}
+        <ul class="guides__list">
+            {%- for guide in guides %}
+            <li class="guides__item">{{ include('search/guide/_guide_card.html.twig', {guide: guide}, with_context = false) }}</li>
+            {%- endfor %}
+        </ul>
+        {%- endif %}
+        <p class="guide__about"><a href="{{ path('about') }}">{{ 'guides.about_link'|trans({}, 'search') }}</a></p>
+    </div>
+{% endblock %}
