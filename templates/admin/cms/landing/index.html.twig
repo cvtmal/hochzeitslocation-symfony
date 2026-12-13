@@ -1,0 +1,66 @@
+{#
+    Landingpages (#76): every stored landing page. Context from `LandingPageListController`:
+    rows list<{page: LandingPageRow, count: int, noindex_reason: 'marked'|'few_venues'|null}>, min_venues.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ 'landing.list.title'|trans({}, 'cms') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'landing.list.title'|trans({}, 'cms') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'landing.list.title'|trans({}, 'cms') }} <span class="muted">{{ rows|length|swiss_number }}</span></h1>
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    {% embed 'admin/components/_table.html.twig' with {
+        label: 'landing.list.table_label'|trans({}, 'cms'),
+        id: 'landing-list',
+        columns: [
+            {label: 'landing.list.column.type'|trans({}, 'cms')},
+            {label: 'landing.list.column.slug'|trans({}, 'cms')},
+            {label: 'landing.list.column.name'|trans({}, 'cms')},
+            {label: 'landing.list.column.venues'|trans({}, 'cms')},
+            {label: 'landing.list.column.indexing'|trans({}, 'cms')},
+            {label: 'landing.list.column.edited'|trans({}, 'cms')},
+        ],
+        rows: rows,
+        min_venues: min_venues,
+    } only %}
+        {% block rows %}
+            {% for row in rows %}
+                {% embed 'admin/components/_table_row.html.twig' with {page: row.page, count: row.count, noindex_reason: row.noindex_reason, min_venues: min_venues} only %}
+                    {% block cells %}
+                        <td>{{ include('admin/components/_pill.html.twig', {
+                            label: ('landing.type.' ~ page.type.value)|trans({}, 'cms'),
+                            tone: page.type.value == 'region' ? 'blue' : 'grey',
+                        }, with_context = false) }}</td>
+                        <td><a class="landing-list__link" href="{{ path('admin_landing_pages_edit', {id: page.id}) }}">{{ page.slug }}</a></td>
+                        <td>{{ page.name }}</td>
+                        <td>{{ count|swiss_number }}</td>
+                        <td>
+                            {%- if noindex_reason is null -%}
+                                {{ include('admin/components/_pill.html.twig', {label: 'landing.indexing.indexable'|trans({}, 'cms'), tone: 'green'}, with_context = false) }}
+                            {%- else -%}
+                                <span title="{{ ('landing.indexing.reason.' ~ noindex_reason)|trans({min: min_venues|swiss_number}, 'cms') }}">
+                                    {{- include('admin/components/_pill.html.twig', {label: 'landing.indexing.noindex'|trans({}, 'cms'), tone: 'grey'}, with_context = false) -}}
+                                </span>
+                            {%- endif -%}
+                        </td>
+                        <td class="muted">{{ page.updatedAt|swiss_date }}</td>
+                    {% endblock %}
+                {% endembed %}
+            {% endfor %}
+        {% endblock %}
+        {% block empty %}
+            {{ include('admin/components/_empty.html.twig', {icon: 'file-text', title: 'landing.list.empty.title'|trans({}, 'cms')}, with_context = false) }}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

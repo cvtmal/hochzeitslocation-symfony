@@ -115,6 +115,20 @@ final class LandingPageQueryTest extends KernelTestCase
         self::assertCount(3, $statements->getData()['default'] ?? []);
     }
 
+    public function test_a_former_slug_names_the_pages_current_slug(): void
+    {
+        $this->connection->executeStatement(<<<'SQL'
+            INSERT INTO landing_page_slug_history (id, landing_page_id, slug)
+            SELECT gen_random_uuid(), id, 'burgen-und-schloesser' FROM landing_pages WHERE slug = 'schloss'
+            SQL);
+        $statements = $this->statements();
+
+        self::assertSame('schloss', $this->query->currentSlugFor('burgen-und-schloesser'));
+        self::assertNull($this->query->currentSlugFor('schloss'));
+        self::assertNull($this->query->currentSlugFor('gibt-es-nicht'));
+        self::assertCount(3, $statements->getData()['default'] ?? []);
+    }
+
     public function test_the_region_of_the_page_wins_over_a_stored_region_parameter(): void
     {
         $this->addCombo('bern/hochzeitssaal', 'bern', '{"kind": ["hall"], "region": "zuerich"}');

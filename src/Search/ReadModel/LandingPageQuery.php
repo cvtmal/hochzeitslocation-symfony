@@ -10,7 +10,8 @@ use Doctrine\DBAL\Connection;
 use Symfony\Component\HttpFoundation\InputBag;
 
 /**
- * Reads `landing_pages` (#66) for the public pages: one page by its slug, the hub regions'
+ * Reads `landing_pages` (#66) for the public pages: one page by its slug (or, #76, the current
+ * slug of a former one), the hub regions'
  * pages, every page, the pages one page links to, and the indexable pages with their venue
  * count for the sitemap and `/llms.txt`. Each method is one statement, except `indexable()`
  * (one aggregate per page). The table is the Cms module's.
@@ -45,6 +46,20 @@ final class LandingPageQuery
         );
 
         return false === $row ? null : self::view($row);
+    }
+
+    /**
+     * The current slug of the page that once had this slug (`landing_page_slug_history`, #76),
+     * null when no page had it. For the 301 of an old address; ask bySlug() first.
+     */
+    public function currentSlugFor(string $slug): ?string
+    {
+        $current = $this->connection->fetchOne(
+            'SELECT p.slug FROM landing_page_slug_history h JOIN landing_pages p ON p.id = h.landing_page_id WHERE h.slug = :slug',
+            ['slug' => $slug],
+        );
+
+        return \is_string($current) ? $current : null;
     }
 
     /**

@@ -32,6 +32,23 @@ final class ReservedPathsRouterTest extends KernelTestCase
         }
     }
 
+    public function test_every_directory_under_public_is_reserved(): void
+    {
+        $projectDir = self::getContainer()->getParameter('kernel.project_dir');
+        self::assertIsString($projectDir);
+        $reserved = $this->reservedPaths();
+
+        $directories = 0;
+        foreach (new \DirectoryIterator($projectDir.'/public') as $entry) {
+            if ($entry->isDot() || !$entry->isDir() || str_starts_with($entry->getFilename(), '.')) {
+                continue;
+            }
+            ++$directories;
+            self::assertTrue($reserved->isReserved($entry->getFilename()), $entry->getFilename());
+        }
+        self::assertGreaterThan(0, $directories);
+    }
+
     private function reservedPaths(): ReservedPaths
     {
         $reserved = self::getContainer()->get(ReservedPaths::class);

@@ -110,6 +110,38 @@ final class SaveRegionTest extends KernelTestCase
             yield $slug => [$slug];
         }
         yield 'a closing line feed' => ["a\n"];
+        yield 'longer than the 64 characters of an audit subject' => [str_repeat('a', 65)];
+    }
+
+    public function test_a_slug_of_64_characters_is_accepted(): void
+    {
+        $slug = str_repeat('a', 64);
+        $this->answer($this->area($slug));
+
+        self::assertSame(1, $this->rows($slug));
+    }
+
+    public function test_a_save_writes_one_audit_row_named_by_the_slug(): void
+    {
+        $id = $this->answer($this->area('testregion'));
+        self::assertIsString($id);
+        $this->answer(new SaveRegion($id, 'testregion', 'Testregion neu', RegionType::Area, null, 'hochzeitslocation testregion', false, false, RegionRule::empty()));
+        $this->refusal($this->area('admin'), RegionSlugReserved::class);
+
+        $rows = $this->connection->fetchAllAssociative("SELECT command, subject_id, changes::text AS changes FROM admin_audit_log WHERE subject_type = 'region' ORDER BY created_at, id");
+        $rows = array_map(static function (array $row): array {
+            self::assertIsString($row['changes']);
+            $changes = json_decode($row['changes'], true, flags: \JSON_THROW_ON_ERROR);
+            self::assertIsArray($changes);
+            ksort($changes);
+
+            return ['command' => $row['command'], 'subject_id' => $row['subject_id'], 'changes' => $changes];
+        }, $rows);
+
+        self::assertSame([
+            ['command' => SaveRegion::class, 'subject_id' => 'testregion', 'changes' => ['created' => true, 'type' => 'area']],
+            ['command' => SaveRegion::class, 'subject_id' => 'testregion', 'changes' => ['created' => false, 'type' => 'area']],
+        ], $rows);
     }
 
     public function test_a_hub_cannot_have_a_parent(): void

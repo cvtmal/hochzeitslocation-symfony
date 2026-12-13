@@ -9,8 +9,10 @@ use App\Cms\ReadModel\VenueEdit;
 use App\Cms\ReadModel\VenueListRow;
 use App\Cms\ValueObject\TriState;
 use App\Cms\ValueObject\VenueCard;
+use App\Geo\Exception\InvalidRegion;
 use App\Geo\ValueObject\RegionType;
 use App\Shared\Translation\EnabledLocale;
+use App\Shared\ValueObject\LandingPageType;
 use App\Venues\Command\AddRoom;
 use App\Venues\Command\AddVenueDocument;
 use App\Venues\Command\AddVenuePhoto;
@@ -97,6 +99,15 @@ final class CmsTranslationKeysTest extends KernelTestCase
         }
         foreach (RegionType::cases() as $case) {
             $keys[] = 'regions.type.'.$case->value;
+        }
+        foreach (LandingPageType::cases() as $case) {
+            $keys[] = 'landing.type.'.$case->value;
+        }
+        foreach (['marked', 'few_venues'] as $reason) {
+            $keys[] = 'landing.indexing.reason.'.$reason;
+        }
+        foreach ([InvalidRegion::SLUG_FORMAT, InvalidRegion::NAME, InvalidRegion::MAIN_KEYWORD, InvalidRegion::UNKNOWN, InvalidRegion::HUB_WITH_PARENT, InvalidRegion::UNKNOWN_PARENT, InvalidRegion::PARENT_LOOP] as $problem) {
+            $keys[] = 'region.editor.error.'.$problem;
         }
         $commands = [
             RecordVenueCreated::class, ChangeVenueBasics::class, ChangeVenueTexts::class, RelocateVenue::class,

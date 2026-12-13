@@ -84,6 +84,33 @@ cms:
         too_long: Bitte höchstens {limit} Zeichen eingeben.
         version:
             invalid: Das Formular ist veraltet. Bitte die Seite neu laden.
+    landing:
+        too_long: Bitte höchstens {limit} Zeichen eingeben.
+        slug:
+            required: Bitte einen Slug eingeben.
+            format: Nur Kleinbuchstaben, Ziffern und einzelne Bindestriche, höchstens ein Schrägstrich, zum Beispiel «zuerich/hochzeitssaal».
+        name:
+            required: Bitte einen Namen eingeben.
+        section:
+            incomplete: Bitte Überschrift und Text ausfüllen.
+        faq:
+            incomplete: Bitte Frage und Antwort ausfüllen.
+    region:
+        too_long: Bitte höchstens {limit} Zeichen eingeben.
+        name:
+            required: Bitte einen Namen eingeben.
+        slug:
+            required: Bitte einen Slug eingeben.
+            format: Nur Kleinbuchstaben, Ziffern und einzelne Bindestriche, zum Beispiel «zuerichsee».
+        main_keyword:
+            required: Bitte ein Haupt-Keyword eingeben.
+        type:
+            required: Bitte einen Typ wählen.
+        km:
+            required: Bitte einen Umkreis in km eingeben.
+            range: Bitte eine Zahl über 0 und höchstens 50 eingeben.
+        circle:
+            town_required: Bitte einen Ort wählen.
     room:
         name:
             required: Bitte einen Namen eingeben.

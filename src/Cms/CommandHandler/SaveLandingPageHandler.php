@@ -6,11 +6,13 @@ namespace App\Cms\CommandHandler;
 
 use App\Cms\Command\SaveLandingPage;
 use App\Cms\Entity\LandingPage;
+use App\Cms\Entity\LandingPageSlugHistory;
 use App\Cms\Exception\InvalidLandingPage;
 use App\Cms\Exception\LandingPageSlugReserved;
 use App\Cms\Exception\LandingPageSlugTaken;
 use App\Cms\Exception\LandingPageStale;
 use App\Cms\Repository\LandingPageRepository;
+use App\Cms\Repository\LandingPageSlugHistoryRepository;
 use App\Geo\Repository\RegionRepository;
 use App\Shared\Messenger\CommandHandlerInterface;
 use App\Shared\Routing\ReservedPaths;
@@ -26,7 +28,12 @@ use Symfony\Component\Uid\Uuid;
  * Stores a landing page (#66) and answers its id. The slug check runs first for a clear
  * error; uk_landing_pages_slug decides under concurrency, mapped to LandingPageSlugTaken by
  * flushing here. Only the first slug segment is a path at the root of the site, so only it
- * is compared with the reserved paths.
+ * is compared with the reserved paths. A two-segment slug is a combination page under a
+ * region, and its second segment is the hall page's (#66: `zuerich/hochzeitssaal`).
+ *
+ * A slug change keeps the old slug in landing_page_slug_history (#76), so the old address
+ * answers a 301: a slug in another page's history is taken, one in the page's own history is
+ * taken back (its row goes), the venue order of VenueSlugs::moveTo().
  *
  * The criteria are stored as given once their shape is right: whether they are a canonical
  * query of `/locations` is not this handler's question, Cms may not use Search. No CHECK
@@ -41,6 +48,8 @@ final class SaveLandingPageHandler implements CommandHandlerInterface
 {
     /** chk_landing_pages_slug; D: without it `$` also matches before a closing line feed. */
     private const string SLUG_PATTERN = '/^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)?$/D';
+    /** The second segment of every two-segment slug. */
+    private const string COMBO_SEGMENT = 'hochzeitssaal';
     /** Not the column's 120: the slug is the audit row's subject id, which holds 64. */
     private const int MAX_SLUG_LENGTH = 64;
     private const int MAX_NAME_LENGTH = 120;
@@ -58,6 +67,7 @@ final class SaveLandingPageHandler implements CommandHandlerInterface
 
     public function __construct(
         private readonly LandingPageRepository $pages,
+        private readonly LandingPageSlugHistoryRepository $slugHistory,
         private readonly RegionRepository $regions,
         private readonly ReservedPaths $reservedPaths,
         private readonly EntityManagerInterface $em,
@@ -70,6 +80,10 @@ final class SaveLandingPageHandler implements CommandHandlerInterface
         $slug = $command->slug;
         if (1 !== preg_match(self::SLUG_PATTERN, $slug) || \strlen($slug) > self::MAX_SLUG_LENGTH) {
             throw InvalidLandingPage::slugFormat($slug, self::MAX_SLUG_LENGTH);
+        }
+        $segments = explode('/', $slug);
+        if (2 === \count($segments) && self::COMBO_SEGMENT !== $segments[1]) {
+            throw InvalidLandingPage::comboSlug($slug, self::COMBO_SEGMENT);
         }
         $name = $this->text('name', $command->name, self::MAX_NAME_LENGTH) ?? throw InvalidLandingPage::name(self::MAX_NAME_LENGTH);
         $mainKeyword = $this->text('main keyword', $command->mainKeyword, self::MAX_MAIN_KEYWORD_LENGTH);
@@ -84,7 +98,7 @@ final class SaveLandingPageHandler implements CommandHandlerInterface
         $type = $command->type;
         $this->refuseWrongShape($type, null !== $command->regionSlug, [] !== $criteria);
 
-        if ($this->reservedPaths->isReserved(explode('/', $slug)[0])) {
+        if ($this->reservedPaths->isReserved($segments[0])) {
             throw LandingPageSlugReserved::forSlug($slug);
         }
 
@@ -97,6 +111,10 @@ final class SaveLandingPageHandler implements CommandHandlerInterface
         }
         $holder = $this->pages->findOneBySlug($slug);
         if (null !== $holder && $holder->id() !== $page?->id()) {
+            throw LandingPageSlugTaken::forSlug($slug);
+        }
+        $former = $this->slugHistory->findOneBySlug($slug);
+        if (null !== $former && $former->landingPage()->id() !== $page?->id()) {
             throw LandingPageSlugTaken::forSlug($slug);
         }
 
@@ -115,6 +133,7 @@ final class SaveLandingPageHandler implements CommandHandlerInterface
             $page = new LandingPage($slug, $name, $type, $region, $criteria, $parent, $mainKeyword, $command->indexable, $title, $metaDescription, $h1, $intro, $sections, $faq);
             $this->em->persist($page);
         } else {
+            $this->moveSlug($page, $slug);
             $page->revise($slug, $name, $type, $region, $criteria, $parent, $mainKeyword, $command->indexable, $title, $metaDescription, $h1, $intro, $sections, $faq);
         }
 
@@ -127,6 +146,20 @@ final class SaveLandingPageHandler implements CommandHandlerInterface
         $this->commandBus->dispatch(new PurgeListingsCache(), [new DispatchAfterCurrentBusStamp()]);
 
         return $page->id();
+    }
+
+    /**
+     * The history side of a slug change: the page's own history row of the new slug goes (it
+     * is current again), the old slug becomes history.
+     */
+    private function moveSlug(LandingPage $page, string $newSlug): void
+    {
+        $oldSlug = $page->slug();
+        if ($oldSlug === $newSlug) {
+            return;
+        }
+        $this->slugHistory->deleteForPage($page, $newSlug);
+        $this->em->persist(new LandingPageSlugHistory($page, $oldSlug));
     }
 
     /**

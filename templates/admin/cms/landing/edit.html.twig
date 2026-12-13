@@ -1,0 +1,111 @@
+{#
+    One landing page (#76). Context from `LandingPageEditController`: page (LandingPageEdit; for a new region page
+    the preset, id ''), is_new, facts (LandingPageFacts: path, count, the default texts), criteria (list<string>,
+    `parameter: value` lines), form, stale (a 409 re-render), last_edit (?AuditLogRow).
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% form_theme form 'admin/form/theme.html.twig' %}
+
+{%- set heading = is_new
+    ? 'landing.editor.title_new'|trans({name: page.name}, 'cms')
+    : 'landing.editor.title'|trans({name: page.name}, 'cms') -%}
+
+{% block title %}{{ heading }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_landing_pages') }}">{{ 'landing.list.title'|trans({}, 'cms') }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ page.name }}</li>
+{% endblock %}
+
+{% block page_header %}
+    {%- set parts = [('landing.type.' ~ page.type.value)|trans({}, 'cms'), '/' ~ page.slug] -%}
+    {%- if last_edit -%}
+        {%- set when = last_edit.createdAt|swiss_date ~ ', ' ~ last_edit.createdAt|date('H:i', 'Europe/Zurich') -%}
+        {%- set parts = parts|merge([last_edit.actorName
+            ? 'editor.meta.edited_by'|trans({name: last_edit.actorName, date: when}, 'cms')
+            : 'editor.meta.edited_at'|trans({date: when}, 'cms')]) -%}
+    {%- endif -%}
+    {% embed 'admin/components/_record_header.html.twig' with {title: heading, subtitle: parts|join(' · '), facts: facts, is_new: is_new} only %}
+        {% block actions %}
+            {% if not is_new %}
+                {{ include('admin/components/_button.html.twig', {
+                    label: 'landing.editor.open'|trans({}, 'cms'),
+                    href: facts.path,
+                    attributes: {target: '_blank', rel: 'noopener'},
+                }, with_context = false) }}
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}
+
+{% block main %}
+    {{ form_start(form, {attr: {id: 'landing-form', class: 'content-editor', novalidate: 'novalidate', 'data-unsaved-guard': ''}}) }}
+        {% embed 'admin/components/_card.html.twig' with {title: 'landing.editor.card.page'|trans({}, 'cms'), id: 'landing-facts', page: page, facts: facts, criteria: criteria} only %}
+            {% block body %}
+                <div class="landing-facts">
+                    {{ include('admin/components/_property.html.twig', {label: 'landing.editor.fact.type'|trans({}, 'cms'), value: ('landing.type.' ~ page.type.value)|trans({}, 'cms')}, with_context = false) }}
+                    {{ include('admin/components/_property.html.twig', {label: 'landing.editor.fact.region'|trans({}, 'cms'), value: page.regionSlug ?: 'landing.editor.fact.none'|trans({}, 'cms')}, with_context = false) }}
+                    {{ include('admin/components/_property.html.twig', {label: 'landing.editor.fact.parent'|trans({}, 'cms'), value: page.parentSlug ? '/' ~ page.parentSlug : 'landing.editor.fact.none'|trans({}, 'cms')}, with_context = false) }}
+                    {{ include('admin/components/_property.html.twig', {label: 'landing.editor.fact.criteria'|trans({}, 'cms'), value: criteria ? criteria|join(' · ') : 'landing.editor.fact.none'|trans({}, 'cms')}, with_context = false) }}
+                    {{ include('admin/components/_property.html.twig', {label: 'landing.editor.fact.venues'|trans({}, 'cms'), value: facts.count|swiss_number}, with_context = false) }}
+                </div>
+                <p class="muted">{{ 'landing.editor.import_note'|trans({}, 'cms') }}</p>
+            {% endblock %}
+        {% endembed %}
+
+        {% embed 'admin/components/_card.html.twig' with {title: 'landing.editor.card.address'|trans({}, 'cms'), id: 'landing-address', editor_form: form, stale: stale, page: page, is_new: is_new} only %}
+            {% block body %}
+                {{ form_errors(editor_form) }}
+                {% if stale %}
+                    <p class="content-editor__stale"><a href="{{ is_new ? path('admin_landing_pages_new', {region: page.regionSlug}) : path('admin_landing_pages_edit', {id: page.id}) }}">{{ 'text.error.stale_reload'|trans({}, 'cms') }}</a></p>
+                {% endif %}
+                {{ form_row(editor_form.slug) }}
+                {{ form_row(editor_form.name) }}
+                {{ form_row(editor_form.mainKeyword) }}
+                {{ form_row(editor_form.indexable) }}
+            {% endblock %}
+        {% endembed %}
+
+        {% embed 'admin/components/_card.html.twig' with {title: 'landing.editor.card.search'|trans({}, 'cms'), id: 'landing-search', editor_form: form} only %}
+            {% block body %}
+                {{ form_row(editor_form.title) }}
+                {{ form_row(editor_form.metaDescription) }}
+            {% endblock %}
+        {% endembed %}
+
+        {{ include('admin/cms/landing/_serp_preview.html.twig', {form: form, facts: facts}, with_context = false) }}
+
+        {% embed 'admin/components/_card.html.twig' with {title: 'landing.editor.card.heading'|trans({}, 'cms'), id: 'landing-heading', editor_form: form} only %}
+            {% block body %}
+                {{ form_row(editor_form.h1) }}
+                {{ form_row(editor_form.intro) }}
+            {% endblock %}
+        {% endembed %}
+
+        {% embed 'admin/components/_card.html.twig' with {title: 'landing.editor.card.sections'|trans({}, 'cms'), id: 'landing-sections', editor_form: form} only %}
+            {% block body %}
+                {% for row in editor_form.sectionRows %}
+                    {{ form_row(row.heading) }}
+                    {{ form_row(row.body) }}
+                {% endfor %}
+                {% do editor_form.sectionRows.setRendered %}
+            {% endblock %}
+        {% endembed %}
+
+        {% embed 'admin/components/_card.html.twig' with {title: 'landing.editor.card.faq'|trans({}, 'cms'), id: 'landing-faq', editor_form: form} only %}
+            {% block body %}
+                <p class="muted">{{ 'landing.editor.faq_hint'|trans({}, 'cms') }}</p>
+                {% for row in editor_form.faqRows %}
+                    {{ form_row(row.question) }}
+                    {{ form_row(row.answer) }}
+                {% endfor %}
+                {% do editor_form.faqRows.setRendered %}
+            {% endblock %}
+            {% block foot %}
+                {{ include('admin/components/_button.html.twig', {label: 'editor.save'|trans({}, 'cms'), variant: 'primary', type: 'submit'}, with_context = false) }}
+            {% endblock %}
+        {% endembed %}
+    {{ form_end(form) }}
+{% endblock %}

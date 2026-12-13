@@ -9,13 +9,38 @@ use App\Shared\ValueObject\LandingPageType;
 
 /**
  * A landing page cannot be saved as given. A reserved and a taken slug have their own
- * exceptions, LandingPageSlugReserved and LandingPageSlugTaken.
+ * exceptions, LandingPageSlugReserved and LandingPageSlugTaken. `slugProblem()` names a refusal
+ * of the slug, so the editor (#76) can put it on the slug field.
  */
 final class InvalidLandingPage extends DomainException
 {
+    public const string SLUG_FORMAT = 'format';
+    public const string SLUG_COMBO = 'combo';
+
+    private ?string $slugProblem = null;
+
     public static function slugFormat(string $slug, int $max): self
     {
-        return new self(\sprintf('The slug "%s" must be lower-case letters, digits and single hyphens, with one inner slash at most and at most %d characters.', $slug, $max));
+        $exception = new self(\sprintf('The slug "%s" must be lower-case letters, digits and single hyphens, with one inner slash at most and at most %d characters.', $slug, $max));
+        $exception->slugProblem = self::SLUG_FORMAT;
+
+        return $exception;
+    }
+
+    public static function comboSlug(string $slug, string $segment): self
+    {
+        $exception = new self(\sprintf('The slug "%s" has two segments, so its second segment must be "%s".', $slug, $segment));
+        $exception->slugProblem = self::SLUG_COMBO;
+
+        return $exception;
+    }
+
+    /**
+     * SLUG_FORMAT or SLUG_COMBO when the slug was refused, null for any other refusal.
+     */
+    public function slugProblem(): ?string
+    {
+        return $this->slugProblem;
     }
 
     public static function name(int $max): self

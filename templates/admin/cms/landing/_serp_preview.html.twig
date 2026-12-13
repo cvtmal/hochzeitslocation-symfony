@@ -1,0 +1,16 @@
+{#
+    Search-result preview of a landing page (#26, back in #76 with one language): title, URL and description.
+    Include with `with_context = false`: form (the editor's FormView), facts (LandingPageFacts).
+    `assets/js/admin/serp-preview.js` keeps `[data-serp-target]` in step with the fields carrying
+    `data-serp-source`; an empty field shows the page's default.
+#}
+{% embed 'admin/components/_card.html.twig' with {title: 'landing.editor.preview.title'|trans({}, 'cms'), id: 'landing-serp', form: form, facts: facts} only %}
+    {% block body %}
+        <p class="muted">{{ 'landing.editor.preview.text'|trans({}, 'cms') }}</p>
+        <div class="serp-preview">
+            <p class="serp-preview__url">{{ absolute_url(facts.path) }}</p>
+            <p class="serp-preview__title" data-serp-target="title">{{ form.title.vars.value|default('')|trim ?: facts.defaultTitle }}</p>
+            <p class="serp-preview__description" data-serp-target="description">{{ form.metaDescription.vars.value|default('')|trim ?: facts.defaultDescription }}</p>
+        </div>
+    {% endblock %}
+{% endembed %}

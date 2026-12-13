@@ -162,11 +162,91 @@ final class SaveLandingPageTest extends KernelTestCase
         $seeded = $this->pageId('zuerich/hochzeitssaal');
         self::assertSame($seeded, $this->answer(new SaveLandingPage($seeded, 'zuerich/hochzeitssaal', 'Hochzeitssaal Zürich', LandingPageType::Combo, 'zuerich', ['kind' => ['hall'], 'capacity_min' => '80'], 'zuerich', 'hochzeitssaal zürich', true, null, null, null, null, [], [])));
 
-        $id = $this->answer(new SaveLandingPage(null, 'bern/admin', 'Admin Bern', LandingPageType::Combo, 'bern', ['kind' => ['hall']], 'bern', null, true, null, null, null, null, [], []));
+        // #76: the second segment is always `hochzeitssaal`, which is not reserved; `bern/admin`
+        // is refused as a combo slug now (test_a_two_segment_slug_must_end_in_hochzeitssaal).
+        $id = $this->answer(new SaveLandingPage(null, 'bern/hochzeitssaal', 'Hochzeitssaal Bern', LandingPageType::Combo, 'bern', ['kind' => ['hall']], 'bern', null, true, null, null, null, null, [], []));
 
         self::assertIsString($id);
-        self::assertSame(1, $this->rows('bern/admin'));
+        self::assertSame(1, $this->rows('bern/hochzeitssaal'));
         self::assertSame('bern', $this->row($id)['region']);
+    }
+
+    public function test_a_two_segment_slug_must_end_in_hochzeitssaal(): void
+    {
+        $refusal = $this->refusal(new SaveLandingPage(null, 'bern/admin', 'Admin Bern', LandingPageType::Combo, 'bern', ['kind' => ['hall']], 'bern', null, true, null, null, null, null, [], []), InvalidLandingPage::class);
+
+        self::assertSame(InvalidLandingPage::comboSlug('bern/admin', 'hochzeitssaal')->getMessage(), $refusal->getMessage());
+        self::assertSame(0, $this->rows('bern/admin'));
+
+        $seeded = $this->pageId('zuerich/hochzeitssaal');
+        $this->refusal(new SaveLandingPage($seeded, 'zuerich/saal', 'Hochzeitssaal Zürich', LandingPageType::Combo, 'zuerich', ['kind' => ['hall'], 'capacity_min' => '80'], 'zuerich', null, true, null, null, null, null, [], []), InvalidLandingPage::class);
+        self::assertSame(1, $this->rows('zuerich/hochzeitssaal'));
+    }
+
+    #[DataProvider('publicDirectorySlugs')]
+    public function test_admin_and_media_are_refused(string $slug): void
+    {
+        $this->refusal($this->kind($slug), LandingPageSlugReserved::class);
+
+        self::assertSame(0, $this->rows($slug));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function publicDirectorySlugs(): iterable
+    {
+        yield 'admin' => ['admin'];
+        yield 'media' => ['media'];
+        yield 'assets' => ['assets'];
+        yield 'admin-build' => ['admin-build'];
+    }
+
+    public function test_a_renamed_page_keeps_its_old_slug_in_the_history(): void
+    {
+        $id = $this->pageId('schloss');
+
+        self::assertSame($id, $this->answer($this->kind('schloss-und-burg', $id)));
+
+        self::assertSame(['schloss'], $this->history($id));
+        self::assertSame(0, $this->rows('schloss'));
+        self::assertSame(1, $this->rows('schloss-und-burg'));
+    }
+
+    public function test_an_unchanged_slug_writes_no_history(): void
+    {
+        $id = $this->pageId('schloss');
+
+        $this->answer($this->kind('schloss', $id));
+
+        self::assertSame([], $this->history($id));
+    }
+
+    public function test_taking_back_an_old_slug_removes_it_from_the_history(): void
+    {
+        $id = $this->pageId('schloss');
+        $this->answer($this->kind('schloss-und-burg', $id));
+        $this->em->clear();
+
+        self::assertSame($id, $this->answer($this->kind('schloss', $id)));
+
+        self::assertSame(['schloss-und-burg'], $this->history($id));
+        self::assertSame(1, $this->rows('schloss'));
+    }
+
+    public function test_a_slug_in_another_pages_history_is_taken(): void
+    {
+        $id = $this->pageId('schloss');
+        $this->answer($this->kind('schloss-und-burg', $id));
+        $this->em->clear();
+
+        $refusal = $this->refusal($this->kind('schloss'), LandingPageSlugTaken::class);
+        self::assertSame(LandingPageSlugTaken::forSlug('schloss')->getMessage(), $refusal->getMessage());
+        $this->refusal($this->kind('schloss', $this->pageId('weingut')), LandingPageSlugTaken::class);
+
+        self::assertSame(0, $this->rows('schloss'));
+        self::assertSame(1, $this->rows('weingut'));
+        self::assertSame(['schloss'], $this->history($id));
     }
 
     public function test_a_taken_slug_is_refused(): void
@@ -559,6 +639,17 @@ final class SaveLandingPageTest extends KernelTestCase
         self::assertIsString($id);
 
         return $id;
+    }
+
+    /**
+     * @return list<string> the page's former slugs, sorted
+     */
+    private function history(string $id): array
+    {
+        /** @var list<string> $slugs */
+        $slugs = $this->connection->fetchFirstColumn('SELECT slug FROM landing_page_slug_history WHERE landing_page_id = :id ORDER BY slug', ['id' => $id]);
+
+        return $slugs;
     }
 
     private function rows(string $slug): int

@@ -24,6 +24,8 @@ final class LandingPageSchemaTest extends KernelTestCase
      * stays out of PHPStan's sight.
      */
     private const MIGRATION_FILE = 'migrations/Version20261212234056.php';
+    /** #76's landing_page_slug_history references landing_pages: down first, up last. */
+    private const HISTORY_MIGRATION_FILE = 'migrations/Version20261213110957.php';
 
     private const UPDATE = 'UPDATE landing_pages SET %s WHERE slug = \'%s\'';
 
@@ -141,17 +143,19 @@ final class LandingPageSchemaTest extends KernelTestCase
      */
     public function test_down_reverses_up(): void
     {
+        $this->runMigration('down', self::HISTORY_MIGRATION_FILE);
         $this->runMigration('down');
         self::assertNull($this->connection->fetchOne("SELECT to_regclass('landing_pages')"));
 
         $this->runMigration('up');
+        $this->runMigration('up', self::HISTORY_MIGRATION_FILE);
         self::assertSame('landing_pages', $this->connection->fetchOne("SELECT to_regclass('landing_pages')::text"));
         self::assertSame(52, $this->connection->fetchOne('SELECT count(*) FROM landing_pages'));
     }
 
-    private function runMigration(string $direction): void
+    private function runMigration(string $direction, string $migrationFile = self::MIGRATION_FILE): void
     {
-        $file = \dirname(__DIR__, 3).'/'.self::MIGRATION_FILE;
+        $file = \dirname(__DIR__, 3).'/'.$migrationFile;
         require_once $file;
         $class = 'DoctrineMigrations\\'.basename($file, '.php');
         $migration = new $class($this->connection, new NullLogger());

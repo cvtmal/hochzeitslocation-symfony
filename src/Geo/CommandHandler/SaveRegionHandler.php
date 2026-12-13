@@ -29,7 +29,8 @@ final class SaveRegionHandler implements CommandHandlerInterface
 {
     /** D: without it `$` also matches before a closing line feed. */
     private const string SLUG_PATTERN = '/^[a-z0-9]+(-[a-z0-9]+)*$/D';
-    private const int MAX_SLUG_LENGTH = 80;
+    // The audit subject id holds 64 characters (SaveRegion::auditSubject()).
+    private const int MAX_SLUG_LENGTH = 64;
     private const int MAX_NAME_LENGTH = 100;
     private const int MAX_MAIN_KEYWORD_LENGTH = 150;
     private const int MAX_PARENT_STEPS = 10;

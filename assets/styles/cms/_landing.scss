@@ -1,0 +1,85 @@
+// The landing editor's search-result preview (#76), restored from #26's `_pages.scss` (removed in #66).
+.serp-preview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--a-space-1);
+    padding: var(--a-space-4);
+    border: 1px solid var(--a-line);
+    border-radius: var(--a-r-md);
+    background: var(--a-surface);
+    overflow-wrap: anywhere;
+
+    p {
+        margin: 0;
+    }
+}
+
+.serp-preview__url {
+    color: var(--a-muted);
+    font-size: .8125rem;
+}
+
+.serp-preview__title {
+    color: var(--a-link);
+    font-size: 1.125rem;
+    line-height: 1.3;
+}
+
+.serp-preview__description {
+    color: var(--a-ink);
+    font-size: .875rem;
+    line-height: 1.5;
+}
+
+// The editor's read-only facts: type, region, parent, criteria, venue count.
+.landing-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: var(--a-space-4);
+    overflow-wrap: anywhere;
+}
+
+// The region list (#76): a child region is indented by its depth in the tree.
+.region-list__name {
+    display: inline-block;
+}
+
+.region-list__name--depth-1 {
+    margin-inline-start: var(--a-space-4);
+}
+
+.region-list__name--depth-2 {
+    margin-inline-start: var(--a-space-7);
+}
+
+.region-list__name--depth-3 {
+    margin-inline-start: calc(var(--a-space-7) + var(--a-space-4));
+}
+
+// The region editor's rule card: one heading per part, the circles as groups of fields.
+.region-rule__heading {
+    margin: var(--a-space-6) 0 var(--a-space-2);
+    font-size: 1rem;
+
+    &:first-of-type {
+        margin-block-start: var(--a-space-2);
+    }
+}
+
+.region-rule__rows,
+.region-rule__circle {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: var(--a-space-4);
+    align-items: end;
+}
+
+.region-rule__circle + .region-rule__circle {
+    margin-block-start: var(--a-space-4);
+}
+
+.region-rule__circle-centre {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-weight: 600;
+}

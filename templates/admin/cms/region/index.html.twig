@@ -1,0 +1,73 @@
+{#
+    Regionen (#76): every region in tree order. Context from `RegionListController`: rows list<RegionAdminRow>.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ 'region.list.title'|trans({}, 'cms') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'region.list.title'|trans({}, 'cms') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'region.list.title'|trans({}, 'cms') }} <span class="muted">{{ rows|length|swiss_number }}</span></h1>
+        </div>
+        <div class="page-header__actions">
+            {{ include('admin/components/_button.html.twig', {label: 'region.list.new'|trans({}, 'cms'), variant: 'primary', icon: 'plus', href: path('admin_regions_new')}, with_context = false) }}
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    {% embed 'admin/components/_table.html.twig' with {
+        label: 'region.list.table_label'|trans({}, 'cms'),
+        id: 'region-list',
+        columns: [
+            {label: 'region.list.column.name'|trans({}, 'cms')},
+            {label: 'region.list.column.slug'|trans({}, 'cms')},
+            {label: 'region.list.column.type'|trans({}, 'cms')},
+            {label: 'region.list.column.parent'|trans({}, 'cms')},
+            {label: 'region.list.column.lake'|trans({}, 'cms')},
+            {label: 'region.list.column.stated'|trans({}, 'cms')},
+            {label: 'region.list.column.venues'|trans({}, 'cms')},
+            {label: 'region.list.column.landing'|trans({}, 'cms')},
+            {label: 'region.list.column.edited'|trans({}, 'cms')},
+        ],
+        rows: rows,
+    } only %}
+        {% block rows %}
+            {% for row in rows %}
+                {% embed 'admin/components/_table_row.html.twig' with {region: row} only %}
+                    {% block cells %}
+                        {%- set yes %}{{ admin_icon('check', 'region.list.yes'|trans({}, 'cms')) }}{% endset -%}
+                        {%- set no = 'region.list.none'|trans({}, 'cms') -%}
+                        <td><a class="region-list__name region-list__name--depth-{{ min(region.depth, 3) }}" href="{{ path('admin_regions_edit', {id: region.id}) }}">{{ region.name }}</a></td>
+                        <td>{{ region.slug }}</td>
+                        <td>{{ include('admin/components/_pill.html.twig', {
+                            label: ('regions.type.' ~ region.type.value)|trans({}, 'cms'),
+                            tone: region.type.value == 'hub' ? 'blue' : 'grey',
+                        }, with_context = false) }}</td>
+                        <td>{{ region.parentName ?: no }}</td>
+                        <td>{{ region.isLake ? yes : no }}</td>
+                        <td>{{ region.stated ? yes : no }}</td>
+                        <td>{{ region.venueCount|swiss_number }}</td>
+                        <td>
+                            {%- if region.landingPageId -%}
+                                <a href="{{ path('admin_landing_pages_edit', {id: region.landingPageId}) }}">{{ 'region.list.landing_edit'|trans({}, 'cms') }}</a>
+                            {%- else -%}
+                                <a href="{{ path('admin_landing_pages_new', {region: region.slug}) }}">{{ 'region.list.landing_new'|trans({}, 'cms') }}</a>
+                            {%- endif -%}
+                        </td>
+                        <td class="muted">{{ region.updatedAt|swiss_date }}</td>
+                    {% endblock %}
+                {% endembed %}
+            {% endfor %}
+        {% endblock %}
+        {% block empty %}
+            {{ include('admin/components/_empty.html.twig', {icon: 'search', title: 'region.list.empty.title'|trans({}, 'cms')}, with_context = false) }}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

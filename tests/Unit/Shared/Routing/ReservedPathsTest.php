@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Shared\Routing;
 
 use App\Shared\Routing\ReservedPaths;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
@@ -40,9 +41,28 @@ final class ReservedPathsTest extends TestCase
         foreach (ReservedPaths::FIXED as $name) {
             self::assertTrue($reserved->isReserved($name), $name);
         }
-        $sorted = ReservedPaths::FIXED;
+        $sorted = [...ReservedPaths::FIXED, ...ReservedPaths::PUBLIC_DIRECTORIES];
         sort($sorted);
         self::assertSame($sorted, $reserved->all());
+    }
+
+    #[DataProvider('publicDirectories')]
+    public function test_public_directories_are_reserved(string $name): void
+    {
+        self::assertTrue($this->reservedPaths([])->isReserved($name), $name);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function publicDirectories(): iterable
+    {
+        yield 'admin-build' => ['admin-build'];
+        yield 'assets' => ['assets'];
+        yield 'badge' => ['badge'];
+        yield 'bundles' => ['bundles'];
+        yield 'media' => ['media'];
+        yield 'Media, upper case' => ['Media'];
     }
 
     public function test_the_comparison_ignores_case(): void

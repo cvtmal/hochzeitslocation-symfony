@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Search\Controller;
 
+use App\Search\LandingPageUrls;
 use App\Search\ReadModel\KnownTermsQuery;
 use App\Search\ReadModel\LandingPageQuery;
 use App\Search\ReadModel\ListingCard;
@@ -13,6 +14,7 @@ use App\Shared\Http\PublicCache;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -24,6 +26,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * string never changes it (it only makes the page `noindex, follow` without canonical, D10).
  * An unknown slug is a 404 with the kernel's `no-cache, private` (no `#[Cache]`, D2); a 200 is
  * cached until the next Zurich midnight, the day's order seed (`$now` taken before the query).
+ * A former slug of a page (`landing_page_slug_history`, #76) is a 301 to its current address.
  */
 final class LandingPageController extends AbstractController
 {
@@ -31,6 +34,7 @@ final class LandingPageController extends AbstractController
 
     public function __construct(
         private readonly LandingPageQuery $pages,
+        private readonly LandingPageUrls $urls,
         private readonly ListingQuery $listing,
         private readonly KnownTermsQuery $knownTerms,
         private readonly ClockInterface $clock,
@@ -53,7 +57,9 @@ final class LandingPageController extends AbstractController
     {
         $page = $this->pages->bySlug($slug);
         if (null === $page) {
-            throw $this->createNotFoundException();
+            $current = $this->pages->currentSlugFor($slug) ?? throw $this->createNotFoundException();
+
+            return $this->moved($this->urls->path($current));
         }
 
         /** @var InputBag<string> $selection a query of `/locations` (texts and lists of texts), as the request's would be */
@@ -71,6 +77,17 @@ final class LandingPageController extends AbstractController
         ]);
 
         return $response->setCache(PublicCache::listing($now));
+    }
+
+    /**
+     * S10: the 301 sets every directive here, as LegacyListingPathController::moved() does.
+     */
+    private function moved(string $url): RedirectResponse
+    {
+        $response = $this->redirect($url, Response::HTTP_MOVED_PERMANENTLY);
+        $response->setCache(PublicCache::page());
+
+        return $response;
     }
 
     /**

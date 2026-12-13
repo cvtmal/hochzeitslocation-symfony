@@ -1,0 +1,145 @@
+{#
+    One region (#76). Context from `RegionEditController`: region (?RegionEdit; null for a new region), form,
+    venues (list<RegionVenue>), last_edit (?AuditLogRow).
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% form_theme form 'admin/form/theme.html.twig' %}
+
+{%- set heading = region
+    ? 'region.editor.title'|trans({name: region.name}, 'cms')
+    : 'region.editor.title_new'|trans({}, 'cms') -%}
+
+{% block title %}{{ heading }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_regions') }}">{{ 'region.list.title'|trans({}, 'cms') }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ region ? region.name : 'region.editor.title_new'|trans({}, 'cms') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    {%- set parts = [] -%}
+    {%- if region -%}
+        {%- set parts = [('regions.type.' ~ region.type.value)|trans({}, 'cms'), region.slug] -%}
+    {%- endif -%}
+    {%- if last_edit -%}
+        {%- set when = last_edit.createdAt|swiss_date ~ ', ' ~ last_edit.createdAt|date('H:i', 'Europe/Zurich') -%}
+        {%- set parts = parts|merge([last_edit.actorName
+            ? 'editor.meta.edited_by'|trans({name: last_edit.actorName, date: when}, 'cms')
+            : 'editor.meta.edited_at'|trans({date: when}, 'cms')]) -%}
+    {%- endif -%}
+    {% embed 'admin/components/_record_header.html.twig' with {title: heading, subtitle: parts|join(' · ')} only %}{% endembed %}
+{% endblock %}
+
+{% block main %}
+    {{ form_start(form, {attr: {id: 'region-form', class: 'content-editor', novalidate: 'novalidate', 'data-unsaved-guard': ''}}) }}
+        {% embed 'admin/components/_card.html.twig' with {title: 'region.editor.card.region'|trans({}, 'cms'), id: 'region-fields', editor_form: form} only %}
+            {% block body %}
+                {{ form_errors(editor_form) }}
+                {{ form_row(editor_form.name) }}
+                {{ form_row(editor_form.slug) }}
+                {{ form_row(editor_form.type) }}
+                {{ form_row(editor_form.parentId) }}
+                {{ form_row(editor_form.mainKeyword) }}
+                {{ form_row(editor_form.isLake) }}
+                {{ form_row(editor_form.stated) }}
+            {% endblock %}
+        {% endembed %}
+
+        {% embed 'admin/components/_card.html.twig' with {title: 'region.editor.card.rule'|trans({}, 'cms'), id: 'region-rule', editor_form: form} only %}
+            {% block body %}
+                <p class="muted">{{ 'region.editor.rule.text'|trans({}, 'cms') }}</p>
+
+                <h3 class="region-rule__heading">{{ 'region.editor.rule.cantons'|trans({}, 'cms') }}</h3>
+                {{ form_row(editor_form.cantons) }}
+
+                <h3 class="region-rule__heading">{{ 'region.editor.rule.municipalities'|trans({}, 'cms') }}</h3>
+                {% if editor_form.municipalities|length > 0 %}
+                    {{ form_row(editor_form.municipalities) }}
+                {% else %}
+                    <p class="muted">{{ 'region.editor.rule.municipalities_empty'|trans({}, 'cms') }}</p>
+                    {% do editor_form.municipalities.setRendered %}
+                {% endif %}
+                <div class="region-rule__rows">
+                    {{ form_row(editor_form.addTown1) }}
+                    {{ form_row(editor_form.addTown2) }}
+                    {{ form_row(editor_form.addTown3) }}
+                </div>
+
+                <h3 class="region-rule__heading">{{ 'region.editor.rule.circles'|trans({}, 'cms') }}</h3>
+                {% for row in editor_form.circleRows %}
+                    {%- set circle = row.vars.data -%}
+                    <div class="region-rule__circle">
+                        <p class="region-rule__circle-centre">{{ 'region.editor.rule.circle'|trans({label: circle.label, lat: circle.lat|swiss_number(4), lng: circle.lng|swiss_number(4)}, 'cms') }}</p>
+                        {{ form_row(row.km) }}
+                        {{ form_row(row.remove) }}
+                    </div>
+                {% else %}
+                    <p class="muted">{{ 'region.editor.rule.circles_empty'|trans({}, 'cms') }}</p>
+                {% endfor %}
+                {% do editor_form.circleRows.setRendered %}
+                {% for row in editor_form.newCircleRows %}
+                    <div class="region-rule__circle">
+                        {{ form_row(row.town) }}
+                        {{ form_row(row.km) }}
+                    </div>
+                {% endfor %}
+                {% do editor_form.newCircleRows.setRendered %}
+            {% endblock %}
+            {% block foot %}
+                {{ include('admin/components/_button.html.twig', {label: 'editor.save'|trans({}, 'cms'), variant: 'primary', type: 'submit'}, with_context = false) }}
+            {% endblock %}
+        {% endembed %}
+    {{ form_end(form) }}
+
+    {% if region %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'region.editor.card.venues'|trans({}, 'cms'), id: 'region-venues', venues: venues} only %}
+            {% block body %}
+                {% if venues is empty %}
+                    <p class="muted">{{ 'region.editor.venues.empty'|trans({}, 'cms') }}</p>
+                {% else %}
+                    {% embed 'admin/components/_table.html.twig' with {
+                        label: 'region.editor.card.venues'|trans({}, 'cms'),
+                        id: 'region-venue-list',
+                        columns: [
+                            {label: 'region.editor.venues.column.number'|trans({}, 'cms')},
+                            {label: 'region.editor.venues.column.name'|trans({}, 'cms')},
+                            {label: 'region.editor.venues.column.source'|trans({}, 'cms')},
+                            {label: 'region.editor.venues.column.primary'|trans({}, 'cms')},
+                        ],
+                        venues: venues,
+                    } only %}
+                        {% block rows %}
+                            {% for venue in venues %}
+                                {% embed 'admin/components/_table_row.html.twig' with {venue: venue} only %}
+                                    {% block cells %}
+                                        <td>{{ venue.number }}</td>
+                                        <td><a href="{{ path('admin_locations_edit', {number: venue.number}) }}">{{ venue.name }}</a></td>
+                                        <td>{{ include('admin/components/_pill.html.twig', {label: ('regions.source.' ~ venue.source.value)|trans({}, 'cms'), tone: venue.source.value == 'stated' ? 'blue' : 'grey'}, with_context = false) }}</td>
+                                        <td>
+                                            {%- if venue.isPrimary -%}
+                                                {{ include('admin/components/_pill.html.twig', {label: 'regions.badge.primary'|trans({}, 'cms'), tone: 'green'}, with_context = false) }}
+                                            {%- endif -%}
+                                        </td>
+                                    {% endblock %}
+                                {% endembed %}
+                            {% endfor %}
+                        {% endblock %}
+                    {% endembed %}
+                {% endif %}
+            {% endblock %}
+        {% endembed %}
+
+        {% embed 'admin/components/_card.html.twig' with {title: 'region.editor.card.landing'|trans({}, 'cms'), id: 'region-landing', region: region} only %}
+            {% block body %}
+                {% if region.landingPageId %}
+                    {{ include('admin/components/_button.html.twig', {label: 'region.editor.landing.edit'|trans({}, 'cms'), href: path('admin_landing_pages_edit', {id: region.landingPageId})}, with_context = false) }}
+                {% else %}
+                    <p class="muted">{{ 'region.editor.landing.none'|trans({}, 'cms') }}</p>
+                    {{ include('admin/components/_button.html.twig', {label: 'region.editor.landing.new'|trans({}, 'cms'), variant: 'primary', icon: 'plus', href: path('admin_landing_pages_new', {region: region.slug})}, with_context = false) }}
+                {% endif %}
+            {% endblock %}
+        {% endembed %}
+    {% endif %}
+{% endblock %}

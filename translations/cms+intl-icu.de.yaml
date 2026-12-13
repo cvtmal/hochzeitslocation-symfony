@@ -696,3 +696,176 @@ stats:
     widget:
         title: Statistik, letzte 7 Tage
         all: Zur Statistik
+
+# #76 (landing-admin): the landing list and editor.
+landing:
+    nav: Landingpages
+    type:
+        region: Region
+        kind: Location-Art
+        modifier: Merkmal
+        combo: Kombination
+    list:
+        title: Landingpages
+        table_label: Landingpages
+        column:
+            type: Typ
+            slug: Slug
+            name: Name
+            venues: Locations
+            indexing: Indexierung
+            edited: Letzte Änderung
+        empty:
+            title: Keine Landingpages
+    indexing:
+        indexable: indexierbar
+        noindex: noindex
+        reason:
+            marked: Die Seite ist auf «nicht indexieren» gesetzt.
+            few_venues: 'Weniger als {min} Locations: Suchmaschinen sehen die Seite erst ab {min}.'
+    editor:
+        field:
+            slug: Slug
+            name: Name
+            main_keyword: Haupt-Keyword
+            indexable: Suchmaschinen dürfen die Seite indexieren
+            title: SEO-Titel
+            meta_description: Meta-Beschreibung
+            h1: Überschrift (H1)
+            intro: Einleitung
+            section_heading: 'Abschnitt {number}: Überschrift'
+            section_body: 'Abschnitt {number}: Text'
+            faq_question: 'Frage {number}'
+            faq_answer: 'Antwort {number}'
+        help:
+            slug: 'Die Adresse der Seite, zum Beispiel «zuerich» oder «zuerich/hochzeitssaal». Nach einer Änderung leitet die alte Adresse weiter.'
+            name: Erscheint in der Brotkrumen-Navigation und in den Standardtexten.
+            main_keyword: Das Suchwort, auf das die Seite zielt. Es erscheint nicht auf der Seite.
+            indexable: Ohne Häkchen erhält die Seite «noindex» und fehlt in der Sitemap. Auch mit Häkchen wird sie erst ab genug Locations indexiert.
+            title: Der ganze Titel im Browser-Tab und in der Google-Suche. Leer lassen für den Standardtitel.
+            meta_description: Der Text unter dem Titel in der Google-Suche. Leer lassen für die Standardbeschreibung.
+            h1: Leer lassen für die Standardüberschrift.
+            intro: 'Markdown: **fett**, *kursiv*, Links und Listen, keine Bilder. Ohne Einleitung zeigt die Seite einen Standardsatz.'
+        title: '{name} bearbeiten'
+        title_new: 'Neue Regionsseite: {name}'
+        open: Seite öffnen
+        import_note: Ein Text-Import überschreibt die Texte dieser Seite.
+        faq_hint: Leere Zeilen werden nicht gespeichert. Für mehr Fragen speichern; danach stehen drei neue leere Zeilen bereit.
+        card:
+            page: Seite
+            address: Adresse & Indexierung
+            search: Suchergebnis
+            heading: Überschrift & Einleitung
+            sections: Abschnitte
+            faq: Häufige Fragen
+        fact:
+            type: Typ
+            region: Region
+            parent: Übergeordnete Seite
+            criteria: Auswahl
+            venues: Locations
+            none: –
+        preview:
+            title: Vorschau in der Google-Suche
+            text: So erscheint die Seite ungefähr in den Suchergebnissen. Leere Felder zeigen den Standardtext.
+        flash:
+            saved: '«{name}» gespeichert.'
+            created: '«{name}» angelegt.'
+            unchanged: 'Keine Änderungen an «{name}».'
+            moved: 'Die alte Adresse {old} leitet auf {new} weiter.'
+        error:
+            slug_reserved: Diese Adresse gehört schon zu einem anderen Teil der Website. Bitte wähle einen anderen Slug.
+            slug_taken: Diese Adresse hat schon eine andere Landingpage, jetzt oder früher. Bitte wähle einen anderen Slug.
+            slug_combo: Ein Slug mit Schrägstrich muss auf «/hochzeitssaal» enden.
+            slug_format: 'Nur Kleinbuchstaben, Ziffern und einzelne Bindestriche, höchstens ein Schrägstrich.'
+            invalid: Die Seite lässt sich so nicht speichern. Bitte lade sie neu und versuche es nochmals.
+region:
+    nav: Regionen
+    list:
+        title: Regionen
+        table_label: Regionen
+        new: Region anlegen
+        column:
+            name: Name
+            slug: Slug
+            type: Typ
+            parent: übergeordnet
+            lake: See
+            stated: Angebbar
+            venues: Locations
+            landing: Landingpage
+            edited: Letzte Änderung
+        'yes': ja
+        none: –
+        landing_edit: bearbeiten
+        landing_new: anlegen
+        empty:
+            title: Keine Regionen
+    editor:
+        title: '{name} bearbeiten'
+        title_new: Neue Region
+        card:
+            region: Region
+            rule: Regel
+            venues: Locations
+            landing: Landingpage
+        field:
+            name: Name
+            slug: Slug
+            type: Typ
+            parent: Übergeordnete Region
+            main_keyword: Haupt-Keyword
+            is_lake: Die Region liegt an einem See
+            stated: Locations können die Region angeben
+            cantons: Ganze Kantone
+            municipalities: Gemeinden in der Regel
+            add_town: 'Gemeinde {number} hinzufügen'
+            circle_km: 'Umkreis um {label} in km'
+            circle_remove: 'Umkreis um {label} entfernen'
+            new_circle_town: 'Neuer Umkreis {number}: Ort'
+            new_circle_km: 'Neuer Umkreis {number}: km'
+        help:
+            slug: 'Die Adresse der Region und ihrer Landingpage, zum Beispiel «zuerichsee».'
+            type: Eine Region steht für sich; ein Teilgebiet kann unter einer Region liegen.
+            main_keyword: Das Suchwort, auf das die Landingpage der Region zielt.
+            is_lake: Locations in der Region erhalten die Lage «am See».
+            stated: Die Region erscheint im Location-Editor zur Auswahl von Hand.
+            cantons: Jede Location in einem dieser Kantone gehört zur Region.
+            municipalities: Ohne Häkchen wird die Gemeinde beim Speichern entfernt.
+        placeholder:
+            parent: keine
+        rule:
+            text: 'Eine Location gehört zur Region, wenn ihr Kanton, ihre Gemeinde oder ihr Standort passt. Nach dem Speichern werden alle Locations neu zugeordnet.'
+            cantons: Kantone
+            municipalities: Gemeinden
+            circles: Umkreise
+            circle: '{label}: {lat}, {lng}'
+            municipalities_empty: Noch keine Gemeinde.
+            circles_empty: Noch kein Umkreis.
+        venues:
+            empty: Noch keine Location in dieser Region.
+            column:
+                number: Nr.
+                name: Name
+                source: Herkunft
+                primary: Hauptregion
+        landing:
+            none: Diese Region hat noch keine Landingpage.
+            edit: Landingpage bearbeiten
+            new: Landingpage anlegen
+        flash:
+            saved: '«{name}» gespeichert. {changed_count, plural, one {{changed} Location} other {{changed} Locations}} neu zugeordnet, {without} ohne Region.'
+            created: '«{name}» angelegt. {changed_count, plural, one {{changed} Location} other {{changed} Locations}} neu zugeordnet, {without} ohne Region.'
+            unchanged: 'Keine Änderungen an «{name}».'
+        error:
+            slug_reserved: Diese Adresse gehört schon zu einem anderen Teil der Website. Bitte wähle einen anderen Slug.
+            slug_taken: Diesen Slug hat schon eine andere Region. Bitte wähle einen anderen.
+            slug_format: Nur Kleinbuchstaben, Ziffern und einzelne Bindestriche, höchstens 64 Zeichen.
+            name: Der Name muss 1 bis 100 Zeichen haben.
+            main_keyword: Das Haupt-Keyword muss 1 bis 150 Zeichen haben.
+            unknown: Diese Region gibt es nicht mehr. Bitte lade die Liste neu.
+            hub_with_parent: Eine Region kann keine übergeordnete Region haben. Wähle «Teilgebiet» oder «keine».
+            unknown_parent: Diese übergeordnete Region gibt es nicht mehr. Bitte wähle eine andere.
+            parent_loop: Diese Region liegt unter der gewählten. Bitte wähle eine andere übergeordnete Region.
+            town_unknown: Bitte einen Ort aus der Liste wählen.
+            rule: 'Die Regel lässt sich so nicht speichern: höchstens 300 Gemeinden und 10 Umkreise.'
