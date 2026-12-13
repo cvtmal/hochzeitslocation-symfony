@@ -15,6 +15,7 @@ use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\MailStatus;
 use App\Inquiries\ValueObject\Occasion;
 use App\Inquiries\ValueObject\SubmittedInquiry;
+use App\Shared\Uid\EntityId;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Venues\Entity\Venue;
 use App\Venues\Repository\VenueRepository;
@@ -105,6 +106,18 @@ final class SubmitInquiryHandlerTest extends KernelTestCase
         self::assertNull($inquiry->eventDate());
         self::assertNull($inquiry->phone());
         self::assertNull($inquiry->budget());
+        self::assertNull($inquiry->batchId());
+    }
+
+    public function test_it_stores_the_batch_id(): void
+    {
+        $batchId = EntityId::generate();
+        $command = $this->command($this->venue()->id());
+        $id = ($this->handler)(new SubmitInquiry($command->venueId, $command->venueSlug, $command->locale, $command->occasion, $command->guests, $command->eventDate, $command->message, $command->firstName, $command->lastName, $command->email, $command->phone, $command->budget, $batchId))->id;
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame($batchId, $this->inquiries->get($id)->batchId());
     }
 
     public function test_an_unknown_venue_is_refused(): void

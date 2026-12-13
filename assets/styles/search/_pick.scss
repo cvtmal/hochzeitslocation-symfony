@@ -1,0 +1,57 @@
+@use '../abstracts/breakpoints' as bp;
+
+// The selection of a list page (#74): the card's "Auswählen" checkbox (search/_card, landing/_card) and the bar with
+// "Ausgewählte anfragen" (search/_pick_bar). No JS: the checkbox joins #anfrage-auswahl through its form attribute.
+// The label sits above .card__link::after (z-index 2, as .merken--card), so a tap ticks it instead of opening the venue;
+// its auto margin keeps it beside the Merken button at the right of .card__top.
+.card__pick {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-8);
+    margin-inline-start: auto;
+    min-block-size: 2.75rem;
+    font-size: var(--fs-small);
+    cursor: pointer;
+
+    input {
+        inline-size: 1.25rem;
+        block-size: 1.25rem;
+        margin: 0;
+        accent-color: var(--c-accent-strong);
+        cursor: pointer;
+    }
+}
+
+.pick-bar {
+    z-index: 3;
+    padding: var(--space-16);
+    border-radius: var(--radius-small);
+    background: var(--c-surface-raised);
+}
+
+.pick-bar__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    align-items: flex-start;
+
+    @include bp.up(md) {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
+
+.pick-bar__hint {
+    margin: 0;
+}
+
+// Once a box is ticked, the bar stays at the bottom of the viewport while the list scrolls.
+.listing__results:has(.card__pick :checked) + .pick-bar {
+    position: sticky;
+    inset-block-end: var(--space-8);
+    box-shadow: var(--shadow-float);
+}

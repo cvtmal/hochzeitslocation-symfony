@@ -18,7 +18,9 @@ use Symfony\Component\Mime\Exception\RfcComplianceException;
 
 /**
  * Sends the venue mail and, only if that went out, the guest copy, and records both outcomes
- * (IQ-1). A mail failure is an outcome, not an error: it is caught per mail, so the statuses
+ * (IQ-1). A row of a batch (`/anfrage`, #74) gets no guest copy: once its venue mail is out its
+ * guest status is `pending`, also after an earlier failure had set `skipped`, until
+ * `ConfirmInquiryBatch` sends the couple one confirmation for the whole batch. A mail failure is an outcome, not an error: it is caught per mail, so the statuses
  * commit. The mailer unwraps only transport errors; anything else that fails in its pipeline is
  * a `HandlerFailedException`, for example an address the SMTP server cannot carry.
  * `chk_venues_inquiry_email` admits values `Address` refuses at build time, hence the second type.
@@ -69,6 +71,11 @@ final class DeliverInquiryHandler implements CommandHandlerInterface
         }
 
         $inquiry->recordVenueMailSent($deliveredTo, $this->clock->now());
+        if (null !== $inquiry->batchId()) {
+            $inquiry->recordGuestMail(MailStatus::Pending, $this->clock->now());
+
+            return new DeliveryOutcome(true);
+        }
 
         try {
             $this->mailer->sendToGuest($inquiry);

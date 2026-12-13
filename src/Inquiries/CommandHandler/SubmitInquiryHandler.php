@@ -84,6 +84,7 @@ final class SubmitInquiryHandler implements CommandHandlerInterface
             null === $command->budget ? null : Budget::from($command->budget),
             $fingerprint,
             $now,
+            $command->batchId,
         );
         $this->inquiries->add($inquiry);
 

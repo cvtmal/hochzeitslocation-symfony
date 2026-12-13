@@ -1,0 +1,23 @@
+{% extends 'emails/layout.html.twig' %}
+{% import 'emails/_blocks.html.twig' as blocks %}
+{% import 'inquiries/email/_facts.html.twig' as inquiry %}
+
+{% block preheader %}{{ 'email.batch.preheader'|trans({count: venues|length}, 'inquiries') }}{% endblock %}
+
+{% block content %}
+{{ blocks.greeting('email.batch.greeting'|trans({name: first_name}, 'inquiries')) }}
+{{ blocks.p('email.batch.intro'|trans({count: venues|length}, 'inquiries')) }}
+{{ blocks.p('email.batch.venues_title'|trans({count: venues|length}, 'inquiries')) }}
+{# One row per venue. hl-btn makes EmailHtmlToTextConverter print "name: URL", so the text part keeps every link. #}
+<tr><td class="hl-pad" style="padding-left:40px;padding-right:40px;padding-bottom:16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+{% for venue in venues %}
+<tr><td class="hl-p" style="padding-bottom:6px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;font-size:16px;line-height:24px;mso-line-height-rule:exactly;color:#484848;word-break:break-word;"><a href="{{ url('venue_show', {slug: venue.slug}) }}" class="hl-btn hl-link" style="font-weight:700;color:#d1007a;text-decoration:underline;">{{ venue.name }}</a></td></tr>
+{% endfor %}
+</table></td></tr>
+{{ blocks.rule() }}
+{{ blocks.p('email.batch.sent_title'|trans({}, 'inquiries')) }}
+{{ inquiry.facts(occasion, guests, event_date, first_name, last_name, guest_email, phone, budget) }}
+{{ blocks.quote(message) }}
+{{ blocks.rule() }}
+{{ blocks.note('email.batch.answer_note'|trans({count: venues|length}, 'inquiries')) }}
+{% endblock %}

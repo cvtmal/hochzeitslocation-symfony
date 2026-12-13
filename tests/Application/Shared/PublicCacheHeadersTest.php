@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\Routing\RouterInterface;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -131,6 +132,11 @@ final class PublicCacheHeadersTest extends WebTestCase
         yield 'old phone path, unknown' => ['legacy_venue_phone', 'GET', '/hochzeitslocation/unbekannt/telefon', 404, self::MISSING, null];
         yield 'old phone path, unpublished' => ['legacy_venue_phone', 'GET', '/hochzeitslocation/{gone}/telefon', 410, self::MISSING, null];
         yield 'old inquiry path' => ['legacy_inquiry_submit', 'POST', self::OLD_DETAIL.'/anfrage', 308, self::PRIVATE, null];
+        yield 'batch inquiry' => ['inquiry_batch', 'GET', '/anfrage?nr[]={number}', 200, self::PAGE, null];
+        yield 'batch inquiry, nothing chosen' => ['inquiry_batch', 'GET', '/anfrage', 200, self::PAGE, null];
+        yield 'batch inquiry sent' => ['inquiry_batch_submit', 'POST', '/anfrage', 303, self::PRIVATE, null];
+        yield 'batch confirmation' => ['inquiry_batch_sent', 'GET', '{signed}/anfrage/gesendet?nr[]={number}', 200, self::PAGE, null];
+        yield 'batch confirmation, unsigned' => ['inquiry_batch_sent', 'GET', '/anfrage/gesendet?nr[]={number}', 404, self::MISSING, null];
         yield 'old near me path' => ['legacy_nearby', 'GET', '/hochzeitslocation-in-meiner-naehe', 301, self::PAGE, null];
         yield 'old near me path with a place' => ['legacy_nearby', 'GET', '/hochzeitslocation-in-meiner-naehe?ort=8001', 301, self::PAGE, null];
         yield 'no route' => [null, 'GET', '/gibt-es-nicht', 404, self::NEVER_STORED, null];
@@ -141,11 +147,17 @@ final class PublicCacheHeadersTest extends WebTestCase
     public function test_a_route_sends_its_cache_headers(?string $route, string $method, string $url, int $status, string $cacheControl, ?string $vary): void
     {
         $data = $this->seedPublicRoutes();
-        $posted = self::posted($route, ['_token' => 'csrf-token'] + InquiryFormFields::valid(['started' => $data['started']]));
+        $posted = self::posted($route, ['_token' => 'csrf-token'] + InquiryFormFields::valid(['started' => $data['started']]), $data['number']);
+        $url = strtr($url, ['{number}' => (string) $data['number'], '{gone}' => $data['gone'], '{kind}' => $data['kind']]);
+        if (str_starts_with($url, '{signed}')) {
+            $signer = self::getContainer()->get(UriSigner::class);
+            self::assertInstanceOf(UriSigner::class, $signer);
+            $url = $signer->sign('http://localhost'.substr($url, \strlen('{signed}')));
+        }
 
         $this->client->request(
             $method,
-            strtr($url, ['{number}' => (string) $data['number'], '{gone}' => $data['gone'], '{kind}' => $data['kind']]),
+            $url,
             'POST' === $method ? $posted : [],
             [],
             ['HTTP_SEC_FETCH_SITE' => 'same-origin'],
@@ -160,14 +172,16 @@ final class PublicCacheHeadersTest extends WebTestCase
     /**
      * Every POST route takes the inquiry's body, which the routes without a form ignore; the package request has its own form.
      * The partner form posts only its filled honeypot, a 303 with nothing stored: the multipart upload is BacklinkTest's.
+     * The batch inquiry (#74) adds the venue to the inquiry's body.
      *
      * @param array<string, mixed> $inquiryBody
      *
      * @return array<string, mixed>
      */
-    private static function posted(?string $route, array $inquiryBody): array
+    private static function posted(?string $route, array $inquiryBody, int $number): array
     {
         return match ($route) {
+            'inquiry_batch_submit' => $inquiryBody + ['nr' => [(string) $number]],
             'portal_offer_request' => ['_token' => 'csrf-token'] + PackageRequestFields::valid(),
             'portal_backlink_submit' => ['partner_submission' => ['website' => 'https://spam.example', '_token' => 'csrf-token']],
             default => $inquiryBody,

@@ -1,19 +1,9 @@
 {#
     "{Name} kontaktieren" (DP-13), rendered by inquiry_form() into the detail page's #anfrage. Params: venue, form.
     No JS. An error is text linked to its field with aria-describedby, plus aria-invalid (form_row would set these,
-    the local macro does not use it). Labels are here so optional fields can carry their hint.
+    the field macro of _macros.html.twig does not use it). Labels are here so optional fields can carry their hint.
 #}
-{% macro field(field, label, optional = false) %}
-    {%- set errors = field.vars.errors -%}
-    {%- set attr = field.vars.attr|merge({class: 'inquiry-form__control'}) -%}
-    {%- if errors|length > 0 %}{% set attr = attr|merge({'aria-invalid': 'true', 'aria-describedby': field.vars.id ~ '_error'}) %}{% endif -%}
-    <div class="inquiry-form__field">
-        <label class="inquiry-form__label" for="{{ field.vars.id }}">{{ label }}{% if optional %} <span class="inquiry-form__hint">{{ 'form.optional'|trans({}, 'inquiries') }}</span>{% endif %}</label>
-        {{ form_widget(field, {attr: attr}) }}
-        {% if errors|length > 0 %}<p class="inquiry-form__error" id="{{ field.vars.id }}_error">{{ icon('info', {class: 'icon--sm'}) }}<span>{% for error in errors %}{{ error.message }}{% if not loop.last %} {% endif %}{% endfor %}</span></p>{% endif %}
-    </div>
-{% endmacro %}
-{% import _self as inquiry %}
+{% import 'inquiries/_macros.html.twig' as inquiry %}
 <div class="inquiry-form venue-section">
     <h2 class="venue-section__title">{{ 'form.heading'|trans({name: venue.name}, 'inquiries') }}</h2>
     <ul class="inquiry-form__promises">

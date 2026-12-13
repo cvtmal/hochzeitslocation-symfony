@@ -1,0 +1,35 @@
+{#
+    /anfrage/gesendet (#74), the signed confirmation of a batch. Variables: sent (list<InquiryTarget>, the venues that got
+    the inquiry and are still published), sent_count (int, all of them), missing (list<string>, names of venues that stopped
+    taking inquiries while the batch was sent, P3). Venue numbers only in the URL, no personal data, so it is cached.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'batch.sent.meta_title'|trans({}, 'inquiries') }} | {{ 'layout.site_name'|trans }}{% endblock %}
+
+{% block meta %}<meta name="robots" content="noindex, nofollow"><meta name="description" content="{{ 'batch.sent.meta_description'|trans({}, 'inquiries') }}">{% endblock %}
+
+{% block hreflang %}{% endblock %}
+
+{% block main %}
+    <div class="batch-inquiry">
+        <div class="inquiry-form batch-inquiry__sent">
+            <span class="inquiry-form__sent-icon" aria-hidden="true">{{ icon('check') }}</span>
+            <h1 class="batch-inquiry__title">{{ 'batch.sent.title'|trans({}, 'inquiries') }}</h1>
+            {%- if sent_count > 0 %}
+            <p>{{ 'batch.sent.text'|trans({count: sent_count, formatted: sent_count|swiss_number}, 'inquiries') }}</p>
+            {%- endif %}
+            {%- if sent is not empty %}
+            <ul class="batch-inquiry__sent-list">
+                {%- for target in sent %}
+                <li>{{ icon('check') }}<a href="{{ path('venue_show', {slug: target.slug}) }}">{{ target.name }}</a></li>
+                {%- endfor %}
+            </ul>
+            {%- endif %}
+            {%- for name in missing %}
+            <p class="batch-inquiry__missing">{{ icon('info') }}<span>{{ 'batch.sent.missing'|trans({name: name}, 'inquiries') }}</span></p>
+            {%- endfor %}
+            <p><a class="batch-inquiry__back" href="{{ path('listing') }}">{{ icon('chevron-left') }}<span>{{ 'batch.sent.back'|trans({}, 'inquiries') }}</span></a></p>
+        </div>
+    </div>
+{% endblock %}

@@ -170,6 +170,45 @@ final class InquiryMailerTest extends KernelTestCase
         self::assertStringContainsString('/location/schloss-seeblick', (string) $mail->getTextBody());
     }
 
+    public function test_the_batch_confirmation_names_every_venue(): void
+    {
+        $rows = [$this->inquiry()];
+        foreach (['Gut Weiden' => 'gut-weiden', 'Alte Mühle' => 'alte-muehle'] as $name => $slug) {
+            $rows[] = InquiryFactory::createOne([
+                'venue' => VenueFactory::new()->withContact()->create(['name' => $name]),
+                'venueSlug' => $slug,
+                'firstName' => 'Anna',
+                'lastName' => 'Muster',
+                'email' => 'anna@example.ch',
+                'message' => 'Ist der Termin frei?',
+            ]);
+        }
+
+        $this->mailer()->sendBatchConfirmation($rows);
+
+        $mail = $this->sentMail();
+        self::assertSame('Deine Anfrage an 3 Locations', $mail->getSubject());
+        self::assertSame(['anna@example.ch'], $this->addresses($mail->getTo()));
+        self::assertSame(['hallo@hochzeitslocation.ch'], $this->addresses($mail->getReplyTo()));
+        self::assertFalse($mail->getHeaders()->has(InquiryMailer::ORIGINAL_RECIPIENT_HEADER));
+        $html = (string) $mail->getHtmlBody();
+        $text = (string) $mail->getTextBody();
+        foreach (['Schloss Seeblick' => 'schloss-seeblick', 'Gut Weiden' => 'gut-weiden', 'Alte Mühle' => 'alte-muehle'] as $name => $slug) {
+            self::assertStringContainsString($name, $html);
+            self::assertMatchesRegularExpression('#'.preg_quote($name, '#').': https?://[^\s]+/location/'.$slug.'\b#', $text);
+        }
+        self::assertStringContainsString('Danke, Anna!', $text);
+        self::assertStringContainsString('Ist der Termin frei?', $text);
+        $this->assertLogoIsEmbedded($mail);
+    }
+
+    public function test_a_batch_of_one_says_location(): void
+    {
+        $this->mailer()->sendBatchConfirmation([$this->inquiry()]);
+
+        self::assertSame('Deine Anfrage an 1 Location', $this->sentMail()->getSubject());
+    }
+
     public function test_venue_mail_goes_to_the_venue_without_an_override(): void
     {
         foreach ([null, ''] as $override) {

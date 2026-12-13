@@ -94,6 +94,27 @@ final class ListingControllerTest extends WebTestCase
         self::assertSelectorTextSame('.listing-hero__count', '1 Resultat');
     }
 
+    /**
+     * #74: each card has the "Auswählen" checkbox, joined by its form attribute to the GET form after the list; the
+     * page stays public (the form reads no cookie).
+     */
+    public function test_the_cards_can_be_picked_for_one_batch_inquiry(): void
+    {
+        $first = $this->venue(['name' => 'Gasthof Linde']);
+        $second = $this->venue(['name' => 'Remise Au']);
+
+        $crawler = $this->get('/locations');
+
+        self::assertCount(1, $crawler->filter('.listing__results + .pick-bar form#anfrage-auswahl[method="get"][action="/anfrage"]'));
+        $boxes = $crawler->filter('.listing__results .card__top input[type="checkbox"][name="nr[]"][form="anfrage-auswahl"]');
+        self::assertEqualsCanonicalizing(
+            [(string) $first->number(), (string) $second->number()],
+            $boxes->each(static fn (Crawler $box): ?string => $box->attr('value')),
+        );
+        self::assertSame('Wähle bis zu 10 Locations aus und frag sie mit einem Formular an.', $crawler->filter('.pick-bar__hint')->text());
+        self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('public'));
+    }
+
     public function test_a_cards_tags_are_tags_and_its_package_stays_a_badge(): void
     {
         $venue = VenueFactory::new()

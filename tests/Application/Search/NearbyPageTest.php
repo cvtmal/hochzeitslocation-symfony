@@ -90,6 +90,9 @@ final class NearbyPageTest extends WebTestCase
             self::assertLessThanOrEqual(1, (new Crawler($card))->filter('.carousel__slide')->count());
         }
         self::assertCount(0, $crawler->filter('[data-near-me-map]'));
+        // #74: every card's checkbox joins the selection form after the list.
+        self::assertCount(1, $crawler->filter('.listing__results + .pick-bar form#anfrage-auswahl[method="get"][action="/anfrage"]'));
+        self::assertCount(2, $crawler->filter('.listing__results .card input[type="checkbox"][name="nr[]"][form="anfrage-auswahl"]'));
     }
 
     public function test_a_position_is_shown_as_the_rounded_point(): void

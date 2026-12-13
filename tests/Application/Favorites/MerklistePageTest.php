@@ -174,6 +174,41 @@ final class MerklistePageTest extends WebTestCase
         self::assertSame([], $response->headers->getCookies());
     }
 
+    /**
+     * #74: "Alle anfragen" is a GET form to /anfrage; each item carries its venue's hidden nr[], joined by the form
+     * attribute, so a card merkliste.js removes leaves the selection with it. The page stays private, no-store.
+     */
+    public function test_alle_anfragen_sends_every_saved_venue_to_the_batch_form(): void
+    {
+        $first = $this->venue('Erste Location');
+        $second = $this->venue('Zweite Location');
+        $third = $this->venue('Dritte Location');
+        $this->seed($third->number().','.$first->number().','.$second->number());
+
+        $crawler = $this->get();
+
+        $form = $crawler->filter('form#merkliste-anfrage');
+        self::assertCount(1, $form);
+        self::assertSame('get', $form->attr('method'));
+        self::assertSame('/anfrage', $form->attr('action'));
+        self::assertNull($form->attr('data-merken'));
+        self::assertSame('Alle anfragen', $form->filter('button[type="submit"]')->text());
+        $hidden = $crawler->filter('[data-merkliste-item] > input[type="hidden"][name="nr[]"][form="merkliste-anfrage"]');
+        self::assertSame(
+            [(string) $third->number(), (string) $first->number(), (string) $second->number()],
+            $hidden->each(static fn (Crawler $input): ?string => $input->attr('value')),
+        );
+        self::assertCount(0, $crawler->filter('.card__pick'));
+        self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('no-store'));
+    }
+
+    public function test_the_empty_state_has_no_alle_anfragen_form(): void
+    {
+        $crawler = $this->get();
+
+        self::assertCount(0, $crawler->filter('#merkliste-anfrage'));
+    }
+
     public function test_is_private_and_not_indexed(): void
     {
         $this->get();

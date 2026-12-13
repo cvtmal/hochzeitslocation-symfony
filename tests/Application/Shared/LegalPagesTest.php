@@ -126,6 +126,14 @@ final class LegalPagesTest extends WebTestCase
         self::assertStringContainsString('Jede Nacht rufen wir die angegebene Website einmal auf', $text);
     }
 
+    public function test_the_datenschutz_page_names_the_inquiry_to_several_locations(): void
+    {
+        $text = $this->page('/datenschutz')->filter('main')->text();
+
+        // /anfrage (#74) sends one inquiry to each chosen Location and one confirmation.
+        self::assertStringContainsString('Fragst du mehrere Locations auf einmal an, geht dieselbe Anfrage an jede ausgewählte Location', $text);
+    }
+
     public function test_the_datenschutz_page_explains_the_statistics_and_how_to_refuse(): void
     {
         $text = $this->page('/datenschutz')->filter('main')->text();

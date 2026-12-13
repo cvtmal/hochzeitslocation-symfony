@@ -1,0 +1,174 @@
+@use '../abstracts/breakpoints' as bp;
+@use '../abstracts/check';
+@use '../venues/detail/shared';
+
+// `/anfrage` and `/anfrage/gesendet` (#74). The form is `.inquiry-form` from `_form.scss`; this adds the page frame,
+// the notices and the list of chosen venues. A chosen venue is a native checkbox with a drawn check, so unticking works
+// without JS.
+.batch-inquiry {
+    @include shared.frame;
+
+    display: flex;
+    max-width: 52rem;
+    flex-direction: column;
+    gap: var(--space-24);
+    padding-block: var(--space-24) var(--space-64);
+
+    @include bp.up(md) {
+        padding-block-start: var(--space-40);
+    }
+}
+
+.batch-inquiry__title {
+    margin: 0;
+    font-size: var(--fs-h1);
+    line-height: var(--lh-h1);
+}
+
+.batch-inquiry__intro {
+    margin: 0;
+}
+
+.batch-inquiry__notices {
+    display: grid;
+    gap: var(--space-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-8);
+    }
+
+    .icon {
+        flex: none;
+        color: var(--c-accent-strong);
+    }
+}
+
+.batch-inquiry__venues {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    ul {
+        display: grid;
+        gap: var(--space-8);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+}
+
+.batch-inquiry__venue {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    min-height: 2.75rem;
+
+    label {
+        flex: 1;
+        min-width: 0;
+        font-weight: var(--fw-semibold);
+        overflow-wrap: anywhere;
+        cursor: pointer;
+    }
+}
+
+.batch-inquiry__check {
+    display: grid;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+    place-content: center;
+    border-radius: var(--radius-small);
+    background: var(--c-surface);
+    box-shadow: inset 0 0 0 2px var(--c-line);
+    appearance: none;
+    cursor: pointer;
+
+    &:checked {
+        background: var(--c-accent-soft);
+        box-shadow: inset 0 0 0 2px var(--c-accent-strong);
+    }
+
+    &:checked::after {
+        @include check.mark;
+
+        margin-top: -.1875rem;
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: 2px;
+    }
+}
+
+.batch-inquiry__venue-link {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--c-accent-strong);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
+}
+
+.batch-inquiry__sent {
+    p {
+        margin: 0 0 var(--space-16);
+    }
+
+    .batch-inquiry__title {
+        margin-bottom: var(--space-16);
+    }
+}
+
+.batch-inquiry__sent-list {
+    display: grid;
+    gap: var(--space-8);
+    margin: 0 0 var(--space-24);
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: var(--space-8);
+    }
+
+    .icon {
+        flex: none;
+        color: var(--c-success);
+    }
+
+    a {
+        color: var(--c-ink);
+        font-weight: var(--fw-semibold);
+    }
+}
+
+.batch-inquiry__missing {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-8);
+
+    .icon {
+        flex: none;
+        color: var(--c-accent-strong);
+    }
+}
+
+.batch-inquiry__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 2.75rem;
+    color: var(--c-accent-strong);
+    font-weight: var(--fw-semibold);
+}

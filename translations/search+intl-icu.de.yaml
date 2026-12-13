@@ -64,6 +64,12 @@ card:
     # Visually hidden before the price tag, so "Mittel" is not read alone.
     price_level: 'Preisniveau:'
     photos_label: 'Bilder von {name}'
+    # #74: the selection checkbox; the venue's name follows, visually hidden.
+    pick: Auswählen
+# #74: the selection form under a list's cards (#anfrage-auswahl, GET /anfrage).
+pick:
+    submit: Ausgewählte anfragen
+    hint: Wähle bis zu 10 Locations aus und frag sie mit einem Formular an.
 pagination:
     label: Seiten
     range: '{from} - {to} von {total} Resultaten'

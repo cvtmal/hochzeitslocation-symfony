@@ -1,0 +1,11 @@
+{#
+    The selection form of a list page (#74, P8): GET /anfrage with the cards' "Auswählen" checkboxes, which join it
+    through form="anfrage-auswahl" (search/_card's pick_form). No JS: the button sends the ticked numbers as nr[];
+    CSS keeps the bar at the bottom of the viewport once a box is ticked (_pick.scss). Include with `only`.
+#}
+<div class="pick-bar">
+    <form class="pick-bar__form" id="anfrage-auswahl" method="get" action="{{ path('inquiry_batch') }}">
+        <p class="pick-bar__hint">{{ 'pick.hint'|trans({}, 'search') }}</p>
+        {{ include('components/_button.html.twig', {label: 'pick.submit'|trans({}, 'search'), type: 'submit'}, with_context = false) }}
+    </form>
+</div>

@@ -94,6 +94,7 @@ final class SecurityHeadersTest extends WebTestCase
             ['/sitemap.xml', 200, false, null],
             ['/location/gibt-es-nicht', 404, true, null],
             ['/location/abgemeldet', 410, true, null],
+            ['/anfrage', 200, true, null],
             ['/admin/login', 200, true, null],
         ];
 

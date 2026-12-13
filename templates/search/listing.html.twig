@@ -34,9 +34,10 @@
         {%- if page.total > 0 %}
         <ol class="listing__results" aria-label="{{ 'listing.results_label'|trans({}, 'search') }}">
             {%- for card in page.cards %}
-            <li class="listing__item">{{ include('search/_card.html.twig', {card: card, index: loop.index0}, with_context = false) }}</li>
+            <li class="listing__item">{{ include('search/_card.html.twig', {card: card, index: loop.index0, pick_form: 'anfrage-auswahl'}, with_context = false) }}</li>
             {%- endfor %}
         </ol>
+        {{ include('search/_pick_bar.html.twig', with_context = false) }}
         {{ include('search/_pagination.html.twig', {criteria: criteria, page: page, links: page_links}, with_context = false) }}
         {%- else %}
         {{ include('search/_empty.html.twig', with_context = false) }}

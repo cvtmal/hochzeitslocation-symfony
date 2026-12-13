@@ -48,9 +48,10 @@
             {%- if cards is not empty %}
             <ol class="listing__results" aria-label="{{ 'nearby.results.label'|trans({}, 'search') }}">
                 {%- for card in cards %}
-                <li class="listing__item">{{ include('search/_card.html.twig', {card: card, index: loop.index0, heading: 'h3', distance: 'nearby.distance'|trans({km: distances[card.number]|swiss_number}, 'search')}, with_context = false) }}</li>
+                <li class="listing__item">{{ include('search/_card.html.twig', {card: card, index: loop.index0, heading: 'h3', distance: 'nearby.distance'|trans({km: distances[card.number]|swiss_number}, 'search'), pick_form: 'anfrage-auswahl'}, with_context = false) }}</li>
                 {%- endfor %}
             </ol>
+            {{ include('search/_pick_bar.html.twig', with_context = false) }}
             {%- else %}
             <div class="listing-empty">
                 <span class="listing-empty__disc" aria-hidden="true">{{ icon('map-pin') }}</span>

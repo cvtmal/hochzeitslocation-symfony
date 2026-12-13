@@ -5,7 +5,9 @@
       index (0-based position on the page; 0 = the LCP image, 1 = eager; default 99 = lazy),
       action: merken|remove|none (default merken),
       heading: the title's element, h1 to h6 (default h2; a page with its own h2 above the cards passes h3),
-      distance: an already-translated distance ("4 km") for the facts line (#52), default none.
+      distance: an already-translated distance ("4 km") for the facts line (#52), default none,
+      pick_form: the id of a page's selection form (#74, "anfrage-auswahl"); when set, the card gets an "Auswählen"
+      checkbox nr[] joined to that form by its form attribute; default none (Merkliste, home, similar venues).
     The title link stretches over the card (.card__link::after) and is the card's one accessible link. The photo column
     sits above that overlay so the carousel can be swiped and its arrows clicked; each slide therefore carries its own
     link to the detail page (tabindex="-1", aria-hidden="true": no extra tab stop or screen-reader link), the placeholder
@@ -42,6 +44,9 @@
     <div class="card__body">
         <div class="card__top">
             {{ include('search/_card_facts.html.twig', {capacity_min: card.capacityMin, capacity_max: card.capacityMax, place: card.place, distance: distance|default(null)}, with_context = false) }}
+            {%- if pick_form is defined and pick_form %}
+            <label class="card__pick"><input type="checkbox" name="nr[]" value="{{ card.number }}" form="{{ pick_form }}"><span>{{ 'card.pick'|trans({}, 'search') }}</span><span class="visually-hidden"> {{ card.name }}</span></label>
+            {%- endif %}
             {%- if action == 'merken' %}
             {{ include('favorites/_merken_button.html.twig', {number: card.number, name: card.name, variant: 'card'}, with_context = false) }}
             {%- elseif action == 'remove' %}

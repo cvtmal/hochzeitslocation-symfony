@@ -6,7 +6,8 @@ namespace App\Inquiries\Command;
 
 /**
  * Stores an inquiry, or finds the row it repeats; the handler returns a `SubmittedInquiry`.
- * `eventDate` is `Y-m-d` or null; `budget` is a `Budget` code or null.
+ * `eventDate` is `Y-m-d` or null; `budget` is a `Budget` code or null; `batchId` joins the rows
+ * of one `/anfrage` batch (#74) and is null for a single inquiry.
  */
 final readonly class SubmitInquiry
 {
@@ -23,6 +24,7 @@ final readonly class SubmitInquiry
         public string $email,
         public ?string $phone,
         public ?string $budget,
+        public ?string $batchId = null,
     ) {
     }
 }

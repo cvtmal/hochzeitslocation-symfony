@@ -17,12 +17,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The two mails of an inquiry (IQ-2): to the venue with the guest as Reply-To, and a copy to
- * the guest. From comes from MAILER_FROM (config/packages/mailer.yaml), the text part from
+ * the guest. A batch from `/anfrage` (#74) gets one confirmation for all its venues instead of
+ * the copy per row. From comes from MAILER_FROM (config/packages/mailer.yaml), the text part from
  * `EmailHtmlToTextConverter`. The context holds values, never the entity, so a transport stays
  * possible (.claude/rules/cqrs.md); `email` is Twig's name for the message itself.
  *
- * `INQUIRY_RECIPIENT_OVERRIDE` (IQ-4) redirects the venue mail only: the guest copy goes to the
- * address the tester typed. Null and '' both mean no override.
+ * `INQUIRY_RECIPIENT_OVERRIDE` (IQ-4) redirects the venue mail only: the guest copy and the batch
+ * confirmation go to the address the tester typed. Null and '' both mean no override.
  */
 final class InquiryMailer
 {
@@ -93,6 +94,33 @@ final class InquiryMailer
             ->htmlTemplate('inquiries/email/guest.html.twig')
             ->locale($inquiry->locale())
             ->context($this->context($inquiry)));
+    }
+
+    /**
+     * One mail to the couple naming every venue of the batch. The rows share the guest's fields,
+     * so the first row gives the address, the locale and the facts.
+     *
+     * @param non-empty-list<Inquiry> $inquiries in the order the venues are named
+     *
+     * @throws TransportExceptionInterface a transport error
+     * @throws HandlerFailedException      any other failure in the mail pipeline
+     * @throws RfcComplianceException      an address `Address` refuses at build time
+     */
+    public function sendBatchConfirmation(array $inquiries): void
+    {
+        $first = $inquiries[0];
+        $venues = array_map(
+            static fn (Inquiry $inquiry): array => ['name' => $inquiry->venueName(), 'slug' => $inquiry->venueSlug()],
+            $inquiries,
+        );
+
+        $this->mailer->send((new TemplatedEmail())
+            ->to($first->email())
+            ->replyTo($this->contactEmail)
+            ->subject($this->translator->trans('email.batch.subject', ['count' => \count($inquiries)], 'inquiries', $first->locale()))
+            ->htmlTemplate('inquiries/email/guest_batch.html.twig')
+            ->locale($first->locale())
+            ->context(['venues' => $venues] + $this->context($first)));
     }
 
     /**

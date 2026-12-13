@@ -13,6 +13,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouterInterface;
 use Zenstruck\Foundry\Test\Factories;
@@ -43,7 +44,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     private const COOKIE_ROUTES = ['merkliste', 'merkliste_toggle', 'merkliste_sync'];
 
     /** The routes outside the shared cache. Every other 2xx/3xx GET is `public` with an `s-maxage`. */
-    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'portal_offer_request', 'portal_backlink_submit', 'health', '_stats_collect'];
+    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'inquiry_batch_submit', 'portal_offer_request', 'portal_backlink_submit', 'health', '_stats_collect'];
 
     public function test_no_public_page_starts_a_session_or_sets_a_cookie(): void
     {
@@ -68,10 +69,15 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
             'legacy_listing_town' => [['canton' => 'zuerich', 'town' => 'zuerich']],
             'sitemap_venues' => [['n' => 1]],
             'merkliste_toggle' => [['number' => $data['number']]],
+            // #74: the batch page with a venue and without, and its confirmation, which answers only signed.
+            'inquiry_batch' => [[], ['nr' => [$data['number']]]],
+            'inquiry_batch_sent' => [['nr' => [$data['number']]]],
         ];
         $posted = ['_token' => 'csrf-token'] + InquiryFormFields::valid(['started' => $data['started']]);
         $router = self::getContainer()->get('router');
         self::assertInstanceOf(RouterInterface::class, $router);
+        $signer = self::getContainer()->get(UriSigner::class);
+        self::assertInstanceOf(UriSigner::class, $signer);
         $walked = [];
 
         foreach ($router->getRouteCollection()->all() as $name => $route) {
@@ -91,7 +97,8 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
 
             foreach ($parameters[$canonical] ?? [[]] as $sample) {
                 foreach ($route->getMethods() ?: ['GET'] as $method) {
-                    $this->walk($canonical, $method, $router->generate($name, $sample), $posted);
+                    $url = $router->generate($name, $sample);
+                    $this->walk($canonical, $method, 'inquiry_batch_sent' === $canonical ? $signer->sign('http://localhost'.$url) : $url, $posted, $data['number']);
                 }
             }
             $walked[] = $canonical;
@@ -104,10 +111,10 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     /**
      * @param array<string, mixed> $posted
      */
-    private function walk(string $route, string $method, string $url, array $posted): void
+    private function walk(string $route, string $method, string $url, array $posted, int $number): void
     {
         $label = $method.' '.$url;
-        $this->client->request($method, $url, 'POST' === $method ? self::posted($route, $posted) : [], [], ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        $this->client->request($method, $url, 'POST' === $method ? self::posted($route, $posted, $number) : [], [], ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
         $response = $this->client->getResponse();
         $request = $this->client->getRequest();
 
@@ -136,14 +143,16 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     /**
      * Every POST route takes the inquiry's body, which the routes without a form ignore; the package request has its own form.
      * The partner form posts only its filled honeypot, a 303 with nothing stored: the multipart upload is BacklinkTest's.
+     * The batch inquiry (#74) adds the venue to the inquiry's body.
      *
      * @param array<string, mixed> $inquiryBody
      *
      * @return array<string, mixed>
      */
-    private static function posted(string $route, array $inquiryBody): array
+    private static function posted(string $route, array $inquiryBody, int $number): array
     {
         return match ($route) {
+            'inquiry_batch_submit' => $inquiryBody + ['nr' => [(string) $number]],
             'portal_offer_request' => ['_token' => 'csrf-token'] + PackageRequestFields::valid(),
             'portal_backlink_submit' => ['partner_submission' => ['website' => 'https://spam.example', '_token' => 'csrf-token']],
             default => $inquiryBody,

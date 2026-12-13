@@ -23,6 +23,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_inquiries_venue_id', columns: ['venue_id'])]
 #[ORM\Index(name: 'idx_inquiries_created_at', columns: ['created_at'])]
 #[ORM\Index(name: 'idx_inquiries_fingerprint_created_at', columns: ['fingerprint', 'created_at'])]
+// Partial (#74): the predicate is written as Postgres reads it back, parenthesised, or SchemaInSyncTest sees a diff.
+#[ORM\Index(name: 'idx_inquiries_batch_id', columns: ['batch_id'], options: ['where' => '(batch_id IS NOT NULL)'])]
 class Inquiry
 {
     #[ORM\Id]
@@ -81,6 +83,10 @@ class Inquiry
     #[ORM\Column(type: Types::STRING, length: 64)]
     private string $fingerprint;
 
+    /** Shared by the rows of one `/anfrage` batch (#74); null for a single inquiry. */
+    #[ORM\Column(name: 'batch_id', type: Types::GUID, nullable: true)]
+    private ?string $batchId;
+
     #[ORM\Column(type: Types::STRING, length: 10, enumType: MailStatus::class, options: ['default' => 'pending'])]
     private MailStatus $venueMailStatus = MailStatus::Pending;
 
@@ -114,6 +120,7 @@ class Inquiry
         ?Budget $budget,
         string $fingerprint,
         \DateTimeImmutable $createdAt,
+        ?string $batchId = null,
     ) {
         $this->id = EntityId::generate();
         $this->venue = $venue;
@@ -132,6 +139,7 @@ class Inquiry
         $this->phone = $phone;
         $this->budget = $budget;
         $this->fingerprint = $fingerprint;
+        $this->batchId = $batchId;
         $this->createdAt = $createdAt;
         $this->updatedAt = $createdAt;
     }
@@ -246,6 +254,11 @@ class Inquiry
     public function fingerprint(): string
     {
         return $this->fingerprint;
+    }
+
+    public function batchId(): ?string
+    {
+        return $this->batchId;
     }
 
     public function venueMailStatus(): MailStatus

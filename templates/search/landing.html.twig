@@ -51,9 +51,10 @@
         {%- if count > 0 %}
         <ol class="listing__results" aria-label="{{ 'listing.results_label'|trans({}, 'search') }}">
             {%- for card in listing.cards %}
-            <li class="listing__item">{{ include('search/landing/_card.html.twig', {card: card, index: loop.index0}, with_context = false) }}</li>
+            <li class="listing__item">{{ include('search/landing/_card.html.twig', {card: card, index: loop.index0, pick_form: 'anfrage-auswahl'}, with_context = false) }}</li>
             {%- endfor %}
         </ol>
+        {{ include('search/_pick_bar.html.twig', with_context = false) }}
         {%- endif %}
         {{ include('search/landing/_sections.html.twig', {sections: page.sections}, with_context = false) }}
         {{ include('search/landing/_faq.html.twig', {faq: page.faq}, with_context = false) }}

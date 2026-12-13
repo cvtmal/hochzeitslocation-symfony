@@ -18,6 +18,8 @@ merkliste:
     # formatted = count|swiss_number
     count: '{count, plural, one {# Location} other {{formatted} Locations}}'
     results_label: Gemerkte Locations
+    # #74: GET /anfrage with every saved venue (the first 10 ticked there).
+    inquire_all: Alle anfragen
     empty:
         title: Deine Merkliste ist noch leer.
         cta: Locations entdecken

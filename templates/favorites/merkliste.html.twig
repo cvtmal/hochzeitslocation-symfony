@@ -1,6 +1,8 @@
 {#
     /merkliste (MK-3). Variables: cards (list<ListingCard>, saved order), full (bool), max (int).
     The empty state, the count and the notice are always rendered, so merkliste.js can show and hide them without a reload.
+    "Alle anfragen" (#74) is a GET form to /anfrage; each card's item holds its hidden nr[] (joined by form="merkliste-anfrage"),
+    so a card merkliste.js removes leaves the selection with it, and CSS hides the form once no item is left.
 #}
 {% extends 'base.html.twig' %}
 
@@ -21,9 +23,12 @@
         {%- if cards is not empty %}
         <ol class="listing__results" aria-label="{{ 'merkliste.results_label'|trans({}, 'favorites') }}">
             {%- for card in cards %}
-            <li class="listing__item" data-merkliste-item>{{ include('search/_card.html.twig', {card: card, index: loop.index0, action: 'remove'}, with_context = false) }}</li>
+            <li class="listing__item" data-merkliste-item>{{ include('search/_card.html.twig', {card: card, index: loop.index0, action: 'remove'}, with_context = false) }}<input type="hidden" name="nr[]" value="{{ card.number }}" form="merkliste-anfrage"></li>
             {%- endfor %}
         </ol>
+        <form class="merkliste__inquire" id="merkliste-anfrage" method="get" action="{{ path('inquiry_batch') }}">
+            {{ include('components/_button.html.twig', {label: 'merkliste.inquire_all'|trans({}, 'favorites'), type: 'submit', size: 'lg'}, with_context = false) }}
+        </form>
         {%- endif %}
         <div class="listing-empty" data-merkliste-empty{% if cards is not empty %} hidden{% endif %}>
             <span class="listing-empty__disc" aria-hidden="true">{{ icon('heart') }}</span>

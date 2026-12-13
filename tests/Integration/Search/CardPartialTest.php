@@ -118,6 +118,28 @@ final class CardPartialTest extends KernelTestCase
     }
 
     /**
+     * #74: the selection checkbox joins the page's form by its form attribute, and only a page that passes `pick_form`
+     * gets it (the Merkliste, the home page and similar venues do not). The lean landing card (D-031) does the same.
+     */
+    public function test_the_pick_checkbox_renders_only_with_a_pick_form(): void
+    {
+        $twig = self::getContainer()->get('twig');
+        self::assertInstanceOf(Environment::class, $twig);
+
+        foreach (['search/_card.html.twig', 'search/landing/_card.html.twig'] as $template) {
+            $without = new Crawler($twig->render($template, ['card' => $this->card()]));
+            self::assertCount(0, $without->filter('.card__pick, input[type="checkbox"]'), $template);
+
+            $with = new Crawler($twig->render($template, ['card' => $this->card(), 'pick_form' => 'anfrage-auswahl']));
+            $box = $with->filter('.card__top > label.card__pick > input[type="checkbox"][name="nr[]"]');
+            self::assertCount(1, $box, $template);
+            self::assertSame('1', $box->attr('value'));
+            self::assertSame('anfrage-auswahl', $box->attr('form'));
+            self::assertSame('Auswählen Schloss Seeburg', preg_replace('/\s+/', ' ', $with->filter('.card__pick')->text()));
+        }
+    }
+
+    /**
      * @param array<string, string> $context
      */
     private function render(array $context = [], int $photos = 0): string

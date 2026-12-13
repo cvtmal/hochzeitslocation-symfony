@@ -12,6 +12,7 @@ use App\Inquiries\Mailer\InquiryMailer;
 use App\Inquiries\Repository\InquiryRepository;
 use App\Inquiries\ValueObject\MailStatus;
 use App\Shared\Twig\SwissFormatExtension;
+use App\Shared\Uid\EntityId;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Inquiries\RecordingMailer;
 use Doctrine\DBAL\Connection;
@@ -24,6 +25,7 @@ use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpKernel\Log\Logger;
 use Symfony\Component\Mailer\Exception\InvalidArgumentException;
 use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mime\Address;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -77,6 +79,40 @@ final class DeliverInquiryHandlerTest extends KernelTestCase
         self::assertSame('override@example.test', $inquiry->deliveredTo());
         self::assertNotNull($inquiry->venueMailSentAt());
         self::assertSame((new \DateTimeImmutable(self::NOW))->getTimestamp(), $inquiry->venueMailSentAt()->getTimestamp());
+    }
+
+    public function test_a_batch_row_gets_no_guest_copy(): void
+    {
+        $mailer = new RecordingMailer();
+        $id = InquiryFactory::createOne(['batchId' => EntityId::generate()])->id();
+
+        $outcome = $this->handler($mailer)(new DeliverInquiry($id));
+
+        self::assertTrue($outcome->venueMailSent);
+        self::assertCount(1, $mailer->messages);
+        self::assertSame(['override@example.test'], array_map(static fn (Address $to): string => $to->getAddress(), $mailer->messages[0]->getTo()));
+        $inquiry = $this->reloaded($id);
+        self::assertSame(MailStatus::Sent, $inquiry->venueMailStatus());
+        self::assertSame(MailStatus::Pending, $inquiry->guestMailStatus());
+    }
+
+    /**
+     * A failed venue mail records the guest mail as `skipped`; once the venue has it, the batch
+     * confirmation must still name it.
+     */
+    public function test_a_batch_row_delivered_on_a_second_run_waits_for_the_confirmation(): void
+    {
+        $mailer = new RecordingMailer(new TransportException('SMTP down'));
+        $id = InquiryFactory::createOne(['batchId' => EntityId::generate()])->id();
+        $handler = $this->handler($mailer);
+
+        $handler(new DeliverInquiry($id));
+        self::assertSame(MailStatus::Skipped, $this->reloaded($id)->guestMailStatus());
+        $outcome = $handler(new DeliverInquiry($id));
+
+        self::assertTrue($outcome->venueMailSent);
+        self::assertCount(1, $mailer->messages);
+        self::assertSame(MailStatus::Pending, $this->reloaded($id)->guestMailStatus());
     }
 
     public function test_a_failed_venue_mail_skips_the_guest_copy(): void

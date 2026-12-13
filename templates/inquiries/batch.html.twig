@@ -1,0 +1,96 @@
+{#
+    /anfrage (#74). Variables: form (?FormView, null when no chosen venue can be asked), targets (list<InquiryTarget>),
+    refusing (list<string>, names of chosen venues without an inquiry address), unavailable (int, chosen numbers that are
+    gone), over_limit (bool), max (int). The nr[] checkboxes sit inside the form (P1); the first max are ticked, and an
+    unticked box is not posted (P2). Fields and their order as in _form.html.twig, through the shared field macro. No JS.
+#}
+{% extends 'base.html.twig' %}
+{% import 'inquiries/_macros.html.twig' as inquiry %}
+
+{% block title %}{{ 'batch.meta_title'|trans({}, 'inquiries') }} | {{ 'layout.site_name'|trans }}{% endblock %}
+
+{% block meta %}<meta name="robots" content="noindex, nofollow"><meta name="description" content="{{ 'batch.meta_description'|trans({}, 'inquiries') }}">{% endblock %}
+
+{#- Never indexed, and the query selects the venues: no alternates. -#}
+{% block hreflang %}{% endblock %}
+
+{% block main %}
+    <div class="batch-inquiry">
+        <h1 class="batch-inquiry__title">{{ 'batch.title'|trans({}, 'inquiries') }}</h1>
+        {%- if unavailable > 0 or refusing is not empty or over_limit %}
+        <ul class="batch-inquiry__notices" role="status">
+            {%- if unavailable > 0 %}
+            <li>{{ icon('info') }}<span>{{ 'batch.notice.unavailable'|trans({count: unavailable}, 'inquiries') }}</span></li>
+            {%- endif %}
+            {%- for name in refusing %}
+            <li>{{ icon('info') }}<span>{{ 'batch.notice.refusing'|trans({name: name}, 'inquiries') }}</span></li>
+            {%- endfor %}
+            {%- if over_limit %}
+            <li>{{ icon('info') }}<span>{{ 'batch.notice.over_limit'|trans({max: max|swiss_number}, 'inquiries') }}</span></li>
+            {%- endif %}
+        </ul>
+        {%- endif %}
+        {%- if form is null %}
+        <div class="listing-empty">
+            <span class="listing-empty__disc" aria-hidden="true">{{ icon('search') }}</span>
+            <p class="listing-empty__title">{{ 'batch.empty'|trans({}, 'inquiries') }}</p>
+            {{ include('components/_button.html.twig', {href: path('listing'), label: 'batch.empty_cta'|trans({}, 'inquiries'), size: 'lg'}, with_context = false) }}
+        </div>
+        {%- else %}
+        <p class="batch-inquiry__intro">{{ 'batch.intro'|trans({max: max|swiss_number}, 'inquiries') }}</p>
+        <div class="inquiry-form">
+            {% if not form.vars.valid %}
+                <div class="inquiry-form__summary" role="alert">
+                    {{ icon('info') }}
+                    <div>
+                        <p>{{ 'form.error.summary'|trans({}, 'inquiries') }}</p>
+                        {% if form.vars.errors|length > 0 %}
+                            <ul>{% for error in form.vars.errors %}<li>{{ error.message }}</li>{% endfor %}</ul>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+            {{ form_start(form, {attr: {class: 'inquiry-form__form'}}) }}
+                <fieldset class="batch-inquiry__venues">
+                    <legend class="inquiry-form__label">{{ 'batch.venues_legend'|trans({}, 'inquiries') }}</legend>
+                    <ul>
+                        {%- for target in targets %}
+                        <li class="batch-inquiry__venue">
+                            <input class="batch-inquiry__check" type="checkbox" id="anfrage-nr-{{ target.number }}" name="nr[]" value="{{ target.number }}"{% if loop.index <= max %} checked{% endif %}>
+                            <label for="anfrage-nr-{{ target.number }}">{{ target.name }}</label>
+                            <a class="batch-inquiry__venue-link" href="{{ path('venue_show', {slug: target.slug}) }}">{{ 'batch.venue_link'|trans({}, 'inquiries') }}<span class="visually-hidden">: {{ target.name }}</span></a>
+                        </li>
+                        {%- endfor %}
+                    </ul>
+                </fieldset>
+                <div class="inquiry-form__row">
+                    {{ inquiry.field(form.occasion, 'form.field.occasion'|trans({}, 'inquiries')) }}
+                    {{ inquiry.field(form.guests, 'form.field.guests'|trans({}, 'inquiries')) }}
+                </div>
+                <div class="inquiry-form__row">
+                    {{ inquiry.field(form.eventDate, 'form.field.event_date'|trans({}, 'inquiries'), true) }}
+                    {{ inquiry.field(form.budget, 'form.field.budget'|trans({}, 'inquiries'), true) }}
+                </div>
+                {{ inquiry.field(form.message, 'form.field.message'|trans({}, 'inquiries')) }}
+                <div class="inquiry-form__row">
+                    {{ inquiry.field(form.firstName, 'form.field.first_name'|trans({}, 'inquiries')) }}
+                    {{ inquiry.field(form.lastName, 'form.field.last_name'|trans({}, 'inquiries')) }}
+                </div>
+                <div class="inquiry-form__row">
+                    {{ inquiry.field(form.email, 'form.field.email'|trans({}, 'inquiries')) }}
+                    {{ inquiry.field(form.phone, 'form.field.phone'|trans({}, 'inquiries'), true) }}
+                </div>
+                <div class="inquiry-form__trap">
+                    <label for="{{ form.website.vars.id }}">{{ 'form.field.website'|trans({}, 'inquiries') }}</label>
+                    {{ form_widget(form.website) }}
+                </div>
+                {{ form_rest(form) }}
+                <div class="inquiry-form__actions">
+                    {{ include('components/_button.html.twig', {label: 'batch.submit'|trans({}, 'inquiries'), type: 'submit', size: 'lg'}, with_context = false) }}
+                    <p class="inquiry-form__privacy">{{ 'batch.privacy'|trans({}, 'inquiries') }} <a href="{{ path('datenschutz') }}">{{ 'form.privacy_link'|trans({}, 'inquiries') }}</a></p>
+                </div>
+            {{ form_end(form) }}
+        </div>
+        {%- endif %}
+    </div>
+{% endblock %}

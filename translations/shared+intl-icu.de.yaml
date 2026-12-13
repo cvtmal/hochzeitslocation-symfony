@@ -26,6 +26,7 @@ legal:
             title: Anfragen an eine Location
             data: 'Wenn du eine Location anfragst, bearbeiten wir deine Angaben: Anlass, Anzahl Gäste, Wunschdatum, Nachricht, Vor- und Nachname, E-Mail-Adresse und Telefonnummer, falls du sie angibst.'
             purpose: Wir leiten sie per E-Mail an die angefragte Location weiter, damit sie dir antworten kann, und schicken dir eine Kopie an die angegebene E-Mail-Adresse. Die Location bearbeitet deine Anfrage danach in eigener Verantwortung.
+            batch: Fragst du mehrere Locations auf einmal an, geht dieselbe Anfrage an jede ausgewählte Location, und du bekommst eine Bestätigung mit allen Locations.
             # TODO owner: #20 must schedule app:inquiries:purge daily, or this sentence is false (T6).
             retention: 'Wir speichern Anfragen zusammen mit dem Versandstatus und löschen sie {months, plural, one {# Monat} other {# Monate}} nach dem Eingang. E-Mails, die eine Location erhalten hat, liegen bei der Location und werden davon nicht berührt.'
         crm:
