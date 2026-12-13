@@ -45,6 +45,7 @@ llms:
     about_note: 'Wer hinter hochzeitslocation.ch steht und wer die Artikel im Ratgeber schreibt'
     offer: Für Locations
     offer_note: 'Pakete und Preise für Locations, die sich auf der Seite eintragen möchten'
+    curated_note: 'Unsere Auswahl der schönsten Hochzeitslocations, jede mit einem kurzen Text, warum sie dabei ist'
     inquiry: Anfrage über das Formular
     source: 'Seite der Location:'
 # TitleChain's default last resort (home, landing pages): the name, cut at a word when it does not fit.

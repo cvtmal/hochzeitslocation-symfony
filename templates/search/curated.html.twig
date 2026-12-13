@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{#-
+    /die-schoensten-hochzeitslocations (#81, R-40): h1 and the intro block, the staff's list in their order (the lean
+    card of #66 and the staff text beside it), then the outro block. No breadcrumb, no pick bar and no script of its
+    own (P5). Variables: items (list of {card: ListingCard, text}), listing (ListingPage of the same cards, for the
+    ItemList JSON-LD), indexable (at least `%landing.min_venues%` visible entries, D6).
+-#}
+
+{% block title %}{{ 'curated.title'|trans({}, 'search') }}{% endblock %}
+
+{% block meta %}<meta name="description" content="{{ 'curated.meta_description'|trans({}, 'search') }}">{% if not indexable %}
+<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
+
+{% block canonical %}<link rel="canonical" href="{{ url('curated_list') }}">{% endblock %}
+
+{#- The page type for stats.js (#47), set as a variable so the raw-text scanner does not read it as copy. -#}
+{% block stats_page %}{% set page_type = 'landing' %}{{ page_type }}{% endblock %}
+
+{% block jsonld %}{{ parent() }}{% if indexable %}{{ listing_jsonld(listing) }}{% endif %}{% endblock %}
+
+{% block hero %}
+    <section class="listing-hero landing-hero" aria-labelledby="listing-title">
+        <div class="container">
+            <h1 class="listing-hero__title" id="listing-title">{{ 'curated.h1'|trans({}, 'search') }}</h1>
+            <div class="listing-hero__intro">{{ content_block(constant('App\\Search\\Extension\\CuratedIntroBlock::KEY')) }}</div>
+        </div>
+    </section>
+{% endblock %}
+
+{% block main %}
+    <div class="listing landing curated container">
+        {%- if items is not empty %}
+        <ol class="curated__list" aria-label="{{ 'curated.list_label'|trans({}, 'search') }}">
+            {%- for item in items %}
+            <li class="curated__item">
+                {{ include('search/landing/_card.html.twig', {card: item.card, index: loop.index0}, with_context = false) }}
+                <div class="curated__text">{{ item.text|staff_markdown }}</div>
+            </li>
+            {%- endfor %}
+        </ol>
+        {%- else %}
+        <p class="curated__empty">{{ 'curated.empty'|trans({}, 'search') }}</p>
+        {%- endif %}
+        <div class="curated__outro">{{ content_block(constant('App\\Search\\Extension\\CuratedOutroBlock::KEY')) }}</div>
+    </div>
+{% endblock %}

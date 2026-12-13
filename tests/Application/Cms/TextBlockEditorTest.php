@@ -64,6 +64,8 @@ final class TextBlockEditorTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(
             [
+                ['Einleitung der schönsten Hochzeitslocations', 'Auf «Die schönsten Hochzeitslocations», unter dem Titel', 'leer'],
+                ['Text unter der Liste der schönsten Hochzeitslocations', 'Auf «Die schönsten Hochzeitslocations», unter der Liste', 'leer'],
                 ['Hinweis in der Fusszeile', 'Fusszeile jeder öffentlichen Seite, unter den Links', 'eigener Text'],
                 ['Für Locations: Leistungen Gratis', 'Seite «Für Locations»: Liste der Leistungen im Paket Gratis', 'leer'],
                 ['Für Locations: Leistungen Premium', 'Seite «Für Locations»: Liste der Leistungen im Paket Premium', 'leer'],
@@ -76,12 +78,13 @@ final class TextBlockEditorTest extends WebTestCase
                 ['Für Locations: Preis Standard', 'Seite «Für Locations»: Preiszeile im Paket Standard', 'leer'],
                 ['Für Locations: Vertrag und Kündigung', 'Seite «Für Locations»: Abschnitt «Vertrag und Kündigung»', 'leer'],
                 ['Text der Startseite', 'Auf der Startseite, über den Regionen', 'leer'],
+                ['AGB', 'Seite «AGB», ganzer Text unter dem Titel', 'leer'],
                 ['Einleitung der Suchseite', 'Unter dem Titel der Suchseite ohne Filter, nur auf Seite 1', 'leer'],
                 ['Text der Seite «Über uns»', 'Auf /ueber-uns, über den Autorinnen und Autoren', 'leer'],
             ],
             $crawler->filter('#block-list tbody tr')->each(static fn (Crawler $row): array => \array_slice($row->filter('td')->each(static fn (Crawler $cell): string => $cell->text()), 0, 3)),
         );
-        self::assertSame('/admin/textbausteine/footer.note', $crawler->filter('#block-list a')->first()->attr('href'));
+        self::assertSame('/admin/textbausteine/die_schoensten.intro', $crawler->filter('#block-list a')->first()->attr('href'));
         self::assertSame('Textbausteine', $crawler->filter('.sidebar__item--active')->text());
     }
 

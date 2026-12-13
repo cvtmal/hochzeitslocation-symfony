@@ -6,7 +6,9 @@ namespace App\Tests\Application\Shared;
 
 use App\Favorites\ValueObject\MerklisteCookie;
 use App\Shared\Controller\LegalController;
+use App\Shared\Extension\TermsBlock;
 use App\Tests\Integration\Geo\ImportsTownDataset;
+use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Tests\Support\Venues\DetailVenues;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -18,14 +20,16 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Impressum and Datenschutz (#18): the Q5 facts verbatim, cached like every public page, linked
- * from the footer, and a text that names nothing the site does not do.
+ * from the footer, and a text that names nothing the site does not do. AGB (#81): the staff text
+ * of the `legal.terms` block, or its placeholder.
  */
 final class LegalPagesTest extends WebTestCase
 {
     use Factories;
     use ImportsTownDataset;
+    use ResetsContentBlocks;
 
-    private const array PAGES = ['/impressum', '/datenschutz'];
+    private const array PAGES = ['/impressum', '/datenschutz', '/agb'];
 
     private KernelBrowser $client;
     private Connection $connection;
@@ -40,12 +44,14 @@ final class LegalPagesTest extends WebTestCase
         $this->em = $em;
         $this->connection = $em->getConnection();
         $this->connection->beginTransaction();
+        $this->resetContentBlocks();
     }
 
     protected function tearDown(): void
     {
         $this->em->clear();
         $this->connection->rollBack();
+        $this->resetContentBlocks();
         parent::tearDown();
     }
 
@@ -104,12 +110,34 @@ final class LegalPagesTest extends WebTestCase
     {
         DetailVenues::full($this->em);
 
-        foreach (['/locations', '/location/'.DetailVenues::FULL_SLUG, ...self::PAGES] as $path) {
+        foreach (['/', '/locations', '/location/'.DetailVenues::FULL_SLUG, ...self::PAGES] as $path) {
             $crawler = $this->page($path);
 
             $links = $crawler->filter('footer nav.footer-legal a')->each(static fn (Crawler $a): string => $a->text().' '.$a->attr('href'));
-            self::assertSame(['Impressum /impressum', 'Datenschutz /datenschutz'], $links, $path);
+            self::assertSame(['Impressum /impressum', 'Datenschutz /datenschutz', 'AGB /agb'], $links, $path);
         }
+    }
+
+    public function test_the_agb_page_shows_a_placeholder_until_staff_write_the_terms(): void
+    {
+        $crawler = $this->page('/agb');
+
+        self::assertSame('Allgemeine Geschäftsbedingungen', $crawler->filter('main h1')->text());
+        self::assertSame('AGB | Hochzeitslocation', $crawler->filter('title')->text());
+        self::assertStringContainsString('Unsere Allgemeinen Geschäftsbedingungen folgen in Kürze.', $crawler->filter('main')->text());
+    }
+
+    public function test_the_agb_page_shows_the_staff_terms_once_saved(): void
+    {
+        $this->connection->insert('content_blocks', ['key' => TermsBlock::KEY, 'locale' => 'de', 'body_markdown' => "# Geltungsbereich\n\nDiese **AGB** gelten für alle Einträge.", 'updated_at' => '2026-12-13 08:00:00+00']);
+
+        $crawler = $this->page('/agb');
+
+        self::assertSame(['Geltungsbereich'], $crawler->filter('main h2')->each(static fn (Crawler $h2): string => $h2->text()));
+        self::assertCount(1, $crawler->filter('h1'));
+        self::assertCount(1, $crawler->filter('main strong'));
+        self::assertStringContainsString('Diese AGB gelten für alle Einträge.', $crawler->filter('main')->text());
+        self::assertStringNotContainsString('folgen in Kürze', $crawler->filter('main')->text());
     }
 
     public function test_the_datenschutz_page_covers_the_contacts_of_locations(): void

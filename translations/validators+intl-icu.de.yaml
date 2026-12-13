@@ -182,6 +182,12 @@ cms:
         faq:
             question_required: Bitte eine Frage eingeben.
             answer_required: Bitte eine Antwort eingeben.
+    curated:
+        too_long: Bitte höchstens {limit} Zeichen eingeben.
+        venue:
+            required: Bitte eine Location aus der Liste wählen.
+        text:
+            required: Bitte einen Text eingeben.
 crm:
     property:
         unknown_field: Dieses Feld lässt sich nicht bearbeiten.

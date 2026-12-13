@@ -97,6 +97,8 @@ final class PublicCacheHeadersTest extends WebTestCase
         yield 'backlink' => ['portal_backlink', 'GET', '/backlink', 200, self::PAGE, null];
         yield 'backlink submit, honeypot' => ['portal_backlink_submit', 'POST', '/backlink/einreichen', 303, self::PRIVATE, null];
         yield 'partner page' => ['portal_partners', 'GET', '/partner', 200, self::PAGE, null];
+        yield 'curated list' => ['curated_list', 'GET', '/die-schoensten-hochzeitslocations', 200, self::PAGE, null];
+        yield 'agb' => ['agb', 'GET', '/agb', 200, self::PAGE, null];
         yield 'near me' => ['nearby', 'GET', '/in-meiner-naehe', 200, self::PAGE, null];
         yield 'near me with a place' => ['nearby', 'GET', '/in-meiner-naehe?ort=8001', 200, self::PAGE, null];
         yield 'sitemap index' => ['sitemap', 'GET', '/sitemap.xml', 200, self::PAGE, null];

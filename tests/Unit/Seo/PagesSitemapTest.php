@@ -30,7 +30,7 @@ final class PagesSitemapTest extends TestCase
         $urls = $sitemap->urls();
 
         self::assertSame(
-            ['/home', '/listing', '/zuerich', '/schloss', '/other', '/nearby', '/impressum', '/datenschutz'],
+            ['/home', '/listing', '/zuerich', '/schloss', '/other', '/nearby', '/impressum', '/datenschutz', '/agb'],
             array_map(static fn (SitemapUrl $url): string => substr($url->loc, \strlen('https://example.test')), $urls),
         );
         self::assertSame($first, $urls[2]);
@@ -43,7 +43,7 @@ final class PagesSitemapTest extends TestCase
     {
         $urls = new PagesSitemap($this->urls(), $this->venues(false), [])->urls();
 
-        self::assertCount(5, $urls);
+        self::assertCount(6, $urls);
         self::assertNull($urls[0]->lastmod);
     }
 

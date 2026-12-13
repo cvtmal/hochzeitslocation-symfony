@@ -50,7 +50,7 @@ final class LlmsTxtTest extends WebTestCase
 
         self::assertSame('text/plain; charset=UTF-8', $this->client->getResponse()->headers->get('Content-Type'));
         self::assertStringStartsWith("# Hochzeitslocation\n\n> Hochzeitslocations in der ganzen Schweiz", $body);
-        self::assertStringEndsWith("](http://localhost/datenschutz)\n", $body);
+        self::assertStringEndsWith("](http://localhost/datenschutz)\n- [AGB](http://localhost/agb)\n", $body);
         self::assertSame(
             ['## Suche', '## Regionen', '## Location-Arten', '## Locations', '## Ratgeber', '## Optional'],
             array_values(preg_grep('/^## /', explode("\n", $body)) ?: []),
@@ -100,10 +100,10 @@ final class LlmsTxtTest extends WebTestCase
 
         preg_match_all('~\]\((http://localhost[^)]*)\)~', $body, $links);
         self::assertCount(\count(array_unique($links[1])), $links[1], 'no link twice');
-        // Home, listing, the price page, sitemap, the two legal pages, `/ratgeber` and `/ueber-uns` (#80); the region pages Zürich (11), Zürichsee (Stäfa's 5 and the
+        // Home, listing, the price page, sitemap, the three legal pages (#81: AGB), `/ratgeber` and `/ueber-uns` (#80); the region pages Zürich (11), Zürichsee (Stäfa's 5 and the
         // city venue) and Rapperswil (Stäfa's 5), the castle page (Bern's one venue is unpublished) and `am-see` (the same 6, whose
         // `setting.lake` the lake rule adds, #68); 11 venues.
-        self::assertCount(24, $links[1], implode("\n", $links[1]));
+        self::assertCount(25, $links[1], implode("\n", $links[1]));
         foreach ($links[1] as $link) {
             $this->client->request('GET', $link);
             self::assertSame(200, $this->client->getResponse()->getStatusCode(), $link);

@@ -1,0 +1,19 @@
+{#
+    /agb (#81, R-27): the staff text of the `legal.terms` block, or its placeholder until it is written.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'legal.terms.page_title'|trans({}, 'shared') }}{% endblock %}
+
+{% block meta %}<meta name="description" content="{{ 'legal.terms.meta_description'|trans({}, 'shared') }}">{% endblock %}
+
+{% block canonical %}<link rel="canonical" href="{{ url('agb') }}">{% endblock %}
+
+{% block main %}
+    <div class="container legal">
+        <h1 class="legal__title">{{ 'legal.terms.heading'|trans({}, 'shared') }}</h1>
+        <div class="legal__section">
+            {{ content_block(constant('App\\Shared\\Extension\\TermsBlock::KEY')) }}
+        </div>
+    </div>
+{% endblock %}

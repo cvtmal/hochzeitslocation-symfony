@@ -110,7 +110,7 @@ final class SitemapTest extends WebTestCase
 
         $xml = $this->fetch('/sitemap-pages.xml');
 
-        self::assertSame(['http://localhost/', 'http://localhost/locations', 'http://localhost/fuer-locations', 'http://localhost/backlink', 'http://localhost/ueber-uns', 'http://localhost/in-meiner-naehe', 'http://localhost/impressum', 'http://localhost/datenschutz'], $this->values($xml, 'loc', self::SITEMAP_NS));
+        self::assertSame(['http://localhost/', 'http://localhost/locations', 'http://localhost/fuer-locations', 'http://localhost/backlink', 'http://localhost/ueber-uns', 'http://localhost/in-meiner-naehe', 'http://localhost/impressum', 'http://localhost/datenschutz', 'http://localhost/agb'], $this->values($xml, 'loc', self::SITEMAP_NS));
         self::assertCount(3, $xml->getElementsByTagNameNS(self::SITEMAP_NS, 'lastmod'));
         $this->assertValid($xml, 'sitemap-with-images.xsd');
     }
@@ -138,6 +138,7 @@ final class SitemapTest extends WebTestCase
         // Aargau (2 venues) is under the threshold, Tessin (3) is marked not indexable: neither is listed.
         self::assertSame([
             'http://localhost/' => '2026-03-01T10:00:00+00:00',
+            'http://localhost/agb' => null,
             'http://localhost/backlink' => null,
             'http://localhost/datenschutz' => null,
             'http://localhost/fuer-locations' => null,

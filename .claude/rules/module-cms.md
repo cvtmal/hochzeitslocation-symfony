@@ -180,3 +180,15 @@ Back-office screens for venues, photos and text blocks; the `landing_pages` tabl
 - **Nav:** `Extension\GuidesNavigationItem` "Ratgeber", icon `file-text`, priority 175 (P9's 200 was taken). The author screens do not mark it active (routes `admin_authors*`).
 - **Demo data:** `App\Story\GuideStory` (author `toni`, guide `freie-trauung` with `{"ceremony":["free_ceremony"]}`, two FAQ entries), one line in `AppStory`.
 - **Tests:** `tests/Integration/Cms/{GuideSchemaTest, SaveGuideHandlerTest, SaveAuthorHandlerTest, DeleteGuideHandlerTest, GuideReadModelsTest, AuthorReadModelsTest}`, `tests/Unit/Cms/StoredCriteriaTest`, `tests/Application/Cms/{GuideEditorTest, AuthorEditorTest}`. "No `ROLE_EDITOR` → 403" cannot be tested (every staff role has it): the tests check the anonymous redirect.
+
+### #81 curated-list
+
+**Built in #81 (`curated-list`).** Migration `Version20261213142037` (`curated_list_entries`). No package. The staff-ordered list of `/die-schoensten-hochzeitslocations` (`### Search`). Strings: `cms` top-level `curated.*`; `validators` `cms.curated.*`.
+
+- **Table:** `curated_list_entries` (`venue_id` unique, FK `ON DELETE CASCADE`; `position` unique, > 0; `text` trimmed non-blank, ≤ 2000). `Entity\CuratedListEntry`, `Repository\CuratedListEntryRepository` (`get`, `allInOrder`, `nextPosition`, `hasVenue`, `add`, `remove`).
+- **Commands** (audited as `curated_list_entry`, each purges the listings cache after the bus): `AddCuratedListEntry(venueId, text)` (`CuratedVenueNotFound`, `VenueAlreadyCurated`; appends at `nextPosition()`), `SaveCuratedListEntry` (`CuratedListEntryStale` on an old `loadedAt`), `RemoveCuratedListEntry` (renumbers nothing; a gap is harmless), `ReorderCuratedList` (id set must equal the stored set, else `CuratedListStale`; two-step renumber as `Venues\Positions`, only moved rows). Text limit `AddCuratedListEntryHandler::MAX_TEXT_LENGTH` 2000 through `ContentTooLong`, mirrored by the forms.
+- **Screen:** `Controller\CuratedListController`, `ROLE_EDITOR`, unlocalized: `admin_curated_list` `GET /admin/die-schoensten`, `_add` `POST /neu`, `_edit` `GET|POST /{id}`, `_up`/`_down` `POST /{id}/nach-oben|nach-unten`, `_remove` `POST /{id}/entfernen`; CSRF `cms_curated_list`, flash + 303. Templates `admin/cms/curated/{index,edit}.html.twig`. Read models `CuratedListAdminQuery` (`rows()`, `entry(id)`).
+- **Venue lookup:** `admin_api_cms_curated_venues` `GET /admin/api/cms/curated-venues?q=` (`CuratedVenueLookupController`, `CuratedVenueLookupQuery`): published and unpublished venues, limit 10, detail "Nr. n · town" plus " · nicht veröffentlicht".
+- **Nav:** `Extension\CuratedListNavigationItem` ("Die schönsten", `file-text`, priority 125).
+- **Demo:** `Story\CuratedListStory` (after `RegionsStory` in `AppStory`) adds the first three published venues by number with a short text when the table is empty.
+- **Tests:** `tests/Integration/Cms/{CuratedListSchemaTest, CuratedListCommandsTest, CuratedListAdminQueryTest}`, `tests/Application/Cms/{CuratedListScreenTest, CuratedVenueLookupTest}`.

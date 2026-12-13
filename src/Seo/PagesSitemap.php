@@ -20,7 +20,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final class PagesSitemap
 {
-    private const array LEGAL_ROUTES = ['impressum', 'datenschutz'];
+    private const array LEGAL_ROUTES = ['impressum', 'datenschutz', 'agb'];
 
     /**
      * @param iterable<SitemapSource> $sources

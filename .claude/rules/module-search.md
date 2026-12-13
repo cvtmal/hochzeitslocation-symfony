@@ -267,3 +267,14 @@ paths:
 - **`Extension\GuideSitemapSource`** (`#[AsTaggedItem(priority: -30)]`, after Partner's -20): `/ratgeber` only with a published guide (lastmod = newest guide), each published guide (`updated_at`), each author with one (lastmod = later of the author's and the newest published guide's `updated_at`, because the page lists them), `/ueber-uns` without lastmod.
 - **Templates** `templates/search/guide/{index,show,author,about,_guide_card,_author_box,_author_card,_author_photo}.html.twig`: landing hero band (+ `guide-hero__byline`), body `staff_markdown`, `landing/_faq`, author box; no script of their own, no `stats_page` block (P8). Styles `assets/styles/search/_guide.scss` (`@use` at the end of `app.scss`). Footer: one link "Ratgeber" (`guides.footer_link`) in Plattform.
 - **Tests:** `tests/Integration/Search/GuideQueryTest`, `ListingQueryTest` (`top`), `tests/Application/Search/GuidePagesTest` (Done-when flow, 404s, venue section, index, author, about), walkers (`PublicRouteFixtures` author `toni-test`, guide `trauung-test`).
+
+### #81 curated-list
+
+**Built in #81 (`curated-list`).** No Search migration (the table is Cms's, `### Cms`), no package. Strings: `search` top-level `curated.*` and `blocks.die_schoensten_{intro,outro}.*`.
+
+- **Route:** `curated_list` `GET /die-schoensten-hochzeitslocations` (`Controller\CuratedListController`), public day cache (`PublicCache::PAGE_TTL`). Cards from `ListingQuery::cardsByNumbers(..., 1)` paired with the entry text by number; a missing card skips the entry. Template `search/curated.html.twig` (landing hero, `search/landing/_card` without `pick_form`, text through `staff_markdown`; `curated.empty` with no visible entry; always 200). No breadcrumb, no FAQPage. Styles `assets/styles/search/_curated.scss`.
+- **Read model:** `ReadModel\CuratedListQuery` (SQL on `curated_list_entries` joined to published venues, by position): `entries(): list<CuratedEntry>` (`number`, `text`) and `isIndexable()` (visible entries ≥ `%landing.min_venues%`, 3). The one rule for the page (`noindex, follow` and no ItemList JSON-LD below it), the sitemap and llms.txt.
+- **Blocks:** `die_schoensten.intro` (`CuratedIntroBlock`, 1500) and `die_schoensten.outro` (`CuratedOutroBlock`, 8000), each with a "du" placeholder as `fallback()`.
+- **Sitemap and llms.txt:** `Extension\CuratedListSitemapSource` (priority -20) yields the page only when indexable; `LlmsTxtController` passes `curated_indexable`, the "Optional" line uses `curated.title` and `seo` `llms.curated_note`.
+- **Footer:** one link `curated.footer_link` at the end of the "Plattform" column of `layout/_footer.html.twig` (query-free).
+- **Tests:** `tests/Integration/Search/CuratedListQueryTest`, `tests/Application/Search/CuratedListPageTest` (order, hidden unpublished, noindex at 2, JSON-LD at 3, sitemap and llms.txt at 2 and 3, empty, blocks, cache, no cookie); row `curated list` in `PublicCacheHeadersTest`.

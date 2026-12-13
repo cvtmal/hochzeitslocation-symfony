@@ -87,8 +87,17 @@ legal:
         rights:
             title: Deine Rechte
             text: Du kannst Auskunft über deine Daten verlangen und sie berichtigen oder löschen lassen. Schreib uns dafür an die oben genannte E-Mail-Adresse. Du kannst dich auch an den Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) wenden.
+    terms:
+        link: AGB
+        page_title: AGB | Hochzeitslocation
+        meta_description: Die Allgemeinen Geschäftsbedingungen von Hochzeitslocation, der Plattform für Hochzeitslocations in der Schweiz.
+        heading: Allgemeine Geschäftsbedingungen
+        placeholder: Unsere Allgemeinen Geschäftsbedingungen folgen in Kürze. Bei Fragen erreichst du uns über die Angaben im Impressum.
 # #26: labels of the Shared module's text blocks in the back office's text-block list.
 blocks:
     footer_note:
         label: Hinweis in der Fusszeile
         placement: Fusszeile jeder öffentlichen Seite, unter den Links
+    legal_terms:
+        label: AGB
+        placement: Seite «AGB», ganzer Text unter dem Titel

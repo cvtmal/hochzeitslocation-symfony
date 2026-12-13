@@ -12,7 +12,7 @@ use Symfony\Component\HttpKernel\Attribute\Cache;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Impressum and Datenschutz (#18). The company facts come from the `site.*` parameters and the
+ * Impressum and Datenschutz (#18), AGB (#81). The company facts come from the `site.*` parameters and the
  * retention from the purge's own parameter, so the pages cannot drift from what the code does.
  */
 final class LegalController extends AbstractController
@@ -59,6 +59,16 @@ final class LegalController extends AbstractController
             'retention_months' => $this->retentionMonths,
             'merkliste_days' => self::MERKLISTE_DAYS,
         ]);
+    }
+
+    /**
+     * The terms are a staff-edited text block (`legal.terms`) with a placeholder until they arrive.
+     */
+    #[Route(path: ['de' => '/agb'], name: 'agb', methods: ['GET'])]
+    #[Cache(public: true, smaxage: PublicCache::PAGE_TTL, staleWhileRevalidate: PublicCache::STALE_TTL, staleIfError: PublicCache::STALE_TTL)]
+    public function agb(): Response
+    {
+        return $this->render('site/legal/agb.html.twig');
     }
 
     /**

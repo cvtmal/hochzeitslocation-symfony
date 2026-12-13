@@ -1,0 +1,54 @@
+{#
+    One entry of Die schönsten (#81). Context from `CuratedListController`: entry (CuratedListEntryEdit), form (text +
+    stale token), stale (bool: a 409 re-render).
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% form_theme form 'admin/form/theme.html.twig' %}
+
+{%- set heading = 'curated.edit.title'|trans({name: entry.venueName}, 'cms') -%}
+
+{% block title %}{{ heading }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_curated_list') }}">{{ 'curated.list.title'|trans({}, 'cms') }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ entry.venueName }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ heading }}</h1>
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    {{ form_start(form, {attr: {id: 'curated-entry-form', class: 'content-editor', novalidate: 'novalidate', 'data-unsaved-guard': ''}}) }}
+        {% embed 'admin/components/_card.html.twig' with {
+            title: 'curated.edit.card'|trans({}, 'cms'),
+            id: 'curated-entry',
+            entry_form: form,
+            entry: entry,
+            stale: stale,
+            reload_url: path('admin_curated_list_edit', {id: entry.id}),
+            back_url: path('admin_curated_list'),
+        } only %}
+            {% block body %}
+                {{ form_errors(entry_form) }}
+                {% if stale %}
+                    <p class="content-editor__stale"><a href="{{ reload_url }}">{{ 'text.error.stale_reload'|trans({}, 'cms') }}</a></p>
+                {% endif %}
+                {{ include('admin/components/_property.html.twig', {label: 'curated.field.venue'|trans({}, 'cms'), value: 'curated.edit.venue'|trans({name: entry.venueName, number: entry.venueNumber}, 'cms')}, with_context = false) }}
+                {{ include('admin/components/_required_hint.html.twig', with_context = false) }}
+                {{ form_row(entry_form.loadedAt) }}
+                {{ form_row(entry_form.text) }}
+            {% endblock %}
+            {% block foot %}
+                {{ include('admin/components/_button.html.twig', {label: 'curated.edit.back'|trans({}, 'cms'), variant: 'ghost', href: back_url}, with_context = false) }}
+                {{ include('admin/components/_button.html.twig', {label: 'editor.save'|trans({}, 'cms'), variant: 'primary', type: 'submit'}, with_context = false) }}
+            {% endblock %}
+        {% endembed %}
+    {{ form_end(form) }}
+{% endblock %}

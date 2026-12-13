@@ -995,3 +995,54 @@ guides:
         saved: '«{name}» gespeichert.'
         unchanged: 'Keine Änderungen an «{name}».'
         deleted: '«{name}» gelöscht.'
+
+# #81 (curated-list): Die schönsten, the hand-ordered list of /die-schoensten-hochzeitslocations.
+curated:
+    nav: Die schönsten
+    lookup:
+        number: 'Nr. {number}'
+        unpublished: nicht veröffentlicht
+    list:
+        title: Die schönsten
+        card: Reihenfolge
+        hint: 'Die Reihenfolge hier ist die Reihenfolge auf der Website. Suchmaschinen sehen die Seite erst ab {min} veröffentlichten Locations.'
+        detail: 'Nr. {number} · {text}'
+        unpublished: nicht veröffentlicht
+    empty:
+        title: Noch keine Locations
+        text: Füge unten die erste Location hinzu.
+    move_up: Nach oben
+    move_down: Nach unten
+    field:
+        venue: Location
+        text: Text
+    help:
+        venue: Name oder Nummer eingeben.
+        text: Warum gehört diese Location auf die Liste? Markdown, bis 2000 Zeichen.
+    add:
+        title: Location hinzufügen
+        submit: Hinzufügen
+    edit:
+        title: '«{name}» bearbeiten'
+        card: Text
+        venue: '{name} (Nr. {number})'
+        back: Zurück zur Liste
+    remove:
+        action: Entfernen
+        action_for: 'Entfernen: {name}'
+        title: Location entfernen?
+        text: '«{name}» verschwindet von der Liste. Die Location selbst bleibt.'
+        confirm: Entfernen
+        cancel: Abbrechen
+        close: Schliessen
+    flash:
+        added: '«{name}» hinzugefügt.'
+        saved: '«{name}» gespeichert.'
+        unchanged: 'Keine Änderungen an «{name}».'
+        moved: '«{name}» ist jetzt an Position {position}.'
+        removed: '«{name}» entfernt.'
+    error:
+        already_listed: Diese Location ist schon auf der Liste.
+        venue_unknown: Diese Location gibt es nicht mehr. Bitte wähle eine andere.
+        too_long: Bitte höchstens {limit} Zeichen eingeben.
+        list_stale: Die Liste wurde inzwischen geändert. Bitte schau sie dir an und versuche es noch einmal.

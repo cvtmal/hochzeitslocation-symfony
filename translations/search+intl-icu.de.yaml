@@ -264,3 +264,20 @@ blocks:
     about_text:
         label: Text der Seite «Über uns»
         placement: 'Auf /ueber-uns, über den Autorinnen und Autoren'
+    # #81 (D5, P7): the texts around the curated list; the placeholder shows until staff write one.
+    die_schoensten_intro:
+        label: Einleitung der schönsten Hochzeitslocations
+        placement: 'Auf «Die schönsten Hochzeitslocations», unter dem Titel'
+        placeholder: 'Hier findest du unsere Auswahl der schönsten Hochzeitslocations der Schweiz, jede mit einem kurzen Text, warum sie dabei ist.'
+    die_schoensten_outro:
+        label: Text unter der Liste der schönsten Hochzeitslocations
+        placement: 'Auf «Die schönsten Hochzeitslocations», unter der Liste'
+        placeholder: 'Nichts Passendes dabei? In der Übersicht findest du alle Hochzeitslocations mit Filtern nach Region, Gästezahl und Ausstattung.'
+# #81 (R-40): /die-schoensten-hochzeitslocations. Title, meta and h1 are Toni's (Toni Texte.csv).
+curated:
+    title: Die schönsten Hochzeitslocations der Schweiz
+    meta_description: 'Unsere Auswahl der schönsten Hochzeitslocations der Schweiz: Schlösser, Locations am See, Scheunen und Geheimtipps, jede mit Begründung.'
+    h1: Die schönsten Hochzeitslocations der Schweiz
+    list_label: Unsere Auswahl
+    empty: Unsere Auswahl ist noch in Arbeit. Schau bald wieder vorbei.
+    footer_link: Die schönsten Hochzeitslocations

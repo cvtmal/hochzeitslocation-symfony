@@ -1,0 +1,111 @@
+{#
+    Die schönsten (#81): the hand-ordered list of `/die-schoensten-hochzeitslocations`. Context from
+    `CuratedListController`: rows (list<CuratedListAdminRow>, by position), form (the add form), min_venues, csrf_id (the
+    token id of the move and remove forms).
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% form_theme form 'admin/form/theme.html.twig' %}
+
+{% block title %}{{ 'curated.list.title'|trans({}, 'cms') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'curated.list.title'|trans({}, 'cms') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'curated.list.title'|trans({}, 'cms') }} <span class="muted">{{ rows|length|swiss_number }}</span></h1>
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    <div class="content-editor">
+        {% embed 'admin/components/_card.html.twig' with {
+            title: 'curated.list.card'|trans({}, 'cms'),
+            id: 'curated-list',
+            rows: rows,
+            min_venues: min_venues,
+            csrf_id: csrf_id,
+        } only %}
+            {% block body %}
+                <p class="muted">{{ 'curated.list.hint'|trans({min: min_venues}, 'cms') }}</p>
+                {% if rows is empty %}
+                    {{ include('admin/components/_empty.html.twig', {
+                        icon: 'file-text',
+                        title: 'curated.empty.title'|trans({}, 'cms'),
+                        text: 'curated.empty.text'|trans({}, 'cms'),
+                    }, with_context = false) }}
+                {% else %}
+                    {% set items = [] %}
+                    {% for row in rows %}
+                        {% set actions %}
+                            {% if not row.published %}
+                                {{ include('admin/components/_pill.html.twig', {label: 'curated.list.unpublished'|trans({}, 'cms'), tone: 'grey'}, with_context = false) }}
+                            {% endif %}
+                            {{ include('admin/components/_button.html.twig', {
+                                label: 'curated.remove.action'|trans({}, 'cms'),
+                                size: 'sm', variant: 'ghost',
+                                attributes: {'aria-label': 'curated.remove.action_for'|trans({name: row.venueName}, 'cms'), commandfor: 'curated-remove-' ~ row.id, command: 'show-modal'},
+                            }, with_context = false) }}
+                        {% endset %}
+                        {% set text = row.text|replace({"\n": ' '}) %}
+                        {% set items = items|merge([{
+                            id: row.id,
+                            label: row.venueName,
+                            href: path('admin_curated_list_edit', {id: row.id}),
+                            detail: 'curated.list.detail'|trans({number: row.venueNumber, text: text|length > 120 ? text|slice(0, 120)|trim ~ '…' : text}, 'cms'),
+                            actions: actions,
+                            move_up_url: path('admin_curated_list_up', {id: row.id}),
+                            move_down_url: path('admin_curated_list_down', {id: row.id}),
+                        }]) %}
+                    {% endfor %}
+                    {{ include('admin/components/_sortable.html.twig', {
+                        label: 'curated.list.card'|trans({}, 'cms'),
+                        up_label: 'curated.move_up'|trans({}, 'cms'),
+                        down_label: 'curated.move_down'|trans({}, 'cms'),
+                        csrf_token: csrf_token(csrf_id),
+                        items: items,
+                    }, with_context = false) }}
+                    {% for row in rows %}
+                        {% embed 'admin/components/_modal.html.twig' with {
+                            id: 'curated-remove-' ~ row.id,
+                            title: 'curated.remove.title'|trans({}, 'cms'),
+                            close_label: 'curated.remove.close'|trans({}, 'cms'),
+                            danger: true,
+                            venue_name: row.venueName,
+                            remove_url: path('admin_curated_list_remove', {id: row.id}),
+                            csrf_id: csrf_id,
+                        } only %}
+                            {% block body %}<p>{{ 'curated.remove.text'|trans({name: venue_name}, 'cms') }}</p>{% endblock %}
+                            {% block footer %}
+                                <form method="dialog"><button class="btn" autofocus>{{ 'curated.remove.cancel'|trans({}, 'cms') }}</button></form>
+                                <form method="post" action="{{ remove_url }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+                                    {{ include('admin/components/_button.html.twig', {label: 'curated.remove.confirm'|trans({}, 'cms'), variant: 'danger', type: 'submit'}, with_context = false) }}
+                                </form>
+                            {% endblock %}
+                        {% endembed %}
+                    {% endfor %}
+                {% endif %}
+            {% endblock %}
+        {% endembed %}
+
+        {{ form_start(form, {attr: {id: 'curated-add-form', novalidate: 'novalidate', 'data-unsaved-guard': ''}}) }}
+            {% embed 'admin/components/_card.html.twig' with {title: 'curated.add.title'|trans({}, 'cms'), id: 'curated-add', add_form: form} only %}
+                {% block body %}
+                    {{ form_errors(add_form) }}
+                    {{ include('admin/components/_required_hint.html.twig', with_context = false) }}
+                    {{ form_row(add_form.venue) }}
+                    {{ form_row(add_form.text) }}
+                {% endblock %}
+                {% block foot %}
+                    {{ include('admin/components/_button.html.twig', {label: 'curated.add.submit'|trans({}, 'cms'), variant: 'primary', icon: 'plus', type: 'submit'}, with_context = false) }}
+                {% endblock %}
+            {% endembed %}
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

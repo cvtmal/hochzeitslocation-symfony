@@ -141,3 +141,12 @@ Built in #19 (`performance-caching`). No migration, no package. This supersedes 
 - **`ReservedPaths::PUBLIC_DIRECTORIES`** = `admin-build`, `assets`, `badge`, `bundles`, `media`: the directories under `public/` that the web server answers before the app, so a root slug of that name would be shadowed. `all()` is now `FIXED` + `PUBLIC_DIRECTORIES` + the route segments; `FIXED` stays the twelve. A new directory under `public/` fails `ReservedPathsRouterTest::test_every_directory_under_public_is_reserved` until it is added here; `ReservedPathsTest::test_public_directories_are_reserved` pins the five.
 
 **Changed in #77 (`profile-prices-content`).** `frame-src` of the site `POLICY` (`SecurityHeadersListener`) and of `GOOGLE_PLACES_POLICY` is `https://www.google.com` (+ `https://*.google.com` for places) `https://www.youtube-nocookie.com https://player.vimeo.com`, statically, for the detail page's click-to-load video (`### Venues`). `frame-src` only permits framing; nothing loads before the script inserts the iframe. `GOOGLE_MAPS_POLICY` (`nearby`, no video) is unchanged. The four CSP test copies pin the hosts. Datenschutz: `legal.privacy.videos.{title,text}` (after `maps`, with a `# TODO owner:` comment), pinned in `LegalPagesTest`.
+
+### #81 curated-list
+
+**Built in #81 (`curated-list`).** No Shared migration, no package. `/agb` (R-27) as a staff-edited legal page beside `/impressum` and `/datenschutz`.
+
+- **Route:** `agb` `GET /agb` (`LegalController::agb()`, same cache as `impressum`), template `site/legal/agb.html.twig` (h1 `legal.terms.heading`, then `content_block('legal.terms')`).
+- **Block:** `Extension\TermsBlock` `legal.terms`, max 30000, `fallback()` = `shared` `legal.terms.placeholder` (no address, no "TODO"). Strings `legal.terms.{link,page_title,meta_description,heading,placeholder}`, `blocks.legal_terms.{label,placement}`.
+- **Links:** `site/legal/_footer_links.html.twig` now has three links (Impressum, Datenschutz, AGB); `PagesSitemap::LEGAL_ROUTES` ends with `agb`; llms.txt ends with the AGB line.
+- **Tests:** `LegalPagesTest` (`/agb` in `PAGES`, placeholder, staff text, three footer links on `/`), row `agb` in `PublicCacheHeadersTest`, `PagesSitemapTest`, `SitemapTest`, `LlmsTxtTest` (23 links), `TextBlockEditorTest` (row "AGB" between `home.text` and `listing.intro`).

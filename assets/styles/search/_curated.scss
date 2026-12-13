@@ -1,0 +1,38 @@
+@use '../abstracts/breakpoints' as bp;
+@use '../abstracts/staff-text';
+
+// /die-schoensten-hochzeitslocations (#81): the landing page's hero and lean cards, each card with the staff's text
+// below it, then the outro text. Tokens and the landing's own classes only.
+
+.curated__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-32);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @include bp.up(md) {
+        gap: var(--space-40);
+    }
+}
+
+.curated__item {
+    display: grid;
+    gap: var(--space-12);
+}
+
+.curated__text,
+.curated__outro {
+    max-width: 48rem;
+
+    @include staff-text.flow;
+}
+
+.curated__empty {
+    margin: 0;
+}
+
+.curated__outro {
+    margin-top: var(--space-40);
+}

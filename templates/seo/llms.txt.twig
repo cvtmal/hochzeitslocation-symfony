@@ -54,7 +54,11 @@
 ## {{ 'llms.section.optional'|trans({}, 'seo')|md }}
 
 - [{{ 'llms.offer'|trans({}, 'seo')|md }}]({{ url('portal_offer') }}): {{ 'llms.offer_note'|trans({}, 'seo')|md }}
+{% if curated_indexable %}
+- [{{ 'curated.title'|trans({}, 'search')|md }}]({{ url('curated_list') }}): {{ 'llms.curated_note'|trans({}, 'seo')|md }}
+{% endif %}
 - [{{ 'llms.sitemap'|trans({}, 'seo')|md }}]({{ url('sitemap') }}): {{ 'llms.sitemap_note'|trans({}, 'seo')|md }}
 - [{{ 'legal.imprint.link'|trans({}, 'shared')|md }}]({{ url('impressum') }})
 - [{{ 'legal.privacy.link'|trans({}, 'shared')|md }}]({{ url('datenschutz') }})
+- [{{ 'legal.terms.link'|trans({}, 'shared')|md }}]({{ url('agb') }})
 {% endautoescape %}
