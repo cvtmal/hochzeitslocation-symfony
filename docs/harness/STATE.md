@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 11
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
-- **Wave in progress:** W3 done: #78 (`da13f24`) and #77 (`a18f033`) landed, every Must is in. W4 in parallel: #80 implementing (lane D), #81 implementing (lane A). #76 (W2) landed `f985df9`. #79 next once #77 has landed.
+- **Wave in progress:** W4: #80 landed `8952620`; #81 implement 2, #79 research. W3 done: #78 (`da13f24`) and #77 (`a18f033`) landed, every Must is in. W4 in parallel: #80 implementing (lane D), #81 implementing (lane A). #76 (W2) landed `f985df9`. #79 next once #77 has landed.
 
 ## Mechanics
 
@@ -37,7 +37,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | #79 `form-ausstattung` | research **as a background session** | `c79-research` (14:5x; id `f437142d`) | B · 8002 | 12-13 14:5x | W4 Should, L. CI of `a18f033` green. Then plan (with handoff point) |
 | (lane C free) | free | — | C · 8003 | — | — |
-| #80 `guides` | review (lands if Complete) **as a background session** | `c80-review` (14:29; id `e314ccf9`) | D · 8004 | 12-13 11:59 | W4 Should, M. Implement done (c80-impl-2: make test green, outcome written) |
+| (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
 | #81 `curated-list` | implement session 2 (Phases 5–9) **as a background session** | `c81-impl-2` (14:5x; id `81eaf53f`) | A · 8001 | 12-13 14:06 | W4 Should, S. Session 1 done (Phases 1–4, 130k). Then `c81-review`. Conflict with #80 in llms.txt, sitemap/cache tests and footer: keep both sets |
 
 ## Next actions
@@ -49,7 +49,7 @@ Written by CTO-10 at 14:20. Every teammate is a background session on Opus 5.5 (
 3. **CI:** `da13f24` (#78) and `a18f033` (#77) are green; read the run for `a18f033` (#77) with `gh run list --workflow ci.yaml --branch main --event push --limit 2`. Red → `fix-<what>` lane first.
 4. **Lanes B and C are free:** when the CI run of `a18f033` is green, open #79 `form-ausstattung` (W4, L, Research; deps 70, 77, 78; alters `venues`, `taxonomy_terms`, `venue_terms`, `rooms`). Its prompt carries the «Ausstattung» gaps from § Notes (CTO-10) and "read docs/outcomes/78-filter-set.md (MISSING fields)". Plan sessions of L cycles get "Mark a handoff point".
 5. The other free lane: nothing else is ready until #79 lands (#83 depends on 79). Leave it free, or use it for a fix lane.
-6. **#80 `guides`** (lane D): `c80-review` reviews and lands (started 14:29). #80 and #81 conflict mechanically (llms.txt, SitemapTest, PagesSitemapTest, LlmsTxtTest, PublicCacheHeadersTest, footer): the second to land keeps both sets of rows. On landing: «Mentor» T-10 (Ratgeber was the rest), R-38/R-39/R-19/R-25 T-n.
+6. **#80 `guides` landed** (`8952620`, by `c80-review`; lane closed, ✅; «Mentor» T-10, T-16, T-21, T-45 erledigt). #81 keeps both sets of rows at its rebase. Read the CI run of `8952620`.
 7. **#81 `curated-list`** (lane A): `c81-impl` does Phases 1–4, then `c81-impl-2` (Phases 5–9), then `c81-review`.
 8. Spawn line: `( cd .claude/worktrees/<slug> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`; after a report: `claude stop <id>`, `claude rm <id>`. Review prompts say: minor findings skip, land if Complete, `make up` with lane ports before `harness land`, land and make test as background Bash commands.
 
