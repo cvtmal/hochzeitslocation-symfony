@@ -108,7 +108,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 81 | `curated-list` | W4 | R-40, R-27 | 64, 66, 67 | creates `curated_list_entries` | — | Research | S | Open |
 | 82 | `missing-venues` | W4 | R-41 | 68 | — (content only) | G11 | Research | S | ✅ Done |
 | 83 | `form-cleanup` | W5 | R-15 | 79 | `venues`, `taxonomy_terms`, `venue_terms`, `rooms`, `venue_translations` | — | Research | L | Open |
-| 84 | `badge-partner` | W5 | R-50, R-51 | 59, 60, 67 | creates `partner_submissions` | — | Research | L | Open |
+| 84 | `badge-partner` | W5 | R-50, R-51 | 59, 60, 67 | creates `partner_submissions` | — | Research | L | ✅ Done |
 | 85 | `geo-auto` | W6 | R-45, R-46, R-47 | 60, 83 | `venues` (distances), creates `transport_points` | — | Research | L | Open |
 | 86 | `konto-form` | W7 | R-42, R-43, R-44, R-48, R-49 | 83, 85 | — | — | Research | M | Open |
 | 87 | `logo` | W0 | R-52 | — | — | — | Plan | S | ✅ Done |
