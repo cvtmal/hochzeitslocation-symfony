@@ -1,9 +1,12 @@
-{# Häufige Fragen (DP-9, D15): a row only when its answer exists. Rendered only when hasFaq(). Params: venue. #}
+{#
+    Häufige Fragen (#69, D4/D5): the answered questions of venue_faq(), the same items as the FAQPage
+    and the Markdown twin (.venue-faq__item). Then the daylight row, which is not one of the 8 questions
+    and stays out of the FAQPage (.venue-faq__daylight). Rendered when either has a row. Params: faq, venue.
+#}
 <section class="venue-section venue-faq" aria-labelledby="venue-faq-title">
     <h2 id="venue-faq-title" class="venue-section__title">{{ 'detail.faq.heading'|trans({}, 'venues') }}</h2>
     <dl class="venue-faq__list">
-        {% if venue.ownCatering %}<div><dt>{{ 'detail.faq.own_catering'|trans({}, 'venues') }}</dt><dd>{{ venue.ownCatering|trans }}</dd></div>{% endif %}
-        {% if venue.daylight is not null %}<div><dt>{{ 'detail.faq.daylight'|trans({}, 'venues') }}</dt><dd>{{ (venue.daylight ? 'detail.faq.yes' : 'detail.faq.no')|trans({}, 'venues') }}</dd></div>{% endif %}
-        {% if venue.parkingText %}<div><dt>{{ 'detail.faq.parking'|trans({}, 'venues') }}</dt><dd>{{ venue.parkingText }}</dd></div>{% endif %}
+        {% for item in faq %}<div class="venue-faq__item"><dt>{{ item.question }}</dt><dd>{{ item.answer }}</dd></div>{% endfor %}
+        {% if venue.daylight is not null %}<div class="venue-faq__daylight"><dt>{{ 'detail.faq.daylight'|trans({}, 'venues') }}</dt><dd>{{ (venue.daylight ? 'detail.faq.yes' : 'detail.faq.no')|trans({}, 'venues') }}</dd></div>{% endif %}
     </dl>
 </section>

@@ -58,14 +58,20 @@ llms:
     sitemap_note: Alle Seiten als XML-Sitemap
     inquiry: Anfrage über das Formular
     source: 'Seite der Location:'
-# First fit wins (TitleChain): title_town_long, title_town, title_name.
+# TitleChain's default last resort (home, landing pages): the name, cut at a word when it does not fit.
+title:
+    last_resort: '{name} | {site}'
+# First fit wins (VenueMeta, TitleChain): title_town_canton, title_town, title_generic, title_name; or title_canton, title_generic, title_name.
+# title_name, without {site}, is also the venue's last resort: the name cut at a word. canton_label is "LU", or "Liechtenstein".
 venue:
-    title_town_long: '{name} in {town} mieten | {site}'
-    title_town: '{name} in {town} | {site}'
-    title_canton: '{name} {canton_code, select, li {in} other {im Kanton}} {canton} | {site}'
-    title_name: '{name} | {site}'
+    title_town_canton: '{name} – Hochzeitslocation in {town} ({canton_label})'
+    title_town: '{name} – Hochzeitslocation in {town}'
+    title_canton: '{name} – Hochzeitslocation {canton_code, select, li {in} other {im Kanton}} {canton}'
+    title_generic: '{name} – Hochzeitslocation'
+    title_name: '{name}'
     canton_area: '{canton_code, select, li {} other {Kanton }}{canton}'
 breadcrumb:
+    home: Startseite
     listing: Hochzeitslocations
     canton: '{canton_code, select, li {} other {Kanton }}{canton}'
 footer:

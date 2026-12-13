@@ -6,10 +6,15 @@ namespace App\Story;
 
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
+use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Geo\Repository\TownRepository;
 use App\Venues\Command\RecomputeVenueRegions;
+use App\Venues\Entity\Venue;
 use App\Venues\Repository\VenueRepository;
+use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueKind;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Story;
@@ -18,6 +23,7 @@ use Zenstruck\Foundry\Story;
  * The demo venue in Kriens (#60), which lies in two regions (Luzern and the Vierwaldstättersee),
  * and the regions of every demo venue. Idempotent: the venue is created once, the regions are
  * recomputed on every load. Needs the towns of app:geo:import-towns (make seed runs it first).
+ * Since #69 the Kriens venue answers all 8 FAQ questions of the detail page, so it is the FAQ showcase.
  */
 final class RegionsStory extends Story
 {
@@ -46,18 +52,39 @@ final class RegionsStory extends Story
         $town = $this->towns->findByZipAndName('6010', 'Kriens', 'lu')[0]
             ?? throw new \LogicException('RegionsStory needs towns: run "bin/console app:geo:import-towns" first (make seed does).');
 
-        $venue = VenueFactory::new()->withContact()->mainKind(VenueKind::Hall)->create([
-            'name' => 'Festsaal Sonnenberg',
-            'capacityMax' => 140,
-            'town' => $town,
-            'street' => 'Sonnenbergstrasse 12',
-        ]);
+        $venue = VenueFactory::new()->withContact()->mainKind(VenueKind::Hall)
+            ->afterInstantiate(static function (Venue $venue): void {
+                // Every field the detail page's FAQ reads (#69, P9).
+                $venue->changeSeatingCapacity(120, 140);
+                $venue->changeDistances('1.2', 'Kriens', null, null, null, null);
+                $venue->describePartyRules(null, true, new \DateTimeImmutable('1970-01-01 01:00:00'));
+                $venue->changePriceLevel(PriceLevel::Medium);
+                $venue->answerFaq(OwnCatering::Allowed, true);
+            })
+            ->create([
+                'name' => 'Festsaal Sonnenberg',
+                'capacityMin' => 60,
+                'capacityMax' => 140,
+                'town' => $town,
+                'street' => 'Sonnenbergstrasse 12',
+            ]);
         VenueTranslationFactory::createOne([
             'venue' => $venue,
             'locale' => 'de',
             'slug' => self::KRIENS_SLUG,
             'summary' => 'Heller Festsaal über Kriens mit Blick auf den Pilatus, für Feiern bis 140 Gäste.',
+            'parkingText' => '40 Parkplätze vor dem Haus',
         ]);
+        foreach ([
+            [TermGroup::Ceremony, 'civil_ceremony'],
+            [TermGroup::Ceremony, 'free_ceremony'],
+            [TermGroup::Ceremony, 'chapel'],
+            [TermGroup::Amenity, 'overnight'],
+            [TermGroup::Amenity, 'external_caterers'],
+            [TermGroup::Amenity, 'parking'],
+        ] as [$group, $code]) {
+            VenueTermFactory::new()->term($group, $code)->create(['venue' => $venue]);
+        }
 
         $number = $venue->number();
         $this->media->resetVenue($number);

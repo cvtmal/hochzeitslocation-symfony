@@ -7,6 +7,7 @@
 #}
 {% autoescape false %}
 {% set wedding = venue.wedding %}
+{% set faq = venue_faq(venue) %}
 # {{ venue.name|md }}
 
 {% if venue.place.townName %}
@@ -113,17 +114,14 @@
 {% endif %}
 {% endfor %}
 {% endif %}
-{% if venue.hasFaq() %}
+{% if faq or venue.daylight is not null %}
 ## {{ 'detail.faq.heading'|trans({}, 'venues')|md }}
 
-{% if venue.ownCatering %}
-- **{{ 'detail.faq.own_catering'|trans({}, 'venues')|md }}** {{ venue.ownCatering|trans|md }}
-{% endif %}
+{% for item in faq %}
+- **{{ item.question|md }}** {{ item.answer|md }}
+{% endfor %}
 {% if venue.daylight is not null %}
 - **{{ 'detail.faq.daylight'|trans({}, 'venues')|md }}** {{ (venue.daylight ? 'detail.faq.yes' : 'detail.faq.no')|trans({}, 'venues')|md }}
-{% endif %}
-{% if venue.parkingText %}
-- **{{ 'detail.faq.parking'|trans({}, 'venues')|md }}** {{ venue.parkingText|md }}
 {% endif %}
 
 {% endif %}

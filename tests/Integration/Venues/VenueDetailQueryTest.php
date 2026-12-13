@@ -130,6 +130,47 @@ final class VenueDetailQueryTest extends KernelTestCase
         self::assertEquals(new VenuePlace(null, Canton::ZH, null), $detail->place);
     }
 
+    public function test_the_primary_region_comes_first_and_names_follow_by_name(): void
+    {
+        $venue = DetailVenues::inCantonOnly(cantonCode: 'sz');
+        $this->connection->executeStatement(
+            "INSERT INTO venue_regions (venue_id, region_id, source, is_primary) SELECT :venue, id, 'rule', slug = 'schwyz' FROM regions WHERE slug IN ('schwyz', 'vierwaldstaettersee')",
+            ['venue' => $venue->id()],
+        );
+        $names = $this->connection->fetchAllKeyValue("SELECT slug, name FROM regions WHERE slug IN ('schwyz', 'vierwaldstaettersee')");
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        self::assertNotNull($detail->primaryRegion);
+        self::assertSame('schwyz', $detail->primaryRegion->slug);
+        self::assertSame($names['schwyz'], $detail->primaryRegion->name);
+        self::assertSame([$names['schwyz'], $names['vierwaldstaettersee']], $detail->regionNames);
+        self::assertSame(['Schwyz', 'Vierwaldstättersee'], $detail->regionNames);
+
+        // The primary leads even when its name sorts last.
+        $this->connection->executeStatement('UPDATE venue_regions SET is_primary = FALSE WHERE venue_id = ?', [$venue->id()]);
+        $this->connection->executeStatement(
+            "UPDATE venue_regions SET is_primary = TRUE WHERE venue_id = ? AND region_id = (SELECT id FROM regions WHERE slug = 'vierwaldstaettersee')",
+            [$venue->id()],
+        );
+        $moved = $this->query->detail($venue->number(), 'de');
+        self::assertNotNull($moved);
+        self::assertSame('vierwaldstaettersee', $moved->primaryRegion?->slug);
+        self::assertSame(['Vierwaldstättersee', 'Schwyz'], $moved->regionNames);
+    }
+
+    public function test_a_venue_without_regions_has_no_primary(): void
+    {
+        $venue = DetailVenues::inCantonOnly();
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        self::assertNull($detail->primaryRegion);
+        self::assertSame([], $detail->regionNames);
+    }
+
     public function test_distances_alone_are_a_location(): void
     {
         $venue = DetailVenues::withoutPlace();
@@ -276,7 +317,6 @@ final class VenueDetailQueryTest extends KernelTestCase
             )),
         );
 
-        self::assertTrue($detail->hasFaq());
         self::assertSame(OwnCatering::Allowed, $detail->ownCatering);
         self::assertTrue($detail->daylight);
         self::assertSame('100 Parkplätze (kostenlos)', $detail->parkingText);
@@ -349,7 +389,6 @@ final class VenueDetailQueryTest extends KernelTestCase
         self::assertNull($detail->mainSetting);
         self::assertSame([], $detail->factGroups);
         self::assertFalse($detail->hasFacts());
-        self::assertFalse($detail->hasFaq());
         self::assertSame([], $detail->distances);
         self::assertFalse($detail->wedding->hasAny());
         self::assertNull($detail->instagram);

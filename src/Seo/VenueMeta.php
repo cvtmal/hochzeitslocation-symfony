@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Seo;
 
+use App\Geo\ValueObject\Canton;
 use App\Seo\ValueObject\PageMeta;
 use App\Seo\ValueObject\VenueFacts;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -24,7 +25,7 @@ final class VenueMeta
         $place = $facts->hasCoordinates();
 
         return new PageMeta(
-            $this->titles->fit($this->patterns($facts), $facts->name),
+            $this->titles->fit($this->patterns($facts), $facts->name, 'venue.title_name'),
             MetaDescription::fit($facts->description),
             $facts->url,
             false,
@@ -40,18 +41,28 @@ final class VenueMeta
     private function patterns(VenueFacts $facts): array
     {
         $name = ['name' => $facts->name];
-        $fallback = ['venue.title_name', $name];
+        $generic = ['venue.title_generic', $name];
+        $bare = ['venue.title_name', $name];
+        $canton = $facts->canton;
 
         if ($facts->hasTown()) {
             $named = $name + ['town' => (string) $facts->town];
+            $town = ['venue.title_town', $named];
 
-            return [['venue.title_town_long', $named], ['venue.title_town', $named], $fallback];
+            if (null === $canton) {
+                return [$town, $generic, $bare];
+            }
+
+            // Liechtenstein has no two-letter code a reader knows, so it is named in full.
+            $label = Canton::LI === $canton ? $canton->trans($this->translator) : strtoupper($canton->value);
+
+            return [['venue.title_town_canton', $named + ['canton_label' => $label]], $town, $generic, $bare];
         }
 
-        if (null !== $facts->canton) {
-            return [['venue.title_canton', $name + ['canton' => $facts->canton->trans($this->translator), 'canton_code' => $facts->canton->value]], $fallback];
+        if (null !== $canton) {
+            return [['venue.title_canton', $name + ['canton' => $canton->trans($this->translator), 'canton_code' => $canton->value]], $generic, $bare];
         }
 
-        return [$fallback];
+        return [$generic, $bare];
     }
 }

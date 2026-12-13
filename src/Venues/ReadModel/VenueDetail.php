@@ -29,6 +29,8 @@ final readonly class VenueDetail
      * @param list<DetailRoom>      $rooms         in position order
      * @param list<Picture>         $photos        venue-level photos in position order
      * @param ?string               $instagram     `https://www.instagram.com/<handle>`, null when the stored value names no profile (`InstagramProfile`)
+     * @param ?DetailRegion         $primaryRegion the primary of `venue_regions`, null when the venue has no region
+     * @param list<string>          $regionNames   every region's name, the primary first, then by name
      */
     public function __construct(
         public string $id,
@@ -66,6 +68,8 @@ final readonly class VenueDetail
         public bool $coordinatesFromTown,
         public ?string $googlePlaceId,
         public bool $googleRatingHidden,
+        public ?DetailRegion $primaryRegion,
+        public array $regionNames,
     ) {
     }
 
@@ -88,11 +92,6 @@ final readonly class VenueDetail
     public function hasFacts(): bool
     {
         return [] !== $this->factGroups || $this->aperoLocation;
-    }
-
-    public function hasFaq(): bool
-    {
-        return null !== $this->ownCatering || null !== $this->daylight || null !== $this->parkingText;
     }
 
     /**

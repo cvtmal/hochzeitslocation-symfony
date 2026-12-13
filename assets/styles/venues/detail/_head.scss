@@ -1,8 +1,14 @@
-// Head block (DP-5): name + badge, place, icon row, description.
+// Head block (DP-5): breadcrumb (#69), name + badge, place, icon row, description.
 .venue-head {
     display: flex;
     flex-direction: column;
     gap: var(--space-16);
+}
+
+// The component centres the trail (the landing hero); here it starts the column above the h1.
+.venue-head__breadcrumb .breadcrumb__list {
+    justify-content: flex-start;
+    margin-bottom: var(--space-8);
 }
 
 .venue-head__name {

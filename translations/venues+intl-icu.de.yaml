@@ -274,6 +274,7 @@ detail:
         place: '{zip} {town}'
         capacity: '{range} Personen'
         facts_label: Auf einen Blick
+        breadcrumb_label: Navigationspfad
     google_rating:
         label: Google-Bewertung
         link: Bewertungen auf Google Maps ansehen
@@ -312,13 +313,45 @@ detail:
             seminar: Seminar (sitzend)
             concert: Theater (sitzend)
             apero: 'Apéro, Party (stehend)'
+    # The 8 «Location-Profil» questions (#69, VenueFaqExtension): visible, in the Markdown twin and as
+    # FAQPage. A question shows only with an answer; a missing term is never "nein". {count}, {min}, {max}
+    # and {km} arrive pre-formatted (swiss_number). The daylight row is not one of the 8 and stays outside.
     faq:
         heading: Häufige Fragen
-        own_catering: Eigenes Catering?
+        sentence: '{text}.'
         daylight: Tageslicht?
-        parking: Parking?
         'yes': Ja
         'no': Nein
+        question:
+            guests: 'Wie viele Gäste passen in {name}?'
+            where: 'Wo liegt {name}?'
+            ceremony: 'Kann man in {name} zivil oder frei heiraten?'
+            curfew: 'Gibt es in {name} eine Sperrstunde?'
+            overnight: 'Kann man in {name} übernachten?'
+            cost: 'Was kostet eine Hochzeit in {name}?'
+            catering: 'Ist eigenes Catering in {name} erlaubt?'
+            parking: 'Gibt es Parkplätze bei {name}?'
+        guests:
+            range: '{min}–{max} Gäste.'
+            max: 'Bis {max} Gäste.'
+            seated: '{count} Plätze sitzend.'
+            standing: '{count} Plätze stehend zum Apéro.'
+        where:
+            address: '{street}, {zip} {town}.'
+            address_no_street: '{zip} {town}.'
+            town: '{town}.'
+            regions: '{count, plural, one {Region} other {Regionen}}: {names}.'
+        ceremony:
+            places: 'Trauort: {labels}.'
+        overnight: 'Ja, du kannst vor Ort übernachten.'
+        cost: 'Preisniveau {level}. Frag die Offerte direkt bei der Location an.'
+        catering:
+            allowed: 'Ja, eigenes Catering ist möglich.'
+            fixed_caterer: 'Nein, die Location arbeitet mit einem festen Caterer.'
+            external: 'Ja, externe Caterer sind erlaubt.'
+        parking:
+            term_and_text: 'Ja. {text}'
+            term: 'Ja, es gibt Parkplätze.'
     location:
         heading: Standort
         address: '{street}, {zip} {town}'

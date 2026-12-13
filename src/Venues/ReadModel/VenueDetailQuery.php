@@ -29,7 +29,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * renders, and — separately, for the phone reveal only — the phone number.
  *
  * The page costs four queries: resolveSlug() (1) and detail() (3: the venue with its terms,
- * documents as `jsonb_agg` sub-selects; the rooms; all photos).
+ * documents and regions as `jsonb_agg` sub-selects; the rooms; all photos).
  */
 final class VenueDetailQuery
 {
@@ -146,7 +146,12 @@ final class VenueDetailQuery
                     (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', d.id, 'title', dtr.title) ORDER BY d.position), '[]'::jsonb)
                         FROM venue_documents d
                         {$documentTranslation}
-                        WHERE d.venue_id = v.id AND dtr.title IS NOT NULL) AS documents
+                        WHERE d.venue_id = v.id AND dtr.title IS NOT NULL) AS documents,
+                    (SELECT COALESCE(jsonb_agg(jsonb_build_object('slug', r.slug, 'name', r.name, 'primary', vr.is_primary)
+                            ORDER BY vr.is_primary DESC, r.name, r.slug), '[]'::jsonb)
+                        FROM venue_regions vr
+                        JOIN regions r ON r.id = vr.region_id
+                        WHERE vr.venue_id = v.id) AS regions
                 FROM venues v
                 LEFT JOIN towns tw ON tw.id = v.town_id
                 {$translation}
@@ -177,12 +182,14 @@ final class VenueDetailQuery
         \assert(null === $row['own_catering'] || \is_string($row['own_catering']));
         \assert(\is_string($row['terms']));
         \assert(\is_string($row['documents']));
+        \assert(\is_string($row['regions']));
 
         $venueId = $row['id'];
         $mainKind = null === $row['main_kind'] ? null : VenueKind::from($row['main_kind']);
         [$mainSetting, $factGroups, $termsByGroup] = $this->terms(self::decode($row['terms']), $mainKind);
         $rooms = $this->rooms($venueId, $locale);
         [$venuePhotos, $roomPhotos] = $this->photos($venueId, $row['number'], $row['name'], $rooms, $locale);
+        [$primaryRegion, $regionNames] = self::regions(self::decode($row['regions']));
 
         return new VenueDetail(
             $row['id'],
@@ -225,6 +232,8 @@ final class VenueDetailQuery
             (bool) $row['coordinates_from_town'],
             self::nullableString($row['google_place_id']),
             (bool) $row['google_rating_hidden'],
+            $primaryRegion,
+            $regionNames,
         );
     }
 
@@ -458,6 +467,26 @@ final class VenueDetailQuery
 
             return new DetailDocument($item['id'], $item['title']);
         }, $documents);
+    }
+
+    /**
+     * @param list<mixed> $regions decoded `{slug, name, primary}` objects, the primary first, then by name
+     *
+     * @return array{?DetailRegion, list<string>}
+     */
+    private static function regions(array $regions): array
+    {
+        $primary = null;
+        $names = [];
+        foreach ($regions as $item) {
+            \assert(\is_array($item) && \is_string($item['slug']) && \is_string($item['name']) && \is_bool($item['primary']));
+            if ($item['primary']) {
+                $primary = new DetailRegion($item['slug'], $item['name']);
+            }
+            $names[] = $item['name'];
+        }
+
+        return [$primary, $names];
     }
 
     /**

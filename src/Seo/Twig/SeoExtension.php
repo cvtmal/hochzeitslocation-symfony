@@ -10,6 +10,7 @@ use App\Search\ReadModel\LandingPage;
 use App\Search\ReadModel\ListingPage;
 use App\Search\ReadModel\SearchCriteria;
 use App\Seo\BreadcrumbJsonLd;
+use App\Seo\FaqPageJsonLd;
 use App\Seo\HomeMeta;
 use App\Seo\JsonLdScript;
 use App\Seo\ListingJsonLd;
@@ -34,6 +35,10 @@ use Twig\Attribute\AsTwigFunction;
  * - `home_seo()`: the same for the home page (#36).
  * - `site_jsonld()`, `venue_jsonld(venue)`, `breadcrumb_jsonld(items)`, `listing_jsonld(page)`:
  *   a ready script block; `listing_jsonld` is empty for a page without cards.
+ * - `faq_jsonld(items)`: the FAQPage script block (#69), empty for an empty list; the items are
+ *   `{question, answer}` in page order (the detail page takes them from `venue_faq()`).
+ * - `venue_breadcrumb(venue)`: the detail page's trail (#69), Startseite → primary region (else the
+ *   full list) → venue; one list feeds the visible breadcrumb and `breadcrumb_jsonld()`.
  * - `footer_landing_cantons()`: the live canton pages for the footer (#17), by name, from the
  *   cache item only, never a query (error pages render it).
  */
@@ -108,6 +113,34 @@ final class SeoExtension
     public function breadcrumbJsonLd(array $items): string
     {
         return JsonLdScript::render(BreadcrumbJsonLd::build($items));
+    }
+
+    /**
+     * Absolute URLs, so the same items serve the page and the BreadcrumbList; the venue, last, has none.
+     *
+     * @return list<array{name: string, url?: string}>
+     */
+    #[AsTwigFunction('venue_breadcrumb')]
+    public function venueBreadcrumb(VenueDetail $venue): array
+    {
+        $region = $venue->primaryRegion;
+
+        return [
+            ['name' => $this->translator->trans('breadcrumb.home', [], 'seo'), 'url' => $this->urls->generate('home', [], UrlGeneratorInterface::ABSOLUTE_URL)],
+            null === $region
+                ? ['name' => $this->translator->trans('breadcrumb.listing', [], 'seo'), 'url' => $this->urls->generate('listing', [], UrlGeneratorInterface::ABSOLUTE_URL)]
+                : ['name' => $region->name, 'url' => $this->urls->generate('listing_landing', ['slug' => $region->slug], UrlGeneratorInterface::ABSOLUTE_URL)],
+            ['name' => $venue->name],
+        ];
+    }
+
+    /**
+     * @param list<array{question: string, answer: string}> $items
+     */
+    #[AsTwigFunction('faq_jsonld', isSafe: ['html'])]
+    public function faqJsonLd(array $items): string
+    {
+        return [] === $items ? '' : JsonLdScript::render(FaqPageJsonLd::build($items));
     }
 
     #[AsTwigFunction('listing_jsonld', isSafe: ['html'])]

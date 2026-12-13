@@ -13,6 +13,9 @@ use Symfony\Component\Validator\Constraints as Assert;
  * Regionen (#60, D6): the regions stated for the venue by hand, its primary region and the lock that keeps the
  * primary over a recompute. `stated` and `primary` are region ids. A null primary is the proposal, which
  * cannot be locked; the handler refuses a region that cannot be stated and a primary the venue is not in.
+ * `from()` loads the primary only when it is locked (#69, research D6): an unlocked primary is the proposal, so the
+ * select shows the placeholder and an untouched card keeps the proposal. Otherwise a stated, unlocked primary could
+ * never be unticked, because the card would send it back as the primary of a venue no longer in it.
  */
 final class VenueRegionsData implements VenueCardData
 {
@@ -33,9 +36,9 @@ final class VenueRegionsData implements VenueCardData
             if (VenueRegionSource::Stated->value === $region->source) {
                 $data->stated[] = $region->id;
             }
-            if ($region->isPrimary) {
+            if ($region->isPrimary && $region->primaryLocked) {
                 $data->primary = $region->id;
-                $data->primaryLocked = $region->primaryLocked;
+                $data->primaryLocked = true;
             }
         }
         sort($data->stated);

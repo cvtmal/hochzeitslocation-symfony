@@ -10,6 +10,8 @@
 {% extends 'base.html.twig' %}
 
 {% set seo = venue_seo(venue) %}
+{% set breadcrumb = venue_breadcrumb(venue) %}
+{% set faq = venue_faq(venue) %}
 
 {% block title %}{{ seo.title }}{% endblock %}
 
@@ -17,7 +19,7 @@
 
 {% block canonical %}<link rel="canonical" href="{{ seo.canonical }}"><link rel="alternate" type="text/markdown" href="{{ url('venue_markdown', {slug: venue.slug}) }}">{% endblock %}
 
-{% block jsonld %}{{ parent() }}{{ venue_jsonld(venue) }}{{ breadcrumb_jsonld([{name: 'breadcrumb.listing'|trans({}, 'seo'), url: url('listing')}, {name: venue.name}]) }}{% endblock %}
+{% block jsonld %}{{ parent() }}{{ venue_jsonld(venue) }}{{ breadcrumb_jsonld(breadcrumb) }}{{ faq_jsonld(faq) }}{% endblock %}
 
 {# A class name, not text: set as a variable so the raw-text scanner does not read it as copy. #}
 {% block body_class %}{% set page_class = 'page-venue' %}{{ page_class }}{% endblock %}
@@ -38,12 +40,12 @@
     <div class="venue-layout">
         {{ include('venues/detail/_actions.html.twig', {venue: venue}, with_context = false) }}
         <div class="venue-content">
-            {{ include('venues/detail/_head.html.twig', {venue: venue}, with_context = false) }}
+            {{ include('venues/detail/_head.html.twig', {venue: venue, breadcrumb: breadcrumb}, with_context = false) }}
             {% block google_rating %}{{ venue_google_rating(venue) }}{% endblock %}
             {% if venue.hasFacts() %}{{ include('venues/detail/_facts.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.wedding.hasAny() %}{{ include('venues/detail/_wedding.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.rooms is not empty %}{{ include('venues/detail/_rooms.html.twig', {venue: venue}, with_context = false) }}{% endif %}
-            {% if venue.hasFaq() %}{{ include('venues/detail/_faq.html.twig', {venue: venue}, with_context = false) }}{% endif %}
+            {% if faq or venue.daylight is not null %}{{ include('venues/detail/_faq.html.twig', {faq: faq, venue: venue}, with_context = false) }}{% endif %}
             {% if venue.hasLocation() %}
             <section id="standort" class="venue-section venue-location" aria-labelledby="standort-title">
                 {{ include('venues/detail/_location.html.twig', {venue: venue}, with_context = false) }}

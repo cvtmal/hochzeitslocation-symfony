@@ -62,7 +62,7 @@ final class VenueDetailControllerTest extends WebTestCase
 
         $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
 
-        self::assertSame('Schloss Seeblick in Zürich mieten | Hochzeitslocation', $crawler->filter('title')->text());
+        self::assertSame('Schloss Seeblick – Hochzeitslocation in Zürich (ZH)', $crawler->filter('title')->text());
         self::assertSame('Schloss Seeblick: Hochzeit am See.', $crawler->filter('meta[name="description"]')->attr('content'));
         self::assertCount(1, $crawler->filter('h1'));
         self::assertStringContainsString('Schloss Seeblick', $crawler->filter('h1')->text());
@@ -94,7 +94,18 @@ final class VenueDetailControllerTest extends WebTestCase
         // Merken: #7's no-JS form (#13 adds the route and the behaviour).
         self::assertSelectorExists('aside.venue-actions form.merken--detail[method="post"][action="/merkliste/'.$venue->number().'"] button.merken__button');
 
-        // Head.
+        // Head (#69): the breadcrumb comes first, before the h1, with the BreadcrumbList's items; the h1 is the name.
+        self::assertCount(1, $crawler->filter('.venue-head > .venue-head__breadcrumb:first-child + h1'));
+        self::assertSame('Navigationspfad', $crawler->filter('.venue-head nav.breadcrumb')->attr('aria-label'));
+        $trail = $crawler->filter('.venue-head .breadcrumb a')->each(static fn (Crawler $a): array => ['name' => $a->text(), 'item' => (string) $a->attr('href')]);
+        $trail[] = ['name' => $crawler->filter('.venue-head .breadcrumb [aria-current="page"]')->text()];
+        self::assertSame([
+            ['name' => 'Startseite', 'item' => 'http://localhost/'],
+            ['name' => 'Hochzeitslocations', 'item' => 'http://localhost/hochzeitslocations'],
+            ['name' => 'Schloss Seeblick'],
+        ], $trail);
+        self::assertSame($trail, $this->breadcrumbListItems($crawler));
+        self::assertSame('Schloss Seeblick', trim((string) $crawler->filter('h1')->getNode(0)?->firstChild?->textContent));
         self::assertSelectorTextContains('.venue-head__place', '8001 Zürich');
         $facts = $crawler->filter('.venue-head__facts li')->each(static fn (Crawler $li): string => $li->text());
         self::assertSame(['Schloss & Burg', 'Am See', '50 - 300 Personen'], $facts);
@@ -127,13 +138,33 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertSelectorTextContains('#room-1-facts', 'Raumhöhe: 4 m');
         self::assertSelectorTextContains('#room-1-facts', 'Boden: Parkett');
 
-        // Häufige Fragen.
+        // Häufige Fragen (#69): the answered «Location-Profil» questions, then the daylight row.
         self::assertSame(
-            ['Eigenes Catering?', 'Tageslicht?', 'Parking?'],
-            $crawler->filter('.venue-faq dt')->each(static fn (Crawler $dt): string => $dt->text()),
+            [
+                'Wie viele Gäste passen in Schloss Seeblick?',
+                'Wo liegt Schloss Seeblick?',
+                'Kann man in Schloss Seeblick zivil oder frei heiraten?',
+                'Gibt es in Schloss Seeblick eine Sperrstunde?',
+                'Was kostet eine Hochzeit in Schloss Seeblick?',
+                'Ist eigenes Catering in Schloss Seeblick erlaubt?',
+                'Gibt es Parkplätze bei Schloss Seeblick?',
+            ],
+            $crawler->filter('.venue-faq__item dt')->each(static fn (Crawler $dt): string => $dt->text()),
         );
-        self::assertSelectorTextContains('.venue-faq', 'Eigenes Catering möglich');
-        self::assertSelectorTextContains('.venue-faq', '100 Parkplätze (kostenlos)');
+        self::assertSame(
+            [
+                "50–300 Gäste. 1'200 Plätze sitzend. 1'500 Plätze stehend zum Apéro.",
+                'Seestrasse 1, 8001 Zürich. Kanton Zürich. 0.9 km bis Bahnhof Zürich Stadelhofen.',
+                'Freie Trauung möglich.',
+                'Sperrstunde 02:00 Uhr.',
+                'Preisniveau Mittel. Frag die Offerte direkt bei der Location an.',
+                'Ja, eigenes Catering ist möglich.',
+                '100 Parkplätze (kostenlos)',
+            ],
+            $crawler->filter('.venue-faq__item dd')->each(static fn (Crawler $dd): string => $dd->text()),
+        );
+        self::assertSame('Tageslicht?', $crawler->filter('.venue-faq__list > div')->last()->filter('dt')->text());
+        self::assertSelectorTextSame('.venue-faq__daylight dd', 'Ja');
 
         // Standort.
         self::assertSelectorTextContains('#standort', 'Seestrasse 1, 8001 Zürich');
@@ -202,7 +233,12 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertSelectorNotExists('.venue-rating');
         self::assertSelectorNotExists('.venue-facts');
         self::assertSelectorNotExists('.venue-rooms');
-        self::assertSelectorNotExists('.venue-faq');
+        self::assertSame(
+            ['Wie viele Gäste passen in Gartenhaus Minimal?', 'Wo liegt Gartenhaus Minimal?'],
+            $crawler->filter('.venue-faq__item dt')->each(static fn (Crawler $dt): string => $dt->text()),
+        );
+        self::assertSelectorTextSame('.venue-faq__item dd', 'Bis 80 Gäste.');
+        self::assertSelectorNotExists('.venue-faq__daylight');
         self::assertSelectorNotExists('#kontakt');
         self::assertSelectorNotExists('.venue-documents');
         self::assertSelectorNotExists('.venue-reviews');
@@ -222,7 +258,7 @@ final class VenueDetailControllerTest extends WebTestCase
 
         $crawler = $this->page('/location/wiesenhof-ohne-ort');
 
-        self::assertSame('Wiesenhof Ohne Ort | Hochzeitslocation', $crawler->filter('title')->text());
+        self::assertSame('Wiesenhof Ohne Ort – Hochzeitslocation', $crawler->filter('title')->text());
         self::assertCount(0, $crawler->filter('#standort'));
         self::assertCount(0, $crawler->filter('.venue-nav a[href="#standort"]'));
         self::assertCount(0, $crawler->filter('.venue-head__place'));
@@ -236,7 +272,7 @@ final class VenueDetailControllerTest extends WebTestCase
 
         $crawler = $this->page('/location/scheune-nur-kanton');
 
-        self::assertSame('Scheune Nur Kanton im Kanton Zürich | Hochzeitslocation', $crawler->filter('title')->text());
+        self::assertSame('Scheune Nur Kanton – Hochzeitslocation im Kanton Zürich', $crawler->filter('title')->text());
         self::assertSelectorTextSame('.venue-head__place', 'Kanton Zürich');
         self::assertCount(0, $crawler->filter('#standort'));
         self::assertSame('Scheune Nur Kanton im Kanton Zürich', $crawler->filter('[data-share-title]')->attr('data-share-title'));
@@ -248,7 +284,7 @@ final class VenueDetailControllerTest extends WebTestCase
 
         $crawler = $this->page('/location/remise-vaduz');
 
-        self::assertSame('Remise Vaduz in Liechtenstein | Hochzeitslocation', $crawler->filter('title')->text());
+        self::assertSame('Remise Vaduz – Hochzeitslocation in Liechtenstein', $crawler->filter('title')->text());
         self::assertSelectorTextSame('.venue-head__place', 'Liechtenstein');
         self::assertSame('Remise Vaduz in Liechtenstein', $crawler->filter('[data-share-title]')->attr('data-share-title'));
         self::assertStringNotContainsString('Kanton Liechtenstein', (string) $this->client->getResponse()->getContent());
@@ -260,7 +296,7 @@ final class VenueDetailControllerTest extends WebTestCase
 
         $crawler = $this->page('/location/remise-nur-region');
 
-        self::assertSame('Remise Nur Region | Hochzeitslocation', $crawler->filter('title')->text());
+        self::assertSame('Remise Nur Region – Hochzeitslocation', $crawler->filter('title')->text());
         self::assertSelectorTextSame('.venue-head__place', 'Schweizweit');
         self::assertSame('Remise Nur Region', $crawler->filter('[data-share-title]')->attr('data-share-title'));
     }
@@ -463,6 +499,25 @@ final class VenueDetailControllerTest extends WebTestCase
 
         $this->client->request('GET', '/location/maison-sans-allemand');
         self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * The BreadcrumbList's items as `{name, item?}`, in position order.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function breadcrumbListItems(Crawler $crawler): array
+    {
+        foreach ($crawler->filter('script[type="application/ld+json"]') as $script) {
+            $data = json_decode((string) $script->textContent, true, 512, \JSON_THROW_ON_ERROR);
+            if (\is_array($data) && 'BreadcrumbList' === ($data['@type'] ?? null) && \is_array($data['itemListElement'] ?? null)) {
+                return array_values(array_map(
+                    static fn (array $item): array => array_diff_key($item, ['@type' => true, 'position' => true]),
+                    $data['itemListElement'],
+                ));
+            }
+        }
+        self::fail('No BreadcrumbList on the page.');
     }
 
     private function page(string $uri): Crawler

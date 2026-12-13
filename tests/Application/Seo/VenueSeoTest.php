@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -113,7 +114,29 @@ final class VenueSeoTest extends WebTestCase
         self::assertSame([], preg_grep('/rating/i', array_keys($venue)));
     }
 
-    public function test_the_breadcrumb_runs_from_the_listing_to_the_venue(): void
+    public function test_the_breadcrumb_runs_from_home_through_the_primary_region(): void
+    {
+        $venue = DetailVenues::full($this->em);
+        $this->connection->executeStatement(
+            "INSERT INTO venue_regions (venue_id, region_id, source, is_primary) SELECT :venue, id, 'rule', slug = 'zuerichsee' FROM regions WHERE slug IN ('zuerich', 'zuerichsee')",
+            ['venue' => $venue->id()],
+        );
+        $regionName = $this->connection->fetchOne("SELECT name FROM regions WHERE slug = 'zuerichsee'");
+        $urls = self::getContainer()->get(UrlGeneratorInterface::class);
+        self::assertInstanceOf(UrlGeneratorInterface::class, $urls);
+
+        $crawler = $this->get('/location/'.DetailVenues::FULL_SLUG);
+
+        $lists = $this->nodes($crawler, 'BreadcrumbList');
+        self::assertCount(1, $lists);
+        self::assertSame([
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Startseite', 'item' => 'http://localhost/'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => $regionName, 'item' => $urls->generate('listing_landing', ['slug' => 'zuerichsee'], UrlGeneratorInterface::ABSOLUTE_URL)],
+            ['@type' => 'ListItem', 'position' => 3, 'name' => 'Schloss Seeblick'],
+        ], $lists[0]['itemListElement']);
+    }
+
+    public function test_without_a_region_the_breadcrumb_goes_to_the_full_list(): void
     {
         DetailVenues::full($this->em);
 
@@ -122,8 +145,9 @@ final class VenueSeoTest extends WebTestCase
         $lists = $this->nodes($crawler, 'BreadcrumbList');
         self::assertCount(1, $lists);
         self::assertSame([
-            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Hochzeitslocations', 'item' => 'http://localhost/hochzeitslocations'],
-            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Schloss Seeblick'],
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Startseite', 'item' => 'http://localhost/'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Hochzeitslocations', 'item' => 'http://localhost/hochzeitslocations'],
+            ['@type' => 'ListItem', 'position' => 3, 'name' => 'Schloss Seeblick'],
         ], $lists[0]['itemListElement']);
     }
 
@@ -163,7 +187,7 @@ final class VenueSeoTest extends WebTestCase
 
         $crawler = $this->get('/location/scheune-nur-kanton');
 
-        self::assertSame('Scheune Nur Kanton im Kanton Zürich | Hochzeitslocation', $crawler->filter('title')->text());
+        self::assertSame('Scheune Nur Kanton – Hochzeitslocation im Kanton Zürich', $crawler->filter('title')->text());
         $venue = $this->venueNode($crawler);
         self::assertSame('EventVenue', $venue['@type']);
         self::assertSame(['@type' => 'AdministrativeArea', 'name' => 'Kanton Zürich'], $venue['containedInPlace']);
@@ -184,6 +208,29 @@ final class VenueSeoTest extends WebTestCase
         $node = $this->venueNode($crawler);
         self::assertArrayNotHasKey('geo', $node);
         self::assertIsArray($node['address']);
+    }
+
+    public function test_the_faq_page_holds_the_visible_questions(): void
+    {
+        DetailVenues::full($this->em);
+
+        $crawler = $this->get('/location/'.DetailVenues::FULL_SLUG);
+
+        $pages = $this->nodes($crawler, 'FAQPage');
+        self::assertCount(1, $pages);
+        self::assertSame('https://schema.org', $pages[0]['@context']);
+        $mainEntity = $pages[0]['mainEntity'];
+        self::assertIsArray($mainEntity);
+        $visible = $crawler->filter('.venue-faq__item')->each(static fn (Crawler $row): array => [
+            '@type' => 'Question',
+            'name' => $row->filter('dt')->text(),
+            'acceptedAnswer' => ['@type' => 'Answer', 'text' => $row->filter('dd')->text()],
+        ]);
+        self::assertCount(7, $visible);
+        self::assertSame($visible, $mainEntity);
+        // The daylight row is visible but is not one of the 8 questions (#69, CTO change to P5).
+        self::assertSelectorExists('.venue-faq__daylight');
+        self::assertStringNotContainsString('Tageslicht', json_encode($mainEntity, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE));
     }
 
     /**

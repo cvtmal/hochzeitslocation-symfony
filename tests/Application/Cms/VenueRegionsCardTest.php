@@ -42,7 +42,8 @@ final class VenueRegionsCardTest extends WebTestCase
             ['Schwyz Teilgebiet automatisch Hauptregion', 'Vierwaldstättersee Region automatisch'],
             $crawler->filter('#regionen .venue-card__regions > li')->each(static fn (Crawler $row): string => $row->text()),
         );
-        self::assertSame($this->regionId('schwyz'), $crawler->filter('#venue_regions_primary option[selected]')->attr('value'));
+        // An unlocked primary is the proposal (#69, D6): no option is marked, so the placeholder shows.
+        self::assertCount(0, $crawler->filter('#venue_regions_primary option[selected]'));
         self::assertSame('Automatisch (Vorschlag)', $crawler->filter('#venue_regions_primary option[value=""]')->text());
         self::assertNull($crawler->filter('#venue_regions_primaryLocked')->attr('checked'));
         $chips = $crawler->filter('#venue_regions_stated label')->each(static fn (Crawler $label): string => $label->text());
@@ -122,6 +123,35 @@ final class VenueRegionsCardTest extends WebTestCase
         self::assertStringContainsString('Zum Sperren bitte eine Hauptregion wählen', $crawler->filter('#regionen')->text());
         self::assertSame(['slug' => 'schwyz', 'primary_locked' => false], $this->primary($venue));
         self::assertSame(0, (int) $this->connection->fetchOne("SELECT COUNT(*) FROM admin_audit_log WHERE subject_type = 'venue' AND subject_id = ?", [(string) $venue->number()]));
+    }
+
+    /**
+     * #69 (research D6): a stated region that is the primary but not locked can be unticked; the primary falls
+     * back to the proposal instead of the save being refused.
+     */
+    public function test_a_stated_unlocked_primary_can_be_unticked(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = DetailVenues::inCantonOnly(cantonCode: 'sz');
+        $this->connection->executeStatement(
+            "INSERT INTO venue_regions (venue_id, region_id, source, is_primary) SELECT :venue, id, 'rule', false FROM regions WHERE slug IN ('schwyz', 'vierwaldstaettersee')",
+            ['venue' => $venue->id()],
+        );
+        $this->connection->executeStatement(
+            "INSERT INTO venue_regions (venue_id, region_id, source, is_primary, primary_locked) SELECT :venue, id, 'stated', true, false FROM regions WHERE slug = 'emmental'",
+            ['venue' => $venue->id()],
+        );
+
+        $form = $this->form($venue);
+        $this->chip($form, $this->regionId('emmental'))->untick();
+        $this->client->submit($form);
+
+        self::assertResponseRedirects($this->url($venue).'#regionen');
+        self::assertSame(
+            ['schwyz' => 'rule', 'vierwaldstaettersee' => 'rule'],
+            $this->connection->fetchAllKeyValue('SELECT r.slug, vr.source FROM venue_regions vr JOIN regions r ON r.id = vr.region_id WHERE vr.venue_id = ? ORDER BY r.slug', [$venue->id()]),
+        );
+        self::assertSame(['slug' => 'schwyz', 'primary_locked' => false], $this->primary($venue));
     }
 
     public function test_a_stale_save_is_a_409(): void

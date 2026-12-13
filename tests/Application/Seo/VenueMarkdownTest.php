@@ -78,7 +78,10 @@ final class VenueMarkdownTest extends WebTestCase
         self::assertStringContainsString("\n- Bankett (sitzend): 50 - 180 Personen\n", $body);
         self::assertStringContainsString("\n- Seestrasse 1, ", $body);
         self::assertStringContainsString("\n- 0.9 km bis Bahnhof Zürich Stadelhofen\n", $body);
-        self::assertStringContainsString("\n- **Parking?** 100 Parkplätze (kostenlos)\n", $body);
+        // Häufige Fragen (#69): the questions of the HTML page and its FAQPage, then the daylight row.
+        self::assertStringContainsString("\n- **Wie viele Gäste passen in Schloss Seeblick?** 50–300 Gäste. 1'200 Plätze sitzend. 1'500 Plätze stehend zum Apéro.\n", $body);
+        self::assertStringContainsString("\n- **Ist eigenes Catering in Schloss Seeblick erlaubt?** Ja, eigenes Catering ist möglich.\n- **Gibt es Parkplätze bei Schloss Seeblick?** 100 Parkplätze (kostenlos)\n- **Tageslicht?** Ja\n", $body);
+        self::assertSame(7, preg_match_all('/^- \*\*[^*\n]*Schloss Seeblick[^*\n]*\?\*\* /m', $body));
         self::assertStringContainsString("\n- [Website](https://seeblick.example)\n", $body);
         self::assertStringContainsString("\n- [Instagram](https://www.instagram.com/schloss.seeblick)\n", $body);
         self::assertStringContainsString("\n- [Anfrage über das Formular](".self::HTML_URL."#anfrage)\n", $body);

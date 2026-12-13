@@ -9,13 +9,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * SEO-1: the first title pattern that fits 60 characters. As a last resort the name is cut at
- * a word and the site suffix stays, because `venues.name` holds up to 150 characters.
+ * a word, because `venues.name` holds up to 150 characters.
  */
 final class TitleChain
 {
     public const int MAX = 60;
 
-    private const string LAST_RESORT = 'venue.title_name';
+    private const string LAST_RESORT = 'title.last_resort';
 
     public function __construct(
         private readonly TranslatorInterface $translator,
@@ -25,9 +25,10 @@ final class TitleChain
     }
 
     /**
-     * @param list<array{string, array<string, string>}> $patterns `seo` keys and their parameters, most specific first
+     * @param list<array{string, array<string, string>}> $patterns   `seo` keys and their parameters, most specific first
+     * @param string                                     $lastResort `seo` key that frames the cut name
      */
-    public function fit(array $patterns, string $name): string
+    public function fit(array $patterns, string $name, string $lastResort = self::LAST_RESORT): string
     {
         foreach ($patterns as [$key, $parameters]) {
             $title = $this->title($key, $parameters);
@@ -36,9 +37,9 @@ final class TitleChain
             }
         }
 
-        $room = self::MAX - mb_strlen($this->title(self::LAST_RESORT, ['name' => '…']));
+        $room = self::MAX - mb_strlen($this->title($lastResort, ['name' => '…']));
 
-        return $this->title(self::LAST_RESORT, ['name' => $this->cut($name, $room).'…']);
+        return $this->title($lastResort, ['name' => $this->cut($name, $room).'…']);
     }
 
     /**
