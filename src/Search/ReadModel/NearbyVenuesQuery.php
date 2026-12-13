@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Search\ReadModel;
 
+use App\Media\ValueObject\ImageVariants;
+use App\Media\ValueObject\Picture;
 use App\Search\ValueObject\NearbyPoint;
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\TranslationJoin;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenuePlace;
 use Doctrine\DBAL\Connection;
 
@@ -26,7 +29,19 @@ final class NearbyVenuesQuery
     public const int LIMIT = 100;
     public const int ALL_CAP = 400;
 
-    private const string COLUMNS = 'v.number, v.name, t.slug, tw.name AS town_name, v.canton_code, t.region, v.lat, v.lng';
+    /**
+     * The cover photo: the first gallery photo by position, the same rule as every card (S19).
+     */
+    private const string COVER = <<<'SQL'
+        LEFT JOIN LATERAL (
+            SELECT to_jsonb(vp) AS photo FROM venue_photos vp
+            WHERE vp.venue_id = v.id AND vp.room_id IS NULL
+            ORDER BY vp.position
+            LIMIT 1
+        ) ph ON TRUE
+        SQL;
+
+    private const string COLUMNS = 'v.number, v.name, t.slug, tw.name AS town_name, v.canton_code, t.region, v.lat, v.lng, v.package, ph.photo';
 
     public function __construct(
         private readonly Connection $connection,
@@ -43,6 +58,7 @@ final class NearbyVenuesQuery
         $published = new ListingSql(SearchCriteria::none(), $this->enabledLocale->default());
         $translation = $this->translationJoin->localized('venue_translations', 'venue_id', 'v.id', 't');
         $columns = self::COLUMNS;
+        $cover = self::COVER;
         $limit = self::LIMIT;
 
         $rows = $this->connection->fetchAllAssociative(
@@ -52,6 +68,7 @@ final class NearbyVenuesQuery
                 FROM venues v CROSS JOIN centre c
                 LEFT JOIN towns tw ON tw.id = v.town_id
                 {$translation}
+                {$cover}
                 WHERE {$published->where} AND v.lat IS NOT NULL
                   AND earth_box(c.e, :metres) @> ll_to_earth(v.lat, v.lng)
                   AND earth_distance(c.e, ll_to_earth(v.lat, v.lng)) <= :metres
@@ -77,6 +94,7 @@ final class NearbyVenuesQuery
         $published = new ListingSql(SearchCriteria::none(), $this->enabledLocale->default());
         $translation = $this->translationJoin->localized('venue_translations', 'venue_id', 'v.id', 't');
         $columns = self::COLUMNS;
+        $cover = self::COVER;
         $limit = self::ALL_CAP;
 
         $rows = $this->connection->fetchAllAssociative(
@@ -85,6 +103,7 @@ final class NearbyVenuesQuery
                 FROM venues v
                 LEFT JOIN towns tw ON tw.id = v.town_id
                 {$translation}
+                {$cover}
                 WHERE {$published->where} AND v.lat IS NOT NULL
                 ORDER BY v.number
                 LIMIT {$limit}
@@ -110,6 +129,10 @@ final class NearbyVenuesQuery
         \assert(is_numeric($row['lat']));
         \assert(is_numeric($row['lng']));
         \assert(null === $row['distance_m'] || is_numeric($row['distance_m']));
+        \assert(\is_string($row['package']));
+        \assert(null === $row['photo'] || \is_string($row['photo']));
+
+        $package = Package::from($row['package']);
 
         return new NearbyVenue(
             $row['number'],
@@ -119,6 +142,29 @@ final class NearbyVenuesQuery
             (float) $row['lat'],
             (float) $row['lng'],
             null === $row['distance_m'] ? null : (float) $row['distance_m'] / 1000,
+            $package,
+            self::photo($row['number'], $package, $row['photo']),
         );
+    }
+
+    /**
+     * The cover is shown whenever the package shows any photo (S19, `Package::photoLimit()`). Its
+     * alt is empty: the popup names the venue in the same link (#73 D4).
+     */
+    private static function photo(int $number, Package $package, ?string $json): ?Picture
+    {
+        $limit = $package->photoLimit();
+        if (null === $json || (null !== $limit && $limit < 1)) {
+            return null;
+        }
+        $decoded = json_decode($json, true, 512, \JSON_THROW_ON_ERROR);
+        \assert(\is_array($decoded));
+        $photo = CardPhoto::fromRow($number, $decoded, null);
+        if (!$photo->hasVariants()) {
+            return null;
+        }
+        \assert(null !== $photo->width && null !== $photo->height && null !== $photo->dominantColor && null !== $photo->variants);
+
+        return new Picture($number, $photo->photoId, $photo->width, $photo->height, $photo->dominantColor, ImageVariants::fromArray($photo->variants), '');
     }
 }

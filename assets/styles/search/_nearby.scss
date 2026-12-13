@@ -159,8 +159,9 @@
     box-shadow: var(--shadow-float);
 }
 
-// Google's info window: the venues of one pin.
+// Google's info window: the venues of one pin, each one link with its cover photo, name and town (#73).
 .nearby-map__info {
+    width: min(15rem, 70vw);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -168,6 +169,42 @@
     line-height: var(--lh-small);
 
     li + li {
-        margin-top: var(--space-8);
+        margin-top: var(--space-12);
     }
+}
+
+.nearby-map__venue {
+    display: block;
+    text-decoration: none;
+
+    // The window clips what sticks out, so the ring sits inside the link.
+    &:focus-visible {
+        outline-offset: -2px;
+    }
+
+    // The box holds 3:2 before the photo arrives, so the window does not jump.
+    img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 3 / 2;
+        margin-bottom: var(--space-8);
+        border-radius: var(--radius-image);
+        background: var(--c-placeholder-ground);
+        object-fit: cover;
+    }
+}
+
+.nearby-map__name {
+    display: block;
+    font-weight: var(--fw-semibold);
+    text-decoration: underline;
+}
+
+.nearby-map__venue:hover .nearby-map__name {
+    color: var(--c-accent-strong);
+}
+
+.nearby-map__facts {
+    display: block;
+    color: var(--c-ink-muted);
 }

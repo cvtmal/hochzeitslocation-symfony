@@ -2,8 +2,8 @@
 // set), the Google Maps JavaScript API map. Self-contained, no imports. The two globals are Google's documented
 // `gm_authFailure` hook and the `callback` the API calls once it is ready (a stated deviation from "no globals"): with
 // `loading=async` the script's own load event comes before `google.maps.importLibrary` exists
-// (developers.google.com/maps/documentation/javascript/load-maps-js-api). Names and URLs reach the DOM through
-// textContent only.
+// (developers.google.com/maps/documentation/javascript/load-maps-js-api). Names reach the DOM through textContent,
+// venue and photo URLs through properties only. A pin's style follows the venue's package (#73): presentation only.
 (() => {
     const geo = document.querySelector('form[data-near-me-geo]');
     if (geo && navigator.geolocation) {
@@ -65,22 +65,39 @@
 
     const centre = data.centreLat ? { lat: Number(data.centreLat), lng: Number(data.centreLng) } : null;
 
-    // Built from DOM nodes: venue names are user data.
+    const span = (className, text) => {
+        const node = document.createElement('span');
+        node.className = className;
+        node.textContent = text;
+
+        return node;
+    };
+
+    // Built from DOM nodes: venue names are user data. One link per venue: cover photo, name, town and distance.
     const list = (venues) => {
         const ul = document.createElement('ul');
         ul.className = 'nearby-map__info';
         venues.forEach((venue) => {
             const li = document.createElement('li');
             const link = document.createElement('a');
+            link.className = 'nearby-map__venue';
             link.href = venue.u;
-            link.textContent = venue.n;
-            li.append(link);
+            if (venue.f) {
+                const img = document.createElement('img');
+                img.src = venue.f;
+                img.alt = '';
+                img.width = 360;
+                img.height = 240;
+                img.setAttribute('loading', 'lazy');
+                img.setAttribute('decoding', 'async');
+                link.append(img);
+            }
+            link.append(span('nearby-map__name', venue.n));
             const facts = [venue.p, venue.k].filter(Boolean).join(' · ');
             if (facts) {
-                const small = document.createElement('span');
-                small.textContent = facts;
-                li.append(document.createElement('br'), small);
+                link.append(span('nearby-map__facts', facts));
             }
+            li.append(link);
             ul.append(li);
         });
 
@@ -95,8 +112,15 @@
             maps.importLibrary('marker'),
         ]);
         const tokens = getComputedStyle(document.documentElement);
-        const accent = tokens.getPropertyValue('--c-accent-strong').trim();
-        const onAccent = tokens.getPropertyValue('--c-on-accent').trim();
+        const token = (name) => tokens.getPropertyValue(name).trim();
+        const accent = token('--c-accent-strong');
+        const onAccent = token('--c-on-accent');
+        // Gratis grey, Standard as before, Premium in the brand pink, larger and on top (G7).
+        const styles = {
+            free: { colour: token('--c-ink-muted'), scale: 1, z: 1 },
+            standard: { colour: accent, scale: 1, z: 2 },
+            premium: { colour: token('--c-accent'), scale: 1.25, z: 3 },
+        };
         const map = new Map(canvas, {
             mapId: data.mapId,
             center: centre ?? { lat: 46.8, lng: 8.23 },
@@ -109,16 +133,19 @@
 
         pins.forEach((pin) => {
             const count = pin.v.length;
+            const style = styles[pin.t] ?? styles.standard;
             const marker = new AdvancedMarkerElement({
                 map,
                 position: { lat: pin.a, lng: pin.o },
                 title: count > 1 ? data.labelGroup.replace('__count__', String(count)) : pin.v[0].n,
                 gmpClickable: true,
+                zIndex: style.z,
                 content: new PinElement({
-                    background: accent,
-                    borderColor: accent,
+                    background: style.colour,
+                    borderColor: style.colour,
                     glyphColor: onAccent,
                     glyphText: count > 1 ? String(count) : undefined,
+                    scale: style.scale,
                 }),
             });
             marker.addEventListener('gmp-click', () => {

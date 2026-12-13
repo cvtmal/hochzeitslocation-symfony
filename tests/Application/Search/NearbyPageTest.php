@@ -249,7 +249,7 @@ final class NearbyPageTest extends WebTestCase
     public function test_with_a_key_a_located_page_carries_the_centre_the_distances_and_the_skip_link(): void
     {
         $this->start(self::RAW_KEY);
-        $this->fixtures();
+        $venues = $this->fixtures();
 
         $crawler = $this->page(self::URL.'?lat=47.239&lng=8.721');
         $html = (string) $this->client()->getResponse()->getContent();
@@ -265,6 +265,9 @@ final class NearbyPageTest extends WebTestCase
         self::assertSame('1 km', $pins[0]['v'][0]['k']);
         self::assertSame('Stäfa', $pins[0]['v'][0]['p']);
         self::assertStringStartsWith('/location/', $pins[0]['v'][0]['u']);
+        // #73: the pin carries its package and the entry its cover's smallest variant (the photos have variants).
+        self::assertSame($venues['stafa']->package()->value, $pins[0]['t']);
+        self::assertMatchesRegularExpression('#^/media/\d+/[0-9a-f-]+-\d+\.(webp|jpg)$#', $pins[0]['v'][0]['f']);
         self::assertSame('#nearby-results', $crawler->filter('a[data-near-me-skip]:not([hidden])')->attr('href'));
         $this->assertNoGoogleScript($crawler, $html);
     }
@@ -283,11 +286,11 @@ final class NearbyPageTest extends WebTestCase
     }
 
     /**
-     * @return list<array{a: float, o: float, v: list<array<string, string>>}>
+     * @return list<array{a: float, o: float, t: string, v: list<array<string, string>>}>
      */
     private function pins(Crawler $map): array
     {
-        /** @var list<array{a: float, o: float, v: list<array<string, string>>}> $pins */
+        /** @var list<array{a: float, o: float, t: string, v: list<array<string, string>>}> $pins */
         $pins = json_decode((string) $map->attr('data-near-me-pins'), true, 512, \JSON_THROW_ON_ERROR);
 
         return $pins;

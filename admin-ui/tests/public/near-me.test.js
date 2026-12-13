@@ -304,9 +304,101 @@ describe('near-me map (#52)', () => {
 
         const content = made.infos[0].setContent.mock.calls[0][0];
         expect(content.querySelector('b')).toBeNull();
-        expect(content.querySelector('a').textContent).toBe('<b>x</b>');
+        expect(content.querySelector('.nearby-map__name').textContent).toBe('<b>x</b>');
         expect(content.querySelector('a').getAttribute('href')).toBe('/location/x');
-        expect(content.textContent).toContain('Stäfa · 1 km');
+        expect(content.querySelector('.nearby-map__facts').textContent).toBe('Stäfa · 1 km');
+        expect(content.querySelector('br')).toBeNull();
         expect(made.infos[0].open).toHaveBeenCalledWith({ map: made.maps[0], anchor: made.markers[0] });
+    });
+});
+
+describe('near-me map pins and popup (#73)', () => {
+    const TOKENS = { '--c-ink-muted': '#6b6b66', '--c-accent-strong': '#c8007a', '--c-accent': '#ff0096', '--c-on-accent': '#ffffff' };
+    const venue = (name, extra = {}) => ({ n: name, u: `/location/${name}`, p: 'Uster', ...extra });
+    const pin = (t, venues) => ({ a: 47.3, o: 8.7, ...(t === undefined ? {} : { t }), v: venues });
+
+    beforeEach(() => {
+        Object.entries(TOKENS).forEach(([name, value]) => document.documentElement.style.setProperty(name, value));
+    });
+
+    afterEach(() => {
+        Object.keys(TOKENS).forEach((name) => document.documentElement.style.removeProperty(name));
+    });
+
+    const popup = async (venues) => {
+        mount(mapElement({ pins: [pin('premium', venues)] }));
+        const made = await loadGoogle();
+        made.markers[0].listeners['gmp-click']();
+
+        return made.infos[0].setContent.mock.calls[0][0];
+    };
+
+    it('styles each pin by its package: grey, accent-strong, accent larger and on top', async () => {
+        mount(mapElement({ pins: [pin('free', [venue('f')]), pin('standard', [venue('s')]), pin('premium', [venue('p')])] }));
+
+        const made = await loadGoogle();
+
+        const looks = made.markers.map((marker) => ({
+            colour: marker.options.content.options.background,
+            border: marker.options.content.options.borderColor,
+            glyph: marker.options.content.options.glyphColor,
+            scale: marker.options.content.options.scale,
+            z: marker.options.zIndex,
+        }));
+        expect(looks).toEqual([
+            { colour: '#6b6b66', border: '#6b6b66', glyph: '#ffffff', scale: 1, z: 1 },
+            { colour: '#c8007a', border: '#c8007a', glyph: '#ffffff', scale: 1, z: 2 },
+            { colour: '#ff0096', border: '#ff0096', glyph: '#ffffff', scale: 1.25, z: 3 },
+        ]);
+    });
+
+    it('draws a pin without a known package as Standard', async () => {
+        mount(mapElement({ pins: [pin(undefined, [venue('a')]), pin('gold', [venue('b')])] }));
+
+        const made = await loadGoogle();
+
+        made.markers.forEach((marker) => {
+            expect(marker.options.zIndex).toBe(2);
+            expect(marker.options.content.options.scale).toBe(1);
+            expect(marker.options.content.options.background).toBe('#c8007a');
+        });
+    });
+
+    it('makes each venue one link holding its cover photo, name and town', async () => {
+        const content = await popup([venue('Seehof', { k: '2 km', f: '/media/venues/x/seehof-360.webp' })]);
+
+        expect(content.matches('ul.nearby-map__info')).toBe(true);
+        const link = content.querySelector(':scope > li > a.nearby-map__venue');
+        expect(link.getAttribute('href')).toBe('/location/Seehof');
+        expect(content.querySelectorAll('a, button, input, select, textarea, [tabindex]')).toHaveLength(1);
+        const img = link.querySelector('img');
+        expect(img.getAttribute('src')).toBe('/media/venues/x/seehof-360.webp');
+        expect(img.getAttribute('alt')).toBe('');
+        expect(img.width).toBe(360);
+        expect(img.height).toBe(240);
+        expect(img.getAttribute('loading')).toBe('lazy');
+        expect(img.getAttribute('decoding')).toBe('async');
+        expect(img.hasAttribute('style')).toBe(false);
+        expect(link.querySelector('.nearby-map__name').textContent).toBe('Seehof');
+        expect(link.querySelector('.nearby-map__facts').textContent).toBe('Uster · 2 km');
+        expect(link.children[0]).toBe(img);
+    });
+
+    it('draws no image for a venue without a photo and no facts line without town or distance', async () => {
+        const content = await popup([venue('Ohne'), { n: 'Leer', u: '/location/leer' }]);
+
+        const links = content.querySelectorAll('li > a.nearby-map__venue');
+        expect(links).toHaveLength(2);
+        expect(content.querySelector('img')).toBeNull();
+        expect(links[1].querySelector('.nearby-map__facts')).toBeNull();
+        expect(links[1].textContent).toBe('Leer');
+    });
+
+    it('keeps markup in a name as text and a hostile photo URL as a plain property', async () => {
+        const content = await popup([venue('<img src=x onerror=alert(1)>', { f: 'javascript:alert(1)' })]);
+
+        expect(content.querySelectorAll('img')).toHaveLength(1);
+        expect(content.querySelector('img').hasAttribute('onerror')).toBe(false);
+        expect(content.querySelector('.nearby-map__name').textContent).toBe('<img src=x onerror=alert(1)>');
     });
 });

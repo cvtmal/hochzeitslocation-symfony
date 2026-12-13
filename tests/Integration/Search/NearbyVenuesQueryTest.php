@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Search;
 
+use App\Factory\RoomFactory;
 use App\Factory\VenueFactory;
+use App\Factory\VenuePhotoFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Search\ReadModel\NearbyVenue;
 use App\Search\ReadModel\NearbyVenuesQuery;
@@ -12,6 +14,7 @@ use App\Search\ValueObject\NearbyPoint;
 use App\Shared\Translation\TranslationJoin;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -115,6 +118,42 @@ final class NearbyVenuesQueryTest extends KernelTestCase
         foreach ($venues as $venue) {
             self::assertNull($venue->distanceKm);
         }
+    }
+
+    public function test_each_venue_carries_its_package_and_its_cover_photo(): void
+    {
+        $venue = VenueFactory::new()->package(Package::Premium)->create(['name' => 'Mit Titelbild', 'lat' => self::LAT, 'lng' => self::LNG]);
+        VenueTranslationFactory::createOne(['venue' => $venue]);
+        // Gallery positions start at 1 (chk_venue_photos_position); the later one is written first.
+        VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 3]);
+        $cover = VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 2]);
+        $room = RoomFactory::createOne(['venue' => $venue]);
+        VenuePhotoFactory::createOne(['venue' => $venue, 'room' => $room, 'position' => 1]);
+
+        foreach ([$this->query()->within($this->centre(), 'de'), $this->query()->all('de')] as $venues) {
+            self::assertCount(1, $venues);
+            self::assertSame(Package::Premium, $venues[0]->package);
+            self::assertNotNull($venues[0]->photo);
+            self::assertSame($cover->id(), $venues[0]->photo->photoId);
+            self::assertSame($venue->number(), $venues[0]->photo->venueNumber);
+            self::assertSame('', $venues[0]->photo->alt);
+        }
+    }
+
+    public function test_a_photo_without_variants_gives_no_picture(): void
+    {
+        $venue = $this->venue('Ohne Varianten', self::LAT);
+        $photo = VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
+        // Since #5 the columns are NOT NULL and chk_venue_photos_variants refuses any other shape, so the
+        // read model's guard is reached only with the check dropped; the test's transaction restores it.
+        $this->connection->executeStatement('ALTER TABLE venue_photos DROP CONSTRAINT chk_venue_photos_variants');
+        $this->connection->executeStatement("UPDATE venue_photos SET variants = '[]' WHERE id = :id", ['id' => $photo->id()]);
+
+        $venues = $this->query()->within($this->centre(), 'de');
+
+        self::assertCount(1, $venues);
+        self::assertSame(Package::Free, $venues[0]->package);
+        self::assertNull($venues[0]->photo);
     }
 
     private function centre(): NearbyPoint
