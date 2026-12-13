@@ -4,9 +4,9 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 11
+- **CTO generation:** 11 (handing over to CTO-12)
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
-- **Wave in progress:** W4 done (#79 `b29da46`, #80, #81). W5: #83 `form-cleanup` next (L, the last Should chain: #83 → #85 → #86). W3 done: #78 (`da13f24`) and #77 (`a18f033`) landed, every Must is in. W4 in parallel: #80 implementing (lane D), #81 implementing (lane A). #76 (W2) landed `f985df9`. #79 next once #77 has landed.
+- **Wave in progress:** W4 done (#79 `b29da46`, #80 `8952620`, #81 `8e2c999`, CI green on all). W5: #83 `form-cleanup` implement segment 3 (last). Then #85 `geo-auto` (W6), #86 `konto-form` (W7), strictly in sequence.
 
 ## Mechanics
 
@@ -38,20 +38,17 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | (lane B free) | free | — | B · 8002 | — | #79 landed `b29da46` 16:5x; CI green |
 | (lane C free) | free | — | C · 8003 | — | — |
 | (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
-| #83 `form-cleanup` | implement segment 2 (Phases 3–6, to H2) **as a background session** | `c83-impl-2` (18:4x; id `f61637b8`) | A · 8001 | 12-13 17:0x | W5 Should, L. Segment 1 done (M1 migration, runbook, model; 126k). Then segment 3 (Phase 7 FAQ list = cut line, Phase 8), review |
+| #83 `form-cleanup` | implement segment 3 (Phase 7 FAQ list, Phase 8 validation + outcome) **as a background session** | `c83-impl-3` (20:0x; id `89925cd0`) | A · 8001 | 12-13 17:0x | W5 Should, L. Segments 1–2 done (Phases 1–6, make test green at 53a22f4). Then `c83-review` |
 
 ## Next actions
 
-Written by CTO-10 at 14:20. Every teammate is a background session on Opus 5.5 (ids on the board; report file = `<lane>/.rpi-tracking/reports/<name>.md`). CTO-10's watchers and watchdog die with it: rebuild one watcher per running session and the watchdog cron (every 10 minutes). CTO-10's helpers are in `.rpi-tracking/cto/` (git-ignored): `w.sh <name> <slug> [limit]` waits for the report file or the token limit (run it as a background Bash command from the main checkout, limit 200); `limits.txt` is the L-5/L-9 block for every spawn prompt (replace `<NAME>`); `p-*.txt` are sample prompts (review, implement, re-review) to copy with sed.
+Written by CTO-11 at 20:0x. Every teammate is a background session on Opus 5.5 (report file = `<lane>/.rpi-tracking/reports/<name>.md`). Rebuild one watcher per running session (`bash .rpi-tracking/cto/w.sh <name> <slug> 200` as a background Bash command from the main checkout) and the watchdog cron (every 10 minutes). Prompts to copy with python (not BSD sed, it lacks `\b`): `.rpi-tracking/cto/p-c83-impl-3.txt` (implement), `p-c79-review.txt` (review: swap names, lane, ports, and the last line), `p-c83-research.txt` / `p-c83-plan.txt`.
 
-1. **#77 landed** (`a18f033`). «Mentor» T-51 remark written by CTO-11 14:4x; T-51 stays "in Arbeit" (#79, #83 still cover it). Prompt for #79 research: `.rpi-tracking/cto/p-c79-research.txt`.
-2. **Push** the harness commits (`git push origin HEAD:main`) as soon as no `harness land` runs (`ps -ax -o command= | grep '[h]arness land'`).
-3. **CI:** `da13f24` (#78) and `a18f033` (#77) are green; read the run for `a18f033` (#77) with `gh run list --workflow ci.yaml --branch main --event push --limit 2`. Red → `fix-<what>` lane first.
-4. **Lanes B and C are free:** when the CI run of `a18f033` is green, open #79 `form-ausstattung` (W4, L, Research; deps 70, 77, 78; alters `venues`, `taxonomy_terms`, `venue_terms`, `rooms`). Its prompt carries the «Ausstattung» gaps from § Notes (CTO-10) and "read docs/outcomes/78-filter-set.md (MISSING fields)". Plan sessions of L cycles get "Mark a handoff point".
-5. The other free lane: nothing else is ready until #79 lands (#83 depends on 79). Leave it free, or use it for a fix lane.
-6. **#80 `guides` landed** (`8952620`, by `c80-review`; lane closed, ✅; «Mentor» T-10, T-16, T-21, T-45 erledigt). #81 keeps both sets of rows at its rebase. CI of `8952620` green.
-7. **#81 `curated-list` landed** (`8e2c999`, by `c81-review`; lane closed, ✅; «Mentor» T-17, T-22 erledigt). CI of `8e2c999` green. Then only #79 runs; #83 waits for #79.
-8. Spawn line: `( cd .claude/worktrees/<slug> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`; after a report: `claude stop <id>`, `claude rm <id>`. Review prompts say: minor findings skip, land if Complete, `make up` with lane ports before `harness land`, land and make test as background Bash commands.
+1. **#83 `form-cleanup`** (lane A, 8001): `c83-impl-3` (id `89925cd0`) runs Phase 7 (FAQ list, `venue_faq_entries`) and Phase 8 (UI checks, outcome). On its report: `claude stop`/`claude rm`, then `c83-review` from `p-c79-review.txt` with lane A ports, implement reports c83-impl, -2, -3, D-040. If it checkpoints mid-phase, a `c83-impl-4` continues.
+2. On #83's landing: `git pull --ff-only`, `harness lane close form-cleanup`, ✅ in the overview, «Mentor» T-51 and T-40 "erledigt" (rows 67 and 56; read column A first) with a dated remark, watch the CI run of the landed commit.
+3. **#85 `geo-auto`** (W6, L, Research; deps 60, 83; alters `venues` distances, creates `transport_points`): open its lane once #83 has landed (research may start before, reading #83's outcome only after landing). Then **#86 `konto-form`** (W7, M; deps 83, 85).
+4. The deploy runbook of #83 needs the owner's pre-deploy counts and a Neon branch: that is the owner's deploy, nothing for the CTO to do but list it in the final report.
+5. Spawn line: `( cd .claude/worktrees/<slug> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`; after a report: `claude stop <id>`, `claude rm <id>`.
 
 ## Mentor updates waiting
 
@@ -99,6 +96,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 
 - CTO-10: follow-up candidate (not scheduled): teach `app:cms:import-page-texts` (#75) the `die_schoensten.*` content blocks of #81; Toni's rows for that URL are still "Review".
 
+- CTO-11: open human checks from W4: real phone for /ratgeber, /ueber-uns, /die-schoensten-hochzeitslocations, /agb (headless 390 px cuts the right edge on every page), Rich Results test after deploy (#80), S11 keyboard pass over the #79 editor area index and chip groups. #79 minor not scheduled: the ceremony FAQ ignores free_ceremony_outdoor. «Mentor» writes this run: T-10, T-16, T-17, T-21, T-22, T-45 erledigt; T-51 remark (in Arbeit until #83).
+
 ## CTO log
 
 One line per CTO, in exactly this form, because a predecessor waits for the first three words of its successor's line:
@@ -115,4 +114,4 @@ CTO-7 active since 2026-12-13 02:47 · model Opus 5.5 (checked) · handed over 0
 CTO-8 active since 2026-12-13 05:55 · model Opus 5.5 (checked) · handed over 08:04 at 200k · landed #84 `badge-partner` (`a64c5f6`, 07:05), #72 `home-search` (`fa8d66c`, 07:39) (in flight, all as background sessions: #70 implement 2, #71 re-review, #73 plan, #74 implement 1)
 CTO-9 active since 2026-12-13 08:02 · model Opus 5.5 (checked) · handed over 11:48 at 210k · landed #71 `profile-by-package` (`af1af8f`), #73 `map-pins` (`bbdbe77`), #74 `multi-inquiry` (`b7e4eb5`), #75 `text-import` (`459531b`), fix `fix-batch-order` (`d0c373f`), #70 `venue-form-prices` (`02761b9`) (in flight as a background session: #76 implement segment 1)
 CTO-10 active since 2026-12-13 11:46 · model Opus 5.5 (checked) · handed over 14:2x at 210k · landed #76 `landing-admin` (`f985df9`), #78 `filter-set` (`da13f24`), #77 `profile-prices-content` (`a18f033`) (in flight, all as background sessions: #80 review, #81 implement 1)
-CTO-11 active since 2026-12-13 14:35 · model Opus 5.5 (checked)
+CTO-11 active since 2026-12-13 14:35 · model Opus 5.5 (checked) · handed over 20:0x at 195k · landed #80 `guides` (`8952620`), #81 `curated-list` (`8e2c999`), #79 `form-ausstattung` (`b29da46`) (in flight as a background session: #83 implement segment 3)
