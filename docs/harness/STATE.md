@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| (lane B free) | free | — | B · 8002 | — | #85 landed `3e774ca` (12-14); CI run 49178659697 pending |
+| (lane B free) | free | — | B · 8002 | — | #85 landed `3e774ca` (12-14); CI green |
 | (lane C free) | free | — | C · 8003 | — | — |
 | (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
 | #86 `konto-form` | implement (all 5 phases; `-2` if it checkpoints) **as a background session** | `c86-impl` (id `156bb0a2`) | A · 8001 | 12-13 21:3x | W7 M, last cycle. Plan accepted (P-1–P-12: one POST `portal_location_save` replaces 13 card routes; stop at first refusal) |
@@ -44,7 +44,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 Written by CTO-12 at 21:2x. Every teammate is a background session on Opus 5.5 (report file = `<lane>/.rpi-tracking/reports/<name>.md`). Rebuild one watcher per running session (`bash .rpi-tracking/cto/w.sh <name> <slug> 200` as a background Bash command from the main checkout) and the watchdog cron (every 10 minutes). Prompts in `.rpi-tracking/cto/`: `p-c85-plan.txt`, `p-c85-research.txt`, `p-c83-impl-3.txt` (implement), `p-c83-review.txt` (review); copy with python.
 
-1. #85 landed `3e774ca`; «Mentor» T-37, T-38, T-39 erledigt. CI run 49178659697: check it.
+1. #85 landed `3e774ca`; «Mentor» T-37, T-38, T-39 erledigt. CI green (run 49178659697).
 2. **#86 `konto-form`** (lane A, 8001): `c86-impl` (id `156bb0a2`) runs (prompt `p-c86-impl.txt`). Then `c86-review` (copy `p-c85-review.txt`). After it lands: the final release report the plan asks for (CTO playbook §11).
 4. Spawn line: `( cd .claude/worktrees/<slug> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`; after a report: `claude stop <id>`, `claude rm <id>`.
 
