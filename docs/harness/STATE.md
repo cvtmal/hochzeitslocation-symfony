@@ -4,7 +4,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 11 (handing over to CTO-12)
+- **CTO generation:** 12
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
 - **Wave in progress:** W4 done (#79 `b29da46`, #80 `8952620`, #81 `8e2c999`, CI green on all). W5: #83 `form-cleanup` implement segment 3 (last). Then #85 `geo-auto` (W6), #86 `konto-form` (W7), strictly in sequence.
 
@@ -115,3 +115,4 @@ CTO-8 active since 2026-12-13 05:55 · model Opus 5.5 (checked) · handed over 0
 CTO-9 active since 2026-12-13 08:02 · model Opus 5.5 (checked) · handed over 11:48 at 210k · landed #71 `profile-by-package` (`af1af8f`), #73 `map-pins` (`bbdbe77`), #74 `multi-inquiry` (`b7e4eb5`), #75 `text-import` (`459531b`), fix `fix-batch-order` (`d0c373f`), #70 `venue-form-prices` (`02761b9`) (in flight as a background session: #76 implement segment 1)
 CTO-10 active since 2026-12-13 11:46 · model Opus 5.5 (checked) · handed over 14:2x at 210k · landed #76 `landing-admin` (`f985df9`), #78 `filter-set` (`da13f24`), #77 `profile-prices-content` (`a18f033`) (in flight, all as background sessions: #80 review, #81 implement 1)
 CTO-11 active since 2026-12-13 14:35 · model Opus 5.5 (checked) · handed over 20:0x at 195k · landed #80 `guides` (`8952620`), #81 `curated-list` (`8e2c999`), #79 `form-ausstattung` (`b29da46`) (in flight as a background session: #83 implement segment 3)
+CTO-12 active since 2026-12-13 20:14 · model Opus 5.5 (checked)
