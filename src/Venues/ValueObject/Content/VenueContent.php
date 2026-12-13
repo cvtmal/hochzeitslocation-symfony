@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Venues\ValueObject\Content;
 
 use App\Venues\ValueObject\Award;
-use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
@@ -20,20 +20,24 @@ use App\Venues\ValueObject\VenueStatus;
  * The #79 fields (curfew extension, external caterer fee, hotel distance, billing, offer period and
  * text) are null when the file leaves them out, and the import then clears them.
  *
+ * The #83 fields (catering, corkage, rooms to sleep in, parking spaces and whether parking is
+ * free) are null when the file leaves them out, and the import then clears them.
+ *
  * `package` and `award` are null when the file has no such key (#65, D10): the import then
  * leaves an existing venue's pair alone, and a new venue is Gratis without an award.
  */
 final readonly class VenueContent
 {
     /**
-     * @param array<string, list<string>>                                                                                                                                                                                                                                                                            $terms           codes by TermGroup value; `kind` holds the further kinds, never the main kind
-     * @param array<string, string>                                                                                                                                                                                                                                                                                  $mainTerms       code by TermGroup value
-     * @param array<string, array{summary: string, description: ?string, metaDescription: ?string, parkingText: ?string, ambience: ?string, capacityNote: ?string, partyNote: ?string, openingHours: ?string, region: ?string, answerUnique: ?string, answerPhotoSpot: ?string, answerTip: ?string, offer: ?string}> $translations    by locale
-     * @param list<PhotoContent>                                                                                                                                                                                                                                                                                     $photos          gallery photos
-     * @param list<RoomContent>                                                                                                                                                                                                                                                                                      $rooms
-     * @param list<WeddingPackageContent>                                                                                                                                                                                                                                                                            $weddingPackages
-     * @param list<PartnerContent>                                                                                                                                                                                                                                                                                   $partners
-     * @param list<DocumentContent>                                                                                                                                                                                                                                                                                  $documents
+     * @param array<string, list<string>>                                                                                                                                                                                                                              $terms           codes by TermGroup value; `kind` holds the further kinds, never the main kind
+     * @param array<string, string>                                                                                                                                                                                                                                    $mainTerms       code by TermGroup value
+     * @param array<string, array{summary: string, description: ?string, metaDescription: ?string, parkingText: ?string, ambience: ?string, partyNote: ?string, region: ?string, answerUnique: ?string, answerPhotoSpot: ?string, answerTip: ?string, offer: ?string}> $translations    by locale
+     * @param list<PhotoContent>                                                                                                                                                                                                                                       $photos          gallery photos
+     * @param list<RoomContent>                                                                                                                                                                                                                                        $rooms
+     * @param list<WeddingPackageContent>                                                                                                                                                                                                                              $weddingPackages
+     * @param list<PartnerContent>                                                                                                                                                                                                                                     $partners
+     * @param list<FaqEntryContent>                                                                                                                                                                                                                                    $faqEntries
+     * @param list<DocumentContent>                                                                                                                                                                                                                                    $documents
      */
     public function __construct(
         public string $key,
@@ -61,8 +65,6 @@ final readonly class VenueContent
         public ?string $inquiryEmail,
         public ?string $website,
         public ?string $contactPerson,
-        public ?OwnCatering $ownCatering,
-        public ?bool $daylight,
         public ?PriceLevel $priceLevel,
         public ?int $roomRentFromRappen,
         public ?int $roomRentToRappen,
@@ -70,7 +72,6 @@ final readonly class VenueContent
         public ?int $minimumSpendRappen,
         public ?string $videoUrl,
         public bool $aperoLocation,
-        public ?int $capacitySeated,
         public ?int $capacityStanding,
         public ?PartyAllowed $party,
         public ?bool $hasCurfew,
@@ -83,6 +84,11 @@ final readonly class VenueContent
         public ?string $billingAddress,
         public ?\DateTimeImmutable $offerFrom,
         public ?\DateTimeImmutable $offerUntil,
+        public ?Catering $catering,
+        public ?int $corkageRappen,
+        public ?int $overnightRooms,
+        public ?int $parkingSpaces,
+        public ?bool $parkingFree,
         public array $terms,
         public array $mainTerms,
         public array $translations,
@@ -91,6 +97,7 @@ final readonly class VenueContent
         public array $documents,
         public array $weddingPackages,
         public array $partners,
+        public array $faqEntries,
     ) {
     }
 }

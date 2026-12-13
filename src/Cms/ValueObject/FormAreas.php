@@ -48,15 +48,20 @@ final readonly class FormAreas
             ['Haupt-Art', 'terms', 'mainKind'],
             ['Weitere Arten', 'terms', 'kind'],
             ['Lage', 'terms', 'setting'],
+            ['Lage', 'terms', 'mainSetting'],
             ['See / Gegend', 'regions', 'stated'],
             ['Stil', 'terms', 'style'],
             ['Ambiente in einem Satz', 'wedding', 'texts.de.ambience'],
+            ['Kurztext (Karte)', 'texts', 'texts.de.summary'],
             ['Beschreibung', 'texts', 'texts.de.description'],
+            ['Sprachen des Teams', 'wedding', 'language'],
         ],
         2 => [
             ['Gäste Bankett max.', 'basics', 'capacityMax'],
             ['Gäste Bankett min.', 'basics', 'capacityMin'],
             ['Gäste Apéro max.', 'wedding', 'capacityStanding'],
+            // Name, Beschreibung, Fläche, Bankett min./max., Apéro max., Tageslicht: the rooms island (#25, #83).
+            ['Räume', self::PAGE.'admin_locations_rooms', ''],
             ['Tischformen', 'wedding', 'table_shape'],
             ['Tanzfläche', 'wedding', 'amenity:dance_floor'],
         ],
@@ -76,6 +81,7 @@ final readonly class FormAreas
             ['Sperrstunde', 'wedding', 'hasCurfew'],
             ['Sperrstunde', 'wedding', 'curfewExtendable'],
             ['Hinweis zur Party', 'wedding', 'texts.de.partyNote'],
+            ['Nutzung', 'wedding', 'usage'],
             ['Live-Band möglich (Starkstrom)', 'wedding', 'rules:live_band'],
             ['Hund erlaubt', 'wedding', 'amenity:dogs_allowed'],
             ['Kerzen erlaubt', 'wedding', 'rules:candles'],
@@ -83,12 +89,21 @@ final readonly class FormAreas
             ['Konfetti / Reis werfen erlaubt', 'wedding', 'rules:confetti'],
         ],
         5 => [
+            ['Catering', 'wedding', 'catering'],
             ['Gebühr für eigenen Caterer', 'prices', 'externalCatererFee'],
+            // The number carries the detail, the tick the yes/no fact the filters read (#83 G2).
+            ['Zapfengeld', 'wedding', 'corkageChf'],
+            ['Zapfengeld', 'wedding', 'amenity:corkage'],
             ['Getränkepauschale möglich', 'wedding', 'dining:drinks_flat_rate'],
             ['Eigene Hochzeitstorte erlaubt', 'wedding', 'dining:wedding_cake'],
             ['Buffet möglich', 'wedding', 'dining:buffet'],
-            // The Merkmale card's surroundings.barbecue is the double #83 removes.
             ['Grill / BBQ', 'wedding', 'dining:grill'],
+            ['Ernährung', 'wedding', 'dining:vegetarian'],
+            ['Ernährung', 'wedding', 'dining:vegan'],
+            ['Ernährung', 'wedding', 'dining:gluten_free'],
+            ['Ernährung', 'wedding', 'dining:allergy_friendly'],
+            ['Ernährung', 'wedding', 'dining:halal'],
+            ['Ernährung', 'wedding', 'dining:kosher'],
             ['Kindermenü', 'wedding', 'dining:kids_menu'],
         ],
         6 => [
@@ -103,6 +118,8 @@ final readonly class FormAreas
             ['Angebot Nebensaison / Freitag', 'offer', 'offerUntil'],
         ],
         7 => [
+            ['Zimmer vor Ort', 'wedding', 'overnightRooms'],
+            ['Zimmer vor Ort', 'wedding', 'amenity:overnight'],
             ['Hochzeitssuite', 'wedding', 'amenity:wedding_suite'],
             ['Hotel in der Nähe', 'wedding', 'hotelNearbyKm'],
         ],
@@ -110,6 +127,7 @@ final readonly class FormAreas
             ['Raum zum Umziehen für das Paar', 'wedding', 'service:changing_room'],
             ['Hochzeitskoordinator vor Ort', 'wedding', 'service:coordinator'],
             ['Deko inklusive', 'wedding', 'service:decoration_included'],
+            ['Tische und Stühle inklusive', 'wedding', 'service:furniture_included'],
         ],
         9 => [
             ['Garten', 'terms', 'surroundings:garden'],
@@ -137,6 +155,9 @@ final readonly class FormAreas
         ],
         12 => [
             ['Rollstuhlgängig', 'wedding', 'amenity:wheelchair_access'],
+            ['Parkplätze', 'wedding', 'parkingSpaces'],
+            ['Parkplätze', 'wedding', 'parkingFree'],
+            ['Parkplätze', 'wedding', 'amenity:parking'],
             ['Hinweis Parkieren / Anfahrt', 'texts', 'texts.de.parkingText'],
             ['Shuttle möglich', 'wedding', 'amenity:shuttle'],
         ],
@@ -158,28 +179,18 @@ final readonly class FormAreas
             ['Telefon, Website, Instagram', 'contact', 'instagram'],
             ['Anfrage-E-Mail', 'contact', 'inquiryEmail'],
             ['Kontaktperson', 'contact', 'contactPerson'],
+            ['Häufige Fragen', 'faq', 'rows'],
         ],
     ];
 
     /**
      * Fields of the tab whose type or values the editor does not have yet → [cycle that brings them, reason].
-     * #83 (form-cleanup, R-15) changes existing data for them, #85 (geo-auto) computes them; each empties its rows.
+     * #85 (geo-auto) computes its rows; #83 (form-cleanup, R-15) gave its rows their shape, «Häufige Fragen» the card `faq`.
      */
     public const PENDING = [
         'Adresse (Strasse, PLZ, Ort)' => [85, 'canton and coordinates come from swisstopo'],
-        'Kurztext (Karte)' => [83, 'max. 160 characters; the column holds 200'],
-        'Sprachen des Teams' => [83, 'five languages; the group holds twelve'],
-        'Räume' => [83, 'daylight per room; seminar, concert, height and floor are struck'],
-        'Nutzung' => [83, 'a single choice; today chips with other wording'],
-        'Catering' => [83, 'one select of four values replaces four fields'],
-        'Zapfengeld' => [83, 'CHF per bottle instead of a checkbox'],
-        'Ernährung' => [83, 'six values; the dining group holds others'],
-        'Zimmer vor Ort' => [83, 'a number of rooms instead of a checkbox'],
-        'Tische und Stühle inklusive' => [83, 'merges vendor.furniture, furniture.chairs and furniture.tables into the service group'],
-        'Parkplätze' => [83, 'a number and «gratis» instead of two checkboxes'],
         'Distanzen Bahnhof, Autobahn, Flughafen' => [85, 'computed from the coordinates'],
         'ÖV-Anbindung' => [85, 'computed from the station distance'],
-        'Häufige Fragen' => [83, 'a list of question and answer; today generated'],
     ];
 
     /**

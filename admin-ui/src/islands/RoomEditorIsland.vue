@@ -15,11 +15,13 @@ import { useToast } from '../composables/useToast.js';
 // The Räume tab (#25, CMS-5). Props: templates/admin/cms/venue/rooms.html.twig. The drawer posts its whole state with
 // exactly RoomType's keys, because the room body is strict. Error fields are the API's dotted paths (`names.de`,
 // `seating.banquet.max`); any other field lands in the drawer's alert, so no message is ever dropped.
+// #83: no room min/max, height, floor or apéro minimum any more (a seating type without `hasMinimum` sends its max
+// only); «Tageslicht» is a tri-state, `daylight` 'yes' | 'no' | 'unknown' both ways.
 const props = defineProps({
     rooms: { type: Array, required: true },
     locales: { type: Array, required: true },
     defaultLocale: { type: String, required: true },
-    floorMaterials: { type: Array, required: true },
+    daylightOptions: { type: Array, required: true },
     seatingTypes: { type: Array, required: true },
     nameMax: { type: Number, required: true },
     descriptionMax: { type: Number, required: true },
@@ -53,15 +55,24 @@ const writes = createWrites('rooms', (list) => {
 
 const url = (template, id) => template.replace(props.idPlaceholder, id);
 const perLocale = (value) => Object.fromEntries(props.locales.map(({ code }) => [code, value(code)]));
-const perSeating = (value) => Object.fromEntries(props.seatingTypes.map(({ value: type }) => [type, value(type)]));
+const perSeating = (value) => Object.fromEntries(props.seatingTypes.map((type) => [type.value, value(type)]));
+const boundsOf = (type) => (type.hasMinimum ? ['min', 'max'] : ['max']);
 
 function nameOf(room) {
     return room.names[props.defaultLocale] ?? Object.values(room.names)[0] ?? '';
 }
 
+// The guests of the first seating type with a maximum (the banquet, else the apéro), as the profile's room card.
+function guestsOf(room) {
+    const type = props.seatingTypes.find(({ value }) => (room.seating[value]?.max ?? null) !== null);
+
+    return type ? room.seating[type.value] : { min: null, max: null };
+}
+
 function summaryOf(room) {
     const { labels } = props;
-    const { capacityMin: min, capacityMax: max, areaM2: area, photoCount: count } = room;
+    const { min, max } = guestsOf(room);
+    const { areaM2: area, photoCount: count } = room;
 
     return [
         max !== null ? fill(min !== null ? labels.capacityRange : labels.capacityMax, { min, max }) : null,
@@ -76,24 +87,19 @@ const items = computed(() => [...rooms.value]
 
 const fieldNames = computed(() => [
     ...props.locales.flatMap(({ code }) => [`names.${code}`, `descriptions.${code}`]),
-    'capacityMin',
-    'capacityMax',
     'areaM2',
-    'heightM',
-    'floorMaterial',
-    ...props.seatingTypes.flatMap(({ value }) => [`seating.${value}.min`, `seating.${value}.max`]),
+    'daylight',
+    ...props.seatingTypes.flatMap((type) => boundsOf(type).map((bound) => `seating.${type.value}.${bound}`)),
 ]);
 
 function formOf(room) {
     return {
         names: perLocale((code) => room?.names[code] ?? ''),
         descriptions: perLocale((code) => room?.descriptions[code] ?? ''),
-        capacityMin: room?.capacityMin ?? '',
-        capacityMax: room?.capacityMax ?? '',
         areaM2: room?.areaM2 ?? '',
-        heightM: room?.heightM ?? '',
-        floorMaterial: room?.floorMaterial ?? '',
-        seating: perSeating((type) => ({ min: room?.seating[type]?.min ?? '', max: room?.seating[type]?.max ?? '' })),
+        daylight: room?.daylight ?? 'unknown',
+        seating: perSeating((type) => Object.fromEntries(boundsOf(type)
+            .map((bound) => [bound, room?.seating[type.value]?.[bound] ?? '']))),
     };
 }
 
@@ -103,12 +109,10 @@ function bodyOf(values) {
     return {
         names: { ...values.names },
         descriptions: { ...values.descriptions },
-        capacityMin: orNull(values.capacityMin),
-        capacityMax: orNull(values.capacityMax),
         areaM2: orNull(values.areaM2),
-        heightM: orNull(values.heightM),
-        floorMaterial: orNull(values.floorMaterial),
-        seating: perSeating((type) => ({ min: orNull(values.seating[type].min), max: orNull(values.seating[type].max) })),
+        daylight: values.daylight,
+        seating: perSeating((type) => Object.fromEntries(boundsOf(type)
+            .map((bound) => [bound, orNull(values.seating[type.value][bound])]))),
     };
 }
 
@@ -367,40 +371,6 @@ async function remove() {
         </template>
         <div class="field-row">
           <CmsField
-            id="room-capacity-min"
-            v-slot="{ describedBy, invalid }"
-            :label="labels.capacityMin"
-            :error="fieldErrors.capacityMin?.[0]"
-          >
-            <input
-              id="room-capacity-min"
-              v-model="form.capacityMin"
-              type="number"
-              min="1"
-              max="50000"
-              :aria-describedby="describedBy"
-              :aria-invalid="invalid"
-            >
-          </CmsField>
-          <CmsField
-            id="room-capacity-max"
-            v-slot="{ describedBy, invalid }"
-            :label="labels.capacityMaxField"
-            :error="fieldErrors.capacityMax?.[0]"
-          >
-            <input
-              id="room-capacity-max"
-              v-model="form.capacityMax"
-              type="number"
-              min="1"
-              max="50000"
-              :aria-describedby="describedBy"
-              :aria-invalid="invalid"
-            >
-          </CmsField>
-        </div>
-        <div class="field-row">
-          <CmsField
             id="room-area"
             v-slot="{ describedBy, invalid }"
             :label="labels.areaField"
@@ -417,46 +387,27 @@ async function remove() {
             >
           </CmsField>
           <CmsField
-            id="room-height"
+            id="room-daylight"
             v-slot="{ describedBy, invalid }"
-            :label="labels.height"
-            :help="labels.heightHelp"
-            :error="fieldErrors.heightM?.[0]"
+            :label="labels.daylight"
+            :error="fieldErrors.daylight?.[0]"
           >
-            <input
-              id="room-height"
-              v-model.trim="form.heightM"
-              type="text"
-              inputmode="decimal"
+            <select
+              id="room-daylight"
+              v-model="form.daylight"
               :aria-describedby="describedBy"
               :aria-invalid="invalid"
             >
+              <option
+                v-for="option in daylightOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </option>
+            </select>
           </CmsField>
         </div>
-        <CmsField
-          id="room-floor"
-          v-slot="{ describedBy, invalid }"
-          :label="labels.floor"
-          :error="fieldErrors.floorMaterial?.[0]"
-        >
-          <select
-            id="room-floor"
-            v-model="form.floorMaterial"
-            :aria-describedby="describedBy"
-            :aria-invalid="invalid"
-          >
-            <option value="">
-              {{ labels.floorNone }}
-            </option>
-            <option
-              v-for="material in floorMaterials"
-              :key="material.value"
-              :value="material.value"
-            >
-              {{ material.label }}
-            </option>
-          </select>
-        </CmsField>
         <div class="room-form__seating">
           <h3 class="room-form__heading">
             {{ labels.seating }}
@@ -471,7 +422,7 @@ async function remove() {
             </legend>
             <div class="field-row">
               <CmsField
-                v-for="bound in ['min', 'max']"
+                v-for="bound in boundsOf(type)"
                 :id="`room-seating-${type.value}-${bound}`"
                 :key="bound"
                 v-slot="{ describedBy, invalid }"

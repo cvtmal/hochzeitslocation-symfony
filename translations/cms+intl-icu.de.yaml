@@ -22,7 +22,11 @@ venue:
         too_many_partners: 'Eine Location hat höchstens 30 Partner-Dienstleister.'
         wedding_package_incomplete: 'Ein Hochzeitspaket braucht einen Titel, einen Preis und die Angabe «pro Person» oder «pauschal».'
         partner_incomplete: 'Ein Partner-Dienstleister braucht eine Kategorie und einen Namen.'
+        too_many_faq_entries: 'Eine Location hat höchstens 20 häufige Fragen.'
+        faq_entry_incomplete: 'Jede Frage braucht eine Antwort und jede Antwort eine Frage: die Frage höchstens 200, die Antwort höchstens 1000 Zeichen.'
         offer_period: 'Das Angebot kann nicht enden, bevor es beginnt: «bis» liegt nicht vor «ab».'
+        parking_free_without_parking: 'Gratis-Parkplätze brauchen Parkplätze: Kreuze «Parkplätze» an oder gib ihre Anzahl ein.'
+        more_than_one_usage: 'Wähle bei «Nutzung» höchstens eine Angabe.'
 
 nav:
     section: CMS
@@ -128,9 +132,9 @@ editor:
         story: Fragen und Video
         partners: Partner-Dienstleister
         contact: Kontakt
+        faq: Häufige Fragen
         billing: Rechnung
         offer: Angebot
-        faq: Häufige Fragen
         google: Google-Bewertung
         regions: Regionen
         package: Paket
@@ -206,7 +210,6 @@ terms:
 
 wedding:
     field:
-        capacity_seated: Gäste sitzend
         capacity_standing: Gäste Apéro max.
         party: Party
         has_curfew: Sperrstunde?
@@ -214,11 +217,17 @@ wedding:
         curfew_extendable: Sperrstunde verlängerbar?
         hotel_nearby_km: Hotel in der Nähe (km)
         ambience: Ambiente in einem Satz
-        capacity_note: Hinweis zur Kapazität
         party_note: Hinweis zur Party
-        opening_hours: Öffnungszeiten
+        catering: Catering
+        corkage: Zapfengeld pro Flasche
+        overnight_rooms: Zimmer vor Ort
+        parking_spaces: Anzahl Parkplätze
+        parking_free: Parkplätze gratis?
     help:
         ambience: Ein paar Worte, erscheint als Tag auf der Karte.
+        corkage: 'Ein Betrag kreuzt «Zapfengeld» an. 0 heisst: kein Zapfengeld.'
+        overnight_rooms: Eine Zahl kreuzt «Übernachtung» an.
+        parking_spaces: Eine Zahl kreuzt «Parkplätze» an. «Gratis» geht nur mit Parkplätzen.
     placeholder:
         unknown: Keine Angabe
 
@@ -257,6 +266,15 @@ partners:
         remove: Partner entfernen
     placeholder:
         category: Bitte wählen
+
+faq_entries:
+    hint: Leere Zeilen werden nicht gespeichert. Für mehr Fragen speichern; danach stehen drei neue leere Zeilen bereit (höchstens 20).
+    row: 'Frage {n}'
+    field:
+        position: Reihenfolge
+        question: Frage
+        answer: Antwort
+        remove: Frage entfernen
 
 story:
     field:
@@ -310,13 +328,6 @@ offer:
         text: Angebot
     help:
         text: 'Zum Beispiel «Nov.–März −20 %» oder «Freitags 15 % günstiger». Ohne Datum gilt das Angebot ohne Ende.'
-
-faq:
-    field:
-        own_catering: Eigenes Catering?
-        daylight: Tageslicht?
-    placeholder:
-        unknown: Keine Angabe
 
 google:
     field:
@@ -416,6 +427,7 @@ history:
         ChangeVenueWeddingPackages: die Hochzeitspakete geändert
         ChangeVenueStory: die Fragen und das Video geändert
         ChangeVenuePartners: die Partner-Dienstleister geändert
+        ChangeVenueFaqEntries: die häufigen Fragen geändert
         ChangeVenueBilling: die Rechnungsangaben geändert
         ChangeVenueOffer: das Angebot geändert
         ChangeVenueContact: den Kontakt geändert
@@ -559,17 +571,11 @@ rooms:
     field:
         name: Name
         description: Beschreibung
-        capacity_min: Personen mindestens
-        capacity_max: Personen höchstens
         area: Fläche in m²
-        height: Raumhöhe in m
-        floor: Bodenbelag
-        floor_none: Keine Angabe
+        daylight: Tageslicht
         seating: Bestuhlung
         seating_min: mindestens
         seating_max: höchstens
-    help:
-        height: Zum Beispiel 4.20
     remove:
         action: Löschen
         title: Raum löschen?

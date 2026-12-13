@@ -1,6 +1,6 @@
 {#
     Räume (DP-8): a carousel of room cards. "Rauminfos" and "Eckdaten" open modal dialogs (D3, D4); a button is
-    omitted when its dialog would be empty. The dialogs sit inside the room's slide so print shows them inline. Params: venue.
+    omitted when its dialog would be empty. The card's capacity is the room's first seating (banquet, else apéro; #83 P-1). The dialogs sit inside the room's slide so print shows them inline. Params: venue.
 #}
 <section class="venue-section venue-rooms" aria-labelledby="venue-rooms-title">
     <h2 id="venue-rooms-title" class="venue-section__title">{{ 'detail.rooms.heading'|trans({}, 'venues') }}</h2>
@@ -16,8 +16,9 @@
                     {% endif %}
                     <div class="venue-room__body">
                         <h3 class="venue-room__name">{{ room.name }}</h3>
-                        {% if room.capacityMax or room.capacityMin %}
-                            <p class="venue-room__capacity">{{ icon('user') }}<span>{{ 'detail.rooms.capacity'|trans({range: swiss_range(room.capacityMin ?? room.capacityMax, room.capacityMax ?? room.capacityMin)}, 'venues') }}</span></p>
+                        {% set guests = room.guests() %}
+                        {% if guests %}
+                            <p class="venue-room__capacity">{{ icon('user') }}<span>{{ 'detail.rooms.capacity'|trans({range: swiss_range(guests.min ?? guests.max, guests.max)}, 'venues') }}</span></p>
                         {% endif %}
                         {% if room.hasInfo() or room.hasFacts() %}
                             <p class="venue-room__links">

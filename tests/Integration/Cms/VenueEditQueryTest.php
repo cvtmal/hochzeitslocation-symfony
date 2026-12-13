@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Cms;
 
 use App\Cms\ReadModel\VenueEdit;
+use App\Cms\ReadModel\VenueEditFaqEntry;
 use App\Cms\ReadModel\VenueEditPartner;
 use App\Cms\ReadModel\VenueEditQuery;
 use App\Cms\ReadModel\VenueEditRegion;
@@ -22,7 +23,7 @@ use App\Venues\Command\PublishVenue;
 use App\Venues\Entity\Venue;
 use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\ValueObject\Award;
-use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
@@ -80,8 +81,8 @@ final class VenueEditQueryTest extends KernelTestCase
         self::assertNull($edit->townCentreHint());
         self::assertSame(['0.9', 'Zürich Stadelhofen', '3.2', null, '12.0', 'Zürich'], [$edit->stationKm, $edit->stationName, $edit->highwayKm, $edit->highwayName, $edit->airportKm, $edit->airportName]);
         self::assertSame([DetailVenues::FULL_PHONE, 'info@seeblick.example', 'https://seeblick.example', 'Anna Muster', 'https://www.instagram.com/schloss.seeblick'], [$edit->phone, $edit->inquiryEmail, $edit->website, $edit->contactPerson, $edit->instagram]);
-        self::assertSame([OwnCatering::Allowed, true], [$edit->ownCatering, $edit->daylight]);
-        self::assertSame([PriceLevel::Medium, 1200, 1500, PartyAllowed::Limited, true, '02:00'], [$edit->priceLevel, $edit->capacitySeated, $edit->capacityStanding, $edit->party, $edit->hasCurfew, $edit->curfewAt]);
+        self::assertSame([Catering::InHouseOrOwn, null, null, null, null], [$edit->catering, $edit->corkageRappen, $edit->overnightRooms, $edit->parkingSpaces, $edit->parkingFree]);
+        self::assertSame([PriceLevel::Medium, 1500, PartyAllowed::Limited, true, '02:00'], [$edit->priceLevel, $edit->capacityStanding, $edit->party, $edit->hasCurfew, $edit->curfewAt]);
         self::assertSame(3, $edit->galleryPhotoCount);
         self::assertSame([null, false], [$edit->googlePlaceId, $edit->googleRatingHidden]);
 
@@ -91,7 +92,7 @@ final class VenueEditQueryTest extends KernelTestCase
         self::assertSame('Ein Schloss am See.', $de->summary);
         self::assertSame("Erster Absatz über das Schloss.\n\nZweiter Absatz mit dem Park.", $de->description);
         self::assertSame(['Schloss Seeblick: Hochzeit am See.', '100 Parkplätze (kostenlos)', null], [$de->metaDescription, $de->parkingText, $de->region]);
-        self::assertSame(['Romantisch am Wasser', 'Mit Tanzfläche 900 Sitzplätze.', 'Musik im Saal bis 2 Uhr.', 'Mai bis Oktober, täglich ab 10 Uhr'], [$de->ambience, $de->capacityNote, $de->partyNote, $de->openingHours]);
+        self::assertSame(['Romantisch am Wasser', 'Musik im Saal bis 2 Uhr.'], [$de->ambience, $de->partyNote]);
         self::assertNull($edit->translation('fr'));
 
         self::assertSame(array_map(static fn (TermGroup $group): string => $group->value, TermGroup::cases()), array_keys($edit->terms));
@@ -184,6 +185,19 @@ final class VenueEditQueryTest extends KernelTestCase
         self::assertSame(['Der Blick', 'Am Steg', null], [$de->answerUnique, $de->answerPhotoSpot, $de->answerTip]);
     }
 
+    public function test_the_faq_entries_are_read_in_position_order(): void
+    {
+        $venue = DetailVenues::withFaqEntries($this->em, DetailVenues::minimal());
+
+        $edit = $this->query->find($venue->number());
+
+        self::assertNotNull($edit);
+        self::assertEquals([
+            new VenueEditFaqEntry(1, 'Gibt es Parkplätze?', "Ja, 40 vor dem Haus.\nSie sind gratis."),
+            new VenueEditFaqEntry(2, 'Dürfen Hunde mit?', 'Ja, an der Leine.'),
+        ], $edit->faqEntries);
+    }
+
     public function test_a_venue_without_prices_has_nulls_and_empty_lists(): void
     {
         $edit = $this->find(DetailVenues::minimal());
@@ -191,6 +205,7 @@ final class VenueEditQueryTest extends KernelTestCase
         self::assertSame([null, null, null, null, null], [$edit->roomRentFromRappen, $edit->roomRentToRappen, $edit->menuFromRappen, $edit->minimumSpendRappen, $edit->videoUrl]);
         self::assertSame([], $edit->weddingPackages);
         self::assertSame([], $edit->partners);
+        self::assertSame([], $edit->faqEntries);
         $de = $edit->translation('de');
         self::assertNotNull($de);
         self::assertSame([null, null, null], [$de->answerUnique, $de->answerPhotoSpot, $de->answerTip]);
@@ -225,6 +240,29 @@ final class VenueEditQueryTest extends KernelTestCase
         self::assertNull($edit->translation('de')?->offerText);
     }
 
+    /** #83: the numbers of the Hochzeit card and «Parkplätze gratis», true and false. */
+    public function test_the_form_cleanup_numbers_are_read(): void
+    {
+        $free = $this->find(DetailVenues::withFormCleanup($this->em, DetailVenues::full($this->em)));
+        self::assertSame([Catering::InHouseOrOwn, 1_500, 12, 40, true], [$free->catering, $free->corkageRappen, $free->overnightRooms, $free->parkingSpaces, $free->parkingFree]);
+        self::assertSame(['corkage', 'dance_floor', 'overnight', 'parking'], $this->sorted($free->terms['amenity']));
+
+        $paid = $this->find(DetailVenues::withFormCleanup($this->em, DetailVenues::minimal(), parkingFree: false));
+        self::assertFalse($paid->parkingFree);
+    }
+
+    /**
+     * @param list<string> $codes
+     *
+     * @return list<string>
+     */
+    private function sorted(array $codes): array
+    {
+        sort($codes);
+
+        return $codes;
+    }
+
     public function test_a_minimal_venue_has_nulls_and_the_publish_gaps(): void
     {
         $venue = DetailVenues::minimal();
@@ -234,7 +272,7 @@ final class VenueEditQueryTest extends KernelTestCase
         self::assertSame('3004 Bern', $edit->town);
         self::assertSame('be', $edit->cantonCode);
         self::assertSame([null, null, null], [$edit->capacityMin, $edit->stationKm, $edit->stationName]);
-        self::assertSame([null, null, null], [$edit->phone, $edit->ownCatering, $edit->daylight]);
+        self::assertSame([null, null, null, null, null, null], [$edit->phone, $edit->catering, $edit->corkageRappen, $edit->overnightRooms, $edit->parkingSpaces, $edit->parkingFree]);
         self::assertSame([null, null, null], [$edit->priceLevel, $edit->hasCurfew, $edit->curfewAt]);
         self::assertSame([], $edit->mainTerms);
         self::assertSame([null, false], [$edit->googlePlaceId, $edit->googleRatingHidden]);

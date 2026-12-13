@@ -32,8 +32,9 @@ final class VenueTermSet
      * @param array<string, list<string>> $codesByGroup TermGroup value → the selected codes
      * @param array<string, string|null>  $mainByGroup  TermGroup value → the main code, null for none.
      *                                                  A listed group without an entry keeps its main
-     *                                                  term while that term stays selected (the CMS has
-     *                                                  no main control for `suitable_for`, the format does).
+     *                                                  term while that term stays selected. Since #83
+     *                                                  only `setting` has a main term (`suitable_for`
+     *                                                  was dropped).
      */
     public function replace(Venue $venue, array $codesByGroup, array $mainByGroup): void
     {

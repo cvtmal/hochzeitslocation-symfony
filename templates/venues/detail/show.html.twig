@@ -54,7 +54,7 @@
             {% if venue.weddingPackages is not empty %}{{ include('venues/detail/_wedding_packages.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.rooms is not empty %}{{ include('venues/detail/_rooms.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.partners is not empty %}{{ include('venues/detail/_partners.html.twig', {venue: venue}, with_context = false) }}{% endif %}
-            {% if faq or (venue.package.showsFaq() and venue.daylight is not null) %}{{ include('venues/detail/_faq.html.twig', {faq: faq, venue: venue}, with_context = false) }}{% endif %}
+            {% if faq or (venue.package.showsFaq() and venue.daylight() is not null) %}{{ include('venues/detail/_faq.html.twig', {faq: faq, venue: venue}, with_context = false) }}{% endif %}
             {% if venue.hasLocation() %}
             <section id="standort" class="venue-section venue-location" aria-labelledby="standort-title">
                 {{ include('venues/detail/_location.html.twig', {venue: venue}, with_context = false) }}

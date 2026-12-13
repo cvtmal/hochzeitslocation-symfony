@@ -80,8 +80,14 @@ final class VenueMarkdownTest extends WebTestCase
         self::assertStringContainsString("\n- Seestrasse 1, ", $body);
         self::assertStringContainsString("\n- 0.9 km bis Bahnhof Zürich Stadelhofen\n", $body);
         // Häufige Fragen (#69): the questions of the HTML page and its FAQPage, then the daylight row.
-        self::assertStringContainsString("\n- **Wie viele Gäste passen in Schloss Seeblick?** 50–300 Gäste. 1'200 Plätze sitzend. 1'500 Plätze stehend zum Apéro.\n", $body);
-        self::assertStringContainsString("\n- **Ist eigenes Catering in Schloss Seeblick erlaubt?** Ja, eigenes Catering ist möglich.\n- **Gibt es Parkplätze bei Schloss Seeblick?** 100 Parkplätze (kostenlos)\n- **Tageslicht?** Ja\n", $body);
+        self::assertStringContainsString("\n- **Wie viele Gäste passen in Schloss Seeblick?** 50–300 Gäste. 1'500 Plätze stehend zum Apéro.\n", $body);
+        self::assertStringContainsString("\n- **Ist eigenes Catering in Schloss Seeblick erlaubt?** Ja, neben dem hauseigenen Catering kannst du einen eigenen Caterer mitbringen.\n- **Gibt es Parkplätze bei Schloss Seeblick?** 100 Parkplätze (kostenlos)\n- **Tageslicht?** Ja\n", $body);
+        // #83: the room's daylight, the banquet range as its capacity, catering; nothing struck.
+        self::assertStringContainsString("\n### Rittersaal\n\n- 50 - 180 Personen\n- Bankett (sitzend): 50 - 180 Personen\n- Apéro, Party (stehend): 300 Personen\n- Fläche: 220 m²\n- Mit Tageslicht\n", $body);
+        self::assertStringContainsString("\n- **Catering:** Hauseigen oder eigener Caterer\n", $body);
+        foreach (['Geeignet für', 'Dienstleister', 'Öffnungszeiten', 'Sitzplätze', 'Raumhöhe', 'Boden:'] as $struck) {
+            self::assertStringNotContainsString($struck, $body);
+        }
         self::assertSame(7, preg_match_all('/^- \*\*[^*\n]*Schloss Seeblick[^*\n]*\?\*\* /m', $body));
         self::assertStringContainsString("\n- [Website](https://seeblick.example)\n", $body);
         self::assertStringContainsString("\n- [Instagram](https://www.instagram.com/schloss.seeblick)\n", $body);
@@ -91,10 +97,48 @@ final class VenueMarkdownTest extends WebTestCase
         self::assertStringNotContainsString('Google', $body);
     }
 
+    /** #83: the twin shows the numbers beside their ticks; Zapfengeld only from Standard, as on the page. */
+    public function test_the_twin_shows_the_numbers_of_form_cleanup(): void
+    {
+        $venue = DetailVenues::withFormCleanup($this->em, DetailVenues::full($this->em));
+
+        $this->client->request('GET', self::MD);
+
+        $body = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString("\n- **Parkplätze:** 40 Parkplätze (gratis)\n", $body);
+        self::assertStringContainsString("\n- **Übernachtung:** Zimmer vor Ort: 12\n", $body);
+        self::assertStringContainsString("\n- **Catering:** Hauseigen oder eigener Caterer\n- **Zapfengeld:** CHF 15 pro Flasche\n", $body);
+        self::assertStringContainsString("\n- **Kann man in Schloss Seeblick übernachten?** Ja, du kannst vor Ort übernachten, es gibt 12 Zimmer.\n", $body);
+
+        $venue->changePackage(Package::Free, null);
+        $this->em->flush();
+        $this->client->request('GET', self::MD);
+
+        $body = (string) $this->client->getResponse()->getContent();
+        self::assertStringNotContainsString('Zapfengeld', $body);
+        self::assertStringContainsString("\n- **Parkplätze:** 40 Parkplätze (gratis)\n", $body);
+    }
+
     /** #71: the twin follows the package as the page does. */
+    public function test_the_twin_lists_the_venues_own_questions_after_the_generated_ones(): void
+    {
+        DetailVenues::withFaqEntries($this->em, DetailVenues::full($this->em));
+
+        $this->client->request('GET', self::MD);
+
+        self::assertResponseIsSuccessful();
+        $body = (string) $this->client->getResponse()->getContent();
+        $generated = strpos($body, '- **Gibt es Parkplätze bei Schloss Seeblick?**');
+        $own = strpos($body, "\n- **Gibt es Parkplätze?** Ja, 40 vor dem Haus. Sie sind gratis.\n- **Dürfen Hunde mit?** Ja, an der Leine.\n");
+        self::assertNotFalse($generated);
+        self::assertNotFalse($own, 'one line each, the line break folded');
+        self::assertGreaterThan($generated, $own);
+        self::assertGreaterThan($own, strpos($body, '- **Tageslicht?**'));
+    }
+
     public function test_a_gratis_twin_has_no_contact_documents_rooms_or_faq(): void
     {
-        $venue = DetailVenues::full($this->em);
+        $venue = DetailVenues::withFaqEntries($this->em, DetailVenues::full($this->em));
         $venue->changePackage(Package::Free, null);
         $this->em->flush();
 
@@ -113,6 +157,7 @@ final class VenueMarkdownTest extends WebTestCase
         self::assertStringNotContainsString('Preisliste', $body);
         self::assertStringNotContainsString('## Häufige Fragen', $body);
         self::assertStringNotContainsString('Tageslicht', $body);
+        self::assertStringNotContainsString('Dürfen Hunde mit?', $body);
         self::assertStringNotContainsString('Rittersaal', $body);
         self::assertStringContainsString("\n- [Anfrage über das Formular](".self::HTML_URL."#anfrage)\n", $body, 'the inquiry form stays');
     }

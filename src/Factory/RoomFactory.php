@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Factory;
 
 use App\Venues\Entity\Room;
-use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\Seating;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -34,11 +33,7 @@ final class RoomFactory extends PersistentObjectFactory
         return [
             'venue' => VenueFactory::new(),
             'position' => 1,
-            'capacityMin' => null,
-            'capacityMax' => 80,
             'areaM2' => 100,
-            'heightM' => '3.50',
-            'floorMaterial' => self::faker()->randomElement([...FloorMaterial::cases(), null]),
         ];
     }
 }

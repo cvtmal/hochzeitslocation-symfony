@@ -1,10 +1,24 @@
 {#
-    Card "Häufige Fragen". Include with `with_context = false`: form, card, number, stale.
+    Card «Häufige Fragen» (#83). Include with `with_context = false`: form, card, number, stale.
+    One fieldset per row of `form.rows` (existing entries in position order, then blank rows); an entry is added by
+    filling a blank row and saving. The package notice says when the profile hides the questions (`showsFaq()`).
 #}
-{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale} only %}
+{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, submit_label: submit_label|default(null)} only %}
     {% block fields %}
-        {{ include('admin/cms/venue/_package_notice.html.twig', {package: form.vars.package|default(null), subject: 'faq'}, with_context = false) }}
-        {{ form_row(form.ownCatering) }}
-        {{ form_row(form.daylight) }}
+        {{ include('admin/cms/venue/_package_notice.html.twig', {package: form.vars.package, subject: 'faq'}, with_context = false) }}
+        <p class="form-hint">{{ 'faq_entries.hint'|trans({}, 'cms') }}</p>
+        {% for row in form.rows %}
+            <fieldset class="field field--group venue-card__row">
+                <legend class="field__label">{{ 'faq_entries.row'|trans({n: loop.index}, 'cms') }}</legend>
+                {{ form_errors(row) }}
+                <div class="field-row">
+                    {{ form_row(row.question) }}
+                    {{ form_row(row.position) }}
+                </div>
+                {{ form_row(row.answer) }}
+                {{ form_row(row.remove) }}
+            </fieldset>
+        {% endfor %}
+        {% do form.rows.setRendered() %}
     {% endblock %}
 {% endembed %}

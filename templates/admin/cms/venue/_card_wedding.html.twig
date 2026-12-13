@@ -1,14 +1,13 @@
 {#
     Card "Hochzeit" (S14's owner facts). Include with `with_context = false`: form, card, number, stale, locales.
     The texts have a tab per locale with a translation row; after a 422 the first locale with an error is open (L2).
+    #83: Catering and Zapfengeld stand before the Essen chips; Zimmer and Parkplätze after the Ausstattung chips
+    they tick (P-8).
 #}
 {% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, locales: locales, submit_label: submit_label|default(null)} only %}
     {% block fields %}
         {{ include('admin/cms/venue/_package_notice.html.twig', {package: form.vars.package|default(null), subject: 'languages'}, with_context = false) }}
-        <div class="field-row">
-            {{ form_row(form.capacitySeated) }}
-            {{ form_row(form.capacityStanding) }}
-        </div>
+        {{ form_row(form.capacityStanding) }}
         {{ form_row(form.party) }}
         <div class="field-row">
             {{ form_row(form.hasCurfew) }}
@@ -22,9 +21,7 @@
                 {% set texts = form.texts[locale.code] %}
                 {% set panel %}
                     {{ form_row(texts.ambience) }}
-                    {{ form_row(texts.capacityNote) }}
                     {{ form_row(texts.partyNote) }}
-                    {{ form_row(texts.openingHours) }}
                 {% endset %}
                 {% set panels = panels|merge({(locale.code): panel}) %}
             {% endfor %}
@@ -38,10 +35,21 @@
         {% endif %}
         {% do form.texts.setRendered() %}
         {% for group in constant('App\\Cms\\Form\\VenueWeddingData::GROUPS')|map(group => group.value) %}
+            {% if group == 'dining' %}
+                <div class="field-row">
+                    {{ form_row(form.catering) }}
+                    {{ form_row(form.corkageChf) }}
+                </div>
+            {% endif %}
             {{ form_row(form[group]) }}
             {% if group == 'amenity' %}
                 <div class="field-row">
+                    {{ form_row(form.overnightRooms) }}
                     {{ form_row(form.hotelNearbyKm) }}
+                </div>
+                <div class="field-row">
+                    {{ form_row(form.parkingSpaces) }}
+                    {{ form_row(form.parkingFree) }}
                 </div>
             {% endif %}
         {% endfor %}

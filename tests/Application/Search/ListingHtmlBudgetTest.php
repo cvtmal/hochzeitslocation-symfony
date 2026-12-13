@@ -19,6 +19,7 @@ use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueTranslation;
 use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
@@ -86,7 +87,9 @@ final class ListingHtmlBudgetTest extends WebTestCase
                     ->afterInstantiate(static fn (Venue $venue) => $venue->changePriceLevel($price));
                 if (1 === $i) {
                     // A paid package shows its menu price (D-035), so the menu select renders.
+                    // An own caterer allowed (#83): the alias amenity[]=external_caterers renders its chip.
                     $factory = $factory->withPrices(90)
+                        ->withCatering(Catering::OwnOnly)
                         ->afterInstantiate(static function (Venue $venue): void {
                             $venue->changeDistances('0.5', 'Bahnhof', null, null, null, null);
                             $venue->describePartyRules(PartyAllowed::Yes, false, null, null);
@@ -99,7 +102,7 @@ final class ListingHtmlBudgetTest extends WebTestCase
                     'town' => repository(Town::class)->find($towns[$i - 1]),
                 ]);
                 VenueTranslationFactory::new()
-                    ->afterInstantiate(static fn (VenueTranslation $translation) => $translation->describeWedding($ambience, null, null, null))
+                    ->afterInstantiate(static fn (VenueTranslation $translation) => $translation->describeWedding($ambience, null))
                     ->create(['venue' => $venue, 'summary' => mb_substr(str_repeat('Hochzeit am See mit Garten. ', 8), 0, 200)]);
                 for ($position = 1; $position <= 8; ++$position) {
                     VenuePhotoFactory::createOne(['venue' => $venue, 'position' => $position]);
@@ -187,6 +190,9 @@ final class ListingHtmlBudgetTest extends WebTestCase
         foreach (SearchCriteria::PARAMS as $group) {
             foreach ($connection->fetchFirstColumn('SELECT code FROM taxonomy_terms WHERE term_group = ?', [$group->value]) as $code) {
                 self::assertIsString($code);
+                if (TermGroup::Usage === $group && 'exclusive' !== $code) {
+                    continue; // One usage per venue since #83 (uk_venue_terms_venue_id_usage); exclusive is the filter.
+                }
                 VenueTermFactory::new()->term($group, $code)->create(['venue' => $venue]);
             }
         }

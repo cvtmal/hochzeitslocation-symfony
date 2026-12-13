@@ -27,11 +27,8 @@ final readonly class ChangeRoom implements AuditableCommand
         public string $loadedAt,
         public array $names,
         public array $descriptions,
-        public ?int $capacityMin,
-        public ?int $capacityMax,
         public ?int $areaM2,
-        public ?string $heightM,
-        public ?string $floorMaterial,
+        public ?bool $daylight,
         public array $seating,
     ) {
     }

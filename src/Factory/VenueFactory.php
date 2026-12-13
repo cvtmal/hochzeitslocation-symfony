@@ -8,7 +8,7 @@ use App\Geo\Entity\Canton;
 use App\Geo\Entity\Town;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\Award;
-use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
@@ -63,17 +63,35 @@ final class VenueFactory extends PersistentObjectFactory
         return $this->with(['town' => null, 'zip' => null, 'street' => null, 'lat' => null, 'lng' => null, 'canton' => $canton]);
     }
 
-    public function withFaq(): self
+    public function withRoomFacts(int $roomCount, ?int $largestRoomM2): self
     {
-        return $this->afterInstantiate(static fn (Venue $venue) => $venue->answerFaq(
-            self::faker()->randomElement([...OwnCatering::cases(), null]),
-            self::faker()->randomElement([true, false, null]),
-        ));
+        return $this->afterInstantiate(static fn (Venue $venue) => $venue->summariseRooms($roomCount, $largestRoomM2));
     }
 
-    public function withRoomFacts(int $roomCount, ?int $largestRoomM2, ?string $maxRoomHeightM): self
+    /**
+     * Who caters and the corkage in francs (#83). The tick amenity.corkage is a term: add it with VenueTermFactory.
+     * Without this state both are unknown.
+     */
+    public function withCatering(Catering $catering = Catering::InHouseOrOwn, ?int $corkageFrancs = null): self
     {
-        return $this->afterInstantiate(static fn (Venue $venue) => $venue->summariseRooms($roomCount, $largestRoomM2, $maxRoomHeightM));
+        return $this->afterInstantiate(static fn (Venue $venue) => $venue->describeCatering($catering, null === $corkageFrancs ? null : $corkageFrancs * 100));
+    }
+
+    /**
+     * Rooms to sleep in at the venue (#83); the tick amenity.overnight is a term. Without this state the number is unknown.
+     */
+    public function withOvernightRooms(int $rooms = 12): self
+    {
+        return $this->afterInstantiate(static fn (Venue $venue) => $venue->changeOvernightRooms($rooms));
+    }
+
+    /**
+     * Parking spaces and whether they are free (#83); the tick amenity.parking is a term. Without this state both are
+     * unknown.
+     */
+    public function withParking(int $spaces = 40, ?bool $free = true): self
+    {
+        return $this->afterInstantiate(static fn (Venue $venue) => $venue->describeParking($spaces, $free));
     }
 
     /**

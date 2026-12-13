@@ -4,22 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Cms;
 
-use App\Cms\Form\VenueEditorForms;
-use App\Cms\ReadModel\VenueEditQuery;
 use App\Cms\ValueObject\FormAreas;
 use App\Cms\ValueObject\VenueCard;
 use App\Tests\Integration\Geo\ImportsTownDataset;
-use App\Tests\Support\Venues\DetailVenues;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Form\ChoiceList\View\ChoiceGroupView;
-use Symfony\Component\Form\ChoiceList\View\ChoiceView;
 use Symfony\Component\Form\FormView;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\HttpFoundation\Session\Session;
-use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -29,14 +20,76 @@ use Zenstruck\Foundry\Test\Factories;
  * The Done-when test of #79 (R-14): the location form holds the fields of «Ausstattung» in its 15 areas.
  * `FormAreas` is held to a copy of the tab (tests/Fixtures/Cms/ausstattung.csv) area by area, every
  * registry path is looked up in the card forms the editor builds, and every value list of the tab is
- * compared with the choice labels of the field that holds it.
+ * compared with the choice labels of the field that holds it. The reverse check of #83 (D8 of #79) walks every
+ * field of both editors' cards: each is a row of the tab or in ALLOWLIST with its reason.
  */
 final class FormAreasTest extends KernelTestCase
 {
+    use BuildsEditorCardViews;
     use Factories;
     use ImportsTownDataset;
 
     private const string FIXTURE = __DIR__.'/../../Fixtures/Cms/ausstattung.csv';
+
+    /** What #85 (geo-auto) still has to reshape; #83 emptied its rows, «Häufige Fragen» is the card `faq` (Phase 7). */
+    private const array PENDING = [
+        'Adresse (Strasse, PLZ, Ort)' => 85,
+        'Distanzen Bahnhof, Autobahn, Flughafen' => 85,
+        'ÖV-Anbindung' => 85,
+    ];
+
+    /** A value of the tab → the label the editor shows instead, because .claude/rules/i18n.md says "du", never ihr/euch. */
+    private const array WORDING = [
+        'Exklusiv (nur eure Hochzeit)' => 'Exklusiv (nur deine Hochzeit)',
+    ];
+
+    /**
+     * Card fields that are no row of the tab: card value → [child path, or `<path>:<code>` for one choice → why].
+     * A path covers everything under it. Add an entry only for what is truly not a venue fact of «Ausstattung».
+     */
+    private const array ALLOWLIST = [
+        'basics' => [
+            'slug' => 'the URL of the profile, staff only; no fact of the venue',
+        ],
+        'texts' => [
+            'texts.de.metaDescription' => 'SEO snippet of the profile page; no fact of the venue',
+        ],
+        'address' => [
+            'town' => 'PENDING #85 «Adresse (Strasse, PLZ, Ort)»',
+            'canton' => 'PENDING #85 «Adresse»: the canton comes from swisstopo',
+            'street' => 'PENDING #85 «Adresse (Strasse, PLZ, Ort)»',
+            'lat' => 'PENDING #85 «Adresse»: the coordinates come from swisstopo',
+            'lng' => 'PENDING #85 «Adresse»: the coordinates come from swisstopo',
+            'stationKm' => 'PENDING #85 «Distanzen Bahnhof, Autobahn, Flughafen»',
+            'stationName' => 'PENDING #85 «Distanzen Bahnhof, Autobahn, Flughafen»',
+            'highwayKm' => 'PENDING #85 «Distanzen Bahnhof, Autobahn, Flughafen»',
+            'highwayName' => 'PENDING #85 «Distanzen Bahnhof, Autobahn, Flughafen»',
+            'airportKm' => 'PENDING #85 «Distanzen Bahnhof, Autobahn, Flughafen»',
+            'airportName' => 'PENDING #85 «Distanzen Bahnhof, Autobahn, Flughafen»',
+            'useTownCentre' => 'an action button (copy the town centre), stores nothing',
+            'regions.de' => 'legacy free-text region, shown only without town and canton (#21); not in these views',
+        ],
+        'terms' => [
+            'aperoLocation' => 'Mentor T-3/T-34 «Apéro-Location»; no form fact of «Ausstattung»',
+        ],
+        'wedding' => [
+            'amenity:public_transport' => 'PENDING #85 «ÖV-Anbindung», computed from the station distance',
+        ],
+        'google' => [
+            'ratingHidden' => 'staff switch that hides the Google stars; no fact of the venue',
+        ],
+        'regions' => [
+            'primary' => 'staff choice of the primary region among the assigned ones (#60)',
+            'primaryLocked' => 'staff lock of the primary region (#60)',
+        ],
+        'package' => [
+            'package' => 'the paid package, admin only; «Sichtbar ab Paket» is a column of the tab, no field',
+            'award' => 'the award badge, admin only',
+        ],
+        'capacity' => [
+            'capacityMax' => "/konto's own card for «Gäste Bankett max.», the same column as basics.capacityMax",
+        ],
+    ];
 
     private EntityManagerInterface $em;
     private Connection $connection;
@@ -48,22 +101,12 @@ final class FormAreasTest extends KernelTestCase
         $this->em = $em;
         $this->connection = $em->getConnection();
         $this->connection->beginTransaction();
-
-        // The card forms carry a CSRF token, which lives in the session.
-        $request = Request::create('/admin/locations/1');
-        $request->setSession(new Session(new MockArraySessionStorage()));
-        $requests = self::getContainer()->get('request_stack');
-        self::assertInstanceOf(RequestStack::class, $requests);
-        $requests->push($request);
+        $this->pushEditorRequest();
     }
 
     protected function tearDown(): void
     {
-        $requests = self::getContainer()->get('request_stack');
-        self::assertInstanceOf(RequestStack::class, $requests);
-        while (null !== $requests->pop()) {
-            // Leave no request behind for the next test.
-        }
+        $this->popEditorRequests();
         $this->em->clear();
         $this->connection->rollBack();
         parent::tearDown();
@@ -119,10 +162,54 @@ final class FormAreasTest extends KernelTestCase
         }
 
         self::assertSame([], array_values(array_intersect(array_keys(FormAreas::PENDING), $registered)));
-        foreach (FormAreas::PENDING as $field => [$cycle, $reason]) {
-            self::assertContains($cycle, [83, 85], $field);
+        self::assertSame(self::PENDING, array_map(static fn (array $pending): int => $pending[0], FormAreas::PENDING));
+        foreach (FormAreas::PENDING as $field => [, $reason]) {
             self::assertNotSame('', $reason, $field);
         }
+    }
+
+    public function test_every_card_field_has_a_row_in_the_tab(): void
+    {
+        $registered = [];
+        foreach (FormAreas::FIELDS as $entries) {
+            foreach ($entries as [, $target, $path]) {
+                $registered[$target][$path] = true;
+            }
+        }
+        foreach (self::ALLOWLIST as $card => $paths) {
+            foreach ($paths as $path => $reason) {
+                self::assertNotSame('', $reason, $card.' '.$path);
+                self::assertArrayNotHasKey($path, $registered[$card] ?? [], $card.' '.$path.' is a row and allowlisted');
+            }
+        }
+        $known = static fn (string $card, string $path): bool => isset($registered[$card][$path]) || \array_key_exists($path, self::ALLOWLIST[$card] ?? []);
+
+        $orphans = [];
+        foreach ($this->editorCardViews($this->em) as $editor => $views) {
+            foreach ($views as $card => $view) {
+                foreach (self::cardFields($view) as $path => $choices) {
+                    // Row mechanics of a list card (position, remove) sit under its registered `rows`.
+                    if (1 === preg_match('/(^|\.)rows\.\d+(\.|$)/', $path) && $known($card, 'rows')) {
+                        continue;
+                    }
+                    if (self::coveredByPrefix($path, static fn (string $prefix): bool => $known($card, $prefix))) {
+                        continue;
+                    }
+                    if (null === $choices) {
+                        $orphans[] = \sprintf('%s %s %s', $editor, $card, $path);
+                        continue;
+                    }
+                    // A chip group not registered whole: every code is its own row (`<group>:<code>`).
+                    foreach ($choices as $code) {
+                        if (!$known($card, $path.':'.$code)) {
+                            $orphans[] = \sprintf('%s %s %s:%s', $editor, $card, $path, $code);
+                        }
+                    }
+                }
+            }
+        }
+
+        self::assertSame([], array_values(array_unique($orphans)), 'Card fields without a row of «Ausstattung» or an ALLOWLIST reason');
     }
 
     public function test_every_registry_path_is_a_field_of_its_card(): void
@@ -167,9 +254,9 @@ final class FormAreasTest extends KernelTestCase
                 FormAreas::FIELDS[$row['area']],
                 static fn (array $entry): bool => $entry[0] === $row['field'],
             ));
-            // A field edited by several children (Sperrstunde: time, curfew yes/no, extendable yes/no) has no
-            // one list to compare; a page holds no choice.
-            if (1 !== \count($entries) || str_starts_with($entries[0][1], FormAreas::PAGE) || str_contains($entries[0][2], ':')) {
+            // A field edited by several children is compared on its first, the one its index link points to
+            // (Lage: the chips, not the main-setting select); a page or one term holds no list.
+            if ([] === $entries || str_starts_with($entries[0][1], FormAreas::PAGE) || str_contains($entries[0][2], ':')) {
                 continue;
             }
             $child = self::child($views[VenueCard::from($entries[0][1])->value], $entries[0][2], $row['field']);
@@ -183,15 +270,15 @@ final class FormAreasTest extends KernelTestCase
                     ? $label->trans($translator, 'de')
                     : $translator->trans($label, [], self::choiceDomain($child), 'de');
             }
-            $values = $row['values'];
+            $values = array_map(static fn (string $value): string => self::WORDING[$value] ?? $value, $row['values']);
             sort($labels);
             sort($values);
             self::assertSame($values, $labels, $row['field']);
             ++$compared;
         }
 
-        // Lage, Stil, Tischformen, Party möglich, Preisniveau.
-        self::assertSame(5, $compared);
+        // Lage, Stil, Sprachen des Teams, Tischformen, Party möglich, Nutzung, Catering, Preisniveau.
+        self::assertSame(8, $compared);
     }
 
     /**
@@ -199,17 +286,23 @@ final class FormAreasTest extends KernelTestCase
      */
     private function cardViews(): array
     {
-        $venue = DetailVenues::full($this->em);
-        $query = self::getContainer()->get(VenueEditQuery::class);
-        self::assertInstanceOf(VenueEditQuery::class, $query);
-        $edit = $query->find($venue->number());
-        self::assertNotNull($edit);
-        self::assertArrayHasKey('de', $edit->translations);
+        return $this->editorCardViews($this->em)['admin'];
+    }
 
-        $forms = self::getContainer()->get(VenueEditorForms::class);
-        self::assertInstanceOf(VenueEditorForms::class, $forms);
+    /**
+     * @param callable(string): bool $known
+     */
+    private static function coveredByPrefix(string $path, callable $known): bool
+    {
+        $prefix = '';
+        foreach (explode('.', $path) as $name) {
+            $prefix = '' === $prefix ? $name : $prefix.'.'.$name;
+            if ($known($prefix)) {
+                return true;
+            }
+        }
 
-        return $forms->views($edit);
+        return false;
     }
 
     private static function child(FormView $view, string $path, string $field): FormView
@@ -220,29 +313,6 @@ final class FormAreasTest extends KernelTestCase
         }
 
         return $view;
-    }
-
-    private static function isChoice(FormView $view): bool
-    {
-        return \in_array('choice', $view->vars['block_prefixes'], true);
-    }
-
-    /**
-     * @return array<string, string|TranslatableInterface> choice value → label
-     */
-    private static function choiceLabels(FormView $view): array
-    {
-        $labels = [];
-        foreach ($view->vars['choices'] as $choice) {
-            foreach ($choice instanceof ChoiceGroupView ? $choice->choices : [$choice] as $option) {
-                self::assertInstanceOf(ChoiceView::class, $option);
-                $label = $option->label;
-                self::assertTrue(\is_string($label) || $label instanceof TranslatableInterface);
-                $labels[$option->value] = $label;
-            }
-        }
-
-        return $labels;
     }
 
     private static function choiceDomain(FormView $view): string

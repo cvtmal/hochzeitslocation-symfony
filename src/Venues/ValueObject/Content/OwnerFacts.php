@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Venues\ValueObject\Content;
 
-use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\VenueKind;
@@ -21,7 +21,7 @@ final readonly class OwnerFacts
      *                                               empty or maps to none (then $notes names it)
      * @param array<string, list<string>> $terms     group to its sorted codes, groups in TermGroup order, no empty group;
      *                                               `kind` holds the further kinds, never the main kind
-     * @param array<string, string>       $mainTerms `setting`, `suitable_for` to one code listed in $terms
+     * @param array<string, string>       $mainTerms `setting` to one code listed in $terms (#83 dropped `suitable_for`)
      * @param list<string>                $notes     what the owner should look at; never a cell's value
      * @param array<string, list<string>> $unmapped  folded section label (or `typ`, `preisniveau`) to the
      *                                               tokens no table holds, for the report file only: they are cells
@@ -31,18 +31,15 @@ final readonly class OwnerFacts
     public function __construct(
         public VenueKind $mainKind,
         public ?PriceLevel $priceLevel,
-        public ?int $seated,
         public ?int $standing,
         public ?PartyAllowed $partyAllowed,
         public ?bool $hasCurfew,
         public ?string $curfewAt,
-        public ?OwnCatering $ownCatering,
+        public ?Catering $catering,
         public array $terms,
         public array $mainTerms,
         public ?string $ambience,
-        public ?string $capacityNote,
         public ?string $partyNote,
-        public ?string $openingHours,
         public ?string $parkingText,
         public array $notes,
         public array $unmapped,

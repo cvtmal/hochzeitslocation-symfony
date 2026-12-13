@@ -11,8 +11,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * The 149 taxonomy_terms rows the migrations seed: counts, order, no primary position since
- * #59, and a catalogue label for every row (and a row for every label).
+ * The 92 taxonomy_terms rows the migrations leave (149 before #83's form cleanup): counts,
+ * order, no primary position since #59, and a catalogue label for every row (and a row for
+ * every label).
  */
 final class TaxonomyTermsTest extends KernelTestCase
 {
@@ -22,20 +23,17 @@ final class TaxonomyTermsTest extends KernelTestCase
         'setting' => 6,
         'kind' => 13,
         'style' => 9,
-        'suitable_for' => 21,
-        'infrastructure' => 9,
-        'furniture' => 5,
-        'technology' => 6,
-        'surroundings' => 7,
+        'infrastructure' => 4,
+        'technology' => 4,
+        'surroundings' => 4,
         'ceremony' => 7,
-        'amenity' => 19,
-        'dining' => 14,
-        'vendor' => 8,
+        'amenity' => 15,
+        'dining' => 11,
         'usage' => 3,
-        'language' => 12,
+        'language' => 5,
         'table_shape' => 3,
         'rules' => 4,
-        'service' => 3,
+        'service' => 4,
     ];
 
     private Connection $connection;
@@ -49,7 +47,7 @@ final class TaxonomyTermsTest extends KernelTestCase
 
     public function test_every_group_has_its_terms_at_positions_one_to_n(): void
     {
-        self::assertSame(149, (int) $this->connection->fetchOne('SELECT count(*) FROM taxonomy_terms'));
+        self::assertSame(92, (int) $this->connection->fetchOne('SELECT count(*) FROM taxonomy_terms'));
         self::assertSame(array_map(static fn (TermGroup $group): string => $group->value, TermGroup::cases()), array_keys(self::COUNTS));
 
         foreach (self::COUNTS as $group => $count) {
@@ -65,9 +63,9 @@ final class TaxonomyTermsTest extends KernelTestCase
         self::assertSame(0, (int) $this->connection->fetchOne('SELECT count(*) FROM taxonomy_terms WHERE primary_position IS NOT NULL'));
     }
 
-    public function test_wedding_comes_first_in_suitable_for(): void
+    public function test_the_tables_and_chairs_come_last_in_service(): void
     {
-        self::assertSame('wedding', $this->connection->fetchOne("SELECT code FROM taxonomy_terms WHERE term_group = 'suitable_for' AND position = 1"));
+        self::assertSame('furniture_included', $this->connection->fetchOne("SELECT code FROM taxonomy_terms WHERE term_group = 'service' AND position = 4"));
     }
 
     public function test_every_row_has_a_label_and_every_label_a_row(): void

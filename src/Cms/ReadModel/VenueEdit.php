@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Cms\ReadModel;
 
-use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\VenueKind;
@@ -30,8 +30,11 @@ use App\Venues\ValueObject\VenueKind;
  * - `curfewExtendable` and `hotelNearbyKm` (#79, a decimal string like the distances) belong to the card
  *   "Hochzeit", `externalCatererFeeRappen` (#79) to "Preise", `legalName` and `billingAddress` (#79, internal)
  *   to "Rechnung", `offerFrom` and `offerUntil` (#79, `Y-m-d`) with each translation's `offerText` to "Angebot".
+ * - #83: `catering`, `corkageRappen`, `overnightRooms`, `parkingSpaces` and `parkingFree` belong to "Hochzeit";
+ *   the seated capacity, the FAQ card's `ownCatering` and the venue's `daylight` (now per room) are gone.
  * - Prices (#70) are Rappen, null when not set; `videoUrl` is the canonical link `VideoLink::url()` stored.
  *   `weddingPackages` and `partners` are the venue's rows in `position` order, `[]` when none.
+ * - `faqEntries` (#83) are the venue's «Häufige Fragen» in `position` order, `[]` when none.
  */
 final readonly class VenueEdit
 {
@@ -46,6 +49,7 @@ final readonly class VenueEdit
      * @param list<VenueEditRegion>               $regions
      * @param list<VenueEditWeddingPackage>       $weddingPackages
      * @param list<VenueEditPartner>              $partners
+     * @param list<VenueEditFaqEntry>             $faqEntries
      */
     public function __construct(
         public VenueHeader $header,
@@ -68,16 +72,18 @@ final readonly class VenueEdit
         public ?string $website,
         public ?string $contactPerson,
         public ?string $instagram,
-        public ?OwnCatering $ownCatering,
-        public ?bool $daylight,
         public ?PriceLevel $priceLevel,
-        public ?int $capacitySeated,
         public ?int $capacityStanding,
         public ?PartyAllowed $party,
         public ?bool $hasCurfew,
         public ?string $curfewAt,
         public ?bool $curfewExtendable,
         public ?string $hotelNearbyKm,
+        public ?Catering $catering,
+        public ?int $corkageRappen,
+        public ?int $overnightRooms,
+        public ?int $parkingSpaces,
+        public ?bool $parkingFree,
         public array $translations,
         public array $terms,
         public array $mainTerms,
@@ -99,6 +105,7 @@ final readonly class VenueEdit
         public ?string $videoUrl,
         public array $weddingPackages,
         public array $partners,
+        public array $faqEntries,
     ) {
     }
 

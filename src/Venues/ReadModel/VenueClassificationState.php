@@ -10,8 +10,8 @@ namespace App\Venues\ReadModel;
  *
  * - `loadedAt` is `venues.updated_at` in Unix seconds, read from the database as the CMS editor
  *   reads it (`VenueEditing::open()` compares it).
- * - `terms` has a key for each of the eight groups of `ChangeVenueTermsHandler::GROUPS`, codes
- *   sorted, `[]` when none: the command empties a group it is not given, so all eight are passed.
+ * - `terms` has a key for each of the six groups of `ChangeVenueTermsHandler::GROUPS`, codes
+ *   sorted, `[]` when none: the command empties a group it is not given, so all six are passed.
  * - `main` holds the main code of each of those groups, null when the group has none.
  * - `inLakeRegion`: one of the venue's `venue_regions` is a region with `is_lake` (#68, D1).
  * - `slug` is the current `de` slug, `''` without a `de` translation.

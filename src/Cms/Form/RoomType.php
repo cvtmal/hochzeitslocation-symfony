@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Cms\Form;
 
+use App\Cms\ValueObject\TriState;
 use App\Shared\Translation\EnabledLocale;
-use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\Seating;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
@@ -20,8 +20,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * The room editor's JSON body (#25, D23): `names[<locale>]`, `descriptions[<locale>]` for every enabled
- * locale (named children, so no other key is accepted), the capacities, `areaM2`, `heightM` as text,
- * `floorMaterial`, `seating[<type>][min|max]`, and with `with_token` the room's `loadedAt`. Submitted
+ * locale (named children, so no other key is accepted), `areaM2`, `daylight` (`yes|no|unknown`, #83),
+ * `seating[<type>][min|max]` (`[max]` alone for a type without a minimum, the apéro), and with `with_token`
+ * the room's `loadedAt`. Submitted
  * with `$form->submit($payload)`; a field left out is cleared, as the drawer sends its whole state.
  * No CSRF field: the JSON route checks the `X-CSRF-Token` header.
  */
@@ -63,21 +64,18 @@ final class RoomType extends AbstractType
 
         $seating = $builder->create('seating', FormType::class, ['label' => false]);
         foreach (Seating::cases() as $type) {
-            $seating->add($type->value, RoomSeatingType::class, ['label' => false]);
+            $seating->add($type->value, RoomSeatingType::class, ['label' => false, 'with_min' => $type->hasMinimum()]);
         }
 
         $builder
             ->add($names)
             ->add($descriptions)
-            ->add('capacityMin', RoomIntegerType::class)
-            ->add('capacityMax', RoomIntegerType::class)
             ->add('areaM2', RoomIntegerType::class)
-            ->add('heightM', DecimalTextType::class, ['label' => false, 'required' => false])
-            ->add('floorMaterial', EnumType::class, [
-                'class' => FloorMaterial::class,
+            ->add('daylight', EnumType::class, [
+                'class' => TriState::class,
                 'label' => false,
                 'required' => false,
-                'invalid_message' => 'cms.room.floor.invalid',
+                'invalid_message' => 'cms.room.daylight.invalid',
                 'invalid_message_parameters' => ['{{ value }}' => ''],
             ])
             ->add($seating);

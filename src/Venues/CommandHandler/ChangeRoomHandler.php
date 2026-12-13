@@ -48,11 +48,8 @@ final class ChangeRoomHandler implements CommandHandlerInterface
             false,
             $command->names,
             $command->descriptions,
-            $command->capacityMin,
-            $command->capacityMax,
             $command->areaM2,
-            $command->heightM,
-            $command->floorMaterial,
+            $command->daylight,
             $command->seating,
         );
         if (!$changed) {

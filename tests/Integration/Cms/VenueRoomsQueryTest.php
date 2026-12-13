@@ -10,7 +10,6 @@ use App\Factory\RoomFactory;
 use App\Factory\RoomTranslationFactory;
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
-use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\Seating;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -54,8 +53,9 @@ final class VenueRoomsQueryTest extends KernelTestCase
     public function test_rooms_by_position_with_every_field_texts_seating_photos_and_token(): void
     {
         $venue = VenueFactory::new()->withoutLocation()->create();
-        $second = RoomFactory::createOne(['venue' => $venue, 'position' => 2, 'capacityMin' => null, 'capacityMax' => null, 'areaM2' => null, 'heightM' => null, 'floorMaterial' => null]);
-        $first = RoomFactory::createOne(['venue' => $venue, 'position' => 1, 'capacityMin' => 20, 'capacityMax' => 120, 'areaM2' => 180, 'heightM' => '4.20', 'floorMaterial' => FloorMaterial::Parquet]);
+        $second = RoomFactory::createOne(['venue' => $venue, 'position' => 2, 'areaM2' => null, 'daylight' => false]);
+        $first = RoomFactory::createOne(['venue' => $venue, 'position' => 1, 'areaM2' => 180, 'daylight' => true]);
+        $third = RoomFactory::createOne(['venue' => $venue, 'position' => 3, 'areaM2' => null, 'daylight' => null]);
         $first->offerSeating(Seating::Banquet, 40, 100);
         $first->offerSeating(Seating::Apero, null, 150);
         RoomTranslationFactory::createOne(['room' => $first, 'locale' => 'de', 'name' => 'Rittersaal', 'description' => 'Mit Kamin.']);
@@ -68,29 +68,25 @@ final class VenueRoomsQueryTest extends KernelTestCase
         $rooms = $this->query->forVenue($venue->number());
 
         self::assertNotNull($rooms);
-        self::assertSame([$first->id(), $second->id()], array_map(static fn ($room): string => $room->id, $rooms));
+        self::assertSame([$first->id(), $second->id(), $third->id()], array_map(static fn ($room): string => $room->id, $rooms));
         self::assertSame([
             'id' => $first->id(),
             'position' => 1,
             'names' => ['de' => 'Rittersaal', 'en' => 'Knights hall'],
             'descriptions' => ['de' => 'Mit Kamin.', 'en' => null],
-            'capacityMin' => 20,
-            'capacityMax' => 120,
             'areaM2' => 180,
-            'heightM' => '4.20',
-            'floorMaterial' => 'parquet',
+            'daylight' => 'yes',
             'seating' => [
-                'seminar' => ['min' => null, 'max' => null],
                 'banquet' => ['min' => 40, 'max' => 100],
                 'apero' => ['min' => null, 'max' => 150],
-                'concert' => ['min' => null, 'max' => null],
             ],
             'fromContent' => true,
             'photoCount' => 2,
             'token' => (string) (new \DateTimeImmutable('2026-10-02 08:30:00+00'))->getTimestamp(),
         ], $rooms[0]->toArray());
-        self::assertSame([[], [], null, null, null, null, false, 0], [
-            $rooms[1]->names, $rooms[1]->descriptions, $rooms[1]->capacityMax, $rooms[1]->areaM2, $rooms[1]->heightM, $rooms[1]->floorMaterial, $rooms[1]->fromContent, $rooms[1]->photoCount,
+        self::assertSame([[], [], null, 'no', false, 0], [
+            $rooms[1]->names, $rooms[1]->descriptions, $rooms[1]->areaM2, $rooms[1]->daylight, $rooms[1]->fromContent, $rooms[1]->photoCount,
         ]);
+        self::assertSame('unknown', $rooms[2]->daylight);
     }
 }

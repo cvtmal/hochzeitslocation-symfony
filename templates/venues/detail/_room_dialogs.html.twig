@@ -22,8 +22,7 @@
         {% block dialog_body %}
             <ul class="venue-room-dialog__list">
                 {% if room.areaM2 %}<li>{{ 'detail.rooms.area'|trans({area: room.areaM2|swiss_number}, 'venues') }}</li>{% endif %}
-                {% if room.heightM %}<li>{{ 'detail.rooms.height'|trans({height: room.heightM|swiss_number}, 'venues') }}</li>{% endif %}
-                {% if room.floorMaterial %}<li>{{ 'detail.rooms.floor'|trans({floor: room.floorMaterial|trans}, 'venues') }}</li>{% endif %}
+                {% if room.daylight is not null %}<li>{{ (room.daylight ? 'detail.rooms.daylight_yes' : 'detail.rooms.daylight_no')|trans({}, 'venues') }}</li>{% endif %}
             </ul>
         {% endblock %}
     {% endembed %}

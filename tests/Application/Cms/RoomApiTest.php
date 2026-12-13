@@ -46,7 +46,14 @@ final class RoomApiTest extends WebTestCase
         self::assertCount(1, $rooms);
         self::assertIsArray($rooms[0]);
         self::assertSame($answer['room'], $rooms[0]['id']);
-        self::assertSame([['de' => 'Rittersaal'], 180, '4.20', 'parquet', ['min' => 40, 'max' => 100]], [$rooms[0]['names'], $rooms[0]['areaM2'], $rooms[0]['heightM'], $rooms[0]['floorMaterial'], $rooms[0]['seating']['banquet'] ?? null]);
+        self::assertSame(
+            [['de' => 'Rittersaal'], 180, 'yes', ['banquet' => ['min' => 40, 'max' => 100], 'apero' => ['min' => null, 'max' => 250]]],
+            [$rooms[0]['names'], $rooms[0]['areaM2'], $rooms[0]['daylight'], $rooms[0]['seating']],
+        );
+        self::assertSame(
+            ['area_m2' => 180, 'daylight' => true, 'capacity_banquet_min' => 40, 'capacity_banquet_max' => 100, 'capacity_apero_max' => 250],
+            $this->connection->fetchAssociative('SELECT area_m2, daylight, capacity_banquet_min, capacity_banquet_max, capacity_apero_max FROM rooms WHERE venue_id = ?', [$venue->id()]),
+        );
         self::assertSame(
             ['room_count' => 1, 'largest_room_m2' => 180],
             $this->connection->fetchAssociative('SELECT room_count, largest_room_m2 FROM venues WHERE id = ?', [$venue->id()]),
@@ -59,10 +66,11 @@ final class RoomApiTest extends WebTestCase
     public static function invalidBodies(): iterable
     {
         yield 'no name' => [['names' => ['de' => '']], 'names.de'];
-        yield 'min above max' => [['capacityMin' => 500], 'capacityMax'];
-        yield 'a height of 31 m' => [['heightM' => '31'], 'heightM'];
-        yield 'an unknown floor' => [['floorMaterial' => 'marble'], 'floorMaterial'];
+        yield 'daylight of another answer' => [['daylight' => 'maybe'], 'daylight'];
         yield 'seating min above max' => [['seating' => ['banquet' => ['min' => 120, 'max' => 100]]], 'seating.banquet.max'];
+        yield 'an apéro minimum (#83)' => [['seating' => ['apero' => ['min' => 20, 'max' => 100]]], 'seating.apero'];
+        yield 'a struck room height (#83)' => [['heightM' => '4.20'], ''];
+        yield 'a struck room maximum (#83)' => [['capacityMax' => 120], ''];
         yield 'an unknown key' => [['id' => 'x'], ''];
         yield 'another locale' => [['names' => ['de' => 'Saal', 'fr' => 'Salle']], 'names'];
     }
@@ -202,12 +210,9 @@ final class RoomApiTest extends WebTestCase
         return [
             'names' => ['de' => 'Rittersaal'],
             'descriptions' => ['de' => null],
-            'capacityMin' => 20,
-            'capacityMax' => 120,
             'areaM2' => 180,
-            'heightM' => '4.20',
-            'floorMaterial' => 'parquet',
-            'seating' => ['banquet' => ['min' => 40, 'max' => 100]],
+            'daylight' => 'yes',
+            'seating' => ['banquet' => ['min' => 40, 'max' => 100], 'apero' => ['max' => 250]],
         ];
     }
 }

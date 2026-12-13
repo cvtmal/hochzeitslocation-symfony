@@ -30,9 +30,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * `{"rooms": [...]}` (PF10). Bodies:
  *
  * - `POST …/rooms` and `PUT …/rooms/{id}`: `RoomType`'s fields, the drawer's whole state (a field left out
- *   is cleared): `names`/`descriptions` `{"<locale>": "…"}`, `capacityMin`, `capacityMax`, `areaM2`
- *   (integers or null), `heightM` (`"4.20"`, a comma is read as the point), `floorMaterial` (a
- *   FloorMaterial value or null), `seating` `{"<seating>": {"min": n, "max": n}}`; the PUT also
+ *   is cleared): `names`/`descriptions` `{"<locale>": "…"}`, `areaM2` (integer or null), `daylight`
+ *   (`"yes"`, `"no"`, `"unknown"` or null, #83), `seating` `{"banquet": {"min": n, "max": n}, "apero": {"max": n}}`
+ *   (the apéro has no minimum since #83, a sent one is a 422); the PUT also
  *   `loadedAt` (the room's token, 409 when stale). No other key: an unknown one is a 422 on its parent
  *   (`''` at the top). The POST answers 201 with `"room": "<new id>"` beside the list.
  * - `PUT …/rooms/order` `{"ids": [...]}`: exactly the venue's room ids in the new order, else 409

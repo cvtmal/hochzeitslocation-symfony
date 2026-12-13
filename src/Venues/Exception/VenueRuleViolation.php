@@ -188,11 +188,43 @@ final class VenueRuleViolation extends DomainException
     }
 
     /**
+     * More than 20 «Häufige Fragen» (#83, chk_venue_faq_entries_position).
+     */
+    public static function tooManyFaqEntries(): self
+    {
+        return new self('venue.error.too_many_faq_entries', 'entries');
+    }
+
+    /**
+     * A question without answer, an answer without question, or a text longer than its column (#83).
+     */
+    public static function faqEntryIncomplete(): self
+    {
+        return new self('venue.error.faq_entry_incomplete', 'entries');
+    }
+
+    /**
      * An offer whose first day is after its last (#79, chk_venues_offer_period).
      */
     public static function offerPeriod(): self
     {
         return new self('venue.error.offer_period', 'offerUntil');
+    }
+
+    /**
+     * «Parkplätze gratis» ticked without the parking tick or a number of spaces (#83, P-8).
+     */
+    public static function parkingFreeWithoutParking(): self
+    {
+        return new self('venue.error.parking_free_without_parking', 'parkingFree');
+    }
+
+    /**
+     * More than one «Nutzung» (#83, P-10): it is a single choice (uk_venue_terms_venue_id_usage).
+     */
+    public static function moreThanOneUsage(): self
+    {
+        return new self('venue.error.more_than_one_usage', 'usage');
     }
 
     /**
@@ -236,7 +268,11 @@ final class VenueRuleViolation extends DomainException
             self::tooManyPartners(),
             self::weddingPackageIncomplete(),
             self::partnerIncomplete(),
+            self::tooManyFaqEntries(),
+            self::faqEntryIncomplete(),
             self::offerPeriod(),
+            self::parkingFreeWithoutParking(),
+            self::moreThanOneUsage(),
         ];
     }
 

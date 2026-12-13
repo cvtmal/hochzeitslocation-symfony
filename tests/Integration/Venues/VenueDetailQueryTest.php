@@ -24,6 +24,7 @@ use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
 use App\Venues\ReadModel\DetailDocument;
 use App\Venues\ReadModel\DetailFactGroup;
+use App\Venues\ReadModel\DetailFaqEntry;
 use App\Venues\ReadModel\DetailPartner;
 use App\Venues\ReadModel\DetailPrices;
 use App\Venues\ReadModel\DetailRoom;
@@ -33,8 +34,7 @@ use App\Venues\ReadModel\DetailWeddingPackage;
 use App\Venues\ReadModel\VenueDetailQuery;
 use App\Venues\ValueObject\Access;
 use App\Venues\ValueObject\Award;
-use App\Venues\ValueObject\FloorMaterial;
-use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
@@ -326,7 +326,6 @@ final class VenueDetailQueryTest extends KernelTestCase
                 'kind' => ['castle', 'villa'],
                 'setting' => ['lake'],
                 'style' => ['romantic'],
-                'suitable_for' => ['wedding', 'family_celebration'],
                 'infrastructure' => ['wifi', 'stage'],
                 'surroundings' => ['garden'],
             ],
@@ -336,8 +335,7 @@ final class VenueDetailQueryTest extends KernelTestCase
             )),
         );
 
-        self::assertSame(OwnCatering::Allowed, $detail->ownCatering);
-        self::assertTrue($detail->daylight);
+        self::assertTrue($detail->daylight(), 'derived from the rooms: the hall has daylight (#83)');
         self::assertSame('100 Parkplätze (kostenlos)', $detail->parkingText);
 
         self::assertCount(3, $detail->distances);
@@ -357,13 +355,12 @@ final class VenueDetailQueryTest extends KernelTestCase
         [$hall, $cellar] = $detail->rooms;
         self::assertSame('Rittersaal', $hall->name);
         self::assertSame('Der grosse Saal mit Kronleuchtern.', $hall->description);
-        self::assertSame([50, 300, 220], [$hall->capacityMin, $hall->capacityMax, $hall->areaM2]);
-        self::assertSame(4.0, $hall->heightM);
-        self::assertSame(FloorMaterial::Parquet, $hall->floorMaterial);
+        self::assertSame([220, true], [$hall->areaM2, $hall->daylight]);
         self::assertEquals(
-            [new DetailSeating(Seating::Banquet, 50, 180), new DetailSeating(Seating::Seminar, null, 120), new DetailSeating(Seating::Concert, 60, 250), new DetailSeating(Seating::Apero, 100, 300)],
+            [new DetailSeating(Seating::Banquet, 50, 180), new DetailSeating(Seating::Apero, null, 300)],
             $hall->seatings,
         );
+        self::assertEquals(new DetailSeating(Seating::Banquet, 50, 180), $hall->guests(), 'the card shows the banquet range');
         self::assertTrue($hall->hasInfo());
         self::assertTrue($hall->hasFacts());
         self::assertNotNull($hall->photo);
@@ -371,6 +368,8 @@ final class VenueDetailQueryTest extends KernelTestCase
         self::assertSame('Gewölbekeller', $cellar->name);
         self::assertFalse($cellar->hasInfo());
         self::assertFalse($cellar->hasFacts());
+        self::assertNull($cellar->daylight);
+        self::assertNull($cellar->guests());
         self::assertNull($cellar->photo);
 
         self::assertSame(['Aussicht 1', 'Aussicht 2', 'Schloss Seeblick, Bild 3'], array_map(static fn (Picture $p): string => $p->alt, $detail->photos));
@@ -415,6 +414,7 @@ final class VenueDetailQueryTest extends KernelTestCase
         self::assertFalse($detail->hasContact());
         self::assertSame([], $detail->documents);
         self::assertSame([], $detail->rooms);
+        self::assertNull($detail->daylight());
         self::assertSame([], $detail->photos);
     }
 
@@ -476,23 +476,21 @@ final class VenueDetailQueryTest extends KernelTestCase
         self::assertNotNull($detail);
         $wedding = $detail->wedding;
         self::assertTrue($wedding->hasAny());
-        self::assertSame([PriceLevel::Medium, 1200, 1500], [$wedding->priceLevel, $wedding->capacitySeated, $wedding->capacityStanding]);
+        self::assertSame([PriceLevel::Medium, 1500], [$wedding->priceLevel, $wedding->capacityStanding]);
         self::assertSame([PartyAllowed::Limited, true, '02:00'], [$wedding->party, $wedding->hasCurfew, $wedding->curfewAt]);
-        self::assertSame(
-            ['Romantisch am Wasser', 'Mit Tanzfläche 900 Sitzplätze.', 'Musik im Saal bis 2 Uhr.', 'Mai bis Oktober, täglich ab 10 Uhr'],
-            [$wedding->ambience, $wedding->capacityNote, $wedding->partyNote, $wedding->openingHours],
-        );
+        self::assertSame(['Romantisch am Wasser', 'Musik im Saal bis 2 Uhr.'], [$wedding->ambience, $wedding->partyNote]);
+        self::assertSame(Catering::InHouseOrOwn, $wedding->catering);
+        self::assertSame([null, null, null, null], [$wedding->corkage, $wedding->overnightRooms, $wedding->parkingSpaces, $wedding->parkingFree]);
         $codes = static fn (array $terms): array => array_map(static fn (Term $term): string => $term->code, $terms);
         self::assertSame(['free_ceremony'], $codes($wedding->ceremony));
         self::assertSame(['dance_floor'], $codes($wedding->amenities));
         self::assertSame(['vegetarian', 'gluten_free'], $codes($wedding->dining), 'position order, not insertion order');
         self::assertSame(['exclusive'], $codes($wedding->usage));
-        self::assertSame(['dj'], $codes($wedding->vendors));
         self::assertSame(['de', 'en'], $codes($wedding->languages));
         self::assertSame('https://www.instagram.com/schloss.seeblick', $detail->instagram);
 
         self::assertSame(
-            [TermGroup::Kind, TermGroup::Setting, TermGroup::Style, TermGroup::SuitableFor, TermGroup::Infrastructure, TermGroup::Surroundings],
+            [TermGroup::Kind, TermGroup::Setting, TermGroup::Style, TermGroup::Infrastructure, TermGroup::Surroundings],
             array_map(static fn (DetailFactGroup $group): TermGroup => $group->group, $detail->factGroups),
             'the owner groups stay out of the fact lists',
         );
@@ -653,6 +651,34 @@ final class VenueDetailQueryTest extends KernelTestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{Package, bool}>
+     */
+    public static function faqPackages(): iterable
+    {
+        yield 'Gratis' => [Package::Free, false];
+        yield 'Standard' => [Package::Standard, true];
+        yield 'Premium' => [Package::Premium, true];
+    }
+
+    /** The venue's own FAQ entries come in position order, as stored, and only where the package shows the FAQ. */
+    #[DataProvider('faqPackages')]
+    public function test_the_own_faq_entries_come_in_position_order_where_the_package_shows_the_faq(Package $package, bool $shown): void
+    {
+        $venue = DetailVenues::minimal();
+        $venue->changePackage($package, null);
+        $this->em->flush();
+        DetailVenues::withFaqEntries($this->em, $venue);
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        self::assertEquals(
+            $shown ? [new DetailFaqEntry('Gibt es Parkplätze?', "Ja, 40 vor dem Haus.\nSie sind gratis."), new DetailFaqEntry('Dürfen Hunde mit?', 'Ja, an der Leine.')] : [],
+            $detail->faqEntries,
+        );
+    }
+
     public function test_a_stored_video_link_that_no_longer_parses_is_no_video(): void
     {
         $venue = DetailVenues::minimal();
@@ -751,6 +777,62 @@ final class VenueDetailQueryTest extends KernelTestCase
         $today = new \DateTimeImmutable('today');
         self::assertSame($today->modify('-30 days')->format('Y-m-d'), $detail->offer->from?->format('Y-m-d'));
         self::assertSame($today->modify('+30 days')->format('Y-m-d'), $detail->offer->until?->format('Y-m-d'));
+    }
+
+    /**
+     * #83: catering, the rooms on site and parking show on every package; Zapfengeld is a "Standard" field, its amount
+     * gated with its tick `amenity.corkage` (STANDARD_FIELD_TERMS), so neither shows on Gratis.
+     */
+    #[DataProvider('ausstattungPackages')]
+    public function test_the_package_decides_whether_the_corkage_shows_beside_its_tick(Package $package, bool $standard): void
+    {
+        $venue = DetailVenues::minimal();
+        $venue->changePackage($package, null);
+        DetailVenues::withFormCleanup($this->em, $venue, false);
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        $wedding = $detail->wedding;
+        $amenities = array_map(static fn (Term $term): string => $term->code, $wedding->amenities);
+        self::assertSame($standard ? 15 : null, $wedding->corkage, 'whole francs per bottle');
+        self::assertSame($standard, \in_array('corkage', $amenities, true));
+        self::assertSame(Catering::InHouseOrOwn, $wedding->catering);
+        self::assertSame([12, 40, false], [$wedding->overnightRooms, $wedding->parkingSpaces, $wedding->parkingFree]);
+        self::assertContains('overnight', $amenities);
+        self::assertContains('parking', $amenities);
+        self::assertTrue($wedding->hasAny());
+    }
+
+    public function test_a_corkage_of_zero_is_a_known_amount(): void
+    {
+        $venue = DetailVenues::minimal();
+        $venue->changePackage(Package::Standard, null);
+        $venue->describeCatering(Catering::OwnOnly, 0);
+        $this->em->flush();
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertSame(0, $detail?->wedding->corkage);
+        self::assertSame(Catering::OwnOnly, $detail->wedding->catering);
+    }
+
+    public function test_a_room_without_banquet_shows_its_apero_maximum(): void
+    {
+        $venue = DetailVenues::minimal();
+        $venue->changePackage(Package::Standard, null);
+        $this->em->flush();
+        $room = RoomFactory::new()->withSeating(Seating::Apero, null, 120)->create(['venue' => $venue, 'position' => 1, 'areaM2' => null, 'daylight' => false]);
+        RoomTranslationFactory::createOne(['room' => $room, 'name' => 'Terrasse']);
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        [$terrace] = $detail->rooms;
+        self::assertEquals(new DetailSeating(Seating::Apero, null, 120), $terrace->guests());
+        self::assertFalse($terrace->daylight);
+        self::assertTrue($terrace->hasFacts(), 'a known "no daylight" is a fact');
+        self::assertFalse($detail->daylight());
     }
 
     /**

@@ -13,7 +13,8 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 final class VenueLocaleTextsData
 {
-    #[Assert\Length(max: 200, maxMessage: 'cms.venue.too_long')]
+    /** #83: at most 160 characters in the form (row 14); the column keeps its 200 for stored texts. */
+    #[Assert\Length(max: 160, maxMessage: 'cms.venue.too_long')]
     public ?string $summary = null;
 
     #[Assert\Length(max: 20000, maxMessage: 'cms.venue.too_long')]

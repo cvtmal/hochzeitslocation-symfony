@@ -189,9 +189,9 @@ server has no Node and no Sass, and pipes it through the gate. On the server:
 2. `bin/deploy` checks that the tarball is complete and that `.env.local` exists, then runs
    `app:prod:check-env` from the stage, against the real `.env.local`.
 3. Migrations run from the stage, while the old code is still live. That is safe because
-   migrations are additive. The exceptions are #55, #56, the second migration of #59 and the
-   second migration of #65, see §CRM contacts switch (#55), §CRM one Eintrag per Location (#56),
-   §Venue kinds (#59) and §Packages (#65).
+   migrations are additive. The exceptions are #55, #56, the second migration of #59, the
+   second migration of #65 and #83 (M1), see §CRM contacts switch (#55), §CRM one Eintrag per
+   Location (#56), §Venue kinds (#59), §Packages (#65) and §Form cleanup (#83).
 4. `rsync --delete` copies the stage over the app, keeping the four protected paths.
 5. In the app: the shell empties `var/cache/prod`, then `cache:warmup`, `app:geo:import-towns`,
    `app:venues:recompute-regions` (§Regions (#60)) and `app:http-cache:clear`.
@@ -2584,3 +2584,397 @@ other page is as before.
 (actor `console`, subject `landing_page` and the slug) with the command it ran. To set one
 page back, change its row in the sheet and run again (or, from #76, edit it in the back office and
 set the row away from "fertig"). To set them all back, see [Backups and restore](#backups-and-restore).
+
+## Form cleanup (#83)
+
+#83 removes every «Ausstattung» field the owner struck (the tab's «Gestrichen» lines) and the leftovers of
+older forms, so that Grill, Party, Mobiliar, Catering and Parkplätze exist once. One migration,
+`Version20261213180346` (M1), changes data and schema together, in one transaction:
+
+- the venue's legal name is filled from its CRM company where the venue has none (trimmed, at most 150
+  characters);
+- `venue_translations.opening_hours` and `capacity_note` become the last paragraphs of the same row's
+  `description`, after a lead-in (de «Öffnungszeiten:» / «Kapazität:», fr, it and en their own, any other
+  locale the German one); both columns go;
+- `capacity_seated` becomes the venue's maximum where it is set (the minimum never passes it, a NULL
+  minimum stays NULL); the column goes;
+- the new `venues.catering` (`in_house`, `in_house_or_own`, `own_only`, `fixed_partner`) is read from
+  `own_catering` and the amenity ticks `own_kitchen`, `catering_available` and `external_caterers`, first
+  match wins: `fixed_caterer` → `fixed_partner`; own catering (`allowed` or the external tick) together with an
+  in-house tick → `in_house_or_own`; own alone → `own_only`; in-house alone → `in_house`; then
+  `own_catering` and the three ticks go;
+- every room takes its venue's daylight answer (`rooms.daylight`), and `venues.daylight` goes; a room's
+  own guest range fills its empty banquet range where min ≤ max holds; the room columns for guests
+  min/max, apéro min, seminar, concert, height and floor go, and so does `venues.max_room_height_m`;
+- new empty columns: `venues.corkage_rappen`, `overnight_rooms`, `parking_spaces`, `parking_free`;
+- merges, never doubled: `surroundings.barbecue` → `dining.grill`, `amenity.parking_area` →
+  `amenity.parking`, `furniture.chairs`, `furniture.tables` and `vendor.furniture` → the new
+  `service.furniture_included` («Tische und Stühle inklusive»);
+- «Nutzung» is one choice: a venue keeps its usage term of the lowest position, and a unique index holds
+  it to one from now on;
+- the struck codes leave `venue_terms` and `taxonomy_terms`, the groups `suitable_for`, `furniture` and
+  `vendor` whole; positions are renumbered 1..n in their old order. 92 terms in 14 groups stay.
+
+M1 is not additive: it drops columns and codes the old code reads (deploy window below). It locks its
+tables against writers, prints its counts as `#83 pre:` lines, and checks the result before the commit:
+a failed postcondition or any error rolls the whole migration back, and the deploy stops with the app
+unchanged. It has no precondition that can stop it: every step is total.
+
+**0. Backup.** Make a Neon branch right before the deploy, named `pre-83-<date>`, so a bad run can be
+undone. The branch is the only copy of the struck values (Undo below; §Restore production). Keep it
+until the owner has checked the site after the deploy.
+
+**1. Before the deploy (read-only).** In the main checkout, with `make up` running, as in §CRM one
+Eintrag per Location (#56) step 1. The query writes nothing. Its labels are those of M1's `#83 pre:`
+lines in the deploy log, in the same order. It is not M1's own text, word for word, but counts the same
+things on the schema before the deploy. It reads `venues.legal_name` through `to_jsonb(v)`, so it runs
+even when #79's migration (`Version20261213150938`, which adds that column) comes with the same deploy;
+then it counts 0 legal names set, as M1 will. In the same way it reads `venue_partners` only when
+`to_regclass` finds the table, through `query_to_xml`, because #70's migration (`Version20261213055702`)
+creates it and may come with the same deploy; then no venue has a partner, as M1 will count. The "Vendors"
+list below does the same.
+
+```sh
+read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+WITH vt AS (
+    SELECT venue_id,
+        bool_or(term_group = 'surroundings' AND term_code = 'barbecue') AS grill_source,
+        bool_or(term_group = 'dining' AND term_code = 'grill') AS grill,
+        bool_or(term_group = 'amenity' AND term_code = 'parking_area') AS parking_source,
+        bool_or(term_group = 'amenity' AND term_code = 'parking') AS parking,
+        bool_or((term_group = 'furniture' AND term_code IN ('chairs', 'tables')) OR (term_group = 'vendor' AND term_code = 'furniture')) AS furniture_source,
+        bool_or(term_group = 'service' AND term_code = 'furniture_included') AS furniture,
+        bool_or(term_group = 'amenity' AND term_code = 'external_caterers') AS own_tick,
+        bool_or(term_group = 'amenity' AND term_code IN ('catering_available', 'own_kitchen')) AS in_house_tick,
+        bool_or(term_group = 'vendor' AND term_code <> 'furniture') AS vendor_tick,
+        count(*) FILTER (WHERE term_group = 'usage') AS usages
+    FROM venue_terms
+    GROUP BY venue_id
+), partnered AS (
+    SELECT DISTINCT x::text AS venue_id
+    FROM unnest(xpath('//venue_id/text()', CASE WHEN to_regclass('venue_partners') IS NOT NULL THEN query_to_xml('SELECT venue_id FROM venue_partners', false, false, '') END)) AS x
+), c AS (
+    SELECT v.capacity_seated, v.capacity_min, v.capacity_max, v.daylight, v.max_room_height_m, v.own_catering,
+        to_jsonb(v) ->> 'legal_name' AS legal_name, btrim(crm.legal_name) AS crm_legal_name,
+        COALESCE(v.own_catering = 'allowed', FALSE) OR COALESCE(vt.own_tick, FALSE) AS own,
+        COALESCE(vt.in_house_tick, FALSE) AS in_house,
+        COALESCE(vt.grill_source, FALSE) AS grill_source, COALESCE(vt.grill, FALSE) AS grill,
+        COALESCE(vt.parking_source, FALSE) AS parking_source, COALESCE(vt.parking, FALSE) AS parking,
+        COALESCE(vt.furniture_source, FALSE) AS furniture_source, COALESCE(vt.furniture, FALSE) AS furniture,
+        COALESCE(vt.vendor_tick, FALSE) AS vendor_tick,
+        EXISTS (SELECT 1 FROM rooms r WHERE r.venue_id = v.id) AS has_room,
+        EXISTS (SELECT 1 FROM partnered p WHERE p.venue_id = v.id::text) AS has_partner
+    FROM venues v
+    LEFT JOIN vt ON vt.venue_id = v.id
+    LEFT JOIN crm_companies crm ON crm.venue_id = v.id
+), cat AS (
+    SELECT c.*, CASE
+        WHEN own_catering = 'fixed_caterer' THEN 'fixed_partner'
+        WHEN own AND in_house THEN 'in_house_or_own'
+        WHEN own THEN 'own_only'
+        WHEN in_house THEN 'in_house'
+    END AS catering
+    FROM c
+), t AS (
+    SELECT description IS NULL OR btrim(description) = '' AS description_empty,
+        btrim(opening_hours) <> '' AS opening_hours, btrim(capacity_note) <> '' AS capacity_note,
+        char_length(summary) > 160 AS long_summary
+    FROM venue_translations
+), r AS (
+    SELECT r.capacity_min, r.capacity_max, r.capacity_banquet_min, r.capacity_banquet_max, b.banquet_max,
+        COALESCE(r.capacity_banquet_min, CASE WHEN b.banquet_max IS NULL OR r.capacity_min <= b.banquet_max THEN r.capacity_min END) AS banquet_min,
+        num_nonnulls(r.capacity_apero_min, r.capacity_seminar_min, r.capacity_seminar_max, r.capacity_concert_min, r.capacity_concert_max, r.height_m, r.floor_material) > 0 AS struck,
+        rv.daylight IS NOT NULL AS of_daylight_venue
+    FROM rooms r
+    JOIN venues rv ON rv.id = r.venue_id
+    CROSS JOIN LATERAL (SELECT COALESCE(r.capacity_banquet_max, CASE WHEN r.capacity_banquet_min IS NULL OR r.capacity_max >= r.capacity_banquet_min THEN r.capacity_max END) AS banquet_max) b
+), d (ord, term_group, term_code) AS (VALUES
+    (38, 'suitable_for', 'wedding'), (39, 'suitable_for', 'family_celebration'),
+    (40, 'suitable_for', 'birthday'), (41, 'suitable_for', 'club_event'),
+    (42, 'suitable_for', 'party_celebration'), (43, 'suitable_for', 'class_reunion'),
+    (44, 'suitable_for', 'private_event'), (45, 'suitable_for', 'meeting'),
+    (46, 'suitable_for', 'conference'), (47, 'suitable_for', 'congress'),
+    (48, 'suitable_for', 'corporate_event'), (49, 'suitable_for', 'general_assembly'),
+    (50, 'suitable_for', 'apero'), (51, 'suitable_for', 'team_event'),
+    (52, 'suitable_for', 'christmas_party'), (53, 'suitable_for', 'concert'),
+    (54, 'suitable_for', 'theatre'), (55, 'suitable_for', 'party'),
+    (56, 'suitable_for', 'sports_event'), (57, 'suitable_for', 'trade_fair'),
+    (58, 'suitable_for', 'public_event'), (59, 'infrastructure', 'shower'),
+    (60, 'infrastructure', 'heating_ventilation'), (61, 'infrastructure', 'kitchen'),
+    (62, 'infrastructure', 'backstage_rooms'), (63, 'infrastructure', 'lectern'),
+    (64, 'furniture', 'flipchart'), (65, 'furniture', 'magnetic_board'),
+    (66, 'furniture', 'moderation_kit'), (67, 'technology', 'interpreting_system'),
+    (68, 'technology', 'tv_screens'), (69, 'surroundings', 'spa_wellness'),
+    (70, 'surroundings', 'golf'), (71, 'dining', 'organic'), (72, 'dining', 'diabetic'),
+    (73, 'dining', 'anything_possible'), (74, 'language', 'es'), (75, 'language', 'pt'),
+    (76, 'language', 'nl'), (77, 'language', 'cs'), (78, 'language', 'ru'), (79, 'language', 'hu'),
+    (80, 'language', 'ro'), (81, 'vendor', 'flowers_decor'), (82, 'vendor', 'photography'),
+    (83, 'vendor', 'videography'), (84, 'vendor', 'officiant'), (85, 'vendor', 'dj'),
+    (86, 'vendor', 'musicians'), (87, 'vendor', 'wedding_planner')
+)
+SELECT label, n FROM (
+    SELECT 1 AS ord, 'venues' AS label, (SELECT count(*) FROM cat) AS n
+    UNION ALL SELECT 2, 'legal_name set', (SELECT count(*) FROM cat WHERE legal_name IS NOT NULL)
+    UNION ALL SELECT 3, 'legal_name fill from crm', (SELECT count(*) FROM cat WHERE legal_name IS NULL AND crm_legal_name <> '' AND char_length(crm_legal_name) <= 150)
+    UNION ALL SELECT 4, 'legal_name conflict', (SELECT count(*) FROM cat WHERE legal_name IS NOT NULL AND crm_legal_name <> legal_name AND crm_legal_name <> '')
+    UNION ALL SELECT 5, 'legal_name crm too long', (SELECT count(*) FROM cat WHERE legal_name IS NULL AND char_length(crm_legal_name) > 150)
+    UNION ALL SELECT 6, 'opening_hours set', (SELECT count(*) FROM t WHERE opening_hours)
+    UNION ALL SELECT 7, 'capacity_note set', (SELECT count(*) FROM t WHERE capacity_note)
+    UNION ALL SELECT 8, 'description empty', (SELECT count(*) FROM t WHERE description_empty)
+    UNION ALL SELECT 9, 'description empty, text moved', (SELECT count(*) FROM t WHERE description_empty AND (opening_hours OR capacity_note))
+    UNION ALL SELECT 10, 'capacity_seated set', (SELECT count(*) FROM cat WHERE capacity_seated IS NOT NULL)
+    UNION ALL SELECT 11, 'capacity_seated <> max', (SELECT count(*) FROM cat WHERE capacity_seated <> capacity_max)
+    UNION ALL SELECT 12, 'capacity_seated < max', (SELECT count(*) FROM cat WHERE capacity_seated < capacity_max)
+    UNION ALL SELECT 13, 'capacity_seated < min', (SELECT count(*) FROM cat WHERE capacity_seated < capacity_min)
+    UNION ALL SELECT 14, 'catering signal', (SELECT count(*) FROM cat WHERE own_catering IS NOT NULL OR own OR in_house)
+    UNION ALL SELECT 15, 'catering fixed_partner', (SELECT count(*) FROM cat WHERE catering = 'fixed_partner')
+    UNION ALL SELECT 16, 'catering in_house_or_own', (SELECT count(*) FROM cat WHERE catering = 'in_house_or_own')
+    UNION ALL SELECT 17, 'catering own_only', (SELECT count(*) FROM cat WHERE catering = 'own_only')
+    UNION ALL SELECT 18, 'catering in_house', (SELECT count(*) FROM cat WHERE catering = 'in_house')
+    UNION ALL SELECT 19, 'daylight set', (SELECT count(*) FROM cat WHERE daylight IS NOT NULL)
+    UNION ALL SELECT 20, 'daylight set, no room', (SELECT count(*) FROM cat WHERE daylight IS NOT NULL AND NOT has_room)
+    UNION ALL SELECT 21, 'rooms of daylight venues', (SELECT count(*) FROM r WHERE of_daylight_venue)
+    UNION ALL SELECT 22, 'rooms capacity set', (SELECT count(*) FROM r WHERE capacity_min IS NOT NULL OR capacity_max IS NOT NULL)
+    UNION ALL SELECT 23, 'rooms banquet filled', (SELECT count(*) FROM r WHERE banquet_min IS DISTINCT FROM capacity_banquet_min OR banquet_max IS DISTINCT FROM capacity_banquet_max)
+    UNION ALL SELECT 24, 'rooms capacity not carried', (SELECT count(*) FROM r WHERE (capacity_min IS NOT NULL AND banquet_min IS DISTINCT FROM capacity_min) OR (capacity_max IS NOT NULL AND banquet_max IS DISTINCT FROM capacity_max))
+    UNION ALL SELECT 25, 'rooms struck data', (SELECT count(*) FROM r WHERE struck)
+    UNION ALL SELECT 26, 'max_room_height set', (SELECT count(*) FROM cat WHERE max_room_height_m IS NOT NULL)
+    UNION ALL SELECT 27, 'merge dining.grill sources', (SELECT count(*) FROM cat WHERE grill_source)
+    UNION ALL SELECT 28, 'merge dining.grill already', (SELECT count(*) FROM cat WHERE grill_source AND grill)
+    UNION ALL SELECT 29, 'merge dining.grill after', (SELECT count(*) FROM cat WHERE grill_source OR grill)
+    UNION ALL SELECT 30, 'merge amenity.parking sources', (SELECT count(*) FROM cat WHERE parking_source)
+    UNION ALL SELECT 31, 'merge amenity.parking already', (SELECT count(*) FROM cat WHERE parking_source AND parking)
+    UNION ALL SELECT 32, 'merge amenity.parking after', (SELECT count(*) FROM cat WHERE parking_source OR parking)
+    UNION ALL SELECT 33, 'merge service.furniture_included sources', (SELECT count(*) FROM cat WHERE furniture_source)
+    UNION ALL SELECT 34, 'merge service.furniture_included already', (SELECT count(*) FROM cat WHERE furniture_source AND furniture)
+    UNION ALL SELECT 35, 'merge service.furniture_included after', (SELECT count(*) FROM cat WHERE furniture_source OR furniture)
+    UNION ALL SELECT 36, 'usage > 1', (SELECT count(*) FROM vt WHERE usages > 1)
+    UNION ALL SELECT 37, 'usage rows removed', (SELECT COALESCE(sum(usages - 1), 0)::bigint FROM vt WHERE usages > 0)
+    UNION ALL SELECT d.ord, 'delete ' || d.term_group || '.' || d.term_code, (SELECT count(*) FROM venue_terms x WHERE x.term_group = d.term_group AND x.term_code = d.term_code) FROM d
+    UNION ALL SELECT 88, 'vendor ticks, no partner', (SELECT count(*) FROM cat WHERE vendor_tick AND NOT has_partner)
+    UNION ALL SELECT 89, 'summary > 160', (SELECT count(*) FROM t WHERE long_summary)
+) q
+ORDER BY ord;
+SQL
+```
+
+No expected figure is written here: production's counts are known only when the owner has run the
+query. No row stops M1. Counts are venues unless the row says rows or rooms.
+
+| Row | Must be | Meaning, and what to do |
+|---|---|---|
+| venues | any | All venues, every status. M1 checks the same number afterwards (P-venues) |
+| legal_name set | any | Venues with their own legal name. They keep it |
+| legal_name fill from crm | any | Venues without a legal name whose CRM company has one of 1–150 characters: they get it, trimmed |
+| legal_name conflict | the owner decides | Venue and CRM name differ. The venue keeps its own; the CRM keeps its own. List them with the query "Legal names" below and keep the list; staff align them by hand |
+| legal_name crm too long | any | The CRM name is longer than 150 characters, so the venue stays without one. Same list; staff enter a shorter one by hand in the editor |
+| opening_hours set | any | Translation rows whose opening hours move into the description. Nothing is lost on the page |
+| capacity_note set | any | The same for the capacity note |
+| description empty | any | Translation rows without a description. Informational |
+| description empty, text moved | ≤ description empty | Of those, the rows that get a description of the moved text alone |
+| capacity_seated set | any | Venues with a seated figure; it becomes their maximum |
+| capacity_seated <> max | ≤ capacity_seated set | Their maximum changes |
+| capacity_seated < max | ≤ capacity_seated <> max | **Their maximum drops**, so they leave listing filters for more guests than the seated figure. That is the rule (R17: the banquet figure is the seated one). Above 0: list them with the query "Capacity" below and keep the list |
+| capacity_seated < min | any | Their minimum drops to the seated figure too |
+| catering signal | the sum of the four rows below | Venues with `own_catering` or one of the three catering ticks; each gets exactly one catering value (P-catering) |
+| catering fixed_partner | any | A fixed caterer (`own_catering` = `fixed_caterer`) |
+| catering in_house_or_own | any | In-house catering, and own catering allowed |
+| catering own_only | any | Own catering only |
+| catering in_house | any | In-house catering only |
+| daylight set | any | Venues with a daylight answer |
+| daylight set, no room | the owner decides | **Their answer is lost**: daylight is a room's answer now, and they have no room. List them with the query "Daylight" below and keep the list, so staff can add a room with its daylight |
+| rooms of daylight venues | any | Rooms that take their venue's answer (P-daylight) |
+| rooms capacity set | any | Rooms with their own guest range, which goes |
+| rooms banquet filled | ≤ rooms capacity set | Of those, the rooms whose empty banquet range takes it |
+| rooms capacity not carried | any | Rooms whose own range cannot go into the banquet range (the banquet range is set already, or min ≤ max would break). The value is lost; only the Neon branch has it |
+| rooms struck data | any | Rooms with an apéro minimum, seminar or concert range, height or floor. Lost, as decided |
+| max_room_height set | any | Venues with a tallest-room height. Lost, as decided |
+| merge dining.grill sources | any | Venues with `surroundings.barbecue` |
+| merge dining.grill already | ≤ sources | Of those, the venues that have `dining.grill` already; they get no second row |
+| merge dining.grill after | any | Venues with `dining.grill` afterwards (P-merge-dining.grill) |
+| merge amenity.parking sources | any | Venues with `amenity.parking_area` |
+| merge amenity.parking already | ≤ sources | Of those, the venues with `amenity.parking` already |
+| merge amenity.parking after | any | Venues with `amenity.parking` afterwards |
+| merge service.furniture_included sources | any | Venues with `furniture.chairs`, `furniture.tables` or `vendor.furniture` |
+| merge service.furniture_included already | 0 | The code is new with M1 |
+| merge service.furniture_included after | = sources | Venues with `service.furniture_included` afterwards |
+| usage > 1 | the owner decides | Venues with more than one «Nutzung»; each keeps the one of the lowest position (`exclusive`, then `multiple_weddings`, then `wedding_and_regular`). List them with the query "Usage" below and keep the list |
+| usage rows removed | any | The usage rows that go |
+| delete `<group>.<code>` (50 rows) | any | Venue rows of each struck code, deleted with nothing carried. Informational |
+| vendor ticks, no partner | any | Venues that ticked a Dienstleister (florist, photographer, …) and have no Partner-Dienstleister row. The ticks go with the group `vendor`. List them with the query "Vendors" below; staff can add the partners in the editor |
+| summary > 160 | any | Translation rows whose summary is longer than 160 characters. M1 keeps them; the content format and the editor take 160 from #83. List them with the query "Summaries" below; see Content folders |
+
+The lists. Keep each result: after M1, the columns and codes they read are gone.
+
+```sql
+-- Legal names: the conflicts and the CRM names too long for the venue.
+SELECT v.number, v.name, CASE WHEN to_jsonb(v) ->> 'legal_name' IS NULL THEN 'crm too long' ELSE 'conflict' END AS reason, to_jsonb(v) ->> 'legal_name' AS venue_legal_name, btrim(c.legal_name) AS crm_legal_name FROM venues v JOIN crm_companies c ON c.venue_id = v.id WHERE (to_jsonb(v) ->> 'legal_name' IS NOT NULL AND btrim(c.legal_name) <> to_jsonb(v) ->> 'legal_name' AND btrim(c.legal_name) <> '') OR (to_jsonb(v) ->> 'legal_name' IS NULL AND char_length(btrim(c.legal_name)) > 150) ORDER BY v.number;
+```
+
+```sql
+-- Capacity: the venues whose maximum drops to the seated figure.
+SELECT v.number, v.name, v.capacity_min, v.capacity_max, v.capacity_seated FROM venues v WHERE v.capacity_seated < v.capacity_max ORDER BY v.number;
+```
+
+```sql
+-- Daylight: the answers lost because the venue has no room.
+SELECT v.number, v.name, v.daylight FROM venues v WHERE v.daylight IS NOT NULL AND NOT EXISTS (SELECT 1 FROM rooms r WHERE r.venue_id = v.id) ORDER BY v.number;
+```
+
+```sql
+-- Usage: the venues with more than one, and the one each keeps.
+SELECT v.number, v.name, string_agg(x.term_code, ', ' ORDER BY t.position) AS usages, (array_agg(x.term_code ORDER BY t.position, x.term_code))[1] AS kept FROM venue_terms x JOIN taxonomy_terms t ON t.term_group = x.term_group AND t.code = x.term_code JOIN venues v ON v.id = x.venue_id WHERE x.term_group = 'usage' GROUP BY v.number, v.name HAVING count(*) > 1 ORDER BY v.number;
+```
+
+```sql
+-- Vendors: the Dienstleister ticks of venues without a partner row.
+SELECT v.number, v.name, string_agg(x.term_code, ', ' ORDER BY x.term_code) AS vendors FROM venue_terms x JOIN venues v ON v.id = x.venue_id WHERE x.term_group = 'vendor' AND x.term_code <> 'furniture' AND v.id::text NOT IN (SELECT unnest(xpath('//venue_id/text()', CASE WHEN to_regclass('venue_partners') IS NOT NULL THEN query_to_xml('SELECT venue_id FROM venue_partners', false, false, '') END))::text) GROUP BY v.number, v.name ORDER BY v.number;
+```
+
+```sql
+-- Summaries: longer than 160 characters.
+SELECT v.number, v.name, t.locale, char_length(t.summary) AS length FROM venue_translations t JOIN venues v ON v.id = t.venue_id WHERE char_length(t.summary) > 160 ORDER BY v.number, t.locale;
+```
+
+**2. What the deploy prints.**
+
+- **M1 runs through:** its log shows one line per row of step 1, in the same order, each after
+  Doctrine's `[notice]`:
+
+  ```text
+  #83 pre: venues = <n>
+  #83 pre: legal_name set = <n>
+  …
+  #83 pre: usage rows removed = <n>
+  #83 pre: delete suitable_for.wedding = <n>
+  …  (one delete line per code, 50 in all)
+  #83 pre: delete vendor.wedding_planner = <n>
+  #83 pre: vendor ticks, no partner = <n>
+  #83 pre: summary > 160 = <n>
+  ```
+
+  The numbers are those of step 1, unless staff saved a venue in between.
+- **A postcondition fails:** after its steps M1 compares the result with its counts: the number of
+  venues (P-venues), legal names (P-legal-name), empty descriptions (P-description), catering values in
+  all and per value (P-catering, P-catering-<value>), rooms with daylight (P-daylight), the three merge
+  targets (P-merge-<target>), one usage per venue (P-usage), no struck code left in `venue_terms`
+  (P-venue-terms) or `taxonomy_terms` (P-terms), positions 1..n (P-positions) and no dropped column left
+  (P-columns). If one differs, it stops with `#83 postcondition failed: <check>: expected <n>, got <m>;
+  …. Nothing was changed. See docs/operations.md "Form cleanup (#83)".`, and `bin/deploy` says `the
+  migration failed, the app is unchanged`. M1 rolled back whole; a migration before it in the same
+  deploy (such as #79's) stays applied, and is additive. Tell the lead, do not retry.
+- **Any other error in M1** (a lock timeout after 15 s, a dropped connection): the same state, because
+  M1's transaction rolls back. Deploy again at a quieter moment; if it repeats, tell the lead.
+
+A note on the deploy window: M1 is not additive (§Deploy and purge, step 3, names it among the
+exceptions). For the seconds between M1 and the sync the old code runs without the columns it selects
+(`own_catering`, `capacity_seated`, `daylight`, `max_room_height_m`, `opening_hours`, `capacity_note`,
+the room columns) and without the struck codes: venue pages, listings and the home page that are not in
+the HTTP cache answer 500, and so do the CMS, the portal and a staff save. This is read from the code,
+not rehearsed. Deploy on a quiet evening.
+
+**3. After the deploy (read-only).** From the main checkout, as in step 1:
+
+```sql
+SELECT 'M1 applied' AS metric, (SELECT count(*) FROM doctrine_migration_versions WHERE version = 'DoctrineMigrations\Version20261213180346') AS n
+UNION ALL SELECT 'dropped columns left', (SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema() AND (table_name, column_name) IN (('venue_translations', 'opening_hours'), ('venue_translations', 'capacity_note'), ('venues', 'capacity_seated'), ('venues', 'own_catering'), ('venues', 'daylight'), ('venues', 'max_room_height_m'), ('rooms', 'capacity_min'), ('rooms', 'capacity_max'), ('rooms', 'capacity_apero_min'), ('rooms', 'capacity_seminar_min'), ('rooms', 'capacity_seminar_max'), ('rooms', 'capacity_concert_min'), ('rooms', 'capacity_concert_max'), ('rooms', 'height_m'), ('rooms', 'floor_material')))
+UNION ALL SELECT 'terms', (SELECT count(*) FROM taxonomy_terms)
+UNION ALL SELECT 'term groups', (SELECT count(DISTINCT term_group) FROM taxonomy_terms)
+UNION ALL SELECT 'venues with catering', (SELECT count(*) FROM venues WHERE catering IS NOT NULL)
+UNION ALL SELECT 'rooms with daylight', (SELECT count(*) FROM rooms WHERE daylight IS NOT NULL)
+UNION ALL SELECT 'venues with dining.grill', (SELECT count(*) FROM venue_terms WHERE term_group = 'dining' AND term_code = 'grill')
+UNION ALL SELECT 'venues with amenity.parking', (SELECT count(*) FROM venue_terms WHERE term_group = 'amenity' AND term_code = 'parking')
+UNION ALL SELECT 'venues with service.furniture_included', (SELECT count(*) FROM venue_terms WHERE term_group = 'service' AND term_code = 'furniture_included')
+UNION ALL SELECT 'venues with more than one usage', (SELECT count(*) FROM (SELECT venue_id FROM venue_terms WHERE term_group = 'usage' GROUP BY venue_id HAVING count(*) > 1) x)
+UNION ALL SELECT 'venues with a legal name', (SELECT count(*) FROM venues WHERE legal_name IS NOT NULL);
+```
+
+| Row | Expected | Otherwise |
+|---|---|---|
+| M1 applied | 1 | 0: M1 did not run. Read the migration step of the deploy log (step 2) |
+| dropped columns left | 0 | Above 0 with M1 applied: tell the lead |
+| terms | 92 | Tell the lead |
+| term groups | 14 | Tell the lead |
+| venues with catering | `catering signal` of the deploy log, right after the deploy | Different later, as staff set catering in the editor |
+| rooms with daylight | `rooms of daylight venues` | As above |
+| venues with dining.grill | `merge dining.grill after` | As above |
+| venues with amenity.parking | `merge amenity.parking after` | As above |
+| venues with service.furniture_included | `merge service.furniture_included after` | As above |
+| venues with more than one usage | 0 | Above 0: tell the lead (the unique index forbids it) |
+| venues with a legal name | `legal_name set` + `legal_name fill from crm` | As above |
+
+- **The lists** of step 1 are the work lists: legal names to align, venues to give a room with its
+  daylight, partners to add, summaries to shorten. The deploy cleared the HTTP cache, so no `purge` is
+  needed; a CMS save purges the venue and the lists itself.
+
+**Content folders.** The content format lost the struck keys and codes (`docs/content-format.md` lists
+them): the object `faq`, `capacity.seated`, `translations.<locale>.opening_hours` and `capacity_note`,
+the groups `terms.suitable_for`, `terms.furniture`, `terms.vendor` and `main_terms.suitable_for`, the
+rooms' own `capacity`, `height_m`, `floor_material`, `seating.seminar`, `seating.concert` and the apéro
+minimum, and every struck code. A folder that still holds one is refused whole by the import (`/: Unknown
+properties: …` or the code's path), as #65's `tier` was. In the main checkout, before the next
+`import-dry`:
+
+1. `sh bin/prod-import export`. Both exports rewrite the keys they own: catering comes from the form as
+   `catering`, the term groups hold only codes that still exist, and `terms.suitable_for`,
+   `terms.vendor` and `main_terms.suitable_for` are removed.
+2. Remove the keys no export removes:
+
+   ```sh
+   perl -0pi -e 's/^  seated: .*\n//mg; s/^faq:.*\n(?:  .*\n)*//mg; s/^    (?:opening_hours|capacity_note):.*\n(?:      .*\n)*//mg' content/venues/*/venue.yaml
+   ```
+
+   It deletes the line `seated:` under `capacity:`, the whole `faq:` block, and the opening hours and
+   capacity note of every locale (a multi-line text with its lines). A second run changes nothing.
+3. `sh bin/prod-import import-dry`. A folder that still fails is listed with the path of the key
+   (`<key>: /rooms/0: Unknown properties: height_m`, for example): remove that key from its
+   `venue.yaml` by hand and run the dry run again, until no folder fails. A summary longer than 160
+   characters fails as `/translations/de/summary`: shorten it in the folder.
+
+What the next real import does to the values M1 carried. The import writes a folder's values, an
+omitted key as empty, so for every venue whose folder changed (after steps 1 and 2, nearly all of
+them; venues staff edited stay `cms_edited` and are kept whole):
+
+- the description is the export's again, without the opening hours and capacity note paragraphs M1
+  appended (the export writes neither text any more);
+- the maximum guests are the export's `capacity.max`, not the seated figure;
+- a legal name M1 took from the CRM is emptied, because the export writes no `billing`;
+- rooms, catering and terms are the folder's.
+
+This is read from the import's rules, not rehearsed. The dry run lists such venues as `updated`. If M1's
+values must stay for them, the owner decides before the real import: edit those venues in the CMS (they
+are kept from then on), or import only what the dry run shows is wanted. Tell the lead before importing
+when unsure.
+
+**Undo.** Revert the #83 commits on `main` and wait for CI. Then restore production from the Neon branch
+`pre-83-<date>` of step 0 (§Restore production) and deploy at once. Only the branch brings back every
+struck value; the writes made since the deploy are lost with it. Reverting the code alone fails: the old
+code reads the columns M1 dropped.
+
+M1's `down()` is not complete. It brings back the schema, the 149 terms at their old positions and the
+old CHECKs, and fills what a new value names: `catering` goes back to `own_catering` (`fixed_partner` →
+`fixed_caterer`, `in_house_or_own` and `own_only` → `allowed`) with the ticks `external_caterers`
+(`in_house_or_own`, `own_only`) and `catering_available` (`in_house_or_own`, `in_house`);
+`service.furniture_included` goes back to `vendor.furniture`; a venue's daylight is yes when any of its
+rooms says yes, else no, else unknown. It cannot restore:
+
+- every deleted code (the 50 rows of step 1 and the whole groups `suitable_for`, `furniture`, `vendor`),
+  `surroundings.barbecue` next to `dining.grill`, `amenity.parking_area` next to `amenity.parking`,
+  `furniture.chairs` and `furniture.tables`, `amenity.own_kitchen`, and the usage terms after the first;
+- `capacity_seated` and the maximum and minimum it replaced;
+- `opening_hours` and `capacity_note` (their text stays in the description);
+- the rooms' own guest range (copied values stay in the banquet range), seminar and concert ranges, apéro
+  minimum, height and floor, and `venues.max_room_height_m`;
+- the daylight of venues without rooms;
+- which legal names came from the CRM.
+
+So the lead takes `down()` only when the writes made since the deploy count for more than the struck
+values. In the app directory, before deploying the revert:
+
+```sh
+/usr/local/php85/bin/php bin/console doctrine:migrations:execute 'DoctrineMigrations\Version20261213180346' --down --no-interaction
+```
+
+This path is not rehearsed; it is read from the code. Between `down()` and the sync of the revert the
+new code runs on the old columns, which its mapping does not know (the deploy window in reverse).

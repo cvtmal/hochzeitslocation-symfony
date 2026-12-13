@@ -37,10 +37,10 @@ final class ImportContentCommandTest extends KernelTestCase
         self::assertSame(['castle', true], [$venue['main_kind'], $venue['apero_location']]);
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', (string) $venue['content_hash']);
         self::assertSame('Zürich', $this->connection->fetchOne('SELECT name FROM towns WHERE id = ?', [$venue['town_id']]));
-        self::assertSame(['+41441234567', 'anfragen@example.ch', '0.9', 'Bahnhof Beispiel', 'allowed', true, null, null], [
-            $venue['phone'], $venue['inquiry_email'], $venue['distance_station_km'], $venue['station_name'], $venue['own_catering'], $venue['daylight'], $venue['rating_score'], $venue['rating_count'],
+        self::assertSame(['+41441234567', 'anfragen@example.ch', '0.9', 'Bahnhof Beispiel', 'fixed_partner', null, null], [
+            $venue['phone'], $venue['inquiry_email'], $venue['distance_station_km'], $venue['station_name'], $venue['catering'], $venue['rating_score'], $venue['rating_count'],
         ]);
-        self::assertSame([2, 180, '6.50'], [$venue['room_count'], $venue['largest_room_m2'], $venue['max_room_height_m']]);
+        self::assertSame([2, 180], [$venue['room_count'], $venue['largest_room_m2']]);
 
         $id = $venue['id'];
         self::assertSame('schloss-beispiel', $this->connection->fetchOne("SELECT slug FROM venue_translations WHERE venue_id = ? AND locale = 'de'", [$id]));
@@ -50,9 +50,9 @@ final class ImportContentCommandTest extends KernelTestCase
         );
         self::assertSame(0, $this->rows('venue_rating_highlights') + $this->rows('venue_reviews'));
         self::assertSame(
-            [['content_key' => 'rittersaal', 'position' => 1, 'capacity_banquet_min' => 20, 'capacity_banquet_max' => 100, 'capacity_apero_max' => null, 'name' => 'Rittersaal'],
-                ['content_key' => 'gewoelbekeller', 'position' => 2, 'capacity_banquet_min' => null, 'capacity_banquet_max' => null, 'capacity_apero_max' => 60, 'name' => 'Gewölbekeller']],
-            $this->connection->fetchAllAssociative('SELECT r.content_key, r.position, r.capacity_banquet_min, r.capacity_banquet_max, r.capacity_apero_max, t.name FROM rooms r JOIN room_translations t ON t.room_id = r.id WHERE r.venue_id = ? ORDER BY r.position', [$id]),
+            [['content_key' => 'rittersaal', 'position' => 1, 'daylight' => true, 'capacity_banquet_min' => 20, 'capacity_banquet_max' => 100, 'capacity_apero_max' => null, 'name' => 'Rittersaal'],
+                ['content_key' => 'gewoelbekeller', 'position' => 2, 'daylight' => false, 'capacity_banquet_min' => null, 'capacity_banquet_max' => null, 'capacity_apero_max' => 60, 'name' => 'Gewölbekeller']],
+            $this->connection->fetchAllAssociative('SELECT r.content_key, r.position, r.daylight, r.capacity_banquet_min, r.capacity_banquet_max, r.capacity_apero_max, t.name FROM rooms r JOIN room_translations t ON t.room_id = r.id WHERE r.venue_id = ? ORDER BY r.position', [$id]),
         );
 
         self::assertStringContainsString('created    schloss-beispiel', $this->display());
@@ -290,14 +290,14 @@ final class ImportContentCommandTest extends KernelTestCase
             'address' => ['street' => 'Seestrasse 1', 'zip' => '8001', 'town' => 'Zürich'],
             'distances' => ['station' => ['km' => 0.9, 'name' => 'Bahnhof Beispiel']],
             'contact' => ['phone' => '+41441234567', 'inquiry_email' => 'anfragen@example.ch'],
-            'faq' => ['own_catering' => 'allowed', 'daylight' => true],
+            'catering' => 'fixed_partner',
             'main_kind' => 'castle',
             'apero_location' => true,
             'terms' => ['kind' => ['villa', 'hotel'], 'style' => ['romantic'], 'setting' => ['lake']],
             'main_terms' => ['setting' => 'lake'],
             'rooms' => [
-                ['key' => 'rittersaal', 'translations' => ['de' => ['name' => 'Rittersaal']], 'area_m2' => 180, 'height_m' => 6.5, 'seating' => ['banquet' => ['min' => 20, 'max' => 100]]],
-                ['key' => 'gewoelbekeller', 'translations' => ['de' => ['name' => 'Gewölbekeller']], 'area_m2' => 60, 'height_m' => 2.4, 'seating' => ['apero' => ['max' => 60]]],
+                ['key' => 'rittersaal', 'translations' => ['de' => ['name' => 'Rittersaal']], 'area_m2' => 180, 'daylight' => true, 'seating' => ['banquet' => ['min' => 20, 'max' => 100]]],
+                ['key' => 'gewoelbekeller', 'translations' => ['de' => ['name' => 'Gewölbekeller']], 'area_m2' => 60, 'daylight' => false, 'seating' => ['apero' => ['max' => 60]]],
             ],
         ], 'Schloss Beispiel');
         $this->content->venue('seehaus-muster', ['address' => ['zip' => '8050']], 'Seehaus Muster');

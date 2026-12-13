@@ -29,7 +29,7 @@ final class OwnerContentExporter
     public const string LEFT_OUT_AVIF = 'an AVIF image, which the import refuses';
     public const string LEFT_OUT_DOWNLOAD = 'the download failed; the next run tries again';
 
-    private const array COUNTERS = ['updated', 'unchanged', 'photos', 'cached', 'downloaded', 'wouldDownload', 'failed', 'leftOut', 'priceLevel', 'seated', 'standing', 'party', 'noCurfew', 'curfewAt', 'ownCatering', 'capacityNote', 'partyNote', 'openingHours', 'parkingText'];
+    private const array COUNTERS = ['updated', 'unchanged', 'photos', 'cached', 'downloaded', 'wouldDownload', 'failed', 'leftOut', 'priceLevel', 'standing', 'party', 'noCurfew', 'curfewAt', 'catering', 'partyNote', 'parkingText'];
 
     public function __construct(
         private readonly ContentReader $reader,
@@ -63,7 +63,6 @@ final class OwnerContentExporter
         $unmapped = [];
         $photosLeftOut = [];
         $spotCheck = [];
-        $withoutSeated = [];
         $withoutStanding = [];
         $exported = [];
         $seen = [];
@@ -105,9 +104,6 @@ final class OwnerContentExporter
             if ($facts->spotCheck) {
                 $spotCheck[] = $key;
             }
-            if (null === $facts->seated) {
-                $withoutSeated[] = $key;
-            }
             if (null === $facts->standing) {
                 $withoutStanding[] = $key;
             }
@@ -132,7 +128,7 @@ final class OwnerContentExporter
             $unmapped[$section] = $answers;
         }
 
-        $report = new OwnerExportReport($dryRun, $counts, $notes, $unresolved, $unmapped, $photosLeftOut, $spotCheck, $withoutSeated, $withoutStanding);
+        $report = new OwnerExportReport($dryRun, $counts, $notes, $unresolved, $unmapped, $photosLeftOut, $spotCheck, $withoutStanding);
         // Written in a dry run too: the unmapped answers are cells and never reach the console (PD8).
         ContentYamlFile::replace($root.'/'.self::REPORT_FILE, $report->markdown());
 
@@ -231,15 +227,12 @@ final class OwnerContentExporter
     private static function tally(OwnerFacts $facts, array &$counts): void
     {
         $counts['priceLevel'] += (int) (null !== $facts->priceLevel);
-        $counts['seated'] += (int) (null !== $facts->seated);
         $counts['standing'] += (int) (null !== $facts->standing);
         $counts['party'] += (int) (null !== $facts->partyAllowed);
         $counts['noCurfew'] += (int) (false === $facts->hasCurfew);
         $counts['curfewAt'] += (int) (null !== $facts->curfewAt);
-        $counts['ownCatering'] += (int) (null !== $facts->ownCatering);
-        $counts['capacityNote'] += (int) (null !== $facts->capacityNote);
+        $counts['catering'] += (int) (null !== $facts->catering);
         $counts['partyNote'] += (int) (null !== $facts->partyNote);
-        $counts['openingHours'] += (int) (null !== $facts->openingHours);
         $counts['parkingText'] += (int) (null !== $facts->parkingText);
     }
 }

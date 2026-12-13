@@ -36,12 +36,12 @@ final readonly class FilterSet
         'Party möglich' => ['party'],
         'Sperrstunde' => ['curfew'],
         'Nutzung' => ['usage=exclusive'],
-        // The term until #83 brings the Catering select.
+        // Since #83 an alias on venues.catering (SearchCriteria::ALIAS_CODES): own caterer allowed.
         'Catering' => ['amenity=external_caterers'],
         'Ernährung' => ['dining=vegan', 'dining=halal', 'dining=kosher'],
         'Menü ab pro Gast' => ['menu'],
         'Preisniveau' => ['price=moderate'],
-        // A checkbox until #83 stores the number of rooms.
+        // The tick, which a number of rooms sets too (#83, venues.overnight_rooms).
         'Zimmer vor Ort' => ['amenity=overnight'],
         'Garten' => ['surroundings=garden'],
         'Seeblick' => ['amenity=lake_view'],

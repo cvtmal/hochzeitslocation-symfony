@@ -105,6 +105,12 @@ final class LocationEditController extends AbstractController
         return $this->save(LocationCard::Contact, $number, $request);
     }
 
+    #[Route('/haeufige-fragen', name: 'portal_location_faq', methods: ['POST'])]
+    public function faq(int $number, Request $request): Response
+    {
+        return $this->save(LocationCard::Faq, $number, $request);
+    }
+
     #[Route('/rechnung', name: 'portal_location_billing', methods: ['POST'])]
     public function billing(int $number, Request $request): Response
     {
@@ -115,12 +121,6 @@ final class LocationEditController extends AbstractController
     public function offer(int $number, Request $request): Response
     {
         return $this->save(LocationCard::Offer, $number, $request);
-    }
-
-    #[Route('/faq', name: 'portal_location_faq', methods: ['POST'])]
-    public function faq(int $number, Request $request): Response
-    {
-        return $this->save(LocationCard::Faq, $number, $request);
     }
 
     #[Route('/gaeste', name: 'portal_location_capacity', methods: ['POST'])]

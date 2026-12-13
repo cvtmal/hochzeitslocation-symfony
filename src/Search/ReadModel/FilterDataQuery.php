@@ -59,8 +59,9 @@ final class FilterDataQuery implements ResetInterface
     /**
      * The group's codes that have data or are active, in vocabulary order (position). A kind
      * has data when it is a published venue's Haupt-Art or one of its weitere Arten; the ceremony
-     * free_ceremony when a venue has it drinnen or draussen (ListingSql::FREE_CEREMONY). A group
-     * that is not a listing filter has none.
+     * free_ceremony when a venue has it drinnen or draussen (ListingSql::FREE_CEREMONY); an alias
+     * code (SearchCriteria::ALIAS_CODES) when a venue matches ListingSql::alias(), at its place of
+     * aliasBefore(). A group that is not a listing filter has none.
      *
      * @param list<string> $active
      *
@@ -104,22 +105,45 @@ final class FilterDataQuery implements ResetInterface
         $published = new ListingSql(SearchCriteria::none(), $this->enabledLocale->default());
         $freeCeremony = ListingSql::FREE_CEREMONY;
 
+        $params = $published->params + ['groups' => array_map(static fn (TermGroup $group): string => $group->value, array_values(SearchCriteria::PARAMS))];
+        $types = $published->types + ['groups' => ArrayParameterType::STRING];
+        $aliases = '';
+        $n = 0;
+        foreach (SearchCriteria::ALIAS_CODES as $group => $codes) {
+            foreach ($codes as $code) {
+                $key = 'alias_'.$n++;
+                $predicate = ListingSql::alias(TermGroup::from($group), $code);
+                $params += [$key.'_group' => $group, $key.'_code' => $code, $key.'_before' => self::aliasBefore($group, $code)];
+                $aliases .= <<<SQL
+
+                    UNION ALL
+                    SELECT CAST(:{$key}_group AS VARCHAR), CAST(:{$key}_code AS VARCHAR), COALESCE((
+                        SELECT a.position - 0.5 FROM taxonomy_terms a WHERE a.term_group = :{$key}_group AND a.code = :{$key}_before
+                    ), 1000000), EXISTS (
+                        SELECT 1 FROM {$published->from} WHERE {$predicate} AND {$published->where}
+                    )
+                    SQL;
+            }
+        }
+
         return new SqlStatement(
             <<<SQL
-                SELECT t.term_group, t.code, EXISTS (
-                    SELECT 1 FROM venue_terms x JOIN {$published->from} ON v.id = x.venue_id
-                    WHERE x.term_group = t.term_group AND x.term_code = t.code AND {$published->where}
-                ) OR (t.term_group = 'kind' AND EXISTS (
-                    SELECT 1 FROM {$published->from} WHERE v.main_kind = t.code AND {$published->where}
-                )) OR (t.term_group = 'ceremony' AND t.code = 'free_ceremony' AND EXISTS (
-                    SELECT 1 FROM {$published->from} WHERE {$freeCeremony} AND {$published->where}
-                )) AS has_data
-                FROM taxonomy_terms t
-                WHERE t.term_group IN (:groups)
-                ORDER BY t.term_group, t.position
+                SELECT term_group, code, has_data FROM (
+                    SELECT t.term_group, t.code, CAST(t.position AS NUMERIC) AS sort, EXISTS (
+                        SELECT 1 FROM venue_terms x JOIN {$published->from} ON v.id = x.venue_id
+                        WHERE x.term_group = t.term_group AND x.term_code = t.code AND {$published->where}
+                    ) OR (t.term_group = 'kind' AND EXISTS (
+                        SELECT 1 FROM {$published->from} WHERE v.main_kind = t.code AND {$published->where}
+                    )) OR (t.term_group = 'ceremony' AND t.code = 'free_ceremony' AND EXISTS (
+                        SELECT 1 FROM {$published->from} WHERE {$freeCeremony} AND {$published->where}
+                    )) AS has_data
+                    FROM taxonomy_terms t
+                    WHERE t.term_group IN (:groups){$aliases}
+                ) terms
+                ORDER BY term_group, sort
                 SQL,
-            $published->params + ['groups' => array_map(static fn (TermGroup $group): string => $group->value, array_values(SearchCriteria::PARAMS))],
-            $published->types + ['groups' => ArrayParameterType::STRING],
+            $params,
+            $types,
         );
     }
 
@@ -127,6 +151,18 @@ final class FilterDataQuery implements ResetInterface
     {
         $this->answers = null;
         $this->terms = null;
+    }
+
+    /**
+     * The code an alias's chip comes before: the place the deleted term had in the vocabulary (#83).
+     * Without that code (or without an entry) the alias comes last in its group.
+     */
+    private static function aliasBefore(string $group, string $code): string
+    {
+        return match ($group.'.'.$code) {
+            'amenity.external_caterers' => 'corkage',
+            default => '',
+        };
     }
 
     /**

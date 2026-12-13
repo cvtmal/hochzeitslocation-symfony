@@ -83,12 +83,11 @@ final class VenueTest extends TestCase
     {
         $venue = VenueObjects::venue();
         $venue->changeDistances('1.5', 'Stäfa', '12.0', null, null, null);
-        $venue->summariseRooms(3, 240, '4.20');
+        $venue->summariseRooms(3, 240);
 
         self::assertSame(1.5, $venue->distanceStationKm());
         self::assertSame(12.0, $venue->distanceHighwayKm());
         self::assertNull($venue->distanceAirportKm());
-        self::assertSame(4.2, $venue->maxRoomHeightM());
         self::assertSame(3, $venue->roomCount());
     }
 

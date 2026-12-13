@@ -20,13 +20,14 @@ use App\Venues\Entity\Room;
 use App\Venues\Entity\TaxonomyTerm;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueDocument;
+use App\Venues\Entity\VenueFaqEntry;
 use App\Venues\Entity\VenuePartner;
 use App\Venues\Entity\VenueTranslation;
 use App\Venues\Entity\VenueWeddingPackage;
 use App\Venues\Repository\TaxonomyTermRepository;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\ValueObject\Award;
-use App\Venues\ValueObject\FloorMaterial;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
@@ -52,8 +53,8 @@ use function Zenstruck\Foundry\Persistence\save;
  * - Every canton (venue i is in canton i % 26, in its 1st–3rd most populous town), plus one
  *   Liechtenstein venue (#46), and every package (#65: 9 Premium, 21 Standard, 30 Gratis,
  *   spread over the cantons), each with an award on its first three venues and none on the rest.
- * - 1–5 rooms, 0–2 documents, terms of every group (one main setting each, "Hochzeit"
- *   always). No own rating or reviews: #53 retired them.
+ * - 1–5 rooms, 0–2 documents, terms of every group (one main setting each). No own rating or
+ *   reviews: #53 retired them.
  * - Art and Stil (#59): every venue has a Haupt-Art, 0–3 weitere Arten (never the Haupt-Art),
  *   0–2 Stile, and about one in four is an Apéro-Location. They come from a seeded RNG of
  *   their own per venue, so faker's sequence carries none of them.
@@ -86,6 +87,14 @@ use function Zenstruck\Foundry\Persistence\save;
  *   (some venues with prices), a hotel distance, a curfew extension (some venues with a curfew)
  *   and, on paid venues, an offer (some of them long expired). Mikrofon and Platz für Apéro draussen
  *   go to every fifth and seventh venue of all 60.
+ * - Form cleanup (#83): no struck field, group or code is written; the summary is at most 160
+ *   characters; a room has a banquet range (the first room's maximum is the venue's), sometimes an
+ *   apéro maximum and daylight. Index-based shares of the wedding-facts venues get each catering
+ *   value, a corkage (with the tick amenity.corkage), overnight rooms (with amenity.overnight) and
+ *   parking spaces, free or not (with amenity.parking), as the wedding card's tick rule does. Each
+ *   wedding-facts venue has exactly one usage.
+ * - Own FAQ entries (#83 follow-up): the first Standard venue among the wedding-facts venues has the two
+ *   questions of FAQ_ENTRIES, shown after its generated questions. No draw.
  *
  * Names come from the word lists below and texts from faker; nothing is taken from
  * eventlokale.
@@ -145,6 +154,11 @@ final class DemoStory extends Story
         ['Saal exklusiv', PriceUnit::Flat, null],
     ];
     private const PARTNER_NAMES = ['Atelier Muster', 'Studio Beispiel', 'Werkstatt Demo', 'Team Fiktiv'];
+    /** The own «Häufige Fragen» of one Standard venue, in position order. */
+    public const array FAQ_ENTRIES = [
+        ['Dürfen wir unseren Hund mitbringen?', 'Ja, Hunde sind im Garten und auf der Terrasse willkommen.'],
+        ['Gibt es einen Raum für die Kinder?', "Ja, das Spielzimmer im ersten Stock.\nBetreuung vermitteln wir auf Anfrage."],
+    ];
 
     private const CAPACITIES = [40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600, 800, 1000, 1200];
     private const ROOM_NAMES = ['Saal', 'Foyer', 'Gewölbekeller', 'Salon', 'Wintergarten'];
@@ -227,8 +241,29 @@ final class DemoStory extends Story
             flush_after(fn () => $this->createMedia($i, $name, $venue, $rooms, $documents));
         }
 
-        flush_after(fn () => $this->createWeddingFacts($created, $olderTerms));
+        $amenities = flush_after(fn (): array => $this->createWeddingFacts($created, $olderTerms));
         flush_after(fn () => $this->createAusstattung($created, $terms));
+        flush_after(fn () => $this->createFormCleanup($created, $terms['amenity'], $amenities));
+        flush_after(fn () => $this->createFaqEntries($created));
+    }
+
+    /**
+     * The two FAQ_ENTRIES on the first Standard venue with wedding facts (even index), so its page shows
+     * them after the generated questions (see the class docblock).
+     *
+     * @param array<int, array{string, Venue, list<Room>, list<VenueDocument>, VenueTranslation}> $created
+     */
+    private function createFaqEntries(array $created): void
+    {
+        foreach ($created as $i => [, $venue]) {
+            if (0 === $i % 2 && Package::Standard === $venue->package()) {
+                foreach (self::FAQ_ENTRIES as $index => [$question, $answer]) {
+                    save(new VenueFaqEntry($venue, $index + 1, $question, $answer));
+                }
+
+                return;
+            }
+        }
     }
 
     /**
@@ -242,7 +277,7 @@ final class DemoStory extends Story
         // Art, Stil and Apéro draw from this RNG alone, never from faker (see the class docblock).
         $random = new Randomizer(new Mt19937(self::KIND_SEED + $i));
         $mainKind = VenueKind::cases()[$random->getInt(0, \count(VenueKind::cases()) - 1)];
-        $factory = VenueFactory::new()->withFaq()->mainKind($mainKind)->package($package)->award($award);
+        $factory = VenueFactory::new()->mainKind($mainKind)->package($package)->award($award);
         if (0 !== $i % 4) {
             $factory = $factory->withContact();
         }
@@ -276,7 +311,7 @@ final class DemoStory extends Story
             'venue' => $venue,
             'locale' => 'de',
             'slug' => $slug,
-            'summary' => self::text($faker, 190),
+            'summary' => self::text($faker, 150),
             'description' => 0 === $i % 2 ? self::text($faker, 900) : null,
             'metaDescription' => self::text($faker, 150),
             'parkingText' => $faker->boolean() ? self::text($faker, 200) : null,
@@ -313,9 +348,12 @@ final class DemoStory extends Story
      *
      * @param array<int, array{string, Venue, list<Room>, list<VenueDocument>, VenueTranslation}> $created by index
      * @param array<string, list<TaxonomyTerm>>                                                   $terms
+     *
+     * @return array<int, list<string>> the amenity codes each venue got, by index
      */
-    private function createWeddingFacts(array $created, array $terms): void
+    private function createWeddingFacts(array $created, array $terms): array
     {
+        $amenities = [];
         foreach ($created as $i => [, $venue, , , $translation]) {
             if (0 !== $i % 2) {
                 continue;
@@ -326,7 +364,7 @@ final class DemoStory extends Story
             $venue->changePriceLevel(PriceLevel::cases()[$step % 3]);
             $this->createPrices(new Randomizer(new Mt19937(self::PRICE_SEED + $i)), $i, $step, $venue, $translation);
             if (0 !== $step % 5) {
-                $venue->changeSeatingCapacity(max(1, intdiv($venue->capacityMax() * 2, 3)), $venue->capacityMax());
+                $venue->changeStandingCapacity($venue->capacityMax());
             }
             match ($step % 4) {
                 1 => $venue->describePartyRules(PartyAllowed::Yes, false, null, null),
@@ -339,12 +377,12 @@ final class DemoStory extends Story
             }
             $translation->describeWedding(
                 self::AMBIENCES[$step % \count(self::AMBIENCES)],
-                0 === $step % 4 ? 'Mit Tanzfläche sind es etwas weniger Sitzplätze.' : null,
                 2 === $step % 4 ? 'Ab Mitternacht nur noch Musik in Zimmerlautstärke.' : null,
-                0 === $step % 3 ? 'Mai bis Oktober, täglich ab 10 Uhr' : null,
             );
 
-            foreach ([TermGroup::Ceremony, TermGroup::Amenity, TermGroup::Dining, TermGroup::Vendor, TermGroup::Usage, TermGroup::Language] as $group) {
+            $amenities[$i] = [];
+            // Usage is a single choice (#83): exactly one per venue.
+            foreach ([TermGroup::Ceremony, TermGroup::Amenity, TermGroup::Dining, TermGroup::Usage, TermGroup::Language] as $group) {
                 $count = TermGroup::Usage === $group ? 1 : $random->getInt(0, 3);
                 if (0 === $count) {
                     continue;
@@ -353,7 +391,54 @@ final class DemoStory extends Story
                 \assert([] !== $groupTerms);
                 foreach ($random->pickArrayKeys($groupTerms, $count) as $key) {
                     VenueTermFactory::createOne(['venue' => $venue, 'term' => $groupTerms[$key], 'isMain' => false]);
+                    if (TermGroup::Amenity === $group) {
+                        $amenities[$i][] = $groupTerms[$key]->code();
+                    }
                 }
+            }
+        }
+
+        return $amenities;
+    }
+
+    /**
+     * The #83 fields of the wedding-facts venues (see the class docblock), index-based, no draw. A number adds its
+     * tick when the venue lacks it, as ChangeVenueWeddingFactsHandler does.
+     *
+     * @param array<int, array{string, Venue, list<Room>, list<VenueDocument>, VenueTranslation}> $created   by index
+     * @param list<TaxonomyTerm>                                                                  $amenity   the amenity vocabulary
+     * @param array<int, list<string>>                                                            $amenities the amenity codes each venue got
+     */
+    private function createFormCleanup(array $created, array $amenity, array $amenities): void
+    {
+        $byCode = [];
+        foreach ($amenity as $term) {
+            $byCode[$term->code()] = $term;
+        }
+        foreach ($amenities as $i => $codes) {
+            $venue = $created[$i][1];
+            $step = intdiv($i, 2);
+            $ticks = [];
+
+            // Every catering value on six venues, unknown on the other six.
+            $catering = $step % 5 < 4 ? Catering::cases()[$step % 5] : null;
+            $corkage = null;
+            if (null !== $catering && $catering->allowsOwnCaterer() && 0 === $step % 2) {
+                $corkage = (10 + $step) * 100;
+                $ticks[] = 'corkage';
+            }
+            $venue->describeCatering($catering, $corkage);
+            if (1 === $step % 6) {
+                $venue->changeOvernightRooms(4 + $step);
+                $ticks[] = 'overnight';
+            }
+            if (3 === $step % 4) {
+                $venue->describeParking(20 + 5 * $step, 3 === $step % 8);
+                $ticks[] = 'parking';
+            }
+
+            foreach (array_diff($ticks, $codes) as $code) {
+                VenueTermFactory::createOne(['venue' => $venue, 'term' => $byCode[$code] ?? throw new \LogicException(\sprintf('No term amenity.%s: run the migrations.', $code)), 'isMain' => false]);
             }
         }
     }
@@ -529,7 +614,8 @@ final class DemoStory extends Story
     }
 
     /**
-     * 1–5 rooms; the first one holds the venue's full capacity. The room facts on the venue
+     * 1–5 rooms, each with a banquet range; the first one's maximum is the venue's full capacity.
+     * Some have an apéro maximum (never a minimum, #83) and daylight. The room facts on the venue
      * are computed from them.
      *
      * @return list<Room>
@@ -539,40 +625,32 @@ final class DemoStory extends Story
         $rooms = [];
         $count = $faker->numberBetween(1, 5);
         $largest = 0;
-        $tallest = 0.0;
         for ($position = 1; $position <= $count; ++$position) {
             $roomMax = 1 === $position ? $capacityMax : $faker->numberBetween(max(10, intdiv($capacityMax, 5)), $capacityMax);
-            $factory = RoomFactory::new();
-            foreach (Seating::cases() as $seating) {
-                if ($faker->boolean(60)) {
-                    $seatingMax = $faker->numberBetween(max(1, intdiv($roomMax, 3)), $roomMax);
-                    $factory = $factory->withSeating($seating, $faker->boolean() ? null : $faker->numberBetween(1, $seatingMax), $seatingMax);
-                }
+            $factory = RoomFactory::new()->withSeating(Seating::Banquet, $faker->boolean() ? null : $faker->numberBetween(1, intdiv($roomMax, 2)), $roomMax);
+            if ($faker->boolean(60)) {
+                $factory = $factory->withSeating(Seating::Apero, null, $faker->numberBetween($roomMax, intdiv($roomMax * 3, 2)));
             }
 
             $room = $factory->create([
                 'venue' => $venue,
                 'position' => $position,
-                'capacityMin' => $faker->boolean() ? null : $faker->numberBetween(1, intdiv($roomMax, 2)),
-                'capacityMax' => $roomMax,
                 'areaM2' => $faker->numberBetween($roomMax, $roomMax * 2),
-                'heightM' => \sprintf('%.2f', $faker->randomFloat(2, 2.4, 9.5)),
-                'floorMaterial' => $faker->randomElement([...FloorMaterial::cases(), null]),
+                'daylight' => $faker->randomElement([true, true, false, null]),
             ]);
             $rooms[] = $room;
             RoomTranslationFactory::createOne(['room' => $room, 'locale' => 'de', 'name' => self::ROOM_NAMES[$position - 1], 'description' => $faker->boolean() ? self::text($faker, 300) : null]);
             $largest = max($largest, (int) $room->areaM2());
-            $tallest = max($tallest, (float) $room->heightM());
         }
 
-        $venue->summariseRooms($count, $largest, \sprintf('%.2f', $tallest));
+        $venue->summariseRooms($count, $largest);
 
         return $rooms;
     }
 
     /**
-     * 1–2 settings (the first is the main one), "Hochzeit" plus 0–4 other occasions and 0–4
-     * terms of every other group, from faker. 0–3 weitere Arten without the Haupt-Art, 0–2 Stile
+     * 1–2 settings (the first is the main one) and 0–4 terms (at most the group's) of
+     * infrastructure, technology and surroundings, from faker. 0–3 weitere Arten without the Haupt-Art, 0–2 Stile
      * and the Apéro-Location flag (one in four), from the venue's own RNG.
      *
      * @param array<string, list<TaxonomyTerm>> $terms
@@ -581,13 +659,10 @@ final class DemoStory extends Story
     {
         $picks = [
             'setting' => $faker->randomElements($terms['setting'], $faker->numberBetween(1, 2)),
-            'suitable_for' => [
-                $terms['suitable_for'][0],
-                ...$faker->randomElements(\array_slice($terms['suitable_for'], 1), $faker->numberBetween(0, 4)),
-            ],
         ];
-        foreach (['infrastructure', 'furniture', 'technology', 'surroundings'] as $group) {
-            $picks[$group] = $faker->randomElements($terms[$group], $faker->numberBetween(0, 4));
+        foreach (['infrastructure', 'technology', 'surroundings'] as $group) {
+            // #83 left some groups with fewer than four codes (before the #79 ones).
+            $picks[$group] = $faker->randomElements($terms[$group], $faker->numberBetween(0, min(4, \count($terms[$group]))));
         }
 
         $furtherKinds = array_values(array_filter($terms['kind'], static fn (TaxonomyTerm $term): bool => $term->code() !== $mainKind->value));

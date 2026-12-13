@@ -12,6 +12,10 @@ use Symfony\Component\Form\FormBuilderInterface;
 /**
  * The chip group of one term group, shared by the Merkmale and Hochzeit cards: codes in `position` order,
  * labels from `venues` (`term.<group>.<code>`), stored under `terms[<group>]` of the data class.
+ *
+ * With `$multiple` false (#83 P-10, the usage) the group is one radio per code plus «Keine Angabe»
+ * (`venues` `term_choice.unknown`, the placeholder, value ''), bound to the data class's property named
+ * after the group as a `?string`; the data class turns it into the command's list.
  */
 final class TermChoices
 {
@@ -19,9 +23,14 @@ final class TermChoices
      * @param list<TermOption>     $options
      * @param array<string, mixed> $overrides field options that replace the defaults, a `cms` label for example
      */
-    public static function add(FormBuilderInterface $builder, TermGroup $group, array $options, array $overrides = []): void
+    public static function add(FormBuilderInterface $builder, TermGroup $group, array $options, array $overrides = [], bool $multiple = true): void
     {
-        $builder->add($group->value, ChoiceType::class, $overrides + [
+        $single = $multiple ? [] : [
+            'property_path' => $group->value,
+            'multiple' => false,
+            'placeholder' => 'term_choice.unknown',
+        ];
+        $builder->add($group->value, ChoiceType::class, $overrides + $single + [
             'label' => $group,
             'property_path' => 'terms['.$group->value.']',
             'multiple' => true,

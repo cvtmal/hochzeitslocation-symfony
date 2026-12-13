@@ -7,7 +7,7 @@ namespace App\Venues\Twig;
 use App\Shared\Twig\SwissFormatExtension;
 use App\Venues\ReadModel\VenueDetail;
 use App\Venues\ValueObject\Access;
-use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Term;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Attribute\AsTwigFunction;
@@ -16,11 +16,14 @@ use Twig\Attribute\AsTwigFunction;
  * `{% set faq = venue_faq(venue) %}` (#69, research D4/D5): the 8 «Location-Profil» questions of the
  * detail page, built from data fields, in plain text. The page, the Markdown twin and `faq_jsonld()`
  * read the same list, so what is visible is what `FAQPage` states. A question appears only when its
- * answer has data; a missing term is unknown, never "nein". The daylight answer is not one of the 8.
+ * answer has data; a missing term is unknown, never "nein". Then the venue's own questions
+ * (`VenueDetail::$faqEntries`, `venue_faq_entries`, in position order, as entered; empty when the
+ * package hides the FAQ). The daylight answer is not part of the list (VenueDetail::daylight(),
+ * derived from the rooms since #83).
  */
 final class VenueFaqExtension
 {
-    private const array CEREMONY_SENTENCES = ['civil_ceremony', 'free_ceremony'];
+    private const array CEREMONY_SENTENCES = ['civil_ceremony', 'free_ceremony', 'free_ceremony_outdoor'];
     private const array CEREMONY_PLACES = ['registry_office', 'chapel', 'church_nearby'];
 
     public function __construct(
@@ -42,7 +45,7 @@ final class VenueFaqExtension
             [$this->translator->trans('detail.faq.question.where', $name, 'venues'), $this->where($venue)],
             [$this->translator->trans('detail.faq.question.ceremony', $name, 'venues'), $this->ceremony($venue)],
             [$this->translator->trans('detail.faq.question.curfew', $name, 'venues'), $this->curfew($venue)],
-            [$this->translator->trans('detail.faq.question.overnight', $name, 'venues'), $this->hasTerm($venue->wedding->amenities, 'overnight') ? [$this->translator->trans('detail.faq.overnight', [], 'venues')] : []],
+            [$this->translator->trans('detail.faq.question.overnight', $name, 'venues'), $this->overnight($venue)],
             [$this->translator->trans('detail.faq.question.cost', $name, 'venues'), null === $venue->wedding->priceLevel ? [] : [$this->translator->trans('detail.faq.cost', ['level' => $venue->wedding->priceLevel->trans($this->translator)], 'venues')]],
             [$this->translator->trans('detail.faq.question.catering', $name, 'venues'), $this->catering($venue)],
             [$this->translator->trans('detail.faq.question.parking', $name, 'venues'), $this->parking($venue)],
@@ -53,6 +56,9 @@ final class VenueFaqExtension
             if ([] !== $sentences) {
                 $faq[] = ['question' => $question, 'answer' => implode(' ', $sentences)];
             }
+        }
+        foreach ($venue->faqEntries as $entry) {
+            $faq[] = ['question' => $entry->question, 'answer' => $entry->answer];
         }
 
         return $faq;
@@ -67,9 +73,6 @@ final class VenueFaqExtension
         $sentences = [null === $min || $min >= $venue->capacityMax
             ? $this->translator->trans('detail.faq.guests.max', ['max' => $this->number($venue->capacityMax)], 'venues')
             : $this->translator->trans('detail.faq.guests.range', ['min' => $this->number($min), 'max' => $this->number($venue->capacityMax)], 'venues')];
-        if (null !== $venue->wedding->capacitySeated) {
-            $sentences[] = $this->translator->trans('detail.faq.guests.seated', ['count' => $this->number($venue->wedding->capacitySeated)], 'venues');
-        }
         if (null !== $venue->wedding->capacityStanding) {
             $sentences[] = $this->translator->trans('detail.faq.guests.standing', ['count' => $this->number($venue->wedding->capacityStanding)], 'venues');
         }
@@ -151,32 +154,72 @@ final class VenueFaqExtension
     }
 
     /**
+     * The tick `amenity.overnight`, with the number of rooms when it is known (#83). A number without
+     * the tick cannot be stored (the card and the import add or require it); it still answers.
+     *
      * @return list<string>
      */
-    private function catering(VenueDetail $venue): array
+    private function overnight(VenueDetail $venue): array
     {
+        $rooms = $venue->wedding->overnightRooms;
+
         return match (true) {
-            OwnCatering::Allowed === $venue->ownCatering => [$this->translator->trans('detail.faq.catering.allowed', [], 'venues')],
-            OwnCatering::FixedCaterer === $venue->ownCatering => [$this->translator->trans('detail.faq.catering.fixed_caterer', [], 'venues')],
-            $this->hasTerm($venue->wedding->amenities, 'external_caterers') => [$this->translator->trans('detail.faq.catering.external', [], 'venues')],
+            null !== $rooms => [$this->translator->trans('detail.faq.overnight_rooms', ['count' => $this->number($rooms)], 'venues')],
+            $this->hasTerm($venue->wedding->amenities, 'overnight') => [$this->translator->trans('detail.faq.overnight', [], 'venues')],
             default => [],
         };
     }
 
     /**
+     * From `catering` alone (#83): the ticks own_kitchen, catering_available and external_caterers and
+     * the old FAQ answer were merged into it.
+     *
+     * @return list<string>
+     */
+    private function catering(VenueDetail $venue): array
+    {
+        return match ($venue->wedding->catering) {
+            Catering::InHouse => [$this->translator->trans('detail.faq.catering.in_house', [], 'venues')],
+            Catering::InHouseOrOwn => [$this->translator->trans('detail.faq.catering.in_house_or_own', [], 'venues')],
+            Catering::OwnOnly => [$this->translator->trans('detail.faq.catering.own_only', [], 'venues')],
+            Catering::FixedPartner => [$this->translator->trans('detail.faq.catering.fixed_partner', [], 'venues')],
+            null => [],
+        };
+    }
+
+    /**
+     * The tick `amenity.parking` (#83 merged parking_area into it), the number of spaces and whether
+     * parking is free, then the parking text. Without tick and number only the text answers.
+     *
      * @return list<string>
      */
     private function parking(VenueDetail $venue): array
     {
-        $term = $this->hasTerm($venue->wedding->amenities, 'parking') || $this->hasTerm($venue->wedding->amenities, 'parking_area');
+        $wedding = $venue->wedding;
+        $spaces = $wedding->parkingSpaces;
         $text = $venue->parkingText;
+        if (null === $spaces && !$this->hasTerm($wedding->amenities, 'parking')) {
+            return null === $text ? [] : [$text];
+        }
+        if (null === $spaces && null === $wedding->parkingFree) {
+            return [null === $text
+                ? $this->translator->trans('detail.faq.parking.term', [], 'venues')
+                : $this->translator->trans('detail.faq.parking.term_and_text', ['text' => $text], 'venues')];
+        }
 
-        return match (true) {
-            $term && null !== $text => [$this->translator->trans('detail.faq.parking.term_and_text', ['text' => $text], 'venues')],
-            $term => [$this->translator->trans('detail.faq.parking.term', [], 'venues')],
-            null !== $text => [$text],
-            default => [],
-        };
+        $sentences = [null === $spaces
+            ? $this->translator->trans('detail.faq.parking.term', [], 'venues')
+            : $this->translator->trans('detail.faq.parking.spaces', ['n' => $spaces, 'count' => $this->number($spaces)], 'venues')];
+        if (true === $wedding->parkingFree) {
+            $sentences[] = $this->translator->trans('detail.faq.parking.free', [], 'venues');
+        } elseif (false === $wedding->parkingFree) {
+            $sentences[] = $this->translator->trans('detail.faq.parking.paid', [], 'venues');
+        }
+        if (null !== $text) {
+            $sentences[] = $text;
+        }
+
+        return $sentences;
     }
 
     /**

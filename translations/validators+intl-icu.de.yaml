@@ -81,6 +81,9 @@ cms:
         partner:
             category_required: Bitte eine Kategorie wählen.
             name_required: Bitte einen Namen eingeben.
+        faq:
+            question_required: Bitte eine Frage eingeben.
+            answer_required: Bitte eine Antwort eingeben.
         video:
             host: Nur Links von YouTube oder Vimeo.
     block:
@@ -122,13 +125,10 @@ cms:
             max_below_min: Das Maximum ist kleiner als das Minimum.
         area:
             range: Bitte eine Fläche zwischen {min} und {max} m² eingeben.
-        height:
-            format: Bitte die Höhe in Metern eingeben, zum Beispiel «3.5».
-            range: Die Höhe muss grösser als 0 und höchstens 30 m sein.
         number:
             invalid: Bitte eine ganze Zahl eingeben.
-        floor:
-            invalid: Bitte einen Boden aus der Liste wählen.
+        daylight:
+            invalid: Bitte «Ja», «Nein» oder «Keine Angabe» wählen.
         order:
             invalid: Die Reihenfolge konnte nicht gelesen werden. Bitte die Seite neu laden.
     photo:

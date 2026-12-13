@@ -144,11 +144,11 @@ final class FilterSetTest extends TestCase
             'kind' => ['castle'],
             'style' => ['rustic'],
             'infrastructure' => ['wifi'],
-            'furniture' => ['chairs'],
             'technology' => ['projector_screen'],
             'surroundings' => ['garden'],
             'ceremony' => ['civil_ceremony', 'free_ceremony', 'free_ceremony_outdoor', 'registry_office', 'chapel'],
-            'amenity' => ['overnight', 'dance_floor', 'lake_view', 'outdoor_dining', 'external_caterers', 'wheelchair_access', 'dogs_allowed'],
+            // external_caterers has no vocabulary row since #83: an alias (SearchCriteria::ALIAS_CODES).
+            'amenity' => ['overnight', 'dance_floor', 'lake_view', 'outdoor_dining', 'wheelchair_access', 'dogs_allowed'],
             'usage' => ['exclusive'],
             'dining' => ['vegan', 'halal', 'kosher'],
         ]);

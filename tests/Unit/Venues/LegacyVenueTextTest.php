@@ -58,9 +58,9 @@ final class LegacyVenueTextTest extends TestCase
         self::assertSame(['text' => 'Ein Absatz. Noch einer.', 'source' => 'whole'], LegacyVenueText::summary("Ein Absatz.\n\nNoch  einer.", 'Ländlich'));
     }
 
-    public function test_exactly_200_characters_are_whole(): void
+    public function test_exactly_160_characters_are_whole(): void
     {
-        $text = str_repeat('a', 200);
+        $text = str_repeat('a', 160);
 
         self::assertSame(['text' => $text, 'source' => 'whole'], LegacyVenueText::summary($text, ''));
     }
@@ -68,7 +68,7 @@ final class LegacyVenueTextTest extends TestCase
     public function test_the_last_sentence_that_fits_ends_the_summary(): void
     {
         $first = 'Der erfundene Hof liegt an einem erfundenen See und bietet viel Platz für ein Fest.';
-        $second = 'Die Scheune fasst mehr Gäste, als die Gemeinde Einwohner hat, und der Garten ist noch grösser.';
+        $second = 'Die Scheune fasst viele Gäste, der Garten ist grösser.';
         $third = str_repeat('Dann kommt noch sehr viel mehr Text ', 4);
 
         $summary = LegacyVenueText::summary($first.' '.$second.' '.$third, '');
@@ -105,7 +105,7 @@ final class LegacyVenueTextTest extends TestCase
 
         self::assertSame('word', $summary['source']);
         self::assertStringEndsWith('…', $summary['text']);
-        self::assertLessThanOrEqual(200, mb_strlen($summary['text']));
+        self::assertLessThanOrEqual(160, mb_strlen($summary['text']));
         self::assertStringNotContainsString(' …', $summary['text']);
     }
 
@@ -113,7 +113,7 @@ final class LegacyVenueTextTest extends TestCase
     {
         $summary = LegacyVenueText::summary(str_repeat('ä', 300), '');
 
-        self::assertSame(str_repeat('ä', 199).'…', $summary['text']);
+        self::assertSame(str_repeat('ä', 159).'…', $summary['text']);
     }
 
     public function test_without_a_description_the_ambience_is_the_summary(): void

@@ -26,7 +26,8 @@ final class VenueTranslationFactory extends PersistentObjectFactory
             'venue' => VenueFactory::new(),
             'locale' => 'de',
             'slug' => self::faker()->unique()->slug(3),
-            'summary' => self::faker()->realText(190),
+            // At most 160 characters (#83).
+            'summary' => self::faker()->realText(150),
         ];
     }
 }

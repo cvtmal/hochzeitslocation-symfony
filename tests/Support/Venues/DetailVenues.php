@@ -18,8 +18,7 @@ use App\Geo\Entity\Town;
 use App\Shared\Uid\EntityId;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\Award;
-use App\Venues\ValueObject\FloorMaterial;
-use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
@@ -55,9 +54,9 @@ final class DetailVenues
         ]);
         $venue->changeContact(self::FULL_PHONE, 'info@seeblick.example', 'https://seeblick.example', 'Anna Muster');
         $venue->changeDistances('0.9', 'Zürich Stadelhofen', '3.2', null, '12.0', 'Zürich');
-        $venue->answerFaq(OwnCatering::Allowed, true);
+        $venue->describeCatering(Catering::InHouseOrOwn, null);
         $venue->changePriceLevel(PriceLevel::Medium);
-        $venue->changeSeatingCapacity(1200, 1500);
+        $venue->changeStandingCapacity(1500);
         $venue->describePartyRules(PartyAllowed::Limited, true, new \DateTimeImmutable('1970-01-01 02:00:00'), null);
         $venue->changeInstagram('https://www.instagram.com/schloss.seeblick');
         $venue->changeAperoLocation(true);
@@ -71,15 +70,13 @@ final class DetailVenues
             'metaDescription' => 'Schloss Seeblick: Hochzeit am See.',
             'parkingText' => '100 Parkplätze (kostenlos)',
         ]);
-        $translation->describeWedding('Romantisch am Wasser', 'Mit Tanzfläche 900 Sitzplätze.', 'Musik im Saal bis 2 Uhr.', 'Mai bis Oktober, täglich ab 10 Uhr');
+        $translation->describeWedding('Romantisch am Wasser', 'Musik im Saal bis 2 Uhr.');
         $em->flush();
 
         // The Haupt-Art is castle (above): one weitere Art, one Stil, and an Apéro-Location (#59).
         VenueTermFactory::new()->term(TermGroup::Kind, 'villa')->create(['venue' => $venue]);
         VenueTermFactory::new()->term(TermGroup::Style, 'romantic')->create(['venue' => $venue]);
         VenueTermFactory::new()->term(TermGroup::Setting, 'lake')->main()->create(['venue' => $venue]);
-        VenueTermFactory::new()->term(TermGroup::SuitableFor, 'family_celebration')->create(['venue' => $venue]);
-        VenueTermFactory::new()->term(TermGroup::SuitableFor, 'wedding')->create(['venue' => $venue]);
         VenueTermFactory::new()->term(TermGroup::Infrastructure, 'stage')->create(['venue' => $venue]);
         VenueTermFactory::new()->term(TermGroup::Infrastructure, 'wifi')->create(['venue' => $venue]);
         VenueTermFactory::new()->term(TermGroup::Surroundings, 'garden')->create(['venue' => $venue]);
@@ -87,7 +84,6 @@ final class DetailVenues
         VenueTermFactory::new()->term(TermGroup::Amenity, 'dance_floor')->create(['venue' => $venue]);
         VenueTermFactory::new()->term(TermGroup::Dining, 'gluten_free')->create(['venue' => $venue]);
         VenueTermFactory::new()->term(TermGroup::Dining, 'vegetarian')->create(['venue' => $venue]);
-        VenueTermFactory::new()->term(TermGroup::Vendor, 'dj')->create(['venue' => $venue]);
         VenueTermFactory::new()->term(TermGroup::Usage, 'exclusive')->create(['venue' => $venue]);
         VenueTermFactory::new()->term(TermGroup::Language, 'de')->create(['venue' => $venue]);
         VenueTermFactory::new()->term(TermGroup::Language, 'en')->create(['venue' => $venue]);
@@ -97,14 +93,12 @@ final class DetailVenues
             VenueDocumentTranslationFactory::createOne(['document' => $document, 'title' => $title]);
         }
 
-        $hall = RoomFactory::createOne(['venue' => $venue, 'position' => 1, 'capacityMin' => 50, 'capacityMax' => 300, 'areaM2' => 220, 'heightM' => '4.00', 'floorMaterial' => FloorMaterial::Parquet]);
+        $hall = RoomFactory::createOne(['venue' => $venue, 'position' => 1, 'areaM2' => 220, 'daylight' => true]);
         $hall->offerSeating(Seating::Banquet, 50, 180);
-        $hall->offerSeating(Seating::Seminar, null, 120);
-        $hall->offerSeating(Seating::Concert, 60, 250);
-        $hall->offerSeating(Seating::Apero, 100, 300);
+        $hall->offerSeating(Seating::Apero, null, 300);
         $em->flush();
         RoomTranslationFactory::createOne(['room' => $hall, 'name' => 'Rittersaal', 'description' => 'Der grosse Saal mit Kronleuchtern.']);
-        $cellar = RoomFactory::createOne(['venue' => $venue, 'position' => 2, 'capacityMin' => null, 'capacityMax' => null, 'areaM2' => null, 'heightM' => null, 'floorMaterial' => null]);
+        $cellar = RoomFactory::createOne(['venue' => $venue, 'position' => 2, 'areaM2' => null]);
         RoomTranslationFactory::createOne(['room' => $cellar, 'name' => 'Gewölbekeller']);
 
         VenuePhotoFactory::createOne(['venue' => $venue, 'room' => $hall, 'position' => 2]);
@@ -140,6 +134,39 @@ final class DetailVenues
         }
         foreach ([[2, 'dj', 'DJ Beat', null], [1, 'photography', 'Foto Muster', 'https://foto.example']] as [$position, $category, $name, $website]) {
             $connection->insert('venue_partners', ['id' => EntityId::generate(), 'venue_id' => $venue->id(), 'position' => $position, 'category' => $category, 'name' => $name, 'website' => $website]);
+        }
+
+        return $venue;
+    }
+
+    /**
+     * Gives a venue two «Häufige Fragen» (#83), inserted out of position order: 1 «Gibt es Parkplätze?» with a
+     * two-line answer, 2 «Dürfen Hunde mit?».
+     */
+    public static function withFaqEntries(EntityManagerInterface $em, Venue $venue): Venue
+    {
+        $connection = $em->getConnection();
+        foreach ([[2, 'Dürfen Hunde mit?', 'Ja, an der Leine.'], [1, 'Gibt es Parkplätze?', "Ja, 40 vor dem Haus.\nSie sind gratis."]] as [$position, $question, $answer]) {
+            $connection->insert('venue_faq_entries', ['id' => EntityId::generate(), 'venue_id' => $venue->id(), 'position' => $position, 'question' => $question, 'answer' => $answer]);
+        }
+
+        return $venue;
+    }
+
+    /**
+     * Gives a venue the numbers of #83 beside their ticks: Zapfengeld CHF 15 per bottle (`amenity.corkage`, a Standard
+     * field), 12 rooms on site (`amenity.overnight`), 40 free parking spaces (`amenity.parking`), and catering
+     * «Hauseigen oder eigener Caterer». Ticks go in out of order.
+     */
+    public static function withFormCleanup(EntityManagerInterface $em, Venue $venue, ?bool $parkingFree = true): Venue
+    {
+        $venue->describeCatering(Catering::InHouseOrOwn, 1_500);
+        $venue->changeOvernightRooms(12);
+        $venue->describeParking(40, $parkingFree);
+        $em->flush();
+
+        foreach (['parking', 'overnight', 'corkage'] as $code) {
+            VenueTermFactory::new()->term(TermGroup::Amenity, $code)->create(['venue' => $venue]);
         }
 
         return $venue;

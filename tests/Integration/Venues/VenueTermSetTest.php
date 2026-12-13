@@ -52,11 +52,11 @@ final class VenueTermSetTest extends KernelTestCase
 
     public function test_only_the_listed_groups_change(): void
     {
-        $venue = $this->venue([['suitable_for', 'wedding', true], ['setting', 'lake', true], ['ceremony', 'chapel', false]]);
+        $venue = $this->venue([['style', 'romantic', false], ['setting', 'lake', true], ['ceremony', 'chapel', false]]);
 
         $this->replace($venue, ['ceremony' => ['civil_ceremony', 'free_ceremony']], []);
 
-        self::assertSame(['ceremony:civil_ceremony', 'ceremony:free_ceremony', 'setting:lake*', 'suitable_for:wedding*'], $this->terms($venue));
+        self::assertSame(['ceremony:civil_ceremony', 'ceremony:free_ceremony', 'setting:lake*', 'style:romantic'], $this->terms($venue));
     }
 
     public function test_the_main_term_changes(): void
@@ -79,29 +79,29 @@ final class VenueTermSetTest extends KernelTestCase
 
     public function test_a_group_without_main_input_keeps_its_main(): void
     {
-        $venue = $this->venue([['suitable_for', 'wedding', true], ['suitable_for', 'birthday', false]]);
+        $venue = $this->venue([['setting', 'lake', true], ['setting', 'city', false]]);
 
-        $this->replace($venue, ['suitable_for' => ['wedding', 'apero']], []);
+        $this->replace($venue, ['setting' => ['lake', 'forest']], []);
 
-        self::assertSame(['suitable_for:apero', 'suitable_for:wedding*'], $this->terms($venue));
+        self::assertSame(['setting:forest', 'setting:lake*'], $this->terms($venue));
     }
 
     public function test_a_removed_term_loses_its_main(): void
     {
-        $venue = $this->venue([['suitable_for', 'wedding', true], ['suitable_for', 'birthday', false]]);
+        $venue = $this->venue([['setting', 'lake', true], ['setting', 'city', false]]);
 
-        $this->replace($venue, ['suitable_for' => ['birthday']], []);
+        $this->replace($venue, ['setting' => ['city']], []);
 
-        self::assertSame(['suitable_for:birthday'], $this->terms($venue));
+        self::assertSame(['setting:city'], $this->terms($venue));
     }
 
     public function test_an_empty_group_removes_its_terms(): void
     {
-        $venue = $this->venue([['suitable_for', 'wedding', true], ['setting', 'lake', false]]);
+        $venue = $this->venue([['setting', 'lake', true], ['style', 'romantic', false]]);
 
-        $this->replace($venue, ['suitable_for' => []], ['suitable_for' => null]);
+        $this->replace($venue, ['setting' => []], ['setting' => null]);
 
-        self::assertSame(['setting:lake'], $this->terms($venue));
+        self::assertSame(['style:romantic'], $this->terms($venue));
     }
 
     public function test_an_unknown_code_is_refused(): void

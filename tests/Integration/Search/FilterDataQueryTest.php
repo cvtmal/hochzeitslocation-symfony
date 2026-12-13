@@ -12,6 +12,7 @@ use App\Search\ReadModel\SearchCriteria;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
@@ -219,7 +220,7 @@ final class FilterDataQueryTest extends KernelTestCase
     public function test_the_removed_codes_of_surroundings_and_ceremony_never_show(): void
     {
         $venue = $this->venue();
-        foreach (['garden', 'terrace', 'playground', 'spa_wellness'] as $code) {
+        foreach (['garden', 'terrace', 'playground', 'outdoor_apero'] as $code) { // spa_wellness is deleted since #83
             VenueTermFactory::new()->term(TermGroup::Surroundings, $code)->create(['venue' => $venue]);
         }
         foreach (['chapel', 'church_nearby', 'rain_alternative'] as $code) {
@@ -255,9 +256,52 @@ final class FilterDataQueryTest extends KernelTestCase
     {
         foreach (SearchCriteria::FILTER_CODES as $group => $codes) {
             $known = $this->connection->fetchFirstColumn('SELECT code FROM taxonomy_terms WHERE term_group = ?', [$group]);
+            $aliases = SearchCriteria::ALIAS_CODES[$group] ?? [];
 
-            self::assertSame([], array_values(array_diff($codes, $known)), $group);
+            self::assertSame([], array_values(array_diff($codes, $known, $aliases)), $group);
+            self::assertSame([], array_values(array_intersect($aliases, $known)), $group.': an alias has no vocabulary row.');
         }
+    }
+
+    /**
+     * @return iterable<string, array{?Catering, list<string>}>
+     */
+    public static function caterings(): iterable
+    {
+        yield 'in house only' => [Catering::InHouse, ['outdoor_dining', 'wheelchair_access']];
+        yield 'in house or own' => [Catering::InHouseOrOwn, ['outdoor_dining', 'external_caterers', 'wheelchair_access']];
+        yield 'own only' => [Catering::OwnOnly, ['outdoor_dining', 'external_caterers', 'wheelchair_access']];
+        yield 'fixed partner' => [Catering::FixedPartner, ['outdoor_dining', 'wheelchair_access']];
+        yield 'unknown' => [null, ['outdoor_dining', 'wheelchair_access']];
+    }
+
+    /**
+     * @param list<string> $expected
+     */
+    #[DataProvider('caterings')]
+    public function test_external_caterers_has_data_by_the_catering_and_sits_at_its_old_place(?Catering $catering, array $expected): void
+    {
+        $venue = $this->venue(static fn (Venue $venue) => $venue->describeCatering($catering, null));
+        foreach (['wheelchair_access', 'outdoor_dining'] as $code) {
+            VenueTermFactory::new()->term(TermGroup::Amenity, $code)->create(['venue' => $venue]);
+        }
+
+        self::assertSame($expected, $this->query->terms(TermGroup::Amenity));
+    }
+
+    public function test_an_active_external_caterers_without_data_is_kept(): void
+    {
+        $this->venue(static fn (Venue $venue) => $venue->describeCatering(Catering::InHouse, null));
+
+        self::assertSame(['external_caterers'], $this->query->terms(TermGroup::Amenity, ['external_caterers']));
+    }
+
+    public function test_an_unpublished_own_caterer_venue_is_no_data(): void
+    {
+        $draft = VenueFactory::new()->withCatering(Catering::OwnOnly)->create(['status' => VenueStatus::Unpublished]);
+        VenueTranslationFactory::createOne(['venue' => $draft]);
+
+        self::assertSame([], $this->query->terms(TermGroup::Amenity));
     }
 
     public function test_an_unpublished_venue_counts_for_nothing(): void

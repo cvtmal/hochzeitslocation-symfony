@@ -22,7 +22,7 @@ use App\Venues\Entity\VenuePartner;
 use App\Venues\Entity\VenueTranslation;
 use App\Venues\Entity\VenueWeddingPackage;
 use App\Venues\Repository\VenueRepository;
-use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PriceLevel;
@@ -45,7 +45,9 @@ use function Zenstruck\Foundry\Persistence\save;
  * «Ausstattung» Standard fields) and the facts the FAQ reads. Each also stores the full #77 set:
  * prices (Saalmiete 1'500–4'000, Menü ab 145, Mindestkonsumation 5'000), the three answers, a
  * YouTube video, 3 Hochzeitspakete and 5 partners, so Gratis shows what the package hides and
- * Standard shows the cut to 1 package and 3 partners. They stand in the most populous
+ * Standard shows the cut to 1 package and 3 partners. Since #83 each also has the catering «Hauseigen oder
+ * eigener Caterer» with a corkage of CHF 15, 12 rooms to sleep in, 30 free parking spaces, and rooms with and
+ * without daylight. They stand in the most populous
  * town of Zürich, where DemoStory has other venues, so the Gratis profile shows
  * "Ähnliche Locations".
  *
@@ -122,10 +124,12 @@ final class ProfilePackagesStory extends Story
                 $venue->changeContact('+4144123456'.$index, 'info@'.$slug.'.example.ch', 'https://'.$slug.'.example.ch', 'Andrea Muster');
                 $venue->changeInstagram('https://www.instagram.com/'.$handle);
                 $venue->changeGooglePlace('ChIJ_'.$handle.'_demo', false);
-                $venue->changeSeatingCapacity(160, 220);
+                $venue->changeStandingCapacity(220);
                 $venue->changeDistances('0.8', 'Zürich HB', null, null, null, null);
                 $venue->changePriceLevel(PriceLevel::Medium);
-                $venue->answerFaq(OwnCatering::Allowed, true);
+                $venue->describeCatering(Catering::InHouseOrOwn, 1_500);
+                $venue->changeOvernightRooms(12);
+                $venue->describeParking(30, true);
                 $venue->changePrices(150_000, 400_000, 14_500, 500_000, PriceLevel::Medium, null);
                 $venue->changeVideo(VideoLink::fromInput(self::VIDEO_URL));
             })
@@ -156,17 +160,16 @@ final class ProfilePackagesStory extends Story
 
         $rooms = [];
         foreach (self::ROOM_NAMES as $position => $roomName) {
-            $room = RoomFactory::new()->withSeating(Seating::Banquet, null, 0 === $position ? 160 : 80)->create([
+            $room = RoomFactory::new()->withSeating(Seating::Banquet, null, 0 === $position ? 160 : 80)->withSeating(Seating::Apero, null, 0 === $position ? 220 : 100)->create([
                 'venue' => $venue,
                 'position' => $position + 1,
-                'capacityMax' => 0 === $position ? 220 : 100,
                 'areaM2' => 0 === $position ? 260 : 120,
-                'heightM' => '4.50',
+                'daylight' => 0 === $position,
             ]);
             RoomTranslationFactory::createOne(['room' => $room, 'locale' => 'de', 'name' => $roomName]);
             $rooms[] = $room;
         }
-        $venue->summariseRooms(\count($rooms), 260, '4.50');
+        $venue->summariseRooms(\count($rooms), 260);
 
         foreach (self::WEDDING_PACKAGES as $position => [$title, $francs, $unit, $content, $minGuests]) {
             save(new VenueWeddingPackage($venue, $position + 1, $title, $francs * 100, $unit, $content, $minGuests));

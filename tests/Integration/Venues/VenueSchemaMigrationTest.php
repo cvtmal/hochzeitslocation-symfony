@@ -24,7 +24,7 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         'venues', 'venue_translations', 'venue_slug_history', 'taxonomy_terms', 'venue_terms',
         'venue_rating_highlights', 'venue_reviews', 'rooms', 'room_translations', 'venue_documents',
         'venue_document_translations', 'venue_photos', 'venue_photo_translations',
-        'venue_wedding_packages', 'venue_partners',
+        'venue_wedding_packages', 'venue_partners', 'venue_faq_entries',
     ];
 
     private const IDS = [
@@ -36,6 +36,7 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         '{photo}' => '019a0000-0000-7000-8000-000000000401',
         '{package}' => '019a0000-0000-7000-8000-000000000501',
         '{partner}' => '019a0000-0000-7000-8000-000000000601',
+        '{faq}' => '019a0000-0000-7000-8000-000000000701',
         '{missing}' => '019a0000-0000-7000-8000-000000000999',
     ];
 
@@ -62,6 +63,7 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         "INSERT INTO venue_photo_translations (id, venue_photo_id, locale, alt) VALUES (gen_random_uuid(), '{photo}', 'de', 'Aussenansicht')",
         "INSERT INTO venue_wedding_packages (id, venue_id, position, title, price_rappen, price_unit) VALUES ('{package}', '{venue}', 1, 'Apéro', 9500, 'per_guest')",
         "INSERT INTO venue_partners (id, venue_id, position, category, name, website) VALUES ('{partner}', '{venue}', 1, 'photography', 'Foto Beispiel', 'https://example.ch')",
+        "INSERT INTO venue_faq_entries (id, venue_id, position, question, answer) VALUES ('{faq}', '{venue}', 1, 'Gibt es Parkplätze?', 'Ja, vor dem Haus.')",
     ];
 
     private Connection $connection;
@@ -120,10 +122,8 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         yield 'phone not E.164' => ['chk_venues_phone', ["UPDATE venues SET phone = '044 123 45 67' WHERE id = '{venue}'"]];
         yield 'inquiry email without at' => ['chk_venues_inquiry_email', ["UPDATE venues SET inquiry_email = 'info.example.ch' WHERE id = '{venue}'"]];
         yield 'website without scheme' => ['chk_venues_website', ["UPDATE venues SET website = 'www.example.ch' WHERE id = '{venue}'"]];
-        yield 'unknown own catering' => ['chk_venues_own_catering', ["UPDATE venues SET own_catering = 'yes' WHERE id = '{venue}'"]];
+        yield 'unknown catering' => ['chk_venues_catering', ["UPDATE venues SET catering = 'allowed' WHERE id = '{venue}'"]];
         yield 'unknown price level' => ['chk_venues_price_level', ["UPDATE venues SET price_level = 'cheap' WHERE id = '{venue}'"]];
-        yield 'seated capacity zero' => ['chk_venues_capacity_seated', ["UPDATE venues SET capacity_seated = 0 WHERE id = '{venue}'"]];
-        yield 'seated capacity above 50000' => ['chk_venues_capacity_seated', ["UPDATE venues SET capacity_seated = 50001 WHERE id = '{venue}'"]];
         yield 'standing capacity zero' => ['chk_venues_capacity_standing', ["UPDATE venues SET capacity_standing = 0 WHERE id = '{venue}'"]];
         yield 'standing capacity above 50000' => ['chk_venues_capacity_standing', ["UPDATE venues SET capacity_standing = 50001 WHERE id = '{venue}'"]];
         yield 'unknown party' => ['chk_venues_party', ["UPDATE venues SET party = 'maybe' WHERE id = '{venue}'"]];
@@ -152,11 +152,15 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         yield 'external caterer fee above CHF 10 million' => ['chk_venues_external_caterer_fee', ["UPDATE venues SET external_caterer_fee_rappen = 1000000001 WHERE id = '{venue}'"]];
         yield 'hotel above 500 km' => ['chk_venues_hotel_nearby_km', ["UPDATE venues SET hotel_nearby_km = 500.1 WHERE id = '{venue}'"]];
         yield 'negative hotel distance' => ['chk_venues_hotel_nearby_km', ["UPDATE venues SET hotel_nearby_km = -0.1 WHERE id = '{venue}'"]];
+        yield 'negative corkage' => ['chk_venues_corkage', ["UPDATE venues SET corkage_rappen = -1 WHERE id = '{venue}'"]];
+        yield 'corkage above CHF 10 million' => ['chk_venues_corkage', ["UPDATE venues SET corkage_rappen = 1000000001 WHERE id = '{venue}'"]];
+        yield 'no overnight rooms' => ['chk_venues_overnight_rooms', ["UPDATE venues SET overnight_rooms = 0 WHERE id = '{venue}'"]];
+        yield '5001 overnight rooms' => ['chk_venues_overnight_rooms', ["UPDATE venues SET overnight_rooms = 5001 WHERE id = '{venue}'"]];
+        yield 'no parking spaces' => ['chk_venues_parking_spaces', ["UPDATE venues SET parking_spaces = 0 WHERE id = '{venue}'"]];
+        yield 'parking spaces above 100000' => ['chk_venues_parking_spaces', ["UPDATE venues SET parking_spaces = 100001 WHERE id = '{venue}'"]];
         yield 'offer ends before it starts' => ['chk_venues_offer_period', ["UPDATE venues SET offer_from = '2027-03-02', offer_until = '2027-03-01' WHERE id = '{venue}'"]];
         yield 'negative room count' => ['chk_venues_room_count', ["UPDATE venues SET room_count = -1 WHERE id = '{venue}'"]];
         yield 'largest room zero' => ['chk_venues_largest_room_m2', ["UPDATE venues SET largest_room_m2 = 0 WHERE id = '{venue}'"]];
-        yield 'tallest room above 30 m' => ['chk_venues_max_room_height_m', ["UPDATE venues SET max_room_height_m = 30.01 WHERE id = '{venue}'"]];
-        yield 'tallest room height zero' => ['chk_venues_max_room_height_m', ["UPDATE venues SET max_room_height_m = 0 WHERE id = '{venue}'"]];
         yield 'duplicate number' => ['uk_venues_number', ["INSERT INTO venues (id, number, name, status, capacity_max, zip, town_id, canton_code, lat, lng) OVERRIDING SYSTEM VALUE SELECT gen_random_uuid(), number, 'Kopie', 'published', 10, '8999', '{town}', 'zh', 47.3, 8.5 FROM venues WHERE id = '{venue}'"]];
         yield 'unknown town' => ['fk_venues_town_id', ["UPDATE venues SET town_id = '{missing}' WHERE id = '{venue}'"]];
         yield 'unknown canton' => ['fk_venues_canton_code', ["UPDATE venues SET canton_code = 'xx' WHERE id = '{venue}'"]];
@@ -202,6 +206,7 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         // venue_terms
         yield 'term assigned twice' => ['pk_venue_terms', ["INSERT INTO venue_terms (venue_id, term_group, term_code) VALUES ('{venue}', 'kind', 'castle')"]];
         yield 'second main setting' => ['uk_venue_terms_venue_id_term_group_main', ["UPDATE venue_terms SET is_main = TRUE WHERE venue_id = '{venue}' AND term_code = 'city'"]];
+        yield 'second usage (#83)' => ['uk_venue_terms_venue_id_usage', ["INSERT INTO venue_terms (venue_id, term_group, term_code) VALUES ('{venue}', 'usage', 'exclusive')", "INSERT INTO venue_terms (venue_id, term_group, term_code) VALUES ('{venue}', 'usage', 'multiple_weddings')"]];
         yield 'term of unknown venue' => ['fk_venue_terms_venue_id', ["INSERT INTO venue_terms (venue_id, term_group, term_code) VALUES ('{missing}', 'kind', 'villa')"]];
         yield 'unknown term' => ['fk_venue_terms_term', ["INSERT INTO venue_terms (venue_id, term_group, term_code) VALUES ('{venue}', 'kind', 'spaceship')"]];
         yield 'term in the wrong group' => ['fk_venue_terms_term', ["INSERT INTO venue_terms (venue_id, term_group, term_code) VALUES ('{venue}', 'setting', 'castle')"]];
@@ -223,15 +228,11 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         // rooms
         yield 'room position taken' => ['uk_rooms_venue_id_position', ["INSERT INTO rooms (id, venue_id, position) VALUES (gen_random_uuid(), '{venue}', 1)"]];
         yield 'room position zero' => ['chk_rooms_position', ["UPDATE rooms SET position = 0 WHERE id = '{room}'"]];
-        yield 'room capacity min above max' => ['chk_rooms_capacity', ["UPDATE rooms SET capacity_min = 80, capacity_max = 40 WHERE id = '{room}'"]];
-        yield 'room capacity above 50000' => ['chk_rooms_capacity', ["UPDATE rooms SET capacity_max = 50001 WHERE id = '{room}'"]];
         yield 'room area zero' => ['chk_rooms_area_m2', ["UPDATE rooms SET area_m2 = 0 WHERE id = '{room}'"]];
-        yield 'room height above 30 m' => ['chk_rooms_height_m', ["UPDATE rooms SET height_m = 30.5 WHERE id = '{room}'"]];
-        yield 'unknown floor' => ['chk_rooms_floor_material', ["UPDATE rooms SET floor_material = 'marble' WHERE id = '{room}'"]];
-        yield 'seminar min above max' => ['chk_rooms_capacity_seminar', ["UPDATE rooms SET capacity_seminar_min = 50, capacity_seminar_max = 20 WHERE id = '{room}'"]];
         yield 'banquet zero' => ['chk_rooms_capacity_banquet', ["UPDATE rooms SET capacity_banquet_min = 0 WHERE id = '{room}'"]];
+        yield 'banquet min above max' => ['chk_rooms_capacity_banquet', ["UPDATE rooms SET capacity_banquet_min = 80, capacity_banquet_max = 40 WHERE id = '{room}'"]];
         yield 'apero above 50000' => ['chk_rooms_capacity_apero', ["UPDATE rooms SET capacity_apero_max = 50001 WHERE id = '{room}'"]];
-        yield 'concert min above max' => ['chk_rooms_capacity_concert', ["UPDATE rooms SET capacity_concert_min = 300, capacity_concert_max = 200 WHERE id = '{room}'"]];
+        yield 'apero zero' => ['chk_rooms_capacity_apero', ["UPDATE rooms SET capacity_apero_max = 0 WHERE id = '{room}'"]];
         yield 'room key taken in the venue' => ['uk_rooms_venue_id_content_key', [
             "UPDATE rooms SET content_key = 'saal' WHERE id = '{room}'",
             "INSERT INTO rooms (id, venue_id, position, content_key) VALUES (gen_random_uuid(), '{venue}', 2, 'saal')",
@@ -299,6 +300,14 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         yield 'blank partner name' => ['chk_venue_partners_name', ["UPDATE venue_partners SET name = '  ' WHERE id = '{partner}'"]];
         yield 'partner website without http' => ['chk_venue_partners_website', ["UPDATE venue_partners SET website = 'ftp://example.ch' WHERE id = '{partner}'"]];
         yield 'partner of unknown venue' => ['fk_venue_partners_venue_id', ["INSERT INTO venue_partners (id, venue_id, position, category, name) VALUES (gen_random_uuid(), '{missing}', 1, 'dj', 'DJ Fiktiv')"]];
+
+        // venue_faq_entries (#83)
+        yield 'faq position taken' => ['uk_venue_faq_entries_venue_id_position', ["INSERT INTO venue_faq_entries (id, venue_id, position, question, answer) VALUES (gen_random_uuid(), '{venue}', 1, 'Frage?', 'Antwort.')"]];
+        yield 'faq position 21' => ['chk_venue_faq_entries_position', ["UPDATE venue_faq_entries SET position = 21 WHERE id = '{faq}'"]];
+        yield 'faq position zero' => ['chk_venue_faq_entries_position', ["UPDATE venue_faq_entries SET position = 0 WHERE id = '{faq}'"]];
+        yield 'blank faq question' => ['chk_venue_faq_entries_question', ["UPDATE venue_faq_entries SET question = '  ' WHERE id = '{faq}'"]];
+        yield 'blank faq answer' => ['chk_venue_faq_entries_answer', ["UPDATE venue_faq_entries SET answer = '' WHERE id = '{faq}'"]];
+        yield 'faq of unknown venue' => ['fk_venue_faq_entries_venue_id', ["INSERT INTO venue_faq_entries (id, venue_id, position, question, answer) VALUES (gen_random_uuid(), '{missing}', 1, 'Frage?', 'Antwort.')"]];
     }
 
     /**
@@ -320,24 +329,31 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         yield 'distances 0 and 500 with names' => [["UPDATE venues SET distance_station_km = 0, station_name = 'Stäfa', distance_highway_km = 500, highway_name = 'A3', distance_airport_km = 12.5, airport_name = NULL WHERE id = '{venue}'"]];
         yield 'contact fields' => [["UPDATE venues SET phone = '+41441234567', inquiry_email = 'info@example.ch', website = 'https://example.ch', contact_person = 'Frau Muster' WHERE id = '{venue}'"]];
         yield 'rating 0 and 10 with count 0' => [["UPDATE venues SET rating_score = 0, rating_count = 0 WHERE id = '{venue}'", "UPDATE venues SET rating_score = 10.0, rating_count = 4766 WHERE id = '{venue}'"]];
-        yield 'room facts at their bounds' => [["UPDATE venues SET room_count = 0, largest_room_m2 = 50000, max_room_height_m = 30 WHERE id = '{venue}'"]];
-        yield 'FAQ answers' => [["UPDATE venues SET own_catering = 'fixed_caterer', daylight = FALSE WHERE id = '{venue}'"]];
+        yield 'room facts at their bounds' => [["UPDATE venues SET room_count = 0, largest_room_m2 = 50000 WHERE id = '{venue}'"]];
+        yield 'catering, corkage, rooms and parking at their bounds (#83)' => [[
+            "UPDATE venues SET catering = 'in_house', corkage_rappen = 0, overnight_rooms = 1, parking_spaces = 1, parking_free = TRUE WHERE id = '{venue}'",
+            "UPDATE venues SET catering = 'in_house_or_own', corkage_rappen = 1000000000, overnight_rooms = 5000, parking_spaces = 100000, parking_free = FALSE WHERE id = '{venue}'",
+            "UPDATE venues SET catering = 'own_only', corkage_rappen = NULL, overnight_rooms = NULL, parking_spaces = NULL, parking_free = NULL WHERE id = '{venue}'",
+            "UPDATE venues SET catering = 'fixed_partner' WHERE id = '{venue}'",
+        ]];
         yield 'Ausstattung fields at their bounds (#79)' => [[
             "UPDATE venues SET has_curfew = TRUE, curfew_extendable = TRUE, external_caterer_fee_rappen = 1000000000, hotel_nearby_km = 500, offer_from = '2027-03-01', offer_until = '2027-03-01', legal_name = repeat('a', 150), billing_address = repeat('a', 500) WHERE id = '{venue}'",
             "UPDATE venues SET has_curfew = FALSE, curfew_extendable = FALSE, external_caterer_fee_rappen = 0, hotel_nearby_km = 0, offer_from = NULL, offer_until = '2027-03-01' WHERE id = '{venue}'",
             "UPDATE venues SET has_curfew = NULL, curfew_extendable = NULL, offer_from = '2027-03-01', offer_until = NULL WHERE id = '{venue}'",
             "UPDATE venue_translations SET offer_text = repeat('a', 160) WHERE venue_id = '{venue}'",
         ]];
-        yield 'wedding facts at their bounds' => [["UPDATE venues SET price_level = 'exclusive', capacity_seated = 1, capacity_standing = 50000, party = 'limited', has_curfew = TRUE, curfew_at = '00:00', instagram = 'https://www.instagram.com/testhaus' WHERE id = '{venue}'"]];
+        yield 'wedding facts at their bounds' => [["UPDATE venues SET price_level = 'exclusive', capacity_standing = 50000, party = 'limited', has_curfew = TRUE, curfew_at = '00:00', instagram = 'https://www.instagram.com/testhaus' WHERE id = '{venue}'"]];
         yield 'same slug in another locale' => [["INSERT INTO venue_translations (id, venue_id, locale, slug, summary) VALUES (gen_random_uuid(), '{venue2}', 'fr', 'testhaus-venues', 'Court.')"]];
         yield 'many terms without primary position' => [["INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('kind', 'igloo', 14), ('kind', 'treehouse', 15)"]];
         yield 'the same main setting and kind on another venue' => [["INSERT INTO venue_terms (venue_id, term_group, term_code, is_main) VALUES ('{venue2}', 'kind', 'castle', FALSE), ('{venue2}', 'setting', 'lake', TRUE), ('{venue2}', 'setting', 'city', FALSE)"]];
+        yield 'one usage on each of two venues (#83)' => [["INSERT INTO venue_terms (venue_id, term_group, term_code) VALUES ('{venue}', 'usage', 'exclusive'), ('{venue2}', 'usage', 'exclusive')"]];
         yield 'three highlights' => [["INSERT INTO venue_rating_highlights (venue_id, position, code) VALUES ('{venue}', 2, 'value'), ('{venue}', 3, 'location')"]];
-        yield 'room at its bounds' => [["UPDATE rooms SET capacity_min = 1, capacity_max = 50000, area_m2 = 50000, height_m = 30, floor_material = 'parquet', capacity_seminar_min = 20, capacity_seminar_max = 20, capacity_concert_max = 50000 WHERE id = '{room}'"]];
+        yield 'room at its bounds' => [["UPDATE rooms SET area_m2 = 50000, capacity_banquet_min = 1, capacity_banquet_max = 50000, capacity_apero_max = 1, daylight = TRUE WHERE id = '{room}'", "UPDATE rooms SET capacity_banquet_min = 20, capacity_banquet_max = 20, capacity_apero_max = 50000, daylight = FALSE WHERE id = '{room}'"]];
         yield 'photo with a single width in webp and jpg' => [["UPDATE venue_photos SET width = 300, height = 1, dominant_color = '#000000', variants = '{\"widths\": [300], \"formats\": [\"webp\", \"jpg\"]}' WHERE id = '{photo}'"]];
         yield 'content key and hash' => [["UPDATE venues SET content_key = 'testhaus-8999', content_hash = repeat('0f', 32) WHERE id = '{venue}'", "UPDATE venues SET content_key = NULL, content_hash = NULL WHERE id = '{venue}'"]];
         yield 'same room key in two venues' => [["UPDATE rooms SET content_key = 'saal' WHERE id = '{room}'", "INSERT INTO rooms (id, venue_id, position, content_key) VALUES (gen_random_uuid(), '{venue2}', 1, 'saal')"]];
         yield 'packages at their bounds' => [["UPDATE venue_wedding_packages SET position = 20, price_rappen = 1000000, content = repeat('a', 2000), min_guests = 5000 WHERE id = '{package}'", "UPDATE venue_wedding_packages SET price_unit = 'flat', price_rappen = 1000000000, min_guests = 1 WHERE id = '{package}'", "INSERT INTO venue_wedding_packages (id, venue_id, position, title, price_rappen, price_unit) VALUES (gen_random_uuid(), '{venue}', 1, 'Gratis', 0, 'flat')"]];
+        yield 'faq entries at their bounds' => [["UPDATE venue_faq_entries SET position = 20, question = repeat('f', 200), answer = repeat('a', 1000) WHERE id = '{faq}'", "INSERT INTO venue_faq_entries (id, venue_id, position, question, answer) VALUES (gen_random_uuid(), '{venue}', 1, 'Frage?', 'A')"]];
         yield 'partners at their bounds' => [["UPDATE venue_partners SET position = 30, website = 'http://example.ch' WHERE id = '{partner}'", "INSERT INTO venue_partners (id, venue_id, position, category, name, website) VALUES (gen_random_uuid(), '{venue}', 1, 'officiant', 'Trauredner Muster', NULL)"]];
         yield 'second venue photo' => [["INSERT INTO venue_photos (id, venue_id, room_id, position, original_path, {photo-cols}) VALUES (gen_random_uuid(), '{venue}', NULL, 2, 'demo/c.jpg', {photo-vals}), (gen_random_uuid(), '{venue2}', NULL, 1, 'demo/d.jpg', {photo-vals})"]];
     }
@@ -390,7 +406,7 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         $tested = array_values(array_unique(array_map(static fn (array $case): string => $case[0], iterator_to_array(self::rejections()))));
 
         self::assertContains('uk_venue_terms_venue_id_term_group_main', $names);
-        self::assertCount(15, $primaryKeys);
+        self::assertCount(16, $primaryKeys);
         foreach ($names as $name) {
             self::assertContains($name, $tested, $name.' has no rejection case');
         }
@@ -471,6 +487,7 @@ final class VenueSchemaMigrationTest extends KernelTestCase
             'venue_photo_translations (venue photo)' => "SELECT count(*) FROM venue_photo_translations WHERE venue_photo_id = '".self::IDS['{photo}']."'",
             'venue_wedding_packages' => "SELECT count(*) FROM venue_wedding_packages WHERE venue_id = '{$venue}'",
             'venue_partners' => "SELECT count(*) FROM venue_partners WHERE venue_id = '{$venue}'",
+            'venue_faq_entries' => "SELECT count(*) FROM venue_faq_entries WHERE venue_id = '{$venue}'",
             'venue_photo_translations (room photo)' => 'SELECT count(*) FROM venue_photo_translations t JOIN venue_photos p ON p.id = t.venue_photo_id WHERE p.room_id = \''.self::IDS['{room}']."'",
         ];
 

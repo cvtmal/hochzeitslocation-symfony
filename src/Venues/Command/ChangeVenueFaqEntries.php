@@ -6,23 +6,22 @@ namespace App\Venues\Command;
 
 use App\Shared\Messenger\AuditableCommand;
 use App\Shared\Messenger\AuditSubject;
-use App\Venues\ValueObject\OwnCatering;
 
 /**
- * The CMS card "Häufige Fragen" (#24, DP-9): own catering and daylight; NULL means unknown.
- * The parking answer is text and belongs to ChangeVenueTexts.
+ * The card «Häufige Fragen» (#83): the venue's question and answer entries, the whole list, in order. An empty
+ * list removes every entry.
  */
-final readonly class AnswerVenueFaq implements AuditableCommand
+final readonly class ChangeVenueFaqEntries implements AuditableCommand
 {
     /**
-     * @param list<string> $changedFields
+     * @param list<string>                                  $changedFields
+     * @param list<array{question: string, answer: string}> $entries
      */
     public function __construct(
         public int $venueNumber,
         public string $loadedAt,
         public array $changedFields,
-        public ?OwnCatering $ownCatering,
-        public ?bool $daylight,
+        public array $entries,
     ) {
     }
 

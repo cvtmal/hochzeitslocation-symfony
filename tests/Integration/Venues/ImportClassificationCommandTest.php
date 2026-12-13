@@ -66,7 +66,7 @@ final class ImportClassificationCommandTest extends KernelTestCase
 
         // Row 2: F empty clears the old weitere Art, which is the new Haupt-Art (D7); first G value is the main setting.
         self::assertSame(['hall', ['kind' => [], 'setting' => ['city', 'lake*'], 'style' => ['romantic']]], $this->classification($numbers['saal']));
-        self::assertSame(1, (int) $this->connection->fetchOne("SELECT count(*) FROM venue_terms x JOIN venues v ON v.id = x.venue_id WHERE v.number = ? AND x.term_group = 'suitable_for'", [$numbers['saal']]), 'the other groups stay');
+        self::assertSame(1, (int) $this->connection->fetchOne("SELECT count(*) FROM venue_terms x JOIN venues v ON v.id = x.venue_id WHERE v.number = ? AND x.term_group = 'infrastructure'", [$numbers['saal']]), 'the other groups stay');
         self::assertTrue((bool) $this->connection->fetchOne('SELECT apero_location FROM venues WHERE number = ?', [$numbers['saal']]));
         self::assertNotNull($this->connection->fetchOne('SELECT cms_edited_at FROM venues WHERE number = ?', [$numbers['saal']]));
         // Row 3: H empty keeps the style; the venue lies in a lake region, so `lake` stays beside G.
@@ -159,7 +159,7 @@ final class ImportClassificationCommandTest extends KernelTestCase
 
         self::assertNotNull($hof);
         self::assertNotNull($saal);
-        self::assertSame(['setting', 'kind', 'style', 'suitable_for', 'infrastructure', 'furniture', 'technology', 'surroundings'], array_keys($hof->terms));
+        self::assertSame(['setting', 'kind', 'style', 'infrastructure', 'technology', 'surroundings'], array_keys($hof->terms));
         self::assertSame(['lake'], $hof->terms['setting']);
         self::assertSame('lake', $hof->main['setting']);
         self::assertTrue($hof->inLakeRegion);
@@ -185,9 +185,7 @@ final class ImportClassificationCommandTest extends KernelTestCase
         $saal = DetailVenues::inCantonOnly(slug: 'test-saal-am-see', name: 'Test Saal am See', cantonCode: 'zh');
         $saal->changeMainKind(VenueKind::Hotel);
         VenueTermFactory::new()->term(TermGroup::Kind, 'hall')->create(['venue' => $saal]);
-        $suitable = $this->connection->fetchOne("SELECT code FROM taxonomy_terms WHERE term_group = 'suitable_for' ORDER BY position LIMIT 1");
-        self::assertIsString($suitable);
-        VenueTermFactory::new()->term(TermGroup::SuitableFor, $suitable)->create(['venue' => $saal]);
+        VenueTermFactory::new()->term(TermGroup::Infrastructure, 'wifi')->create(['venue' => $saal]);
 
         $hof = VenueFactory::createOne(['status' => VenueStatus::Published, 'town' => DetailVenues::town('Kriens')]);
         VenueTranslationFactory::createOne(['venue' => $hof, 'slug' => 'test-hof']);

@@ -11,7 +11,8 @@ namespace App\Venues;
  */
 final class LegacyVenueText
 {
-    public const int SUMMARY_MAX_LENGTH = 200;
+    /** The summary's limit (#83, G3: «Kurztext» 160; the column stays 200 for older text). */
+    public const int SUMMARY_MAX_LENGTH = 160;
 
     /** A paragraph of this many characters is prose rather than a fact line (rule 3). */
     private const int LONG_PARAGRAPH = 200;
@@ -98,7 +99,7 @@ final class LegacyVenueText
     }
 
     /**
-     * The summary: whole sentences up to 200 characters when that reaches 60, else a word cut
+     * The summary: whole sentences up to SUMMARY_MAX_LENGTH (160) characters when that reaches 60, else a word cut
      * with `…`. Without a description it is the venue's Ambiente.
      *
      * @return array{text: string, source: 'whole'|'sentence'|'word'|'ambience'}

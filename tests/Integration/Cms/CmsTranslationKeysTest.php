@@ -20,7 +20,6 @@ use App\Shared\ValueObject\LandingPageType;
 use App\Venues\Command\AddRoom;
 use App\Venues\Command\AddVenueDocument;
 use App\Venues\Command\AddVenuePhoto;
-use App\Venues\Command\AnswerVenueFaq;
 use App\Venues\Command\AssignVenueGooglePlace;
 use App\Venues\Command\ChangeRoom;
 use App\Venues\Command\ChangeVenueBasics;
@@ -118,7 +117,7 @@ final class CmsTranslationKeysTest extends KernelTestCase
         }
         $commands = [
             RecordVenueCreated::class, ChangeVenueBasics::class, ChangeVenueTexts::class, RelocateVenue::class,
-            ChangeVenueTerms::class, ChangeVenueWeddingFacts::class, ChangeVenueContact::class, ChangeVenueCapacity::class, AnswerVenueFaq::class,
+            ChangeVenueTerms::class, ChangeVenueWeddingFacts::class, ChangeVenueContact::class, ChangeVenueCapacity::class,
             ChangeVenuePackage::class, PublishVenue::class, UnpublishVenue::class,
             AddVenuePhoto::class, ReorderVenuePhotos::class, DescribeVenuePhoto::class, MoveVenuePhotoToRoom::class, RemoveVenuePhoto::class,
             AddRoom::class, ChangeRoom::class, ReorderRooms::class, RemoveRoom::class,
@@ -130,8 +129,8 @@ final class CmsTranslationKeysTest extends KernelTestCase
         foreach ($commands as $command) {
             $keys[] = 'history.command.'.substr($command, strrpos($command, '\\') + 1);
         }
-        // Retired in #53 and #65 (ChangeVenueTier): the commands are gone, but old audit rows still name them in the Verlauf.
-        foreach (['RateVenue', 'AddVenueReview', 'ChangeVenueReview', 'RemoveVenueReview', 'ChangeVenueTier'] as $retired) {
+        // Retired in #53, #65 (ChangeVenueTier) and #83 (AnswerVenueFaq): the commands are gone, but old audit rows still name them in the Verlauf.
+        foreach (['RateVenue', 'AddVenueReview', 'ChangeVenueReview', 'RemoveVenueReview', 'ChangeVenueTier', 'AnswerVenueFaq'] as $retired) {
             $keys[] = 'history.command.'.$retired;
         }
 

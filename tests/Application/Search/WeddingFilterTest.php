@@ -10,6 +10,7 @@ use App\Factory\VenueTranslationFactory;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueTranslation;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
@@ -58,6 +59,7 @@ final class WeddingFilterTest extends WebTestCase
         yield 'price' => ['price[]=moderate', '#filter-more-price-moderate[checked]'];
         yield 'ceremony' => ['ceremony[]=chapel', '#filter-more-ceremony-chapel[checked]'];
         yield 'amenity' => ['amenity[]=overnight', '#filter-more-amenity-overnight[checked]'];
+        yield 'catering alias' => ['amenity[]=external_caterers', '#filter-more-amenity-external_caterers[checked]'];
         yield 'usage' => ['usage[]=exclusive', '#filter-more-usage-exclusive[checked]'];
         yield 'curfew' => ['curfew=none', '#filter-more-curfew-none[checked]'];
         yield 'party' => ['party=1', '#filter-more-party-1[checked]'];
@@ -209,7 +211,7 @@ final class WeddingFilterTest extends WebTestCase
         $feier = $crawler->filter('#filter-more fieldset')->last();
         self::assertSame('Feier und Ausstattung', $feier->filter('legend')->text());
         self::assertSame(
-            ['curfew=none', 'party=1', 'usage[]=exclusive', 'amenity[]=overnight', 'amenity[]=dance_floor', 'amenity[]=wheelchair_access', 'amenity[]=dogs_allowed', 'kids=1'],
+            ['curfew=none', 'party=1', 'usage[]=exclusive', 'amenity[]=overnight', 'amenity[]=dance_floor', 'amenity[]=external_caterers', 'amenity[]=wheelchair_access', 'amenity[]=dogs_allowed', 'kids=1'],
             $feier->filter('input')->each(
                 static fn (Crawler $input): string => $input->attr('name').'='.$input->attr('value'),
             ),
@@ -225,7 +227,7 @@ final class WeddingFilterTest extends WebTestCase
         $venue = $this->weddingVenue('Schloss Seeblick');
         $this->terms($venue, [
             [TermGroup::Ceremony, 'free_ceremony'], [TermGroup::Ceremony, 'free_ceremony_outdoor'],
-            [TermGroup::Amenity, 'external_caterers'], [TermGroup::Amenity, 'dance_floor'], [TermGroup::Amenity, 'dogs_allowed'],
+            [TermGroup::Amenity, 'dance_floor'], [TermGroup::Amenity, 'dogs_allowed'],
         ]);
 
         $crawler = $this->get('/locations');
@@ -255,6 +257,36 @@ final class WeddingFilterTest extends WebTestCase
             ['', '80', '100', '120', '150', '200'],
             $crawler->filter('#filter-more-menu option')->each(static fn (Crawler $option): string => (string) $option->attr('value')),
         );
+    }
+
+    public function test_external_caterers_lists_exactly_the_venues_that_allow_an_own_caterer(): void
+    {
+        // #83 (S110): the chip «eigener Caterer erlaubt» keeps its URL code and matches venues.catering.
+        foreach (Catering::cases() as $catering) {
+            $this->venue(['name' => 'Catering '.$catering->value], static fn (Venue $venue) => $venue->describeCatering($catering, null));
+        }
+        $this->venue(['name' => 'Catering unbekannt']);
+
+        $crawler = $this->get('/locations?amenity[]=external_caterers');
+
+        $names = $this->names($crawler);
+        sort($names);
+        self::assertSame(['Catering in_house_or_own', 'Catering own_only'], $names);
+        self::assertCount(1, $crawler->filter('#filter-more-amenity-external_caterers[checked]'));
+        self::assertSame('eigener Caterer erlaubt', $crawler->filter('label[for="filter-more-amenity-external_caterers"]')->text());
+        self::assertSame(['weitere Filter (1)'], $this->chips($crawler));
+        $this->client->request('GET', '/_search/count?amenity[]=external_caterers');
+        self::assertSame(['count' => 2], json_decode((string) $this->client->getResponse()->getContent(), true));
+    }
+
+    public function test_the_catering_chip_shows_only_with_an_own_caterer_venue(): void
+    {
+        $this->venue([], static fn (Venue $venue) => $venue->describeCatering(Catering::FixedPartner, null));
+        $this->venue([], static fn (Venue $venue) => $venue->describeCatering(Catering::InHouse, null));
+        self::assertSame([], $this->values($this->get('/locations'), 'amenity[]'));
+
+        $this->venue([], static fn (Venue $venue) => $venue->describeCatering(Catering::OwnOnly, null));
+        self::assertSame(['external_caterers'], $this->values($this->get('/locations'), 'amenity[]'));
     }
 
     public function test_free_ceremony_means_indoors_or_outdoors(): void
@@ -339,13 +371,13 @@ final class WeddingFilterTest extends WebTestCase
                 $venue->changePackage(Package::Standard, null);
                 $venue->changePriceLevel(PriceLevel::Medium);
             },
-            static fn (VenueTranslation $translation) => $translation->describeWedding($ambience, null, null, null),
+            static fn (VenueTranslation $translation) => $translation->describeWedding($ambience, null),
         );
         $this->venue(['name' => 'Gut Preis'], static function (Venue $venue): void {
             $venue->changePackage(Package::Standard, null);
             $venue->changePriceLevel(PriceLevel::Exclusive);
         });
-        $this->venue(['name' => 'Remise Stimmung'], null, static fn (VenueTranslation $translation) => $translation->describeWedding('Rustikal', null, null, null));
+        $this->venue(['name' => 'Remise Stimmung'], null, static fn (VenueTranslation $translation) => $translation->describeWedding('Rustikal', null));
         $this->venue(['name' => 'Scheune Ohne']);
 
         $cards = [];
@@ -439,6 +471,7 @@ final class WeddingFilterTest extends WebTestCase
             $venue->changePackage(Package::Standard, null); // a Gratis venue shows no prices (D-035)
             $venue->changePrices(null, null, 90_00, null, null, null); // CHF 90 per guest: günstig (PriceLevel::forMenuPrice)
             $venue->describePartyRules(PartyAllowed::Yes, false, null, null);
+            $venue->describeCatering(Catering::InHouseOrOwn, null); // amenity[]=external_caterers (#83)
         });
         $this->terms($venue, [[TermGroup::Ceremony, 'chapel'], [TermGroup::Amenity, 'overnight'], [TermGroup::Usage, 'exclusive'], [TermGroup::Amenity, 'kids_room']]);
 

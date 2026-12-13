@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Cms\ReadModel;
 
+use App\Cms\ValueObject\TriState;
 use App\Venues\RowTokens;
 use App\Venues\ValueObject\Seating;
 use Doctrine\DBAL\Connection;
@@ -31,14 +32,15 @@ final class VenueRoomsQuery
         }
 
         $seating = implode(', ', array_map(
-            static fn (Seating $type): string => \sprintf('r.capacity_%1$s_min, r.capacity_%1$s_max', $type->value),
+            static fn (Seating $type): string => $type->hasMinimum()
+                ? \sprintf('r.capacity_%1$s_min, r.capacity_%1$s_max', $type->value)
+                : \sprintf('r.capacity_%s_max', $type->value),
             Seating::cases(),
         ));
         $rows = $this->connection->fetchAllAssociative(
             \sprintf(
                 <<<'SQL'
-                    SELECT r.id, r.position, r.capacity_min, r.capacity_max, r.area_m2, r.height_m::text AS height_m,
-                           r.floor_material, %s, r.content_key IS NOT NULL AS from_content, %s::text AS token,
+                    SELECT r.id, r.position, r.area_m2, r.daylight, %s, r.content_key IS NOT NULL AS from_content, %s::text AS token,
                            (SELECT COUNT(*) FROM venue_photos p WHERE p.room_id = r.id) AS photo_count,
                            (SELECT COALESCE(jsonb_agg(jsonb_build_object('locale', t.locale, 'name', t.name, 'description', t.description)
                                                       ORDER BY t.locale), '[]')
@@ -75,7 +77,7 @@ final class VenueRoomsQuery
         $seating = [];
         foreach (Seating::cases() as $type) {
             $seating[$type->value] = [
-                'min' => self::int($row['capacity_'.$type->value.'_min']),
+                'min' => $type->hasMinimum() ? self::int($row['capacity_'.$type->value.'_min']) : null,
                 'max' => self::int($row['capacity_'.$type->value.'_max']),
             ];
         }
@@ -85,11 +87,8 @@ final class VenueRoomsQuery
             position: (int) $row['position'],
             names: $names,
             descriptions: $descriptions,
-            capacityMin: self::int($row['capacity_min']),
-            capacityMax: self::int($row['capacity_max']),
             areaM2: self::int($row['area_m2']),
-            heightM: null === $row['height_m'] ? null : (string) $row['height_m'],
-            floorMaterial: null === $row['floor_material'] ? null : (string) $row['floor_material'],
+            daylight: TriState::fromBool(null === $row['daylight'] ? null : (bool) $row['daylight'])->value,
             seating: $seating,
             fromContent: (bool) $row['from_content'],
             photoCount: (int) $row['photo_count'],

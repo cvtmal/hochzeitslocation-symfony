@@ -8,7 +8,6 @@ use App\Shared\Translation\EnabledLocale;
 use App\Venues\Entity\Room;
 use App\Venues\Entity\RoomTranslation;
 use App\Venues\Exception\VenueRuleViolation;
-use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\Seating;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -19,11 +18,12 @@ use Doctrine\ORM\EntityManagerInterface;
  * - texts are trimmed; for each locale given, an empty name removes the locale's row, a
  *   description needs a name in its locale, and the default locale always keeps a name
  *   (VenueRuleViolation::roomNameRequired(), field `names.<locale>`);
- * - the facts and all four seating ranges are replaced (a type left out is not offered);
+ * - the facts (area, daylight) and both seating ranges are replaced (a type left out is not
+ *   offered; apéro has a maximum only, #83);
  * - when anything changed, Room::reshape() moves the room's updated_at, its stale token, also
  *   for a change of texts alone.
  *
- * A locale that is not enabled, an unknown Seating key or FloorMaterial value is an
+ * A locale that is not enabled, an unknown Seating key or an apéro minimum is an
  * \InvalidArgumentException: the form restricts them, so it is a programming error. Ranges and
  * limits are the form's and the CHECKs' (chk_rooms_*). The content_key is never touched.
  */
@@ -49,17 +49,14 @@ final class RoomFields
         bool $isNew,
         array $names,
         array $descriptions,
-        ?int $capacityMin,
-        ?int $capacityMax,
         ?int $areaM2,
-        ?string $heightM,
-        ?string $floorMaterial,
+        ?bool $daylight,
         array $seating,
     ): bool {
-        $floor = null === $floorMaterial ? null : (FloorMaterial::tryFrom($floorMaterial) ?? throw new \InvalidArgumentException(\sprintf('"%s" is not a floor material.', $floorMaterial)));
-        foreach (array_keys($seating) as $type) {
-            if (null === Seating::tryFrom($type)) {
-                throw new \InvalidArgumentException(\sprintf('"%s" is not a seating type.', $type));
+        foreach ($seating as $type => $range) {
+            $seatingType = Seating::tryFrom($type) ?? throw new \InvalidArgumentException(\sprintf('"%s" is not a seating type.', $type));
+            if (!$seatingType->hasMinimum() && null !== $range['min']) {
+                throw new \InvalidArgumentException(\sprintf('The seating "%s" has no minimum.', $type));
             }
         }
 
@@ -72,11 +69,8 @@ final class RoomFields
         $texts = $this->texts($names, $descriptions, $existing);
 
         $changed = $isNew
-            || $room->capacityMin() !== $capacityMin
-            || $room->capacityMax() !== $capacityMax
             || $room->areaM2() !== $areaM2
-            || $room->heightM() !== (null === $heightM ? null : (float) $heightM)
-            || $room->floorMaterial() !== $floor;
+            || $room->daylight() !== $daylight;
         foreach (Seating::cases() as $type) {
             $range = $seating[$type->value] ?? ['min' => null, 'max' => null];
             $changed = $changed || $room->seatingMin($type) !== $range['min'] || $room->seatingMax($type) !== $range['max'];
@@ -101,7 +95,7 @@ final class RoomFields
             return false;
         }
 
-        $room->reshape($capacityMin, $capacityMax, $areaM2, $heightM, $floor);
+        $room->reshape($areaM2, $daylight);
         foreach (Seating::cases() as $type) {
             $range = $seating[$type->value] ?? ['min' => null, 'max' => null];
             $room->offerSeating($type, $range['min'], $range['max']);

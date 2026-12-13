@@ -136,17 +136,18 @@ final class RemovedFilterParamsTest extends WebTestCase
             $venue->changePackage(Package::Standard, null);
             $venue->changePriceLevel(PriceLevel::Medium);
             $venue->changeDistances('0.5', 'Bahnhof', '1.0', null, '2.0', null);
-            $venue->summariseRooms(3, 150, '4.0');
+            $venue->summariseRooms(3, 150);
         });
+        // #83 deleted the group furniture and the surroundings spa_wellness, barbecue and golf: no venue
+        // can carry them any more, and their URL values are dropped as unknown codes.
         $terms = [
             [TermGroup::Infrastructure, 'wifi'],
-            [TermGroup::Furniture, 'flipchart'],
             [TermGroup::Technology, 'sound_system'],
             [TermGroup::Amenity, 'panorama'],
             [TermGroup::Ceremony, 'church_nearby'],
             [TermGroup::Ceremony, 'rain_alternative'],
         ];
-        foreach (['spa_wellness', 'terrace', 'playground', 'barbecue', 'golf'] as $code) {
+        foreach (['terrace', 'playground'] as $code) {
             $terms[] = [TermGroup::Surroundings, $code];
         }
         foreach ($terms as [$group, $code]) {

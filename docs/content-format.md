@@ -61,11 +61,11 @@ prices:                               # optional, whole CHF; each field optional
   menu_from: 135                      # Menü ab per guest, 0–10000; sets price_level (here medium)
   minimum_spend: 8000                 # Mindestumsatz, 0–10000000
   external_caterer_fee: 500           # Gebühr für externen Caterer, 0–10000000
+  corkage: 15                         # Zapfengeld per bottle, 0–10000000; needs corkage under terms.amenity
 apero_location: true                  # optional: true or false (default)
 capacity:
   min: 20                             # optional, 1–50000, at most max
   max: 180                            # required, 1–50000
-  seated: 120                         # optional, 1–50000, seats at a seated dinner
   standing: 180                       # optional, 1–50000, guests at a standing reception
 address:                              # optional
   street: Seestrasse 1                # optional, ≤ 150, needs zip and town
@@ -81,6 +81,7 @@ distances:                            # each optional; km 0–500 with at most o
   airport: {km: 12.0, name: Flughafen Zürich}
 overnight:                            # optional
   hotel_nearby_km: 1.5                # hotel nearby, km 0–500 with at most one decimal
+  rooms: 12                           # rooms to sleep in at the venue, 1–5000; needs overnight under terms.amenity
 contact:                              # all optional
   phone: '+41441234567'               # E.164, quoted
   inquiry_email: anfragen@example.ch  # receives the inquiries
@@ -90,9 +91,10 @@ contact:                              # all optional
 billing:                              # optional, internal: never shown on the site
   legal_name: Schloss Beispiel AG     # Firmenname, ≤ 150
   address: "Schloss Beispiel AG\nSeestrasse 1\n8001 Zürich"   # Rechnungsadresse, ≤ 500
-faq:                                  # optional; null or missing = unknown
-  own_catering: allowed               # allowed | fixed_caterer
-  daylight: true
+catering: in_house_or_own             # optional: in_house | in_house_or_own | own_only | fixed_partner; missing = unknown
+parking:                              # optional; each field needs parking under terms.amenity
+  spaces: 40                          # number of parking spaces, 1–100000
+  free: true                          # parking is free of charge
 party:                                # optional; missing = unknown; its fields may be null
   allowed: limited                    # 'yes' | limited | 'no', quote yes and no
   has_curfew: true                    # false = no curfew
@@ -105,35 +107,29 @@ terms:                                # lists of codes per group (see the table 
   setting: [lake, countryside]
   kind: [hotel, restaurant]           # further kinds: at most three, never the main_kind
   style: [romantic, historic]
-  suitable_for: [wedding, birthday, corporate_event]
-  infrastructure: [wifi, kitchen, cloakroom]
-  furniture: [chairs, tables]
+  infrastructure: [wifi, stage, cloakroom]
   technology: [sound_system, projector_screen, microphone]
   surroundings: [garden, terrace, outdoor_apero]
   ceremony: [free_ceremony, free_ceremony_outdoor, rain_alternative]
-  amenity: [overnight, dance_floor, dogs_allowed]
+  amenity: [overnight, dance_floor, parking, corkage, dogs_allowed]
   dining: [vegetarian, vegan, drinks_flat_rate]
-  vendor: [flowers_decor, dj]
-  usage: [exclusive]
+  usage: [exclusive]                  # at most one code
   language: [de, en, fr]
   table_shape: [round_tables, long_table]
   rules: [candles, confetti]
-  service: [changing_room, coordinator]
-main_terms:                           # optional; each code must be listed under terms
+  service: [changing_room, coordinator, furniture_included]
+main_terms:                           # optional; the code must be listed under terms
   setting: lake
-  suitable_for: wedding
 translations:
   de:                                 # required
-    summary: Fiktives Schloss am See für Hochzeiten bis 180 Gäste.   # required, ≤ 200
+    summary: Fiktives Schloss am See für Hochzeiten bis 180 Gäste.   # required, ≤ 160
     description: |                    # optional
       Ein erfundenes Schloss mit Park und Blick auf den See.
       Zwei Säle, ein Gewölbekeller und eine Terrasse.
     meta_description: Fiktives Schloss Beispiel am See, Hochzeiten bis 180 Gäste.   # optional, ≤ 160
     parking_text: 40 Parkplätze direkt beim Schloss.   # optional, ≤ 250
     ambience: Romantisch mit Seesicht   # optional, ≤ 60, verbatim
-    capacity_note: 120 Sitzplätze im Rittersaal, 60 im Keller.   # optional, ≤ 250
     party_note: Musik bis 2 Uhr, danach Ausklang im Keller.   # optional, ≤ 250
-    opening_hours: Mai bis Oktober, täglich ab 10 Uhr.   # optional, ≤ 250
     region: Seeland                   # optional, ≤ 60, verbatim; where the venue is when it has no canton
     answer_unique: Der Blick vom Turm über den ganzen See.   # optional, ≤ 500: what makes the venue unique
     answer_photo_spot: Die Lindenallee im Park bei Abendlicht.   # optional, ≤ 500: the best photo spot
@@ -147,11 +143,9 @@ rooms:                                # in display order
   - key: rittersaal
     translations:
       de: {name: Rittersaal, description: Der grosse Saal mit Kronleuchtern.}   # name ≤ 100
-    capacity: {min: 20, max: 120}     # optional
     area_m2: 180                      # optional, 1–50000
-    height_m: 6.5                     # optional, > 0 and ≤ 30, at most two decimals
-    floor_material: parquet           # optional: various | parquet | carpet | stone | wood
-    seating:                          # optional: seminar | banquet | apero | concert
+    daylight: true                    # optional: the room has daylight
+    seating:                          # optional: banquet (min, max) | apero (max only)
       banquet: {min: 20, max: 100}
       apero: {max: 150}
     photos:                           # files in rooms/rittersaal/photos/
@@ -182,6 +176,9 @@ partners:                             # optional, at most 30, in display order
     website: https://foto.example.ch  # optional, starts with http:// or https://, ≤ 500
   - category: dj
     name: DJ Muster
+faq_entries:                          # optional, at most 20, in display order
+  - question: Dürfen wir unseren Hund mitbringen?   # required, ≤ 200
+    answer: Ja, Hunde sind im Garten willkommen.    # required, ≤ 1000, line breaks kept
 ```
 
 ## Field reference
@@ -198,9 +195,10 @@ partners:                             # optional, at most 30, in display order
 | `prices.menu_from` | whole CHF 0–10000 | Menü ab, per guest. Sets the price level: below 120 `moderate`, 120–200 `medium`, above 200 `exclusive`. |
 | `prices.minimum_spend` | whole CHF 0–10000000 | Mindestumsatz. |
 | `prices.external_caterer_fee` | whole CHF 0–10000000 | Gebühr für externen Caterer. |
+| `prices.corkage` | whole CHF 0–10000000 | Zapfengeld per bottle. Needs `corkage` under `terms.amenity`. |
 | `apero_location` | true, false | Apéro-Location. Missing means `false`. |
 | `capacity.min`, `capacity.max` | 1–50000 | `max` required; `min` ≤ `max`. |
-| `capacity.seated`, `capacity.standing` | 1–50000 | The venue's own numbers; not compared with `max`. |
+| `capacity.standing` | 1–50000 | The venue's own number; not compared with `max`. |
 | `address.street` | text ≤ 150 | Needs `zip` and `town`. |
 | `address.zip` | `'NNNN'` | Quote it. Any ZIP of the town works, not only the lowest. `zip` and `town` come together. |
 | `address.town` | text | Official town name; matched exactly after folding case and umlauts (`Zürich` = `ZÜRICH` = `Zuerich`, but not `Zurich`). |
@@ -208,6 +206,7 @@ partners:                             # optional, at most 30, in display order
 | `geo.lat`, `geo.lng` | decimal degrees | Inside Switzerland or Liechtenstein. Optional, both or neither. |
 | `distances.<station\|highway\|airport>` | `km` 0–500 (one decimal), `name` ≤ 150 | A name needs its km. |
 | `overnight.hotel_nearby_km` | km 0–500 (one decimal) | Hotel in der Nähe. |
+| `overnight.rooms` | 1–5000 | Rooms to sleep in at the venue (Zimmer vor Ort). Needs `overnight` under `terms.amenity`. |
 | `contact.phone` | E.164 (`'+41…'`) | Quote it. |
 | `contact.inquiry_email` | e-mail ≤ 254 | |
 | `contact.website` | URL ≤ 500 | `http://` or `https://`. |
@@ -215,26 +214,28 @@ partners:                             # optional, at most 30, in display order
 | `contact.instagram` | URL ≤ 500 | `https://` only. |
 | `billing.legal_name` | text ≤ 150 | Firmenname for invoices. Internal: never shown on the site. |
 | `billing.address` | text ≤ 500 | Rechnungsadresse, several lines allowed. Internal: never shown on the site. |
-| `faq.own_catering` | `allowed`, `fixed_caterer`, null | |
-| `faq.daylight` | true, false, null | |
+| `catering` | `in_house`, `in_house_or_own`, `own_only`, `fixed_partner` | Who caters: only the house, the house or the couple's own caterer, only an own caterer, a fixed partner caterer. Missing means unknown. |
+| `parking.spaces` | 1–100000 | Number of parking spaces. Needs `parking` under `terms.amenity`. |
+| `parking.free` | true, false | Whether parking is free of charge. Needs `parking` under `terms.amenity`. The wording stays `translations.<locale>.parking_text`. |
 | `party.allowed` | `'yes'`, `limited`, `'no'`, null | Quote yes and no. |
 | `party.has_curfew` | true, false, null | `false` means no curfew, null unknown. |
 | `party.curfew_at` | `'HH:MM'` `00:00`–`23:59`, null | Quote it. Needs `has_curfew: true`. Midnight is `'00:00'`. |
 | `party.curfew_extendable` | true, false, null | Whether the curfew can be extended. Needs `has_curfew: true`. |
 | `offer.from`, `offer.until` | `'YYYY-MM-DD'` | Quote them. Both optional; `until` is not before `from`. The text is `translations.<locale>.offer`. |
-| `terms.<group>` | list of codes | See the vocabulary below. |
-| `main_terms.<setting\|suitable_for>` | one code | Must also be listed under `terms`. The main kind is `main_kind`, not a main term. |
-| `translations.<locale>` | `summary` ≤ 200 (required), `description`, `meta_description` ≤ 160, `parking_text` ≤ 250, `ambience` ≤ 60, `capacity_note`, `party_note`, `opening_hours` ≤ 250, `region` ≤ 60, `answer_unique`, `answer_photo_spot`, `answer_tip` ≤ 500, `offer` ≤ 160 | `de` is required; other locales only once the site serves them (today only `de`). |
+| `terms.<group>` | list of codes | See the vocabulary below. `terms.usage` takes at most one code. |
+| `main_terms.setting` | one code | Must also be listed under `terms`. The main kind is `main_kind`, not a main term. |
+| `translations.<locale>` | `summary` ≤ 160 (required), `description`, `meta_description` ≤ 160, `parking_text` ≤ 250, `ambience` ≤ 60, `party_note` ≤ 250, `region` ≤ 60, `answer_unique`, `answer_photo_spot`, `answer_tip` ≤ 500, `offer` ≤ 160 | `de` is required; other locales only once the site serves them (today only `de`). |
 | `photos[]` | `file`, `alt.<locale>` ≤ 700 | Order = display order. |
-| `rooms[]` | `key`, `translations.<locale>.name` ≤ 100 (+ `description`), `capacity`, `area_m2` 1–50000, `height_m` (> 0, ≤ 30, two decimals), `floor_material`, `seating`, `photos` | Order = display order. A seating entry needs `min` or `max`. |
+| `rooms[]` | `key`, `translations.<locale>.name` ≤ 100 (+ `description`), `area_m2` 1–50000, `daylight` (true, false), `seating` (`banquet` with `min` and/or `max`, `apero` with `max` only), `photos` | Order = display order. A banquet entry needs `min` or `max`. |
 | `documents[]` | `file` (`.pdf`), `title.<locale>` ≤ 200 | `title.de` is required. |
 | `video` | URL ≤ 500 | YouTube (`youtube.com/watch?v=`, `youtu.be/`, `/embed/`, `/shorts/`) or Vimeo (`vimeo.com/<number>`, `player.vimeo.com/video/<number>`) only, `http://` or `https://`; another host fails the venue. Stored as `https://www.youtube.com/watch?v=<id>` or `https://vimeo.com/<id>`. |
 | `wedding_packages[]` | at most 20; `title` ≤ 120, `price` whole CHF, `price_unit` (`per_guest`, `flat`) required; `content` ≤ 2000, `min_guests` 1–5000 | Order = display order. A per-guest price is at most 10000, a flat one at most 10000000. |
 | `partners[]` | at most 30; `category`, `name` ≤ 120 required; `website` ≤ 500 | Order = display order. Categories: `flowers_decor`, `photography`, `videography`, `officiant`, `dj`, `musicians`, `wedding_planner`. `website` starts with `http://` or `https://`. |
+| `faq_entries[]` | at most 20; `question` ≤ 200 and `answer` ≤ 1000 required | Order = display order. Plain text, not blank; the profile shows them after the generated questions of «Häufige Fragen» (Standard and Premium only). Not translated. |
 
-The wedding facts (`price_level`, `capacity.seated`, `capacity.standing`, `party`,
-`contact.instagram`, the term groups `ceremony` to `language` and the four texts `ambience`,
-`capacity_note`, `party_note`, `opening_hours`) are all optional. A missing one is unknown
+The wedding facts (`price_level`, `capacity.standing`, `party`,
+`contact.instagram`, the term groups `ceremony` to `language` and the two texts `ambience`
+and `party_note`) are all optional. A missing one is unknown
 and the detail page shows nothing for it. Nothing is inferred: set a fact only when the
 venue stated it. The import applies a folder as a whole, so a field omitted on an update
 resets to unknown.
@@ -243,13 +244,18 @@ The prices, the video, the three answers and the two lists (#70) follow the same
 omitted means empty, so a field missing on an update is cleared and a missing
 `wedding_packages` or `partners` removes every row. `price_level` is the fallback for a
 venue without `prices.menu_from`: when the menu price is there, it sets the level and the
-key is ignored. `wedding_packages` and `partners` are replaced as a whole on every import
-that applies the folder; their order is the display order. Which of them the profile shows
+key is ignored. `wedding_packages`, `partners` and `faq_entries` are replaced as a whole on
+every import that applies the folder, and a missing `faq_entries` removes every row; their
+order is the display order. Which of them the profile shows
 depends on the package (S19); the import stores them all.
 
 The fields of #79 follow it too: `prices.external_caterer_fee`, `overnight`, `billing`,
 `offer`, `party.curfew_extendable`, `translations.<locale>.offer` and the term groups
-`table_shape`, `rules` and `service`. A key missing on an update clears its field.
+`table_shape`, `rules` and `service`. A key missing on an update clears its field. So do the
+fields of #83: `catering`, `prices.corkage`, `overnight.rooms`, `parking` and
+`rooms[].daylight`. The three numbers and `parking.free` detail an amenity tick, so the
+folder lists the tick as well (`corkage`, `overnight`, `parking` under `terms.amenity`);
+without it the venue fails, e.g. `/parking/spaces: needs parking under terms.amenity`.
 
 `package` and `award` are the one exception (#65): the import changes them only when the
 key is in the file, each on its own. A new venue without the keys is `free` and has no
@@ -263,6 +269,24 @@ The key `tier` left the format with #65, so a folder that still holds `tier:` fa
 schema (`/: Unknown properties: tier`) until the line is removed, for example with
 `sed -i '' '/^tier:/d' <folder>/venue.yaml`.
 
+#83 (form cleanup) removed these keys and codes; a folder that still holds one fails the
+schema until it is removed or moved (the runbook "Form cleanup (#83)" in
+`docs/operations.md` gives the commands for the real folders; `app:owner:export-content`
+removes the ones it wrote itself, see [Generated folders](#generated-folders)):
+
+| Removed in #83 | Error | Instead |
+|---|---|---|
+| `faq` (`own_catering`, `daylight`) | `/: Unknown properties: faq` | `catering` (`allowed` → `in_house_or_own` or `own_only`, `fixed_caterer` → `fixed_partner`); `rooms[].daylight` per room |
+| `capacity.seated` | `/capacity: Unknown properties: seated` | `capacity.max` (the seated number is the banquet maximum) |
+| `translations.<locale>.opening_hours`, `.capacity_note` | `/translations/de: Unknown properties: …` | the text at the end of `description` |
+| `terms.suitable_for`, `terms.furniture`, `terms.vendor`, `main_terms.suitable_for` | `/terms: Unknown properties: …` | none (`furniture.chairs`, `.tables` and `vendor.furniture` → `service.furniture_included`; vendors → `partners`) |
+| `rooms[].capacity`, `rooms[].height_m`, `rooms[].floor_material`, `rooms[].seating.seminar`, `.concert`, `seating.apero.min` | `/rooms/0: Unknown properties: …` | `rooms[].seating.banquet` |
+| codes `infrastructure` `shower`, `heating_ventilation`, `kitchen`, `backstage_rooms`, `lectern`; `technology` `interpreting_system`, `tv_screens`; `surroundings` `spa_wellness`, `golf`; `dining` `organic`, `diabetic`, `anything_possible`; `language` `es`, `pt`, `nl`, `cs`, `ru`, `hu`, `ro` | `"<code>" is not an allowed value` | none |
+| codes `surroundings.barbecue`, `amenity.parking_area` | the same | `dining.grill`, `amenity.parking` |
+| codes `amenity.own_kitchen`, `catering_available`, `external_caterers` | the same | `catering` |
+| a second `terms.usage` code | `/terms/usage:` | one code |
+| a `summary` over 160 characters | `/translations/de/summary:` | a shorter summary (the database keeps longer old ones until their next save) |
+
 ### Vocabulary
 
 | Group | Codes |
@@ -270,20 +294,17 @@ schema (`/: Unknown properties: tier`) until the line is removed, for example wi
 | `setting` | `river`, `lake`, `countryside`, `mountains`, `city`, `forest` |
 | `kind` (at most three, without the `main_kind`; the same codes are the values of `main_kind`) | `hall`, `restaurant`, `hotel`, `castle`, `farm_barn`, `winery`, `villa`, `ship`, `industrial_loft`, `garden_pavilion`, `mountain_lodge`, `monastery_chapel`, `special` |
 | `style` | `romantic`, `rustic`, `elegant`, `modern`, `industrial`, `historic`, `natural`, `boho`, `vintage` |
-| `suitable_for` | `wedding`, `family_celebration`, `birthday`, `club_event`, `party_celebration`, `class_reunion`, `private_event`, `meeting`, `conference`, `congress`, `corporate_event`, `general_assembly`, `apero`, `team_event`, `christmas_party`, `concert`, `theatre`, `party`, `sports_event`, `trade_fair`, `public_event` |
-| `infrastructure` | `wifi`, `air_conditioning`, `stage`, `shower`, `cloakroom`, `heating_ventilation`, `kitchen`, `backstage_rooms`, `lectern` |
-| `furniture` | `flipchart`, `magnetic_board`, `moderation_kit`, `chairs`, `tables` |
-| `technology` | `sound_system`, `projector_screen`, `interpreting_system`, `lighting_system`, `tv_screens`, `microphone` |
-| `surroundings` | `garden`, `spa_wellness`, `terrace`, `playground`, `barbecue`, `golf`, `outdoor_apero` |
+| `infrastructure` | `wifi`, `air_conditioning`, `stage`, `cloakroom` |
+| `technology` | `sound_system`, `projector_screen`, `lighting_system`, `microphone` |
+| `surroundings` | `garden`, `terrace`, `playground`, `outdoor_apero` |
 | `ceremony` | `civil_ceremony`, `free_ceremony`, `church_nearby`, `rain_alternative`, `registry_office`, `chapel`, `free_ceremony_outdoor` |
-| `amenity` | `overnight`, `panorama`, `lake_view`, `dance_floor`, `kids_room`, `outdoor_dining`, `parking`, `parking_area`, `own_kitchen`, `catering_available`, `external_caterers`, `corkage`, `wheelchair_access`, `public_transport`, `tent`, `dogs_allowed`, `wedding_suite`, `childcare`, `shuttle` |
-| `dining` | `vegetarian`, `vegan`, `gluten_free`, `organic`, `allergy_friendly`, `diabetic`, `halal`, `kosher`, `kids_menu`, `wedding_cake`, `buffet`, `grill`, `anything_possible`, `drinks_flat_rate` |
-| `vendor` | `flowers_decor`, `photography`, `videography`, `officiant`, `dj`, `musicians`, `furniture`, `wedding_planner` |
-| `usage` | `exclusive`, `multiple_weddings`, `wedding_and_regular` |
-| `language` | `de`, `en`, `fr`, `it`, `es`, `pt`, `nl`, `cs`, `ru`, `hu`, `gsw`, `ro` |
+| `amenity` | `overnight`, `panorama`, `lake_view`, `dance_floor`, `kids_room`, `outdoor_dining`, `parking`, `corkage`, `wheelchair_access`, `public_transport`, `tent`, `dogs_allowed`, `wedding_suite`, `childcare`, `shuttle` |
+| `dining` | `vegetarian`, `vegan`, `gluten_free`, `allergy_friendly`, `halal`, `kosher`, `kids_menu`, `wedding_cake`, `buffet`, `grill`, `drinks_flat_rate` |
+| `usage` (at most one) | `exclusive`, `multiple_weddings`, `wedding_and_regular` |
+| `language` | `de`, `en`, `fr`, `it`, `gsw` |
 | `table_shape` | `round_tables`, `square_tables`, `long_table` |
 | `rules` | `live_band`, `candles`, `fireworks`, `confetti` |
-| `service` | `changing_room`, `coordinator`, `decoration_included` |
+| `service` | `changing_room`, `coordinator`, `decoration_included`, `furniture_included` |
 
 An unknown code fails the venue with its position, e.g. `/terms/kind/0: "palace" is not an allowed value`.
 
@@ -409,7 +430,7 @@ add to a generated file:
 
 A value the CSV no longer holds removes its path. `package` and `award` are never written,
 so a pair set by hand survives a re-export, and neither are `prices`, `video`,
-`wedding_packages`, `partners` or the `answer_*` texts. Comments do not survive a re-export that
+`wedding_packages`, `partners`, `faq_entries` or the `answer_*` texts. Comments do not survive a re-export that
 changes the file. The export removes no folder: one the CSV no longer has is reported as
 stale. `photos/`, `rooms/` and `documents/` are never touched.
 
@@ -425,23 +446,33 @@ make sf c="--no-debug app:venues:import"
 
 It owns exactly these paths and keeps every other key, including the paths above:
 
-- `main_kind`, `price_level`, `capacity.seated`, `capacity.standing`, `party` (the whole
+- `main_kind`, `price_level`, `capacity.standing`, `party` (the whole
   block, so a hand-written `party.curfew_extendable` goes too: the CSV has no such field),
-  `faq.own_catering`
-- `terms.setting`, `terms.kind`, `terms.suitable_for`, `terms.infrastructure`,
+  `catering`
+- `terms.setting`, `terms.kind`, `terms.infrastructure`,
   `terms.technology`, `terms.surroundings`, `terms.ceremony`, `terms.amenity`,
-  `terms.dining`, `terms.vendor`, `terms.usage`, `terms.language`
-- `main_terms.setting`, `main_terms.suitable_for`
-- `translations.de.ambience`, `translations.de.capacity_note`,
-  `translations.de.party_note`, `translations.de.opening_hours`,
-  `translations.de.parking_text`
+  `terms.dining`, `terms.usage`, `terms.language`
+- `main_terms.setting`
+- `translations.de.ambience`, `translations.de.party_note`, `translations.de.parking_text`
 - `photos` and the files in `photos/`
 
-It never touches `package`, `award`, `apero_location`, `faq.daylight`, `terms.style`, `terms.furniture`,
-`rooms`, `documents`, `contact.instagram`, `prices`, `video`, `wedding_packages`, `partners` or the
-`translations.*.answer_*` texts, nor the #79 keys `billing`, `offer`, `overnight`,
+Since #83 it also deletes, on every run, the paths it wrote before #83 that left the format:
+`capacity.seated`, `faq.own_catering`, `terms.suitable_for`, `terms.vendor`,
+`main_terms.suitable_for`, `translations.de.capacity_note` and `translations.de.opening_hours`
+(the CSV's seated number, opening hours and capacity wording are no longer exported). Its
+catering answers (`Externe Caterer erlaubt`, `Catering möglich`, `Eigene Küche`) give
+`catering` in the migration's order: own and in-house together `in_house_or_own`, else
+`own_only` or `in_house`; `Parkbereich` gives `amenity.parking`. The answers of the struck
+codes and of the vendor sections go to the report as unmapped. Of several `Nutzung` codes
+it keeps the first (`exclusive`, `multiple_weddings`, `wedding_and_regular`) and notes it.
+
+It never touches `package`, `award`, `apero_location`, `terms.style`,
+`rooms`, `documents`, `contact.instagram`, `prices`, `video`, `wedding_packages`, `partners`,
+`faq_entries` or the `translations.*.answer_*` texts, nor the #79 keys `billing`, `offer`, `overnight`,
 `prices.external_caterer_fee`, `translations.*.offer` and the groups `terms.table_shape`,
-`terms.rules`, `terms.service`. The groups it owns are replaced as a whole, so a #79 code
+`terms.rules`, `terms.service`, nor the #83 keys `parking`, `prices.corkage`, `overnight.rooms`
+and `rooms[].daylight`. A hand-written `faq.daylight` or `terms.furniture` it leaves alone,
+so such a folder fails the import until the runbook's fix removes it. The groups it owns are replaced as a whole, so a #79 code
 written by hand into one of them (`amenity.dogs_allowed`, `ceremony.free_ceremony_outdoor`, …)
 goes as well. `main_kind` is the first kind of the CSV's `Typ`
 and `terms.kind` its further kinds; an empty `Typ`, or one no table holds, gives
@@ -467,8 +498,9 @@ left out, notes cut to 250 characters) go to `content/owner/export-report.md`, w
 
 ## What is not in the format
 
-The format holds every venue column of the site and nothing else. Barrier-free access and
-free parking are `amenity` codes (`wheelchair_access`, `parking`), not fields of their own.
+The format holds every venue column of the site and nothing else. Barrier-free access is
+an `amenity` code (`wheelchair_access`), not a field of its own; parking is the `amenity`
+code `parking` with its details under `parking` (#83).
 
 `rating` and `reviews` were removed in #53 (the site shows the Google rating instead, set in
 the CMS); a `venue.yaml` that still has them is refused.

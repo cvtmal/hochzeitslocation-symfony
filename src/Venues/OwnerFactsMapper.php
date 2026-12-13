@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Venues;
 
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Content\OwnerFacts;
-use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
@@ -20,6 +20,11 @@ use App\Venues\ValueObject\VenueKind;
  *
  * Tables hold folded forms (LegacyVenueText::fold()): NFC, whitespace collapsed, lower case,
  * trailing ` :.` removed. Adding a row is a change of meaning: say why in a comment.
+ *
+ * #83 (P-7): no seated capacity, opening hours or capacity note (gone from the format), no
+ * `suitable_for` and no `vendor` group (struck: the vendor and the struck dining and language
+ * tokens now reach the report as unmapped answers), and the catering tokens give `catering`
+ * instead of amenity codes. `Nutzung` keeps one code, the first in the vocabulary's order.
  */
 final class OwnerFactsMapper
 {
@@ -29,16 +34,14 @@ final class OwnerFactsMapper
     public const string NOTE_PRICE_LEVEL_UNMAPPED = 'Preisniveau not mapped';
     public const string NOTE_TYPE_UNMAPPED = 'Typ not mapped';
     public const string NOTE_AMBIENCE_TOO_LONG = 'Ambiente longer than 60 characters: no ambience';
-    public const string NOTE_OPENING_HOURS_CUT = 'opening_hours cut at 250 characters';
-    public const string NOTE_CAPACITY_NOTE_CUT = 'capacity_note cut at 250 characters';
     public const string NOTE_PARTY_NOTE_CUT = 'party_note cut at 250 characters';
     public const string NOTE_PARKING_TEXT_CUT = 'parking_text cut at 250 characters';
-    public const string NOTE_SEATED_OUT_OF_RANGE = 'seated capacity outside 1 to 50000: no number';
     public const string NOTE_STANDING_OUT_OF_RANGE = 'standing capacity outside 1 to 50000: no number';
     public const string NOTE_CAPACITY_SECTION = 'Kapazität section with several rooms: not parsed';
     public const string NOTE_CURFEW_CONFLICT = 'Sperrstunde and Party möglich? disagree: no curfew set';
     public const string NOTE_SERVICE_PROMPT = 'Service repeats the form prompt: no vendor from it';
     public const string NOTE_USAGE_PROSE = 'Nutzung left as prose';
+    public const string NOTE_USAGE_SEVERAL = 'Nutzung names several uses: only the first kept';
 
     private const int CAPACITY_MAX = 50000;
 
@@ -79,7 +82,6 @@ final class OwnerFactsMapper
     /** A named lake (`…see`) is a word of at least this many letters; `Seele` is not one. */
     private const int LAKE_NAME_MIN_LENGTH = 6;
 
-    private const array SEATED_LABELS = ['kapazität für gesetztes essen'];
     private const array STANDING_LABELS = ['kapazität für stehempfang / apéro', 'kapazität für stehempfang/apéro', 'kapazität für stehempfang'];
     private const array LANGUAGE_LABELS = ['sprachen die vom personal gesprochen werden', 'sprachen, die vom personal gesprochen werden'];
     private const string CURFEW_LABEL = 'sperrstunde';
@@ -99,7 +101,8 @@ final class OwnerFactsMapper
         'barrierefreie infrastruktur' => 'amenity.wheelchair_access',
         'barrierefreier zugang' => 'amenity.wheelchair_access',
         'barrierefrei' => 'amenity.wheelchair_access',
-        'eigene küche' => 'amenity.own_kitchen',
+        // #83: who caters is `catering` (S110); an own kitchen counts as in-house catering.
+        'eigene küche' => 'catering.in_house',
         'garten' => 'surroundings.garden',
         'essen im freien' => 'amenity.outdoor_dining',
         'empfang bzw. bankett im freien möglich' => 'amenity.outdoor_dining',
@@ -116,7 +119,8 @@ final class OwnerFactsMapper
         'kostenlose parkplätze' => 'amenity.parking',
         'gratis parkplätze' => 'amenity.parking',
         'viele parkplätze' => 'amenity.parking',
-        'parkbereich' => 'amenity.parking_area',
+        // #83 merged parking_area into parking (S109).
+        'parkbereich' => 'amenity.parking',
         'übernachtung' => 'amenity.overnight',
         'übernachtungsmöglichkeiten' => 'amenity.overnight',
         'beamer' => 'technology.projector_screen',
@@ -129,10 +133,10 @@ final class OwnerFactsMapper
         'kinderraum' => 'amenity.kids_room',
         'öv anbindung' => 'amenity.public_transport',
         'zapfengeld' => 'amenity.corkage',
-        'catering möglich' => 'amenity.catering_available',
+        'catering möglich' => 'catering.in_house',
         'zelt' => 'amenity.tent',
-        // Also sets faq.own_catering: allowed (S14, D17).
-        'externe caterer erlaubt' => 'amenity.external_caterers',
+        // The couple may bring their own caterer (S110: with an in-house one in_house_or_own, else own_only).
+        'externe caterer erlaubt' => 'catering.own',
         'bühne' => 'infrastructure.stage',
         'spielplatz' => 'surroundings.playground',
     ];
@@ -172,38 +176,12 @@ final class OwnerFactsMapper
         'allergiker' => 'dining.allergy_friendly',
         'kindermenu' => 'dining.kids_menu',
         'kindermenü' => 'dining.kids_menu',
-        'diabetiker' => 'dining.diabetic',
         'hochzeitstorte' => 'dining.wedding_cake',
         'torte' => 'dining.wedding_cake',
-        'bio' => 'dining.organic',
         'buffet' => 'dining.buffet',
         'grill' => 'dining.grill',
-        'alles möglich' => 'dining.anything_possible',
         'halal' => 'dining.halal',
         'koscher' => 'dining.kosher',
-    ];
-
-    private const array VENDOR_TOKENS = [
-        'dekoservice' => 'vendor.flowers_decor',
-        'dekoration' => 'vendor.flowers_decor',
-        'floristen' => 'vendor.flowers_decor',
-        'floristin' => 'vendor.flowers_decor',
-        'florist' => 'vendor.flowers_decor',
-        'blumen/deko' => 'vendor.flowers_decor',
-        'fotograf' => 'vendor.photography',
-        'fotografen' => 'vendor.photography',
-        'fotografie' => 'vendor.photography',
-        'musiker' => 'vendor.musicians',
-        'musikern' => 'vendor.musicians',
-        'mobiliar' => 'vendor.furniture',
-        'mobiliarvermietung' => 'vendor.furniture',
-        // One token: the commas sit inside the parentheses, so no furniture.chairs (D3).
-        'mobiliarvermietung (hussen, tische, stühle, partyzelt)' => 'vendor.furniture',
-        'videograf' => 'vendor.videography',
-        'trauredner' => 'vendor.officiant',
-        'dj' => 'vendor.dj',
-        'djs' => 'vendor.dj',
-        'weddingplanner' => 'vendor.wedding_planner',
     ];
 
     /**
@@ -219,8 +197,9 @@ final class OwnerFactsMapper
         'zeremonie' => [self::CEREMONY_TOKENS],
         'essen' => [self::DINING_TOKENS],
         'essen / trinken' => [self::DINING_TOKENS],
-        'service' => [self::VENDOR_TOKENS],
-        'zusammenarbeit dienstleister?' => [self::VENDOR_TOKENS],
+        // #83 struck the vendor group: the answers of these sections reach the report only. Partners need a name.
+        'service' => [],
+        'zusammenarbeit dienstleister?' => [],
     ];
 
     private const array AMENITY_SECTIONS = ['einrichtung', 'infrastruktur'];
@@ -244,6 +223,9 @@ final class OwnerFactsMapper
         'hochzeit + normalbetrieb' => 'wedding_and_regular',
     ];
 
+    /** The usage codes in taxonomy_terms position order (P-10 keeps the first). */
+    private const array USAGE_ORDER = ['exclusive', 'multiple_weddings', 'wedding_and_regular'];
+
     private const array LANGUAGE_TOKENS = [
         'deutsch' => 'de',
         'de' => 'de',
@@ -258,17 +240,9 @@ final class OwnerFactsMapper
         'f' => 'fr',
         'italienisch' => 'it',
         'i' => 'it',
-        'spanisch' => 'es',
-        'portugiesisch' => 'pt',
         'schweizerdeutsch' => 'gsw',
         'ch' => 'gsw',
         'ch-deutsch' => 'gsw',
-        'niederländisch' => 'nl',
-        'tschechisch' => 'cs',
-        'russisch' => 'ru',
-        'ungarisch' => 'hu',
-        'rumänisch' => 'ro',
-        'rümanisch' => 'ro',
     ];
 
     private const array LIST_SEPARATORS = [',', ';', "\n"];
@@ -295,7 +269,7 @@ final class OwnerFactsMapper
         $notes = [];
         $unmapped = [];
         /** @var array<string, array<string, true>> $codes group to code set */
-        $codes = ['suitable_for' => ['wedding' => true]];
+        $codes = [];
         $main = [];
 
         $priceText = self::text($row['Preisniveau'] ?? '');
@@ -337,8 +311,6 @@ final class OwnerFactsMapper
             $notes[] = self::NOTE_AMBIENCE_TOO_LONG;
             $ambience = '';
         }
-
-        $openingHours = self::fit(self::text($row['Öffnungszeiten'] ?? ''), self::NOTE_OPENING_HOURS_CUT, $notes);
 
         $sections = LegacyVenueText::sections($paragraphs);
         $parking = [];
@@ -382,6 +354,12 @@ final class OwnerFactsMapper
         if ($usageProse) {
             $notes[] = self::NOTE_USAGE_PROSE;
         }
+        // P-10: one usage per venue (uk_venue_terms_venue_id_usage); the first in the vocabulary's order stays.
+        if (\count($codes['usage'] ?? []) > 1) {
+            $notes[] = self::NOTE_USAGE_SEVERAL;
+            $first = array_values(array_intersect(self::USAGE_ORDER, array_keys($codes['usage'])))[0];
+            $codes['usage'] = [$first => true];
+        }
 
         foreach (self::LANGUAGE_LABELS as $label) {
             foreach ($sections[$label] ?? [] as $paragraph) {
@@ -395,12 +373,7 @@ final class OwnerFactsMapper
             }
         }
 
-        [$seated, $seatedNote] = self::capacity(self::section($sections, self::SEATED_LABELS), self::NOTE_SEATED_OUT_OF_RANGE, $notes);
-        [$standing, $standingNote] = self::capacity(self::section($sections, self::STANDING_LABELS), self::NOTE_STANDING_OUT_OF_RANGE, $notes);
-        $capacityNote = implode(' · ', array_filter([
-            null === $seatedNote ? null : 'Gesetztes Essen: '.$seatedNote,
-            null === $standingNote ? null : 'Apéro: '.$standingNote,
-        ]));
+        [$standing] = self::capacity(self::section($sections, self::STANDING_LABELS), self::NOTE_STANDING_OUT_OF_RANGE, $notes);
         foreach (self::UNPARSED_CAPACITY_LABELS as $label) {
             if ([] !== ($sections[$label] ?? [])) {
                 $notes[] = self::NOTE_CAPACITY_SECTION;
@@ -422,9 +395,7 @@ final class OwnerFactsMapper
             $curfewAt ??= $partyCurfewAt;
         }
 
-        // The writer dumps in this order, so it is fixed: setting, suitable_for.
-        $main['suitable_for'] = 'wedding';
-        $mainTerms = array_filter(['setting' => $main['setting'] ?? null, 'suitable_for' => $main['suitable_for']]);
+        $mainTerms = isset($main['setting']) ? ['setting' => $main['setting']] : [];
 
         $terms = [];
         foreach (TermGroup::cases() as $group) {
@@ -438,18 +409,15 @@ final class OwnerFactsMapper
         return new OwnerFacts(
             $mainKind,
             $priceLevel,
-            $seated,
             $standing,
             $partyAllowed,
             $hasCurfew,
             true === $hasCurfew ? $curfewAt : null,
-            isset($codes['amenity']['external_caterers']) ? OwnCatering::Allowed : null,
+            self::catering($codes['catering'] ?? []),
             $terms,
             $mainTerms,
             self::nullIfEmpty($ambience),
-            self::fit($capacityNote, self::NOTE_CAPACITY_NOTE_CUT, $notes),
             self::fit(implode(' · ', array_filter([$curfewNote, $partyNote])), self::NOTE_PARTY_NOTE_CUT, $notes),
-            $openingHours,
             self::fit(implode(', ', $parking), self::NOTE_PARKING_TEXT_CUT, $notes),
             array_values(array_unique($notes)),
             array_filter(array_map(static fn (array $tokens): array => array_values(array_unique($tokens)), $unmapped)),
@@ -618,7 +586,7 @@ final class OwnerFactsMapper
      * @param list<string> $paragraphs
      * @param list<string> $notes
      *
-     * @return array{?int, ?string} the number and the wording for capacity_note
+     * @return array{?int, ?string} the number and the wording (no plain `N Personen`)
      */
     private static function capacity(array $paragraphs, string $outOfRangeNote, array &$notes): array
     {
@@ -775,5 +743,24 @@ final class OwnerFactsMapper
     private static function nullIfEmpty(string $text): ?string
     {
         return '' === $text ? null : $text;
+    }
+
+    /**
+     * #83 (research S110, the migration's order): the couple's own caterer (`own`) and an
+     * in-house one (`in_house`) together, then each alone. The form has no fixed partner.
+     *
+     * @param array<string, true> $signals
+     */
+    private static function catering(array $signals): ?Catering
+    {
+        $own = isset($signals['own']);
+        $inHouse = isset($signals['in_house']);
+
+        return match (true) {
+            $own && $inHouse => Catering::InHouseOrOwn,
+            $own => Catering::OwnOnly,
+            $inHouse => Catering::InHouse,
+            default => null,
+        };
     }
 }

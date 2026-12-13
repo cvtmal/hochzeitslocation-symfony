@@ -16,6 +16,7 @@ use App\Search\ReadModel\KnownTerms;
 use App\Search\ReadModel\KnownTermsQuery;
 use App\Search\ReadModel\ListingCard;
 use App\Search\ReadModel\ListingQuery;
+use App\Search\ReadModel\ListingSql;
 use App\Search\ReadModel\SearchCriteria;
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\TranslationJoin;
@@ -24,6 +25,7 @@ use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueTranslation;
 use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
@@ -404,6 +406,32 @@ final class ListingQueryTest extends KernelTestCase
         $this->assertMatches(['Hund'], 'amenity[]=dogs_allowed');
     }
 
+    public function test_external_caterers_is_the_catering_that_allows_an_own_caterer(): void
+    {
+        foreach (Catering::cases() as $catering) {
+            $this->venue($catering->value, change: static fn (Venue $venue) => $venue->describeCatering($catering, null));
+        }
+        $this->venue('unbekannt');
+
+        // #83: the alias matches venues.catering, not a term (S110).
+        $this->assertMatches(['in_house_or_own', 'own_only'], 'amenity[]=external_caterers');
+        $ownCaterer = array_map(
+            static fn (Catering $catering): string => $catering->value,
+            array_values(array_filter(Catering::cases(), static fn (Catering $catering): bool => $catering->allowsOwnCaterer())),
+        );
+        self::assertSame(\sprintf("v.catering IN ('%s')", implode("', '", $ownCaterer)), ListingSql::OWN_CATERER);
+    }
+
+    public function test_external_caterers_combines_with_the_other_amenities_by_and(): void
+    {
+        $this->venue('Eigener mit Hund', terms: [[TermGroup::Amenity, 'dogs_allowed']], change: static fn (Venue $venue) => $venue->describeCatering(Catering::OwnOnly, null));
+        $this->venue('Eigener', change: static fn (Venue $venue) => $venue->describeCatering(Catering::InHouseOrOwn, null));
+        $this->venue('Hund', terms: [[TermGroup::Amenity, 'dogs_allowed']], change: static fn (Venue $venue) => $venue->describeCatering(Catering::InHouse, null));
+
+        $this->assertMatches(['Eigener mit Hund'], 'amenity[]=external_caterers&amenity[]=dogs_allowed');
+        $this->assertMatches(['Eigener', 'Eigener mit Hund'], 'amenity[]=external_caterers');
+    }
+
     public function test_party_means_allowed_with_or_without_limits(): void
     {
         $this->venue('Ja', change: static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Yes, null, null, null));
@@ -522,7 +550,7 @@ final class ListingQueryTest extends KernelTestCase
 
     public function test_removed_access_values_and_room_facts_filter_nothing(): void
     {
-        $this->venue('Autobahn', distances: [null, '5.0', '5.0'], rooms: [3, 150, '4.00']);
+        $this->venue('Autobahn', distances: [null, '5.0', '5.0'], rooms: [3, 150]);
         $this->venue('Ohne Angaben');
 
         $this->assertMatches(['Autobahn', 'Ohne Angaben'], 'access[]=highway&access[]=airport&rooms=2&area=100&height=2.5');
@@ -629,7 +657,7 @@ final class ListingQueryTest extends KernelTestCase
             ->afterInstantiate(static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Exclusive))
             ->create(['name' => 'Schloss Mit Fakten']);
         VenueTranslationFactory::new()
-            ->afterInstantiate(static fn (VenueTranslation $translation) => $translation->describeWedding('Romantisch', null, null, null))
+            ->afterInstantiate(static fn (VenueTranslation $translation) => $translation->describeWedding('Romantisch', null))
             ->create(['venue' => $venue]);
         $this->venue('Ohne Fakten');
 
@@ -1005,7 +1033,7 @@ final class ListingQueryTest extends KernelTestCase
      * @param array<string, mixed>             $attributes
      * @param list<array{TermGroup, string}>   $terms
      * @param array{?string, ?string, ?string} $distances  station, highway, airport km
-     * @param array{int, ?int, ?string}|null   $rooms      room count, largest m², max height
+     * @param array{int, ?int}|null            $rooms      room count, largest m²
      * @param (callable(Venue): void)|null     $change     applied before the venue is stored
      */
     private function venue(string $name, array $attributes = [], array $terms = [], array $distances = [null, null, null], ?array $rooms = null, ?callable $change = null): Venue

@@ -91,6 +91,8 @@ final class DemoStoryTest extends KernelTestCase
         self::assertSame(DemoStory::VENUES, $this->rows("SELECT count(DISTINCT slug) FROM venue_translations WHERE locale = 'de'"));
         self::assertSame(DemoStory::VENUES, $this->rows('SELECT count(DISTINCT name) FROM venues'));
         self::assertSame(0, $this->rows("SELECT count(*) FROM venue_translations WHERE summary LIKE '%ß%' OR description LIKE '%ß%'"));
+        // #83: the summary is at most 160 characters.
+        self::assertSame(0, $this->rows('SELECT count(*) FROM venue_translations WHERE char_length(summary) > 160'));
 
         $perVenue = $this->connection->fetchAllAssociative(<<<'SQL'
             SELECT v.room_count,
@@ -101,8 +103,8 @@ final class DemoStoryTest extends KernelTestCase
                 (SELECT count(*) FROM venue_terms t WHERE t.venue_id = v.id AND t.term_group = 'kind' AND t.term_code = v.main_kind) AS main_kind_among_kinds,
                 (SELECT count(*) FROM venue_terms t WHERE t.venue_id = v.id AND t.term_group = 'style') AS styles,
                 (SELECT count(*) FROM venue_terms t WHERE t.venue_id = v.id AND t.term_group = 'setting' AND t.is_main) AS main_settings,
-                (SELECT count(*) FROM venue_terms t WHERE t.venue_id = v.id AND t.term_group = 'suitable_for' AND t.term_code = 'wedding') AS wedding,
-                (SELECT max(r.capacity_max) FROM rooms r WHERE r.venue_id = v.id) AS largest_room_capacity,
+                (SELECT max(r.capacity_banquet_max) FROM rooms r WHERE r.venue_id = v.id) AS largest_room_capacity,
+                (SELECT count(*) FROM rooms r WHERE r.venue_id = v.id AND r.capacity_banquet_max IS NULL) AS rooms_without_banquet,
                 v.capacity_max
             FROM venues v
             SQL);
@@ -116,7 +118,7 @@ final class DemoStoryTest extends KernelTestCase
             self::assertSame(0, (int) $venue['main_kind_among_kinds']);
             self::assertLessThanOrEqual(2, (int) $venue['styles']);
             self::assertSame(1, (int) $venue['main_settings']);
-            self::assertSame(1, (int) $venue['wedding']);
+            self::assertSame(0, (int) $venue['rooms_without_banquet']);
             self::assertSame((int) $venue['capacity_max'], (int) $venue['largest_room_capacity']);
         }
 
@@ -127,6 +129,13 @@ final class DemoStoryTest extends KernelTestCase
         self::assertGreaterThan(0, $this->rows("SELECT count(*) FROM venue_terms WHERE term_group = 'style'"));
         self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE apero_location'));
         self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE NOT apero_location'));
+
+        // Own FAQ entries: one Standard venue has the two questions of FAQ_ENTRIES, in position order.
+        self::assertSame(
+            array_map(static fn (array $entry): array => ['package' => 'standard', 'question' => $entry[0], 'answer' => $entry[1]], DemoStory::FAQ_ENTRIES),
+            $this->connection->fetchAllAssociative('SELECT v.package, f.question, f.answer FROM venue_faq_entries f JOIN venues v ON v.id = f.venue_id ORDER BY f.position'),
+        );
+        self::assertSame(1, $this->rows('SELECT count(DISTINCT venue_id) FROM venue_faq_entries'));
 
         $this->assertWeddingFacts();
         $this->assertPhotos();
@@ -153,13 +162,17 @@ final class DemoStoryTest extends KernelTestCase
             SELECT count(*) FROM venues v
             JOIN venue_translations t ON t.venue_id = v.id
             WHERE v.price_level IS NULL AND (
-                v.capacity_seated IS NOT NULL OR v.capacity_standing IS NOT NULL OR v.party IS NOT NULL
+                v.capacity_standing IS NOT NULL OR v.party IS NOT NULL
                 OR v.has_curfew IS NOT NULL OR v.curfew_at IS NOT NULL OR v.instagram IS NOT NULL
-                OR t.ambience IS NOT NULL OR t.capacity_note IS NOT NULL OR t.party_note IS NOT NULL OR t.opening_hours IS NOT NULL
-                OR EXISTS (SELECT 1 FROM venue_terms vt WHERE vt.venue_id = v.id AND vt.term_group IN ('ceremony', 'amenity', 'dining', 'vendor', 'usage', 'language'))
+                OR v.catering IS NOT NULL OR v.corkage_rappen IS NOT NULL OR v.overnight_rooms IS NOT NULL
+                OR v.parking_spaces IS NOT NULL OR v.parking_free IS NOT NULL
+                OR t.ambience IS NOT NULL OR t.party_note IS NOT NULL
+                OR EXISTS (SELECT 1 FROM venue_terms vt WHERE vt.venue_id = v.id AND vt.term_group IN ('ceremony', 'amenity', 'dining', 'usage', 'language'))
             )
             SQL));
+        // #83: usage is a single choice, and every wedding-facts venue has one.
         self::assertSame(30, $this->rows("SELECT count(*) FROM venue_terms WHERE term_group = 'usage'"));
+        self::assertSame(30, $this->rows("SELECT count(DISTINCT venue_id) FROM venue_terms WHERE term_group = 'usage'"));
         self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE has_curfew IS FALSE'));
         self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE has_curfew AND curfew_at IS NOT NULL'));
         self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE has_curfew AND curfew_at IS NULL'));
@@ -175,6 +188,25 @@ final class DemoStoryTest extends KernelTestCase
             self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE '.$field), $field);
         }
         self::assertSame(0, $this->rows("SELECT count(*) FROM venues WHERE package = 'free' AND (offer_from IS NOT NULL OR offer_until IS NOT NULL)"));
+
+        // #83: every catering value, a corkage, overnight rooms, parking spaces free and not on some venues; a number
+        // goes with its tick, as the wedding card's tick rule; room daylight in all three states.
+        self::assertSame(
+            ['in_house' => 6, 'in_house_or_own' => 6, 'own_only' => 6, 'fixed_partner' => 6],
+            array_map('intval', $this->connection->fetchAllKeyValue("SELECT catering, count(*) FROM venues WHERE catering IS NOT NULL GROUP BY catering ORDER BY array_position(ARRAY['in_house', 'in_house_or_own', 'own_only', 'fixed_partner'], catering::text)")),
+        );
+        foreach (['corkage_rappen IS NOT NULL' => 'corkage', 'overnight_rooms IS NOT NULL' => 'overnight', 'parking_spaces IS NOT NULL' => 'parking', 'parking_free' => 'parking', 'parking_free IS FALSE' => 'parking'] as $field => $tick) {
+            self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE '.$field), $field);
+            self::assertSame(0, $this->rows(\sprintf(
+                "SELECT count(*) FROM venues v WHERE %s AND NOT EXISTS (SELECT 1 FROM venue_terms t WHERE t.venue_id = v.id AND t.term_group = 'amenity' AND t.term_code = '%s')",
+                $field,
+                $tick,
+            )), $field);
+        }
+        self::assertSame(0, $this->rows("SELECT count(*) FROM venues WHERE corkage_rappen IS NOT NULL AND catering NOT IN ('in_house_or_own', 'own_only')"));
+        foreach (['daylight', 'daylight IS FALSE', 'daylight IS NULL', 'capacity_apero_max IS NOT NULL', 'capacity_apero_max IS NULL'] as $field) {
+            self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM rooms WHERE '.$field), $field);
+        }
     }
 
     private function assertPhotos(): void

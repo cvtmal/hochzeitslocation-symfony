@@ -6,7 +6,6 @@ namespace App\Venues\ReadModel;
 
 use App\Media\ValueObject\Picture;
 use App\Venues\ValueObject\Award;
-use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\Term;
 use App\Venues\ValueObject\VenueKind;
@@ -45,6 +44,7 @@ final readonly class VenueDetail
      * @param ?DetailRegion              $primaryRegion             the primary of `venue_regions`, null when the venue has no region
      * @param list<string>               $regionNames               every region's name, the primary first, then by name
      * @param ?DetailOffer               $offer                     null without a text, after its end, or when the package hides the "Standard" fields (#79, D12)
+     * @param list<DetailFaqEntry>       $faqEntries                the venue's own questions in position order, empty when the package hides the FAQ (showsFaq())
      */
     public function __construct(
         public string $id,
@@ -67,8 +67,6 @@ final readonly class VenueDetail
         public ?Term $mainSetting,
         public array $factGroups,
         public bool $aperoLocation,
-        public ?OwnCatering $ownCatering,
-        public ?bool $daylight,
         public ?string $parkingText,
         public array $distances,
         public bool $hasPhone,
@@ -93,6 +91,7 @@ final readonly class VenueDetail
         public ?DetailRegion $primaryRegion,
         public array $regionNames,
         public ?DetailOffer $offer,
+        public array $faqEntries,
     ) {
     }
 
@@ -110,6 +109,20 @@ final readonly class VenueDetail
     public function descriptionText(): string
     {
         return $this->description ?? $this->summary;
+    }
+
+    /**
+     * The FAQ's daylight row (#69), derived from the rooms since #83: yes when any room has daylight,
+     * no when every room says no, else unknown (null), also without rooms.
+     */
+    public function daylight(): ?bool
+    {
+        $answers = array_map(static fn (DetailRoom $room): ?bool => $room->daylight, $this->rooms);
+        if (\in_array(true, $answers, true)) {
+            return true;
+        }
+
+        return [] !== $answers && !\in_array(null, $answers, true) ? false : null;
     }
 
     public function hasFacts(): bool

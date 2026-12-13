@@ -12,7 +12,6 @@ use App\Factory\VenueTranslationFactory;
 use App\Shared\Translation\EnabledLocale;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\RollsBackDatabase;
-use App\Venues\Command\AnswerVenueFaq;
 use App\Venues\Command\ChangeVenueBasics;
 use App\Venues\Command\ChangeVenueCapacity;
 use App\Venues\Command\ChangeVenueContact;
@@ -29,7 +28,7 @@ use App\Venues\Exception\StaleEdit;
 use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\SlugAllocator;
-use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\TermGroup;
@@ -286,19 +285,22 @@ final class VenueWriteCommandsTest extends KernelTestCase
             $venue->number(),
             $this->token($venue),
             ['party'],
-            120,
             200,
             PartyAllowed::Limited,
             true,
             '00:30',
-            ['de' => ['ambience' => 'Romantisch', 'capacityNote' => 'Mit Tanzfläche.', 'partyNote' => 'Bis halb eins.', 'openingHours' => 'Mai bis Oktober']],
-            ['ceremony' => ['chapel', 'free_ceremony'], 'language' => ['de', 'en'], 'usage' => ['exclusive'], 'table_shape' => ['round_tables'], 'rules' => ['candles', 'live_band'], 'service' => ['coordinator']],
+            ['de' => ['ambience' => 'Romantisch', 'partyNote' => 'Bis halb eins.']],
+            ['ceremony' => ['chapel', 'free_ceremony'], 'amenity' => ['corkage', 'overnight', 'parking'], 'language' => ['de', 'en'], 'usage' => ['exclusive'], 'table_shape' => ['round_tables'], 'rules' => ['candles', 'live_band'], 'service' => ['coordinator', 'furniture_included']],
             true,
             '2.5',
+            Catering::InHouseOrOwn,
+            1_500,
+            12,
+            40,
+            true,
         ));
 
         $saved = $this->reload($venue);
-        self::assertSame(120, $saved->capacitySeated());
         self::assertSame(200, $saved->capacityStanding());
         self::assertSame(PartyAllowed::Limited, $saved->party());
         self::assertTrue($saved->hasCurfew());
@@ -306,12 +308,16 @@ final class VenueWriteCommandsTest extends KernelTestCase
         self::assertTrue($saved->curfewExtendable());
         self::assertSame(2.5, $saved->hotelNearbyKm());
         self::assertSame(
-            ['ambience' => 'Romantisch', 'capacity_note' => 'Mit Tanzfläche.', 'party_note' => 'Bis halb eins.', 'opening_hours' => 'Mai bis Oktober'],
-            $this->connection->fetchAssociative('SELECT ambience, capacity_note, party_note, opening_hours FROM venue_translations WHERE venue_id = ?', [$venue->id()]),
+            [Catering::InHouseOrOwn, 1_500, 12, 40, true],
+            [$saved->catering(), $saved->corkageRappen(), $saved->overnightRooms(), $saved->parkingSpaces(), $saved->parkingFree()],
         );
-        self::assertSame(['ceremony:chapel', 'ceremony:free_ceremony', 'language:de', 'language:en', 'rules:candles', 'rules:live_band', 'service:coordinator', 'setting:lake*', 'table_shape:round_tables', 'usage:exclusive'], $this->terms($venue));
+        self::assertSame(
+            ['ambience' => 'Romantisch', 'party_note' => 'Bis halb eins.'],
+            $this->connection->fetchAssociative('SELECT ambience, party_note FROM venue_translations WHERE venue_id = ?', [$venue->id()]),
+        );
+        self::assertSame(['amenity:corkage', 'amenity:overnight', 'amenity:parking', 'ceremony:chapel', 'ceremony:free_ceremony', 'language:de', 'language:en', 'rules:candles', 'rules:live_band', 'service:coordinator', 'service:furniture_included', 'setting:lake*', 'table_shape:round_tables', 'usage:exclusive'], $this->terms($venue));
 
-        $this->dispatch(new ChangeVenueWeddingFacts($venue->number(), $this->token($venue), ['party'], null, null, null, null, null, ['de' => ['ambience' => null, 'capacityNote' => null, 'partyNote' => null, 'openingHours' => null]], [], null, null));
+        $this->dispatch(new ChangeVenueWeddingFacts($venue->number(), $this->token($venue), ['party'], null, null, null, null, ['de' => ['ambience' => null, 'partyNote' => null]], [], null, null, null, null, null, null, null));
 
         $cleared = $this->reload($venue);
         self::assertNull($cleared->party());
@@ -319,7 +325,73 @@ final class VenueWriteCommandsTest extends KernelTestCase
         self::assertNull($cleared->curfewAt());
         self::assertNull($cleared->curfewExtendable());
         self::assertNull($cleared->hotelNearbyKm());
+        self::assertSame([null, null, null, null, null], [$cleared->catering(), $cleared->corkageRappen(), $cleared->overnightRooms(), $cleared->parkingSpaces(), $cleared->parkingFree()]);
         self::assertSame(['setting:lake*'], $this->terms($venue));
+    }
+
+    public function test_a_number_sets_its_tick(): void
+    {
+        $venue = $this->venueWithSlug('zahl-und-haekchen');
+
+        $this->dispatch($this->weddingFacts($venue, ['amenity' => ['dance_floor']], corkageRappen: 0, overnightRooms: 8, parkingSpaces: 25));
+
+        self::assertSame(['amenity:corkage', 'amenity:dance_floor', 'amenity:overnight', 'amenity:parking'], $this->terms($venue));
+        $saved = $this->reload($venue);
+        self::assertSame([0, 8, 25], [$saved->corkageRappen(), $saved->overnightRooms(), $saved->parkingSpaces()]);
+    }
+
+    public function test_free_parking_with_a_number_of_spaces_alone_is_kept(): void
+    {
+        $venue = $this->venueWithSlug('gratis-mit-zahl');
+
+        $this->dispatch($this->weddingFacts($venue, [], parkingSpaces: 30, parkingFree: true));
+
+        self::assertSame(['amenity:parking'], $this->terms($venue));
+        self::assertTrue($this->reload($venue)->parkingFree());
+    }
+
+    public function test_free_parking_without_the_parking_tick_is_refused(): void
+    {
+        $venue = $this->venueWithSlug('gratis-ohne-parkplatz');
+        VenueTermFactory::new()->term(TermGroup::Amenity, 'dance_floor')->create(['venue' => $venue]);
+
+        $violation = $this->violation($this->weddingFacts($venue, ['amenity' => ['overnight']], parkingFree: true));
+
+        self::assertSame('venue.error.parking_free_without_parking', $violation->translationKey());
+        self::assertSame('parkingFree', $violation->field);
+        $this->assertTermsUntouched($venue, ['amenity:dance_floor']);
+        self::assertNull($this->reload($venue)->parkingFree());
+    }
+
+    public function test_not_free_parking_without_the_parking_tick_is_stored_as_unknown(): void
+    {
+        $venue = $this->venueWithSlug('nicht-gratis-ohne-parkplatz');
+
+        $this->dispatch($this->weddingFacts($venue, [], parkingFree: false));
+
+        self::assertNull($this->reload($venue)->parkingFree());
+        self::assertSame([], $this->terms($venue));
+    }
+
+    public function test_more_than_one_usage_is_refused(): void
+    {
+        $venue = $this->venueWithSlug('zwei-nutzungen');
+        VenueTermFactory::new()->term(TermGroup::Usage, 'exclusive')->create(['venue' => $venue]);
+
+        $violation = $this->violation($this->weddingFacts($venue, ['usage' => ['exclusive', 'multiple_weddings']]));
+
+        self::assertSame('venue.error.more_than_one_usage', $violation->translationKey());
+        self::assertSame('usage', $violation->field);
+        $this->assertTermsUntouched($venue, ['usage:exclusive']);
+    }
+
+    public function test_a_repeated_usage_counts_once(): void
+    {
+        $venue = $this->venueWithSlug('eine-nutzung');
+
+        $this->dispatch($this->weddingFacts($venue, ['usage' => ['wedding_and_regular', 'wedding_and_regular']]));
+
+        self::assertSame(['usage:wedding_and_regular'], $this->terms($venue));
     }
 
     public function test_a_new_maximum_saves_marks_the_edit_purges_and_audits(): void
@@ -399,29 +471,6 @@ final class VenueWriteCommandsTest extends KernelTestCase
         foreach (['41441234567', 'anfrage@', 'beispiel.ch', 'Erika', 'instagram.com'] as $value) {
             self::assertStringNotContainsString($value, $changes);
         }
-    }
-
-    /**
-     * @return iterable<string, array{?OwnCatering, ?bool}>
-     */
-    public static function faqAnswers(): iterable
-    {
-        yield 'unknown' => [null, null];
-        yield 'yes' => [OwnCatering::Allowed, true];
-        yield 'no' => [OwnCatering::FixedCaterer, false];
-    }
-
-    #[DataProvider('faqAnswers')]
-    public function test_faq_answers_are_stored(?OwnCatering $catering, ?bool $daylight): void
-    {
-        $venue = VenueFactory::new()->withFaq()->create();
-        VenueTranslationFactory::createOne(['venue' => $venue, 'slug' => 'faq']);
-
-        $this->dispatch(new AnswerVenueFaq($venue->number(), $this->token($venue), ['ownCatering', 'daylight'], $catering, $daylight));
-
-        $saved = $this->reload($venue);
-        self::assertSame($catering, $saved->ownCatering());
-        self::assertSame($daylight, $saved->daylight());
     }
 
     public function test_create_writes_an_unpublished_cms_venue_and_one_audit_row(): void
@@ -562,6 +611,16 @@ final class VenueWriteCommandsTest extends KernelTestCase
 
         self::assertNull($this->reload($venue)->cmsEditedAt());
         self::assertSame([], $this->purger()->venues);
+    }
+
+    /**
+     * The wedding card with everything empty but the given terms and numbers.
+     *
+     * @param array<string, list<string>> $terms
+     */
+    private function weddingFacts(Venue $venue, array $terms, ?int $corkageRappen = null, ?int $overnightRooms = null, ?int $parkingSpaces = null, ?bool $parkingFree = null): ChangeVenueWeddingFacts
+    {
+        return new ChangeVenueWeddingFacts($venue->number(), $this->token($venue), ['terms'], null, null, null, null, [], $terms, null, null, null, $corkageRappen, $overnightRooms, $parkingSpaces, $parkingFree);
     }
 
     private function venueWithSlug(string $slug, ?VenueKind $mainKind = null): Venue

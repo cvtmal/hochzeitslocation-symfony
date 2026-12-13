@@ -115,6 +115,12 @@ final class VenueEditController extends AbstractController
         return $this->save(VenueCard::Contact, $number, $request);
     }
 
+    #[Route('/haeufige-fragen', name: 'admin_locations_faq', methods: ['POST'])]
+    public function faq(int $number, Request $request): Response
+    {
+        return $this->save(VenueCard::Faq, $number, $request);
+    }
+
     #[Route('/rechnung', name: 'admin_locations_billing', methods: ['POST'])]
     public function billing(int $number, Request $request): Response
     {
@@ -125,12 +131,6 @@ final class VenueEditController extends AbstractController
     public function offer(int $number, Request $request): Response
     {
         return $this->save(VenueCard::Offer, $number, $request);
-    }
-
-    #[Route('/faq', name: 'admin_locations_faq', methods: ['POST'])]
-    public function faq(int $number, Request $request): Response
-    {
-        return $this->save(VenueCard::Faq, $number, $request);
     }
 
     #[Route('/google-bewertung', name: 'admin_locations_google', methods: ['POST'])]

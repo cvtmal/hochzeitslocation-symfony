@@ -6,8 +6,7 @@ namespace App\Tests\Unit\Venues;
 
 use App\Venues\ValueObject\Access;
 use App\Venues\ValueObject\Award;
-use App\Venues\ValueObject\FloorMaterial;
-use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
@@ -39,8 +38,7 @@ final class VocabularyCatalogueTest extends TestCase
         yield 'Package' => [Package::class, 'package'];
         yield 'Award' => [Award::class, 'award'];
         yield 'RatingHighlight' => [RatingHighlight::class, 'rating_highlight'];
-        yield 'OwnCatering' => [OwnCatering::class, 'own_catering'];
-        yield 'FloorMaterial' => [FloorMaterial::class, 'floor_material'];
+        yield 'Catering' => [Catering::class, 'catering'];
         yield 'Seating' => [Seating::class, 'seating'];
         yield 'ReviewerRole' => [ReviewerRole::class, 'reviewer_role'];
         yield 'Access' => [Access::class, 'access'];

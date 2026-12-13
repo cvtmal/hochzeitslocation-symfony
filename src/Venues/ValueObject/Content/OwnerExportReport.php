@@ -22,7 +22,6 @@ final readonly class OwnerExportReport
      * @param array<string, array<string, int>> $unmapped        folded section label to answer to the number of venues
      * @param list<string>                      $photosLeftOut   `<key>: photo <n> (<id>): <reason>`, report file only
      * @param list<string>                      $spotCheck       keys whose civil_ceremony came from the older form (D7)
-     * @param list<string>                      $withoutSeated   keys without a seated number
      * @param list<string>                      $withoutStanding keys without a standing number
      */
     public function __construct(
@@ -33,7 +32,6 @@ final readonly class OwnerExportReport
         public array $unmapped,
         public array $photosLeftOut,
         public array $spotCheck,
-        public array $withoutSeated,
         public array $withoutStanding,
     ) {
     }
@@ -48,8 +46,8 @@ final readonly class OwnerExportReport
         return [
             \sprintf('%sRows: %d. Overlaid: %d (%d updated, %d unchanged). Unresolved: %d.', $this->dryRun ? 'Dry run: ' : '', $c['rows'], $c['updated'] + $c['unchanged'], $c['updated'], $c['unchanged'], \count($this->unresolved)),
             \sprintf('Photos: %d listed, %d cached, %d downloaded, %d would download, %d failed to download, %d left out.', $c['photos'], $c['cached'], $c['downloaded'], $c['wouldDownload'], $c['failed'], $c['leftOut']),
-            \sprintf('Facts: %d price level, %d seated, %d standing, %d party, %d no curfew, %d curfew time, %d own catering.', $c['priceLevel'], $c['seated'], $c['standing'], $c['party'], $c['noCurfew'], $c['curfewAt'], $c['ownCatering']),
-            \sprintf('Notes: %d capacity, %d party, %d opening hours, %d parking. Spot-check: %d civil_ceremony from the older form.', $c['capacityNote'], $c['partyNote'], $c['openingHours'], $c['parkingText'], \count($this->spotCheck)),
+            \sprintf('Facts: %d price level, %d standing, %d party, %d no curfew, %d curfew time, %d catering.', $c['priceLevel'], $c['standing'], $c['party'], $c['noCurfew'], $c['curfewAt'], $c['catering']),
+            \sprintf('Notes: %d party, %d parking. Spot-check: %d civil_ceremony from the older form.', $c['partyNote'], $c['parkingText'], \count($this->spotCheck)),
             \sprintf('Unmapped answers: %d distinct in %d sections (details in the report file).', array_sum(array_map(\count(...), $this->unmapped)), \count($this->unmapped)),
         ];
     }
@@ -73,7 +71,6 @@ final readonly class OwnerExportReport
 
         $out = [...$out, ...self::section('Photos left out', $this->photosLeftOut)];
         $out = [...$out, ...self::section('Notes', $this->notes)];
-        $out = [...$out, ...self::section('Without a seated number', $this->withoutSeated)];
         $out = [...$out, ...self::section('Without a standing number', $this->withoutStanding)];
         $out = [...$out, ...self::section('Unresolved rows', $this->unresolved)];
         $out = [...$out, ...self::section(self::SPOT_CHECK_TITLE, $this->spotCheck, 'These venues get "Zivile Trauung möglich" from the older form\'s option. To disagree, remove the marked row in OwnerFactsMapper and run the export and the import again.')];

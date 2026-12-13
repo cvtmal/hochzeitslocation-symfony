@@ -10,12 +10,9 @@ function room(id, position, overrides = {}) {
         position,
         names: { de: `Saal ${id}` },
         descriptions: { de: 'Hell' },
-        capacityMin: 20,
-        capacityMax: 80,
         areaM2: 120,
-        heightM: '4.20',
-        floorMaterial: 'parquet',
-        seating: { banquet: { min: 10, max: 60 } },
+        daylight: 'yes',
+        seating: { banquet: { min: 20, max: 80 }, apero: { min: null, max: 120 } },
         fromContent: false,
         photoCount: 2,
         token: `token-${id}`,
@@ -42,8 +39,8 @@ function mounted(rooms = [room('a', 1), room('b', 2)]) {
             rooms,
             locales: [{ code: 'de', label: 'Deutsch' }],
             defaultLocale: 'de',
-            floorMaterials: [{ value: 'parquet', label: 'Parkett' }],
-            seatingTypes: [{ value: 'banquet', label: 'Bankett' }, { value: 'apero', label: 'Apéro' }],
+            daylightOptions: [{ value: 'yes', label: 'Ja' }, { value: 'no', label: 'Nein' }, { value: 'unknown', label: 'Keine Angabe' }],
+            seatingTypes: [{ value: 'banquet', label: 'Bankett', hasMinimum: true }, { value: 'apero', label: 'Apéro', hasMinimum: false }],
             nameMax: 100,
             descriptionMax: 5000,
             idPlaceholder: ID,
@@ -78,12 +75,17 @@ describe('RoomEditorIsland', () => {
     });
 
     it('lists the rooms with their facts', () => {
-        const island = mounted([room('a', 2), room('b', 1, { capacityMin: null, photoCount: 1, fromContent: true, areaM2: null })]);
+        const island = mounted([
+            room('a', 2),
+            room('b', 1, { seating: { banquet: { min: null, max: 80 }, apero: { min: null, max: null } }, photoCount: 1, fromContent: true, areaM2: null }),
+            room('c', 3, { seating: { banquet: { min: null, max: null }, apero: { min: null, max: 150 } }, photoCount: 0 }),
+        ]);
 
-        expect(names(island)).toEqual(['Saal b', 'Saal a']);
+        expect(names(island)).toEqual(['Saal b', 'Saal a', 'Saal c']);
         expect(island.findAll('.room-list__summary').map((summary) => summary.text())).toEqual([
             'bis 80 Personen · 1 Foto',
             '20–80 Personen · 120 m² · 2 Fotos',
+            'bis 150 Personen · 120 m²',
         ]);
         expect(island.findAll('.pill').map((pill) => pill.text())).toEqual(['fromContent']);
     });
@@ -101,11 +103,16 @@ describe('RoomEditorIsland', () => {
         expect(island.get('#room-drawer').attributes('open')).toBeDefined();
         expect(island.get('#room-drawer-title').text()).toBe('addTitle');
 
+        expect(island.find('#room-capacity-min').exists()).toBe(false);
+        expect(island.find('#room-height').exists()).toBe(false);
+        expect(island.find('#room-floor').exists()).toBe(false);
+        expect(island.find('#room-seating-apero-min').exists()).toBe(false);
+        expect(island.get('#room-daylight').element.value).toBe('unknown');
+
         await island.get('#room-name-de').setValue('Seesaal');
-        await island.get('#room-capacity-max').setValue(80);
-        await island.get('#room-height').setValue(' 4.20 ');
-        await island.get('#room-floor').setValue('parquet');
+        await island.get('#room-daylight').setValue('no');
         await island.get('#room-seating-banquet-max').setValue(60);
+        await island.get('#room-seating-apero-max').setValue(90);
         await island.get('#room-form').trigger('submit');
         await flushPromises();
 
@@ -114,12 +121,9 @@ describe('RoomEditorIsland', () => {
         expect(sent(fetchMock)).toEqual({
             names: { de: 'Seesaal' },
             descriptions: { de: '' },
-            capacityMin: null,
-            capacityMax: 80,
             areaM2: null,
-            heightM: '4.20',
-            floorMaterial: 'parquet',
-            seating: { banquet: { min: null, max: 60 }, apero: { min: null, max: null } },
+            daylight: 'no',
+            seating: { banquet: { min: null, max: 60 }, apero: { max: 90 } },
         });
         expect(island.get('#room-drawer').attributes('open')).toBeUndefined();
         expect(names(island)).toEqual(['Saal a']);
@@ -134,9 +138,10 @@ describe('RoomEditorIsland', () => {
 
         expect(island.get('#room-drawer-title').text()).toBe('Saal a bearbeiten');
         expect(island.get('#room-name-de').element.value).toBe('Saal a');
-        expect(island.get('#room-height').element.value).toBe('4.20');
-        expect(island.get('#room-seating-banquet-max').element.value).toBe('60');
-        expect(island.get('#room-seating-apero-max').element.value).toBe('');
+        expect(island.get('#room-daylight').element.value).toBe('yes');
+        expect(island.get('#room-seating-banquet-min').element.value).toBe('20');
+        expect(island.get('#room-seating-banquet-max').element.value).toBe('80');
+        expect(island.get('#room-seating-apero-max').element.value).toBe('120');
 
         await island.get('#room-name-de').setValue('Neu');
         await island.get('#room-form').trigger('submit');
@@ -144,7 +149,12 @@ describe('RoomEditorIsland', () => {
 
         expect(fetchMock.mock.calls[0][0]).toBe('/api/rooms/a');
         expect(fetchMock.mock.calls[0][1].method).toBe('PUT');
-        expect(sent(fetchMock)).toMatchObject({ loadedAt: 'token-a', names: { de: 'Neu' }, heightM: '4.20', capacityMin: 20 });
+        expect(sent(fetchMock)).toMatchObject({
+            loadedAt: 'token-a',
+            names: { de: 'Neu' },
+            daylight: 'yes',
+            seating: { banquet: { min: 20, max: 80 }, apero: { max: 120 } },
+        });
         expect(names(island)).toEqual(['Neu', 'Saal b']);
     });
 

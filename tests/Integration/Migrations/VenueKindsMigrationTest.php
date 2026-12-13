@@ -91,6 +91,9 @@ final class VenueKindsMigrationTest extends KernelTestCase
 
     private const RUNBOOK = 'Nothing was changed. See docs/operations.md "Venue kinds (#59)".';
 
+    /** Groups of OLD_GROUPS that #83 (Version20261213180346) removed from TermGroup; their rows are gone at head. */
+    private const GROUPS_REMOVED_BY_83 = ['suitable_for', 'furniture', 'vendor'];
+
     private Connection $connection;
     private EntityManagerInterface $em;
 
@@ -110,7 +113,8 @@ final class VenueKindsMigrationTest extends KernelTestCase
         $this->connection->executeStatement('DELETE FROM venues');
         $this->connection->executeStatement("DELETE FROM content_blocks WHERE key LIKE 'landing.building.%'");
         // The vocabulary of this migration's time: #79 (Version20261213150938) added three groups and terms
-        // after it, which its down() check would refuse.
+        // after it, which its down() check would refuse; #83 (Version20261213180346) added
+        // `service.furniture_included`, which goes with the group `service`.
         $this->connection->executeStatement("DELETE FROM taxonomy_terms WHERE term_group IN ('table_shape', 'rules', 'service') OR (term_group, code) IN (('ceremony', 'free_ceremony_outdoor'), ('amenity', 'dogs_allowed'), ('amenity', 'wedding_suite'), ('amenity', 'childcare'), ('amenity', 'shuttle'), ('dining', 'drinks_flat_rate'), ('surroundings', 'outdoor_apero'), ('technology', 'microphone'))");
     }
 
@@ -143,10 +147,15 @@ final class VenueKindsMigrationTest extends KernelTestCase
 
         self::assertSame(0, $this->intOf("SELECT count(*) FROM venue_terms WHERE term_group = 'building'"));
         self::assertSame(0, $this->intOf("SELECT count(*) FROM taxonomy_terms WHERE term_group = 'building'"));
-        self::assertSame(131, $this->intOf('SELECT count(*) FROM taxonomy_terms'));
+        // 73: #83 (Version20261213180346) deleted the groups suitable_for, furniture and vendor and other codes
+        // after this migration (131 at its time).
+        self::assertSame(73, $this->intOf('SELECT count(*) FROM taxonomy_terms'));
         self::assertSame(array_values(array_diff(self::OLD_GROUPS, ['building'])), $this->groupsOfTheCheck());
-        // The groups in TermGroup case order; #79 appended three more after this migration.
-        self::assertSame(\array_slice(array_map(static fn (TermGroup $group): string => $group->value, TermGroup::cases()), 0, 14), $this->groupsOfTheCheck());
+        // The groups in TermGroup case order; #79 appended three more after this migration, #83 removed three.
+        self::assertSame(
+            \array_slice(array_map(static fn (TermGroup $group): string => $group->value, TermGroup::cases()), 0, 11),
+            array_values(array_diff($this->groupsOfTheCheck(), self::GROUPS_REMOVED_BY_83)),
+        );
         $this->assertRefused('chk_taxonomy_terms_term_group', "INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('building', 'castle', 1)");
         // No Stil is derived, the old landing texts stay unread in the table, and no venue looks edited.
         self::assertSame(0, $this->intOf("SELECT count(*) FROM venue_terms WHERE term_group = 'style'"));
@@ -271,7 +280,8 @@ final class VenueKindsMigrationTest extends KernelTestCase
         }
         self::assertSame($expected, $this->connection->fetchAllAssociative("SELECT code, position, primary_position FROM taxonomy_terms WHERE term_group = 'building' ORDER BY position"));
         self::assertSame(self::OLD_GROUPS, $this->groupsOfTheCheck());
-        self::assertSame(170, $this->intOf('SELECT count(*) FROM taxonomy_terms'));
+        // 73 at head (see above) plus the 39 old rows; 170 at this migration's time.
+        self::assertSame(112, $this->intOf('SELECT count(*) FROM taxonomy_terms'));
 
         self::assertSame(0, $this->intOf('SELECT count(*) FROM venues WHERE main_kind IS NOT NULL'));
         self::assertSame(0, $this->intOf("SELECT count(*) FROM venue_terms WHERE term_group = 'kind'"));
@@ -326,7 +336,7 @@ final class VenueKindsMigrationTest extends KernelTestCase
 
         self::assertSame($kinds, array_map($this->kindsOf(...), $ids));
         self::assertSame(0, $this->intOf("SELECT count(*) FROM taxonomy_terms WHERE term_group = 'building'"));
-        self::assertSame(131, $this->intOf('SELECT count(*) FROM taxonomy_terms'));
+        self::assertSame(73, $this->intOf('SELECT count(*) FROM taxonomy_terms'));
     }
 
     /** Writers committing during an unattended deploy must wait, not move the counts the postconditions compare. */

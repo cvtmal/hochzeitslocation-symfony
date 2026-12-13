@@ -6,7 +6,6 @@ namespace App\Tests\Unit\Venues\Entity;
 
 use App\Venues\Entity\Room;
 use App\Venues\Entity\RoomTranslation;
-use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\Seating;
 use PHPUnit\Framework\TestCase;
 
@@ -14,23 +13,31 @@ final class RoomTest extends TestCase
 {
     public function test_each_seating_type_has_its_own_range(): void
     {
-        $room = new Room(VenueObjects::venue(), 1, 10, 200, 180, '3.50');
+        $room = new Room(VenueObjects::venue(), 1, 180, true);
 
-        foreach (Seating::cases() as $i => $seating) {
+        foreach (Seating::cases() as $seating) {
             self::assertNull($room->seatingMin($seating));
             self::assertNull($room->seatingMax($seating));
-            $room->offerSeating($seating, 10 + $i, 100 + $i);
         }
 
-        foreach (Seating::cases() as $i => $seating) {
-            self::assertSame(10 + $i, $room->seatingMin($seating), $seating->value);
-            self::assertSame(100 + $i, $room->seatingMax($seating), $seating->value);
-        }
+        $room->offerSeating(Seating::Banquet, 40, 120);
+        $room->offerSeating(Seating::Apero, null, 200);
+
+        self::assertSame([40, 120], [$room->seatingMin(Seating::Banquet), $room->seatingMax(Seating::Banquet)]);
+        self::assertSame([null, 200], [$room->seatingMin(Seating::Apero), $room->seatingMax(Seating::Apero)]);
 
         $room->offerSeating(Seating::Apero, null, null);
         self::assertNull($room->seatingMax(Seating::Apero));
-        self::assertSame(103, $room->seatingMax(Seating::Concert));
-        self::assertSame(3.5, $room->heightM());
+        self::assertSame(120, $room->seatingMax(Seating::Banquet));
+    }
+
+    public function test_apero_has_no_minimum(): void
+    {
+        $room = new Room(VenueObjects::venue(), 1);
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        $room->offerSeating(Seating::Apero, 10, 200);
     }
 
     public function test_content_key_move_and_reshape(): void
@@ -39,18 +46,19 @@ final class RoomTest extends TestCase
 
         $room = new Room(VenueObjects::venue(), 1, contentKey: 'rittersaal');
         self::assertSame('rittersaal', $room->contentKey());
+        self::assertNull($room->daylight());
         $before = $room->updatedAt();
         usleep(1);
 
         $room->moveTo(3);
-        $room->reshape(20, 120, 180, '6.50', FloorMaterial::Parquet);
+        $room->reshape(180, true);
 
         self::assertSame(3, $room->position());
-        self::assertSame([20, 120, 180, 6.5, FloorMaterial::Parquet], [$room->capacityMin(), $room->capacityMax(), $room->areaM2(), $room->heightM(), $room->floorMaterial()]);
+        self::assertSame([180, true], [$room->areaM2(), $room->daylight()]);
         self::assertGreaterThan($before, $room->updatedAt());
 
-        $room->reshape(null, null, null, null, null);
-        self::assertSame([null, null, null, null, null], [$room->capacityMin(), $room->capacityMax(), $room->areaM2(), $room->heightM(), $room->floorMaterial()]);
+        $room->reshape(null, false);
+        self::assertSame([null, false], [$room->areaM2(), $room->daylight()]);
     }
 
     public function test_translation_revise_replaces_name_and_description(): void

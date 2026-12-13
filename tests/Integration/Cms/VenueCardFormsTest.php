@@ -22,6 +22,7 @@ use App\Tests\Integration\Search\ListingQueryTest;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Command\ChangeVenueBasics;
 use App\Venues\Command\ChangeVenueBilling;
+use App\Venues\Command\ChangeVenueFaqEntries;
 use App\Venues\Command\ChangeVenueGooglePlace;
 use App\Venues\Command\ChangeVenueOffer;
 use App\Venues\Command\ChangeVenuePackage;
@@ -38,6 +39,7 @@ use App\Venues\CommandHandler\ChangeVenueTermsHandler;
 use App\Venues\CommandHandler\ChangeVenueWeddingFactsHandler;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
@@ -108,6 +110,9 @@ final class VenueCardFormsTest extends KernelTestCase
         yield 'canton only' => ['canton'];
         yield 'region only' => ['region'];
         yield 'with prices, packages, partners, video and answers' => ['priced'];
+        yield 'with the numbers of #83 and a usage' => ['form cleanup'];
+        yield 'with parking that is not free' => ['paid parking'];
+        yield 'with frequent questions' => ['faq'];
     }
 
     #[DataProvider('venues')]
@@ -250,6 +255,21 @@ final class VenueCardFormsTest extends KernelTestCase
         self::assertSame(['de' => ['answerUnique' => 'Der Blick über den See.', 'answerPhotoSpot' => 'Am Steg', 'answerTip' => null]], $story->answers);
     }
 
+    /** #83: the card «Häufige Fragen» loads the entries in position order and sends them back as they were. */
+    public function test_the_faq_card_builds_its_command_from_what_it_loaded(): void
+    {
+        $edit = $this->edit(DetailVenues::withFaqEntries($this->em, DetailVenues::full($this->em)));
+
+        $data = VenueCard::Faq->dataClass()::from($edit);
+        $command = $data->toCommand($edit->number(), $edit, ['rows']);
+
+        self::assertInstanceOf(ChangeVenueFaqEntries::class, $command);
+        self::assertSame([
+            ['question' => 'Gibt es Parkplätze?', 'answer' => "Ja, 40 vor dem Haus.\nSie sind gratis."],
+            ['question' => 'Dürfen Hunde mit?', 'answer' => 'Ja, an der Leine.'],
+        ], $command->entries);
+    }
+
     /** #79: the Hochzeit and Preise cards load their new fields, so an idle save sends the stored values back. */
     public function test_the_wedding_and_prices_cards_send_back_the_ausstattung_fields_they_loaded(): void
     {
@@ -286,6 +306,82 @@ final class VenueCardFormsTest extends KernelTestCase
         $command = $form->getData()->toCommand($edit->number(), $edit, []);
         self::assertInstanceOf(ChangeVenueWeddingFacts::class, $command);
         self::assertSame([true, false, '2.5'], [$command->hasCurfew, $command->curfewExtendable, $command->hotelNearbyKm]);
+    }
+
+    /**
+     * #83 (P-8, P-10): catering, corkage (whole francs → Rappen), rooms to sleep in, parking spaces and «gratis»
+     * are fields of the Hochzeit card; each change is named and reaches the command, and the usage radio is one code
+     * the command carries as a list.
+     */
+    public function test_the_form_cleanup_fields_of_the_wedding_card_reach_the_command(): void
+    {
+        $edit = $this->edit(DetailVenues::full($this->em));
+        $form = $this->card(VenueCard::Wedding, $edit);
+        $view = $form->createView();
+        self::assertSame(['', 'exclusive', 'multiple_weddings', 'wedding_and_regular'], array_values(array_map(static fn (FormView $radio): string => $radio->vars['value'], $view['usage']->children)));
+        self::assertSame('term_choice.unknown', $view['usage']->children['placeholder']->vars['label']);
+        self::assertFalse($view['usage']->vars['multiple']);
+        self::assertSame(['yes', 'no', 'unknown'], array_values(array_map(static fn (FormView $radio): string => $radio->vars['value'], $view['parkingFree']->children)));
+        self::assertArrayNotHasKey('capacitySeated', $view->children);
+        self::assertArrayNotHasKey('vendor', $view->children);
+        self::assertSame(['ambience', 'partyNote'], array_keys($view['texts']['de']->children));
+
+        $values = self::values($view);
+        $values['catering'] = 'own_only';
+        $values['corkageChf'] = '15';
+        $values['overnightRooms'] = '12';
+        $values['parkingSpaces'] = '40';
+        $values['parkingFree'] = 'yes';
+        self::assertSame('exclusive', $values['usage']);
+        $values['usage'] = 'multiple_weddings';
+        $form->submit($values);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertSame(
+            ['catering', 'corkageChf', 'overnightRooms', 'parkingSpaces', 'parkingFree', 'usage'],
+            ChangedFields::between(VenueCard::Wedding->dataClass()::from($edit), $form->getData()),
+        );
+        $command = $form->getData()->toCommand($edit->number(), $edit, []);
+        self::assertInstanceOf(ChangeVenueWeddingFacts::class, $command);
+        self::assertSame(
+            [Catering::OwnOnly, 1_500, 12, 40, true, ['multiple_weddings']],
+            [$command->catering, $command->corkageRappen, $command->overnightRooms, $command->parkingSpaces, $command->parkingFree, $command->terms[TermGroup::Usage->value]],
+        );
+    }
+
+    /** #83 P-10: the usage is one radio group, so even two posted codes reach the command as one (the handler refuses more). */
+    public function test_the_usage_radio_never_carries_two_codes(): void
+    {
+        $edit = $this->edit(DetailVenues::full($this->em));
+        $form = $this->card(VenueCard::Wedding, $edit);
+        $values = self::values($form->createView());
+        $values['usage'] = ['exclusive', 'multiple_weddings'];
+        $form->submit($values);
+
+        $command = $form->getData()->toCommand($edit->number(), $edit, []);
+        self::assertInstanceOf(ChangeVenueWeddingFacts::class, $command);
+        self::assertCount(1, $command->terms[TermGroup::Usage->value]);
+    }
+
+    /** #83: «Keine Angabe» on the usage radio and on «gratis» empty the usage and leave «gratis» unknown. */
+    public function test_no_usage_and_an_unknown_free_parking_reach_the_command_as_empty(): void
+    {
+        // DetailVenues::full() has the usage `exclusive`.
+        $venue = DetailVenues::withFormCleanup($this->em, DetailVenues::full($this->em));
+        $edit = $this->edit($venue);
+        $form = $this->card(VenueCard::Wedding, $edit);
+        $values = self::values($form->createView());
+        self::assertSame(['exclusive', 'yes', '15'], [$values['usage'], $values['parkingFree'], $values['corkageChf']]);
+        $values['usage'] = '';
+        $values['parkingFree'] = 'unknown';
+        $values['corkageChf'] = '0';
+        $form->submit($values);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertSame(['corkageChf', 'parkingFree', 'usage'], ChangedFields::between(VenueCard::Wedding->dataClass()::from($edit), $form->getData()));
+        $command = $form->getData()->toCommand($edit->number(), $edit, []);
+        self::assertInstanceOf(ChangeVenueWeddingFacts::class, $command);
+        self::assertSame([0, null, []], [$command->corkageRappen, $command->parkingFree, $command->terms[TermGroup::Usage->value]]);
     }
 
     /** #79: the caterer fee is whole francs on the card and Rappen in the command; empty is none. */
@@ -419,7 +515,7 @@ final class VenueCardFormsTest extends KernelTestCase
         yield 'max 0' => [VenueCard::Basics, ['capacityMax' => '0'], 'capacityMax'];
         yield 'max 50001' => [VenueCard::Basics, ['capacityMax' => '50001'], 'capacityMax'];
         yield 'blank summary in the default locale' => [VenueCard::Texts, ['texts' => ['de' => ['summary' => ' ']]], 'texts'];
-        yield 'summary too long' => [VenueCard::Texts, ['texts' => ['de' => ['summary' => str_repeat('a', 201)]]], 'texts'];
+        yield 'summary above 160 characters (#83)' => [VenueCard::Texts, ['texts' => ['de' => ['summary' => str_repeat('a', 161)]]], 'texts'];
         yield 'description with a NUL' => [VenueCard::Texts, ['texts' => ['de' => ['description' => "a\0b"]]], 'texts'];
         yield 'town without a ZIP' => [VenueCard::Address, ['town' => 'Meilen'], 'town'];
         yield 'town of invalid UTF-8' => [VenueCard::Address, ['town' => "8706 Mei\xfflen"], 'town'];
@@ -435,7 +531,14 @@ final class VenueCardFormsTest extends KernelTestCase
         yield 'unknown term' => [VenueCard::Terms, ['kind' => ['palace-on-the-moon']], 'kind'];
         yield 'unknown Haupt-Art' => [VenueCard::Terms, ['mainKind' => 'palace'], 'mainKind'];
         yield 'main setting not selected' => [VenueCard::Terms, ['setting' => [], 'mainSetting' => 'lake'], 'mainSetting'];
-        yield 'seated 0' => [VenueCard::Wedding, ['capacitySeated' => '0'], 'capacitySeated'];
+        yield 'unknown catering' => [VenueCard::Wedding, ['catering' => 'sometimes'], 'catering'];
+        yield 'corkage above the cap' => [VenueCard::Wedding, ['corkageChf' => '10000001'], 'corkageChf'];
+        yield 'corkage with centimes' => [VenueCard::Wedding, ['corkageChf' => '15.50'], 'corkageChf'];
+        yield 'overnight rooms 0' => [VenueCard::Wedding, ['overnightRooms' => '0'], 'overnightRooms'];
+        yield 'overnight rooms 5001' => [VenueCard::Wedding, ['overnightRooms' => '5001'], 'overnightRooms'];
+        yield 'parking spaces 100001' => [VenueCard::Wedding, ['parkingSpaces' => '100001'], 'parkingSpaces'];
+        yield 'parking free of another answer' => [VenueCard::Wedding, ['parkingFree' => 'sometimes'], 'parkingFree'];
+        yield 'unknown usage' => [VenueCard::Wedding, ['usage' => 'party'], 'usage'];
         yield 'standing 50001' => [VenueCard::Wedding, ['capacityStanding' => '50001'], 'capacityStanding'];
         yield 'curfew time without Ja' => [VenueCard::Wedding, ['hasCurfew' => 'unknown', 'curfewAt' => '23:00'], 'curfewAt'];
         yield 'curfew 24:00' => [VenueCard::Wedding, ['hasCurfew' => 'yes', 'curfewAt' => '24:00'], 'curfewAt'];
@@ -461,9 +564,13 @@ final class VenueCardFormsTest extends KernelTestCase
         yield 'Instagram naming no profile' => [VenueCard::Contact, ['instagram' => 'https://example.ch'], 'instagram'];
         yield 'Instagram with a NUL' => [VenueCard::Contact, ['instagram' => "re\0mise"], 'instagram'];
         yield 'contact person with a NUL' => [VenueCard::Contact, ['contactPerson' => "An\0na"], 'contactPerson'];
-        yield 'unknown catering' => [VenueCard::Faq, ['ownCatering' => 'sometimes'], 'ownCatering'];
-        yield 'a token with letters' => [VenueCard::Faq, ['loadedAt' => '17000x'], ''];
-        yield 'a token of invalid UTF-8' => [VenueCard::Faq, ['loadedAt' => "17000\xff"], ''];
+        yield 'faq question without answer' => [VenueCard::Faq, ['rows' => ['0' => ['question' => 'Parkplätze?']]], 'rows'];
+        yield 'faq answer without question' => [VenueCard::Faq, ['rows' => ['0' => ['answer' => 'Ja.']]], 'rows'];
+        yield 'faq question above 200' => [VenueCard::Faq, ['rows' => ['0' => ['question' => str_repeat('f', 201), 'answer' => 'Ja.']]], 'rows'];
+        yield 'faq answer above 1000' => [VenueCard::Faq, ['rows' => ['0' => ['question' => 'Parkplätze?', 'answer' => str_repeat('a', 1001)]]], 'rows'];
+        yield 'faq answer with a NUL' => [VenueCard::Faq, ['rows' => ['0' => ['question' => 'Parkplätze?', 'answer' => "J\0a"]]], 'rows'];
+        yield 'a token with letters' => [VenueCard::Contact, ['loadedAt' => '17000x'], ''];
+        yield 'a token of invalid UTF-8' => [VenueCard::Contact, ['loadedAt' => "17000\xff"], ''];
         yield 'unknown package' => [VenueCard::Package, ['package' => 'gold'], 'package'];
         yield 'no package' => [VenueCard::Package, ['package' => ''], 'package'];
         yield 'a package of invalid UTF-8' => [VenueCard::Package, ['package' => "\xff"], 'package'];
@@ -686,6 +793,9 @@ final class VenueCardFormsTest extends KernelTestCase
             'canton' => DetailVenues::inCantonOnly(),
             'region' => DetailVenues::inRegionOnly($this->em, 'Basel'),
             'priced' => DetailVenues::withPricesAndLists($this->em, DetailVenues::full($this->em)),
+            'form cleanup' => DetailVenues::withFormCleanup($this->em, DetailVenues::full($this->em)),
+            'paid parking' => DetailVenues::withFormCleanup($this->em, DetailVenues::full($this->em), parkingFree: false),
+            'faq' => DetailVenues::withFaqEntries($this->em, DetailVenues::full($this->em)),
             default => throw new \LogicException($shape),
         };
     }

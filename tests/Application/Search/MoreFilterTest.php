@@ -108,10 +108,10 @@ final class MoreFilterTest extends WebTestCase
     public function test_room_facts_and_removed_groups_make_no_control(): void
     {
         // #78: rooms, area, height, infra, furniture and tech are no filters any more, even with data.
-        $venue = $this->venue([], static fn (Venue $venue) => $venue->summariseRooms(3, 150, '4.0'));
+        // The group furniture itself is gone since #83.
+        $venue = $this->venue([], static fn (Venue $venue) => $venue->summariseRooms(3, 150));
         $this->terms($venue, [
             [TermGroup::Infrastructure, 'wifi'],
-            [TermGroup::Furniture, 'flipchart'],
             [TermGroup::Technology, 'sound_system'],
             [TermGroup::Surroundings, 'terrace'],
         ]);

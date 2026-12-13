@@ -8,11 +8,11 @@ use App\Cms\Form\RoomType;
 use App\Cms\ReadModel\ManagedRoom;
 use App\Cms\ReadModel\VenueHeaderQuery;
 use App\Cms\ReadModel\VenueRoomsQuery;
+use App\Cms\ValueObject\TriState;
 use App\Cms\ValueObject\VenueNumber;
 use App\Cms\VenueMediaApi;
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\LocalizedRoutes;
-use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\Seating;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -47,7 +47,7 @@ final class VenueRoomsController extends AbstractController
             'locale_codes' => $this->locales->all(),
             'default_locale' => $this->locales->default(),
             'id_placeholder' => VenueMediaApi::ID_PLACEHOLDER,
-            'floor_materials' => FloorMaterial::cases(),
+            'daylight_options' => TriState::cases(),
             'seating_types' => Seating::cases(),
             'name_max' => RoomType::NAME_MAX,
             'description_max' => RoomType::DESCRIPTION_MAX,

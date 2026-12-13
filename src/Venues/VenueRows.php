@@ -7,6 +7,7 @@ namespace App\Venues;
 use App\Venues\Entity\Room;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueDocument;
+use App\Venues\Entity\VenueFaqEntry;
 use App\Venues\Entity\VenuePartner;
 use App\Venues\Entity\VenuePhoto;
 use App\Venues\Entity\VenueWeddingPackage;
@@ -186,6 +187,19 @@ final class VenueRows
         $partners = $this->em->getRepository(VenuePartner::class)->findBy(['venue' => $venue], ['position' => 'ASC']);
 
         return $partners;
+    }
+
+    /**
+     * The venue's «Häufige Fragen» by position (#83).
+     *
+     * @return list<VenueFaqEntry>
+     */
+    public function faqEntries(Venue $venue): array
+    {
+        /** @var list<VenueFaqEntry> $entries */
+        $entries = $this->em->getRepository(VenueFaqEntry::class)->findBy(['venue' => $venue], ['position' => 'ASC']);
+
+        return $entries;
     }
 
     /**

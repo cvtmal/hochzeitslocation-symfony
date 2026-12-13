@@ -11,35 +11,35 @@ use PHPUnit\Framework\TestCase;
 
 final class RoomSummaryTest extends TestCase
 {
-    public function test_no_rooms_count_zero_and_no_maxima(): void
+    public function test_no_rooms_count_zero_and_no_largest_area(): void
     {
         $venue = VenueObjects::venue();
 
         RoomSummary::apply($venue, []);
 
-        self::assertSame([0, null, null], [$venue->roomCount(), $venue->largestRoomM2(), $venue->maxRoomHeightM()]);
+        self::assertSame([0, null], [$venue->roomCount(), $venue->largestRoomM2()]);
     }
 
-    public function test_the_maxima_skip_rooms_that_do_not_state_them(): void
+    public function test_the_largest_area_skips_rooms_that_do_not_state_one(): void
     {
         $venue = VenueObjects::venue();
         $rooms = [
-            new Room($venue, 1, areaM2: 120, heightM: '4.20'),
-            new Room($venue, 2, areaM2: null, heightM: '6.50'),
-            new Room($venue, 3, areaM2: 180, heightM: null),
+            new Room($venue, 1, areaM2: 120),
+            new Room($venue, 2, areaM2: null),
+            new Room($venue, 3, areaM2: 180),
         ];
 
         RoomSummary::apply($venue, $rooms);
 
-        self::assertSame([3, 180, 6.5], [$venue->roomCount(), $venue->largestRoomM2(), $venue->maxRoomHeightM()]);
+        self::assertSame([3, 180], [$venue->roomCount(), $venue->largestRoomM2()]);
     }
 
-    public function test_rooms_without_area_or_height_leave_the_maxima_null(): void
+    public function test_rooms_without_area_leave_the_largest_area_null(): void
     {
         $venue = VenueObjects::venue();
 
         RoomSummary::apply($venue, [new Room($venue, 1), new Room($venue, 2)]);
 
-        self::assertSame([2, null, null], [$venue->roomCount(), $venue->largestRoomM2(), $venue->maxRoomHeightM()]);
+        self::assertSame([2, null], [$venue->roomCount(), $venue->largestRoomM2()]);
     }
 }

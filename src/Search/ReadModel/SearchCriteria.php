@@ -34,6 +34,7 @@ use Symfony\Component\Uid\Uuid;
  *   TermGroup, and only those of FILTER_CODES where it lists the group. `kind[]` matches a
  *   venue's Haupt-Art or one of its weitere Arten. `ceremony[]=free_ceremony` («freie Trauung
  *   möglich») matches drinnen or draussen (`free_ceremony_outdoor`), which matches draussen only (#79).
+ *   `amenity[]=external_caterers` is an alias (ALIAS_CODES) for `venues.catering` (#83).
  * - `access[]`: the values of ACCESS (AND).
  * - `price[]`: the values of PRICES (OR, a venue has one); only venues that show prices.
  * - `curfew`: exactly `none`, the venue stated it has no curfew.
@@ -73,6 +74,16 @@ final readonly class SearchCriteria
         'amenity' => ['overnight', 'dance_floor', 'lake_view', 'outdoor_dining', 'external_caterers', 'wheelchair_access', 'dogs_allowed'],
         'usage' => ['exclusive'],
         'dining' => ['vegan', 'halal', 'kosher'],
+    ];
+    /**
+     * TermGroup value → codes of FILTER_CODES that have no `taxonomy_terms` row but stay URL values,
+     * so saved links keep working: KnownTerms is not asked, ListingSql::alias() matches each and
+     * FilterDataQuery counts it by the same predicate. `external_caterers` («eigener Caterer
+     * erlaubt») became the column `venues.catering` in #83 and matches a catering that allows
+     * one's own caterer (Catering::allowsOwnCaterer()).
+     */
+    public const ALIAS_CODES = [
+        'amenity' => ['external_caterers'],
     ];
     /** The only Access values that filter (`access[]`). */
     public const ACCESS = [Access::Station];
@@ -131,6 +142,14 @@ final readonly class SearchCriteria
     }
 
     /**
+     * Whether a code of a group is an alias of ALIAS_CODES: a filter value without a vocabulary row.
+     */
+    public static function isAlias(TermGroup $group, string $code): bool
+    {
+        return \in_array($code, self::ALIAS_CODES[$group->value] ?? [], true);
+    }
+
+    /**
      * @param InputBag<string> $query
      */
     public static function fromQuery(InputBag $query, KnownTerms $known): self
@@ -148,7 +167,7 @@ final readonly class SearchCriteria
         foreach (self::PARAMS as $param => $group) {
             $codes = array_values(array_filter(
                 self::strings($raw[$param] ?? null),
-                static fn (string $code): bool => $known->has($group, $code) && self::offers($group, $code),
+                static fn (string $code): bool => ($known->has($group, $code) || self::isAlias($group, $code)) && self::offers($group, $code),
             ));
             if ([] !== $codes) {
                 $terms[$group->value] = $codes;

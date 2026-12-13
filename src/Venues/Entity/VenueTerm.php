@@ -16,6 +16,8 @@ use Doctrine\ORM\Mapping as ORM;
  * `is_main` marks the venue's main term of a group (its main setting; the Haupt-Art is no
  * term, it is `venues.main_kind`): at most one per venue and group (uk_venue_terms_venue_id_term_group_main, a partial
  * unique index WHERE is_main).
+ * A venue has at most one term of the group `usage` (#83, uk_venue_terms_venue_id_usage, a
+ * partial unique index WHERE term_group = 'usage').
  *
  * Mapping: Doctrine cannot use an association to an entity with a composite key
  * (TaxonomyTerm) as part of a primary key. So the identifier is `venue` plus the scalar
@@ -29,6 +31,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_venue_terms_venue_id', columns: ['venue_id'])]
 #[ORM\Index(name: 'idx_venue_terms_term_group_term_code', columns: ['term_group', 'term_code'])]
 #[ORM\UniqueConstraint(name: 'uk_venue_terms_venue_id_term_group_main', columns: ['venue_id', 'term_group'], options: ['where' => 'is_main'])]
+#[ORM\UniqueConstraint(name: 'uk_venue_terms_venue_id_usage', columns: ['venue_id'], options: ['where' => "((term_group)::text = 'usage'::text)"])]
 class VenueTerm
 {
     #[ORM\Id]

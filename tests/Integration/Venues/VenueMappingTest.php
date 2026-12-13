@@ -25,8 +25,7 @@ use App\Venues\Entity\VenueSlugHistory;
 use App\Venues\Entity\VenueTerm;
 use App\Venues\Entity\VenueTranslation;
 use App\Venues\ValueObject\Award;
-use App\Venues\ValueObject\FloorMaterial;
-use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
@@ -98,18 +97,21 @@ final class VenueMappingTest extends KernelTestCase
         $venue->changePackage(Package::Standard, Award::Empfehlung);
         $venue->changeContact('+41441234567', 'info@example.ch', 'https://example.ch', 'Frau Muster');
         $venue->changeDistances('1.5', 'Stäfa', '12.0', 'A3', null, null);
-        $venue->answerFaq(OwnCatering::FixedCaterer, true);
-        $venue->summariseRooms(1, 180, '4.20');
+        $venue->describeCatering(Catering::FixedPartner, 1_500);
+        $venue->changeOvernightRooms(12);
+        $venue->describeParking(40, true);
+        $venue->summariseRooms(1, 180);
         $venue->changePriceLevel(PriceLevel::Exclusive);
-        $venue->changeSeatingCapacity(120, 180);
+        $venue->changeStandingCapacity(180);
         $venue->describePartyRules(PartyAllowed::Limited, true, new \DateTimeImmutable('1970-01-01 02:30:00'), null);
         $venue->changeInstagram('https://www.instagram.com/testhaus.vier');
 
         $translation = new VenueTranslation($venue, 'de', 'testhaus-vier-mapping', 'Kurz.', 'Lang.', 'Meta.', 'Parkplätze vor dem Haus.');
-        $translation->describeWedding('Romantisch am See', 'Mit Bühne 100 Plätze.', 'Musik bis 2 Uhr.', 'Mai bis Oktober');
+        $translation->describeWedding('Romantisch am See', 'Musik bis 2 Uhr.');
 
-        $room = new Room($venue, 1, 10, 120, 180, '4.20', FloorMaterial::Parquet);
+        $room = new Room($venue, 1, 180, true);
         $room->offerSeating(Seating::Banquet, 20, 100);
+        $room->offerSeating(Seating::Apero, null, 150);
         $document = new VenueDocument($venue, 1, 'demo/testhaus-vier/1.pdf', 2048);
         $photo = new VenuePhoto($venue, $room, 1, 'demo/testhaus-vier/saal.jpg', new GeneratedImage(2400, 1600, '#8a7f70', new ImageVariants([360, 640, 960, 1280, 1920], [ImageFormat::Avif, ImageFormat::Webp, ImageFormat::Jpeg])));
         $kind = $this->em->find(TaxonomyTerm::class, ['termGroup' => TermGroup::Kind, 'code' => 'villa']);
@@ -143,13 +145,11 @@ final class VenueMappingTest extends KernelTestCase
         self::assertSame([Package::Standard, Award::Empfehlung], [$loaded->package(), $loaded->award()]);
         self::assertSame(2, $loaded->packageRank());
         self::assertSame(VenueStatus::Published, $loaded->status());
-        self::assertSame(OwnCatering::FixedCaterer, $loaded->ownCatering());
-        self::assertTrue($loaded->daylight());
+        self::assertSame([Catering::FixedPartner, 1_500, 12, 40, true], [$loaded->catering(), $loaded->corkageRappen(), $loaded->overnightRooms(), $loaded->parkingSpaces(), $loaded->parkingFree()]);
         self::assertSame(1.5, $loaded->distanceStationKm());
-        self::assertSame(4.2, $loaded->maxRoomHeightM());
+        self::assertSame([1, 180], [$loaded->roomCount(), $loaded->largestRoomM2()]);
         self::assertSame('zh', $loaded->canton()?->code());
         self::assertSame(PriceLevel::Exclusive, $loaded->priceLevel());
-        self::assertSame(120, $loaded->capacitySeated());
         self::assertSame(180, $loaded->capacityStanding());
         self::assertSame(PartyAllowed::Limited, $loaded->party());
         self::assertTrue($loaded->hasCurfew());
@@ -159,9 +159,7 @@ final class VenueMappingTest extends KernelTestCase
         $loadedTranslation = $this->em->getRepository(VenueTranslation::class)->findOneBy(['venue' => $loaded]);
         self::assertInstanceOf(VenueTranslation::class, $loadedTranslation);
         self::assertSame('Romantisch am See', $loadedTranslation->ambience());
-        self::assertSame('Mit Bühne 100 Plätze.', $loadedTranslation->capacityNote());
         self::assertSame('Musik bis 2 Uhr.', $loadedTranslation->partyNote());
-        self::assertSame('Mai bis Oktober', $loadedTranslation->openingHours());
 
         $terms = $this->em->getRepository(VenueTerm::class)->findBy(['venue' => $loaded]);
         self::assertCount(2, $terms);
@@ -174,8 +172,9 @@ final class VenueMappingTest extends KernelTestCase
 
         $loadedRoom = $this->em->getRepository(Room::class)->findOneBy(['venue' => $loaded]);
         self::assertInstanceOf(Room::class, $loadedRoom);
-        self::assertSame(FloorMaterial::Parquet, $loadedRoom->floorMaterial());
-        self::assertSame(100, $loadedRoom->seatingMax(Seating::Banquet));
+        self::assertSame([180, true], [$loadedRoom->areaM2(), $loadedRoom->daylight()]);
+        self::assertSame([20, 100], [$loadedRoom->seatingMin(Seating::Banquet), $loadedRoom->seatingMax(Seating::Banquet)]);
+        self::assertSame([null, 150], [$loadedRoom->seatingMin(Seating::Apero), $loadedRoom->seatingMax(Seating::Apero)]);
 
         $review = $this->em->getRepository(VenueReview::class)->findOneBy(['venue' => $loaded]);
         self::assertInstanceOf(VenueReview::class, $review);

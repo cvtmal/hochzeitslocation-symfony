@@ -29,9 +29,10 @@ final class VenuePackageNoticeTest extends WebTestCase
     /**
      * Each line sits in the card that holds the field it names: the languages and the Zapfengeld are term groups of
      * the Hochzeit card (`VenueWeddingData::GROUPS`), so the Merkmale card has no line. The offer (#79) is a
-     * Standard field, so the Angebot card has one; the internal Rechnung card has none.
+     * Standard field, so the Angebot card has one; the internal Rechnung card has none. #83 made «Häufige Fragen» a
+     * list card, which keeps the #71 line.
      */
-    public function test_a_gratis_editor_says_what_the_wedding_contact_offer_faq_and_google_cards_hide(): void
+    public function test_a_gratis_editor_says_what_the_wedding_contact_faq_offer_and_google_cards_hide(): void
     {
         $this->logInAs(AdminRole::Editor);
         $this->venue(Package::Free);
@@ -39,8 +40,8 @@ final class VenuePackageNoticeTest extends WebTestCase
         self::assertSame([
             'wedding' => ['Im Paket Gratis zeigt das Profil die Sprachen des Teams und das Zapfengeld nicht.'],
             'contact' => ['Im Paket Gratis zeigt das Profil Telefon, E-Mail, Website, Instagram und Ansprechperson nicht. Anfragen über das Formular kommen weiterhin an.'],
-            'offer' => ['Im Paket Gratis zeigt das Profil das Angebot nicht. Gespeichert bleibt es trotzdem.'],
             'faq' => ['Im Paket Gratis zeigt das Profil die Häufigen Fragen nicht.'],
+            'offer' => ['Im Paket Gratis zeigt das Profil das Angebot nicht. Gespeichert bleibt es trotzdem.'],
             'google' => ['Im Paket Gratis zeigt das Profil die Google-Bewertung nicht.'],
         ], $this->noticesByCard());
     }

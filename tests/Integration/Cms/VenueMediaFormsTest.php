@@ -67,13 +67,35 @@ final class VenueMediaFormsTest extends KernelTestCase
         self::assertInstanceOf(AddRoom::class, $command);
         self::assertSame(['de' => 'Rittersaal'], $command->names);
         self::assertSame(['de' => 'Mit Kamin.'], $command->descriptions);
-        self::assertSame([20, 120, 180, '4.2', 'parquet'], [$command->capacityMin, $command->capacityMax, $command->areaM2, $command->heightM, $command->floorMaterial]);
+        self::assertSame([180, true], [$command->areaM2, $command->daylight]);
         self::assertSame([
-            'seminar' => ['min' => null, 'max' => null],
             'banquet' => ['min' => 40, 'max' => 100],
-            'apero' => ['min' => null, 'max' => null],
-            'concert' => ['min' => null, 'max' => null],
+            'apero' => ['min' => null, 'max' => 250],
         ], $command->seating);
+    }
+
+    /**
+     * #83: «Tageslicht» is ja / nein / keine Angabe; left out or «unknown» is null in the command.
+     *
+     * @return iterable<string, array{?string, ?bool}>
+     */
+    public static function daylight(): iterable
+    {
+        yield 'yes' => ['yes', true];
+        yield 'no' => ['no', false];
+        yield 'unknown' => ['unknown', null];
+        yield 'left out' => [null, null];
+    }
+
+    #[DataProvider('daylight')]
+    public function test_a_room_carries_its_daylight_as_a_tri_state(?string $daylight, ?bool $expected): void
+    {
+        $form = $this->room(['daylight' => $daylight] + self::roomPayload());
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        $data = $form->getData();
+        self::assertInstanceOf(RoomData::class, $data);
+        self::assertSame($expected, $data->toChangeCommand(7, 'room-id')->daylight);
     }
 
     public function test_a_room_change_needs_its_token(): void
@@ -102,16 +124,16 @@ final class VenueMediaFormsTest extends KernelTestCase
         yield 'name with a NUL' => [['names' => ['de' => "Ritter\0saal"]], 'names.de'];
         yield 'name too long' => [['names' => ['de' => str_repeat('a', 101)]], 'names.de'];
         yield 'description with invalid UTF-8' => [['descriptions' => ['de' => "Kamin\xff"]], 'descriptions.de'];
-        yield 'min above max' => [['capacityMin' => 200], 'capacityMax'];
-        yield 'capacity out of range' => [['capacityMax' => 50001], 'capacityMax'];
-        yield 'capacity not a number' => [['capacityMax' => 'viele'], 'capacityMax'];
         yield 'area zero' => [['areaM2' => 0], 'areaM2'];
-        yield 'height not a decimal' => [['heightM' => 'hoch'], 'heightM'];
-        yield 'height above 30' => [['heightM' => '31'], 'heightM'];
-        yield 'height zero' => [['heightM' => '0'], 'heightM'];
-        yield 'unknown floor' => [['floorMaterial' => 'marble'], 'floorMaterial'];
+        yield 'area not a number' => [['areaM2' => 'gross'], 'areaM2'];
+        yield 'daylight of another answer' => [['daylight' => 'sometimes'], 'daylight'];
+        yield 'a struck room minimum (#83)' => [['capacityMin' => 20], ''];
+        yield 'a struck room height (#83)' => [['heightM' => '4.2'], ''];
+        yield 'a struck floor (#83)' => [['floorMaterial' => 'parquet'], ''];
         yield 'seating min above max' => [['seating' => ['banquet' => ['min' => 120, 'max' => 100]]], 'seating.banquet.max'];
-        yield 'seating out of range' => [['seating' => ['apero' => ['min' => 0]]], 'seating.apero.min'];
+        yield 'seating out of range' => [['seating' => ['banquet' => ['min' => 0]]], 'seating.banquet.min'];
+        yield 'an apéro minimum (#83)' => [['seating' => ['apero' => ['min' => 20, 'max' => 100]]], 'seating.apero'];
+        yield 'a struck seating type (#83)' => [['seating' => ['seminar' => ['min' => 1]]], 'seating'];
         yield 'another locale' => [['names' => ['de' => 'Saal', 'xx' => 'Hall']], 'names'];
         yield 'another seating type' => [['seating' => ['disco' => ['min' => 1]]], 'seating'];
     }
@@ -233,12 +255,9 @@ final class VenueMediaFormsTest extends KernelTestCase
         return [
             'names' => ['de' => 'Rittersaal'],
             'descriptions' => ['de' => 'Mit Kamin.'],
-            'capacityMin' => 20,
-            'capacityMax' => 120,
             'areaM2' => 180,
-            'heightM' => '4,2',
-            'floorMaterial' => 'parquet',
-            'seating' => ['banquet' => ['min' => 40, 'max' => 100]],
+            'daylight' => 'yes',
+            'seating' => ['banquet' => ['min' => 40, 'max' => 100], 'apero' => ['max' => 250]],
         ];
     }
 

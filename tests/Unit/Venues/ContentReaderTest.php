@@ -10,10 +10,10 @@ use App\Tests\Support\Media\TestImages;
 use App\Venues\ContentReader;
 use App\Venues\Exception\InvalidContent;
 use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\Content\FaqEntryContent;
 use App\Venues\ValueObject\Content\PartnerContent;
 use App\Venues\ValueObject\Content\WeddingPackageContent;
-use App\Venues\ValueObject\FloorMaterial;
-use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
@@ -48,7 +48,7 @@ final class ContentReaderTest extends TestCase
         unset($full['photos'], $full['rooms'], $full['documents']);
         $this->content->venue('schloss-beispiel', $full);
         $this->content->edit('schloss-beispiel', static function (array $data): array {
-            $data['rooms'] = [['key' => 'rittersaal', 'translations' => ['de' => ['name' => 'Rittersaal']], 'height_m' => 6.5, 'floor_material' => 'parquet', 'seating' => ['apero' => ['max' => 150]]]];
+            $data['rooms'] = [['key' => 'rittersaal', 'translations' => ['de' => ['name' => 'Rittersaal']], 'daylight' => true, 'seating' => ['apero' => ['max' => 150]]]];
 
             return $data;
         });
@@ -64,20 +64,20 @@ final class ContentReaderTest extends TestCase
         self::assertSame([VenueStatus::Published, 180, 20], [$venue->status, $venue->capacityMax, $venue->capacityMin]);
         self::assertSame(['8001', 'Zürich', 'zh'], [$venue->zip, $venue->townName, $venue->cantonCode]);
         self::assertSame(['0.9', 'Bahnhof Beispiel', '3.2', 'A1', '12.0', null], [$venue->stationKm, $venue->stationName, $venue->highwayKm, $venue->highwayName, $venue->airportKm, $venue->airportName]);
-        self::assertSame([OwnCatering::Allowed, null], [$venue->ownCatering, $venue->daylight]);
+        self::assertSame([Catering::InHouseOrOwn, 1500, 12, 40, true], [$venue->catering, $venue->corkageRappen, $venue->overnightRooms, $venue->parkingSpaces, $venue->parkingFree]);
         self::assertSame([VenueKind::Castle, true], [$venue->mainKind, $venue->aperoLocation]);
         self::assertSame(['hotel', 'restaurant'], $venue->terms['kind']);
         self::assertSame(['romantic'], $venue->terms['style']);
         self::assertSame(['setting' => 'lake'], $venue->mainTerms);
-        self::assertSame(['summary' => 'Kurz.', 'description' => 'Lang.', 'metaDescription' => 'Meta.', 'parkingText' => 'Parkplätze.', 'ambience' => 'Romantisch am See', 'capacityNote' => 'Mit Tanzfläche 100 Plätze.', 'partyNote' => 'Musik bis 2 Uhr.', 'openingHours' => 'Mai bis Oktober', 'region' => null, 'answerUnique' => null, 'answerPhotoSpot' => null, 'answerTip' => null, 'offer' => null], $venue->translations['de']);
-        self::assertSame([PriceLevel::Medium, 120, 180], [$venue->priceLevel, $venue->capacitySeated, $venue->capacityStanding]);
+        self::assertSame(['summary' => 'Kurz.', 'description' => 'Lang.', 'metaDescription' => 'Meta.', 'parkingText' => 'Parkplätze.', 'ambience' => 'Romantisch am See', 'partyNote' => 'Musik bis 2 Uhr.', 'region' => null, 'answerUnique' => null, 'answerPhotoSpot' => null, 'answerTip' => null, 'offer' => null], $venue->translations['de']);
+        self::assertSame([PriceLevel::Medium, 180], [$venue->priceLevel, $venue->capacityStanding]);
         self::assertSame([PartyAllowed::Limited, true, '02:00'], [$venue->party, $venue->hasCurfew, $venue->curfewAt?->format('H:i')]);
         self::assertSame('https://www.instagram.com/schloss.beispiel', $venue->instagram);
         self::assertSame(['de', 'gsw'], $venue->terms['language']);
         self::assertCount(1, $venue->photos);
         self::assertSame(['aussen.JPEG', 'jpg', ['de' => 'Aussen']], [$venue->photos[0]->file, $venue->photos[0]->extension, $venue->photos[0]->alt]);
         self::assertSame(hash_file('sha256', $this->content->folder('schloss-beispiel').'/photos/aussen.JPEG'), $venue->photos[0]->sha256);
-        self::assertSame(['rittersaal', '6.50', FloorMaterial::Parquet, ['apero' => ['min' => null, 'max' => 150]]], [$venue->rooms[0]->key, $venue->rooms[0]->heightM, $venue->rooms[0]->floorMaterial, $venue->rooms[0]->seating]);
+        self::assertSame(['rittersaal', true, ['apero' => ['min' => null, 'max' => 150]]], [$venue->rooms[0]->key, $venue->rooms[0]->daylight, $venue->rooms[0]->seating]);
         self::assertSame('png', $venue->rooms[0]->photos[0]->extension);
         self::assertSame(['preisliste.pdf', ['de' => 'Preisliste']], [$venue->documents[0]->file, $venue->documents[0]->title]);
         self::assertGreaterThan(100, $venue->documents[0]->sizeBytes);
@@ -126,7 +126,22 @@ final class ContentReaderTest extends TestCase
         $venue = $this->reader->read($this->content->folder('a-venue'));
 
         self::assertSame([null, null, null, null, null], [$venue->roomRentFromRappen, $venue->roomRentToRappen, $venue->menuFromRappen, $venue->minimumSpendRappen, $venue->videoUrl]);
-        self::assertSame([[], []], [$venue->weddingPackages, $venue->partners]);
+        self::assertSame([[], [], []], [$venue->weddingPackages, $venue->partners, $venue->faqEntries]);
+    }
+
+    public function test_the_own_faq_entries_are_read_in_order_as_written(): void
+    {
+        $this->content->venue('a-venue', ['faq_entries' => [
+            ['question' => 'Dürfen Hunde mit?', 'answer' => "Ja, an der Leine.\nIm Saal nicht."],
+            ['question' => 'Gibt es Parkplätze?', 'answer' => '40 vor dem Haus.'],
+        ]]);
+
+        $venue = $this->reader->read($this->content->folder('a-venue'));
+
+        self::assertEquals([
+            new FaqEntryContent('Dürfen Hunde mit?', "Ja, an der Leine.\nIm Saal nicht."),
+            new FaqEntryContent('Gibt es Parkplätze?', '40 vor dem Haus.'),
+        ], $venue->faqEntries);
     }
 
     public function test_the_ausstattung_fields_are_read(): void
@@ -408,11 +423,36 @@ final class ContentReaderTest extends TestCase
 
             return 'a-venue';
         }, '/distances/station/km: 1.25 has more than 1 decimal'];
-        yield 'room height with three decimals' => [static function (ContentFolder $c): string {
-            $c->venue('a-venue', ['rooms' => [['key' => 'saal', 'translations' => ['de' => ['name' => 'Saal']], 'height_m' => 3.125]]]);
+        yield 'a room height, removed in #83' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['rooms' => [['key' => 'saal', 'translations' => ['de' => ['name' => 'Saal']], 'height_m' => 3.5]]]);
 
             return 'a-venue';
-        }, '/rooms/0/height_m: 3.125 has more than 2 decimals'];
+        }, '/rooms/0: Unknown properties: height_m'];
+        yield 'faq, removed in #83' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['faq' => ['own_catering' => 'allowed']]);
+
+            return 'a-venue';
+        }, '/: Unknown properties: faq'];
+        yield 'corkage without its tick' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['prices' => ['corkage' => 15]]);
+
+            return 'a-venue';
+        }, '/prices/corkage: needs corkage under terms.amenity'];
+        yield 'overnight rooms without their tick' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['overnight' => ['rooms' => 12], 'terms' => ['amenity' => ['parking']]]);
+
+            return 'a-venue';
+        }, '/overnight/rooms: needs overnight under terms.amenity'];
+        yield 'parking spaces without their tick' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['parking' => ['spaces' => 40]]);
+
+            return 'a-venue';
+        }, '/parking/spaces: needs parking under terms.amenity'];
+        yield 'not free parking without its tick' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['parking' => ['free' => false], 'terms' => ['amenity' => ['corkage']]]);
+
+            return 'a-venue';
+        }, '/parking/free: needs parking under terms.amenity'];
         yield 'room key twice' => [static function (ContentFolder $c): string {
             $room = ['key' => 'saal', 'translations' => ['de' => ['name' => 'Saal']]];
             $c->venue('a-venue', ['rooms' => [$room, $room]]);
@@ -497,6 +537,16 @@ final class ContentReaderTest extends TestCase
 
             return 'a-venue';
         }, '/partners/0/name: must not be blank'];
+        yield 'blank faq question' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['faq_entries' => [['question' => '  ', 'answer' => 'Ja.']]]);
+
+            return 'a-venue';
+        }, '/faq_entries/0/question: must not be blank'];
+        yield 'blank faq answer' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['faq_entries' => [['question' => 'Frage?', 'answer' => 'Ja.'], ['question' => 'Noch eine?', 'answer' => "\n "]]]);
+
+            return 'a-venue';
+        }, '/faq_entries/1/answer: must not be blank'];
         yield 'unknown partner category' => [static function (ContentFolder $c): string {
             $c->venue('a-venue', ['partners' => [['category' => 'bakery', 'name' => 'Konditorei Muster']]]);
 

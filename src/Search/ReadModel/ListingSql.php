@@ -29,6 +29,8 @@ use Doctrine\DBAL\ParameterType;
  * - Kids (#78) is a kids' room (amenity) or a playground (surroundings), either one.
  * - The ceremony code free_ceremony («freie Trauung möglich», D14 of #79) is drinnen or draussen,
  *   either one; free_ceremony_outdoor is draussen only. The other ceremony codes stay AND.
+ * - The amenity code external_caterers is an alias (SearchCriteria::ALIAS_CODES, #83): a catering
+ *   that allows one's own caterer (OWN_CATERER); catering NULL is unknown and never matches.
  * - A region matches the venues with a venue_regions row of exactly that region; a parent
  *   region's children are not walked, because the region rules already give a venue both rows
  *   (#66). An unknown slug matches nothing, as an unknown place does.
@@ -50,6 +52,9 @@ final readonly class ListingSql
 
     /** `ceremony[]=free_ceremony`: a free ceremony indoors or outdoors (#79). */
     public const FREE_CEREMONY = "EXISTS (SELECT 1 FROM venue_terms f WHERE f.venue_id = v.id AND f.term_group = 'ceremony' AND f.term_code IN ('free_ceremony', 'free_ceremony_outdoor'))";
+
+    /** `amenity[]=external_caterers` (#83): the catering values of Catering::allowsOwnCaterer(). */
+    public const OWN_CATERER = "v.catering IN ('in_house_or_own', 'own_only')";
 
     /** The venue shows its prices: Package::showsPrices(), every package but free (D-035). */
     public const SHOWS_PRICES = "v.package <> 'free'";
@@ -134,6 +139,13 @@ final readonly class ListingSql
                     continue;
                 }
             }
+            foreach (array_intersect($codes, SearchCriteria::ALIAS_CODES[$group->value] ?? []) as $alias) {
+                $where[] = self::alias($group, $alias);
+            }
+            $codes = array_values(array_diff($codes, SearchCriteria::ALIAS_CODES[$group->value] ?? []));
+            if ([] === $codes) {
+                continue;
+            }
             $g = $group->value;
             $params['g_'.$g] = $g;
             $params['c_'.$g] = $codes;
@@ -185,6 +197,19 @@ final readonly class ListingSql
         $this->where = implode("\n  AND ", $where);
         $this->params = $params;
         $this->types = $types;
+    }
+
+    /**
+     * The predicate on `v` of an alias code of SearchCriteria::ALIAS_CODES.
+     *
+     * @throws \InvalidArgumentException for a code that is no alias
+     */
+    public static function alias(TermGroup $group, string $code): string
+    {
+        return match ([$group, $code]) {
+            [TermGroup::Amenity, 'external_caterers'] => self::OWN_CATERER,
+            default => throw new \InvalidArgumentException(\sprintf('No alias "%s" in group "%s".', $code, $group->value)),
+        };
     }
 
     /**

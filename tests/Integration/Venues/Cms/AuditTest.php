@@ -29,7 +29,7 @@ final class AuditTest extends KernelTestCase
         $this->em->clear();
 
         $this->addPhoto($number, $this->upload(name: self::SECRET.'.jpg'));
-        $this->dispatch(new AddRoom($number, ['de' => self::SECRET], ['de' => self::SECRET], null, 80, 100, '3.50', null, []));
+        $this->dispatch(new AddRoom($number, ['de' => self::SECRET], ['de' => self::SECRET], 100, true, []));
         $this->em->clear();
         $this->dispatch(new AddVenueDocument($number, $this->uploadPdf(self::SECRET), ['de' => self::SECRET]));
 

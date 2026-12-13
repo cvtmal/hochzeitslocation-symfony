@@ -9,10 +9,11 @@ use App\Shared\Messenger\AuditSubject;
 use App\Venues\ValueObject\VenueKind;
 
 /**
- * The CMS card "Merkmale" (#24, D16; #59): the Haupt-Art (`venues.main_kind`), the eight filter
- * groups (setting, kind, style … surroundings) with the main setting, and Apéro-Location. `kind`
- * holds the weitere Arten: at most three, never the Haupt-Art. A group missing from `terms` is
- * emptied; the six wedding groups are ChangeVenueWeddingFacts'.
+ * The CMS card "Merkmale" (#24, D16; #59): the Haupt-Art (`venues.main_kind`), the six filter
+ * groups (setting, kind, style, infrastructure, technology, surroundings; #83 dropped
+ * suitable_for and furniture) with the main setting, and Apéro-Location. `kind` holds the
+ * weitere Arten: at most three, never the Haupt-Art. A group missing from `terms` is emptied;
+ * the wedding groups are ChangeVenueWeddingFacts'.
  */
 final readonly class ChangeVenueTerms implements AuditableCommand
 {

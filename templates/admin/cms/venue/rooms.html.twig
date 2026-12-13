@@ -1,8 +1,8 @@
 {#
     The Räume tab (#25, CMS-5): the `room-editor` island. Context from `VenueRoomsController`: venue (VenueHeader),
     rooms (`ManagedRoom::toArray()` each), locale_codes, default_locale, id_placeholder (`VenueMediaApi::ID_PLACEHOLDER`,
-    the `{id}` in the id endpoints that the island replaces), floor_materials and seating_types (enum cases, labelled
-    from the `venues` catalogue here), name_max, description_max.
+    the `{id}` in the id endpoints that the island replaces), daylight_options (`TriState` cases, #83) and seating_types
+    (enum cases, labelled from their catalogues here; `hasMinimum` false for the apéro), name_max, description_max.
     Labels with `%name` tokens are filled in by the island (as UiSortableList's `movedLabel`).
 #}
 {% extends 'admin/cms/venue/_layout.html.twig' %}
@@ -16,8 +16,8 @@
         rooms: rooms,
         locales: locale_codes|map(code => {code: code, label: ('editor.locale.' ~ code)|trans({}, 'cms')}),
         defaultLocale: default_locale,
-        floorMaterials: floor_materials|map(material => {value: material.value, label: material|trans}),
-        seatingTypes: seating_types|map(type => {value: type.value, label: type|trans}),
+        daylightOptions: daylight_options|map(option => {value: option.value, label: option|trans}),
+        seatingTypes: seating_types|map(type => {value: type.value, label: type|trans, hasMinimum: type.hasMinimum()}),
         nameMax: name_max,
         descriptionMax: description_max,
         idPlaceholder: id_placeholder,
@@ -52,13 +52,8 @@
             requiredHint: 'ui.form.required_hint'|trans({}, 'admin'),
             name: 'rooms.field.name'|trans({}, 'cms'),
             description: 'rooms.field.description'|trans({}, 'cms'),
-            capacityMin: 'rooms.field.capacity_min'|trans({}, 'cms'),
-            capacityMaxField: 'rooms.field.capacity_max'|trans({}, 'cms'),
             areaField: 'rooms.field.area'|trans({}, 'cms'),
-            height: 'rooms.field.height'|trans({}, 'cms'),
-            heightHelp: 'rooms.help.height'|trans({}, 'cms'),
-            floor: 'rooms.field.floor'|trans({}, 'cms'),
-            floorNone: 'rooms.field.floor_none'|trans({}, 'cms'),
+            daylight: 'rooms.field.daylight'|trans({}, 'cms'),
             seating: 'rooms.field.seating'|trans({}, 'cms'),
             seatingMin: 'rooms.field.seating_min'|trans({}, 'cms'),
             seatingMax: 'rooms.field.seating_max'|trans({}, 'cms'),

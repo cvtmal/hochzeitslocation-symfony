@@ -5,19 +5,20 @@ declare(strict_types=1);
 namespace App\Venues\Entity;
 
 use App\Shared\Uid\EntityId;
-use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\Seating;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * A room of a venue (DP-8 "Räume"), ordered by position. Name and description are in
- * RoomTranslation.
+ * A room of a venue (DP-8 "Räume", «Ausstattung» row 20), ordered by position. Name and
+ * description are in RoomTranslation.
  *
- * The capacities per seating type are column pairs (capacity_<seating>_min/_max), one per
- * Seating case; read and write them through seatingMin()/seatingMax()/offerSeating().
- * The height is a decimal string ('4.20') read back as a float. `content_key` is the room's
- * key in venue.yaml (#9); NULL for rooms not written by the import.
+ * The capacities are the banquet pair (capacity_banquet_min/_max) and the apéro maximum
+ * (capacity_apero_max), one Seating case each; read and write them through
+ * seatingMin()/seatingMax()/offerSeating(). `daylight` (#83) is the room's own answer, NULL
+ * meaning unknown; it replaced the venue-level answer. `content_key` is the room's key in
+ * venue.yaml (#9); NULL for rooms not written by the import. #83 dropped the room's own min/max
+ * capacity, seminar and concert capacities, apéro min, height and floor material.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'rooms')]
@@ -37,26 +38,11 @@ class Room
     #[ORM\Column(type: Types::SMALLINT)]
     private int $position;
 
-    #[ORM\Column(type: Types::INTEGER, nullable: true)]
-    private ?int $capacityMin;
-
-    #[ORM\Column(type: Types::INTEGER, nullable: true)]
-    private ?int $capacityMax;
-
     #[ORM\Column(name: 'area_m2', type: Types::INTEGER, nullable: true)]
     private ?int $areaM2;
 
-    #[ORM\Column(name: 'height_m', type: Types::DECIMAL, precision: 4, scale: 2, nullable: true)]
-    private ?string $heightM;
-
-    #[ORM\Column(type: Types::STRING, length: 20, nullable: true, enumType: FloorMaterial::class)]
-    private ?FloorMaterial $floorMaterial;
-
-    #[ORM\Column(type: Types::INTEGER, nullable: true)]
-    private ?int $capacitySeminarMin = null;
-
-    #[ORM\Column(type: Types::INTEGER, nullable: true)]
-    private ?int $capacitySeminarMax = null;
+    #[ORM\Column(type: Types::BOOLEAN, nullable: true)]
+    private ?bool $daylight;
 
     #[ORM\Column(type: Types::INTEGER, nullable: true)]
     private ?int $capacityBanquetMin = null;
@@ -65,16 +51,7 @@ class Room
     private ?int $capacityBanquetMax = null;
 
     #[ORM\Column(type: Types::INTEGER, nullable: true)]
-    private ?int $capacityAperoMin = null;
-
-    #[ORM\Column(type: Types::INTEGER, nullable: true)]
     private ?int $capacityAperoMax = null;
-
-    #[ORM\Column(type: Types::INTEGER, nullable: true)]
-    private ?int $capacityConcertMin = null;
-
-    #[ORM\Column(type: Types::INTEGER, nullable: true)]
-    private ?int $capacityConcertMax = null;
 
     #[ORM\Column(type: Types::STRING, length: 100, nullable: true)]
     private ?string $contentKey;
@@ -88,21 +65,15 @@ class Room
     public function __construct(
         Venue $venue,
         int $position,
-        ?int $capacityMin = null,
-        ?int $capacityMax = null,
         ?int $areaM2 = null,
-        ?string $heightM = null,
-        ?FloorMaterial $floorMaterial = null,
+        ?bool $daylight = null,
         ?string $contentKey = null,
     ) {
         $this->id = EntityId::generate();
         $this->venue = $venue;
         $this->position = $position;
-        $this->capacityMin = $capacityMin;
-        $this->capacityMax = $capacityMax;
         $this->areaM2 = $areaM2;
-        $this->heightM = $heightM;
-        $this->floorMaterial = $floorMaterial;
+        $this->daylight = $daylight;
         $this->contentKey = $contentKey;
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = $this->createdAt;
@@ -115,28 +86,27 @@ class Room
     }
 
     /**
-     * Replaces the room's facts; the height is a decimal string ('4.20').
+     * Replaces the room's facts: its area in m² and whether it has daylight (NULL = unknown).
      */
-    public function reshape(?int $capacityMin, ?int $capacityMax, ?int $areaM2, ?string $heightM, ?FloorMaterial $floorMaterial): void
+    public function reshape(?int $areaM2, ?bool $daylight): void
     {
-        $this->capacityMin = $capacityMin;
-        $this->capacityMax = $capacityMax;
         $this->areaM2 = $areaM2;
-        $this->heightM = $heightM;
-        $this->floorMaterial = $floorMaterial;
+        $this->daylight = $daylight;
         $this->updatedAt = new \DateTimeImmutable();
     }
 
     /**
-     * Sets the capacity range for one seating type; NULL/NULL removes it.
+     * Sets the capacity range for one seating type; NULL/NULL removes it. Apéro has a maximum
+     * only (Seating::hasMinimum()), so a minimum for it is a programming error.
      */
     public function offerSeating(Seating $seating, ?int $min, ?int $max): void
     {
+        if (!$seating->hasMinimum() && null !== $min) {
+            throw new \InvalidArgumentException(\sprintf('The seating "%s" has no minimum.', $seating->value));
+        }
         match ($seating) {
-            Seating::Seminar => [$this->capacitySeminarMin, $this->capacitySeminarMax] = [$min, $max],
             Seating::Banquet => [$this->capacityBanquetMin, $this->capacityBanquetMax] = [$min, $max],
-            Seating::Apero => [$this->capacityAperoMin, $this->capacityAperoMax] = [$min, $max],
-            Seating::Concert => [$this->capacityConcertMin, $this->capacityConcertMax] = [$min, $max],
+            Seating::Apero => $this->capacityAperoMax = $max,
         };
         $this->updatedAt = new \DateTimeImmutable();
     }
@@ -144,20 +114,16 @@ class Room
     public function seatingMin(Seating $seating): ?int
     {
         return match ($seating) {
-            Seating::Seminar => $this->capacitySeminarMin,
             Seating::Banquet => $this->capacityBanquetMin,
-            Seating::Apero => $this->capacityAperoMin,
-            Seating::Concert => $this->capacityConcertMin,
+            Seating::Apero => null,
         };
     }
 
     public function seatingMax(Seating $seating): ?int
     {
         return match ($seating) {
-            Seating::Seminar => $this->capacitySeminarMax,
             Seating::Banquet => $this->capacityBanquetMax,
             Seating::Apero => $this->capacityAperoMax,
-            Seating::Concert => $this->capacityConcertMax,
         };
     }
 
@@ -178,29 +144,14 @@ class Room
         return $this->position;
     }
 
-    public function capacityMin(): ?int
-    {
-        return $this->capacityMin;
-    }
-
-    public function capacityMax(): ?int
-    {
-        return $this->capacityMax;
-    }
-
     public function areaM2(): ?int
     {
         return $this->areaM2;
     }
 
-    public function heightM(): ?float
+    public function daylight(): ?bool
     {
-        return null === $this->heightM ? null : (float) $this->heightM;
-    }
-
-    public function floorMaterial(): ?FloorMaterial
-    {
-        return $this->floorMaterial;
+        return $this->daylight;
     }
 
     public function contentKey(): ?string

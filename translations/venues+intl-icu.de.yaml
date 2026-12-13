@@ -7,15 +7,12 @@ term_group:
     setting: Lage
     kind: Art
     style: Stil
-    suitable_for: Geeignet für
     infrastructure: Infrastruktur
-    furniture: Mobiliar
     technology: Technik
     surroundings: Umgebung
     ceremony: Trauung
     amenity: Ausstattung
     dining: Essen
-    vendor: Dienstleister
     usage: Nutzung
     language: Sprachen
     table_shape: Tischformen
@@ -54,58 +51,20 @@ term:
         natural: Naturnah
         boho: Boho
         vintage: Vintage
-    suitable_for:
-        wedding: Hochzeit
-        family_celebration: Familienfeier
-        birthday: Geburtstag
-        club_event: Vereinsanlass
-        party_celebration: 'Party, Feier'
-        class_reunion: Klassentreffen
-        private_event: Privatanlass
-        meeting: Meeting
-        conference: Tagung
-        congress: Kongress
-        corporate_event: Firmenanlass
-        general_assembly: 'Versammlung, GV'
-        apero: Apéro
-        team_event: Teamevent
-        christmas_party: Weihnachtsfeier
-        concert: Konzert
-        theatre: Theater
-        party: Party
-        sports_event: Sportanlass
-        trade_fair: Messe
-        public_event: Öffentlicher Anlass
     infrastructure:
         wifi: 'WLAN / Internet'
         air_conditioning: Klimaanlage
         stage: Bühne
-        shower: Dusche
         cloakroom: Garderobe
-        heating_ventilation: 'Heizung & Lüftung'
-        kitchen: Küche zur Nutzung
-        backstage_rooms: Backstage Räume
-        lectern: Rednerpult
-    furniture:
-        flipchart: Flipchart
-        magnetic_board: Magnetwand
-        moderation_kit: Moderatorenkoffer
-        chairs: Stühle
-        tables: Tische
     technology:
         sound_system: Tontechnik
         projector_screen: 'Beamer / Leinwand'
-        interpreting_system: Dolmetscheranlage
         lighting_system: Lichtanlage
-        tv_screens: 'TV / Screens'
         microphone: Mikrofon
     surroundings:
         garden: Garten
-        spa_wellness: 'Spa & Wellness'
         terrace: Terrasse
         playground: Spielplatz
-        barbecue: Grill
-        golf: Golf
         outdoor_apero: Platz für Apéro draussen
     ceremony:
         civil_ceremony: Zivile Trauung möglich
@@ -123,10 +82,6 @@ term:
         kids_room: Kinderraum
         outdoor_dining: Essen im Freien
         parking: Parkplätze
-        parking_area: Parkbereich
-        own_kitchen: Eigene Küche
-        catering_available: Catering möglich
-        external_caterers: Externe Caterer erlaubt
         corkage: Zapfengeld
         wheelchair_access: Rollstuhlgängig
         public_transport: ÖV-Anbindung
@@ -139,43 +94,25 @@ term:
         vegetarian: Vegetarisch
         vegan: Vegan
         gluten_free: Glutenfrei
-        organic: Bio
-        allergy_friendly: Allergiker
-        diabetic: Diabetiker
+        allergy_friendly: Allergien
         halal: Halal
         kosher: Koscher
         kids_menu: Kindermenü
         wedding_cake: Eigene Hochzeitstorte erlaubt
         buffet: Buffet
         grill: Grill
-        anything_possible: Alles möglich
         drinks_flat_rate: Getränkepauschale möglich
-    vendor:
-        flowers_decor: 'Blumen/Deko'
-        photography: Fotografie
-        videography: Videografie
-        officiant: Trauredner
-        dj: DJs
-        musicians: Musiker
-        furniture: Mobiliar
-        wedding_planner: Weddingplanner
     usage:
-        exclusive: Exklusiv (nur eine Hochzeit)
-        multiple_weddings: Nicht exklusiv (mehrere Veranstaltungen gleichzeitig möglich)
+        # The tab's wording (#83 R33), «eure» as «deine» (du, never ihr/euch).
+        exclusive: Exklusiv (nur deine Hochzeit)
+        multiple_weddings: Mehrere Anlässe gleichzeitig
         wedding_and_regular: Hochzeit + Normalbetrieb
     language:
         de: Deutsch
         en: Englisch
         fr: Französisch
         it: Italienisch
-        es: Spanisch
-        pt: Portugiesisch
-        nl: Niederländisch
-        cs: Tschechisch
-        ru: Russisch
-        hu: Ungarisch
         gsw: Schweizerdeutsch
-        ro: Rumänisch
     table_shape:
         round_tables: Runde Tische
         square_tables: Eckige Tische
@@ -189,6 +126,7 @@ term:
         changing_room: Raum zum Umziehen für das Paar
         coordinator: Hochzeitskoordinator vor Ort
         decoration_included: Deko inklusive
+        furniture_included: Tische und Stühle inklusive
 
 access:
     station: Nähe Bahnhof
@@ -238,22 +176,19 @@ party:
     limited: Mit Einschränkung
     'no': Nein
 
-own_catering:
-    allowed: Eigenes Catering möglich
-    fixed_caterer: Caterer fix
+# The «Keine Angabe» radio of a single-choice term group in the editor (#83 P-10, usage).
+term_choice:
+    unknown: Keine Angabe
 
-floor_material:
-    various: Diverses
-    parquet: Parkett
-    carpet: Teppich
-    stone: Stein
-    wood: Holz
+catering:
+    in_house: Nur hauseigen
+    in_house_or_own: Hauseigen oder eigener Caterer
+    own_only: Nur eigener Caterer
+    fixed_partner: Fixer Partner-Caterer
 
 seating:
-    seminar: Seminar
     banquet: Bankett
     apero: Apéro
-    concert: Konzert
 
 reviewer_role:
     visitor_f: Besucherin
@@ -325,8 +260,7 @@ detail:
         heading: Hochzeit
         price_level: Preisniveau
         ambience: Ambiente
-        capacity: Sitzplätze und Stehplätze
-        seated: '{count} Sitzplätze'
+        capacity: Kapazität
         standing: '{count} Stehplätze'
         party: Party und Sperrstunde
         no_curfew: Keine Sperrstunde
@@ -336,7 +270,19 @@ detail:
         curfew_not_extendable: '{curfew}, nicht verlängerbar'
         overnight: Übernachtung
         hotel_nearby: 'Hotel in der Nähe: {km} km'
-        opening_hours: Öffnungszeiten
+        # #83: catering, Zapfengeld (whole francs per bottle), rooms on site and parking. {count} and {amount}
+        # arrive pre-formatted (swiss_number); {n} is the raw number for plural only.
+        overnight_rooms: 'Zimmer vor Ort: {count}'
+        catering: Catering
+        corkage: Zapfengeld
+        corkage_amount: 'CHF {amount} pro Flasche'
+        corkage_none: Kein Zapfengeld
+        parking: Parkplätze
+        parking_spaces: '{n, plural, one {{count} Parkplatz} other {{count} Parkplätze}}'
+        parking_spaces_free: '{n, plural, one {{count} Parkplatz} other {{count} Parkplätze}} (gratis)'
+        parking_spaces_paid: '{n, plural, one {{count} Parkplatz} other {{count} Parkplätze}} (kostenpflichtig)'
+        parking_free: Gratis
+        parking_paid: Kostenpflichtig
     rooms:
         heading: Räume
         label: 'Räume von {name}'
@@ -349,16 +295,15 @@ detail:
         description: Beschreibung
         seating_line: '{seating}: {range} Personen'
         area: 'Fläche: {area} m²'
-        height: 'Raumhöhe: {height} m'
-        floor: 'Boden: {floor}'
+        daylight_yes: Mit Tageslicht
+        daylight_no: Ohne Tageslicht
         seating:
             banquet: Bankett (sitzend)
-            seminar: Seminar (sitzend)
-            concert: Theater (sitzend)
             apero: 'Apéro, Party (stehend)'
     # The 8 «Location-Profil» questions (#69, VenueFaqExtension): visible, in the Markdown twin and as
     # FAQPage. A question shows only with an answer; a missing term is never "nein". {count}, {min}, {max}
-    # and {km} arrive pre-formatted (swiss_number). The daylight row is not one of the 8 and stays outside.
+    # and {km} arrive pre-formatted (swiss_number). The daylight row is not one of the 8 and stays outside;
+    # since #83 it is derived from the rooms (VenueDetail::daylight()).
     faq:
         heading: Häufige Fragen
         sentence: '{text}.'
@@ -377,7 +322,6 @@ detail:
         guests:
             range: '{min}–{max} Gäste.'
             max: 'Bis {max} Gäste.'
-            seated: '{count} Plätze sitzend.'
             standing: '{count} Plätze stehend zum Apéro.'
         where:
             address: '{street}, {zip} {town}.'
@@ -387,14 +331,19 @@ detail:
         ceremony:
             places: 'Trauort: {labels}.'
         overnight: 'Ja, du kannst vor Ort übernachten.'
+        overnight_rooms: 'Ja, du kannst vor Ort übernachten, es gibt {count} Zimmer.'
         cost: 'Preisniveau {level}. Frag die Offerte direkt bei der Location an.'
         catering:
-            allowed: 'Ja, eigenes Catering ist möglich.'
-            fixed_caterer: 'Nein, die Location arbeitet mit einem festen Caterer.'
-            external: 'Ja, externe Caterer sind erlaubt.'
+            in_house: 'Nein, das Catering kommt von der Location selbst.'
+            in_house_or_own: 'Ja, neben dem hauseigenen Catering kannst du einen eigenen Caterer mitbringen.'
+            own_only: 'Ja, du bringst deinen eigenen Caterer mit.'
+            fixed_partner: 'Nein, die Location arbeitet mit einem festen Partner-Caterer.'
         parking:
             term_and_text: 'Ja. {text}'
             term: 'Ja, es gibt Parkplätze.'
+            spaces: '{n, plural, one {Ja, es gibt {count} Parkplatz.} other {Ja, es gibt {count} Parkplätze.}}'
+            free: 'Die Parkplätze sind gratis.'
+            paid: 'Die Parkplätze sind kostenpflichtig.'
     location:
         heading: Standort
         address: '{street}, {zip} {town}'

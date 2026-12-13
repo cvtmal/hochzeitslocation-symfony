@@ -42,7 +42,7 @@ final class VenueCardsValidationTest extends WebTestCase
         yield 'slug with capitals' => ['venue_basics', ['slug' => 'Schloss-Seeblick'], '#venue_basics_slug'];
         yield 'slug too long' => ['venue_basics', ['slug' => $long(161)], '#venue_basics_slug'];
 
-        yield 'summary too long' => ['venue_texts', ['texts][de][summary' => $long(201)], '#venue_texts_texts_de_summary'];
+        yield 'summary above 160 characters (#83)' => ['venue_texts', ['texts][de][summary' => $long(161)], '#venue_texts_texts_de_summary'];
         yield 'meta description too long' => ['venue_texts', ['texts][de][metaDescription' => $long(161)], '#venue_texts_texts_de_metaDescription'];
         yield 'parking text too long' => ['venue_texts', ['texts][de][parkingText' => $long(251)], '#venue_texts_texts_de_parkingText'];
 
@@ -62,12 +62,18 @@ final class VenueCardsValidationTest extends WebTestCase
         yield 'no Haupt-Art' => ['venue_terms', ['mainKind' => ''], '#venue_terms_mainKind'];
         yield 'unknown Haupt-Art' => ['venue_terms', ['mainKind' => 'palace'], '#venue_terms_mainKind'];
 
-        yield 'seated capacity 0' => ['venue_wedding', ['capacitySeated' => '0'], '#venue_wedding_capacitySeated'];
         yield 'standing capacity 50001' => ['venue_wedding', ['capacityStanding' => '50001'], '#venue_wedding_capacityStanding'];
         yield 'unknown party rule' => ['venue_wedding', ['party' => 'always'], '#venue_wedding_party_error'];
         yield 'curfew time without a curfew' => ['venue_wedding', ['hasCurfew' => 'no'], '#venue_wedding_curfewAt'];
         yield 'ambience too long' => ['venue_wedding', ['texts][de][ambience' => $long(61)], '#venue_wedding_texts_de_ambience'];
-        yield 'opening hours too long' => ['venue_wedding', ['texts][de][openingHours' => $long(251)], '#venue_wedding_texts_de_openingHours'];
+        yield 'party note too long' => ['venue_wedding', ['texts][de][partyNote' => $long(251)], '#venue_wedding_texts_de_partyNote'];
+        yield 'unknown catering' => ['venue_wedding', ['catering' => 'sometimes'], '#venue_wedding_catering'];
+        yield 'corkage with centimes' => ['venue_wedding', ['corkageChf' => '15.50'], '#venue_wedding_corkageChf'];
+        yield 'corkage above CHF 10\'000\'000' => ['venue_wedding', ['corkageChf' => '10000001'], '#venue_wedding_corkageChf'];
+        yield 'overnight rooms 0' => ['venue_wedding', ['overnightRooms' => '0'], '#venue_wedding_overnightRooms'];
+        yield 'parking spaces 100001' => ['venue_wedding', ['parkingSpaces' => '100001'], '#venue_wedding_parkingSpaces'];
+        yield 'free parking without parking (#83 P-8)' => ['venue_wedding', ['parkingFree' => 'yes'], '#venue_wedding_parkingFree_error'];
+        yield 'unknown usage' => ['venue_wedding', ['usage' => 'party'], '#venue_wedding_usage_error'];
         yield 'curfew extendable without a curfew' => ['venue_wedding', ['hasCurfew' => 'no', 'curfewAt' => '', 'curfewExtendable' => 'yes'], '#venue_wedding_curfewExtendable_error'];
         yield 'hotel above 500 km' => ['venue_wedding', ['hotelNearbyKm' => '501'], '#venue_wedding_hotelNearbyKm'];
         yield 'hotel with two decimals' => ['venue_wedding', ['hotelNearbyKm' => '1.25'], '#venue_wedding_hotelNearbyKm'];
@@ -80,8 +86,6 @@ final class VenueCardsValidationTest extends WebTestCase
         yield 'instagram handle with a space' => ['venue_contact', ['instagram' => '@schloss seeblick'], '#venue_contact_instagram'];
         yield 'instagram handle of 31 characters' => ['venue_contact', ['instagram' => str_repeat('a', 31)], '#venue_contact_instagram'];
         yield 'contact person too long' => ['venue_contact', ['contactPerson' => $long(151)], '#venue_contact_contactPerson'];
-
-        yield 'unknown own catering' => ['venue_faq', ['ownCatering' => 'sometimes'], '#venue_faq_ownCatering_error'];
 
         yield 'unknown package' => ['venue_package', ['package' => 'gold'], '#venue_package_package'];
         yield 'unknown award' => ['venue_package', ['award' => 'best'], '#venue_package_award'];
@@ -145,9 +149,12 @@ final class VenueCardsValidationTest extends WebTestCase
         yield 'texts' => ['venue_texts', ['texts][de][summary' => 'Ein Schloss am Zürichsee.'], "SELECT summary FROM venue_translations WHERE venue_id = ? AND locale = 'de'", 'Ein Schloss am Zürichsee.', '#venue_texts_texts_de_summary'];
         yield 'address' => ['venue_address', ['stationKm' => '1,4'], 'SELECT distance_station_km::text FROM venues WHERE id = ?', '1.4', '#venue_address_stationKm'];
         yield 'terms' => ['venue_terms', ['mainKind' => 'winery'], 'SELECT main_kind FROM venues WHERE id = ?', 'winery', '#venue_terms_mainKind'];
-        yield 'wedding' => ['venue_wedding', ['capacitySeated' => '1100'], 'SELECT capacity_seated::text FROM venues WHERE id = ?', '1100', '#venue_wedding_capacitySeated'];
+        yield 'wedding' => ['venue_wedding', ['overnightRooms' => '12'], 'SELECT overnight_rooms::text FROM venues WHERE id = ?', '12', '#venue_wedding_overnightRooms'];
+        yield 'corkage' => ['venue_wedding', ['corkageChf' => '15'], 'SELECT corkage_rappen::text FROM venues WHERE id = ?', '1500', '#venue_wedding_corkageChf'];
+        yield 'parking spaces' => ['venue_wedding', ['parkingSpaces' => '40'], 'SELECT parking_spaces::text FROM venues WHERE id = ?', '40', '#venue_wedding_parkingSpaces'];
+        yield 'catering' => ['venue_wedding', ['catering' => 'fixed_partner'], 'SELECT catering FROM venues WHERE id = ?', 'fixed_partner', '#venue_wedding_catering'];
+        yield 'usage' => ['venue_wedding', ['usage' => 'exclusive'], "SELECT string_agg(term_code, ',') FROM venue_terms WHERE venue_id = ? AND term_group = 'usage'", 'exclusive', 'input[name="venue_wedding[usage]"][value="exclusive"]'];
         yield 'contact' => ['venue_contact', ['website' => 'https://neu.seeblick.example'], 'SELECT website FROM venues WHERE id = ?', 'https://neu.seeblick.example', '#venue_contact_website'];
-        yield 'faq' => ['venue_faq', ['daylight' => 'no'], 'SELECT daylight::text FROM venues WHERE id = ?', 'false', '#venue_faq_daylight_1'];
         yield 'prices' => ['venue_prices', ['menuFrom' => '150'], 'SELECT menu_from_rappen::text FROM venues WHERE id = ?', '15000', '#venue_prices_menuFrom'];
         yield 'wedding packages' => ['venue_wedding_packages', ['rows][0][title' => 'Ganztag', 'rows][0][price' => '185', 'rows][0][priceUnit' => 'per_guest'], 'SELECT title FROM venue_wedding_packages WHERE venue_id = ?', 'Ganztag', '#venue_wedding_packages_rows_0_title'];
         yield 'story' => ['venue_story', ['videoUrl' => 'https://vimeo.com/123'], 'SELECT video_url FROM venues WHERE id = ?', 'https://vimeo.com/123', '#venue_story_videoUrl'];
@@ -182,9 +189,48 @@ final class VenueCardsValidationTest extends WebTestCase
         };
         self::assertSame(match ($formName) {
             'venue_address' => '1.4',
-            'venue_faq' => 'checked',
+            'venue_wedding' => 'usage' === array_key_first($values) ? 'checked' : array_values($values)[0],
             default => array_values($values)[0],
         }, $shown);
+    }
+
+    /**
+     * #83 (P-8): a number ticks its Ausstattung chip, and «Parkplätze gratis» is kept once spaces tick parking. The chips
+     * the form sent stay as they were (no corkage, overnight or parking among them).
+     */
+    public function test_a_number_ticks_its_amenity_and_free_parking_rides_on_the_spaces(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = $this->venue();
+
+        $this->post($venue, 'venue_wedding', ['corkageChf' => '0', 'overnightRooms' => '8', 'parkingSpaces' => '25', 'parkingFree' => 'yes']);
+
+        self::assertResponseRedirects();
+        self::assertSame(
+            ['corkage', 'dance_floor', 'overnight', 'parking'],
+            $this->connection->fetchFirstColumn("SELECT term_code FROM venue_terms WHERE venue_id = ? AND term_group = 'amenity' ORDER BY term_code", [$venue->id()]),
+        );
+        self::assertSame(
+            ['corkage_rappen' => 0, 'overnight_rooms' => 8, 'parking_spaces' => 25, 'parking_free' => true],
+            $this->connection->fetchAssociative('SELECT corkage_rappen, overnight_rooms, parking_spaces, parking_free FROM venues WHERE id = ?', [$venue->id()]),
+        );
+        $crawler = $this->client->followRedirect();
+        self::assertSame('checked', $crawler->filter('#venue_wedding_parkingFree_0')->attr('checked'));
+        self::assertSame('checked', $crawler->filter('input[name="venue_wedding[amenity][]"][value="parking"]')->attr('checked'));
+    }
+
+    /** #83: the free-parking refusal names its field in German and changes nothing. */
+    public function test_free_parking_without_parking_is_refused_at_its_field(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = $this->venue();
+        $before = $this->snapshot($venue);
+
+        $crawler = $this->post($venue, 'venue_wedding', ['parkingFree' => 'yes']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Parkplätze', $crawler->filter('#venue_wedding_parkingFree_error')->text());
+        self::assertSame($before, $this->snapshot($venue));
     }
 
     /** #59: Haupt-Art, weitere Arten, Lage with its main setting, Stil and Apéro-Location are one save of the card "Merkmale". */

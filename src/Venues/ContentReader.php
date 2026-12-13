@@ -7,14 +7,14 @@ namespace App\Venues;
 use App\Shared\Translation\EnabledLocale;
 use App\Venues\Exception\InvalidContent;
 use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Content\DocumentContent;
+use App\Venues\ValueObject\Content\FaqEntryContent;
 use App\Venues\ValueObject\Content\PartnerContent;
 use App\Venues\ValueObject\Content\PhotoContent;
 use App\Venues\ValueObject\Content\RoomContent;
 use App\Venues\ValueObject\Content\VenueContent;
 use App\Venues\ValueObject\Content\WeddingPackageContent;
-use App\Venues\ValueObject\FloorMaterial;
-use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
@@ -162,6 +162,15 @@ final class ContentReader
             $errors[] = '/party/curfew_extendable: needs has_curfew: true';
         }
 
+        // #83 (G2): a number or the free flag details an amenity tick, so the folder lists the tick too
+        // (the CMS card sets it from the number; a file states it, as has_curfew for curfew_at).
+        $amenities = $data->terms->amenity ?? [];
+        foreach ([['/prices/corkage', $data->prices->corkage ?? null, 'corkage'], ['/overnight/rooms', $data->overnight->rooms ?? null, 'overnight'], ['/parking/spaces', $data->parking->spaces ?? null, 'parking'], ['/parking/free', $data->parking->free ?? null, 'parking']] as [$pointer, $value, $code]) {
+            if (null !== $value && !\in_array($code, $amenities, true)) {
+                $errors[] = \sprintf('%s: needs %s under terms.amenity', $pointer, $code);
+            }
+        }
+
         // The schema checks the shape only: 2026-02-30 passes it. chk_venues_offer_period backs the order.
         $offer = [];
         foreach (['from', 'until'] as $end) {
@@ -208,6 +217,15 @@ final class ContentReader
                 $errors[] = \sprintf('/partners/%d/name: must not be blank', $i);
             }
         }
+        // FaqEntrySet would refuse a blank text with a CMS message, without naming the row.
+        foreach ($data->faq_entries ?? [] as $i => $entry) {
+            if ('' === trim($entry->question)) {
+                $errors[] = \sprintf('/faq_entries/%d/question: must not be blank', $i);
+            }
+            if ('' === trim($entry->answer)) {
+                $errors[] = \sprintf('/faq_entries/%d/answer: must not be blank', $i);
+            }
+        }
 
         $errors = [...$errors, ...$this->localeErrors('/translations', $data->translations)];
         foreach ($data->photos ?? [] as $i => $photo) {
@@ -234,12 +252,8 @@ final class ContentReader
             }
             $roomKeys[] = $room->key;
             $errors = [...$errors, ...$this->localeErrors($pointer.'/translations', $room->translations)];
-            $errors = [...$errors, ...self::rangeErrors($pointer.'/capacity', $room->capacity ?? null)];
             foreach (get_object_vars($room->seating ?? new \stdClass()) as $seating => $range) {
                 $errors = [...$errors, ...self::rangeErrors($pointer.'/seating/'.$seating, $range)];
-            }
-            if (isset($room->height_m)) {
-                $errors = [...$errors, ...self::decimalErrors($pointer.'/height_m', $room->height_m, 2)];
             }
             foreach ($room->photos ?? [] as $j => $photo) {
                 $errors = [...$errors, ...$this->localeErrors($pointer.'/photos/'.$j.'/alt', $photo->alt ?? null)];
@@ -345,11 +359,8 @@ final class ContentReader
             $rooms[] = new RoomContent(
                 $room->key,
                 $translations,
-                $room->capacity->min ?? null,
-                $room->capacity->max ?? null,
                 $room->area_m2 ?? null,
-                isset($room->height_m) ? \sprintf('%.2f', $room->height_m) : null,
-                isset($room->floor_material) ? FloorMaterial::from($room->floor_material) : null,
+                $room->daylight ?? null,
                 $seating,
                 self::photos($folder, 'rooms/'.$room->key.'/photos', $room->photos ?? [], $lines, $errors),
             );
@@ -378,9 +389,7 @@ final class ContentReader
                 'metaDescription' => $text->meta_description ?? null,
                 'parkingText' => $text->parking_text ?? null,
                 'ambience' => $text->ambience ?? null,
-                'capacityNote' => $text->capacity_note ?? null,
                 'partyNote' => $text->party_note ?? null,
-                'openingHours' => $text->opening_hours ?? null,
                 'region' => $text->region ?? null,
                 'answerUnique' => $text->answer_unique ?? null,
                 'answerPhotoSpot' => $text->answer_photo_spot ?? null,
@@ -401,6 +410,10 @@ final class ContentReader
         $partners = [];
         foreach ($data->partners ?? [] as $partner) {
             $partners[] = new PartnerContent(PartnerCategory::from($partner->category), $partner->name, $partner->website ?? null);
+        }
+        $faqEntries = [];
+        foreach ($data->faq_entries ?? [] as $entry) {
+            $faqEntries[] = new FaqEntryContent($entry->question, $entry->answer);
         }
         $curfewAt = null;
         if (isset($data->party->curfew_at)) {
@@ -434,8 +447,6 @@ final class ContentReader
             inquiryEmail: $data->contact->inquiry_email ?? null,
             website: $data->contact->website ?? null,
             contactPerson: $data->contact->contact_person ?? null,
-            ownCatering: isset($data->faq->own_catering) ? OwnCatering::from($data->faq->own_catering) : null,
-            daylight: $data->faq->daylight ?? null,
             priceLevel: isset($data->price_level) ? PriceLevel::from($data->price_level) : null,
             roomRentFromRappen: $rappen($data->prices->room_rent_from ?? null),
             roomRentToRappen: $rappen($data->prices->room_rent_to ?? null),
@@ -443,7 +454,6 @@ final class ContentReader
             minimumSpendRappen: $rappen($data->prices->minimum_spend ?? null),
             videoUrl: isset($data->video) ? VideoLink::fromInput($data->video)?->url() : null,
             aperoLocation: $data->apero_location ?? false,
-            capacitySeated: $data->capacity->seated ?? null,
             capacityStanding: $data->capacity->standing ?? null,
             party: isset($data->party->allowed) ? PartyAllowed::from($data->party->allowed) : null,
             hasCurfew: $data->party->has_curfew ?? null,
@@ -456,6 +466,11 @@ final class ContentReader
             billingAddress: $data->billing->address ?? null,
             offerFrom: isset($data->offer->from) ? self::date($data->offer->from) : null,
             offerUntil: isset($data->offer->until) ? self::date($data->offer->until) : null,
+            catering: isset($data->catering) ? Catering::from($data->catering) : null,
+            corkageRappen: $rappen($data->prices->corkage ?? null),
+            overnightRooms: $data->overnight->rooms ?? null,
+            parkingSpaces: $data->parking->spaces ?? null,
+            parkingFree: $data->parking->free ?? null,
             terms: $terms,
             mainTerms: self::strings($data->main_terms ?? null),
             translations: $translations,
@@ -464,6 +479,7 @@ final class ContentReader
             documents: $documents,
             weddingPackages: $weddingPackages,
             partners: $partners,
+            faqEntries: $faqEntries,
         );
     }
 

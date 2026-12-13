@@ -10,9 +10,8 @@ use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\TranslationJoin;
 use App\Venues\ValueObject\Access;
 use App\Venues\ValueObject\Award;
-use App\Venues\ValueObject\FloorMaterial;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\InstagramProfile;
-use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
@@ -44,14 +43,12 @@ final class VenueDetailQuery
      */
     private const PUBLISHED = "v.status = 'published' AND EXISTS (SELECT 1 FROM venue_translations dt WHERE dt.venue_id = v.id AND dt.locale = :default_locale)";
 
-    /** DP-7 with S18's classification: Art, Lage, Stil, Geeignet für │ Infrastruktur, Mobiliar, Technik, Umgebung. */
+    /** DP-7 with S18's classification: Art, Lage, Stil │ Infrastruktur, Technik, Umgebung (#83 struck Geeignet für and Mobiliar). */
     private const FACT_GROUP_ORDER = [
         TermGroup::Kind,
         TermGroup::Setting,
         TermGroup::Style,
-        TermGroup::SuitableFor,
         TermGroup::Infrastructure,
-        TermGroup::Furniture,
         TermGroup::Technology,
         TermGroup::Surroundings,
     ];
@@ -60,8 +57,8 @@ final class VenueDetailQuery
      * The term fields that «Ausstattung» marks "Standard" (rows 15 and 19, research D10; #79 rows 21,
      * 36–38 and 42): the team's languages and the table shapes (whole groups), Zapfengeld, candles,
      * fireworks, confetti and the drinks flat rate. Field metadata, not a package rule: whether they
-     * show is Package::showsStandardFields(). The other #79 Standard fields (the external caterer's
-     * fee, the offer) are columns, cut in detail().
+     * show is Package::showsStandardFields(). The other Standard fields (#79: the external caterer's
+     * fee, the offer; #83: the Zapfengeld amount beside its tick) are columns, cut in detail().
      */
     private const STANDARD_FIELD_GROUPS = [TermGroup::Language, TermGroup::TableShape];
     private const STANDARD_FIELD_TERMS = [
@@ -73,7 +70,7 @@ final class VenueDetailQuery
     ];
 
     /** The order of a room's capacity lines (D3, as on the original). */
-    private const SEATING_ORDER = [Seating::Banquet, Seating::Seminar, Seating::Concert, Seating::Apero];
+    private const SEATING_ORDER = [Seating::Banquet, Seating::Apero];
 
     public function __construct(
         private readonly Connection $connection,
@@ -142,7 +139,8 @@ final class VenueDetailQuery
      * photos, the gallery beyond photoLimit(), documents beyond documentLimit(), contact data
      * (phone, e-mail, website, Instagram, contact person), the Google place ID, the "Standard"
      * fields, the prices with the Preisniveau, the video, and Hochzeitspakete and partners beyond
-     * weddingPackageLimit() and partnerLimit() are left out when the package does not show them (#77).
+     * weddingPackageLimit() and partnerLimit() are left out when the package does not show them (#77),
+     * and so are the venue's own FAQ entries (`venue_faq_entries`) without showsFaq().
      * The three answers show for every package. The inquiry form does not depend
      * on the package: `acceptsInquiries` says only whether the venue has an inquiry address.
      */
@@ -161,8 +159,8 @@ final class VenueDetailQuery
                     v.distance_station_km, v.station_name, v.distance_highway_km, v.highway_name,
                     v.distance_airport_km, v.airport_name,
                     v.phone IS NOT NULL AS has_phone, v.inquiry_email, v.website, v.contact_person,
-                    v.own_catering, v.daylight,
-                    v.price_level, v.capacity_seated, v.capacity_standing, v.party, v.has_curfew,
+                    v.catering, v.corkage_rappen, v.overnight_rooms, v.parking_spaces, v.parking_free,
+                    v.price_level, v.capacity_standing, v.party, v.has_curfew,
                     to_char(v.curfew_at, 'HH24:MI') AS curfew_at, v.instagram, v.coordinates_from_town,
                     v.google_place_id, v.google_rating_hidden,
                     v.room_rent_from_rappen, v.room_rent_to_rappen, v.menu_from_rappen, v.minimum_spend_rappen, v.video_url,
@@ -170,7 +168,7 @@ final class VenueDetailQuery
                     to_char(v.offer_from, 'YYYY-MM-DD') AS offer_from, to_char(v.offer_until, 'YYYY-MM-DD') AS offer_until,
                     (v.offer_until IS NULL OR v.offer_until >= CURRENT_DATE) AS offer_current, t.offer_text,
                     t.slug, t.summary, t.description, t.meta_description, t.parking_text,
-                    t.ambience, t.capacity_note, t.party_note, t.opening_hours, t.region,
+                    t.ambience, t.party_note, t.region,
                     t.answer_unique, t.answer_photo_spot, t.answer_tip,
                     (SELECT COALESCE(jsonb_agg(jsonb_build_object('group', vt.term_group, 'code', vt.term_code, 'main', vt.is_main)
                             ORDER BY tt.position), '[]'::jsonb)
@@ -193,7 +191,11 @@ final class VenueDetailQuery
                     (SELECT COALESCE(jsonb_agg(jsonb_build_object('category', vp.category, 'name', vp.name, 'website', vp.website)
                             ORDER BY vp.position), '[]'::jsonb)
                         FROM venue_partners vp
-                        WHERE vp.venue_id = v.id) AS partners
+                        WHERE vp.venue_id = v.id) AS partners,
+                    (SELECT COALESCE(jsonb_agg(jsonb_build_object('question', fe.question, 'answer', fe.answer)
+                            ORDER BY fe.position), '[]'::jsonb)
+                        FROM venue_faq_entries fe
+                        WHERE fe.venue_id = v.id) AS faq_entries
                 FROM venues v
                 LEFT JOIN towns tw ON tw.id = v.town_id
                 {$translation}
@@ -221,13 +223,12 @@ final class VenueDetailQuery
         \assert(\is_int($row['capacity_max']));
         \assert(null === $row['capacity_min'] || \is_int($row['capacity_min']));
         \assert(\is_bool($row['has_phone']));
-        \assert(null === $row['daylight'] || \is_bool($row['daylight']));
-        \assert(null === $row['own_catering'] || \is_string($row['own_catering']));
         \assert(\is_string($row['terms']));
         \assert(\is_string($row['documents']));
         \assert(\is_string($row['regions']));
         \assert(\is_string($row['wedding_packages']));
         \assert(\is_string($row['partners']));
+        \assert(\is_string($row['faq_entries']));
 
         $venueId = $row['id'];
         // The package decides what the profile shows (S19, R-8): hidden data is never loaded or passed on.
@@ -276,8 +277,6 @@ final class VenueDetailQuery
             mainSetting: $mainSetting,
             factGroups: $factGroups,
             aperoLocation: $row['apero_location'],
-            ownCatering: null === $row['own_catering'] ? null : OwnCatering::from($row['own_catering']),
-            daylight: $row['daylight'],
             parkingText: self::nullableString($row['parking_text']),
             distances: self::distances($row),
             hasPhone: $showsContact && $row['has_phone'],
@@ -287,13 +286,11 @@ final class VenueDetailQuery
             contactPerson: $showsContact ? self::nullableString($row['contact_person']) : null,
             documents: $documents,
             rooms: array_map(
-                static fn (DetailRoom $room): DetailRoom => isset($roomPhotos[$room->id])
-                    ? new DetailRoom($room->id, $room->name, $room->description, $room->capacityMin, $room->capacityMax, $room->areaM2, $room->heightM, $room->floorMaterial, $room->seatings, $roomPhotos[$room->id])
-                    : $room,
+                static fn (DetailRoom $room): DetailRoom => isset($roomPhotos[$room->id]) ? $room->withPhoto($roomPhotos[$room->id]) : $room,
                 $rooms,
             ),
             photos: $venuePhotos,
-            wedding: self::wedding($row, $termsByGroup, $showsPrices),
+            wedding: self::wedding($row, $termsByGroup, $showsPrices, $showsStandardFields),
             prices: $showsPrices ? self::prices($row, $showsStandardFields) : null,
             weddingPackages: self::limited(self::weddingPackages(self::decode($row['wedding_packages'])), $package->weddingPackageLimit()),
             highlightsWeddingPackages: $package->highlightsWeddingPackages(),
@@ -311,6 +308,7 @@ final class VenueDetailQuery
             primaryRegion: $primaryRegion,
             regionNames: $regionNames,
             offer: $showsStandardFields ? self::offer($row) : null,
+            faqEntries: $package->showsFaq() ? self::faqEntries(self::decode($row['faq_entries'])) : [],
         );
     }
 
@@ -404,40 +402,45 @@ final class VenueDetailQuery
     /**
      * The terms of the owner groups are never fact groups: _facts renders every group it gets.
      * The Preisniveau is a price (#77, D1): it is left out when the package does not show prices.
+     * The Zapfengeld amount is a "Standard" field like its tick `amenity.corkage` (#83): left out
+     * when the package does not show those, so the amount never shows without the tick.
      *
      * @param array<string, mixed>      $row
      * @param array<string, list<Term>> $byGroup
      */
-    private static function wedding(array $row, array $byGroup, bool $showsPrices): DetailWedding
+    private static function wedding(array $row, array $byGroup, bool $showsPrices, bool $showsStandardFields): DetailWedding
     {
         \assert(null === $row['has_curfew'] || \is_bool($row['has_curfew']));
         \assert(null === $row['curfew_extendable'] || \is_bool($row['curfew_extendable']));
+        \assert(null === $row['parking_free'] || \is_bool($row['parking_free']));
         $priceLevel = $showsPrices ? self::nullableString($row['price_level']) : null;
         $party = self::nullableString($row['party']);
+        $catering = self::nullableString($row['catering']);
 
         return new DetailWedding(
-            null === $priceLevel ? null : PriceLevel::from($priceLevel),
-            self::nullableString($row['ambience']),
-            self::nullableInt($row['capacity_seated']),
-            self::nullableInt($row['capacity_standing']),
-            self::nullableString($row['capacity_note']),
-            null === $party ? null : PartyAllowed::from($party),
-            $row['has_curfew'],
-            self::nullableString($row['curfew_at']),
-            self::nullableString($row['party_note']),
-            self::nullableString($row['opening_hours']),
-            $byGroup[TermGroup::Ceremony->value] ?? [],
-            $byGroup[TermGroup::Amenity->value] ?? [],
-            $byGroup[TermGroup::Dining->value] ?? [],
-            $byGroup[TermGroup::Usage->value] ?? [],
-            $byGroup[TermGroup::Vendor->value] ?? [],
-            $byGroup[TermGroup::Language->value] ?? [],
-            $byGroup[TermGroup::TableShape->value] ?? [],
-            $byGroup[TermGroup::Rules->value] ?? [],
-            $byGroup[TermGroup::Service->value] ?? [],
+            priceLevel: null === $priceLevel ? null : PriceLevel::from($priceLevel),
+            ambience: self::nullableString($row['ambience']),
+            capacityStanding: self::nullableInt($row['capacity_standing']),
+            party: null === $party ? null : PartyAllowed::from($party),
+            hasCurfew: $row['has_curfew'],
+            curfewAt: self::nullableString($row['curfew_at']),
+            partyNote: self::nullableString($row['party_note']),
+            ceremony: $byGroup[TermGroup::Ceremony->value] ?? [],
+            amenities: $byGroup[TermGroup::Amenity->value] ?? [],
+            dining: $byGroup[TermGroup::Dining->value] ?? [],
+            usage: $byGroup[TermGroup::Usage->value] ?? [],
+            languages: $byGroup[TermGroup::Language->value] ?? [],
+            tableShapes: $byGroup[TermGroup::TableShape->value] ?? [],
+            rules: $byGroup[TermGroup::Rules->value] ?? [],
+            services: $byGroup[TermGroup::Service->value] ?? [],
             // "verlängerbar" belongs to a curfew: without one it is no fact of its own.
-            true === $row['has_curfew'] ? $row['curfew_extendable'] : null,
-            self::nullableFloat($row['hotel_nearby_km']),
+            curfewExtendable: true === $row['has_curfew'] ? $row['curfew_extendable'] : null,
+            hotelNearbyKm: self::nullableFloat($row['hotel_nearby_km']),
+            catering: null === $catering ? null : Catering::from($catering),
+            corkage: $showsStandardFields ? self::francs($row['corkage_rappen']) : null,
+            overnightRooms: self::nullableInt($row['overnight_rooms']),
+            parkingSpaces: self::nullableInt($row['parking_spaces']),
+            parkingFree: $row['parking_free'],
         );
     }
 
@@ -450,9 +453,7 @@ final class VenueDetailQuery
 
         $rows = $this->connection->fetchAllAssociative(
             <<<SQL
-                SELECT r.id, r.capacity_min, r.capacity_max, r.area_m2, r.height_m, r.floor_material,
-                    r.capacity_banquet_min, r.capacity_banquet_max, r.capacity_seminar_min, r.capacity_seminar_max,
-                    r.capacity_concert_min, r.capacity_concert_max, r.capacity_apero_min, r.capacity_apero_max,
+                SELECT r.id, r.area_m2, r.daylight, r.capacity_banquet_min, r.capacity_banquet_max, r.capacity_apero_max,
                     rt.name, rt.description
                 FROM rooms r
                 {$translation}
@@ -465,13 +466,15 @@ final class VenueDetailQuery
         return array_map(static function (array $row): DetailRoom {
             \assert(\is_string($row['id']));
             \assert(\is_string($row['name']));
-            \assert(null === $row['floor_material'] || \is_string($row['floor_material']));
+            \assert(null === $row['daylight'] || \is_bool($row['daylight']));
 
             $seatings = [];
             foreach (self::SEATING_ORDER as $seating) {
                 $max = self::nullableInt($row['capacity_'.$seating->value.'_max']);
                 if (null !== $max) {
-                    $seatings[] = new DetailSeating($seating, self::nullableInt($row['capacity_'.$seating->value.'_min']), $max);
+                    // The apéro has a maximum only (#83, Seating::hasMinimum()).
+                    $min = $seating->hasMinimum() ? self::nullableInt($row['capacity_'.$seating->value.'_min']) : null;
+                    $seatings[] = new DetailSeating($seating, $min, $max);
                 }
             }
 
@@ -479,11 +482,8 @@ final class VenueDetailQuery
                 $row['id'],
                 $row['name'],
                 self::nullableString($row['description']),
-                self::nullableInt($row['capacity_min']),
-                self::nullableInt($row['capacity_max']),
                 self::nullableInt($row['area_m2']),
-                self::nullableFloat($row['height_m']),
-                null === $row['floor_material'] ? null : FloorMaterial::from($row['floor_material']),
+                $row['daylight'],
                 $seatings,
                 null,
             );
@@ -665,6 +665,20 @@ final class VenueDetailQuery
 
             return new DetailPartner(PartnerCategory::from($item['category']), $item['name'], self::nullableString($item['website']));
         }, $partners);
+    }
+
+    /**
+     * @param list<mixed> $entries decoded `{question, answer}` objects in position order
+     *
+     * @return list<DetailFaqEntry>
+     */
+    private static function faqEntries(array $entries): array
+    {
+        return array_map(static function (mixed $item): DetailFaqEntry {
+            \assert(\is_array($item) && \is_string($item['question']) && \is_string($item['answer']));
+
+            return new DetailFaqEntry($item['question'], $item['answer']);
+        }, $entries);
     }
 
     /**

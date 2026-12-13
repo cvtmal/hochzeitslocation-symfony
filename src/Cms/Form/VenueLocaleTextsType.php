@@ -20,7 +20,7 @@ final class VenueLocaleTextsType extends AbstractType
                 'help' => 'texts.help.summary',
                 'required' => $options['summary_required'],
                 'constraints' => $options['summary_required'] ? [new NotBlank(message: 'cms.venue.summary.required')] : [],
-                'attr' => ['rows' => 3, 'data-counter-max' => 200],
+                'attr' => ['rows' => 3, 'data-counter-max' => 160],
             ])
             ->add('description', TextareaType::class, ['label' => 'texts.field.description', 'required' => false, 'attr' => ['rows' => 10]])
             ->add('metaDescription', TextareaType::class, [

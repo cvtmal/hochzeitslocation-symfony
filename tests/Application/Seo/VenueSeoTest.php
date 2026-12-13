@@ -233,6 +233,26 @@ final class VenueSeoTest extends WebTestCase
         self::assertStringNotContainsString('Tageslicht', json_encode($mainEntity, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE));
     }
 
+    public function test_the_faq_page_holds_the_venues_own_questions_after_the_generated_ones(): void
+    {
+        DetailVenues::withFaqEntries($this->em, DetailVenues::full($this->em));
+
+        $crawler = $this->get('/location/'.DetailVenues::FULL_SLUG);
+
+        $pages = $this->nodes($crawler, 'FAQPage');
+        self::assertCount(1, $pages);
+        $mainEntity = $pages[0]['mainEntity'];
+        self::assertIsArray($mainEntity);
+        self::assertCount(9, $mainEntity);
+        self::assertSame(
+            [
+                ['@type' => 'Question', 'name' => 'Gibt es Parkplätze?', 'acceptedAnswer' => ['@type' => 'Answer', 'text' => "Ja, 40 vor dem Haus.\nSie sind gratis."]],
+                ['@type' => 'Question', 'name' => 'Dürfen Hunde mit?', 'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Ja, an der Leine.']],
+            ],
+            \array_slice($mainEntity, 7),
+        );
+    }
+
     /**
      * @return array<string, mixed>
      */

@@ -2,7 +2,9 @@
     Hochzeit (DP-17, S14): the owner facts, after the fact lists. Every row has its own condition, so an unknown fact
     shows nothing. Rendered only when venue.wedding.hasAny(). Instagram is in Kontakt. #79: Tischformen after the
     capacity, Feier und Regeln after the party, the hotel distance and Paar und Service after the amenities; the Standard
-    terms among them arrive already cut by the package. Params: venue.
+    terms among them arrive already cut by the package. #83: Catering and Zapfengeld before Kulinarik (the amount is a
+    Standard field, cut by the package like its tick), the rooms on site in Übernachtung, Parkplätze after Ausstattung;
+    seated capacity, capacity note, Dienstleister and opening hours are gone. Params: venue.
 #}
 {% macro term_row(label, terms) %}
     {% if terms is not empty %}
@@ -34,14 +36,10 @@
                 <dd>{{ wedding.ambience }}</dd>
             </div>
         {% endif %}
-        {% if wedding.capacitySeated or wedding.capacityStanding or wedding.capacityNote %}
+        {% if wedding.capacityStanding %}
             <div class="venue-facts__row">
                 <dt>{{ 'detail.wedding.capacity'|trans({}, 'venues') }}</dt>
-                <dd>
-                    {% if wedding.capacitySeated %}<div>{{ 'detail.wedding.seated'|trans({count: wedding.capacitySeated|swiss_number}, 'venues') }}</div>{% endif %}
-                    {% if wedding.capacityStanding %}<div>{{ 'detail.wedding.standing'|trans({count: wedding.capacityStanding|swiss_number}, 'venues') }}</div>{% endif %}
-                    {% if wedding.capacityNote %}<div>{{ wedding.capacityNote }}</div>{% endif %}
-                </dd>
+                <dd>{{ 'detail.wedding.standing'|trans({count: wedding.capacityStanding|swiss_number}, 'venues') }}</dd>
             </div>
         {% endif %}
         {{ _self.term_row('term_group.table_shape'|trans({}, 'venues'), wedding.tableShapes) }}
@@ -69,22 +67,42 @@
         {% endif %}
         {{ _self.term_row('term_group.rules'|trans({}, 'venues'), wedding.rules) }}
         {{ _self.term_row('term_group.amenity'|trans({}, 'venues'), wedding.amenities) }}
-        {% if wedding.hotelNearbyKm is not null %}
+        {% if wedding.parkingSpaces is not null or wedding.parkingFree is not null %}
+            <div class="venue-facts__row">
+                <dt>{{ 'detail.wedding.parking'|trans({}, 'venues') }}</dt>
+                <dd>
+                    {%- if wedding.parkingSpaces is not null -%}
+                        {{ ('detail.wedding.parking_spaces' ~ (wedding.parkingFree is same as(true) ? '_free' : (wedding.parkingFree is same as(false) ? '_paid' : '')))|trans({n: wedding.parkingSpaces, count: wedding.parkingSpaces|swiss_number}, 'venues') }}
+                    {%- else -%}
+                        {{ (wedding.parkingFree ? 'detail.wedding.parking_free' : 'detail.wedding.parking_paid')|trans({}, 'venues') }}
+                    {%- endif -%}
+                </dd>
+            </div>
+        {% endif %}
+        {% if wedding.overnightRooms is not null or wedding.hotelNearbyKm is not null %}
             <div class="venue-facts__row">
                 <dt>{{ 'detail.wedding.overnight'|trans({}, 'venues') }}</dt>
-                <dd>{{ 'detail.wedding.hotel_nearby'|trans({km: wedding.hotelNearbyKm|swiss_number(1)}, 'venues') }}</dd>
+                <dd>
+                    {% if wedding.overnightRooms is not null %}<div>{{ 'detail.wedding.overnight_rooms'|trans({count: wedding.overnightRooms|swiss_number}, 'venues') }}</div>{% endif %}
+                    {% if wedding.hotelNearbyKm is not null %}<div>{{ 'detail.wedding.hotel_nearby'|trans({km: wedding.hotelNearbyKm|swiss_number(1)}, 'venues') }}</div>{% endif %}
+                </dd>
             </div>
         {% endif %}
         {{ _self.term_row('term_group.service'|trans({}, 'venues'), wedding.services) }}
-        {{ _self.term_row('term_group.dining'|trans({}, 'venues'), wedding.dining) }}
-        {{ _self.term_row('term_group.usage'|trans({}, 'venues'), wedding.usage) }}
-        {{ _self.term_row('term_group.vendor'|trans({}, 'venues'), wedding.vendors) }}
-        {{ _self.term_row('term_group.language'|trans({}, 'venues'), wedding.languages) }}
-        {% if wedding.openingHours %}
+        {% if wedding.catering %}
             <div class="venue-facts__row">
-                <dt>{{ 'detail.wedding.opening_hours'|trans({}, 'venues') }}</dt>
-                <dd>{{ wedding.openingHours }}</dd>
+                <dt>{{ 'detail.wedding.catering'|trans({}, 'venues') }}</dt>
+                <dd>{{ wedding.catering|trans }}</dd>
             </div>
         {% endif %}
+        {% if wedding.corkage is not null %}
+            <div class="venue-facts__row">
+                <dt>{{ 'detail.wedding.corkage'|trans({}, 'venues') }}</dt>
+                <dd>{{ wedding.corkage > 0 ? 'detail.wedding.corkage_amount'|trans({amount: wedding.corkage|swiss_number}, 'venues') : 'detail.wedding.corkage_none'|trans({}, 'venues') }}</dd>
+            </div>
+        {% endif %}
+        {{ _self.term_row('term_group.dining'|trans({}, 'venues'), wedding.dining) }}
+        {{ _self.term_row('term_group.usage'|trans({}, 'venues'), wedding.usage) }}
+        {{ _self.term_row('term_group.language'|trans({}, 'venues'), wedding.languages) }}
     </dl>
 </section>

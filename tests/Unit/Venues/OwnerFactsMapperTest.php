@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Venues;
 
 use App\Venues\OwnerFactsMapper;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Content\OwnerFacts;
-use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\VenueKind;
@@ -24,18 +24,15 @@ final class OwnerFactsMapperTest extends TestCase
 
         self::assertSame(PriceLevel::Medium, $facts->priceLevel);
         self::assertSame(VenueKind::Hotel, $facts->mainKind);
-        self::assertSame(['suitable_for' => ['wedding']], $facts->terms);
-        self::assertSame(['suitable_for' => 'wedding'], $facts->mainTerms);
+        self::assertSame([], $facts->terms);
+        self::assertSame([], $facts->mainTerms);
         self::assertSame('Gemütlich', $facts->ambience);
-        self::assertNull($facts->seated);
         self::assertNull($facts->standing);
         self::assertNull($facts->partyAllowed);
         self::assertNull($facts->hasCurfew);
         self::assertNull($facts->curfewAt);
-        self::assertNull($facts->ownCatering);
-        self::assertNull($facts->capacityNote);
+        self::assertNull($facts->catering);
         self::assertNull($facts->partyNote);
-        self::assertNull($facts->openingHours);
         self::assertNull($facts->parkingText);
         self::assertSame([], $facts->notes);
         self::assertSame([], $facts->unmapped);
@@ -74,8 +71,7 @@ final class OwnerFactsMapperTest extends TestCase
         self::assertSame($furtherKinds, $facts->terms['kind'] ?? []);
         self::assertNotContains($mainKind->value, $facts->terms['kind'] ?? []);
         self::assertSame($settings, $facts->terms['setting'] ?? []);
-        self::assertSame(['wedding'], $facts->terms['suitable_for']);
-        self::assertSame(['suitable_for' => 'wedding'], $facts->mainTerms);
+        self::assertSame([], $facts->mainTerms);
         self::assertSame([], $facts->notes);
     }
 
@@ -94,7 +90,7 @@ final class OwnerFactsMapperTest extends TestCase
 
         self::assertSame(VenueKind::Special, $facts->mainKind);
         self::assertArrayNotHasKey('kind', $facts->terms);
-        self::assertSame(['suitable_for' => 'wedding'], $facts->mainTerms);
+        self::assertSame([], $facts->mainTerms);
         self::assertNull($facts->priceLevel);
         self::assertSame([OwnerFactsMapper::NOTE_PRICE_LEVEL_UNMAPPED, OwnerFactsMapper::NOTE_TYPE_UNMAPPED], $facts->notes);
         self::assertSame(['preisniveau' => ['Günstig'], 'typ' => ['Raumschiff']], $facts->unmapped);
@@ -163,7 +159,7 @@ final class OwnerFactsMapperTest extends TestCase
 
     public function test_main_terms_keep_their_order(): void
     {
-        self::assertSame(['setting', 'suitable_for'], array_keys(self::map(row: ['Ambiente' => 'Am See'])->mainTerms));
+        self::assertSame(['setting'], array_keys(self::map(row: ['Ambiente' => 'Am See'])->mainTerms));
     }
 
     public function test_an_ambiente_above_60_characters_is_left_out(): void
@@ -175,15 +171,13 @@ final class OwnerFactsMapperTest extends TestCase
         self::assertSame([OwnerFactsMapper::NOTE_AMBIENCE_TOO_LONG], $facts->notes);
     }
 
-    public function test_opening_hours_are_verbatim_and_cut_above_250(): void
+    /** #83: opening hours left the format; the column is no longer read. */
+    public function test_opening_hours_are_not_exported(): void
     {
-        self::assertSame('Mai bis Oktober, täglich ab 10 Uhr', self::map(row: ['Öffnungszeiten' => ' Mai bis Oktober, täglich ab 10 Uhr '])->openingHours);
+        $facts = self::map(row: ['Öffnungszeiten' => 'Mai bis Oktober, täglich ab 10 Uhr']);
 
-        $facts = self::map(row: ['Öffnungszeiten' => str_repeat('Montag bis Freitag ', 20)]);
-        self::assertNotNull($facts->openingHours);
-        self::assertLessThanOrEqual(250, mb_strlen($facts->openingHours));
-        self::assertStringEndsWith('Freitag…', $facts->openingHours);
-        self::assertSame([OwnerFactsMapper::NOTE_OPENING_HOURS_CUT], $facts->notes);
+        self::assertSame([], $facts->notes);
+        self::assertSame([], $facts->unmapped);
     }
 
     /**
@@ -200,7 +194,6 @@ final class OwnerFactsMapperTest extends TestCase
             'Barrierefreie Infrastruktur' => 'amenity.wheelchair_access',
             'Barrierefreier Zugang' => 'amenity.wheelchair_access',
             'Barrierefrei' => 'amenity.wheelchair_access',
-            'Eigene Küche' => 'amenity.own_kitchen',
             'Garten' => 'surroundings.garden',
             'Essen im Freien' => 'amenity.outdoor_dining',
             'Empfang bzw. Bankett im Freien möglich' => 'amenity.outdoor_dining',
@@ -217,7 +210,7 @@ final class OwnerFactsMapperTest extends TestCase
             'Kostenlose Parkplätze' => 'amenity.parking',
             'Gratis Parkplätze' => 'amenity.parking',
             'Viele Parkplätze' => 'amenity.parking',
-            'Parkbereich' => 'amenity.parking_area',
+            'Parkbereich' => 'amenity.parking',
             'Übernachtung' => 'amenity.overnight',
             'Übernachtungsmöglichkeiten' => 'amenity.overnight',
             'Beamer' => 'technology.projector_screen',
@@ -230,9 +223,7 @@ final class OwnerFactsMapperTest extends TestCase
             'Kinderraum' => 'amenity.kids_room',
             'ÖV Anbindung' => 'amenity.public_transport',
             'Zapfengeld' => 'amenity.corkage',
-            'Catering möglich' => 'amenity.catering_available',
             'Zelt' => 'amenity.tent',
-            'Externe Caterer erlaubt' => 'amenity.external_caterers',
             'Bühne' => 'infrastructure.stage',
             'Spielplatz' => 'surroundings.playground',
         ];
@@ -274,12 +265,31 @@ final class OwnerFactsMapperTest extends TestCase
         self::assertSame([], $facts->unmapped);
     }
 
-    public function test_external_caterers_allow_own_catering(): void
+    /**
+     * #83 (S110): the catering answers give `catering`, never an amenity code.
+     *
+     * @return iterable<string, array{string, ?Catering}>
+     */
+    public static function caterings(): iterable
     {
-        $facts = self::map(['Infrastruktur' => ['Externe Caterer erlaubt, Zelt']]);
+        yield 'own caterer' => ['Externe Caterer erlaubt, Zelt', Catering::OwnOnly];
+        yield 'in-house' => ['Catering möglich', Catering::InHouse];
+        yield 'own kitchen' => ['Eigene Küche', Catering::InHouse];
+        yield 'both' => ['Catering möglich, Externe Caterer erlaubt', Catering::InHouseOrOwn];
+        yield 'own kitchen and own caterer' => ['Eigene Küche; Externe Caterer erlaubt', Catering::InHouseOrOwn];
+        yield 'neither' => ['Zelt', null];
+    }
 
-        self::assertSame(['external_caterers', 'tent'], $facts->terms['amenity']);
-        self::assertSame(OwnCatering::Allowed, $facts->ownCatering);
+    #[DataProvider('caterings')]
+    public function test_catering_answers_give_catering(string $paragraph, ?Catering $catering): void
+    {
+        foreach (['Einrichtung', 'Infrastruktur'] as $section) {
+            $facts = self::map([$section => [$paragraph]]);
+
+            self::assertSame($catering, $facts->catering, $section);
+            self::assertSame(str_contains($paragraph, 'Zelt') ? ['tent'] : [], $facts->terms['amenity'] ?? [], $section);
+            self::assertSame([], $facts->unmapped, $section);
+        }
     }
 
     /**
@@ -325,9 +335,9 @@ final class OwnerFactsMapperTest extends TestCase
     {
         $tokens = [
             'Vegetarisch' => 'vegetarian', 'Vegetarische' => 'vegetarian', 'Vegan' => 'vegan', 'Glutenfrei' => 'gluten_free',
-            'Allergiker' => 'allergy_friendly', 'Kindermenu' => 'kids_menu', 'Kindermenü' => 'kids_menu', 'Diabetiker' => 'diabetic',
-            'Hochzeitstorte' => 'wedding_cake', 'Torte' => 'wedding_cake', 'Bio' => 'organic', 'Buffet' => 'buffet', 'Grill' => 'grill',
-            'Alles möglich' => 'anything_possible', 'Halal' => 'halal', 'Koscher' => 'kosher',
+            'Allergiker' => 'allergy_friendly', 'Kindermenu' => 'kids_menu', 'Kindermenü' => 'kids_menu',
+            'Hochzeitstorte' => 'wedding_cake', 'Torte' => 'wedding_cake', 'Buffet' => 'buffet', 'Grill' => 'grill',
+            'Halal' => 'halal', 'Koscher' => 'kosher',
         ];
         foreach (['Essen', 'Essen / Trinken'] as $section) {
             foreach ($tokens as $token => $code) {
@@ -346,39 +356,36 @@ final class OwnerFactsMapperTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, string, string}>
+     * #83 struck these codes: the answers stay in the report, no code is written.
+     *
+     * @return iterable<string, array{string, string}>
      */
-    public static function vendorTokens(): iterable
+    public static function struckTokens(): iterable
     {
-        $tokens = [
-            'Dekoservice' => 'flowers_decor', 'Dekoration' => 'flowers_decor', 'Floristen' => 'flowers_decor', 'Floristin' => 'flowers_decor',
-            'Florist' => 'flowers_decor', 'Blumen/Deko' => 'flowers_decor', 'Fotograf' => 'photography', 'Fotografen' => 'photography',
-            'Fotografie' => 'photography', 'Musiker' => 'musicians', 'Musikern' => 'musicians', 'Mobiliar' => 'furniture',
-            'Mobiliarvermietung' => 'furniture', 'Mobiliarvermietung (Hussen, Tische, Stühle, Partyzelt)' => 'furniture',
-            'Videograf' => 'videography', 'Trauredner' => 'officiant', 'DJ' => 'dj', 'DJs' => 'dj', 'Weddingplanner' => 'wedding_planner',
-        ];
-        foreach (['Service', 'Zusammenarbeit Dienstleister?'] as $section) {
-            foreach ($tokens as $token => $code) {
-                yield $section.': '.$token => [$section, $token, $code];
-            }
+        foreach (['Diabetiker', 'Bio', 'Alles möglich'] as $token) {
+            yield 'Essen: '.$token => ['Essen', $token];
+        }
+        foreach (['Dekoservice', 'Fotograf', 'Musiker', 'Mobiliar', 'Mobiliarvermietung', 'Videograf', 'Trauredner', 'DJ', 'Weddingplanner'] as $token) {
+            yield 'Service: '.$token => ['Service', $token];
+            yield 'Zusammenarbeit Dienstleister?: '.$token => ['Zusammenarbeit Dienstleister?', $token];
         }
     }
 
-    #[DataProvider('vendorTokens')]
-    public function test_every_vendor_token_maps(string $section, string $token, string $code): void
+    #[DataProvider('struckTokens')]
+    public function test_a_struck_token_is_unmapped(string $section, string $token): void
     {
         $facts = self::map([$section => [$token]]);
 
-        self::assertSame([$code], $facts->terms['vendor']);
-        self::assertSame([], $facts->unmapped);
+        self::assertSame([], $facts->terms);
+        self::assertSame([mb_strtolower($section) => [$token]], $facts->unmapped);
     }
 
     public function test_d3_a_parenthesised_list_is_one_token(): void
     {
         $facts = self::map(['Service' => ['Mobiliarvermietung (Hussen, Tische, Stühle, Partyzelt), DJ']]);
 
-        self::assertSame(['dj', 'furniture'], $facts->terms['vendor']);
-        self::assertArrayNotHasKey('furniture', $facts->terms);
+        self::assertSame(['service' => ['Mobiliarvermietung (Hussen, Tische, Stühle, Partyzelt)', 'DJ']], $facts->unmapped);
+        self::assertSame([], $facts->terms);
     }
 
     public function test_d4_a_generic_option_with_examples_sets_nothing(): void
@@ -405,7 +412,7 @@ final class OwnerFactsMapperTest extends TestCase
     {
         $facts = self::map(['Service' => [$paragraph]]);
 
-        self::assertArrayNotHasKey('vendor', $facts->terms);
+        self::assertSame([], $facts->terms);
         self::assertSame([], $facts->unmapped);
         self::assertSame([OwnerFactsMapper::NOTE_SERVICE_PROMPT], $facts->notes);
     }
@@ -414,12 +421,12 @@ final class OwnerFactsMapperTest extends TestCase
     {
         $facts = self::map(['Service' => ['Weddingplanner, Fotograf, Trauredner']]);
 
-        self::assertSame(['officiant', 'photography', 'wedding_planner'], $facts->terms['vendor']);
+        self::assertSame(['service' => ['Weddingplanner', 'Fotograf', 'Trauredner']], $facts->unmapped);
         self::assertSame([], $facts->notes);
     }
 
     /**
-     * @return iterable<string, array{string, list<string>, bool}>
+     * @return iterable<string, array{0: string, 1: list<string>, 2: bool, 3?: bool}>
      */
     public static function usages(): iterable
     {
@@ -434,8 +441,9 @@ final class OwnerFactsMapperTest extends TestCase
         yield 'singular typo' => ['Mehrere Veranstaltung gleichzeitig möglich', ['multiple_weddings'], false];
         yield 'Mehrere Hochzeiten' => ['Mehrere Hochzeiten', ['multiple_weddings'], false];
         yield 'Hochzeit + Normalbetrieb' => ['Hochzeit + Normalbetrieb', ['wedding_and_regular'], false];
-        yield 'two options with oder' => ['Exklusiv oder nicht exklusiv', ['exclusive', 'multiple_weddings'], false];
-        yield 'two options with und' => ['Hochzeit + Normalbetrieb und Mehrere Hochzeiten', ['multiple_weddings', 'wedding_and_regular'], false];
+        // P-10 (#83): one usage; the first in the vocabulary's order stays, with a note.
+        yield 'two options with oder' => ['Exklusiv oder nicht exklusiv', ['exclusive'], false, true];
+        yield 'two options with und' => ['Hochzeit + Normalbetrieb und Mehrere Hochzeiten', ['multiple_weddings'], false, true];
         yield 'prose' => ['Nach Absprache mit der Gastgeberin', [], true];
     }
 
@@ -443,12 +451,12 @@ final class OwnerFactsMapperTest extends TestCase
      * @param list<string> $codes
      */
     #[DataProvider('usages')]
-    public function test_usage(string $text, array $codes, bool $prose): void
+    public function test_usage(string $text, array $codes, bool $prose, bool $several = false): void
     {
         $facts = self::map(['Nutzung' => [$text]]);
 
         self::assertSame($codes, $facts->terms['usage'] ?? []);
-        self::assertSame($prose ? [OwnerFactsMapper::NOTE_USAGE_PROSE] : [], $facts->notes);
+        self::assertSame($prose ? [OwnerFactsMapper::NOTE_USAGE_PROSE] : ($several ? [OwnerFactsMapper::NOTE_USAGE_SEVERAL] : []), $facts->notes);
         self::assertSame($prose ? ['nutzung' => [$text]] : [], $facts->unmapped);
     }
 
@@ -462,8 +470,8 @@ final class OwnerFactsMapperTest extends TestCase
         yield 'codes' => ['DE | EN & FR; I', ['de', 'en', 'fr', 'it'], []];
         yield 'english word and typo' => ["English\nFranzösich", ['en', 'fr'], []];
         yield 'Swiss German' => ['Schweizerdeutsch, CH-Deutsch, CH', ['gsw'], []];
-        yield 'rare' => ['Spanisch, Portugiesisch, Niederländisch, Tschechisch, Russisch, Ungarisch', ['cs', 'es', 'hu', 'nl', 'pt', 'ru'], []];
-        yield 'Romanian and its typo' => ['Rumänisch, Rümanisch', ['ro'], []];
+        // #83 struck the rare languages: they reach the report only.
+        yield 'rare, struck in #83' => ['Deutsch, Spanisch, Portugiesisch, Niederländisch, Tschechisch, Russisch, Ungarisch, Rumänisch', ['de'], ['Spanisch', 'Portugiesisch', 'Niederländisch', 'Tschechisch', 'Russisch', 'Ungarisch', 'Rumänisch']];
         yield 'brackets and arrows are trimmed' => ['→ Deutsch, (Englisch)', ['de', 'en'], []];
         yield 'qualified forms stay unmapped' => ['Deutsch, Englisch (teilweise), eventuell Französisch, Thai', ['de'], ['Englisch (teilweise', 'eventuell Französisch', 'Thai']];
     }
@@ -477,90 +485,66 @@ final class OwnerFactsMapperTest extends TestCase
     {
         $facts = self::map(['Sprachen, die vom Personal gesprochen werden:' => [$text]]);
 
-        self::assertSame($codes, $facts->terms['language']);
+        self::assertSame($codes, $facts->terms['language'] ?? []);
         self::assertSame([] === $unmapped ? [] : ['sprachen, die vom personal gesprochen werden' => $unmapped], $facts->unmapped);
     }
 
     /**
-     * @return iterable<string, array{string, ?int, bool}>
+     * @return iterable<string, array{string, ?int}>
      */
     public static function capacities(): iterable
     {
-        yield 'plain' => ['120 Personen', 120, false];
-        yield 'max.' => ['max. 120 Personen', 120, true];
-        yield 'max without a dot' => ['max 100 Personen', 100, true];
-        yield 'no space before the unit' => ['400Personen', 400, true];
-        yield 'bis zu' => ['bis zu 120 Gäste', 120, true];
-        yield 'ca. without a unit' => ['ca. 90', 90, true];
-        yield 'Swiss apostrophe' => ["1'200 Gäste", 1200, true];
-        yield 'typographic apostrophe' => ['1’200 Personen', 1200, true];
-        yield 'Pers.' => ['80 Pers.', 80, true];
-        yield 'range' => ['80-120 Personen', 120, true];
-        yield 'en dash range' => ['80 – 120 Pax', 120, true];
-        yield 'bis range' => ['80 bis 120 Personen', 120, true];
-        yield 'two numbers' => ['120 drinnen, 80 draussen', null, true];
-        yield 'no number' => ['Je nach Bestuhlung', null, true];
-        yield 'out of range' => ['60000 Personen', null, true];
+        yield 'plain' => ['120 Personen', 120];
+        yield 'max.' => ['max. 120 Personen', 120];
+        yield 'max without a dot' => ['max 100 Personen', 100];
+        yield 'no space before the unit' => ['400Personen', 400];
+        yield 'bis zu' => ['bis zu 120 Gäste', 120];
+        yield 'ca. without a unit' => ['ca. 90', 90];
+        yield 'Swiss apostrophe' => ["1'200 Gäste", 1200];
+        yield 'typographic apostrophe' => ['1’200 Personen', 1200];
+        yield 'Pers.' => ['80 Pers.', 80];
+        yield 'range' => ['80-120 Personen', 120];
+        yield 'en dash range' => ['80 – 120 Pax', 120];
+        yield 'bis range' => ['80 bis 120 Personen', 120];
+        yield 'two numbers' => ['120 drinnen, 80 draussen', null];
+        yield 'no number' => ['Je nach Bestuhlung', null];
+        yield 'out of range' => ['60000 Personen', null];
     }
 
     #[DataProvider('capacities')]
-    public function test_d6_capacity(string $text, ?int $number, bool $note): void
+    public function test_d6_capacity(string $text, ?int $number): void
     {
-        $seated = self::map(['Kapazität für gesetztes Essen' => [$text]]);
-        $standing = self::map(['Kapazität für Stehempfang / Apéro' => [$text]]);
-
-        self::assertSame($number, $seated->seated);
-        self::assertSame($number, $standing->standing);
-        self::assertSame($note ? 'Gesetztes Essen: '.$text : null, $seated->capacityNote);
-        self::assertSame($note ? 'Apéro: '.$text : null, $standing->capacityNote);
+        self::assertSame($number, self::map(['Kapazität für Stehempfang / Apéro' => [$text]])->standing);
     }
 
     public function test_d6_out_of_range_is_noted(): void
     {
-        self::assertSame([OwnerFactsMapper::NOTE_SEATED_OUT_OF_RANGE], self::map(['Kapazität für gesetztes Essen' => ['60000 Personen']])->notes);
+        self::assertSame([OwnerFactsMapper::NOTE_STANDING_OUT_OF_RANGE], self::map(['Kapazität für Stehempfang / Apéro' => ['60000 Personen']])->notes);
     }
 
-    public function test_d6_several_paragraphs_give_a_note_only(): void
+    public function test_d6_several_paragraphs_give_no_number(): void
     {
-        $facts = self::map(['Kapazität für gesetztes Essen' => ['120 Personen', '80 Personen im Keller']]);
-
-        self::assertNull($facts->seated);
-        self::assertSame("Gesetztes Essen: 120 Personen\n80 Personen im Keller", $facts->capacityNote);
+        self::assertNull(self::map(['Kapazität für Stehempfang' => ['120 Personen', '80 Personen im Keller']])->standing);
     }
 
-    public function test_pd6_both_wordings_join_with_labels(): void
+    /** #83: the seated number (capacity.seated) and the capacity wording (capacity_note) left the format. */
+    public function test_the_seated_section_is_not_read(): void
     {
         $facts = self::map([
             'Kapazität für gesetztes Essen' => ['max. 100 Personen'],
             'Kapazität für Stehempfang/Apéro' => ['ca. 200'],
         ]);
 
-        self::assertSame([100, 200], [$facts->seated, $facts->standing]);
-        self::assertSame('Gesetztes Essen: max. 100 Personen · Apéro: ca. 200', $facts->capacityNote);
-
-        $plainSeated = self::map([
-            'Kapazität für gesetztes Essen' => ['100 Personen'],
-            'Kapazität für Stehempfang' => ['ca. 200'],
-        ]);
-        self::assertSame('Apéro: ca. 200', $plainSeated->capacityNote);
-    }
-
-    public function test_a_long_note_is_cut_at_a_word(): void
-    {
-        $facts = self::map(['Kapazität für gesetztes Essen' => [str_repeat('Im Saal oder im Garten ', 15)]]);
-
-        self::assertNotNull($facts->capacityNote);
-        self::assertLessThanOrEqual(250, mb_strlen($facts->capacityNote));
-        self::assertStringEndsWith('…', $facts->capacityNote);
-        self::assertStringEndsNotWith(' …', $facts->capacityNote);
-        self::assertSame([OwnerFactsMapper::NOTE_CAPACITY_NOTE_CUT], $facts->notes);
+        self::assertSame(200, $facts->standing);
+        self::assertSame([], $facts->notes);
+        self::assertSame([], $facts->unmapped);
     }
 
     public function test_a_multi_room_capacity_section_is_noted(): void
     {
         $facts = self::map(['Kapazitäten' => ['Saal 100, Keller 40']]);
 
-        self::assertNull($facts->seated);
+        self::assertNull($facts->standing);
         self::assertSame([OwnerFactsMapper::NOTE_CAPACITY_SECTION], $facts->notes);
     }
 
@@ -668,7 +652,8 @@ final class OwnerFactsMapperTest extends TestCase
     }
 
     /**
-     * The newer form's fixed options must all map: the "zero unmapped" proof of `### 32.`.
+     * The newer form's fixed options must all map: the "zero unmapped" proof of `### 32.`. Since
+     * #83 the options of struck codes are the only unmapped answers.
      */
     public function test_every_newer_form_option_maps(): void
     {
@@ -688,27 +673,32 @@ final class OwnerFactsMapperTest extends TestCase
             'Sprachen die vom Personal gesprochen werden' => ['Deutsch, Englisch, Französisch, Italienisch'],
         ]);
 
-        self::assertSame([], $facts->unmapped);
-        self::assertSame([], $facts->notes);
+        self::assertSame([
+            'essen' => ['Diabetiker', 'Bio', 'Alles möglich'],
+            'zusammenarbeit dienstleister?' => ['Floristen', 'Fotograf', 'Musiker', 'Mobiliar', 'Trauredner', 'DJ'],
+        ], $facts->unmapped);
+        self::assertSame([OwnerFactsMapper::NOTE_USAGE_SEVERAL], $facts->notes);
         self::assertSame(['church_nearby', 'civil_ceremony', 'free_ceremony', 'rain_alternative'], $facts->terms['ceremony']);
-        self::assertCount(12, $facts->terms['dining']);
-        self::assertCount(6, $facts->terms['vendor']);
-        self::assertCount(3, $facts->terms['usage']);
-        self::assertSame([120, 180], [$facts->seated, $facts->standing]);
+        self::assertCount(9, $facts->terms['dining']);
+        self::assertArrayNotHasKey('vendor', $facts->terms);
+        self::assertSame(['exclusive'], $facts->terms['usage']);
+        self::assertSame(180, $facts->standing);
         self::assertSame([PartyAllowed::Yes, true, '02:00'], [$facts->partyAllowed, $facts->hasCurfew, $facts->curfewAt]);
-        self::assertSame(OwnCatering::Allowed, $facts->ownCatering);
+        self::assertSame(Catering::InHouseOrOwn, $facts->catering);
+        self::assertNotContains('parking_area', $facts->terms['amenity']);
+        self::assertContains('parking', $facts->terms['amenity']);
     }
 
     public function test_codes_are_sorted_and_groups_ordered(): void
     {
         $facts = self::map([
-            'Essen / Trinken' => ['Vegan, Bio, Vegan'],
+            'Essen / Trinken' => ['Vegan, Glutenfrei, Vegan'],
             'Einrichtung' => ['Terrasse, Tanzfläche, Garten, Beamer, Bühne, Kapelle'],
         ], ['Ambiente' => 'Am See', 'Typ' => 'Hotel Restaurant']);
 
-        self::assertSame(['setting', 'kind', 'suitable_for', 'infrastructure', 'technology', 'surroundings', 'ceremony', 'amenity', 'dining'], array_keys($facts->terms));
+        self::assertSame(['setting', 'kind', 'infrastructure', 'technology', 'surroundings', 'ceremony', 'amenity', 'dining'], array_keys($facts->terms));
         self::assertSame(['garden', 'terrace'], $facts->terms['surroundings']);
-        self::assertSame(['organic', 'vegan'], $facts->terms['dining']);
+        self::assertSame(['gluten_free', 'vegan'], $facts->terms['dining']);
     }
 
     public function test_tokens_split_on_newline_semicolon_and_strip_bullets(): void

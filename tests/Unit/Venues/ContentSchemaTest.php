@@ -29,7 +29,8 @@ final class ContentSchemaTest extends TestCase
             'status' => 'published',
             'price_level' => 'medium',
             'apero_location' => true,
-            'capacity' => ['min' => 20, 'max' => 180, 'seated' => 120, 'standing' => 180],
+            'prices' => ['external_caterer_fee' => 500, 'corkage' => 15],
+            'capacity' => ['min' => 20, 'max' => 180, 'standing' => 180],
             'address' => ['street' => 'Seestrasse 1', 'zip' => '8001', 'town' => 'Zürich', 'canton' => 'zh'],
             'geo' => ['lat' => 47.37, 'lng' => 8.54],
             'distances' => [
@@ -38,29 +39,31 @@ final class ContentSchemaTest extends TestCase
                 'airport' => ['km' => 12.0],
             ],
             'contact' => ['phone' => '+41441234567', 'inquiry_email' => 'anfragen@example.ch', 'website' => 'https://example.ch', 'contact_person' => 'Anna Muster', 'instagram' => 'https://www.instagram.com/schloss.beispiel'],
-            'faq' => ['own_catering' => 'allowed', 'daylight' => null],
+            'overnight' => ['hotel_nearby_km' => 1.5, 'rooms' => 12],
+            'catering' => 'in_house_or_own',
+            'parking' => ['spaces' => 40, 'free' => true],
             'party' => ['allowed' => 'limited', 'has_curfew' => true, 'curfew_at' => '02:00'],
             'terms' => [
-                'setting' => ['lake'], 'kind' => ['hotel', 'restaurant'], 'style' => ['romantic'], 'suitable_for' => ['wedding'], 'surroundings' => ['garden'],
-                'ceremony' => ['free_ceremony'], 'amenity' => ['overnight', 'dance_floor'], 'dining' => ['vegan'], 'vendor' => ['dj'], 'usage' => ['exclusive'], 'language' => ['de', 'gsw'],
+                'setting' => ['lake'], 'kind' => ['hotel', 'restaurant'], 'style' => ['romantic'], 'surroundings' => ['garden'],
+                'ceremony' => ['free_ceremony'], 'amenity' => ['overnight', 'dance_floor', 'parking', 'corkage'], 'dining' => ['vegan'], 'usage' => ['exclusive'], 'language' => ['de', 'gsw'],
+                'service' => ['furniture_included'],
             ],
             'main_terms' => ['setting' => 'lake'],
             'translations' => ['de' => [
                 'summary' => 'Kurz.', 'description' => 'Lang.', 'meta_description' => 'Meta.', 'parking_text' => 'Parkplätze.',
-                'ambience' => 'Romantisch am See', 'capacity_note' => 'Mit Tanzfläche 100 Plätze.', 'party_note' => 'Musik bis 2 Uhr.', 'opening_hours' => 'Mai bis Oktober',
+                'ambience' => 'Romantisch am See', 'party_note' => 'Musik bis 2 Uhr.',
             ]],
             'photos' => [['file' => 'aussen.jpg', 'alt' => ['de' => 'Schloss am See']], ['file' => 'innen.PNG']],
             'rooms' => [[
                 'key' => 'rittersaal',
                 'translations' => ['de' => ['name' => 'Rittersaal', 'description' => 'Gross.']],
-                'capacity' => ['min' => 20, 'max' => 120],
                 'area_m2' => 180,
-                'height_m' => 6.5,
-                'floor_material' => 'parquet',
+                'daylight' => true,
                 'seating' => ['banquet' => ['min' => 20, 'max' => 100], 'apero' => ['max' => 150]],
                 'photos' => [['file' => 'saal.webp']],
             ]],
             'documents' => [['file' => 'preisliste.pdf', 'title' => ['de' => 'Preisliste']]],
+            'faq_entries' => [['question' => 'Dürfen Hunde mit?', 'answer' => "Ja, an der Leine.\nIm Saal nicht."]],
         ];
     }
 
@@ -101,18 +104,61 @@ final class ContentSchemaTest extends TestCase
         yield 'unquoted zip' => [$set($full, 'address.zip', 8001), '/address/zip:'];
         yield 'bad phone' => [$set($full, 'contact.phone', '044 123 45 67'), '/contact/phone:'];
         yield 'missing de translation' => [$set($full, 'translations', ['fr' => ['summary' => 'Court.']]), '/translations:'];
-        yield 'empty seating entry' => [$set($full, 'rooms.0.seating', ['concert' => []]), '/rooms/0/seating/concert:'];
+        yield 'empty seating entry' => [$set($full, 'rooms.0.seating', ['banquet' => []]), '/rooms/0/seating/banquet:'];
         yield 'gif photo' => [$set($full, 'photos.0.file', 'a.gif'), '/photos/0/file:'];
         yield 'photo in a sub folder' => [$set($full, 'photos.0.file', 'sub/a.jpg'), '/photos/0/file:'];
         yield 'unknown price level' => [$set($full, 'price_level', 'cheap'), '/price_level: "cheap" is not an allowed value'];
         yield 'curfew at 24:00' => [$set($full, 'party.curfew_at', '24:00'), '/party/curfew_at:'];
         yield 'curfew without a leading zero' => [$set($full, 'party.curfew_at', '2:00'), '/party/curfew_at:'];
         yield 'instagram over http' => [$set($full, 'contact.instagram', 'http://www.instagram.com/beispiel'), '/contact/instagram:'];
-        yield 'seated capacity zero' => [$set($full, 'capacity.seated', 0), '/capacity/seated:'];
         yield 'unknown party value' => [$set($full, 'party.allowed', 'maybe'), '/party/allowed: "maybe" is not an allowed value'];
         yield 'ambience of 61 characters' => [$set($full, 'translations.de.ambience', str_repeat('a', 61)), '/translations/de/ambience:'];
-        yield 'empty opening hours' => [$set($full, 'translations.de.opening_hours', ''), '/translations/de/opening_hours:'];
         yield 'a rating, retired in #53' => [$set($full, 'rating', ['score' => 9.0, 'count' => 47]), '/: Unknown properties: rating'];
+        yield 'faq, removed in #83' => [$set($full, 'faq', ['daylight' => true]), '/: Unknown properties: faq'];
+        yield 'a seated capacity, removed in #83' => [$set($full, 'capacity.seated', 120), '/capacity: Unknown properties: seated'];
+        yield 'opening hours, removed in #83' => [$set($full, 'translations.de.opening_hours', 'Mai bis Oktober'), '/translations/de: Unknown properties: opening_hours'];
+        yield 'a capacity note, removed in #83' => [$set($full, 'translations.de.capacity_note', '120 Plätze.'), '/translations/de: Unknown properties: capacity_note'];
+        yield 'a suitable_for group, removed in #83' => [$set($full, 'terms.suitable_for', ['wedding']), '/terms: Unknown properties: suitable_for'];
+        yield 'a furniture group, removed in #83' => [$set($full, 'terms.furniture', ['chairs']), '/terms: Unknown properties: furniture'];
+        yield 'a vendor group, removed in #83' => [$set($full, 'terms.vendor', ['dj']), '/terms: Unknown properties: vendor'];
+        yield 'a main suitable_for, removed in #83' => [$set($full, 'main_terms.suitable_for', 'wedding'), '/main_terms: Unknown properties: suitable_for'];
+        yield 'a room capacity, removed in #83' => [$set($full, 'rooms.0.capacity', ['min' => 20, 'max' => 120]), '/rooms/0: Unknown properties: capacity'];
+        yield 'a room height, removed in #83' => [$set($full, 'rooms.0.height_m', 6.5), '/rooms/0: Unknown properties: height_m'];
+        yield 'a floor material, removed in #83' => [$set($full, 'rooms.0.floor_material', 'parquet'), '/rooms/0: Unknown properties: floor_material'];
+        yield 'seminar seating, removed in #83' => [$set($full, 'rooms.0.seating', ['seminar' => ['max' => 80]]), '/rooms/0/seating:'];
+        yield 'concert seating, removed in #83' => [$set($full, 'rooms.0.seating', ['concert' => ['max' => 80]]), '/rooms/0/seating:'];
+        yield 'an apéro minimum, removed in #83' => [$set($full, 'rooms.0.seating.apero', ['min' => 20, 'max' => 150]), '/rooms/0/seating/apero: Unknown properties: min'];
+        foreach ([
+            'infrastructure' => ['shower', 'heating_ventilation', 'kitchen', 'backstage_rooms', 'lectern'],
+            'technology' => ['interpreting_system', 'tv_screens'],
+            'surroundings' => ['spa_wellness', 'golf', 'barbecue'],
+            'amenity' => ['parking_area', 'own_kitchen', 'catering_available', 'external_caterers'],
+            'dining' => ['organic', 'diabetic', 'anything_possible'],
+            'language' => ['es', 'pt', 'nl', 'cs', 'ru', 'hu', 'ro'],
+        ] as $group => $codes) {
+            foreach ($codes as $code) {
+                yield \sprintf('%s.%s, removed in #83', $group, $code) => [$set($full, 'terms.'.$group, [$code]), \sprintf('/terms/%s/0: "%s" is not an allowed value', $group, $code)];
+            }
+        }
+        yield 'two usages, one since #83' => [$set($full, 'terms.usage', ['exclusive', 'multiple_weddings']), '/terms/usage:'];
+        yield 'a summary of 161 characters, 160 since #83' => [$set($full, 'translations.de.summary', str_repeat('a', 161)), '/translations/de/summary:'];
+        yield 'unknown catering' => [$set($full, 'catering', 'allowed'), '/catering: "allowed" is not an allowed value'];
+        yield 'catering without a value' => [$set($full, 'catering', null), '/catering:'];
+        yield 'corkage in Rappen' => [$set($full, 'prices.corkage', 10000001), '/prices/corkage:'];
+        yield 'corkage with decimals' => [$set($full, 'prices.corkage', 12.5), '/prices/corkage:'];
+        yield 'no overnight room' => [$set($full, 'overnight.rooms', 0), '/overnight/rooms:'];
+        yield 'too many overnight rooms' => [$set($full, 'overnight.rooms', 5001), '/overnight/rooms:'];
+        yield 'no parking space' => [$set($full, 'parking.spaces', 0), '/parking/spaces:'];
+        yield 'free parking as text' => [$set($full, 'parking.free', 'yes'), '/parking/free:'];
+        yield 'unknown parking field' => [$set($full, 'parking.text', 'Vor dem Haus'), '/parking: Unknown properties: text'];
+        yield 'room daylight as text' => [$set($full, 'rooms.0.daylight', 'ja'), '/rooms/0/daylight:'];
+        $entry = ['question' => 'Frage?', 'answer' => 'Antwort.'];
+        yield '21 faq entries' => [$set($full, 'faq_entries', array_fill(0, 21, $entry)), '/faq_entries:'];
+        yield 'a faq entry without an answer' => [$set($full, 'faq_entries', [['question' => 'Frage?']]), '/faq_entries/0:'];
+        yield 'an empty faq question' => [$set($full, 'faq_entries.0.question', ''), '/faq_entries/0/question:'];
+        yield 'a faq question of 201 characters' => [$set($full, 'faq_entries.0.question', str_repeat('a', 201)), '/faq_entries/0/question:'];
+        yield 'a faq answer of 1001 characters' => [$set($full, 'faq_entries.0.answer', str_repeat('a', 1001)), '/faq_entries/0/answer:'];
+        yield 'an unknown faq entry field' => [$set($full, 'faq_entries.0.locale', 'de'), '/faq_entries/0: Unknown properties: locale'];
         yield 'reviews, retired in #53' => [$set($full, 'reviews', [['first_name' => 'Laura', 'role' => 'visitor_f', 'month' => '2025-06', 'text' => 'Schön.']]), '/: Unknown properties: reviews'];
     }
 
@@ -146,6 +192,14 @@ final class ContentSchemaTest extends TestCase
         $data['geo']['lat'] = 1.0;
 
         self::assertGreaterThanOrEqual(3, \count(self::schema()->validate(self::object($data))));
+    }
+
+    public function test_a_summary_of_160_characters_is_valid(): void
+    {
+        $data = self::full();
+        $data['translations']['de']['summary'] = str_repeat('a', 160);
+
+        self::assertSame([], self::schema()->validate(self::object($data)));
     }
 
     public function test_a_venue_needs_only_the_required_fields(): void

@@ -9,7 +9,7 @@ use App\Geo\Entity\Town;
 use App\Shared\Uid\EntityId;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\ValueObject\Award;
-use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
@@ -31,7 +31,7 @@ use Doctrine\ORM\Mapping as ORM;
  * - A venue may have no address at all (#21). With a town, the canton is always the town's:
  *   the town wins in the constructor and in relocate(), so canton_code cannot drift (not
  *   enforced in the DB). Without one, the canton is set only when the source names it.
- * - Decimal columns (distances, rating score, room height) take PHP strings such as '8.4'
+ * - Decimal columns (distances, rating score, hotel distance) take PHP strings such as '8.4'
  *   and are read back as floats.
  * - The slug and all venue-authored text live in VenueTranslation; the name is a proper
  *   noun and stays here.
@@ -50,8 +50,9 @@ use Doctrine\ORM\Mapping as ORM;
  *   übernehmen" in the CMS), not the venue's own point: no map pin or geo data may claim
  *   them. Only with coordinates (chk_venues_coordinates_from_town); the import writes false.
  * - The owner facts (#31, S14) are all nullable, NULL meaning unknown, and the page shows
- *   nothing for them. `capacity_seated` / `capacity_standing` are the owner's numbers and are
- *   not checked against `capacity_max`. Their translated texts live in VenueTranslation.
+ *   nothing for them. `capacity_standing` is the owner's number and is not checked against
+ *   `capacity_max` (#83 merged the seated number into `capacity_max`, «Gäste Bankett max.»).
+ *   Their translated texts live in VenueTranslation.
  * - `main_kind` (#59, S18) is the Haupt-Art. NULL is a draft's: a published venue has one
  *   (guarded on the write side, not by a CHECK). The weitere Arten are terms of the group
  *   `kind` and never repeat it. `apero_location` is the venue's own statement.
@@ -66,6 +67,12 @@ use Doctrine\ORM\Mapping as ORM;
  * - `video_url` (#70, R-13) is a canonical YouTube or Vimeo link (VideoLink::url(),
  *   chk_venues_video_url). Hochzeitspakete and Partner-Dienstleister are the child rows
  *   VenueWeddingPackage and VenuePartner, replaced as a set (WeddingPackageSet, PartnerSet).
+ * - #83 (form cleanup): `catering` (enum Catering) replaced `own_catering` and three amenity
+ *   ticks; `corkage_rappen`, `overnight_rooms` and `parking_spaces` are the numbers behind the
+ *   ticks amenity.corkage, .overnight and .parking, `parking_free` the parking's «gratis» (G2).
+ *   The write side keeps each tick in step with its number (ChangeVenueWeddingFactsHandler);
+ *   the entity does not see terms. Daylight moved to Room; the room height left with
+ *   `max_room_height_m`.
  */
 #[ORM\Entity(repositoryClass: VenueRepository::class)]
 #[ORM\Table(name: 'venues')]
@@ -159,17 +166,8 @@ class Venue
     #[ORM\Column(type: Types::STRING, length: 150, nullable: true)]
     private ?string $contactPerson = null;
 
-    #[ORM\Column(type: Types::STRING, length: 20, nullable: true, enumType: OwnCatering::class)]
-    private ?OwnCatering $ownCatering = null;
-
-    #[ORM\Column(type: Types::BOOLEAN, nullable: true)]
-    private ?bool $daylight = null;
-
     #[ORM\Column(type: Types::STRING, length: 20, nullable: true, enumType: PriceLevel::class)]
     private ?PriceLevel $priceLevel = null;
-
-    #[ORM\Column(type: Types::INTEGER, nullable: true)]
-    private ?int $capacitySeated = null;
 
     #[ORM\Column(type: Types::INTEGER, nullable: true)]
     private ?int $capacityStanding = null;
@@ -222,6 +220,21 @@ class Venue
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $offerUntil = null;
 
+    #[ORM\Column(type: Types::STRING, length: 20, nullable: true, enumType: Catering::class)]
+    private ?Catering $catering = null;
+
+    #[ORM\Column(type: Types::BIGINT, nullable: true)]
+    private ?int $corkageRappen = null;
+
+    #[ORM\Column(type: Types::INTEGER, nullable: true)]
+    private ?int $overnightRooms = null;
+
+    #[ORM\Column(type: Types::INTEGER, nullable: true)]
+    private ?int $parkingSpaces = null;
+
+    #[ORM\Column(type: Types::BOOLEAN, nullable: true)]
+    private ?bool $parkingFree = null;
+
     /**
      * Retired in #53 (the page shows the Google rating instead); nothing writes it any more.
      * Dropped, with its mapping and ratingScore(), by the drop migration.
@@ -240,9 +253,6 @@ class Venue
 
     #[ORM\Column(name: 'largest_room_m2', type: Types::INTEGER, nullable: true)]
     private ?int $largestRoomM2 = null;
-
-    #[ORM\Column(name: 'max_room_height_m', type: Types::DECIMAL, precision: 4, scale: 2, nullable: true)]
-    private ?string $maxRoomHeightM = null;
 
     #[ORM\Column(type: Types::STRING, length: 100, nullable: true)]
     private ?string $contentKey;
@@ -401,17 +411,6 @@ class Venue
     }
 
     /**
-     * FAQ answers (DP-9); NULL means unknown. The parking answer is translated text on
-     * VenueTranslation.
-     */
-    public function answerFaq(?OwnCatering $ownCatering, ?bool $daylight): void
-    {
-        $this->ownCatering = $ownCatering;
-        $this->daylight = $daylight;
-        $this->touch();
-    }
-
-    /**
      * The hand-set level (#31). While a Menü-ab price exists the computed level wins (#70, P1).
      */
     public function changePriceLevel(?PriceLevel $priceLevel): void
@@ -446,13 +445,44 @@ class Venue
     }
 
     /**
-     * The owner's seated and standing capacity (S14), beside the capacity range of
-     * changeCapacity().
+     * The owner's standing capacity (S14), beside the capacity range of changeCapacity(). The
+     * seated number is `capacity_max` since #83.
      */
-    public function changeSeatingCapacity(?int $seated, ?int $standing): void
+    public function changeStandingCapacity(?int $standing): void
     {
-        $this->capacitySeated = $seated;
         $this->capacityStanding = $standing;
+        $this->touch();
+    }
+
+    /**
+     * Who caters (#83, «Ausstattung» row 39) and the corkage per bottle in Rappen (row 41,
+     * chk_venues_corkage 0–1'000'000'000); NULL means unknown.
+     */
+    public function describeCatering(?Catering $catering, ?int $corkageRappen): void
+    {
+        $this->catering = $catering;
+        $this->corkageRappen = $corkageRappen;
+        $this->touch();
+    }
+
+    /**
+     * The number of rooms to sleep in at the venue (#83, row 54, chk_venues_overnight_rooms
+     * 1–5000); NULL means unknown.
+     */
+    public function changeOvernightRooms(?int $overnightRooms): void
+    {
+        $this->overnightRooms = $overnightRooms;
+        $this->touch();
+    }
+
+    /**
+     * The parking spaces (#83, row 80, chk_venues_parking_spaces 1–100000) and whether they are
+     * free; NULL means unknown. The wording stays `venue_translations.parking_text`.
+     */
+    public function describeParking(?int $parkingSpaces, ?bool $parkingFree): void
+    {
+        $this->parkingSpaces = $parkingSpaces;
+        $this->parkingFree = $parkingFree;
         $this->touch();
     }
 
@@ -530,14 +560,13 @@ class Venue
     }
 
     /**
-     * The room facts the filters read (FI-4): number of rooms, the largest room's area and
-     * the tallest room's height ('4.20'). Set by the write side from the venue's rooms.
+     * The room facts the filters read (FI-4): number of rooms and the largest room's area. Set
+     * by the write side from the venue's rooms.
      */
-    public function summariseRooms(?int $roomCount, ?int $largestRoomM2, ?string $maxRoomHeightM): void
+    public function summariseRooms(?int $roomCount, ?int $largestRoomM2): void
     {
         $this->roomCount = $roomCount;
         $this->largestRoomM2 = $largestRoomM2;
-        $this->maxRoomHeightM = $maxRoomHeightM;
         $this->touch();
     }
 
@@ -723,24 +752,9 @@ class Venue
         return $this->contactPerson;
     }
 
-    public function ownCatering(): ?OwnCatering
-    {
-        return $this->ownCatering;
-    }
-
-    public function daylight(): ?bool
-    {
-        return $this->daylight;
-    }
-
     public function priceLevel(): ?PriceLevel
     {
         return $this->priceLevel;
-    }
-
-    public function capacitySeated(): ?int
-    {
-        return $this->capacitySeated;
     }
 
     public function capacityStanding(): ?int
@@ -828,6 +842,31 @@ class Venue
         return $this->offerUntil;
     }
 
+    public function catering(): ?Catering
+    {
+        return $this->catering;
+    }
+
+    public function corkageRappen(): ?int
+    {
+        return $this->corkageRappen;
+    }
+
+    public function overnightRooms(): ?int
+    {
+        return $this->overnightRooms;
+    }
+
+    public function parkingSpaces(): ?int
+    {
+        return $this->parkingSpaces;
+    }
+
+    public function parkingFree(): ?bool
+    {
+        return $this->parkingFree;
+    }
+
     public function googlePlaceId(): ?string
     {
         return $this->googlePlaceId;
@@ -863,11 +902,6 @@ class Venue
     public function largestRoomM2(): ?int
     {
         return $this->largestRoomM2;
-    }
-
-    public function maxRoomHeightM(): ?float
-    {
-        return self::toFloat($this->maxRoomHeightM);
     }
 
     public function contentKey(): ?string

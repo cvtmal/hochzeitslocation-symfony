@@ -13,8 +13,8 @@ use App\Shared\Messenger\AuditSubject;
  * are recomputed (RoomSummary) and the listings purged (D19).
  *
  * Texts per enabled locale: a name is required in the default locale; a locale with an empty
- * name gets no row (and must have no description). `heightM` is a decimal string ('4.20'),
- * `floorMaterial` a FloorMaterial value, `seating` maps a Seating value to its range; a type
+ * name gets no row (and must have no description). `daylight` is NULL for unknown (#83),
+ * `seating` maps a Seating value to its range (apéro: `min` null, it has a maximum only); a type
  * left out is not offered.
  */
 final readonly class AddRoom implements AuditableCommand
@@ -28,11 +28,8 @@ final readonly class AddRoom implements AuditableCommand
         public int $venueNumber,
         public array $names,
         public array $descriptions,
-        public ?int $capacityMin,
-        public ?int $capacityMax,
         public ?int $areaM2,
-        public ?string $heightM,
-        public ?string $floorMaterial,
+        public ?bool $daylight,
         public array $seating,
     ) {
     }

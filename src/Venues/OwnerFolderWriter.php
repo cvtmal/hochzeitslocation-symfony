@@ -10,11 +10,15 @@ use App\Venues\ValueObject\Content\OwnerPhoto;
 
 /**
  * Overlays the paths #32 owns (research D1) on a folder #21's export wrote, and keeps every
- * other key: #21's paths, `package`, `award`, `apero_location`, `faq.daylight`, `terms.style`,
- * `terms.furniture`, rooms, documents. A value
+ * other key: #21's paths, `package`, `award`, `apero_location`, `terms.style`, rooms,
+ * documents. A value
  * the CSV no longer holds removes its path, and a section left empty goes with it. `summary`
  * stays #21's (D18), so the two exports never write the same path and either order leaves
  * the bytes alone.
+ *
+ * #83 (P-7): the paths it owned that left the format (REMOVED_PATHS) are deleted on every
+ * write, so a re-export makes an older generated folder importable again; `catering` is its
+ * own top-level path now.
  *
  * Files go in a fixed order, so a killed run leaves a folder the import can read and the next
  * run repairs: the photos are linked or copied in first, then venue.yaml is replaced, and only
@@ -32,9 +36,21 @@ final class OwnerFolderWriter
     /** The sections #32 writes into, which must be maps when present. */
     private const array SECTIONS = ['terms', 'main_terms', 'faq', 'party', 'capacity', 'translations', 'translations.de'];
 
-    /** The term groups #32 owns; `style` and `furniture` are left to the hand-made folders. */
-    private const array TERM_GROUPS = ['setting', 'kind', 'suitable_for', 'infrastructure', 'technology', 'surroundings', 'ceremony', 'amenity', 'dining', 'vendor', 'usage', 'language'];
-    private const array MAIN_TERM_GROUPS = ['setting', 'suitable_for'];
+    /** The term groups #32 owns; `style` and the #79 groups are left to the hand-made folders. */
+    private const array TERM_GROUPS = ['setting', 'kind', 'infrastructure', 'technology', 'surroundings', 'ceremony', 'amenity', 'dining', 'usage', 'language'];
+    private const array MAIN_TERM_GROUPS = ['setting'];
+
+    /** Paths #32 wrote that #83 removed from the format (section, key); a folder holding one fails the import. */
+    private const array REMOVED_PATHS = [
+        ['capacity', 'seated'],
+        ['faq', 'own_catering'],
+        ['terms', 'suitable_for'],
+        ['terms', 'vendor'],
+        ['main_terms', 'suitable_for'],
+    ];
+
+    /** The same in translations.de. */
+    private const array REMOVED_TEXTS = ['capacity_note', 'opening_hours'];
 
     /**
      * @param list<OwnerPhoto> $photos the gallery in order, each a file `<cacheDir>/<id>`
@@ -88,9 +104,11 @@ final class OwnerFolderWriter
     {
         self::setTop($document, 'main_kind', $facts->mainKind->value);
         self::setTop($document, 'price_level', $facts->priceLevel?->value);
-        ContentYamlFile::set($document, 'capacity', 'seated', $facts->seated);
         ContentYamlFile::set($document, 'capacity', 'standing', $facts->standing);
-        ContentYamlFile::set($document, 'faq', 'own_catering', $facts->ownCatering?->value);
+        self::setTop($document, 'catering', $facts->catering?->value);
+        foreach (self::REMOVED_PATHS as [$section, $key]) {
+            ContentYamlFile::set($document, $section, $key, null);
+        }
 
         // party is a block of three, written only with a value: a null block is rejected.
         $party = new \stdClass();
@@ -115,9 +133,10 @@ final class OwnerFolderWriter
 
         $document->translations ??= new \stdClass();
         ContentYamlFile::set($document->translations, 'de', 'ambience', $facts->ambience);
-        ContentYamlFile::set($document->translations, 'de', 'capacity_note', $facts->capacityNote);
         ContentYamlFile::set($document->translations, 'de', 'party_note', $facts->partyNote);
-        ContentYamlFile::set($document->translations, 'de', 'opening_hours', $facts->openingHours);
+        foreach (self::REMOVED_TEXTS as $key) {
+            ContentYamlFile::set($document->translations, 'de', $key, null);
+        }
         ContentYamlFile::set($document->translations, 'de', 'parking_text', $facts->parkingText);
 
         $entries = [];

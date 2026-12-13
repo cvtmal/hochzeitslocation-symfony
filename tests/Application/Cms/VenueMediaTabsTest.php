@@ -132,7 +132,7 @@ final class VenueMediaTabsTest extends WebTestCase
     {
         $this->logInAs(AdminRole::Editor);
         $venue = VenueFactory::new()->withoutLocation()->create();
-        $room = RoomFactory::createOne(['venue' => $venue, 'position' => 1, 'heightM' => '4.20']);
+        $room = RoomFactory::createOne(['venue' => $venue, 'position' => 1, 'daylight' => false]);
         RoomTranslationFactory::createOne(['room' => $room, 'name' => 'Seesaal']);
         $number = $venue->number();
 
@@ -142,9 +142,12 @@ final class VenueMediaTabsTest extends WebTestCase
         $props = self::props($crawler, 'room-editor');
         self::assertIsArray($props['rooms']);
         self::assertIsArray($props['rooms'][0]);
-        self::assertSame([$room->id(), ['de' => 'Seesaal'], '4.20'], [$props['rooms'][0]['id'], $props['rooms'][0]['names'], $props['rooms'][0]['heightM']]);
-        self::assertSame(['value' => 'parquet', 'label' => 'Parkett'], self::listItem($props['floorMaterials'], 1));
-        self::assertSame(['value' => 'seminar', 'label' => 'Seminar'], self::listItem($props['seatingTypes'], 0));
+        self::assertSame([$room->id(), ['de' => 'Seesaal'], 'no'], [$props['rooms'][0]['id'], $props['rooms'][0]['names'], $props['rooms'][0]['daylight']]);
+        self::assertArrayNotHasKey('heightM', $props['rooms'][0]);
+        self::assertSame(['value' => 'unknown', 'label' => 'Keine Angabe'], self::listItem($props['daylightOptions'], 2));
+        self::assertSame(['value' => 'banquet', 'label' => 'Bankett', 'hasMinimum' => true], self::listItem($props['seatingTypes'], 0));
+        self::assertSame(['value' => 'apero', 'label' => 'Apéro', 'hasMinimum' => false], self::listItem($props['seatingTypes'], 1));
+        self::assertArrayNotHasKey('floorMaterials', $props);
         self::assertSame([100, 5000], [$props['nameMax'], $props['descriptionMax']]);
         $api = '/admin/api/cms/venues/'.$number.'/rooms';
         $id = VenueMediaApi::ID_PLACEHOLDER;

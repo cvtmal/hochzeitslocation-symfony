@@ -105,7 +105,7 @@ final class LandingHtmlBudgetTest extends WebTestCase
             ->afterInstantiate(static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::cases()[$i % 3]))
             ->create(['name' => $this->venueName($i), 'capacityMin' => 40, 'capacityMax' => 1200, 'town' => $town]);
         VenueTranslationFactory::new()
-            ->afterInstantiate(static fn (VenueTranslation $translation) => $translation->describeWedding($ambience, null, null, null))
+            ->afterInstantiate(static fn (VenueTranslation $translation) => $translation->describeWedding($ambience, null))
             ->create(['venue' => $venue, 'summary' => $this->text(200, $i)]);
         VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
 

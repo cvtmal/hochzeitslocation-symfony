@@ -1,10 +1,10 @@
 {#
-    Fact lists (DP-7, S18): one row per non-empty taxonomy group, the first four (Art with the Haupt-Art first, Lage, Stil,
-    Geeignet für) and the last four groups in a list each. Apéro-Location is one more row of the first list, only when the
+    Fact lists (DP-7, S18): one row per non-empty taxonomy group, the first three (Art with the Haupt-Art first, Lage, Stil)
+    and the last three groups in a list each (#83 struck Geeignet für and Mobiliar). Apéro-Location is one more row of the first list, only when the
     venue is one. Rendered only when hasFacts(). Params: venue.
 #}
 {% set setting_icons = {river: 'waves', lake: 'sailboat', countryside: 'trees', mountains: 'mountain-snow', city: 'building-2', forest: 'tree-pine'} %}
-{% set first_groups = ['kind', 'setting', 'style', 'suitable_for'] %}
+{% set first_groups = ['kind', 'setting', 'style'] %}
 {% set first_half = venue.factGroups|filter(g => g.group.value in first_groups) %}
 {% set second_half = venue.factGroups|filter(g => g.group.value not in first_groups) %}
 <section class="venue-section venue-facts" aria-labelledby="venue-facts-title">

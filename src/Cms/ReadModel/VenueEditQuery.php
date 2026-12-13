@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Cms\ReadModel;
 
-use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
@@ -42,8 +42,8 @@ final class VenueEditQuery
                        v.distance_highway_km::text AS highway_km, v.highway_name,
                        v.distance_airport_km::text AS airport_km, v.airport_name,
                        v.phone, v.inquiry_email, v.website, v.contact_person, v.instagram,
-                       v.own_catering, v.daylight,
-                       v.price_level, v.capacity_seated, v.capacity_standing, v.party, v.has_curfew,
+                       v.price_level, v.capacity_standing, v.party, v.has_curfew,
+                       v.catering, v.corkage_rappen, v.overnight_rooms, v.parking_spaces, v.parking_free,
                        to_char(v.curfew_at, 'HH24:MI') AS curfew_at, v.curfew_extendable,
                        v.hotel_nearby_km::text AS hotel_nearby_km, v.external_caterer_fee_rappen,
                        v.legal_name, v.billing_address,
@@ -72,10 +72,13 @@ final class VenueEditQuery
                                    ORDER BY vp.position), '[]')
                         FROM venue_partners vp WHERE vp.venue_id = v.id) AS partners,
                        (SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                                   'position', fe.position, 'question', fe.question, 'answer', fe.answer)
+                                   ORDER BY fe.position), '[]')
+                        FROM venue_faq_entries fe WHERE fe.venue_id = v.id) AS faq_entries,
+                       (SELECT COALESCE(jsonb_agg(jsonb_build_object(
                                    'locale', t.locale, 'slug', t.slug, 'summary', t.summary, 'description', t.description,
                                    'meta_description', t.meta_description, 'parking_text', t.parking_text, 'region', t.region,
-                                   'ambience', t.ambience, 'capacity_note', t.capacity_note, 'party_note', t.party_note,
-                                   'opening_hours', t.opening_hours, 'answer_unique', t.answer_unique,
+                                   'ambience', t.ambience, 'party_note', t.party_note, 'answer_unique', t.answer_unique,
                                    'answer_photo_spot', t.answer_photo_spot, 'answer_tip', t.answer_tip,
                                    'offer_text', t.offer_text) ORDER BY t.locale), '[]')
                         FROM venue_translations t WHERE t.venue_id = v.id) AS translations
@@ -112,16 +115,18 @@ final class VenueEditQuery
             website: self::string($row['website']),
             contactPerson: self::string($row['contact_person']),
             instagram: self::string($row['instagram']),
-            ownCatering: null === $row['own_catering'] ? null : OwnCatering::from((string) $row['own_catering']),
-            daylight: self::bool($row['daylight']),
             priceLevel: null === $row['price_level'] ? null : PriceLevel::from((string) $row['price_level']),
-            capacitySeated: self::int($row['capacity_seated']),
             capacityStanding: self::int($row['capacity_standing']),
             party: null === $row['party'] ? null : PartyAllowed::from((string) $row['party']),
             hasCurfew: self::bool($row['has_curfew']),
             curfewAt: self::string($row['curfew_at']),
             curfewExtendable: self::bool($row['curfew_extendable']),
             hotelNearbyKm: self::string($row['hotel_nearby_km']),
+            catering: null === $row['catering'] ? null : Catering::from((string) $row['catering']),
+            corkageRappen: self::int($row['corkage_rappen']),
+            overnightRooms: self::int($row['overnight_rooms']),
+            parkingSpaces: self::int($row['parking_spaces']),
+            parkingFree: self::bool($row['parking_free']),
             translations: self::translations((string) $row['translations']),
             terms: $terms,
             mainTerms: $mainTerms,
@@ -143,6 +148,7 @@ final class VenueEditQuery
             videoUrl: self::string($row['video_url']),
             weddingPackages: self::weddingPackages((string) $row['wedding_packages']),
             partners: self::partners((string) $row['partners']),
+            faqEntries: self::faqEntries((string) $row['faq_entries']),
         );
     }
 
@@ -229,6 +235,24 @@ final class VenueEditQuery
     }
 
     /**
+     * @return list<VenueEditFaqEntry>
+     */
+    private static function faqEntries(string $json): array
+    {
+        $entries = [];
+        foreach (self::decode($json) as $row) {
+            \assert(\is_array($row));
+            $entries[] = new VenueEditFaqEntry(
+                position: (int) $row['position'],
+                question: (string) $row['question'],
+                answer: (string) $row['answer'],
+            );
+        }
+
+        return $entries;
+    }
+
+    /**
      * @return array<string, VenueEditTranslation>
      */
     private static function translations(string $json): array
@@ -246,9 +270,7 @@ final class VenueEditQuery
                 parkingText: self::string($row['parking_text']),
                 region: self::string($row['region']),
                 ambience: self::string($row['ambience']),
-                capacityNote: self::string($row['capacity_note']),
                 partyNote: self::string($row['party_note']),
-                openingHours: self::string($row['opening_hours']),
                 answerUnique: self::string($row['answer_unique']),
                 answerPhotoSpot: self::string($row['answer_photo_spot']),
                 answerTip: self::string($row['answer_tip']),

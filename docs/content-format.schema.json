@@ -147,7 +147,7 @@
         },
         "prices": {
             "type": "object",
-            "description": "Prices in whole CHF (#70); all optional, a missing one is unknown. A menu price sets price_level.",
+            "description": "Prices in whole CHF (#70, #79, #83); all optional, a missing one is unknown. A menu price sets price_level.",
             "additionalProperties": false,
             "properties": {
                 "room_rent_from": {
@@ -179,6 +179,12 @@
                     "description": "Gebühr für externen Caterer, CHF.",
                     "minimum": 0,
                     "maximum": 10000000
+                },
+                "corkage": {
+                    "type": "integer",
+                    "description": "Zapfengeld per bottle, CHF; needs corkage under terms.amenity.",
+                    "minimum": 0,
+                    "maximum": 10000000
                 }
             }
         },
@@ -202,12 +208,6 @@
                     "type": "integer",
                     "minimum": 1,
                     "description": "Most guests (1–50000).",
-                    "maximum": 50000
-                },
-                "seated": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Seats at a seated dinner (1–50000), the venue's own number.",
                     "maximum": 50000
                 },
                 "standing": {
@@ -329,6 +329,12 @@
                     "minimum": 0,
                     "maximum": 500,
                     "description": "Kilometres to the nearest hotel, at most one decimal (0–500)."
+                },
+                "rooms": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5000,
+                    "description": "Rooms to sleep in at the venue (1–5000); needs overnight under terms.amenity."
                 }
             }
         },
@@ -392,29 +398,30 @@
                 }
             }
         },
-        "faq": {
+        "catering": {
+            "type": "string",
+            "description": "Who caters (#83): in_house (only the house), in_house_or_own (the house or an own caterer), own_only (only an own caterer), fixed_partner (a fixed partner caterer). Missing means unknown.",
+            "enum": [
+                "in_house",
+                "in_house_or_own",
+                "own_only",
+                "fixed_partner"
+            ]
+        },
+        "parking": {
             "type": "object",
-            "description": "FAQ answers; null or missing means unknown.",
+            "description": "Parking at the venue (#83); both optional and each needs parking under terms.amenity. The wording is translations.<locale>.parking_text.",
             "additionalProperties": false,
             "properties": {
-                "own_catering": {
-                    "description": "allowed (own catering allowed) or fixed_caterer.",
-                    "enum": [
-                        "allowed",
-                        "fixed_caterer",
-                        null
-                    ],
-                    "type": [
-                        "string",
-                        "null"
-                    ]
+                "spaces": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000,
+                    "description": "Number of parking spaces (1–100000)."
                 },
-                "daylight": {
-                    "type": [
-                        "boolean",
-                        "null"
-                    ],
-                    "description": "Whether the rooms have daylight."
+                "free": {
+                    "type": "boolean",
+                    "description": "Whether parking is free of charge."
                 }
             }
         },
@@ -541,37 +548,6 @@
                         ]
                     }
                 },
-                "suitable_for": {
-                    "type": "array",
-                    "uniqueItems": true,
-                    "description": "Occasions the venue suits (Geeignet für).",
-                    "items": {
-                        "type": "string",
-                        "enum": [
-                            "wedding",
-                            "family_celebration",
-                            "birthday",
-                            "club_event",
-                            "party_celebration",
-                            "class_reunion",
-                            "private_event",
-                            "meeting",
-                            "conference",
-                            "congress",
-                            "corporate_event",
-                            "general_assembly",
-                            "apero",
-                            "team_event",
-                            "christmas_party",
-                            "concert",
-                            "theatre",
-                            "party",
-                            "sports_event",
-                            "trade_fair",
-                            "public_event"
-                        ]
-                    }
-                },
                 "infrastructure": {
                     "type": "array",
                     "uniqueItems": true,
@@ -582,27 +558,7 @@
                             "wifi",
                             "air_conditioning",
                             "stage",
-                            "shower",
-                            "cloakroom",
-                            "heating_ventilation",
-                            "kitchen",
-                            "backstage_rooms",
-                            "lectern"
-                        ]
-                    }
-                },
-                "furniture": {
-                    "type": "array",
-                    "uniqueItems": true,
-                    "description": "Furniture available.",
-                    "items": {
-                        "type": "string",
-                        "enum": [
-                            "flipchart",
-                            "magnetic_board",
-                            "moderation_kit",
-                            "chairs",
-                            "tables"
+                            "cloakroom"
                         ]
                     }
                 },
@@ -615,9 +571,7 @@
                         "enum": [
                             "sound_system",
                             "projector_screen",
-                            "interpreting_system",
                             "lighting_system",
-                            "tv_screens",
                             "microphone"
                         ]
                     }
@@ -630,11 +584,8 @@
                         "type": "string",
                         "enum": [
                             "garden",
-                            "spa_wellness",
                             "terrace",
                             "playground",
-                            "barbecue",
-                            "golf",
                             "outdoor_apero"
                         ]
                     }
@@ -670,10 +621,6 @@
                             "kids_room",
                             "outdoor_dining",
                             "parking",
-                            "parking_area",
-                            "own_kitchen",
-                            "catering_available",
-                            "external_caterers",
                             "corkage",
                             "wheelchair_access",
                             "public_transport",
@@ -695,42 +642,22 @@
                             "vegetarian",
                             "vegan",
                             "gluten_free",
-                            "organic",
                             "allergy_friendly",
-                            "diabetic",
                             "halal",
                             "kosher",
                             "kids_menu",
                             "wedding_cake",
                             "buffet",
                             "grill",
-                            "anything_possible",
                             "drinks_flat_rate"
-                        ]
-                    }
-                },
-                "vendor": {
-                    "type": "array",
-                    "uniqueItems": true,
-                    "description": "Vendors the venue works with (Dienstleister).",
-                    "items": {
-                        "type": "string",
-                        "enum": [
-                            "flowers_decor",
-                            "photography",
-                            "videography",
-                            "officiant",
-                            "dj",
-                            "musicians",
-                            "furniture",
-                            "wedding_planner"
                         ]
                     }
                 },
                 "usage": {
                     "type": "array",
                     "uniqueItems": true,
-                    "description": "How the venue is used on the day (Nutzung).",
+                    "maxItems": 1,
+                    "description": "How the venue is used on the day (Nutzung): at most one code.",
                     "items": {
                         "type": "string",
                         "enum": [
@@ -751,14 +678,7 @@
                             "en",
                             "fr",
                             "it",
-                            "es",
-                            "pt",
-                            "nl",
-                            "cs",
-                            "ru",
-                            "hu",
-                            "gsw",
-                            "ro"
+                            "gsw"
                         ]
                     }
                 },
@@ -798,7 +718,8 @@
                         "enum": [
                             "changing_room",
                             "coordinator",
-                            "decoration_included"
+                            "decoration_included",
+                            "furniture_included"
                         ]
                     }
                 }
@@ -820,33 +741,6 @@
                         "forest"
                     ],
                     "description": "Main setting term."
-                },
-                "suitable_for": {
-                    "type": "string",
-                    "enum": [
-                        "wedding",
-                        "family_celebration",
-                        "birthday",
-                        "club_event",
-                        "party_celebration",
-                        "class_reunion",
-                        "private_event",
-                        "meeting",
-                        "conference",
-                        "congress",
-                        "corporate_event",
-                        "general_assembly",
-                        "apero",
-                        "team_event",
-                        "christmas_party",
-                        "concert",
-                        "theatre",
-                        "party",
-                        "sports_event",
-                        "trade_fair",
-                        "public_event"
-                    ],
-                    "description": "Main suitable_for term."
                 }
             }
         },
@@ -865,8 +759,8 @@
                     "summary": {
                         "type": "string",
                         "minLength": 1,
-                        "description": "Short summary for listings (≤ 200).",
-                        "maxLength": 200
+                        "description": "Short summary for listings (≤ 160).",
+                        "maxLength": 160
                     },
                     "description": {
                         "type": "string",
@@ -891,22 +785,10 @@
                         "description": "The venue's own ambience wording, verbatim (≤ 60).",
                         "maxLength": 60
                     },
-                    "capacity_note": {
-                        "type": "string",
-                        "minLength": 1,
-                        "description": "The venue's own wording on capacities (≤ 250).",
-                        "maxLength": 250
-                    },
                     "party_note": {
                         "type": "string",
                         "minLength": 1,
                         "description": "The venue's own wording on party and curfew (≤ 250).",
-                        "maxLength": 250
-                    },
-                    "opening_hours": {
-                        "type": "string",
-                        "minLength": 1,
-                        "description": "Opening hours, verbatim (≤ 250).",
                         "maxLength": 250
                     },
                     "region": {
@@ -1002,42 +884,42 @@
                             "de"
                         ]
                     },
-                    "capacity": {
-                        "$ref": "#/definitions/capacity_range"
-                    },
                     "area_m2": {
                         "type": "integer",
                         "minimum": 1,
                         "description": "Area in square metres (1–50000).",
                         "maximum": 50000
                     },
-                    "height_m": {
-                        "type": "number",
-                        "exclusiveMinimum": 0,
-                        "maximum": 30,
-                        "description": "Ceiling height in metres (> 0, ≤ 30), at most two decimals."
-                    },
-                    "floor_material": {
-                        "description": "Floor.",
-                        "enum": [
-                            "various",
-                            "parquet",
-                            "carpet",
-                            "stone",
-                            "wood"
-                        ],
-                        "type": "string"
+                    "daylight": {
+                        "type": "boolean",
+                        "description": "Whether the room has daylight."
                     },
                     "seating": {
                         "type": "object",
-                        "description": "Capacity per seating type.",
+                        "description": "Capacity per seating type: banquet as min and max, apéro as max only.",
                         "propertyNames": {
                             "enum": [
-                                "seminar",
                                 "banquet",
-                                "apero",
-                                "concert"
+                                "apero"
                             ]
+                        },
+                        "properties": {
+                            "apero": {
+                                "type": "object",
+                                "description": "Most guests at an apéro (1–50000); an apéro has no minimum.",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "max": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "Most guests (1–50000).",
+                                        "maximum": 50000
+                                    }
+                                },
+                                "required": [
+                                    "max"
+                                ]
+                            }
                         },
                         "additionalProperties": {
                             "allOf": [
@@ -1195,6 +1077,34 @@
                 "required": [
                     "category",
                     "name"
+                ]
+            }
+        },
+        "faq_entries": {
+            "type": "array",
+            "description": "The venue's own «Häufige Fragen» in display order, shown after the generated questions; replaced as a whole on every import.",
+            "maxItems": 20,
+            "items": {
+                "type": "object",
+                "description": "One question with its answer, plain text.",
+                "additionalProperties": false,
+                "properties": {
+                    "question": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "The question (≤ 200).",
+                        "maxLength": 200
+                    },
+                    "answer": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "The answer (≤ 1000); line breaks are kept.",
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "question",
+                    "answer"
                 ]
             }
         }

@@ -118,14 +118,14 @@ final class VenueDetailControllerTest extends WebTestCase
 
         // Fact lists: groups in DP-7 order, two lists and no rule between them (no board draws one).
         self::assertSame(
-            ['Art', 'Lage', 'Stil', 'Geeignet für', 'Apéro-Location', 'Infrastruktur', 'Umgebung'],
+            ['Art', 'Lage', 'Stil', 'Apéro-Location', 'Infrastruktur', 'Umgebung'],
             $crawler->filter('.venue-facts dt')->each(static fn (Crawler $dt): string => $dt->text()),
         );
         // S18: the Haupt-Art leads its row, the weitere Arten follow; Stil and the Apéro line are rows of the first list.
         $values = $crawler->filter('.venue-facts dl')->first()->filter('.venue-facts__row')->each(
             static fn (Crawler $row): array => $row->filter('dd li')->each(static fn (Crawler $li): string => $li->text()),
         );
-        self::assertSame([['Schloss & Burg', 'Villa & Herrenhaus'], ['Am See'], ['Romantisch'], ['Hochzeit', 'Familienfeier'], ['Ja']], $values);
+        self::assertSame([['Schloss & Burg', 'Villa & Herrenhaus'], ['Am See'], ['Romantisch'], ['Ja']], $values);
         self::assertStringNotContainsString('Gebäudeart', $crawler->filter('main')->text());
         self::assertCount(2, $crawler->filter('.venue-facts dl'));
         self::assertCount(0, $crawler->filter('.venue-facts hr'));
@@ -135,12 +135,16 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertSelectorExists('button[commandfor="room-1-info"]');
         self::assertSelectorExists('button[commandfor="room-1-facts"]');
         self::assertSelectorNotExists('button[commandfor^="room-2-"]');
-        self::assertSelectorTextContains('#room-1-info', 'Theater (sitzend): 60 - 250 Personen');
-        self::assertSelectorTextContains('#room-1-info', 'Seminar (sitzend): 120 Personen');
+        self::assertSame(['50 - 180 Personen'], $crawler->filter('.venue-room__capacity')->each(static fn (Crawler $p): string => $p->text()), 'the banquet range (#83 P-1)');
+        self::assertSame(
+            ['Bankett (sitzend): 50 - 180 Personen', 'Apéro, Party (stehend): 300 Personen'],
+            $crawler->filter('#room-1-info li')->each(static fn (Crawler $li): string => $li->text()),
+        );
         self::assertSelectorTextContains('#room-1-info', 'Der grosse Saal mit Kronleuchtern.');
-        self::assertSelectorTextContains('#room-1-facts', 'Fläche: 220 m²');
-        self::assertSelectorTextContains('#room-1-facts', 'Raumhöhe: 4 m');
-        self::assertSelectorTextContains('#room-1-facts', 'Boden: Parkett');
+        self::assertSame(['Fläche: 220 m²', 'Mit Tageslicht'], $crawler->filter('#room-1-facts li')->each(static fn (Crawler $li): string => $li->text()));
+        foreach (['Raumhöhe', 'Boden', 'Seminar', 'Theater'] as $struck) {
+            self::assertStringNotContainsString($struck, $crawler->filter('.venue-rooms')->text(), $struck.' was struck in #83');
+        }
 
         // Häufige Fragen (#69): the answered «Location-Profil» questions, then the daylight row.
         self::assertSame(
@@ -157,12 +161,12 @@ final class VenueDetailControllerTest extends WebTestCase
         );
         self::assertSame(
             [
-                "50–300 Gäste. 1'200 Plätze sitzend. 1'500 Plätze stehend zum Apéro.",
+                "50–300 Gäste. 1'500 Plätze stehend zum Apéro.",
                 'Seestrasse 1, 8001 Zürich. Kanton Zürich. 0.9 km bis Bahnhof Zürich Stadelhofen.',
                 'Freie Trauung drinnen.',
                 'Sperrstunde 02:00 Uhr.',
                 'Preisniveau Mittel. Frag die Offerte direkt bei der Location an.',
-                'Ja, eigenes Catering ist möglich.',
+                'Ja, neben dem hauseigenen Catering kannst du einen eigenen Caterer mitbringen.',
                 '100 Parkplätze (kostenlos)',
             ],
             $crawler->filter('.venue-faq__item dd')->each(static fn (Crawler $dd): string => $dd->text()),
@@ -323,6 +327,37 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertSelectorNotExists('.similar-venues');
     }
 
+    public function test_the_venues_own_questions_follow_the_generated_ones_and_gratis_hides_them(): void
+    {
+        $venue = DetailVenues::withFaqEntries($this->em, DetailVenues::full($this->em));
+        DetailVenues::minimal('andere-location-1', 'Andere Location 1');
+
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
+
+        $questions = $crawler->filter('.venue-faq__item dt')->each(static fn (Crawler $dt): string => $dt->text());
+        self::assertCount(9, $questions);
+        self::assertSame('Gibt es Parkplätze bei Schloss Seeblick?', $questions[6], 'the generated questions come first');
+        self::assertSame(['Gibt es Parkplätze?', 'Dürfen Hunde mit?'], \array_slice($questions, 7), 'then the own ones, by position');
+        $answers = $crawler->filter('.venue-faq__item dd');
+        self::assertSame('Ja, an der Leine.', $answers->last()->text());
+        self::assertMatchesRegularExpression('~^Ja, 40 vor dem Haus\.<br ?/?>\s*Sie sind gratis\.$~', trim($answers->eq(7)->html()), 'a line break shows as <br>');
+        self::assertSame('Tageslicht?', $crawler->filter('.venue-faq__list > div')->last()->filter('dt')->text(), 'the daylight row stays last');
+
+        // By SQL: each request reboots the kernel, which clears the entity manager and detaches $venue.
+        $this->em->getConnection()->executeStatement("UPDATE venues SET package = 'free' WHERE id = ?", [$venue->id()]);
+
+        $this->page('/location/'.DetailVenues::FULL_SLUG);
+
+        self::assertSelectorNotExists('.venue-faq');
+        self::assertStringNotContainsString('Dürfen Hunde mit?', (string) $this->client->getResponse()->getContent());
+
+        $this->em->getConnection()->executeStatement("UPDATE venues SET package = 'standard' WHERE id = ?", [$venue->id()]);
+
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
+
+        self::assertSame('Dürfen Hunde mit?', $crawler->filter('.venue-faq__item dt')->last()->text());
+    }
+
     public function test_headers_are_publicly_cacheable_without_session(): void
     {
         DetailVenues::minimal();
@@ -440,22 +475,21 @@ final class VenueDetailControllerTest extends WebTestCase
 
         self::assertSelectorTextSame('.venue-wedding h2', 'Hochzeit');
         self::assertSame(
-            ['Preisniveau', 'Ambiente', 'Sitzplätze und Stehplätze', 'Trauung', 'Party und Sperrstunde', 'Ausstattung', 'Essen', 'Nutzung', 'Dienstleister', 'Sprachen', 'Öffnungszeiten'],
+            ['Preisniveau', 'Ambiente', 'Kapazität', 'Trauung', 'Party und Sperrstunde', 'Ausstattung', 'Catering', 'Essen', 'Nutzung', 'Sprachen'],
             $crawler->filter('.venue-wedding dt')->each(static fn (Crawler $dt): string => $dt->text()),
         );
         self::assertSame(
             [
                 'Mittel',
                 'Romantisch am Wasser',
-                "1'200 Sitzplätze 1'500 Stehplätze Mit Tanzfläche 900 Sitzplätze.",
+                "1'500 Stehplätze",
                 'Freie Trauung drinnen',
                 'Mit Einschränkung Sperrstunde 02:00 Uhr Musik im Saal bis 2 Uhr.',
                 'Tanzfläche',
+                'Hauseigen oder eigener Caterer',
                 'Vegetarisch Glutenfrei',
-                'Exklusiv (nur eine Hochzeit)',
-                'DJs',
+                'Exklusiv (nur deine Hochzeit)',
                 'Deutsch Englisch',
-                'Mai bis Oktober, täglich ab 10 Uhr',
             ],
             $crawler->filter('.venue-wedding dd')->each(static fn (Crawler $dd): string => $dd->text()),
         );
@@ -465,6 +499,70 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertSame('Instagram', $instagram->text());
         self::assertSame('nofollow noopener', $instagram->attr('rel'));
         self::assertSame('_blank', $instagram->attr('target'));
+    }
+
+    /**
+     * #83: the numbers beside their ticks. Zapfengeld (a Standard field) shows from Standard, catering, rooms on site
+     * and parking on every package; no struck label (Geeignet für, Mobiliar, Dienstleister, Öffnungszeiten) renders.
+     */
+    public function test_the_wedding_section_shows_the_numbers_of_form_cleanup(): void
+    {
+        $venue = DetailVenues::withFormCleanup($this->em, DetailVenues::full($this->em));
+
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
+
+        $rows = [];
+        $crawler->filter('.venue-wedding .venue-facts__row')->each(static function (Crawler $row) use (&$rows): void {
+            $rows[$row->filter('dt')->text()] = $row->filter('dd')->text();
+        });
+        self::assertSame('40 Parkplätze (gratis)', $rows['Parkplätze']);
+        self::assertSame('Zimmer vor Ort: 12', $rows['Übernachtung']);
+        self::assertSame('Hauseigen oder eigener Caterer', $rows['Catering']);
+        self::assertSame('CHF 15 pro Flasche', $rows['Zapfengeld']);
+        self::assertSame(['Ausstattung', 'Parkplätze', 'Übernachtung'], \array_slice(array_keys($rows), 5, 3), 'parking and rooms follow Ausstattung');
+        self::assertSame(['Catering', 'Zapfengeld', 'Essen'], \array_slice(array_keys($rows), 8, 3), 'catering and Zapfengeld precede Essen');
+        foreach (['Geeignet für', 'Mobiliar', 'Dienstleister', 'Öffnungszeiten', 'Sitzplätze'] as $struck) {
+            self::assertStringNotContainsString($struck, $crawler->filter('main')->text(), $struck.' was struck in #83');
+        }
+        self::assertSame('Ja, du kannst vor Ort übernachten, es gibt 12 Zimmer.', $this->faqAnswer($crawler, 'Kann man in Schloss Seeblick übernachten?'));
+        self::assertSame('Ja, es gibt 40 Parkplätze. Die Parkplätze sind gratis. 100 Parkplätze (kostenlos)', $this->faqAnswer($crawler, 'Gibt es Parkplätze bei Schloss Seeblick?'));
+
+        $venue->changePackage(Package::Free, null);
+        $venue->describeParking(1, false);
+        $this->em->flush();
+
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
+
+        $labels = $crawler->filter('.venue-wedding dt')->each(static fn (Crawler $dt): string => $dt->text());
+        self::assertNotContains('Zapfengeld', $labels, 'a Standard field');
+        self::assertStringNotContainsString('Zapfengeld', $crawler->filter('.venue-wedding')->text(), 'nor its tick');
+        self::assertContains('Catering', $labels);
+        self::assertSelectorTextContains('.venue-wedding', '1 Parkplatz (kostenpflichtig)');
+        self::assertSelectorTextContains('.venue-wedding', 'Zimmer vor Ort: 12');
+    }
+
+    public function test_a_room_without_daylight_says_so(): void
+    {
+        $venue = DetailVenues::full($this->em);
+        $this->em->getConnection()->executeStatement('UPDATE rooms SET daylight = FALSE WHERE venue_id = ?', [$venue->id()]);
+
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
+
+        self::assertSelectorTextContains('#room-1-facts', 'Ohne Tageslicht');
+        self::assertSelectorExists('button[commandfor="room-2-facts"]', 'a known "no" opens the Eckdaten of the cellar too');
+        self::assertSelectorTextSame('.venue-faq__daylight dd', 'Nein');
+    }
+
+    private function faqAnswer(Crawler $crawler, string $question): ?string
+    {
+        foreach ($crawler->filter('.venue-faq__item') as $item) {
+            $row = new Crawler($item);
+            if ($row->filter('dt')->text() === $question) {
+                return $row->filter('dd')->text();
+            }
+        }
+
+        return null;
     }
 
     public function test_a_venue_that_is_no_apero_location_has_no_apero_line(): void

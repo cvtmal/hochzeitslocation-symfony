@@ -7,8 +7,7 @@ namespace App\Tests\Integration\Venues;
 use App\Geo\ValueObject\Canton;
 use App\Venues\ContentFormat;
 use App\Venues\ValueObject\Award;
-use App\Venues\ValueObject\FloorMaterial;
-use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
@@ -37,8 +36,7 @@ final class ContentSchemaVocabularyTest extends KernelTestCase
         yield 'award' => ['properties.award.enum', Award::class];
         yield 'main kind' => ['properties.main_kind.enum', VenueKind::class];
         yield 'status' => ['properties.status.enum', VenueStatus::class];
-        yield 'own catering' => ['properties.faq.properties.own_catering.enum', OwnCatering::class];
-        yield 'floor material' => ['properties.rooms.items.properties.floor_material.enum', FloorMaterial::class];
+        yield 'catering' => ['properties.catering.enum', Catering::class];
         yield 'seating' => ['properties.rooms.items.properties.seating.propertyNames.enum', Seating::class];
         yield 'price level' => ['properties.price_level.enum', PriceLevel::class];
         yield 'party' => ['properties.party.properties.allowed.enum', PartyAllowed::class];
@@ -71,14 +69,14 @@ final class ContentSchemaVocabularyTest extends KernelTestCase
 
             self::assertSame($codes, self::at('properties.terms.properties.'.$group->value.'.items.enum'), $group->value);
         }
-        foreach (['setting', 'suitable_for'] as $group) {
-            self::assertSame(self::at('properties.terms.properties.'.$group.'.items.enum'), self::at('properties.main_terms.properties.'.$group.'.enum'), $group);
-        }
+        self::assertSame(self::at('properties.terms.properties.setting.items.enum'), self::at('properties.main_terms.properties.setting.enum'));
         self::assertSame(self::at('properties.main_kind.enum'), self::at('properties.terms.properties.kind.items.enum'));
         self::assertSame(3, self::at('properties.terms.properties.kind.maxItems'));
+        // P-10 (#83): one usage per venue, as uk_venue_terms_venue_id_usage.
+        self::assertSame(1, self::at('properties.terms.properties.usage.maxItems'));
         $main = self::at('properties.main_terms.properties');
         self::assertInstanceOf(\stdClass::class, $main);
-        self::assertSame(['setting', 'suitable_for'], array_keys(get_object_vars($main)));
+        self::assertSame(['setting'], array_keys(get_object_vars($main)));
     }
 
     public function test_key_patterns_equal_the_php_pattern(): void

@@ -12,10 +12,10 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Http\RecordingHttpCachePurger;
 use App\Tests\Support\Portal\PortalSession;
 use App\Tests\Support\Venues\DetailVenues;
-use App\Venues\Command\AnswerVenueFaq;
 use App\Venues\Command\ChangeVenueBilling;
 use App\Venues\Command\ChangeVenueCapacity;
 use App\Venues\Command\ChangeVenueContact;
+use App\Venues\Command\ChangeVenueFaqEntries;
 use App\Venues\Command\ChangeVenueOffer;
 use App\Venues\Command\ChangeVenuePartners;
 use App\Venues\Command\ChangeVenuePrices;
@@ -55,15 +55,15 @@ final class LocationCardsTest extends WebTestCase
         yield 'texts' => [LocationCard::Texts, self::TEXTS_CHANGE, ChangeVenueTexts::class, 'texts.de.summary'];
         yield 'address' => [LocationCard::Address, ['street' => 'Seeweg 3'], RelocateVenue::class, 'street'];
         yield 'terms' => [LocationCard::Terms, ['setting' => ['lake']], ChangeVenueTerms::class, 'terms.setting'];
-        yield 'wedding' => [LocationCard::Wedding, ['capacitySeated' => '60'], ChangeVenueWeddingFacts::class, 'capacitySeated'];
+        yield 'wedding' => [LocationCard::Wedding, ['overnightRooms' => '12'], ChangeVenueWeddingFacts::class, 'overnightRooms'];
         yield 'prices' => [LocationCard::Prices, ['menuFrom' => '150'], ChangeVenuePrices::class, 'menuFrom'];
         yield 'wedding_packages' => [LocationCard::WeddingPackages, ['rows' => ['0' => ['title' => 'Apéro', 'price' => '45', 'priceUnit' => 'per_guest']]], ChangeVenueWeddingPackages::class, 'rows'];
         yield 'story' => [LocationCard::Story, ['videoUrl' => 'https://youtu.be/dQw4w9WgXcQ'], ChangeVenueStory::class, 'videoUrl'];
         yield 'partners' => [LocationCard::Partners, ['rows' => ['0' => ['category' => 'dj', 'name' => 'DJ Muster']]], ChangeVenuePartners::class, 'rows'];
         yield 'contact' => [LocationCard::Contact, ['contactPerson' => 'Anna Muster'], ChangeVenueContact::class, 'contactPerson'];
+        yield 'faq' => [LocationCard::Faq, ['rows' => ['0' => ['question' => 'Gibt es Parkplätze?', 'answer' => 'Ja, 40 vor dem Haus.']]], ChangeVenueFaqEntries::class, 'rows'];
         yield 'billing' => [LocationCard::Billing, ['legalName' => 'Muster AG'], ChangeVenueBilling::class, 'legalName'];
         yield 'offer' => [LocationCard::Offer, ['offerUntil' => '2030-03-31'], ChangeVenueOffer::class, 'offerUntil'];
-        yield 'faq' => [LocationCard::Faq, ['daylight' => 'yes'], AnswerVenueFaq::class, 'daylight'];
         yield 'capacity' => [LocationCard::Capacity, self::CAPACITY_CHANGE, ChangeVenueCapacity::class, 'capacityMax'];
     }
 
@@ -234,6 +234,7 @@ final class LocationCardsTest extends WebTestCase
             'Im Paket Gratis zeigt das Profil Telefon, E-Mail, Website, Instagram und Ansprechperson nicht. Anfragen über das Formular kommen weiterhin an.',
             $crawler->filter('.package-notice')->each(static fn (Crawler $notice): string => $notice->text()),
         );
+        self::assertSame('Im Paket Gratis zeigt das Profil die Häufigen Fragen nicht.', $crawler->filter('#haeufige-fragen .package-notice')->text());
     }
 
     /**

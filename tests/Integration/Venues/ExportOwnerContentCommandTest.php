@@ -75,28 +75,28 @@ final class ExportOwnerContentCommandTest extends KernelTestCase
 
         $older = $this->venueRow(self::key());
         \assert(false !== $older);
-        self::assertSame(['medium', 120, 150, null, true, null], [$older['price_level'], $older['capacity_seated'], $older['capacity_standing'], $older['party'], $older['has_curfew'], $older['own_catering']]);
+        self::assertSame(['medium', 150, null, true, null], [$older['price_level'], $older['capacity_standing'], $older['party'], $older['has_curfew'], $older['catering']]);
         self::assertSame('02:00', $this->curfew(self::key()));
         self::assertSame('farm_barn', $older['main_kind']);
         self::assertSame([
             'amenity.dance_floor', 'ceremony.chapel', 'ceremony.civil_ceremony', 'dining.vegan', 'dining.vegetarian',
-            'language.de', 'language.en', 'setting.countryside*', 'suitable_for.wedding*', 'surroundings.garden', 'usage.exclusive', 'vendor.dj', 'vendor.photography',
+            'language.de', 'language.en', 'setting.countryside*', 'surroundings.garden', 'usage.exclusive',
         ], $this->terms(self::key()));
-        self::assertSame(['Ländlich', null, null, null, null], $this->texts(self::key()));
+        self::assertSame(['Ländlich', null, null], $this->texts(self::key()));
         self::assertSame([[1, null], [2, self::OLDER_ALT], [3, null]], $this->photoRows(self::key()));
 
         $newer = $this->venueRow(self::newerKey());
         \assert(false !== $newer);
-        self::assertSame(['exclusive', 120, 100, 'yes', true, 'allowed'], [$newer['price_level'], $newer['capacity_seated'], $newer['capacity_standing'], $newer['party'], $newer['has_curfew'], $newer['own_catering']]);
+        self::assertSame(['exclusive', 100, 'yes', true, 'own_only'], [$newer['price_level'], $newer['capacity_standing'], $newer['party'], $newer['has_curfew'], $newer['catering']]);
         self::assertSame('00:00', $this->curfew(self::newerKey()));
         self::assertSame('hotel', $newer['main_kind']);
         self::assertSame([
-            'amenity.dance_floor', 'amenity.external_caterers', 'amenity.parking', 'ceremony.civil_ceremony', 'ceremony.free_ceremony',
-            'dining.gluten_free', 'dining.kids_menu', 'kind.restaurant', 'language.de', 'language.fr', 'setting.city', 'setting.lake', 'suitable_for.wedding*',
-            'usage.wedding_and_regular', 'vendor.officiant', 'vendor.wedding_planner',
+            'amenity.dance_floor', 'amenity.parking', 'ceremony.civil_ceremony', 'ceremony.free_ceremony',
+            'dining.gluten_free', 'dining.kids_menu', 'kind.restaurant', 'language.de', 'language.fr', 'setting.city', 'setting.lake',
+            'usage.wedding_and_regular',
         ], $this->terms(self::newerKey()));
-        [$ambience, $capacityNote, $partyNote, $openingHours, $parkingText] = $this->texts(self::newerKey());
-        self::assertSame(['Urban am See', 'Gesetztes Essen: max. 120 Personen', 'Mai bis Oktober, täglich', '25 Parkplätze'], [$ambience, $capacityNote, $openingHours, $parkingText]);
+        [$ambience, $partyNote, $parkingText] = $this->texts(self::newerKey());
+        self::assertSame(['Urban am See', '25 Parkplätze'], [$ambience, $parkingText]);
         self::assertIsString($partyNote);
         self::assertStringContainsString('24 Uhr', $partyNote);
         self::assertSame([[1, self::NEWER_ALT], [2, null]], $this->photoRows(self::newerKey()));
@@ -141,21 +141,50 @@ final class ExportOwnerContentCommandTest extends KernelTestCase
         $data = $this->yaml(self::key());
         $data['package'] = 'premium';
         $data['award'] = 'beliebte_location';
-        $data['faq'] = ['daylight' => true];
         \assert(\is_array($data['terms']));
-        $data['terms']['furniture'] = ['chairs'];
-        $data['rooms'] = [['key' => 'saal', 'translations' => ['de' => ['name' => 'Erfundener Saal']]]];
+        $data['terms']['service'] = ['furniture_included'];
+        $data['rooms'] = [['key' => 'saal', 'translations' => ['de' => ['name' => 'Erfundener Saal']], 'daylight' => true]];
         file_put_contents($this->file(self::key()), Yaml::dump($data, 8, 2));
 
         self::assertSame(Command::SUCCESS, $this->ownerExport());
         $after = $this->yaml(self::key());
 
         self::assertSame(['premium', 'beliebte_location'], [$after['package'], $after['award']]);
-        self::assertSame(['daylight' => true], $after['faq']);
         \assert(\is_array($after['terms']));
-        self::assertSame(['chairs'], $after['terms']['furniture']);
+        self::assertSame(['furniture_included'], $after['terms']['service']);
         self::assertSame($data['rooms'], $after['rooms']);
         self::assertSame(Command::SUCCESS, $this->import());
+    }
+
+    /** #83 (P-7): the paths the export wrote before #83 go, so an older generated folder imports again. */
+    public function test_a_re_export_removes_the_paths_83_took_out_of_the_format(): void
+    {
+        $this->exportBoth([self::olderRow()]);
+        $data = $this->yaml(self::key());
+        \assert(\is_array($data['capacity']) && \is_array($data['terms']) && \is_array($data['main_terms']) && \is_array($data['translations']) && \is_array($data['translations']['de']));
+        $data['capacity']['seated'] = 120;
+        $data['faq'] = ['own_catering' => 'allowed'];
+        $data['terms']['suitable_for'] = ['wedding'];
+        $data['terms']['vendor'] = ['dj'];
+        $data['main_terms']['suitable_for'] = 'wedding';
+        $data['translations']['de']['capacity_note'] = 'Gesetztes Essen: 120 Personen';
+        $data['translations']['de']['opening_hours'] = 'Mai bis Oktober';
+        file_put_contents($this->file(self::key()), Yaml::dump($data, 8, 2));
+        self::assertSame(Command::FAILURE, $this->import());
+
+        self::assertSame(Command::SUCCESS, $this->ownerExport());
+        $after = $this->yaml(self::key());
+
+        self::assertArrayNotHasKey('faq', $after);
+        \assert(\is_array($after['capacity']) && \is_array($after['terms']) && \is_array($after['main_terms']));
+        self::assertArrayNotHasKey('seated', $after['capacity']);
+        self::assertArrayNotHasKey('suitable_for', $after['terms']);
+        self::assertArrayNotHasKey('vendor', $after['terms']);
+        self::assertSame(['setting'], array_keys($after['main_terms']));
+        $de = self::de($after);
+        self::assertArrayNotHasKey('capacity_note', $de);
+        self::assertArrayNotHasKey('opening_hours', $de);
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
     }
 
     public function test_a_fact_the_csv_no_longer_holds_is_removed_and_reset_by_the_import(): void
@@ -169,14 +198,13 @@ final class ExportOwnerContentCommandTest extends KernelTestCase
 
         self::assertArrayNotHasKey('price_level', $data);
         self::assertArrayNotHasKey('party', $data);
-        self::assertArrayNotHasKey('faq', $data);
+        self::assertArrayNotHasKey('catering', $data);
         $de = self::de($data);
-        self::assertArrayNotHasKey('opening_hours', $de);
         self::assertArrayNotHasKey('parking_text', $de);
         self::assertSame(Command::SUCCESS, $this->import());
         $row = $this->venueRow(self::newerKey());
         \assert(false !== $row);
-        self::assertSame([null, null, null, null], [$row['price_level'], $row['party'], $row['has_curfew'], $row['own_catering']]);
+        self::assertSame([null, null, null, null], [$row['price_level'], $row['party'], $row['has_curfew'], $row['catering']]);
     }
 
     public function test_a_row_without_a_folder_is_unresolved_and_the_others_are_written(): void
@@ -478,14 +506,14 @@ final class ExportOwnerContentCommandTest extends KernelTestCase
     }
 
     /**
-     * ambience, capacity_note, party_note, opening_hours, parking_text of the de translation.
+     * ambience, party_note, parking_text of the de translation.
      *
      * @return list<?string>
      */
     private function texts(string $key): array
     {
         $row = $this->connection->fetchAssociative(
-            "SELECT t.ambience, t.capacity_note, t.party_note, t.opening_hours, t.parking_text FROM venue_translations t JOIN venues v ON v.id = t.venue_id WHERE v.content_key = ? AND t.locale = 'de'",
+            "SELECT t.ambience, t.party_note, t.parking_text FROM venue_translations t JOIN venues v ON v.id = t.venue_id WHERE v.content_key = ? AND t.locale = 'de'",
             [$key],
         );
         \assert(false !== $row);

@@ -26,9 +26,7 @@ final class VenueTermsData implements VenueCardData
         TermGroup::Setting,
         TermGroup::Kind,
         TermGroup::Style,
-        TermGroup::SuitableFor,
         TermGroup::Infrastructure,
-        TermGroup::Furniture,
         TermGroup::Technology,
         TermGroup::Surroundings,
     ];

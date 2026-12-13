@@ -27,6 +27,7 @@ use App\Venues\Entity\VenueTerm;
 use App\Venues\Entity\VenueTranslation;
 use App\Venues\Exception\InvalidContent;
 use App\Venues\Exception\UnresolvedTown;
+use App\Venues\FaqEntrySet;
 use App\Venues\PartnerSet;
 use App\Venues\PhotoPipeline;
 use App\Venues\PublishedMedia;
@@ -34,6 +35,7 @@ use App\Venues\Repository\TaxonomyTermRepository;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\RoomSummary;
 use App\Venues\TownResolver;
+use App\Venues\ValueObject\Content\FaqEntryContent;
 use App\Venues\ValueObject\Content\PartnerContent;
 use App\Venues\ValueObject\Content\PhotoContent;
 use App\Venues\ValueObject\Content\RoomContent;
@@ -68,7 +70,7 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * 5. New photos: store the original content-addressed under MEDIA_ROOT and render the
  *    variants into a staging directory, all before the first DB write.
  * 6. Write: the venue's fields; translations and slugs (old slug to venue_slug_history);
- *    terms, every translation set, the Hochzeitspakete and the partners (#70) replaced; rooms, photos and
+ *    terms, every translation set, the Hochzeitspakete, the partners (#70) and the own FAQ entries replaced; rooms, photos and
  *    documents kept when their identity matches (room key; room key + original; original)
  *    and moved in two flushes because their position uniques are not deferrable.
  * 7. Publish the new variants and PDFs; files of removed rows are deleted by RemoveVenueFiles
@@ -102,6 +104,7 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
         private readonly MessageBusInterface $commandBus,
         private readonly WeddingPackageSet $weddingPackages,
         private readonly PartnerSet $partners,
+        private readonly FaqEntrySet $faqEntries,
     ) {
     }
 
@@ -251,6 +254,10 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
                 'name' => $partner->name,
                 'website' => $partner->website,
             ], $content->partners));
+            $this->faqEntries->replace($venue, array_map(static fn (FaqEntryContent $entry): array => [
+                'question' => $entry->question,
+                'answer' => $entry->answer,
+            ], $content->faqEntries));
 
             $this->applyTranslations($content, $venue, $town, $isNew ? null : $oldName, $existing['translations']);
             $this->applyTerms($content, $venue);
@@ -259,15 +266,15 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
             foreach ($content->rooms as $index => $roomContent) {
                 $room = $roomsByKey[$roomContent->key] ?? null;
                 if (null === $room) {
-                    $room = new Room($venue, $index + 1, $roomContent->capacityMin, $roomContent->capacityMax, $roomContent->areaM2, $roomContent->heightM, $roomContent->floorMaterial, $roomContent->key);
+                    $room = new Room($venue, $index + 1, $roomContent->areaM2, $roomContent->daylight, $roomContent->key);
                     $this->em->persist($room);
                 } else {
                     $room->moveTo($index + 1);
-                    $room->reshape($roomContent->capacityMin, $roomContent->capacityMax, $roomContent->areaM2, $roomContent->heightM, $roomContent->floorMaterial);
+                    $room->reshape($roomContent->areaM2, $roomContent->daylight);
                 }
                 foreach (Seating::cases() as $seating) {
                     $range = $roomContent->seating[$seating->value] ?? ['min' => null, 'max' => null];
-                    $room->offerSeating($seating, $range['min'], $range['max']);
+                    $room->offerSeating($seating, $seating->hasMinimum() ? $range['min'] : null, $range['max']);
                 }
                 foreach ($roomContent->translations as $locale => $text) {
                     $this->em->persist(new RoomTranslation($room, $locale, $text['name'], $text['description']));
@@ -387,7 +394,6 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
         }
         $venue->changeContact($content->phone, $content->inquiryEmail, $content->website, $content->contactPerson);
         $venue->changeDistances($content->stationKm, $content->stationName, $content->highwayKm, $content->highwayName, $content->airportKm, $content->airportName);
-        $venue->answerFaq($content->ownCatering, $content->daylight);
         // ContentReader refused a published file without a main kind, and a main kind among the further kinds.
         $venue->changeMainKind($content->mainKind);
         // A menu price sets the level; without one the folder's price_level stays (#70, P1).
@@ -395,13 +401,17 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
         // ContentReader refused a link of another host, so this never throws.
         $venue->changeVideo(VideoLink::fromInput($content->videoUrl));
         $venue->changeAperoLocation($content->aperoLocation);
-        $venue->changeSeatingCapacity($content->capacitySeated, $content->capacityStanding);
+        $venue->changeStandingCapacity($content->capacityStanding);
         $venue->describePartyRules($content->party, $content->hasCurfew, $content->curfewAt, $content->curfewExtendable);
         $venue->changeInstagram($content->instagram);
         // #79: like the prices, a key the folder leaves out clears its field.
         $venue->describeOvernight($content->hotelNearbyKm);
         $venue->changeBilling($content->legalName, $content->billingAddress);
         $venue->changeOfferPeriod($content->offerFrom, $content->offerUntil);
+        // #83: the same; ContentReader refused a number or the free flag without its amenity tick.
+        $venue->describeCatering($content->catering, $content->corkageRappen);
+        $venue->changeOvernightRooms($content->overnightRooms);
+        $venue->describeParking($content->parkingSpaces, $content->parkingFree);
 
         return $venue;
     }
@@ -443,7 +453,7 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
             } else {
                 $row->revise($slug, $text['summary'], $text['description'], $text['metaDescription'], $text['parkingText']);
             }
-            $row->describeWedding($text['ambience'], $text['capacityNote'], $text['partyNote'], $text['openingHours']);
+            $row->describeWedding($text['ambience'], $text['partyNote']);
             $row->changeRegion($text['region']);
             $row->answerQuestions($text['answerUnique'], $text['answerPhotoSpot'], $text['answerTip']);
             $row->describeOffer($text['offer']);

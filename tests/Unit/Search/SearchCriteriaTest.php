@@ -29,7 +29,6 @@ final class SearchCriteriaTest extends TestCase
             'style' => ['rustic', 'modern'],
             'building' => ['castle', 'farm'],
             'infrastructure' => ['wifi', 'air_conditioning'],
-            'furniture' => ['chairs'],
             'technology' => ['projector_screen'],
             'surroundings' => ['garden', 'spa_wellness', 'playground'],
             'ceremony' => ['chapel', 'free_ceremony', 'free_ceremony_outdoor', 'church_nearby'],
@@ -110,6 +109,29 @@ final class SearchCriteriaTest extends TestCase
         $again = $this->fromUrl(http_build_query($criteria->toQuery()));
         self::assertEquals($criteria, $again);
         self::assertSame($criteria->toQuery(), $again->toQuery());
+    }
+
+    public function test_external_caterers_is_an_alias_kept_without_a_vocabulary_row(): void
+    {
+        // #83: the term is gone (no KnownTerms row here), the URL value stays and filters on venues.catering.
+        $criteria = $this->fromUrl('amenity[]=external_caterers&amenity[]=overnight');
+
+        self::assertSame(['external_caterers', 'overnight'], $criteria->termCodes(TermGroup::Amenity));
+        self::assertSame(['amenity' => ['external_caterers', 'overnight']], $criteria->toQuery());
+        self::assertTrue(SearchCriteria::isAlias(TermGroup::Amenity, 'external_caterers'));
+        self::assertFalse(SearchCriteria::isAlias(TermGroup::Amenity, 'overnight'));
+        self::assertFalse(SearchCriteria::isAlias(TermGroup::Usage, 'external_caterers'));
+        self::assertSame([], $this->fromUrl('usage[]=external_caterers')->toQuery(), 'An alias holds only in its own group.');
+        self::assertEquals($criteria, $this->fromUrl(http_build_query($criteria->toQuery())));
+    }
+
+    public function test_every_alias_is_a_filter_code(): void
+    {
+        foreach (SearchCriteria::ALIAS_CODES as $group => $codes) {
+            foreach ($codes as $code) {
+                self::assertTrue(SearchCriteria::offers(TermGroup::from($group), $code), $group.'.'.$code);
+            }
+        }
     }
 
     public function test_a_url_without_the_wedding_filters_keeps_its_query(): void

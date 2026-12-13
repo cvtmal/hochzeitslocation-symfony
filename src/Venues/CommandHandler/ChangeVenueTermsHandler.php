@@ -12,8 +12,8 @@ use App\Venues\VenueEditing;
 use App\Venues\VenueTermSet;
 
 /**
- * Replaces the eight filter groups and writes the Haupt-Art and Apéro-Location; the six wedding groups
- * stay as they are. The two kind rules span `venues.main_kind` and the `kind` terms, so they are checked
+ * Replaces the six filter groups (eight before #83 dropped suitable_for and furniture) and writes the
+ * Haupt-Art and Apéro-Location; the wedding groups stay as they are. The two kind rules span `venues.main_kind` and the `kind` terms, so they are checked
  * here, before the first write (#59, S18).
  */
 final class ChangeVenueTermsHandler implements CommandHandlerInterface
@@ -22,9 +22,7 @@ final class ChangeVenueTermsHandler implements CommandHandlerInterface
         TermGroup::Setting,
         TermGroup::Kind,
         TermGroup::Style,
-        TermGroup::SuitableFor,
         TermGroup::Infrastructure,
-        TermGroup::Furniture,
         TermGroup::Technology,
         TermGroup::Surroundings,
     ];
