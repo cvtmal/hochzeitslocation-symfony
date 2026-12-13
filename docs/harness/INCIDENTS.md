@@ -59,6 +59,13 @@ Binds: CTO
 Rule: Every session started from now on runs on `claude-opus-5-5`: a teammate is started with `--model claude-opus-5-5` on its `claude --bg` line, and the main checkout holds `.claude/settings.local.json` with `{"model": "claude-opus-5-5"}` (git-ignored, written by CTO-5 at its handover) so that `harness successor` starts the next CTO on it. Sessions already running keep their model until they end. This replaces "teammates inherit your model" of the CTO playbook §5 until the owner says otherwise.
 Upstream: project only
 
+### L-7 · Lane ports in every compose call
+Date: 2026-12-13
+From: c74-impl-3 (#74): `docker compose --profile tools run` (vnu) without the lane's port variables recreated the lane's database on 5432 and dropped it mid-test
+Binds: teammates
+Rule: In a lane, every Bash call that runs `make` or `docker compose` exports the lane's `NGINX_HOST_PORT`, `DB_HOST_PORT` and `MAILPIT_HOST_PORT` in that same call (shell state does not persist between calls). `make validate-html` cannot check a signed URL (it appends `_profile=0`).
+Upstream: project only
+
 ## Incidents
 
 What went wrong with the harness itself (not with the application) in this project, why, and what changed so it does not happen again. Newest last, ids `P-<n>`, in the form of the engine's entries:
