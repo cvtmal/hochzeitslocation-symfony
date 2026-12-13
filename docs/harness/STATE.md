@@ -38,14 +38,14 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #85 `geo-auto` | plan **as a background session** | `c85-plan` (id `577bf96c`) | B · 8002 | 12-13 20:2x | W6 L. Lane synced to `5689f65`. Research D-041. Prompt template `.rpi-tracking/cto/p-c85-plan.txt` |
 | (lane C free) | free | — | C · 8003 | — | — |
 | (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
-| #86 `konto-form` | research **as a background session** | `c86-research` (id `410ad3e6`) | A · 8001 | 12-13 21:3x | W7 M. Started before #85 landed (reads main only); plan after #85 lands and the lane is synced |
+| #86 `konto-form` | research done (D-042); plan waits for #85's landing + `harness lane sync konto-form` | — | A · 8001 | 12-13 21:3x | W7 M. Plan prompt: re-check the artifact's 9 #85 points against synced code |
 
 ## Next actions
 
 Written by CTO-12 at 21:2x. Every teammate is a background session on Opus 5.5 (report file = `<lane>/.rpi-tracking/reports/<name>.md`). Rebuild one watcher per running session (`bash .rpi-tracking/cto/w.sh <name> <slug> 200` as a background Bash command from the main checkout) and the watchdog cron (every 10 minutes). Prompts in `.rpi-tracking/cto/`: `p-c85-plan.txt`, `p-c85-research.txt`, `p-c83-impl-3.txt` (implement), `p-c83-review.txt` (review); copy with python.
 
 1. **#85 `geo-auto`** (lane B, 8002): `c85-plan` (id `577bf96c`) runs. On its report: `claude stop`/`claude rm`, then `c85-impl` (template `p-c83-impl-3.txt`, lane B ports, plan's segment 1 up to the handoff point), then `c85-impl-2`, then `c85-review`.
-2. **#86 `konto-form`** (lane A, 8001): `c86-research` (id `410ad3e6`) runs. Plan only after #85 lands and `harness lane sync konto-form`.
+2. **#86 `konto-form`** (lane A, 8001): research done (D-042). Plan only after #85 lands and `harness lane sync konto-form`.
 3. CI run 49158981316 of `5689f65` (#83) was in progress at 21:21: check it.
 4. Spawn line: `( cd .claude/worktrees/<slug> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`; after a report: `claude stop <id>`, `claude rm <id>`.
 
