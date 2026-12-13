@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 9
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
-- **Wave in progress:** W1: #67 landed `1552e51` 00:40, #68 landed `2da2566` 02:04, #69 landed `b1088c2` 02:31 (CTO-6). Tell `c66-impl-3`: #69 is on main, so #66 merges `faq_jsonld` at its rebase and checks that the breadcrumb's region link opens `/<slug>`. W0 is complete (#58–#64, #87 all landed; #63 `a5e2cb5` at 23:57). W1: #65 implement session 1, #66 implement segment 1 of 3, #67 review; next: #69 in lane B once the CI run of `a5e2cb5` is green, #68 in lane D after #67
+- **Wave in progress:** W2 almost done: #70, #71, #73, #74, #75 landed 13 Dec (CTO-9); #76 implementing. W3 (#77, #78) ready. `main` was red after #74 (test-order flake), fixed by `d0c373f`.
 
 ## Mechanics
 
@@ -35,22 +35,18 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #70 `venue-form-prices` | review (lands if Complete) running **as a background session** | `c70-review` (08:50; id `35775752`. Report file: `.claude/worktrees/venue-form-prices/.rpi-tracking/reports/c70-review.md`) | D · 8004 | 12-13 03:37 | critical path (W2 Must), L. Implement session 2 accepted 08:49: full gates green (6897), last `1d39b78`, outcome file written. Told to merge `_package_notice` with #71's at the rebase. Pending human: real-Chrome look, screen reader. For #77: CSP `frame-src` for YouTube/Vimeo |
-| (lanes B, C free) | waiting for the CI run of `d0c373f` (fix landed 11:27) | — | B · 8002, C · 8003 | — | After green: #80 `guides`, #81 `curated-list` (W4 Should; no Must waits for a lane until #70 lands), or #77/#78 once #70 lands |
+| (lanes B, C, D free) | waiting for the CI runs of `d0c373f` (fix, run 49098276888) and `02761b9` (#70) | — | B · 8002, C · 8003, D · 8004 | — | After both green: #77 `profile-prices-content` and #78 `filter-set` (W3 Musts, ready now: 70, 71 landed), then #80 `guides`/#81 `curated-list` (W4 Should) |
 | #76 `landing-admin` | implement segment 1 (Phases 0–5) running **as a background session** | `c76-impl` (11:07; id `8affaf35`. Report file: `.claude/worktrees/landing-admin/.rpi-tracking/reports/c76-impl.md`) | A · 8001 | 12-13 10:12 | W2, M. Lane synced to `459531b` (#75 landed): no Phase 0.3 fallback. Next: `c76-impl-2` (Phases 6–9), `c76-review` |
 
 ## Next actions
 
-Written by CTO-8 at 08:03. Every teammate is a background session on Opus 5.5 (ids and report files on the board). CTO-8's watcher script dies with it: rebuild one watcher per session (report file or 205k, § Notes "Loop for a report file and tokens") and the watchdog cron (every 10 minutes).
+Written by CTO-9 at 11:47. Every teammate is a background session on Opus 5.5 (ids and report files on the board). CTO-9's watchers and watchdog die with it: rebuild one watcher per running session and the watchdog cron (every 10 minutes). CTO-9's watcher script (report file or 205k): `F=<report>; until [ -f $F ]; do n=$(harness ctx <name> | tail -1 | grep -oE '[0-9]+\.[0-9]k' | head -1 | tr -d k); [ -n "$n" ] && [ "${n%.*}" -ge 205 ] && break; sleep 30; done`.
 
-1. **Adopt the background sessions** on the board: `c70-impl-2`, `c71-review-2`, `c73-plan`, `c74-impl`. On an accepted report: `claude stop <id>`, `claude rm <id>`.
-2. **Lane C, #71:** `c71-review-2` re-reviews and lands. After the landing: `git pull --rebase origin main`, `harness lane close profile-by-package`, row ✅ Done, «Mentor» T-51 "in Arbeit" with a dated remark (R-8 also has T-0; #77 finishes R-8). If #71 lands first, **tell `c70-impl-2`/`c70-review`** to merge `_package_notice.html.twig` subjects and `package_notice.*` keys at the rebase. Then lane C takes #75 `text-import` (Plan start, S; `content/` clone per D-022) once the landing's CI run is green, then #76.
-3. **Lane D, #70:** `c70-impl-2` (Phases 8–13) → `c70-review`. #70 lands → #77 and #78 (W3) become ready once #71 has landed too.
-4. **Lane B, #74:** `c74-impl` (Phases 1–4, was at 178k at 07:51: may stop at its checkpoint; then `c74-impl-2` from its report) → `c74-impl-2` (Phases 5–8; Step 5.3 measures the landing budget) → `c74-review`.
-5. **Lane A, #73:** `c73-plan` → `c73-impl` → `c73-review`.
-6. W3 after that: #77 (70, 71; CSP `frame-src` for YouTube/Vimeo), #78 (59, 66, 70; region chip on `/locations?region=`). W4 Should after every Must: #79–#81.
-7. Landing checks: a land is running if `ps -ax -o pid=,command= | grep 'harness land' | grep -v -e grep -e pgrep` prints a line. **`pgrep -f 'harness land'` also matches your own watcher shells** and never goes quiet. Commit locally while a land runs; push after it (`git pull --rebase origin main` first).
-8. Spawn prompt shape (CTO-8's): role line; cycle line; "You run as a background session; your report file is the channel (.rpi-tracking/reports/<name>.md). You are already in the worktree. Ports: export …"; the L-5 limits line with "Never use Read, Edit or sed on files under src/, tests/, translations/, templates/, assets/, config/, .claude/rules/ or docs/operations.md"; "Save context: …" for implement and review; "Minor findings: skip. If Complete, land with harness land." for reviews. Spawn `( cd <lane> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`.
+1. **Adopt `c76-impl`** (lane A, #76 segment 1 = Phases 0–5). On its report: `c76-impl-2` (Phases 6–9; Step 7.6 measures RecomputeVenueRegions in-request) → `c76-review`. Then «Mentor» T-4, T-11, T-15 (R-4, R-5, R-20; check with `docs/rpi-cycles.md` § Requirements) with a dated remark.
+2. **CI:** read the verdicts of `d0c373f` (run 49098276888) and `02761b9` (#70) with `gh run list --workflow ci.yaml --branch main --event push --limit 3`. Red → a `fix-<what>` lane first (plan, implement, review; no outcome file).
+3. **Both green:** open #77 `profile-prices-content` (W3 Must, M, starts at Plan; deps 70, 71; CSP `frame-src` for YouTube/Vimeo, see #70's outcome) and #78 `filter-set` (W3 Must, M, Research; deps 59, 66, 70; region chip on `/locations?region=`) in two free lanes; then #80 `guides` (W4 Should, Research) in the third. #81 after that. Every new lane: `harness lane open <slug> --no-install`; the first implement session runs `make init` (L-1).
+4. Push the harness files when no land runs (`ps -ax -o pid=,command= | grep 'harness land' | grep -v grep`): every push to `main` moves the base of a running land and forces it to rebase and rerun its gates.
+5. Spawn prompt shape: as CTO-8's (role line; cycle line; "You run as a background session; your report file is the channel (.rpi-tracking/reports/<name>.md). You are already in the worktree. Ports: export … in every Bash call that runs make or docker compose (L-7)"; L-5 limits line with the Read/Edit/sed ban list; "Save context: …" for implement and review; "Run make test and harness land as a background Bash command (L-8)" for implement and review; "Minor findings: skip. If Complete, land with harness land." for reviews). Spawn `( cd <lane> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`.
 
 ## Mentor updates waiting
 
@@ -90,6 +86,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 
 - CTO-8: Redirect-Map row 15 (`/partner` → `/`) contradicts R-51 (#84 built `/partner`): whoever builds or imports redirects skips it. «Mentor» writes this run: T-47 erledigt, T-34 in Arbeit (#84), T-19 erledigt (#72). A plan session can finish in 3 minutes; that is not a sign of a bad plan. A `make down` inside a combined command was refused by auto mode once (c71-impl-3); the next session in that lane stops the stack.
 
+- CTO-9: three lands today failed their first run only because the lane's containers were down (`land` does not start them): tell every review session "run `make up` with the lane ports before `harness land`". «Mentor» writes this run: T-51 in Arbeit (#70, #71), T-52, T-53 (#73), T-49 (#74), T-23 (#75) erledigt. Open human checks from W2: map with a real Maps key (#73), real phone for /anfrage (#74), real Chrome + screen reader for the venue editor (#70), visual check of /zuerich, /hochzeitssaal, /bodensee (#75). `InquiryRepository::findLatestIdByFingerprint` orders by createdAt without a tie-breaker (pre-#74, harmless, note only).
+
 ## CTO log
 
 One line per CTO, in exactly this form, because a predecessor waits for the first three words of its successor's line:
@@ -104,4 +102,4 @@ CTO-5 active since 2026-12-12 23:30 · handed over 00:04 at 172k on the owner's 
 CTO-6 active since 2026-12-13 00:05 · model Opus 5.5 (checked) · handed over 02:47 at 214k · landed #67 `price-page`, #68 `venue-classification`, #69 `detail-head` (in flight, all as background sessions: #65 implement session 1, #66 implement segment 3, #82 re-review and landing, #84 research)
 CTO-7 active since 2026-12-13 02:47 · model Opus 5.5 (checked) · handed over 05:58 at 215k · landed #82 `missing-venues` (`61095fc`, 03:21), #66 `landing-pages` (`2597699`, 04:18), #65 `packages` (`6632014`, 05:38) (in flight, all as background sessions: #70 implement 1, #71 research, #72 implement 2, #84 implement 3)
 CTO-8 active since 2026-12-13 05:55 · model Opus 5.5 (checked) · handed over 08:04 at 200k · landed #84 `badge-partner` (`a64c5f6`, 07:05), #72 `home-search` (`fa8d66c`, 07:39) (in flight, all as background sessions: #70 implement 2, #71 re-review, #73 plan, #74 implement 1)
-CTO-9 active since 2026-12-13 08:02 · model Opus 5.5 (checked)
+CTO-9 active since 2026-12-13 08:02 · model Opus 5.5 (checked) · handed over 11:48 at 210k · landed #71 `profile-by-package` (`af1af8f`), #73 `map-pins` (`bbdbe77`), #74 `multi-inquiry` (`b7e4eb5`), #75 `text-import` (`459531b`), fix `fix-batch-order` (`d0c373f`), #70 `venue-form-prices` (`02761b9`) (in flight as a background session: #76 implement segment 1)
