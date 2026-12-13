@@ -161,7 +161,7 @@
     }
 }
 
-// Three sections are the launch shape: no Mobiliar yet.
+// Garten beside Ernährung (#78); the three-column case is kept for a third group.
 .filter-more__group--properties {
     @include bp.up(md) {
         display: grid;
@@ -306,7 +306,7 @@
     }
 }
 
-// —— Raumangebot: the label is the empty first option.
+// —— Selects (#78: the menu price under Feier und Ausstattung): the label is the empty first option.
 .filter-more__selects {
     display: flex;
     flex-direction: column;
@@ -316,6 +316,10 @@
         flex-direction: row;
         gap: var(--space-40);
     }
+}
+
+.filter-more__chips + .filter-more__selects {
+    margin-top: var(--space-24);
 }
 
 .filter-more__select {

@@ -31,10 +31,11 @@ final class SearchCriteriaTest extends TestCase
             'infrastructure' => ['wifi', 'air_conditioning'],
             'furniture' => ['chairs'],
             'technology' => ['projector_screen'],
-            'surroundings' => ['garden', 'spa_wellness'],
-            'ceremony' => ['chapel', 'free_ceremony'],
-            'amenity' => ['overnight', 'lake_view', 'tent'],
+            'surroundings' => ['garden', 'spa_wellness', 'playground'],
+            'ceremony' => ['chapel', 'free_ceremony', 'church_nearby'],
+            'amenity' => ['overnight', 'lake_view', 'tent', 'panorama', 'kids_room'],
             'usage' => ['exclusive', 'multiple_weddings'],
+            'dining' => ['vegan', 'halal', 'kosher', 'vegetarian'],
         ]);
     }
 
@@ -42,9 +43,8 @@ final class SearchCriteriaTest extends TestCase
     {
         $criteria = $this->fromUrl(
             'canton=zh&place='.self::TOWN.'&radius=12&guests=100&region=zuerich&capacity_min=80&q=Gasthof%20M%C3%BCller'
-            .'&setting[]=lake&setting[]=countryside&access[]=station&access[]=airport&kind[]=farm_barn&kind[]=castle&style[]=rustic'
-            .'&infra[]=wifi&infra[]=air_conditioning&furniture[]=chairs&tech[]=projector_screen&surroundings[]=garden'
-            .'&rooms=2&area=100&height=3.5&page=3',
+            .'&setting[]=lake&setting[]=countryside&access[]=station&kind[]=farm_barn&kind[]=castle&style[]=rustic'
+            .'&surroundings[]=garden&dining[]=vegan&dining[]=halal&party=1&kids=1&menu=120&page=3',
         );
 
         self::assertSame(Canton::ZH, $criteria->canton);
@@ -55,19 +55,20 @@ final class SearchCriteriaTest extends TestCase
         self::assertSame(80, $criteria->capacityMin);
         self::assertSame('Gasthof Müller', $criteria->q);
         self::assertSame(['countryside', 'lake'], $criteria->termCodes(TermGroup::Setting));
-        self::assertSame([Access::Airport, Access::Station], $criteria->access);
+        self::assertSame([Access::Station], $criteria->access);
         self::assertSame(['castle', 'farm_barn'], $criteria->termCodes(TermGroup::Kind));
         self::assertSame(['rustic'], $criteria->termCodes(TermGroup::Style));
-        self::assertSame(2, $criteria->rooms);
-        self::assertSame(100, $criteria->area);
-        self::assertSame(3.5, $criteria->height);
+        self::assertSame(['halal', 'vegan'], $criteria->termCodes(TermGroup::Dining));
+        self::assertTrue($criteria->party);
+        self::assertTrue($criteria->kids);
+        self::assertSame(120, $criteria->menu);
         self::assertSame(3, $criteria->page);
 
         $again = $this->fromUrl(http_build_query($criteria->toQuery()));
         self::assertEquals($criteria, $again);
         self::assertSame($criteria->toQuery(), $again->toQuery());
         self::assertSame(
-            ['canton', 'place', 'radius', 'guests', 'region', 'capacity_min', 'q', 'setting', 'access', 'kind', 'style', 'infra', 'furniture', 'tech', 'surroundings', 'rooms', 'area', 'height', 'page'],
+            ['canton', 'place', 'radius', 'guests', 'region', 'capacity_min', 'q', 'setting', 'access', 'kind', 'style', 'surroundings', 'dining', 'party', 'kids', 'menu', 'page'],
             array_keys($criteria->toQuery()),
         );
     }
@@ -75,17 +76,18 @@ final class SearchCriteriaTest extends TestCase
     public function test_the_wedding_filters_survive_the_url_round_trip_in_canonical_order(): void
     {
         $criteria = $this->fromUrl(
-            'page=2&curfew=none&price[]=medium&price[]=exclusive&usage[]=exclusive&rooms=2'
+            'page=2&menu=80&kids=1&party=1&curfew=none&price[]=moderate&dining[]=kosher&usage[]=exclusive'
             .'&amenity[]=overnight&amenity[]=lake_view&ceremony[]=free_ceremony&ceremony[]=chapel&surroundings[]=garden',
         );
 
         self::assertSame(['chapel', 'free_ceremony'], $criteria->termCodes(TermGroup::Ceremony));
         self::assertSame(['lake_view', 'overnight'], $criteria->termCodes(TermGroup::Amenity));
         self::assertSame(['exclusive'], $criteria->termCodes(TermGroup::Usage));
-        self::assertSame([PriceLevel::Exclusive, PriceLevel::Medium], $criteria->prices);
+        self::assertSame(['kosher'], $criteria->termCodes(TermGroup::Dining));
+        self::assertSame([PriceLevel::Moderate], $criteria->prices);
         self::assertTrue($criteria->noCurfew);
         self::assertSame(
-            ['surroundings', 'ceremony', 'amenity', 'usage', 'price', 'curfew', 'rooms', 'page'],
+            ['surroundings', 'ceremony', 'amenity', 'usage', 'dining', 'price', 'curfew', 'party', 'kids', 'menu', 'page'],
             array_keys($criteria->toQuery()),
         );
 
@@ -97,8 +99,7 @@ final class SearchCriteriaTest extends TestCase
     public function test_a_url_without_the_wedding_filters_keeps_its_query(): void
     {
         $query = 'canton=zh&place=8712&radius=12&guests=100&q=See&setting%5B0%5D=lake&access%5B0%5D=station&kind%5B0%5D=farm_barn&style%5B0%5D=modern'
-            .'&infra%5B0%5D=wifi&furniture%5B0%5D=chairs&tech%5B0%5D=projector_screen&surroundings%5B0%5D=garden'
-            .'&rooms=2&area=100&height=3.5&page=3';
+            .'&surroundings%5B0%5D=garden&page=3';
 
         self::assertSame($query, http_build_query($this->fromUrl($query)->toQuery()));
     }
@@ -129,8 +130,8 @@ final class SearchCriteriaTest extends TestCase
 
     public function test_with_page_and_with_canton_keep_the_wedding_filters(): void
     {
-        $criteria = $this->fromUrl('price[]=medium&curfew=none');
-        $expected = ['price' => ['medium'], 'curfew' => 'none'];
+        $criteria = $this->fromUrl('price[]=moderate&curfew=none&party=1&kids=1&menu=150');
+        $expected = ['price' => ['moderate'], 'curfew' => 'none', 'party' => '1', 'kids' => '1', 'menu' => '150'];
 
         self::assertSame($expected + ['page' => '2'], $criteria->withPage(2)->toQuery());
         self::assertSame(['canton' => 'zh'] + $expected, $criteria->withCanton(Canton::ZH)->toQuery());
@@ -180,18 +181,65 @@ final class SearchCriteriaTest extends TestCase
         self::assertSame(['region' => 'zuerich'], $this->fromUrl('region=zuerich&capacity_min=5001')->toQuery());
     }
 
-    public function test_prices_are_deduplicated_and_sorted(): void
+    public function test_only_the_moderate_price_level_filters_and_is_deduplicated(): void
     {
-        $a = $this->fromUrl('price[]=moderate&price[]=exclusive&price[]=moderate');
+        $a = $this->fromUrl('price[]=moderate&price[]=exclusive&price[]=moderate&price[]=medium');
         $b = $this->fromUrl('price[]=exclusive&price[]=moderate');
 
-        self::assertSame(['price' => ['exclusive', 'moderate']], $a->toQuery());
+        self::assertSame(['price' => ['moderate']], $a->toQuery());
         self::assertSame($a->toQuery(), $b->toQuery());
+        self::assertSame([], $this->fromUrl('price[]=medium&price[]=exclusive')->toQuery());
     }
 
     public function test_a_scalar_price_is_a_one_element_list(): void
     {
-        self::assertSame([PriceLevel::Medium], $this->fromUrl('price=medium')->prices);
+        self::assertSame([PriceLevel::Moderate], $this->fromUrl('price=moderate')->prices);
+    }
+
+    public function test_only_station_access_filters(): void
+    {
+        self::assertSame(['access' => ['station']], $this->fromUrl('access[]=airport&access[]=station&access[]=highway')->toQuery());
+        self::assertSame([], $this->fromUrl('access[]=airport&access[]=highway')->toQuery());
+    }
+
+    public function test_party_and_kids_take_only_the_scalar_one(): void
+    {
+        self::assertSame(['party' => '1', 'kids' => '1'], $this->fromUrl('kids=1&party=1')->toQuery());
+        foreach (['yes', 'true', '0', '01', '', 'on'] as $value) {
+            self::assertSame([], $this->fromUrl('party='.$value.'&kids='.$value)->toQuery(), $value);
+        }
+        self::assertSame([], $this->fromUrl('party[]=1&kids[]=1')->toQuery());
+        self::assertFalse(SearchCriteria::none()->party);
+        self::assertFalse(SearchCriteria::none()->kids);
+    }
+
+    public function test_menu_takes_whole_francs_from_one_to_a_thousand(): void
+    {
+        self::assertSame(['menu' => '1'], $this->fromUrl('menu=1')->toQuery());
+        self::assertSame(['menu' => '1000'], $this->fromUrl('menu=1000')->toQuery());
+        self::assertSame(['menu' => '95'], $this->fromUrl('menu=095')->toQuery());
+        foreach (['0', '1001', '1.5', 'abc', '-80', '', '1e2'] as $value) {
+            self::assertNull($this->fromUrl('menu='.$value)->menu, $value);
+        }
+        self::assertNull($this->fromUrl('menu[]=80')->menu);
+        self::assertNull(SearchCriteria::none()->menu);
+    }
+
+    public function test_dining_filters_only_vegan_halal_and_kosher(): void
+    {
+        self::assertSame(['dining' => ['halal', 'kosher', 'vegan']], $this->fromUrl('dining[]=vegan&dining[]=vegetarian&dining[]=kosher&dining[]=halal')->toQuery());
+    }
+
+    public function test_removed_parameters_and_codes_are_dropped_silently(): void
+    {
+        $criteria = $this->fromUrl(
+            'infra[]=wifi&furniture[]=chairs&tech[]=projector_screen&rooms=3&area=100&height=3'
+            .'&access[]=airport&access[]=highway&price[]=exclusive&price[]=medium&surroundings[]=spa_wellness&surroundings[]=playground'
+            .'&ceremony[]=church_nearby&amenity[]=panorama',
+        );
+
+        self::assertSame([], $criteria->toQuery());
+        self::assertEquals(SearchCriteria::none(), $criteria);
     }
 
     public function test_curfew_takes_only_the_scalar_none(): void
@@ -223,7 +271,7 @@ final class SearchCriteriaTest extends TestCase
 
     public function test_the_query_bag_round_trip_without_a_url(): void
     {
-        $criteria = $this->fromUrl('place=8712&radius=0&setting=lake&height=3');
+        $criteria = $this->fromUrl('place=8712&radius=0&setting=lake&menu=100&party=1');
 
         /** @var InputBag<string> $bag the shape Request::$query has */
         $bag = new InputBag($criteria->toQuery());
@@ -233,11 +281,11 @@ final class SearchCriteriaTest extends TestCase
 
     public function test_permuted_and_duplicated_input_gives_one_canonical_query(): void
     {
-        $a = $this->fromUrl('setting[]=lake&setting[]=countryside&setting[]=lake&access[]=station&access[]=highway&canton=ZH');
-        $b = $this->fromUrl('access[]=highway&canton=zh&setting[]=countryside&access[]=station&access[]=station&setting[]=lake');
+        $a = $this->fromUrl('setting[]=lake&setting[]=countryside&setting[]=lake&access[]=station&dining[]=vegan&dining[]=halal&canton=ZH');
+        $b = $this->fromUrl('dining[]=halal&canton=zh&setting[]=countryside&access[]=station&access[]=station&setting[]=lake&dining[]=vegan&dining[]=vegan');
 
         self::assertSame($a->toQuery(), $b->toQuery());
-        self::assertSame(['canton' => 'zh', 'setting' => ['countryside', 'lake'], 'access' => ['highway', 'station']], $a->toQuery());
+        self::assertSame(['canton' => 'zh', 'setting' => ['countryside', 'lake'], 'access' => ['station'], 'dining' => ['halal', 'vegan']], $a->toQuery());
     }
 
     public function test_defaults(): void
@@ -305,7 +353,12 @@ final class SearchCriteriaTest extends TestCase
         yield 'q[]' => ['q[]=x'];
         yield 'setting unknown' => ['setting=unknown'];
         yield 'setting nested' => ['setting[][]=lake'];
-        yield 'infra with a setting code' => ['infra=lake'];
+        yield 'surroundings with a setting code' => ['surroundings=lake'];
+        yield 'surroundings outside FILTER_CODES' => ['surroundings[]=spa_wellness'];
+        yield 'ceremony outside FILTER_CODES' => ['ceremony[]=church_nearby'];
+        yield 'amenity panorama' => ['amenity[]=panorama'];
+        yield 'dining outside FILTER_CODES' => ['dining[]=vegetarian'];
+        yield 'access airport' => ['access[]=airport'];
         yield 'suitable_for is no filter' => ['suitable_for[]=wedding'];
         yield 'access moon' => ['access[]=moon'];
         yield 'access upper case' => ['access[]=STATION'];
@@ -314,17 +367,19 @@ final class SearchCriteriaTest extends TestCase
         yield 'amenity outside FILTER_CODES' => ['amenity[]=tent'];
         yield 'usage outside FILTER_CODES' => ['usage[]=multiple_weddings'];
         yield 'price unknown' => ['price[]=cheap'];
-        yield 'price upper case' => ['price[]=MEDIUM'];
-        yield 'price nested' => ['price[][]=medium'];
+        yield 'price upper case' => ['price[]=MODERATE'];
+        yield 'price nested' => ['price[][]=moderate'];
+        yield 'price medium' => ['price[]=medium'];
         yield 'curfew unknown' => ['curfew=late'];
-        yield 'rooms=7' => ['rooms=7'];
-        yield 'rooms=0' => ['rooms=0'];
-        yield 'rooms[]' => ['rooms[]=2'];
-        yield 'area=75' => ['area=75'];
-        yield 'area=1000' => ['area=1000'];
-        yield 'height=2.7' => ['height=2.7'];
-        yield 'height=abc' => ['height=abc'];
-        yield 'height=6' => ['height=6'];
+        yield 'rooms (removed)' => ['rooms=2'];
+        yield 'area (removed)' => ['area=100'];
+        yield 'height (removed)' => ['height=3.5'];
+        yield 'infra (removed)' => ['infra[]=wifi'];
+        yield 'party=yes' => ['party=yes'];
+        yield 'kids=true' => ['kids=true'];
+        foreach (['0', '1001', '1.5', 'abc'] as $menu) {
+            yield 'menu='.$menu => ['menu='.$menu];
+        }
         foreach (['0', 'abc', '1001', '1', '-2', '2.5'] as $page) {
             yield 'page='.$page => ['page='.$page];
         }
@@ -356,7 +411,7 @@ final class SearchCriteriaTest extends TestCase
 
     public function test_garbage_next_to_valid_values_keeps_the_valid_ones(): void
     {
-        $criteria = $this->fromUrl('guests=abc&canton=zh&setting[]=nope&setting[]=lake&page[]=x&radius=999&q[]=1&rooms[]=2');
+        $criteria = $this->fromUrl('guests=abc&canton=zh&setting[]=nope&setting[]=lake&page[]=x&radius=999&q[]=1&menu[]=2');
 
         self::assertSame(['canton' => 'zh', 'setting' => ['lake']], $criteria->toQuery());
     }
@@ -380,22 +435,6 @@ final class SearchCriteriaTest extends TestCase
         self::assertSame('Gasthof Müller', $this->fromUrl('q=%20%20Gasthof%20%0A%09M%C3%BCller%20')->q);
         self::assertSame(str_repeat('a', 100), $this->fromUrl('q='.str_repeat('a', 150))->q);
         self::assertSame('日本', $this->fromUrl('q=%E6%97%A5%E6%9C%AC')->q);
-    }
-
-    public function test_height_is_written_with_one_decimal(): void
-    {
-        self::assertSame(['height' => '3.0'], $this->fromUrl('height=3')->toQuery());
-        self::assertSame(['height' => '3.0'], $this->fromUrl('height=3.00')->toQuery());
-        self::assertSame(2.5, $this->fromUrl('height=2.5')->height);
-    }
-
-    public function test_parameter_names_differ_from_group_values_for_infra_and_tech(): void
-    {
-        $criteria = $this->fromUrl('infra[]=wifi&tech[]=projector_screen&infrastructure[]=air_conditioning&technology[]=projector_screen');
-
-        self::assertSame(['wifi'], $criteria->termCodes(TermGroup::Infrastructure));
-        self::assertSame(['projector_screen'], $criteria->termCodes(TermGroup::Technology));
-        self::assertSame(['infra' => ['wifi'], 'tech' => ['projector_screen']], $criteria->toQuery());
     }
 
     public function test_with_page_is_clamped(): void

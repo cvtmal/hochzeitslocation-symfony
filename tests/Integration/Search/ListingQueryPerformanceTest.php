@@ -166,19 +166,20 @@ final class ListingQueryPerformanceTest extends KernelTestCase
             'guests=100',
             'q=hof',
             'access[]=station',
-            'rooms=2',
-            'area=100',
-            'height=2.5',
-            'price[]=medium',
-            'price[]=moderate',
-            'curfew=none',
+            'surroundings[]=garden',
+            'ceremony[]=free_ceremony',
             'amenity[]=overnight',
             'usage[]=exclusive',
+            'dining[]=vegan',
+            'price[]=moderate',
+            'curfew=none',
+            'party=1',
+            'kids=1',
+            'menu=150',
         ];
-        $groups = ['setting' => 3, 'kind' => 4, 'style' => 2, 'infra' => 1, 'furniture' => 1, 'tech' => 1, 'surroundings' => 1, 'ceremony' => 1];
-        $values = ['infra' => 'infrastructure', 'tech' => 'technology'];
-        foreach ($groups as $param => $n) {
-            foreach ($this->topCodes($values[$param] ?? $param, $n) as $code) {
+        // Only the OR groups take DemoStory's most used codes: every other group filters on a few codes only (#78).
+        foreach (['setting' => 3, 'kind' => 4, 'style' => 2] as $param => $n) {
+            foreach ($this->topCodes($param, $n) as $code) {
                 $parts[] = $param.'[]='.$code;
             }
         }
@@ -193,15 +194,13 @@ final class ListingQueryPerformanceTest extends KernelTestCase
     private function matchingHeaviestQuery(): string
     {
         $venue = $this->connection->fetchAssociative(<<<'SQL'
-            SELECT v.id, v.name, v.capacity_max, v.room_count, v.largest_room_m2, v.price_level, v.has_curfew, v.main_kind,
-                v.distance_station_km <= 1 AS station, v.distance_highway_km <= 10 AS highway, v.distance_airport_km <= 30 AS airport
+            SELECT v.id, v.name, v.capacity_max, v.price_level, v.package, v.has_curfew, v.main_kind,
+                v.distance_station_km <= 1 AS station
             FROM venues v, towns z
             WHERE z.name = 'Zürich'
               AND earth_distance(ll_to_earth(z.lat, z.lng), ll_to_earth(v.lat, v.lng)) <= 50000
               AND (SELECT count(DISTINCT t.term_group) FROM venue_terms t WHERE t.venue_id = v.id
-                   AND t.term_group IN ('infrastructure', 'furniture', 'technology', 'surroundings')) = 4
-              AND (v.distance_station_km <= 1 OR v.distance_highway_km <= 10 OR v.distance_airport_km <= 30)
-              AND v.room_count >= 1 AND v.largest_room_m2 >= 50 AND v.max_room_height_m >= 2.5
+                   AND t.term_group IN ('surroundings', 'ceremony')) = 2
             ORDER BY v.name
             LIMIT 1
             SQL);
@@ -209,10 +208,7 @@ final class ListingQueryPerformanceTest extends KernelTestCase
         self::assertIsString($venue['id']);
         self::assertIsString($venue['name']);
         self::assertIsInt($venue['capacity_max']);
-        self::assertIsInt($venue['room_count']);
-        self::assertIsInt($venue['largest_room_m2']);
         self::assertIsString($venue['main_kind']);
-        $access = array_values(array_filter(['station', 'highway', 'airport'], static fn (string $a): bool => true === $venue[$a]))[0] ?? self::fail('The venue is near nothing.');
 
         $parts = [
             'place='.$this->zurich()->id(),
@@ -220,21 +216,20 @@ final class ListingQueryPerformanceTest extends KernelTestCase
             // The codec buckets the venue's own maximum into its band, which the venue matches.
             'guests='.$venue['capacity_max'],
             'q='.rawurlencode(mb_strtolower(mb_substr($venue['name'], 0, 3))),
-            'access[]='.$access,
-            'rooms='.min(2, $venue['room_count']),
-            'area='.($venue['largest_room_m2'] >= 100 ? 100 : 50),
-            'height=2.5',
         ];
-        if (\is_string($venue['price_level'])) {
-            $parts[] = 'price[]='.$venue['price_level'];
+        if (true === $venue['station']) {
+            $parts[] = 'access[]=station';
+        }
+        // price[] keeps only moderate, and only a venue that shows prices matches it (D-035).
+        if ('moderate' === $venue['price_level'] && 'free' !== $venue['package']) {
+            $parts[] = 'price[]=moderate';
         }
         if (false === $venue['has_curfew']) {
             $parts[] = 'curfew=none';
         }
-        $groups = ['setting' => 3, 'kind' => 4, 'style' => 2, 'infra' => 1, 'furniture' => 1, 'tech' => 1, 'surroundings' => 1, 'ceremony' => 1];
-        $values = ['infra' => 'infrastructure', 'tech' => 'technology'];
+        $groups = ['setting' => 3, 'kind' => 4, 'style' => 2, 'surroundings' => 1, 'ceremony' => 1];
         foreach ($groups as $param => $n) {
-            $group = $values[$param] ?? $param;
+            $group = $param;
             $codes = $this->connection->fetchFirstColumn(
                 'SELECT term_code FROM venue_terms WHERE venue_id = :id AND term_group = :g ORDER BY term_code LIMIT :n',
                 ['id' => $venue['id'], 'g' => $group, 'n' => $n],

@@ -3,6 +3,7 @@
     (SearchCriteria), part: chips|trigger. Renders <li class="filter-bar__item">s: one chip per active value (part chips),
     or the trigger plus its overlay (part trigger). Place and radius form one chip: a town id shows the town ("Stäfa"), a
     ZIP shows ZIP and town ("8712 Stäfa", because radius 0 filters on that ZIP); unknown values show the ZIP or "Ort".
+    A landing page's `region` (#66) has no control, only its chip (#78): the region's name, its slug if unknown.
     The form lives in search/filter/_region_form.html.twig; the footer's submit button joins it by its `form` attribute.
 #}
 {%- if part == 'chips' -%}
@@ -20,6 +21,10 @@
         {%- set label = criteria.radius > 0 ? 'chip.place_radius'|trans({place: place, radius: criteria.radius}, 'search') : 'chip.place'|trans({place: place}, 'search') -%}
         <li class="filter-bar__item">{{ include('components/_chip.html.twig', {label: label, href: listing_path_without(criteria, ['place', 'radius']), remove_label: 'chip.remove'|trans({label: label}, 'search'), variant: 'active'}, with_context = false) }}</li>
     {%- endif -%}
+    {%- if criteria.region is not null -%}
+        {%- set label = region_name(criteria.region) ?? criteria.region -%}
+        <li class="filter-bar__item">{{ include('components/_chip.html.twig', {label: label, href: listing_path_without(criteria, 'region'), remove_label: 'chip.remove'|trans({label: label}, 'search'), variant: 'active'}, with_context = false) }}</li>
+    {%- endif -%}
 {%- elseif part == 'trigger' -%}
     <li class="filter-bar__item">
         {{- include('components/_button.html.twig', {label: 'filter.region'|trans({}, 'search'), variant: 'secondary', attributes: {popovertarget: 'filter-region'}}, with_context = false) -}}
@@ -33,7 +38,7 @@
                     'data-count-one': 'filter.show_results'|trans({count: 1, formatted: '1'}, 'search'),
                     'data-count-other': 'filter.show_results'|trans({count: 2, formatted: '%n'}, 'search'),
                 }}, with_context = false) -}}
-                <a class="overlay__clear" href="{{ listing_path_without(criteria, ['canton', 'place', 'radius']) }}" data-region-clear>{{ 'filter.reset'|trans({}, 'search') }}</a>
+                <a class="overlay__clear" href="{{ listing_path_without(criteria, ['canton', 'place', 'radius', 'region']) }}" data-region-clear>{{ 'filter.reset'|trans({}, 'search') }}</a>
             {%- endblock %}
         {% endembed %}
     </li>

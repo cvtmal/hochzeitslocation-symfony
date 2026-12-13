@@ -281,11 +281,11 @@ final class ListingControllerTest extends WebTestCase
     }
 
     /**
-     * #66: `region` and `capacity_min` filter like any parameter but have no chip, no pill and no
-     * control (P5). Every overlay still offers "Filter löschen", and every overlay form carries
-     * both as hidden state, so applying another filter keeps them.
+     * #66, #78 (D5): `region` and `capacity_min` filter like any parameter and show a chip each, the region's name (its
+     * slug if unknown) and «ab N Gästen». A chip's × drops only its own parameter, the Region and Anzahl Gäste resets drop
+     * theirs, and every overlay form carries both as hidden state, so applying another filter keeps them.
      */
-    public function test_region_and_capacity_min_filter_without_a_chip_and_travel_through_every_overlay(): void
+    public function test_region_and_capacity_min_show_a_chip_each_and_travel_through_every_overlay(): void
     {
         $inZurich = $this->venue(['name' => 'Saal Zürich', 'capacityMax' => 120]);
         $small = $this->venue(['name' => 'Stübli Zürich', 'capacityMax' => 40]);
@@ -300,7 +300,9 @@ final class ListingControllerTest extends WebTestCase
 
         $crawler = $this->get('/locations?region=zuerich');
         self::assertSame(['Saal Zürich', 'Stübli Zürich'], $this->names($crawler));
-        self::assertSame([], $this->chips($crawler));
+        self::assertSame(['Zürich'], $this->chips($crawler));
+        self::assertSame('/locations', $crawler->filter('.filter-bar a.chip')->attr('href'));
+        self::assertSame('Filter Zürich entfernen', $crawler->filter('.filter-bar a.chip')->attr('aria-label'));
         foreach ($forms as $overlay => $form) {
             self::assertSame('Filter löschen', $crawler->filter(\sprintf('#%s .overlay__footer a', $overlay))->text());
             self::assertSame('zuerich', $crawler->filter($form.' input[type="hidden"][name="region"]')->attr('value'), $form);
@@ -309,7 +311,8 @@ final class ListingControllerTest extends WebTestCase
 
         $crawler = $this->get('/locations?capacity_min=80');
         self::assertSame(['Saal Zürich', 'Saal ohne Region'], $this->names($crawler));
-        self::assertSame([], $this->chips($crawler));
+        self::assertSame(['ab 80 Gästen'], $this->chips($crawler));
+        self::assertSame('/locations', $crawler->filter('.filter-bar a.chip')->attr('href'));
         foreach ($forms as $overlay => $form) {
             self::assertSame('Filter löschen', $crawler->filter(\sprintf('#%s .overlay__footer a', $overlay))->text());
             self::assertSame('80', $crawler->filter($form.' input[type="hidden"][name="capacity_min"]')->attr('value'), $form);
@@ -318,11 +321,24 @@ final class ListingControllerTest extends WebTestCase
 
         $crawler = $this->get('/locations?region=zuerich&capacity_min=80&guests=150&page=1');
         self::assertSame(['Saal Zürich'], $this->names($crawler));
-        self::assertSame(['bis 150 Gäste'], $this->chips($crawler));
-        self::assertSame('/locations?region=zuerich&capacity_min=80', $crawler->filter('.filter-bar .chip')->attr('href'));
-        // A slot's reset link drops its own parameters only, so the two stay, as any other slot's filter does.
-        self::assertSame('/locations?region=zuerich&capacity_min=80', $crawler->filter('#filter-guests .overlay__footer a')->attr('href'));
+        self::assertSame(['Zürich', 'bis 150 Gäste', 'ab 80 Gästen'], $this->chips($crawler));
+        self::assertSame(
+            ['/locations?guests=150&capacity_min=80', '/locations?region=zuerich&capacity_min=80', '/locations?guests=150&region=zuerich'],
+            $crawler->filter('.filter-bar a.chip')->each(static fn (Crawler $link): string => (string) $link->attr('href')),
+        );
+        self::assertSame('/locations?guests=150&capacity_min=80', $crawler->filter('#filter-region .overlay__footer a')->attr('href'));
+        self::assertSame('/locations?region=zuerich', $crawler->filter('#filter-guests .overlay__footer a')->attr('href'));
         self::assertSame('/locations?guests=150&region=zuerich&capacity_min=80', $crawler->filter('#filter-more .overlay__footer a')->attr('href'));
+    }
+
+    public function test_an_unknown_region_shows_its_slug_and_a_large_capacity_min_is_formatted(): void
+    {
+        $this->venue(['capacityMax' => 2000]);
+
+        $crawler = $this->get('/locations?region=nirgendwo&capacity_min=1500');
+
+        self::assertSame([], $this->names($crawler));
+        self::assertSame(['nirgendwo', 'ab 1\'500 Gästen'], $this->chips($crawler));
     }
 
     public function test_region_filters_narrow_results_through_the_query_string(): void

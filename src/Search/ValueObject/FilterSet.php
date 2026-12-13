@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Search\ValueObject;
+
+/**
+ * The listing's filter set (#78, R-16): every field of the workbook «Ausstattung» with "ja" in
+ * column E «Suchfilter», and the SearchCriteria parameter (`param`) or term code (`param=code`)
+ * that filters on it. A copy of column E lives in tests/Fixtures/Search/ausstattung-suchfilter.csv;
+ * FilterSetTest holds the codec and this table to it, so a filter the sheet does not ask for
+ * cannot come back unnoticed.
+ *
+ * Field names are column B («Feld») without the trailing "*" of a required field.
+ */
+final readonly class FilterSet
+{
+    /** Field → the filter keys that filter on it. */
+    public const FIELDS = [
+        'Adresse (Strasse, PLZ, Ort)' => ['canton', 'place', 'radius', 'region'],
+        'Haupt-Art' => ['kind'],
+        'Weitere Arten' => ['kind'],
+        'Lage' => ['setting'],
+        'See / Gegend' => ['region'],
+        'Stil' => ['style'],
+        // capacity_min is the landing pages' "room for at least N" on the same field (#66).
+        'Gäste Bankett max.' => ['guests', 'capacity_min'],
+        'Tanzfläche' => ['amenity=dance_floor'],
+        'Zivile Trauung vor Ort möglich' => ['ceremony=civil_ceremony'],
+        'Offizielles Trauungslokal (Zivilstandsamt)' => ['ceremony=registry_office'],
+        // One code for drinnen and draussen until #79 splits it.
+        'Freie Trauung drinnen' => ['ceremony=free_ceremony'],
+        // The chapel only; a church on site comes with #79.
+        'Kapelle / Kirche vor Ort' => ['ceremony=chapel'],
+        'Party möglich' => ['party'],
+        'Sperrstunde' => ['curfew'],
+        'Nutzung' => ['usage=exclusive'],
+        // The term until #79 brings the Catering select.
+        'Catering' => ['amenity=external_caterers'],
+        'Ernährung' => ['dining=vegan', 'dining=halal', 'dining=kosher'],
+        'Menü ab pro Gast' => ['menu'],
+        'Preisniveau' => ['price=moderate'],
+        // A checkbox until #79 stores the number of rooms.
+        'Zimmer vor Ort' => ['amenity=overnight'],
+        'Garten' => ['surroundings=garden'],
+        'Seeblick' => ['amenity=lake_view'],
+        'Essen im Freien möglich' => ['amenity=outdoor_dining'],
+        'Kinderraum / Spielecke' => ['kids'],
+        'Spielplatz' => ['kids'],
+        'Rollstuhlgängig' => ['amenity=wheelchair_access'],
+        'ÖV-Anbindung' => ['access=station'],
+    ];
+
+    /** "ja" fields the data model does not have yet (#79), or that are a page and not a list filter. */
+    public const MISSING = [
+        'Freie Trauung draussen',
+        'Hund erlaubt',
+        'Angebot Nebensaison / Freitag',
+    ];
+
+    /** Parameters that filter on no field: the name search (D-034) and the page. */
+    public const NON_FIELD = ['q', 'page'];
+}

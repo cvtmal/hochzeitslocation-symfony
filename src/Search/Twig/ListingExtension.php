@@ -10,6 +10,7 @@ use App\Media\ValueObject\ImageVariants;
 use App\Media\ValueObject\Picture;
 use App\Search\ReadModel\CardPhoto;
 use App\Search\ReadModel\FilterDataQuery;
+use App\Search\ReadModel\RegionNameQuery;
 use App\Search\ReadModel\SearchCriteria;
 use App\Venues\ValueObject\TermGroup;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -32,6 +33,7 @@ use Twig\Attribute\AsTwigFunction;
  * - `selected_place(criteria)`: the filter's `place` resolved to its town, null without a place or for an unknown one.
  * - `filter_has_data(filter)`: whether a published venue carries the filter's data (FilterDataQuery).
  * - `filter_terms(group, criteria)`: the group's codes with data or active, in vocabulary order.
+ * - `region_name(slug)`: the region's name for the `region` chip, null for an unknown slug (#78).
  */
 final class ListingExtension
 {
@@ -40,6 +42,7 @@ final class ListingExtension
         private readonly TranslatorInterface $translator,
         private readonly PlaceResolver $places,
         private readonly FilterDataQuery $filterData,
+        private readonly RegionNameQuery $regionNames,
     ) {
     }
 
@@ -143,5 +146,11 @@ final class ListingExtension
     public function filterTerms(TermGroup $group, SearchCriteria $criteria): array
     {
         return $this->filterData->terms($group, $criteria->termCodes($group));
+    }
+
+    #[AsTwigFunction('region_name')]
+    public function regionName(string $slug): ?string
+    {
+        return $this->regionNames->name($slug);
     }
 }

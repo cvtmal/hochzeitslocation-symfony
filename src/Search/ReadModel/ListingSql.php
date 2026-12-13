@@ -21,7 +21,12 @@ use Doctrine\DBAL\ParameterType;
  *   of its weitere Arten (terms of the group kind). Guests pick a GuestBand on capacity_max alone (#51);
  *   the column capacity_min is not read. The parameter `capacity_min` is "room for at least N":
  *   capacity_max >= N (#66). No curfew means the venue stated it: has_curfew NULL is unknown
- *   and never matches.
+ *   and never matches; the same holds for party (NULL never matches) and menu (menu_from_rappen
+ *   NULL never matches).
+ * - A price level and the menu price match only a venue that shows its prices
+ *   (Package::showsPrices(), D-035): a free venue's price_level and menu price are not shown,
+ *   so they are not filter values either.
+ * - Kids (#78) is a kids' room (amenity) or a playground (surroundings), either one.
  * - A region matches the venues with a venue_regions row of exactly that region; a parent
  *   region's children are not walked, because the region rules already give a venue both rows
  *   (#66). An unknown slug matches nothing, as an unknown place does.
@@ -34,6 +39,15 @@ final readonly class ListingSql
 {
     /** Term groups whose values match any of (OR); every other filtered group needs all (AND). */
     private const OR_GROUPS = [TermGroup::Setting, TermGroup::Kind, TermGroup::Style];
+
+    /** `party=1`: the venue allows a party, without or with limits (PartyAllowed yes, limited). */
+    public const PARTY = "v.party IN ('yes', 'limited')";
+
+    /** `kids=1`: a kids' room or a playground. */
+    public const KIDS = "EXISTS (SELECT 1 FROM venue_terms k WHERE k.venue_id = v.id AND ((k.term_group = 'amenity' AND k.term_code = 'kids_room') OR (k.term_group = 'surroundings' AND k.term_code = 'playground')))";
+
+    /** The venue shows its prices: Package::showsPrices(), every package but free (D-035). */
+    public const SHOWS_PRICES = "v.package <> 'free'";
 
     /** `WITH centre AS MATERIALIZED (…)` for a radius search, else ''. */
     public string $with;
@@ -124,33 +138,29 @@ final readonly class ListingSql
         }
 
         if ([] !== $criteria->prices) {
-            $where[] = 'v.price_level IN (:prices)';
+            $where[] = 'v.price_level IN (:prices) AND '.self::SHOWS_PRICES;
             $params['prices'] = array_map(static fn (PriceLevel $price): string => $price->value, $criteria->prices);
             $types['prices'] = ArrayParameterType::STRING;
         }
         if ($criteria->noCurfew) {
             $where[] = 'v.has_curfew = FALSE';
         }
+        if ($criteria->party) {
+            $where[] = self::PARTY;
+        }
+        if ($criteria->kids) {
+            $where[] = self::KIDS;
+        }
+        if (null !== $criteria->menu) {
+            $where[] = 'v.menu_from_rappen <= :menu_max AND '.self::SHOWS_PRICES;
+            $params['menu_max'] = $criteria->menu * 100;
+            $types['menu_max'] = ParameterType::INTEGER;
+        }
 
         foreach ($criteria->access as $access) {
             $column = self::accessColumn($access);
             $where[] = "v.{$column} <= :km_{$access->value}";
             $params['km_'.$access->value] = $access->maxDistanceKm();
-        }
-
-        if (null !== $criteria->rooms) {
-            $where[] = 'v.room_count >= :rooms';
-            $params['rooms'] = $criteria->rooms;
-            $types['rooms'] = ParameterType::INTEGER;
-        }
-        if (null !== $criteria->area) {
-            $where[] = 'v.largest_room_m2 >= :area';
-            $params['area'] = $criteria->area;
-            $types['area'] = ParameterType::INTEGER;
-        }
-        if (null !== $criteria->height) {
-            $where[] = 'v.max_room_height_m >= :height';
-            $params['height'] = $criteria->height;
         }
 
         if (null !== $criteria->q) {

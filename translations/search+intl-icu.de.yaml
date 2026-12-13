@@ -27,17 +27,21 @@ filter:
     more_access: Erreichbarkeit
     more_price: Preisniveau
     more_wedding: Feier und Ausstattung
-    more_rooms_title: Raumangebot
-    more_rooms: Anzahl Räume
-    more_area: Grösster Raum
-    more_height: Min. Raumhöhe
-    more_rooms_option: '{rooms, plural, one {# Raum} other {# Räume}}'
-    more_rooms_max: '≥ {rooms} Räume'
-    # area and height are swiss_number output
-    more_area_option: '{area} m²'
-    more_area_max: '≥ {area} m²'
-    more_height_option: '{height} m'
-    more_height_max: '≥ {height} m'
+    more_dining: Ernährung
+    more_menu: Menü ab pro Gast
+    # price is swiss_number output
+    more_menu_option: 'bis CHF {price} pro Gast'
+    # #78: the overlay's labels of the «Ausstattung» sheet, column E; the venues catalogue's term labels stay for the detail page.
+    label:
+        free_ceremony: freie Trauung möglich
+        open_end: open end
+        exclusive: exklusiv
+        external_caterers: eigener Caterer erlaubt
+        moderate: günstig
+        overnight: mit Übernachtung
+        kids: kinderfreundlich
+        station: ÖV-Anbindung
+        party: Party möglich
     reset: Filter löschen
     merkliste: Merkliste
     region_title: Wo soll deine Hochzeit stattfinden?
@@ -60,6 +64,8 @@ chip:
     place_generic: Ort
     place: '{place}'
     place_radius: '{place} + {radius} km'
+    # count is swiss_number output
+    capacity_min: 'ab {count} Gästen'
 card:
     # Visually hidden before the price tag, so "Mittel" is not read alone.
     price_level: 'Preisniveau:'

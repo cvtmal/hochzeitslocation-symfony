@@ -4,22 +4,25 @@
     with `only`: param (query name), group (TermGroup), criteria (SearchCriteria). Every chip is flat: the 13 kinds of
     #59 need no expander.
     #33 reuses it for `ceremony`; `amenity` and `usage` share a section with the curfew chip in _more_wedding.html.twig.
+    #78: optional `labels` (code → translated string, the «Ausstattung» sheet's column-E wording) replaces a code's term
+    label, which the detail page keeps; optional `title` (translated) replaces the group's legend.
 #}
-{%- macro chip(param, group, code, checked) -%}
+{%- macro chip(param, group, code, checked, label) -%}
     <li class="filter-more__chip">
         <input class="visually-hidden" type="checkbox" id="filter-more-{{ param }}-{{ code }}" name="{{ param }}[]" value="{{ code }}"{% if checked %} checked{% endif %}>
-        <label for="filter-more-{{ param }}-{{ code }}">{{ ('term.' ~ group.value ~ '.' ~ code)|trans({}, 'venues') }}</label>
+        <label for="filter-more-{{ param }}-{{ code }}">{{ label ?? ('term.' ~ group.value ~ '.' ~ code)|trans({}, 'venues') }}</label>
     </li>
 {%- endmacro -%}
 {%- import _self as more -%}
 {%- set terms = filter_terms(group, criteria) -%}
 {%- if terms is not empty -%}
     {%- set active = criteria.termCodes(group) -%}
+    {%- set labels = labels ?? {} -%}
 <fieldset class="filter-more__section">
-    <legend class="filter-more__title">{{ ('term_group.' ~ group.value)|trans({}, 'venues') }}</legend>
+    <legend class="filter-more__title">{{ title ?? ('term_group.' ~ group.value)|trans({}, 'venues') }}</legend>
     <ul class="filter-more__chips">
         {%- for code in terms %}
-        {{ more.chip(param, group, code, code in active) }}
+        {{ more.chip(param, group, code, code in active, labels[code] ?? null) }}
         {%- endfor %}
     </ul>
 </fieldset>

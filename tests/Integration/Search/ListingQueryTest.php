@@ -25,6 +25,7 @@ use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueTranslation;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Package;
+use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueKind;
@@ -367,12 +368,59 @@ final class ListingQueryTest extends KernelTestCase
      */
     public static function andGroups(): iterable
     {
-        yield 'infrastructure' => ['infra', TermGroup::Infrastructure, 'wifi', 'air_conditioning'];
-        yield 'furniture' => ['furniture', TermGroup::Furniture, 'chairs', 'tables'];
-        yield 'technology' => ['tech', TermGroup::Technology, 'sound_system', 'projector_screen'];
-        yield 'surroundings' => ['surroundings', TermGroup::Surroundings, 'garden', 'terrace'];
         yield 'ceremony' => ['ceremony', TermGroup::Ceremony, 'chapel', 'free_ceremony'];
         yield 'amenity' => ['amenity', TermGroup::Amenity, 'overnight', 'lake_view'];
+        yield 'dining' => ['dining', TermGroup::Dining, 'vegan', 'halal'];
+    }
+
+    public function test_surroundings_filters_on_the_garden_alone(): void
+    {
+        $this->venue('Garten', terms: [[TermGroup::Surroundings, 'garden']]);
+        $this->venue('Terrasse', terms: [[TermGroup::Surroundings, 'terrace']]);
+
+        $this->assertMatches(['Garten'], 'surroundings[]=garden');
+        $this->assertMatches(['Garten', 'Terrasse'], 'surroundings[]=terrace');
+    }
+
+    public function test_party_means_allowed_with_or_without_limits(): void
+    {
+        $this->venue('Ja', change: static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Yes, null, null));
+        $this->venue('Eingeschränkt', change: static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Limited, null, null));
+        $this->venue('Nein', change: static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::No, null, null));
+        $this->venue('Unbekannt');
+
+        $this->assertMatches(['Eingeschränkt', 'Ja'], 'party=1');
+    }
+
+    public function test_kids_means_a_kids_room_or_a_playground(): void
+    {
+        $this->venue('Kinderraum', terms: [[TermGroup::Amenity, 'kids_room']]);
+        $this->venue('Spielplatz', terms: [[TermGroup::Surroundings, 'playground']]);
+        $this->venue('Beides', terms: [[TermGroup::Amenity, 'kids_room'], [TermGroup::Surroundings, 'playground']]);
+        $this->venue('Garten', terms: [[TermGroup::Surroundings, 'garden']]);
+        $this->venue('Garten mit Spielplatz', terms: [[TermGroup::Surroundings, 'garden'], [TermGroup::Surroundings, 'playground']]);
+
+        $this->assertMatches(['Beides', 'Garten mit Spielplatz', 'Kinderraum', 'Spielplatz'], 'kids=1');
+        // playground is no longer a surroundings filter code, so it is dropped; kids still combines with garden (AND).
+        $this->assertMatches(['Garten mit Spielplatz'], 'kids=1&surroundings[]=garden&surroundings[]=playground');
+    }
+
+    public function test_menu_is_the_most_a_cheapest_menu_may_cost_per_guest(): void
+    {
+        $menu = static fn (int $rappen, Package $package = Package::Standard): \Closure => static function (Venue $venue) use ($rappen, $package): void {
+            $venue->changePrices(null, null, $rappen, null, null);
+            $venue->changePackage($package, null);
+        };
+        $this->venue('Günstig', change: $menu(9_500));
+        $this->venue('Am Limit', change: $menu(12_000));
+        $this->venue('Teurer', change: $menu(12_001));
+        $this->venue('Unbekannt', change: static fn (Venue $venue) => $venue->changePackage(Package::Standard, null));
+        // D-035: a Gratis venue's menu price is not shown, so it is no filter value either.
+        $this->venue('Gratis', change: $menu(9_500, Package::Free));
+
+        $this->assertMatches(['Am Limit', 'Günstig'], 'menu=120');
+        $this->assertMatches(['Günstig'], 'menu=100');
+        $this->assertMatches([], 'menu=94');
     }
 
     public function test_usage_filters_on_its_one_code(): void
@@ -383,15 +431,24 @@ final class ListingQueryTest extends KernelTestCase
         $this->assertMatches(['Exklusiv'], 'usage[]=exclusive');
     }
 
-    public function test_price_levels_combine_with_or(): void
+    public function test_the_moderate_price_level_matches_only_venues_that_show_prices(): void
     {
-        $this->venue('Moderat', change: static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Moderate));
-        $this->venue('Mittel', change: static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Medium));
-        $this->venue('Exklusiv', change: static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Exclusive));
-        $this->venue('Unbekannt');
+        foreach ([Package::Free, Package::Standard, Package::Premium] as $package) {
+            $this->venue('Moderat '.$package->value, change: static function (Venue $venue) use ($package): void {
+                $venue->changePriceLevel(PriceLevel::Moderate);
+                $venue->changePackage($package, null);
+            });
+        }
+        $this->venue('Mittel', change: static function (Venue $venue): void {
+            $venue->changePriceLevel(PriceLevel::Medium);
+            $venue->changePackage(Package::Standard, null);
+        });
+        $this->venue('Unbekannt', change: static fn (Venue $venue) => $venue->changePackage(Package::Standard, null));
 
-        $this->assertMatches(['Mittel'], 'price[]=medium');
-        $this->assertMatches(['Mittel', 'Moderat'], 'price[]=medium&price[]=moderate');
+        // D-035: a Gratis venue's price level is not shown, so it is no filter value either.
+        $this->assertMatches(['Moderat premium', 'Moderat standard'], 'price[]=moderate');
+        // A removed level is dropped: the URL lists every venue.
+        self::assertSame(5, $this->query()->count($this->criteria('price[]=medium')));
     }
 
     public function test_no_curfew_means_the_venue_said_so(): void
@@ -405,21 +462,22 @@ final class ListingQueryTest extends KernelTestCase
 
     public function test_the_wedding_filters_combine_with_and(): void
     {
-        $this->venue('Alles', terms: [[TermGroup::Ceremony, 'chapel'], [TermGroup::Amenity, 'overnight']], change: static function (Venue $venue): void {
-            $venue->changePriceLevel(PriceLevel::Medium);
-            $venue->describePartyRules(null, false, null);
-        });
-        $this->venue('Ohne Preis', terms: [[TermGroup::Ceremony, 'chapel'], [TermGroup::Amenity, 'overnight']], change: static fn (Venue $venue) => $venue->describePartyRules(null, false, null));
-        $this->venue('Mit Sperrstunde', terms: [[TermGroup::Ceremony, 'chapel'], [TermGroup::Amenity, 'overnight']], change: static function (Venue $venue): void {
-            $venue->changePriceLevel(PriceLevel::Medium);
-            $venue->describePartyRules(null, true, null);
-        });
-        $this->venue('Ohne Kapelle', terms: [[TermGroup::Amenity, 'overnight']], change: static function (Venue $venue): void {
-            $venue->changePriceLevel(PriceLevel::Medium);
-            $venue->describePartyRules(null, false, null);
-        });
+        $all = static function (?PartyAllowed $party = PartyAllowed::Yes, bool $curfew = false, ?int $menu = 9_000): \Closure {
+            return static function (Venue $venue) use ($party, $curfew, $menu): void {
+                $venue->changePrices(null, null, $menu, null, PriceLevel::Moderate);
+                $venue->changePackage(Package::Standard, null);
+                $venue->describePartyRules($party, $curfew, null);
+            };
+        };
+        $terms = [[TermGroup::Ceremony, 'chapel'], [TermGroup::Amenity, 'overnight'], [TermGroup::Dining, 'vegan'], [TermGroup::Amenity, 'kids_room']];
+        $this->venue('Alles', terms: $terms, change: $all());
+        $this->venue('Ohne Preis', terms: $terms, change: $all(menu: null));
+        $this->venue('Mit Sperrstunde', terms: $terms, change: $all(curfew: true));
+        $this->venue('Keine Party', terms: $terms, change: $all(party: PartyAllowed::No));
+        $this->venue('Ohne Kapelle', terms: \array_slice($terms, 1), change: $all());
+        $this->venue('Ohne Kinder', terms: \array_slice($terms, 0, 3), change: $all());
 
-        $this->assertMatches(['Alles'], 'price[]=medium&curfew=none&ceremony[]=chapel&amenity[]=overnight');
+        $this->assertMatches(['Alles'], 'price[]=moderate&curfew=none&ceremony[]=chapel&amenity[]=overnight&dining[]=vegan&party=1&kids=1&menu=100');
     }
 
     #[DataProvider('accessThresholds')]
@@ -438,29 +496,14 @@ final class ListingQueryTest extends KernelTestCase
     public static function accessThresholds(): iterable
     {
         yield 'station' => ['station', 0, '1.0', '1.1'];
-        yield 'highway' => ['highway', 1, '10.0', '10.1'];
-        yield 'airport' => ['airport', 2, '30.0', '30.1'];
     }
 
-    public function test_two_access_values_combine_with_and(): void
+    public function test_removed_access_values_and_room_facts_filter_nothing(): void
     {
-        $this->venue('Bahn und Autobahn', distances: ['0.5', '5.0', null]);
-        $this->venue('Nur Bahn', distances: ['0.5', '50.0', null]);
-
-        $this->assertMatches(['Bahn und Autobahn'], 'access[]=station&access[]=highway');
-    }
-
-    public function test_room_facts_are_minimums(): void
-    {
-        $this->venue('Klein', rooms: [1, 99, '2.49']);
-        $this->venue('Mittel', rooms: [2, 100, '2.50']);
-        $this->venue('Gross', rooms: [3, 150, '4.00']);
+        $this->venue('Autobahn', distances: [null, '5.0', '5.0'], rooms: [3, 150, '4.00']);
         $this->venue('Ohne Angaben');
 
-        $this->assertMatches(['Gross', 'Mittel'], 'rooms=2');
-        $this->assertMatches(['Gross', 'Mittel'], 'area=100');
-        $this->assertMatches(['Gross', 'Mittel'], 'height=2.5');
-        $this->assertMatches(['Gross'], 'rooms=3&height=2.5');
+        $this->assertMatches(['Autobahn', 'Ohne Angaben'], 'access[]=highway&access[]=airport&rooms=2&area=100&height=2.5');
     }
 
     public function test_groups_combine_with_and(): void

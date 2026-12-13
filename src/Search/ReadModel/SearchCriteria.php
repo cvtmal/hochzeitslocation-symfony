@@ -29,16 +29,20 @@ use Symfony\Component\Uid\Uuid;
  *   `guests` can say (#66). Neither has a control or a chip: a landing page's link sets them.
  * - `q`: name search, trimmed, whitespace collapsed, at most 100 characters, needs a letter
  *   or digit.
- * - `setting[]`, `kind[]`, `style[]` (OR inside the group), `infra[]`, `furniture[]`, `tech[]`,
- *   `surroundings[]`, `ceremony[]`, `amenity[]`, `usage[]` (AND inside the group): known codes
- *   of the matching TermGroup; `amenity[]` and `usage[]` only those of FILTER_CODES. `kind[]`
- *   matches a venue's Haupt-Art or one of its weitere Arten. The parameter of the old
- *   Gebäude-Art group is gone with #59 and is dropped like any unknown parameter.
- * - `access[]`: Access values (AND).
- * - `price[]`: PriceLevel values (OR, a venue has one).
+ * - `setting[]`, `kind[]`, `style[]` (OR inside the group), `surroundings[]`, `ceremony[]`,
+ *   `amenity[]`, `usage[]`, `dining[]` (AND inside the group): known codes of the matching
+ *   TermGroup, and only those of FILTER_CODES where it lists the group. `kind[]` matches a
+ *   venue's Haupt-Art or one of its weitere Arten.
+ * - `access[]`: the values of ACCESS (AND).
+ * - `price[]`: the values of PRICES (OR, a venue has one); only venues that show prices.
  * - `curfew`: exactly `none`, the venue stated it has no curfew.
- * - `rooms` 1–6, `area` one of AREAS, `height` one of HEIGHTS (all "at least").
+ * - `party`, `kids`: exactly `1`. Party allowed (yes or limited); a kids' room or a playground.
+ * - `menu`: 1–1000, the most CHF per guest the venue's cheapest menu may cost.
  * - `page`: 1–1000, default 1.
+ *
+ * The filter set is column E of the workbook «Ausstattung» (#78, Search\ValueObject\FilterSet).
+ * Removed parameters (`infra[]`, `furniture[]`, `tech[]`, `rooms`, `area`, `height`, the old
+ * Gebäude-Art group of #59) and removed codes are dropped like any unknown parameter.
  *
  * toQuery() is canonical: fixed key order, sorted and deduplicated lists, defaults omitted
  * (page 1, radius 5), so one filter state has one URL. Build URLs with
@@ -51,13 +55,11 @@ final readonly class SearchCriteria
         'setting' => TermGroup::Setting,
         'kind' => TermGroup::Kind,
         'style' => TermGroup::Style,
-        'infra' => TermGroup::Infrastructure,
-        'furniture' => TermGroup::Furniture,
-        'tech' => TermGroup::Technology,
         'surroundings' => TermGroup::Surroundings,
         'ceremony' => TermGroup::Ceremony,
         'amenity' => TermGroup::Amenity,
         'usage' => TermGroup::Usage,
+        'dining' => TermGroup::Dining,
     ];
     /**
      * TermGroup value → the only codes that filter (FI-7). A group that is not listed filters on
@@ -65,16 +67,23 @@ final readonly class SearchCriteria
      * shows would narrow the results invisibly.
      */
     public const FILTER_CODES = [
-        'amenity' => ['overnight', 'dance_floor', 'lake_view', 'panorama', 'outdoor_dining', 'external_caterers', 'wheelchair_access'],
+        'surroundings' => ['garden'],
+        'ceremony' => ['civil_ceremony', 'free_ceremony', 'registry_office', 'chapel'],
+        'amenity' => ['overnight', 'dance_floor', 'lake_view', 'outdoor_dining', 'external_caterers', 'wheelchair_access'],
         'usage' => ['exclusive'],
+        'dining' => ['vegan', 'halal', 'kosher'],
     ];
+    /** The only Access values that filter (`access[]`). */
+    public const ACCESS = [Access::Station];
+    /** The only PriceLevel values that filter (`price[]`). */
+    public const PRICES = [PriceLevel::Moderate];
+    /** The steps of the `menu` select (CHF per guest); the URL takes any value 1–MAX_MENU. */
+    public const MENU_STEPS = [80, 100, 120, 150, 200];
+    public const MAX_MENU = 1000;
     public const DEFAULT_RADIUS = 5;
     public const MAX_RADIUS = 50;
-    public const AREAS = [50, 100, 150, 200, 250, 300];
-    public const HEIGHTS = [2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
     public const MAX_PAGE = 1000;
     public const MAX_GUESTS = 50000;
-    public const MAX_ROOMS = 6;
     public const MAX_CAPACITY_MIN = 5000;
     private const REGION_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/D';
     private const MAX_REGION = 64;
@@ -98,16 +107,16 @@ final readonly class SearchCriteria
         public array $access,
         public array $prices,
         public bool $noCurfew,
-        public ?int $rooms,
-        public ?int $area,
-        public ?float $height,
+        public bool $party,
+        public bool $kids,
+        public ?int $menu,
         public int $page,
     ) {
     }
 
     public static function none(): self
     {
-        return new self(null, null, null, null, null, null, null, [], [], [], false, null, null, null, 1);
+        return new self(null, null, null, null, null, null, null, [], [], [], false, false, false, null, 1);
     }
 
     /**
@@ -148,7 +157,7 @@ final readonly class SearchCriteria
         $access = [];
         foreach (self::strings($raw['access'] ?? null) as $value) {
             $case = Access::tryFrom($value);
-            if (null !== $case) {
+            if (null !== $case && \in_array($case, self::ACCESS, true)) {
                 $access[$case->value] = $case;
             }
         }
@@ -157,13 +166,12 @@ final readonly class SearchCriteria
         $prices = [];
         foreach (self::strings($raw['price'] ?? null) as $value) {
             $case = PriceLevel::tryFrom($value);
-            if (null !== $case) {
+            if (null !== $case && \in_array($case, self::PRICES, true)) {
                 $prices[$case->value] = $case;
             }
         }
         ksort($prices, \SORT_STRING);
 
-        $area = self::int($raw['area'] ?? null, 1, max(self::AREAS));
         $guests = self::int($raw['guests'] ?? null, 1, self::MAX_GUESTS);
 
         return new self(
@@ -178,9 +186,9 @@ final readonly class SearchCriteria
             array_values($access),
             array_values($prices),
             'none' === ($raw['curfew'] ?? null),
-            self::int($raw['rooms'] ?? null, 1, self::MAX_ROOMS),
-            null !== $area && \in_array($area, self::AREAS, true) ? $area : null,
-            self::height($raw['height'] ?? null),
+            '1' === ($raw['party'] ?? null),
+            '1' === ($raw['kids'] ?? null),
+            self::int($raw['menu'] ?? null, 1, self::MAX_MENU),
             self::int($raw['page'] ?? null, 1, self::MAX_PAGE) ?? 1,
         );
     }
@@ -189,7 +197,7 @@ final readonly class SearchCriteria
     {
         return new self(
             $this->canton, $this->place, $this->radius, $this->guests, $this->region, $this->capacityMin, $this->q,
-            $this->terms, $this->access, $this->prices, $this->noCurfew, $this->rooms, $this->area, $this->height,
+            $this->terms, $this->access, $this->prices, $this->noCurfew, $this->party, $this->kids, $this->menu,
             max(1, min(self::MAX_PAGE, $page)),
         );
     }
@@ -198,7 +206,7 @@ final readonly class SearchCriteria
     {
         return new self(
             $canton, $this->place, $this->radius, $this->guests, $this->region, $this->capacityMin, $this->q,
-            $this->terms, $this->access, $this->prices, $this->noCurfew, $this->rooms, $this->area, $this->height,
+            $this->terms, $this->access, $this->prices, $this->noCurfew, $this->party, $this->kids, $this->menu,
             $this->page,
         );
     }
@@ -257,14 +265,14 @@ final readonly class SearchCriteria
         if ($this->noCurfew) {
             $query['curfew'] = 'none';
         }
-        if (null !== $this->rooms) {
-            $query['rooms'] = (string) $this->rooms;
+        if ($this->party) {
+            $query['party'] = '1';
         }
-        if (null !== $this->area) {
-            $query['area'] = (string) $this->area;
+        if ($this->kids) {
+            $query['kids'] = '1';
         }
-        if (null !== $this->height) {
-            $query['height'] = number_format($this->height, 1, '.', '');
+        if (null !== $this->menu) {
+            $query['menu'] = (string) $this->menu;
         }
         if (1 !== $this->page) {
             $query['page'] = (string) $this->page;
@@ -317,20 +325,6 @@ final readonly class SearchCriteria
         $q = trim(mb_substr($q, 0, self::MAX_Q));
 
         return 1 === preg_match('/[\p{L}\p{N}]/u', $q) ? $q : null;
-    }
-
-    private static function height(mixed $value): ?float
-    {
-        if (!\is_string($value) || \strlen($value) > self::MAX_DIGITS || !is_numeric($value)) {
-            return null;
-        }
-        foreach (self::HEIGHTS as $height) {
-            if (abs((float) $value - $height) < 1e-9) {
-                return $height;
-            }
-        }
-
-        return null;
     }
 
     /**

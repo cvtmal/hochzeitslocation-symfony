@@ -218,10 +218,10 @@ final class GuestsFilterTest extends WebTestCase
 
     public function test_the_form_carries_the_wedding_filters(): void
     {
-        $crawler = $this->get('/locations?price[]=medium&curfew=none&ceremony[]=chapel&amenity[]=overnight&usage[]=exclusive&guests=100');
+        $crawler = $this->get('/locations?price[]=moderate&curfew=none&ceremony[]=chapel&amenity[]=overnight&usage[]=exclusive&dining[]=vegan&party=1&kids=1&menu=100&guests=100');
 
         self::assertSame(
-            ['ceremony[]=chapel', 'amenity[]=overnight', 'usage[]=exclusive', 'price[]=medium', 'curfew=none'],
+            ['ceremony[]=chapel', 'amenity[]=overnight', 'usage[]=exclusive', 'dining[]=vegan', 'price[]=moderate', 'curfew=none', 'party=1', 'kids=1', 'menu=100'],
             $this->hiddenState($crawler, '#filter-guests-form'),
         );
     }

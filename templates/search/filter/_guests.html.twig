@@ -3,12 +3,16 @@
     part: chips|trigger. Renders <li class="filter-bar__item">s: one chip per active value (part chips), or the trigger
     plus its overlay (part trigger). The form lives in search/filter/_guests_form.html.twig; the footer's submit button
     joins it by its `form` attribute, and "Filter löschen" is js/overlay-form.js's clear link. The chip shows the
-    band's label (#51).
+    band's label (#51). A landing page's `capacity_min` (#66) has no control, only its chip (#78).
 #}
 {%- if part == 'chips' -%}
     {%- if criteria.guests is not null -%}
         {%- set label = criteria.guests|trans -%}
         <li class="filter-bar__item">{{ include('components/_chip.html.twig', {label: label, href: listing_path_without(criteria, 'guests'), remove_label: 'chip.remove'|trans({label: label}, 'search'), variant: 'active'}, with_context = false) }}</li>
+    {%- endif -%}
+    {%- if criteria.capacityMin is not null -%}
+        {%- set label = 'chip.capacity_min'|trans({count: criteria.capacityMin|swiss_number}, 'search') -%}
+        <li class="filter-bar__item">{{ include('components/_chip.html.twig', {label: label, href: listing_path_without(criteria, 'capacity_min'), remove_label: 'chip.remove'|trans({label: label}, 'search'), variant: 'active'}, with_context = false) }}</li>
     {%- endif -%}
 {%- elseif part == 'trigger' -%}
     <li class="filter-bar__item">
@@ -23,7 +27,7 @@
                     'data-count-one': 'filter.show_results'|trans({count: 1, formatted: '1'}, 'search'),
                     'data-count-other': 'filter.show_results'|trans({count: 2, formatted: '%n'}, 'search'),
                 }}, with_context = false) -}}
-                <a class="overlay__clear" href="{{ listing_path_without(criteria, ['guests']) }}" data-overlay-clear>{{ 'filter.reset'|trans({}, 'search') }}</a>
+                <a class="overlay__clear" href="{{ listing_path_without(criteria, ['guests', 'capacity_min']) }}" data-overlay-clear>{{ 'filter.reset'|trans({}, 'search') }}</a>
             {%- endblock %}
         {% endembed %}
     </li>

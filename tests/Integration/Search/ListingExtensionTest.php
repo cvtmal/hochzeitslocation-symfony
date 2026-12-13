@@ -9,6 +9,7 @@ use App\Media\ValueObject\ImageFormat;
 use App\Search\ReadModel\CardPhoto;
 use App\Search\ReadModel\FilterDataQuery;
 use App\Search\ReadModel\KnownTerms;
+use App\Search\ReadModel\RegionNameQuery;
 use App\Search\ReadModel\SearchCriteria;
 use App\Search\Twig\ListingExtension;
 use App\Tests\Integration\Geo\ImportsTownDataset;
@@ -53,7 +54,7 @@ final class ListingExtensionTest extends KernelTestCase
         $connection = self::getContainer()->get(Connection::class);
         self::assertInstanceOf(Connection::class, $connection);
 
-        return new ListingExtension($urls, $translator, new PlaceResolver($connection), new FilterDataQuery($connection, ListingQueryTest::enabledLocale()));
+        return new ListingExtension($urls, $translator, new PlaceResolver($connection), new FilterDataQuery($connection, ListingQueryTest::enabledLocale()), new RegionNameQuery($connection));
     }
 
     public function test_listing_path_with_and_without_a_page(): void

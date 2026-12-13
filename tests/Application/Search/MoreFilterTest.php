@@ -67,13 +67,8 @@ final class MoreFilterTest extends WebTestCase
         yield 'access' => ['access[]=station', '#filter-more-access-station[checked]'];
         yield 'kind' => ['kind[]=castle', '#filter-more-kind-castle[checked]'];
         yield 'style' => ['style[]=rustic', '#filter-more-style-rustic[checked]'];
-        yield 'infra' => ['infra[]=wifi', '#filter-more-infra-wifi[checked]'];
-        yield 'furniture' => ['furniture[]=flipchart', '#filter-more-furniture-flipchart[checked]'];
-        yield 'tech' => ['tech[]=sound_system', '#filter-more-tech-sound_system[checked]'];
         yield 'surroundings' => ['surroundings[]=garden', '#filter-more-surroundings-garden[checked]'];
-        yield 'rooms' => ['rooms=2', '#filter-more-rooms option[value="2"][selected]'];
-        yield 'area' => ['area=100', '#filter-more-area option[value="100"][selected]'];
-        yield 'height' => ['height=3.5', '#filter-more-height option[value="3.5"][selected]'];
+        yield 'dining' => ['dining[]=vegan', '#filter-more-dining-vegan[checked]'];
     }
 
     #[DataProvider('filterGroups')]
@@ -91,14 +86,14 @@ final class MoreFilterTest extends WebTestCase
 
     public function test_values_hide_one_by_one(): void
     {
-        $this->terms($this->venue(), [[TermGroup::Setting, 'lake'], [TermGroup::Infrastructure, 'wifi']]);
+        $this->terms($this->venue(), [[TermGroup::Setting, 'lake'], [TermGroup::Dining, 'vegan']]);
 
         $crawler = $this->get('/locations');
 
         self::assertCount(1, $crawler->filter('#filter-more-setting-lake'));
         self::assertCount(0, $crawler->filter('#filter-more-setting-river'));
-        self::assertCount(1, $crawler->filter('#filter-more-infra-wifi'));
-        self::assertCount(0, $crawler->filter('#filter-more-infra-stage'));
+        self::assertCount(1, $crawler->filter('#filter-more-dining-vegan'));
+        self::assertCount(0, $crawler->filter('#filter-more-dining-halal'));
     }
 
     public function test_access_needs_a_venue_within_the_threshold(): void
@@ -110,53 +105,32 @@ final class MoreFilterTest extends WebTestCase
         self::assertCount(1, $this->get('/locations')->filter('#filter-more-access-station'));
     }
 
-    public function test_a_venue_without_rooms_shows_no_room_filter(): void
+    public function test_room_facts_and_removed_groups_make_no_control(): void
     {
-        $this->venue([], static fn (Venue $venue) => $venue->summariseRooms(0, null, null));
-
-        self::assertCount(0, $this->get('/locations')->filter('#filter-more-rooms'));
-    }
-
-    public function test_room_controls_show_one_by_one(): void
-    {
-        $this->venue([], static fn (Venue $venue) => $venue->summariseRooms(2, null, null));
+        // #78: rooms, area, height, infra, furniture and tech are no filters any more, even with data.
+        $venue = $this->venue([], static fn (Venue $venue) => $venue->summariseRooms(3, 150, '4.0'));
+        $this->terms($venue, [
+            [TermGroup::Infrastructure, 'wifi'],
+            [TermGroup::Furniture, 'flipchart'],
+            [TermGroup::Technology, 'sound_system'],
+            [TermGroup::Surroundings, 'terrace'],
+        ]);
 
         $crawler = $this->get('/locations');
 
-        self::assertCount(1, $crawler->filter('#filter-more-rooms'));
-        self::assertCount(0, $crawler->filter('#filter-more-area'));
-        self::assertCount(0, $crawler->filter('#filter-more-height'));
-        self::assertSame(
-            ['Anzahl Räume', '1 Raum', '2 Räume', '3 Räume', '4 Räume', '5 Räume', '≥ 6 Räume'],
-            $crawler->filter('#filter-more-rooms option')->each(static fn (Crawler $option): string => $option->text()),
-        );
-    }
-
-    public function test_the_room_options_carry_the_codec_values(): void
-    {
-        $this->venue([], static fn (Venue $venue) => $venue->summariseRooms(2, 120, '3.5'));
-
-        $crawler = $this->get('/locations');
-
-        self::assertSame(
-            ['', '50', '100', '150', '200', '250', '300'],
-            $crawler->filter('#filter-more-area option')->each(static fn (Crawler $option): ?string => $option->attr('value')),
-        );
-        self::assertSame('≥ 300 m²', $crawler->filter('#filter-more-area option')->last()->text());
-        self::assertSame(
-            ['', '2.5', '3.0', '3.5', '4.0', '4.5', '5.0'],
-            $crawler->filter('#filter-more-height option')->each(static fn (Crawler $option): ?string => $option->attr('value')),
-        );
-        self::assertSame('≥ 5.0 m', $crawler->filter('#filter-more-height option')->last()->text());
+        self::assertCount(0, $crawler->filter('#filter-more select'));
+        self::assertCount(0, $crawler->filter('#filter-more input[name="infra[]"], #filter-more input[name="furniture[]"], #filter-more input[name="tech[]"]'));
+        self::assertCount(0, $crawler->filter('#filter-more-surroundings-terrace'), 'Only Garten is a surroundings filter.');
+        $this->assertOnlyTheNameField($crawler);
     }
 
     public function test_a_section_without_data_disappears_with_its_legend(): void
     {
-        $this->terms($this->venue(), [[TermGroup::Infrastructure, 'wifi']]);
+        $this->terms($this->venue(), [[TermGroup::Dining, 'vegan']]);
 
         $crawler = $this->get('/locations');
 
-        self::assertSame(['Infrastruktur'], $crawler->filter('#filter-more legend')->each(static fn (Crawler $legend): string => $legend->text()));
+        self::assertSame(['Ernährung'], $crawler->filter('#filter-more legend')->each(static fn (Crawler $legend): string => $legend->text()));
         self::assertCount(2, $crawler->filter('.filter-more__group'), 'A rule never stands alone: Name and one group.');
     }
 
@@ -164,22 +138,23 @@ final class MoreFilterTest extends WebTestCase
     {
         $this->venue();
 
-        $crawler = $this->get('/locations?infra[]=shower');
+        $crawler = $this->get('/locations?dining[]=halal');
 
-        self::assertCount(1, $crawler->filter('#filter-more-infra-shower[checked]'));
+        self::assertCount(1, $crawler->filter('#filter-more-dining-halal[checked]'));
         self::assertSame(['weitere Filter (1)'], $this->chips($crawler));
         self::assertCount(0, $crawler->filter('#filter-more input[type="hidden"]'));
     }
 
-    public function test_an_active_room_filter_without_data_stays(): void
+    public function test_an_active_access_and_garden_without_data_stay(): void
     {
         $this->venue();
 
-        $crawler = $this->get('/locations?rooms=2&access[]=airport');
+        $crawler = $this->get('/locations?access[]=station&surroundings[]=garden');
 
-        self::assertCount(1, $crawler->filter('#filter-more-rooms option[value="2"][selected]'));
-        self::assertCount(0, $crawler->filter('#filter-more-area'));
-        self::assertCount(1, $crawler->filter('#filter-more-access-airport[checked]'));
+        self::assertCount(1, $crawler->filter('#filter-more-access-station[checked]'));
+        self::assertSame('ÖV-Anbindung', $crawler->filter('label[for="filter-more-access-station"]')->text());
+        self::assertCount(1, $crawler->filter('#filter-more-surroundings-garden[checked]'));
+        self::assertSame(['weitere Filter (2)'], $this->chips($crawler));
     }
 
     public function test_with_no_filter_data_only_the_name_field_shows(): void
@@ -335,14 +310,15 @@ final class MoreFilterTest extends WebTestCase
 
         self::assertCount(2, $crawler->filter('.filter-more__group--location .filter-more__tiles'));
         self::assertCount(2, $crawler->filter('.filter-more__group--kinds .filter-more__chips'));
-        self::assertCount(4, $crawler->filter('.filter-more__group--properties .filter-more__chips'));
+        self::assertCount(2, $crawler->filter('.filter-more__group--properties .filter-more__chips'));
+        self::assertCount(0, $crawler->filter('.filter-more__group--rooms'));
     }
 
     public function test_the_pill_counts_params_and_replaces_the_trigger(): void
     {
         $this->venue();
 
-        $crawler = $this->get('/locations?setting[]=lake&setting[]=river&rooms=2');
+        $crawler = $this->get('/locations?setting[]=lake&setting[]=river&dining[]=vegan');
 
         self::assertSame(['weitere Filter (2)'], $this->chips($crawler));
         self::assertSame('weitere Filter (2)', $crawler->filter('.filter-bar .chip button[popovertarget="filter-more"]')->text());
@@ -401,7 +377,7 @@ final class MoreFilterTest extends WebTestCase
         $crawler = $this->get('/locations');
 
         self::assertSame(
-            ['Lage', 'Erreichbarkeit', 'Art', 'Stil', 'Infrastruktur', 'Mobiliar', 'Technik', 'Umgebung', 'Raumangebot'],
+            ['Lage', 'Erreichbarkeit', 'Art', 'Stil', 'Umgebung', 'Ernährung'],
             $crawler->filter('#filter-more legend')->each(static fn (Crawler $legend): string => $legend->text()),
         );
         self::assertSame('Wähle weitere Filter und Möglichkeiten', $crawler->filter('#filter-more-title')->text());
@@ -456,6 +432,18 @@ final class MoreFilterTest extends WebTestCase
 
         // The six, plus selected_place() for the town's `place` (#10's chip and form).
         self::assertSame(7, $this->queriesOf('/locations?place='.$this->town('Stäfa')->id().'&radius=0'));
+    }
+
+    public function test_a_region_filter_runs_seven_queries(): void
+    {
+        $venue = $this->venue();
+        $this->connection->executeStatement(
+            "INSERT INTO venue_regions (venue_id, region_id, source, is_primary) SELECT :venue, id, 'rule', TRUE FROM regions WHERE slug = 'zuerich'",
+            ['venue' => $venue->id()],
+        );
+
+        // The six, plus region_name() for the region's chip (#78, P5).
+        self::assertSame(7, $this->queriesOf('/locations?region=zuerich'));
     }
 
     private function assertOnlyTheNameField(Crawler $crawler): void
@@ -545,18 +533,13 @@ final class MoreFilterTest extends WebTestCase
      */
     private function everyFilterVenue(string $name): void
     {
-        $venue = $this->venue(['name' => $name], static function (Venue $venue): void {
-            $venue->changeDistances('0.5', 'Bahnhof', '5.0', null, '20.0', null);
-            $venue->summariseRooms(3, 150, '4.0');
-        });
+        $venue = $this->venue(['name' => $name], static fn (Venue $venue) => $venue->changeDistances('0.5', 'Bahnhof', '5.0', null, '20.0', null));
         $this->terms($venue, [
             [TermGroup::Setting, 'lake'],
             [TermGroup::Kind, 'castle'],
             [TermGroup::Style, 'rustic'],
-            [TermGroup::Infrastructure, 'wifi'],
-            [TermGroup::Furniture, 'flipchart'],
-            [TermGroup::Technology, 'sound_system'],
             [TermGroup::Surroundings, 'garden'],
+            [TermGroup::Dining, 'vegan'],
         ]);
     }
 
