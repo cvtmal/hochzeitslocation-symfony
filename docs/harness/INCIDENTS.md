@@ -66,6 +66,13 @@ Binds: teammates
 Rule: In a lane, every Bash call that runs `make` or `docker compose` exports the lane's `NGINX_HOST_PORT`, `DB_HOST_PORT` and `MAILPIT_HOST_PORT` in that same call (shell state does not persist between calls). `make validate-html` cannot check a signed URL (it appends `_profile=0`).
 Upstream: project only
 
+### L-8 · Run land detached from the tool timeout
+Date: 2026-12-13
+From: c73-review (#73): `make test` inside `harness land` was killed by the 10-minute Bash timeout; its phpunit kept running in the lane container and broke the next run with deadlocks; land needed four runs
+Binds: teammates
+Rule: Run `harness land` (and any full `make test`) as a background Bash command (`run_in_background`) or under `nohup … > file`, never in a foreground call with the 10-minute timeout. After a killed run, stop any phpunit left in the lane's php container before the next one.
+Upstream: candidate
+
 ## Incidents
 
 What went wrong with the harness itself (not with the application) in this project, why, and what changed so it does not happen again. Newest last, ids `P-<n>`, in the form of the engine's entries:
