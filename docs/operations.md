@@ -2007,3 +2007,16 @@ without "Am See" for a venue in no lake region does.
 (actor `console`), which names it and the changed fields. To set one venue back, staff edit it in
 the CMS. To set them all back, see [Backups and restore](#backups-and-restore). The lake rule goes
 with a revert of the #68 commits (§Going back); the "Am See" values it added stay as data.
+
+## Missing venues (#82)
+
+Three venues of the owner's list (R-41) were checked against the content folders and the workbook «Location-Zuordnung». One is really missing.
+
+1. **What changes.** One new folder, `content/venues/silo-rooftop-kemptthal/` (SILO Rooftop, Kemptthal ZH: name, package, Haupt-Art, capacity, address, contact, terms, summary; no photos, no description, no coordinates). Lenkerhof Gourmet Spa Resort has a content folder as "Restaurant Bühlberg by Lenkerhof" (`restaurant-buehlberg-by-lenkerhof-61603794`) and gets nothing new; whether production holds it, the dry run shows (outcome A: unchanged or kept; created → outcome B). Klostergarten Rheinau is closed and gets no page.
+2. **Before.** The folder is in the main checkout's git-ignored `content/venues/` (the CTO copies it there; it is never committed). If #65 changed the format before this run, the dry run's validation names the field to change in `venue.yaml`.
+3. **Dry run.** `sh bin/prod-import import-dry`. Do not run `export` for this: SILO is not in the Wix CSV, and `export` only writes the folders of CSV rows and removes none.
+   - **Outcome A:** the summary says `1 created`, and every other venue is unchanged or in the list of kept (staff-edited) venues. Go on with step 4.
+   - **Outcome B:** more than one created, or any updated or failed. Production differs from the folders. Read the listed venues first and decide before the real run; do not run step 4 blind.
+4. **Real run.** `sh bin/prod-import all` (import, then sync, then purge).
+5. **Check.** `/location/silo-rooftop` answers 200 (or the slug with the town suffix, `silo-rooftop-kemptthal`, if the plain slug was taken), and the venue shows in the listing for canton Zürich. The map stays empty, because the folder has no coordinates: set the pin in the CMS ("Adresse & Lage", or "Ortsmitte übernehmen").
+6. **Afterwards (not part of #82).** Photos and a description from the venue, through the CMS. The `Neue URL (final)` values of lines 374 (Lenkerhof) and 420 (SILO) in `docs/harness/workbook/Location-Zuordnung.csv` (they still name the old Wix slugs, so #68's import reports both unmatched), and the redirect targets of the Redirect-Map (#66).
