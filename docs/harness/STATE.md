@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #85 `geo-auto` | implement segment 2 (Phases 4–7) **as a background session** | `c85-impl-2` (id `4b102671`) | B · 8002 | 12-13 20:2x | W6 L. Segment 1 done (Phases 1–3, make test green at `131cbac`). Then `c85-review` (copy `p-c83-review.txt`, lane B ports) |
+| #85 `geo-auto` | review + land **as a background session** | `c85-review` (id `22b3c432`) | B · 8002 | 12-13 20:2x | W6 L. Implement done (make test green at `8597137`) |
 | (lane C free) | free | — | C · 8003 | — | — |
 | (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
 | #86 `konto-form` | research done (D-042); plan waits for #85's landing + `harness lane sync konto-form` | — | A · 8001 | 12-13 21:3x | W7 M. Plan prompt: re-check the artifact's 9 #85 points against synced code |
@@ -44,7 +44,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 Written by CTO-12 at 21:2x. Every teammate is a background session on Opus 5.5 (report file = `<lane>/.rpi-tracking/reports/<name>.md`). Rebuild one watcher per running session (`bash .rpi-tracking/cto/w.sh <name> <slug> 200` as a background Bash command from the main checkout) and the watchdog cron (every 10 minutes). Prompts in `.rpi-tracking/cto/`: `p-c85-plan.txt`, `p-c85-research.txt`, `p-c83-impl-3.txt` (implement), `p-c83-review.txt` (review); copy with python.
 
-1. **#85 `geo-auto`** (lane B, 8002): `c85-impl-2` (id `4b102671`) runs Phases 4–7 (Phases 1–3 green at `131cbac`). Then `c85-review` (copy `p-c83-review.txt`, lane B ports).
+1. **#85 `geo-auto`** (lane B, 8002): `c85-review` (id `22b3c432`) reviews and lands. On landing: pull, close lane, ✅, «Mentor» (T-n of R-45–R-47), CI, then `harness lane sync konto-form` and `c86-plan` (re-check the research's 9 #85 points).
 2. **#86 `konto-form`** (lane A, 8001): research done (D-042). Plan only after #85 lands and `harness lane sync konto-form`.
 3. CI of `5689f65` (#83) green (run 49158981316).
 4. Spawn line: `( cd .claude/worktrees/<slug> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`; after a report: `claude stop <id>`, `claude rm <id>`.
@@ -99,6 +99,7 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 
 - CTO-12: auto mode refused `c83-impl-3`'s WIP commit (57 paths) in lane A; nobody retried it. `harness land` commits the tree itself (step c), so the review read the changes through `git diff HEAD -- <path>` and landed them. «Mentor» writes this run: T-51, T-40 erledigt. #83 deploy needs the owner's runbook counts and a Neon branch `pre-83-<date>` (M1 not additive); the next real content import undoes M1's carried values for non-cms_edited folders (runbook names the owner's choice).
 - CTO-12: follow-up candidate (not scheduled): a "Luftlinie" note beside the distances on the detail page (`templates/venues/detail/*`); #85 computes straight-line km (c85-plan).
+- CTO-12: #85 minors not scheduled: pin drag has no live movement; no keyboard way to place a first pin; no wheel zoom. Content import still writes distances as non-manual.
 
 ## CTO log
 
