@@ -33,6 +33,7 @@ final class VenueEditorTest extends WebTestCase
         yield 'minimal' => ['minimal'];
         yield 'without a place' => ['none'];
         yield 'canton only' => ['canton'];
+        yield 'with prices, packages, partners, video and answers' => ['priced'];
     }
 
     #[DataProvider('shapes')]
@@ -286,6 +287,7 @@ final class VenueEditorTest extends WebTestCase
             'minimal' => DetailVenues::minimal(),
             'none' => DetailVenues::withoutPlace(),
             'canton' => DetailVenues::inCantonOnly(),
+            'priced' => DetailVenues::withPricesAndLists($this->em(), DetailVenues::full($this->em())),
             default => throw new \InvalidArgumentException($shape),
         };
         $this->em()->flush();

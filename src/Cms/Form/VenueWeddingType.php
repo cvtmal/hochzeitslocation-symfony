@@ -7,7 +7,6 @@ namespace App\Cms\Form;
 use App\Cms\ReadModel\TermOptionsQuery;
 use App\Cms\ValueObject\TriState;
 use App\Venues\ValueObject\PartyAllowed;
-use App\Venues\ValueObject\PriceLevel;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
@@ -32,13 +31,6 @@ final class VenueWeddingType extends VenueCardType
         parent::buildForm($builder, $options);
 
         $builder
-            ->add('priceLevel', EnumType::class, [
-                'class' => PriceLevel::class,
-                'label' => 'wedding.field.price_level',
-                'required' => false,
-                'expanded' => true,
-                'placeholder' => 'wedding.placeholder.unknown',
-            ])
             ->add('capacitySeated', IntegerType::class, ['label' => 'wedding.field.capacity_seated', 'required' => false, 'attr' => ['min' => 1, 'max' => 50000]])
             ->add('capacityStanding', IntegerType::class, ['label' => 'wedding.field.capacity_standing', 'required' => false, 'attr' => ['min' => 1, 'max' => 50000]])
             ->add('party', EnumType::class, [

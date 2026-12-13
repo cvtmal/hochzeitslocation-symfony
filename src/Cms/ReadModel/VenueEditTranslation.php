@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Cms\ReadModel;
 
 /**
- * One `venue_translations` row as the Texte, Adresse (region) and Hochzeit cards load it, verbatim.
+ * One `venue_translations` row as the Texte, Adresse (region), Hochzeit and Fragen-und-Video (#70) cards load it,
+ * verbatim.
  */
 final readonly class VenueEditTranslation
 {
@@ -21,6 +22,9 @@ final readonly class VenueEditTranslation
         public ?string $capacityNote,
         public ?string $partyNote,
         public ?string $openingHours,
+        public ?string $answerUnique,
+        public ?string $answerPhotoSpot,
+        public ?string $answerTip,
     ) {
     }
 }

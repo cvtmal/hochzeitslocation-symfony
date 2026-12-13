@@ -10,11 +10,15 @@ use App\Tests\Support\Media\TestImages;
 use App\Venues\ContentReader;
 use App\Venues\Exception\InvalidContent;
 use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Content\PartnerContent;
+use App\Venues\ValueObject\Content\WeddingPackageContent;
 use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\Package;
+use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\PriceUnit;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use PHPUnit\Framework\TestCase;
@@ -65,7 +69,7 @@ final class ContentReaderTest extends TestCase
         self::assertSame(['hotel', 'restaurant'], $venue->terms['kind']);
         self::assertSame(['romantic'], $venue->terms['style']);
         self::assertSame(['setting' => 'lake'], $venue->mainTerms);
-        self::assertSame(['summary' => 'Kurz.', 'description' => 'Lang.', 'metaDescription' => 'Meta.', 'parkingText' => 'Parkplätze.', 'ambience' => 'Romantisch am See', 'capacityNote' => 'Mit Tanzfläche 100 Plätze.', 'partyNote' => 'Musik bis 2 Uhr.', 'openingHours' => 'Mai bis Oktober', 'region' => null], $venue->translations['de']);
+        self::assertSame(['summary' => 'Kurz.', 'description' => 'Lang.', 'metaDescription' => 'Meta.', 'parkingText' => 'Parkplätze.', 'ambience' => 'Romantisch am See', 'capacityNote' => 'Mit Tanzfläche 100 Plätze.', 'partyNote' => 'Musik bis 2 Uhr.', 'openingHours' => 'Mai bis Oktober', 'region' => null, 'answerUnique' => null, 'answerPhotoSpot' => null, 'answerTip' => null], $venue->translations['de']);
         self::assertSame([PriceLevel::Medium, 120, 180], [$venue->priceLevel, $venue->capacitySeated, $venue->capacityStanding]);
         self::assertSame([PartyAllowed::Limited, true, '02:00'], [$venue->party, $venue->hasCurfew, $venue->curfewAt?->format('H:i')]);
         self::assertSame('https://www.instagram.com/schloss.beispiel', $venue->instagram);
@@ -77,6 +81,52 @@ final class ContentReaderTest extends TestCase
         self::assertSame('png', $venue->rooms[0]->photos[0]->extension);
         self::assertSame(['preisliste.pdf', ['de' => 'Preisliste']], [$venue->documents[0]->file, $venue->documents[0]->title]);
         self::assertGreaterThan(100, $venue->documents[0]->sizeBytes);
+    }
+
+    public function test_prices_video_lists_and_answers_are_read_in_rappen_and_canonical(): void
+    {
+        $this->content->venue('a-venue', [
+            'price_level' => 'exclusive',
+            'prices' => ['room_rent_from' => 1500, 'room_rent_to' => 3500, 'menu_from' => 135, 'minimum_spend' => 8000],
+            'video' => 'https://youtu.be/dQw4w9WgXcQ',
+            'wedding_packages' => [
+                ['title' => 'Hochzeit', 'price' => 145, 'price_unit' => 'per_guest', 'content' => 'Apéro, Menü, Wein.', 'min_guests' => 40],
+                ['title' => 'Apéro', 'price' => 2500, 'price_unit' => 'flat'],
+            ],
+            'partners' => [
+                ['category' => 'photography', 'name' => 'Foto Beispiel', 'website' => 'https://example.ch'],
+                ['category' => 'dj', 'name' => 'DJ Fiktiv'],
+            ],
+            'translations' => ['de' => ['answer_unique' => 'Der Blick über den See.', 'answer_tip' => 'Früh reservieren.']],
+        ]);
+
+        $venue = $this->reader->read($this->content->folder('a-venue'));
+
+        self::assertSame([150_000, 350_000, 13_500, 800_000], [$venue->roomRentFromRappen, $venue->roomRentToRappen, $venue->menuFromRappen, $venue->minimumSpendRappen]);
+        self::assertSame(PriceLevel::Exclusive, $venue->priceLevel, 'The reader keeps the hand-set level; the entity derives it from the menu price.');
+        self::assertSame('https://www.youtube.com/watch?v=dQw4w9WgXcQ', $venue->videoUrl);
+        self::assertEquals([
+            new WeddingPackageContent('Hochzeit', 14_500, PriceUnit::PerGuest, 'Apéro, Menü, Wein.', 40),
+            new WeddingPackageContent('Apéro', 250_000, PriceUnit::Flat, null, null),
+        ], $venue->weddingPackages);
+        self::assertEquals([
+            new PartnerContent(PartnerCategory::Photography, 'Foto Beispiel', 'https://example.ch'),
+            new PartnerContent(PartnerCategory::Dj, 'DJ Fiktiv', null),
+        ], $venue->partners);
+        self::assertSame(
+            ['Der Blick über den See.', null, 'Früh reservieren.'],
+            [$venue->translations['de']['answerUnique'], $venue->translations['de']['answerPhotoSpot'], $venue->translations['de']['answerTip']],
+        );
+    }
+
+    public function test_a_folder_without_prices_and_lists_reads_them_empty(): void
+    {
+        $this->content->venue('a-venue');
+
+        $venue = $this->reader->read($this->content->folder('a-venue'));
+
+        self::assertSame([null, null, null, null, null], [$venue->roomRentFromRappen, $venue->roomRentToRappen, $venue->menuFromRappen, $venue->minimumSpendRappen, $venue->videoUrl]);
+        self::assertSame([[], []], [$venue->weddingPackages, $venue->partners]);
     }
 
     public function test_defaults_for_status(): void
@@ -335,6 +385,41 @@ final class ContentReaderTest extends TestCase
 
             return 'a-venue';
         }, '/address/street: needs zip and town'];
+        yield 'video of another host' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['video' => 'https://example.com/v']);
+
+            return 'a-venue';
+        }, '/video: not a YouTube or Vimeo video link'];
+        yield 'room rent to below from' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['prices' => ['room_rent_from' => 3000, 'room_rent_to' => 2000]]);
+
+            return 'a-venue';
+        }, '/prices/room_rent_to: lower than room_rent_from'];
+        yield 'room rent to without from' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['prices' => ['room_rent_to' => 2000]]);
+
+            return 'a-venue';
+        }, '/prices/room_rent_to: needs room_rent_from'];
+        yield 'blank package title' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['wedding_packages' => [['title' => '   ', 'price' => 95, 'price_unit' => 'per_guest']]]);
+
+            return 'a-venue';
+        }, '/wedding_packages/0/title: must not be blank'];
+        yield 'price per guest above CHF 10000' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['wedding_packages' => [['title' => 'Apéro', 'price' => 10001, 'price_unit' => 'per_guest']]]);
+
+            return 'a-venue';
+        }, '/wedding_packages/0/price: a price per guest is at most 10000'];
+        yield 'blank partner name' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['partners' => [['category' => 'dj', 'name' => ' ']]]);
+
+            return 'a-venue';
+        }, '/partners/0/name: must not be blank'];
+        yield 'unknown partner category' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['partners' => [['category' => 'bakery', 'name' => 'Konditorei Muster']]]);
+
+            return 'a-venue';
+        }, '/partners/0/category'];
         yield 'name without letters' => [static function (ContentFolder $c): string {
             $c->venue('a-venue', name: '…');
 

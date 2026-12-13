@@ -196,6 +196,19 @@ price_level:
     medium: Mittel
     exclusive: Exklusiv
 
+price_unit:
+    per_guest: pro Person
+    flat: pauschal
+
+partner_category:
+    flowers_decor: 'Blumen/Deko'
+    photography: Fotografie
+    videography: Videografie
+    officiant: Trauredner
+    dj: DJs
+    musicians: Musiker
+    wedding_planner: Weddingplanner
+
 party:
     'yes': Ja
     limited: Mit Einschränkung

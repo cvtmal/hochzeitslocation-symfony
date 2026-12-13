@@ -84,6 +84,30 @@ final class VenueEditController extends AbstractController
         return $this->save(VenueCard::Wedding, $number, $request);
     }
 
+    #[Route('/preise', name: 'admin_locations_prices', methods: ['POST'])]
+    public function prices(int $number, Request $request): Response
+    {
+        return $this->save(VenueCard::Prices, $number, $request);
+    }
+
+    #[Route('/hochzeitspakete', name: 'admin_locations_wedding_packages', methods: ['POST'])]
+    public function weddingPackages(int $number, Request $request): Response
+    {
+        return $this->save(VenueCard::WeddingPackages, $number, $request);
+    }
+
+    #[Route('/fragen-video', name: 'admin_locations_story', methods: ['POST'])]
+    public function story(int $number, Request $request): Response
+    {
+        return $this->save(VenueCard::Story, $number, $request);
+    }
+
+    #[Route('/partner', name: 'admin_locations_partners', methods: ['POST'])]
+    public function partners(int $number, Request $request): Response
+    {
+        return $this->save(VenueCard::Partners, $number, $request);
+    }
+
     #[Route('/kontakt', name: 'admin_locations_contact', methods: ['POST'])]
     public function contact(int $number, Request $request): Response
     {

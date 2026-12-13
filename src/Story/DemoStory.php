@@ -20,17 +20,22 @@ use App\Venues\Entity\Room;
 use App\Venues\Entity\TaxonomyTerm;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueDocument;
+use App\Venues\Entity\VenuePartner;
 use App\Venues\Entity\VenueTranslation;
+use App\Venues\Entity\VenueWeddingPackage;
 use App\Venues\Repository\TaxonomyTermRepository;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\Package;
+use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\PriceUnit;
 use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueKind;
+use App\Venues\ValueObject\VideoLink;
 use Faker\Generator;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -39,6 +44,7 @@ use Zenstruck\Foundry\Story;
 
 use function Zenstruck\Foundry\faker;
 use function Zenstruck\Foundry\Persistence\flush_after;
+use function Zenstruck\Foundry\Persistence\save;
 
 /**
  * 60 fictional demo venues (S8), loaded by `make seed` through AppStory.
@@ -66,6 +72,12 @@ use function Zenstruck\Foundry\Persistence\flush_after;
  *   others none, so both states of the detail page stay visible. Their share of each fact is
  *   index-based, all four curfew states occur, and the terms come from a seeded RNG of their
  *   own, after the media step, so nothing before it shifts.
+ * - Prices (#70): two of every three of those venues have prices, their menu price cycling
+ *   through CHF 85, 135 and 220, so all three Preisniveaus are computed; the third keeps the
+ *   hand-set level. Each venue with prices has 0–3 Hochzeitspakete and 0–4 partners, every
+ *   second wedding-facts venue answers the three questions, and the Premium ones among them
+ *   have a video. All of it draws from a seeded RNG of its own (PRICE_SEED), so the terms
+ *   above keep their draws.
  *
  * Names come from the word lists below and texts from faker; nothing is taken from
  * eventlokale.
@@ -97,6 +109,18 @@ final class DemoStory extends Story
     private const PACKAGE_STRIDE = 13;
     /** Base seed of a venue's Art, Stil and Apéro RNG (#59); the venue's index is added. */
     private const KIND_SEED = 20261212;
+    /** The RNG of the prices, packages and partners (#70), apart from the wedding terms' RNG. */
+    private const PRICE_SEED = 20261213;
+    /** CHF; one per Preisniveau (< 120, 120–200, > 200), cycled over the venues with prices. */
+    private const MENU_PRICES = [85, 135, 220];
+    /** A fictional, well-formed YouTube id (11 characters). */
+    private const VIDEO_URL = 'https://www.youtube.com/watch?v=DemoVideo01';
+    private const WEDDING_PACKAGES = [
+        ['Apéro-Paket', PriceUnit::PerGuest, 'Prosecco, Orangensaft und drei Sorten Apéro-Häppchen.'],
+        ['Hochzeitsmenü', PriceUnit::PerGuest, 'Vier-Gang-Menü mit Weinbegleitung und Kaffee.'],
+        ['Saal exklusiv', PriceUnit::Flat, null],
+    ];
+    private const PARTNER_NAMES = ['Atelier Muster', 'Studio Beispiel', 'Werkstatt Demo', 'Team Fiktiv'];
 
     private const CAPACITIES = [40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600, 800, 1000, 1200];
     private const ROOM_NAMES = ['Saal', 'Foyer', 'Gewölbekeller', 'Salon', 'Wintergarten'];
@@ -270,6 +294,7 @@ final class DemoStory extends Story
             $step = intdiv($i, 2);
 
             $venue->changePriceLevel(PriceLevel::cases()[$step % 3]);
+            $this->createPrices(new Randomizer(new Mt19937(self::PRICE_SEED + $i)), $i, $step, $venue, $translation);
             if (0 !== $step % 5) {
                 $venue->changeSeatingCapacity(max(1, intdiv($venue->capacityMax() * 2, 3)), $venue->capacityMax());
             }
@@ -300,6 +325,53 @@ final class DemoStory extends Story
                     VenueTermFactory::createOne(['venue' => $venue, 'term' => $groupTerms[$key], 'isMain' => false]);
                 }
             }
+        }
+    }
+
+    /**
+     * Prices, Hochzeitspakete, partners, answers and the video of one wedding-facts venue (#70, see the class
+     * docblock). The menu price of the n-th venue with prices is MENU_PRICES[n % 3].
+     */
+    private function createPrices(Randomizer $random, int $i, int $step, Venue $venue, VenueTranslation $translation): void
+    {
+        if (0 === $step % 2) {
+            $translation->answerQuestions(
+                'Der Blick über das Tal, vom Apéro bis zum letzten Tanz.',
+                0 === $step % 4 ? 'Die Allee im Park, kurz vor Sonnenuntergang.' : null,
+                'Früh reservieren: die Sommersamstage sind schnell vergeben.',
+            );
+        }
+        if (Package::Premium === $venue->package()) {
+            $venue->changeVideo(VideoLink::fromInput(self::VIDEO_URL));
+        }
+        if (2 === $step % 3) {
+            return; // keeps the hand-set level
+        }
+
+        $menu = self::MENU_PRICES[($step - intdiv($step, 3)) % 3];
+        $rentFrom = $random->getInt(8, 30) * 100;
+        $venue->changePrices(
+            $rentFrom * 100,
+            0 === $step % 4 ? null : ($rentFrom + $random->getInt(5, 40) * 100) * 100,
+            $menu * 100,
+            1 === $step % 3 ? $random->getInt(5, 20) * 1000 * 100 : null,
+            PriceLevel::cases()[$step % 3],
+        );
+
+        for ($position = 1, $count = $random->getInt(0, 3); $position <= $count; ++$position) {
+            [$title, $unit, $content] = self::WEDDING_PACKAGES[$position - 1];
+            $francs = PriceUnit::PerGuest === $unit ? $random->getInt(9, 36) * 5 : $random->getInt(15, 90) * 100;
+            save(new VenueWeddingPackage($venue, $position, $title, $francs * 100, $unit, $content, PriceUnit::PerGuest === $unit ? $random->getInt(2, 8) * 10 : null));
+        }
+        $categories = $random->shuffleArray(PartnerCategory::cases());
+        for ($position = 1, $count = $random->getInt(0, 4); $position <= $count; ++$position) {
+            save(new VenuePartner(
+                $venue,
+                $position,
+                $categories[$position - 1],
+                self::PARTNER_NAMES[$position - 1],
+                0 === $position % 2 ? null : \sprintf('https://partner-%d-%d.example.ch', $i, $position),
+            ));
         }
     }
 

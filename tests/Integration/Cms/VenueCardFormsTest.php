@@ -23,9 +23,13 @@ use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Command\ChangeVenueBasics;
 use App\Venues\Command\ChangeVenueGooglePlace;
 use App\Venues\Command\ChangeVenuePackage;
+use App\Venues\Command\ChangeVenuePartners;
+use App\Venues\Command\ChangeVenuePrices;
+use App\Venues\Command\ChangeVenueStory;
 use App\Venues\Command\ChangeVenueTerms;
 use App\Venues\Command\ChangeVenueTexts;
 use App\Venues\Command\ChangeVenueWeddingFacts;
+use App\Venues\Command\ChangeVenueWeddingPackages;
 use App\Venues\Command\CreateVenue;
 use App\Venues\Command\RelocateVenue;
 use App\Venues\CommandHandler\ChangeVenueTermsHandler;
@@ -33,6 +37,7 @@ use App\Venues\CommandHandler\ChangeVenueWeddingFactsHandler;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Package;
+use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
@@ -100,6 +105,7 @@ final class VenueCardFormsTest extends KernelTestCase
         yield 'minimal' => ['minimal'];
         yield 'canton only' => ['canton'];
         yield 'region only' => ['region'];
+        yield 'with prices, packages, partners, video and answers' => ['priced'];
     }
 
     #[DataProvider('venues')]
@@ -210,6 +216,36 @@ final class VenueCardFormsTest extends KernelTestCase
 
             self::assertSame([$edit->number(), $edit->loadedAt, ['x']], [$command['venueNumber'], $command['loadedAt'], $command['changedFields']], $card->value);
         }
+    }
+
+    /** The cards of #70 carry what they loaded into their commands: Rappen, rows in position order, the canonical link. */
+    public function test_the_price_list_and_story_cards_build_their_commands_from_what_they_loaded(): void
+    {
+        $edit = $this->edit(DetailVenues::withPricesAndLists($this->em, DetailVenues::full($this->em)));
+        $command = static fn (VenueCard $card): object => $card->dataClass()::from($edit)->toCommand($edit->number(), $edit, ['x']);
+
+        $prices = $command(VenueCard::Prices);
+        self::assertInstanceOf(ChangeVenuePrices::class, $prices);
+        self::assertSame([150_000, 400_000, 14_500, 500_000, PriceLevel::Medium], [$prices->roomRentFromRappen, $prices->roomRentToRappen, $prices->menuFromRappen, $prices->minimumSpendRappen, $prices->priceLevel]);
+
+        $packages = $command(VenueCard::WeddingPackages);
+        self::assertInstanceOf(ChangeVenueWeddingPackages::class, $packages);
+        self::assertSame([
+            ['title' => 'Ganztag', 'priceRappen' => 18_500, 'priceUnit' => 'per_guest', 'content' => "Apéro\nMenü", 'minGuests' => 40],
+            ['title' => 'Abendpaket', 'priceRappen' => 1_250_000, 'priceUnit' => 'flat', 'content' => null, 'minGuests' => null],
+        ], $packages->packages);
+
+        $partners = $command(VenueCard::Partners);
+        self::assertInstanceOf(ChangeVenuePartners::class, $partners);
+        self::assertSame([
+            ['category' => 'photography', 'name' => 'Foto Muster', 'website' => 'https://foto.example'],
+            ['category' => 'dj', 'name' => 'DJ Beat', 'website' => null],
+        ], $partners->partners);
+
+        $story = $command(VenueCard::Story);
+        self::assertInstanceOf(ChangeVenueStory::class, $story);
+        self::assertSame('https://vimeo.com/76979871', $story->videoUrl);
+        self::assertSame(['de' => ['answerUnique' => 'Der Blick über den See.', 'answerPhotoSpot' => 'Am Steg', 'answerTip' => null]], $story->answers);
     }
 
     public function test_coordinates_round_trip_exactly(): void
@@ -557,6 +593,7 @@ final class VenueCardFormsTest extends KernelTestCase
             'minimal' => DetailVenues::minimal(),
             'canton' => DetailVenues::inCantonOnly(),
             'region' => DetailVenues::inRegionOnly($this->em, 'Basel'),
+            'priced' => DetailVenues::withPricesAndLists($this->em, DetailVenues::full($this->em)),
             default => throw new \LogicException($shape),
         };
     }

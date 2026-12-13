@@ -9,8 +9,10 @@ use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\Package;
+use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\PriceUnit;
 use App\Venues\ValueObject\RatingHighlight;
 use App\Venues\ValueObject\ReviewerRole;
 use App\Venues\ValueObject\Seating;
@@ -44,6 +46,8 @@ final class VocabularyCatalogueTest extends TestCase
         yield 'Access' => [Access::class, 'access'];
         yield 'PriceLevel' => [PriceLevel::class, 'price_level'];
         yield 'PartyAllowed' => [PartyAllowed::class, 'party'];
+        yield 'PriceUnit' => [PriceUnit::class, 'price_unit'];
+        yield 'PartnerCategory' => [PartnerCategory::class, 'partner_category'];
     }
 
     /**

@@ -12,19 +12,28 @@ use App\Cms\Form\VenueContactData;
 use App\Cms\Form\VenueContactType;
 use App\Cms\Form\VenueFaqData;
 use App\Cms\Form\VenueFaqType;
+use App\Cms\Form\VenuePartnersData;
+use App\Cms\Form\VenuePartnersType;
+use App\Cms\Form\VenuePricesData;
+use App\Cms\Form\VenuePricesType;
+use App\Cms\Form\VenueStoryData;
+use App\Cms\Form\VenueStoryType;
 use App\Cms\Form\VenueTermsData;
 use App\Cms\Form\VenueTermsType;
 use App\Cms\Form\VenueTextsData;
 use App\Cms\Form\VenueTextsType;
 use App\Cms\Form\VenueWeddingData;
+use App\Cms\Form\VenueWeddingPackagesData;
+use App\Cms\Form\VenueWeddingPackagesType;
 use App\Cms\Form\VenueWeddingType;
 use App\Portal\Form\VenueCapacityData;
 use App\Portal\Form\VenueCapacityType;
 
 /**
  * The cards a manager edits, in page order (POR-8). `Cms\ValueObject\VenueCard` is the staff list: this one has
- * no `basics` and no `google` (#53: the Google place ID stays with staff), so no route exists for them. Six cards
- * reuse staff's form, data class and template; `Capacity` is the manager's own, the maximum alone.
+ * no `basics` and no `google` (#53: the Google place ID stays with staff), so no route exists for them. Ten cards
+ * reuse staff's form, data class and template (#70 added prices, wedding packages, story and partners);
+ * `Capacity` is the manager's own, the maximum alone.
  */
 enum LocationCard: string
 {
@@ -32,6 +41,10 @@ enum LocationCard: string
     case Address = 'address';
     case Terms = 'terms';
     case Wedding = 'wedding';
+    case Prices = 'prices';
+    case WeddingPackages = 'wedding_packages';
+    case Story = 'story';
+    case Partners = 'partners';
     case Contact = 'contact';
     case Faq = 'faq';
     case Capacity = 'capacity';
@@ -59,6 +72,10 @@ enum LocationCard: string
             self::Address => 'adresse',
             self::Terms => 'merkmale',
             self::Wedding => 'hochzeit',
+            self::Prices => 'preise',
+            self::WeddingPackages => 'hochzeitspakete',
+            self::Story => 'fragen-video',
+            self::Partners => 'partner',
             self::Contact => 'kontakt',
             self::Faq => 'faq',
             self::Capacity => 'gaeste',
@@ -83,6 +100,10 @@ enum LocationCard: string
             self::Address => VenueAddressType::class,
             self::Terms => VenueTermsType::class,
             self::Wedding => VenueWeddingType::class,
+            self::Prices => VenuePricesType::class,
+            self::WeddingPackages => VenueWeddingPackagesType::class,
+            self::Story => VenueStoryType::class,
+            self::Partners => VenuePartnersType::class,
             self::Contact => VenueContactType::class,
             self::Faq => VenueFaqType::class,
             self::Capacity => VenueCapacityType::class,
@@ -99,6 +120,10 @@ enum LocationCard: string
             self::Address => VenueAddressData::class,
             self::Terms => VenueTermsData::class,
             self::Wedding => VenueWeddingData::class,
+            self::Prices => VenuePricesData::class,
+            self::WeddingPackages => VenueWeddingPackagesData::class,
+            self::Story => VenueStoryData::class,
+            self::Partners => VenuePartnersData::class,
             self::Contact => VenueContactData::class,
             self::Faq => VenueFaqData::class,
             self::Capacity => VenueCapacityData::class,

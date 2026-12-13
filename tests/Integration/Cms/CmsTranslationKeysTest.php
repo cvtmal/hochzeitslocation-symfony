@@ -22,10 +22,14 @@ use App\Venues\Command\ChangeVenueCapacity;
 use App\Venues\Command\ChangeVenueContact;
 use App\Venues\Command\ChangeVenueGooglePlace;
 use App\Venues\Command\ChangeVenuePackage;
+use App\Venues\Command\ChangeVenuePartners;
+use App\Venues\Command\ChangeVenuePrices;
 use App\Venues\Command\ChangeVenueRegions;
+use App\Venues\Command\ChangeVenueStory;
 use App\Venues\Command\ChangeVenueTerms;
 use App\Venues\Command\ChangeVenueTexts;
 use App\Venues\Command\ChangeVenueWeddingFacts;
+use App\Venues\Command\ChangeVenueWeddingPackages;
 use App\Venues\Command\DescribeVenuePhoto;
 use App\Venues\Command\MoveVenuePhotoToRoom;
 use App\Venues\Command\PublishVenue;
@@ -102,6 +106,7 @@ final class CmsTranslationKeysTest extends KernelTestCase
             AddRoom::class, ChangeRoom::class, ReorderRooms::class, RemoveRoom::class,
             AddVenueDocument::class, RetitleVenueDocument::class, ReorderVenueDocuments::class, RemoveVenueDocument::class,
             ChangeVenueGooglePlace::class, AssignVenueGooglePlace::class, ChangeVenueRegions::class,
+            ChangeVenuePrices::class, ChangeVenueWeddingPackages::class, ChangeVenueStory::class, ChangeVenuePartners::class,
         ];
         foreach ($commands as $command) {
             $keys[] = 'history.command.'.substr($command, strrpos($command, '\\') + 1);

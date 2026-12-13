@@ -100,6 +100,15 @@ final class VenueFactory extends PersistentObjectFactory
         return $this->afterInstantiate(static fn (Venue $venue) => $venue->changePackage($venue->package(), $award));
     }
 
+    /**
+     * Saalmiete CHF 50'000–120'000 and a menu price (#70), which sets the Preisniveau. Without this state a venue has
+     * no prices.
+     */
+    public function withPrices(int $menuFromFrancs = 95): self
+    {
+        return $this->afterInstantiate(static fn (Venue $venue) => $venue->changePrices(50_000_00, 120_000_00, $menuFromFrancs * 100, null, null));
+    }
+
     protected function initialize(): static
     {
         return $this->beforeInstantiate(static function (array $attributes): array {

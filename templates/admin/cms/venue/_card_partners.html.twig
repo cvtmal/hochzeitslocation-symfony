@@ -1,0 +1,32 @@
+{#
+    Card "Partner-Dienstleister" (#70). Include with `with_context = false`: form, card, number, stale.
+    One fieldset per row of `form.rows` (existing partners in position order, then blank rows); a row is added by
+    filling a blank one and saving. Rows from the package's limit on get the mark "im Profil verborgen".
+#}
+{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, submit_label: submit_label|default(null)} only %}
+    {% block fields %}
+        {% set limit = form.vars.package.partnerLimit() %}
+        {{ include('admin/cms/venue/_package_notice.html.twig', {package: form.vars.package, subject: 'partners'}, with_context = false) }}
+        {% for row in form.rows %}
+            <fieldset class="field field--group venue-card__row">
+                <legend class="field__label">
+                    {{ 'partners.row'|trans({n: loop.index}, 'cms') }}
+                    {% if limit is not null and loop.index0 >= limit %}
+                        {{ include('admin/components/_pill.html.twig', {label: 'package_notice.row_hidden'|trans({}, 'cms'), tone: 'grey'}, with_context = false) }}
+                    {% endif %}
+                </legend>
+                {{ form_errors(row) }}
+                <div class="field-row">
+                    {{ form_row(row.category) }}
+                    {{ form_row(row.position) }}
+                </div>
+                <div class="field-row">
+                    {{ form_row(row.name) }}
+                    {{ form_row(row.website) }}
+                </div>
+                {{ form_row(row.remove) }}
+            </fieldset>
+        {% endfor %}
+        {% do form.rows.setRendered() %}
+    {% endblock %}
+{% endembed %}

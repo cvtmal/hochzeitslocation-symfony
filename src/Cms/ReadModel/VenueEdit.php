@@ -27,6 +27,8 @@ use App\Venues\ValueObject\VenueKind;
  * - `translations` is keyed by locale and holds only the rows that exist.
  * - `googlePlaceId` and `googleRatingHidden` (#53) are the card "Google-Bewertung"; the switch is only true with an ID.
  * - `regions` (#60) are the venue's `venue_regions` rows by region name, the card "Regionen"; `[]` when none.
+ * - Prices (#70) are Rappen, null when not set; `videoUrl` is the canonical link `VideoLink::url()` stored.
+ *   `weddingPackages` and `partners` are the venue's rows in `position` order, `[]` when none.
  */
 final readonly class VenueEdit
 {
@@ -39,6 +41,8 @@ final readonly class VenueEdit
      * @param array<string, list<string>>         $terms
      * @param array<string, string>               $mainTerms
      * @param list<VenueEditRegion>               $regions
+     * @param list<VenueEditWeddingPackage>       $weddingPackages
+     * @param list<VenueEditPartner>              $partners
      */
     public function __construct(
         public VenueHeader $header,
@@ -78,6 +82,13 @@ final readonly class VenueEdit
         public ?string $googlePlaceId,
         public bool $googleRatingHidden,
         public array $regions,
+        public ?int $roomRentFromRappen,
+        public ?int $roomRentToRappen,
+        public ?int $menuFromRappen,
+        public ?int $minimumSpendRappen,
+        public ?string $videoUrl,
+        public array $weddingPackages,
+        public array $partners,
     ) {
     }
 

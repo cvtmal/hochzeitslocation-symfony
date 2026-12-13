@@ -62,6 +62,15 @@ class VenueTranslation
     #[ORM\Column(type: Types::STRING, length: 60, nullable: true)]
     private ?string $region = null;
 
+    #[ORM\Column(type: Types::STRING, length: 500, nullable: true)]
+    private ?string $answerUnique = null;
+
+    #[ORM\Column(type: Types::STRING, length: 500, nullable: true)]
+    private ?string $answerPhotoSpot = null;
+
+    #[ORM\Column(type: Types::STRING, length: 500, nullable: true)]
+    private ?string $answerTip = null;
+
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTimeImmutable $createdAt;
 
@@ -121,6 +130,18 @@ class VenueTranslation
         $this->capacityNote = $capacityNote;
         $this->partyNote = $partyNote;
         $this->openingHours = $openingHours;
+        $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    /**
+     * The venue's answers to the three questions (#70, R-13): what makes it unique, the best
+     * photo spot, a tip for couples. Verbatim, at most 500 characters each; NULL means none.
+     */
+    public function answerQuestions(?string $unique, ?string $photoSpot, ?string $tip): void
+    {
+        $this->answerUnique = $unique;
+        $this->answerPhotoSpot = $photoSpot;
+        $this->answerTip = $tip;
         $this->updatedAt = new \DateTimeImmutable();
     }
 
@@ -198,6 +219,21 @@ class VenueTranslation
     public function region(): ?string
     {
         return $this->region;
+    }
+
+    public function answerUnique(): ?string
+    {
+        return $this->answerUnique;
+    }
+
+    public function answerPhotoSpot(): ?string
+    {
+        return $this->answerPhotoSpot;
+    }
+
+    public function answerTip(): ?string
+    {
+        return $this->answerTip;
     }
 
     public function createdAt(): \DateTimeImmutable

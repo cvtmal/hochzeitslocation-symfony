@@ -16,6 +16,12 @@ venue:
         too_many_kinds: 'Eine Location hat höchstens drei weitere Arten. Entferne zuerst eine.'
         main_kind_among_kinds: 'Die Haupt-Art zählt nicht zu den weiteren Arten. Wähle sie dort ab.'
         main_kind_required: 'Eine veröffentlichte Location braucht eine Haupt-Art.'
+        room_rent_range: 'Die Saalmiete «bis» braucht einen Wert «von» und liegt nicht darunter.'
+        video_host: 'Nur Links zu einem Video auf YouTube oder Vimeo.'
+        too_many_wedding_packages: 'Eine Location hat höchstens 20 Hochzeitspakete.'
+        too_many_partners: 'Eine Location hat höchstens 30 Partner-Dienstleister.'
+        wedding_package_incomplete: 'Ein Hochzeitspaket braucht einen Titel, einen Preis und die Angabe «pro Person» oder «pauschal».'
+        partner_incomplete: 'Ein Partner-Dienstleister braucht eine Kategorie und einen Namen.'
 
 nav:
     section: CMS
@@ -113,6 +119,10 @@ editor:
         address: Adresse & Lage
         terms: Merkmale
         wedding: Hochzeit
+        prices: Preise
+        wedding_packages: Hochzeitspakete
+        story: Fragen und Video
+        partners: Partner-Dienstleister
         contact: Kontakt
         faq: Häufige Fragen
         google: Google-Bewertung
@@ -190,7 +200,6 @@ terms:
 
 wedding:
     field:
-        price_level: Preisniveau
         capacity_seated: Gäste sitzend
         capacity_standing: Gäste stehend
         party: Party
@@ -204,6 +213,63 @@ wedding:
         ambience: Ein paar Worte, erscheint als Tag auf der Karte.
     placeholder:
         unknown: Keine Angabe
+
+prices:
+    field:
+        room_rent_from: Saalmiete ab
+        room_rent_to: Saalmiete bis
+        menu_from: Menü ab pro Gast
+        minimum_spend: Mindestumsatz
+        price_level: Preisniveau
+    help:
+        menu_from: 'Daraus wird das Preisniveau berechnet: unter CHF 120 moderat, 120 bis 200 mittel, darüber exklusiv.'
+    hint:
+        computed_level: Das Preisniveau wird aus «Menü ab pro Gast» berechnet.
+
+wedding_packages:
+    row: 'Paket {n}'
+    field:
+        position: Reihenfolge
+        title: Titel
+        price: Preis
+        price_unit: Preis gilt
+        content: Inhalt
+        min_guests: Mindestanzahl Gäste
+        remove: Paket entfernen
+
+partners:
+    row: 'Partner {n}'
+    field:
+        position: Reihenfolge
+        category: Kategorie
+        name: Name
+        website: Website
+        remove: Partner entfernen
+    placeholder:
+        category: Bitte wählen
+
+story:
+    field:
+        video_url: Video-Link
+        answer_unique: Was ist an deiner Location einzigartig?
+        answer_photo_spot: Wo ist der schönste Fotospot?
+        answer_tip: Dein Tipp für Paare
+    help:
+        video_url: Ein Link zu einem Video auf YouTube oder Vimeo.
+
+package_notice:
+    prices: 'Im Paket {package} sind die Preise im Profil nicht sichtbar. Gespeichert bleiben sie trotzdem.'
+    wedding_packages: '{limit, plural, =0 {Im Paket {package} sind keine Hochzeitspakete im Profil sichtbar. Gespeichert bleiben sie trotzdem.} one {Im Paket {package} ist nur das erste Hochzeitspaket im Profil sichtbar. Die anderen bleiben gespeichert.} other {Im Paket {package} sind nur die ersten {count} Hochzeitspakete im Profil sichtbar. Die anderen bleiben gespeichert.}}'
+    partners: '{limit, plural, =0 {Im Paket {package} sind keine Partner-Dienstleister im Profil sichtbar. Gespeichert bleiben sie trotzdem.} one {Im Paket {package} ist nur der erste Partner-Dienstleister im Profil sichtbar. Die anderen bleiben gespeichert.} other {Im Paket {package} sind nur die ersten {count} Partner-Dienstleister im Profil sichtbar. Die anderen bleiben gespeichert.}}'
+    video: 'Im Paket {package} ist das Video im Profil nicht sichtbar. Der Link bleibt gespeichert.'
+    row_hidden: im Profil verborgen
+    photos: 'Im Paket {package} zeigt das Profil {count, plural, one {nur das erste Foto} other {nur die ersten {n} Fotos}}. Alle bleiben gespeichert.'
+    documents: 'Im Paket {package} zeigt das Profil {count, plural, =0 {keine PDFs} one {nur das erste PDF} other {nur die ersten {n} PDFs}}. Alle bleiben gespeichert.'
+    rooms: 'Im Paket {package} zeigt das Profil keine Räume. Alle bleiben gespeichert.'
+    contact: 'Im Paket {package} zeigt das Profil Telefon, E-Mail, Website, Instagram und Ansprechperson nicht. Anfragen über das Formular kommen weiterhin an.'
+    faq: 'Im Paket {package} zeigt das Profil die Häufigen Fragen nicht.'
+    google_rating: 'Im Paket {package} zeigt das Profil die Google-Bewertung nicht.'
+    languages: 'Im Paket {package} zeigt das Profil die Sprachen des Teams und das Zapfengeld nicht.'
 
 contact:
     field:
@@ -265,15 +331,6 @@ package:
     placeholder:
         award: Keine Auszeichnung
 
-package_notice:
-    photos: 'Im Paket {package} zeigt das Profil {count, plural, one {nur das erste Foto} other {nur die ersten {n} Fotos}}. Alle bleiben gespeichert.'
-    documents: 'Im Paket {package} zeigt das Profil {count, plural, =0 {keine PDFs} one {nur das erste PDF} other {nur die ersten {n} PDFs}}. Alle bleiben gespeichert.'
-    rooms: 'Im Paket {package} zeigt das Profil keine Räume. Alle bleiben gespeichert.'
-    contact: 'Im Paket {package} zeigt das Profil Telefon, E-Mail, Website, Instagram und Ansprechperson nicht. Anfragen über das Formular kommen weiterhin an.'
-    faq: 'Im Paket {package} zeigt das Profil die Häufigen Fragen nicht.'
-    google_rating: 'Im Paket {package} zeigt das Profil die Google-Bewertung nicht.'
-    languages: 'Im Paket {package} zeigt das Profil die Sprachen des Teams und das Zapfengeld nicht.'
-
 tri_state:
     yes: Ja
     no: Nein
@@ -327,6 +384,10 @@ history:
         ChangeVenueTerms: die Merkmale geändert
         ChangeVenueCapacity: die maximale Gästezahl geändert
         ChangeVenueWeddingFacts: die Hochzeitsangaben geändert
+        ChangeVenuePrices: die Preise geändert
+        ChangeVenueWeddingPackages: die Hochzeitspakete geändert
+        ChangeVenueStory: die Fragen und das Video geändert
+        ChangeVenuePartners: die Partner-Dienstleister geändert
         ChangeVenueContact: den Kontakt geändert
         AnswerVenueFaq: die häufigen Fragen beantwortet
         ChangeVenueTier: den Tier geändert

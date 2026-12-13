@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Cms\ReadModel;
 
 use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\PriceUnit;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\TownText;
 use App\Venues\ValueObject\VenueKind;
@@ -44,6 +46,7 @@ final class VenueEditQuery
                        v.price_level, v.capacity_seated, v.capacity_standing, v.party, v.has_curfew,
                        to_char(v.curfew_at, 'HH24:MI') AS curfew_at,
                        v.google_place_id, v.google_rating_hidden, v.main_kind, v.apero_location,
+                       v.room_rent_from_rappen, v.room_rent_to_rappen, v.menu_from_rappen, v.minimum_spend_rappen, v.video_url,
                        (SELECT COUNT(*) FROM venue_photos p WHERE p.venue_id = v.id AND p.room_id IS NULL) AS gallery_photo_count,
                        (SELECT COALESCE(jsonb_agg(jsonb_build_object('group', vt.term_group, 'code', vt.term_code, 'main', vt.is_main)
                                                   ORDER BY vt.term_group, tt.position), '[]')
@@ -57,10 +60,20 @@ final class VenueEditQuery
                         JOIN regions r ON r.id = vr.region_id
                         WHERE vr.venue_id = v.id) AS regions,
                        (SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                                   'position', wp.position, 'title', wp.title, 'price_rappen', wp.price_rappen,
+                                   'price_unit', wp.price_unit, 'content', wp.content, 'min_guests', wp.min_guests)
+                                   ORDER BY wp.position), '[]')
+                        FROM venue_wedding_packages wp WHERE wp.venue_id = v.id) AS wedding_packages,
+                       (SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                                   'position', vp.position, 'category', vp.category, 'name', vp.name, 'website', vp.website)
+                                   ORDER BY vp.position), '[]')
+                        FROM venue_partners vp WHERE vp.venue_id = v.id) AS partners,
+                       (SELECT COALESCE(jsonb_agg(jsonb_build_object(
                                    'locale', t.locale, 'slug', t.slug, 'summary', t.summary, 'description', t.description,
                                    'meta_description', t.meta_description, 'parking_text', t.parking_text, 'region', t.region,
                                    'ambience', t.ambience, 'capacity_note', t.capacity_note, 'party_note', t.party_note,
-                                   'opening_hours', t.opening_hours) ORDER BY t.locale), '[]')
+                                   'opening_hours', t.opening_hours, 'answer_unique', t.answer_unique,
+                                   'answer_photo_spot', t.answer_photo_spot, 'answer_tip', t.answer_tip) ORDER BY t.locale), '[]')
                         FROM venue_translations t WHERE t.venue_id = v.id) AS translations
                 FROM venues v
                 LEFT JOIN towns tw ON tw.id = v.town_id
@@ -112,6 +125,13 @@ final class VenueEditQuery
             googlePlaceId: self::string($row['google_place_id']),
             googleRatingHidden: (bool) $row['google_rating_hidden'],
             regions: self::regions((string) $row['regions']),
+            roomRentFromRappen: self::int($row['room_rent_from_rappen']),
+            roomRentToRappen: self::int($row['room_rent_to_rappen']),
+            menuFromRappen: self::int($row['menu_from_rappen']),
+            minimumSpendRappen: self::int($row['minimum_spend_rappen']),
+            videoUrl: self::string($row['video_url']),
+            weddingPackages: self::weddingPackages((string) $row['wedding_packages']),
+            partners: self::partners((string) $row['partners']),
         );
     }
 
@@ -156,6 +176,48 @@ final class VenueEditQuery
     }
 
     /**
+     * `price_rappen` is BIGINT; `jsonb` keeps it a JSON number, which PHP decodes as int up to PHP_INT_MAX.
+     *
+     * @return list<VenueEditWeddingPackage>
+     */
+    private static function weddingPackages(string $json): array
+    {
+        $packages = [];
+        foreach (self::decode($json) as $row) {
+            \assert(\is_array($row));
+            $packages[] = new VenueEditWeddingPackage(
+                position: (int) $row['position'],
+                title: (string) $row['title'],
+                priceRappen: (int) $row['price_rappen'],
+                priceUnit: PriceUnit::from((string) $row['price_unit']),
+                content: self::string($row['content']),
+                minGuests: self::int($row['min_guests']),
+            );
+        }
+
+        return $packages;
+    }
+
+    /**
+     * @return list<VenueEditPartner>
+     */
+    private static function partners(string $json): array
+    {
+        $partners = [];
+        foreach (self::decode($json) as $row) {
+            \assert(\is_array($row));
+            $partners[] = new VenueEditPartner(
+                position: (int) $row['position'],
+                category: PartnerCategory::from((string) $row['category']),
+                name: (string) $row['name'],
+                website: self::string($row['website']),
+            );
+        }
+
+        return $partners;
+    }
+
+    /**
      * @return array<string, VenueEditTranslation>
      */
     private static function translations(string $json): array
@@ -176,6 +238,9 @@ final class VenueEditQuery
                 capacityNote: self::string($row['capacity_note']),
                 partyNote: self::string($row['party_note']),
                 openingHours: self::string($row['opening_hours']),
+                answerUnique: self::string($row['answer_unique']),
+                answerPhotoSpot: self::string($row['answer_photo_spot']),
+                answerTip: self::string($row['answer_tip']),
             );
         }
 

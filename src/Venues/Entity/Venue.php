@@ -15,6 +15,7 @@ use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
+use App\Venues\ValueObject\VideoLink;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -58,6 +59,13 @@ use Doctrine\ORM\Mapping as ORM;
  *   Places API policies): Google's own element draws the rating in the browser. It is outside
  *   the content format, so no import writes it. `google_rating_hidden` is staff's switch to hide
  *   that rating; it exists only with a place ID (chk_venues_google_rating_hidden).
+ * - The prices (#70, R-12) are BIGINT Rappen, nullable, NULL meaning unknown: Saalmiete von–bis
+ *   (`bis` needs `von` and is not below it, chk_venues_room_rent_range), Menü ab per guest and
+ *   Mindestumsatz. `price_level` has one writer rule, settlePriceLevel(): with a Menü-ab price
+ *   it is computed (PriceLevel::forMenuPrice()), without one it is the hand-set value.
+ * - `video_url` (#70, R-13) is a canonical YouTube or Vimeo link (VideoLink::url(),
+ *   chk_venues_video_url). Hochzeitspakete and Partner-Dienstleister are the child rows
+ *   VenueWeddingPackage and VenuePartner, replaced as a set (WeddingPackageSet, PartnerSet).
  */
 #[ORM\Entity(repositoryClass: VenueRepository::class)]
 #[ORM\Table(name: 'venues')]
@@ -177,6 +185,21 @@ class Venue
 
     #[ORM\Column(type: Types::STRING, length: 500, nullable: true)]
     private ?string $instagram = null;
+
+    #[ORM\Column(type: Types::BIGINT, nullable: true)]
+    private ?int $roomRentFromRappen = null;
+
+    #[ORM\Column(type: Types::BIGINT, nullable: true)]
+    private ?int $roomRentToRappen = null;
+
+    #[ORM\Column(type: Types::BIGINT, nullable: true)]
+    private ?int $menuFromRappen = null;
+
+    #[ORM\Column(type: Types::BIGINT, nullable: true)]
+    private ?int $minimumSpendRappen = null;
+
+    #[ORM\Column(type: Types::STRING, length: 500, nullable: true)]
+    private ?string $videoUrl = null;
 
     /**
      * Retired in #53 (the page shows the Google rating instead); nothing writes it any more.
@@ -367,9 +390,36 @@ class Venue
         $this->touch();
     }
 
+    /**
+     * The hand-set level (#31). While a Menü-ab price exists the computed level wins (#70, P1).
+     */
     public function changePriceLevel(?PriceLevel $priceLevel): void
     {
-        $this->priceLevel = $priceLevel;
+        $this->settlePriceLevel($priceLevel);
+        $this->touch();
+    }
+
+    /**
+     * The prices in Rappen (#70, R-12), NULL meaning unknown, then the level: computed from the
+     * Menü-ab price when there is one, else $handSet. The caller checks the ranges
+     * (VenueRuleViolation::roomRentRange(); the CHECKs back it).
+     */
+    public function changePrices(?int $roomRentFromRappen, ?int $roomRentToRappen, ?int $menuFromRappen, ?int $minimumSpendRappen, ?PriceLevel $handSet): void
+    {
+        $this->roomRentFromRappen = $roomRentFromRappen;
+        $this->roomRentToRappen = $roomRentToRappen;
+        $this->menuFromRappen = $menuFromRappen;
+        $this->minimumSpendRappen = $minimumSpendRappen;
+        $this->settlePriceLevel($handSet);
+        $this->touch();
+    }
+
+    /**
+     * Stores the link's canonical URL (#70, R-13); null removes the video.
+     */
+    public function changeVideo(?VideoLink $link): void
+    {
+        $this->videoUrl = $link?->url();
         $this->touch();
     }
 
@@ -663,6 +713,31 @@ class Venue
         return $this->instagram;
     }
 
+    public function roomRentFromRappen(): ?int
+    {
+        return $this->roomRentFromRappen;
+    }
+
+    public function roomRentToRappen(): ?int
+    {
+        return $this->roomRentToRappen;
+    }
+
+    public function menuFromRappen(): ?int
+    {
+        return $this->menuFromRappen;
+    }
+
+    public function minimumSpendRappen(): ?int
+    {
+        return $this->minimumSpendRappen;
+    }
+
+    public function videoUrl(): ?string
+    {
+        return $this->videoUrl;
+    }
+
     public function googlePlaceId(): ?string
     {
         return $this->googlePlaceId;
@@ -733,6 +808,15 @@ class Venue
     public function updatedAt(): \DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    /**
+     * The one rule of the price level (#70, R D2): computed from the Menü-ab price when there
+     * is one, else the hand-set value.
+     */
+    private function settlePriceLevel(?PriceLevel $handSet): void
+    {
+        $this->priceLevel = null !== $this->menuFromRappen ? PriceLevel::forMenuPrice($this->menuFromRappen) : $handSet;
     }
 
     private function touch(): void

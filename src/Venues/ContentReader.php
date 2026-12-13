@@ -8,16 +8,21 @@ use App\Shared\Translation\EnabledLocale;
 use App\Venues\Exception\InvalidContent;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Content\DocumentContent;
+use App\Venues\ValueObject\Content\PartnerContent;
 use App\Venues\ValueObject\Content\PhotoContent;
 use App\Venues\ValueObject\Content\RoomContent;
 use App\Venues\ValueObject\Content\VenueContent;
+use App\Venues\ValueObject\Content\WeddingPackageContent;
 use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\Package;
+use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\PriceUnit;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
+use App\Venues\ValueObject\VideoLink;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
@@ -34,6 +39,9 @@ final class ContentReader
     public const array SNIFFED_IMAGE_TYPES = [\IMAGETYPE_JPEG, \IMAGETYPE_PNG, \IMAGETYPE_WEBP];
 
     private const string NO_LINKS = 'symbolic links are not allowed';
+
+    /** chk_venue_wedding_packages_price: a per-guest price is at most CHF 10'000 (1'000'000 Rappen). */
+    private const int PER_GUEST_PRICE_MAX = 10000;
 
     public function __construct(
         private readonly ContentSchema $schema,
@@ -148,6 +156,39 @@ final class ContentReader
         // chk_venues_curfew_at would catch this at the flush, without naming the field.
         if (isset($data->party->curfew_at) && true !== ($data->party->has_curfew ?? null)) {
             $errors[] = '/party/curfew_at: needs has_curfew: true';
+        }
+
+        // chk_venues_room_rent_range would catch these at the flush, without naming the field.
+        if (isset($data->prices->room_rent_to)) {
+            if (!isset($data->prices->room_rent_from)) {
+                $errors[] = '/prices/room_rent_to: needs room_rent_from';
+            } elseif ($data->prices->room_rent_to < $data->prices->room_rent_from) {
+                $errors[] = '/prices/room_rent_to: lower than room_rent_from';
+            }
+        }
+        if (isset($data->video)) {
+            try {
+                $video = VideoLink::fromInput($data->video);
+            } catch (\InvalidArgumentException) {
+                $video = null;
+            }
+            if (null === $video) {
+                $errors[] = '/video: not a YouTube or Vimeo video link';
+            }
+        }
+        // WeddingPackageSet and PartnerSet would refuse these with a CMS message, without naming the row.
+        foreach ($data->wedding_packages ?? [] as $i => $package) {
+            if ('' === trim($package->title)) {
+                $errors[] = \sprintf('/wedding_packages/%d/title: must not be blank', $i);
+            }
+            if (PriceUnit::PerGuest->value === $package->price_unit && $package->price > self::PER_GUEST_PRICE_MAX) {
+                $errors[] = \sprintf('/wedding_packages/%d/price: a price per guest is at most %d', $i, self::PER_GUEST_PRICE_MAX);
+            }
+        }
+        foreach ($data->partners ?? [] as $i => $partner) {
+            if ('' === trim($partner->name)) {
+                $errors[] = \sprintf('/partners/%d/name: must not be blank', $i);
+            }
         }
 
         $errors = [...$errors, ...$this->localeErrors('/translations', $data->translations)];
@@ -320,6 +361,9 @@ final class ContentReader
                 'partyNote' => $text->party_note ?? null,
                 'openingHours' => $text->opening_hours ?? null,
                 'region' => $text->region ?? null,
+                'answerUnique' => $text->answer_unique ?? null,
+                'answerPhotoSpot' => $text->answer_photo_spot ?? null,
+                'answerTip' => $text->answer_tip ?? null,
             ];
         }
         $terms = [];
@@ -327,6 +371,15 @@ final class ContentReader
             $terms[$group] = array_values($codes);
         }
         $distance = static fn (string $name): ?\stdClass => $data->distances->{$name} ?? null;
+        $rappen = static fn (?int $francs): ?int => null === $francs ? null : $francs * 100;
+        $weddingPackages = [];
+        foreach ($data->wedding_packages ?? [] as $package) {
+            $weddingPackages[] = new WeddingPackageContent($package->title, $package->price * 100, PriceUnit::from($package->price_unit), $package->content ?? null, $package->min_guests ?? null);
+        }
+        $partners = [];
+        foreach ($data->partners ?? [] as $partner) {
+            $partners[] = new PartnerContent(PartnerCategory::from($partner->category), $partner->name, $partner->website ?? null);
+        }
         $curfewAt = null;
         if (isset($data->party->curfew_at)) {
             $curfewAt = \DateTimeImmutable::createFromFormat('!H:i', $data->party->curfew_at);
@@ -362,6 +415,11 @@ final class ContentReader
             ownCatering: isset($data->faq->own_catering) ? OwnCatering::from($data->faq->own_catering) : null,
             daylight: $data->faq->daylight ?? null,
             priceLevel: isset($data->price_level) ? PriceLevel::from($data->price_level) : null,
+            roomRentFromRappen: $rappen($data->prices->room_rent_from ?? null),
+            roomRentToRappen: $rappen($data->prices->room_rent_to ?? null),
+            menuFromRappen: $rappen($data->prices->menu_from ?? null),
+            minimumSpendRappen: $rappen($data->prices->minimum_spend ?? null),
+            videoUrl: isset($data->video) ? VideoLink::fromInput($data->video)?->url() : null,
             aperoLocation: $data->apero_location ?? false,
             capacitySeated: $data->capacity->seated ?? null,
             capacityStanding: $data->capacity->standing ?? null,
@@ -375,6 +433,8 @@ final class ContentReader
             photos: $photos,
             rooms: $rooms,
             documents: $documents,
+            weddingPackages: $weddingPackages,
+            partners: $partners,
         );
     }
 

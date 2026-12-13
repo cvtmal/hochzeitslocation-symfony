@@ -19,7 +19,7 @@ final class LocationEditTest extends WebTestCase
     use ImportsTownDataset;
     use PortalSession;
 
-    public function test_a_manager_with_access_sees_seven_cards_and_no_staff_card(): void
+    public function test_a_manager_with_access_sees_eleven_cards_and_no_staff_card(): void
     {
         $venue = $this->managedVenue();
 
@@ -27,7 +27,7 @@ final class LocationEditTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame($venue->name(), $crawler->filter('.record-header h1')->text());
-        self::assertCount(7, $crawler->filter('form.venue-card'));
+        self::assertCount(11, $crawler->filter('form.venue-card'));
         foreach (LocationCard::cases() as $card) {
             $form = $crawler->filter('form[name="'.$card->formName().'"]');
             self::assertCount(1, $form, $card->value);

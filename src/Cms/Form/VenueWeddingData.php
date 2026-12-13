@@ -8,13 +8,12 @@ use App\Cms\ReadModel\VenueEdit;
 use App\Cms\ValueObject\TriState;
 use App\Venues\Command\ChangeVenueWeddingFacts;
 use App\Venues\ValueObject\PartyAllowed;
-use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * Hochzeit (#31's facts, D17): price, seated and standing capacity, party rules, the four texts per locale
+ * Hochzeit (#31's facts, D17): seated and standing capacity, party rules, the four texts per locale
  * that has a row (the handler writes no other), and the six wedding term groups.
  */
 final class VenueWeddingData implements VenueCardData
@@ -30,8 +29,6 @@ final class VenueWeddingData implements VenueCardData
         TermGroup::Usage,
         TermGroup::Language,
     ];
-
-    public ?PriceLevel $priceLevel = null;
 
     #[Assert\Range(notInRangeMessage: 'cms.venue.capacity.range', min: 1, max: 50000)]
     public ?int $capacitySeated = null;
@@ -58,7 +55,6 @@ final class VenueWeddingData implements VenueCardData
     {
         $data = new self();
         $data->loadedAt = $edit->loadedAt;
-        $data->priceLevel = $edit->priceLevel;
         $data->capacitySeated = $edit->capacitySeated;
         $data->capacityStanding = $edit->capacityStanding;
         $data->party = $edit->party;
@@ -80,7 +76,6 @@ final class VenueWeddingData implements VenueCardData
             $venueNumber,
             $this->token(),
             $changedFields,
-            $this->priceLevel,
             $this->capacitySeated,
             $this->capacityStanding,
             $this->party,

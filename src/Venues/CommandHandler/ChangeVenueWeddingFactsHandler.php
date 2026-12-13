@@ -45,7 +45,6 @@ final class ChangeVenueWeddingFactsHandler implements CommandHandlerInterface
                 throw new \InvalidArgumentException(\sprintf('The curfew "%s" is not H:i.', $command->curfewAt));
             }
         }
-        $venue->changePriceLevel($command->priceLevel);
         $venue->changeSeatingCapacity($command->capacitySeated, $command->capacityStanding);
         $venue->describePartyRules($command->party, $command->hasCurfew, $curfewAt);
 

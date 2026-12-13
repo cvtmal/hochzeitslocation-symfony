@@ -74,6 +74,30 @@ final class LocationEditController extends AbstractController
         return $this->save(LocationCard::Wedding, $number, $request);
     }
 
+    #[Route('/preise', name: 'portal_location_prices', methods: ['POST'])]
+    public function prices(int $number, Request $request): Response
+    {
+        return $this->save(LocationCard::Prices, $number, $request);
+    }
+
+    #[Route('/hochzeitspakete', name: 'portal_location_wedding_packages', methods: ['POST'])]
+    public function weddingPackages(int $number, Request $request): Response
+    {
+        return $this->save(LocationCard::WeddingPackages, $number, $request);
+    }
+
+    #[Route('/fragen-video', name: 'portal_location_story', methods: ['POST'])]
+    public function story(int $number, Request $request): Response
+    {
+        return $this->save(LocationCard::Story, $number, $request);
+    }
+
+    #[Route('/partner', name: 'portal_location_partners', methods: ['POST'])]
+    public function partners(int $number, Request $request): Response
+    {
+        return $this->save(LocationCard::Partners, $number, $request);
+    }
+
     #[Route('/kontakt', name: 'portal_location_contact', methods: ['POST'])]
     public function contact(int $number, Request $request): Response
     {

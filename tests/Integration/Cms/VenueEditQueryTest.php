@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Cms;
 
 use App\Cms\ReadModel\VenueEdit;
+use App\Cms\ReadModel\VenueEditPartner;
 use App\Cms\ReadModel\VenueEditQuery;
 use App\Cms\ReadModel\VenueEditRegion;
+use App\Cms\ReadModel\VenueEditWeddingPackage;
 use App\Cms\ReadModel\VenueHeaderQuery;
 use App\Factory\AdminUserFactory;
 use App\Factory\VenuePhotoFactory;
@@ -22,8 +24,10 @@ use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\Package;
+use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\PriceUnit;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
@@ -140,6 +144,56 @@ final class VenueEditQueryTest extends KernelTestCase
         self::assertSame($this->connection->fetchOne("SELECT id FROM regions WHERE slug = 'schwyz'"), $regions[0]->id);
 
         self::assertSame([], $this->find(DetailVenues::minimal())->regions);
+    }
+
+    public function test_prices_packages_partners_answers_and_video_are_read(): void
+    {
+        $venue = DetailVenues::minimal();
+        $this->em->flush();
+        $this->connection->executeStatement(
+            "UPDATE venues SET room_rent_from_rappen = 150000, room_rent_to_rappen = 400000, menu_from_rappen = 14500,
+                    minimum_spend_rappen = 500000000, video_url = 'https://vimeo.com/76979871' WHERE id = ?",
+            [$venue->id()],
+        );
+        $this->connection->executeStatement(
+            "UPDATE venue_translations SET answer_unique = 'Der Blick', answer_photo_spot = 'Am Steg', answer_tip = NULL WHERE venue_id = ? AND locale = 'de'",
+            [$venue->id()],
+        );
+        // Inserted out of order: the read model sorts by position.
+        $this->package($venue, 2, 'Abendpaket', 1250000, 'flat', null, null);
+        $this->package($venue, 1, 'Ganztag', 18500, 'per_guest', "Apéro\nMenü", 40);
+        $this->partner($venue, 2, 'dj', 'DJ Beat', null);
+        $this->partner($venue, 1, 'photography', 'Foto Muster', 'https://foto.example');
+
+        $edit = $this->find($venue);
+
+        self::assertSame([150000, 400000, 14500, 500000000], [$edit->roomRentFromRappen, $edit->roomRentToRappen, $edit->menuFromRappen, $edit->minimumSpendRappen]);
+        self::assertSame('https://vimeo.com/76979871', $edit->videoUrl);
+        self::assertEquals([
+            new VenueEditWeddingPackage(1, 'Ganztag', 18500, PriceUnit::PerGuest, "Apéro\nMenü", 40),
+            new VenueEditWeddingPackage(2, 'Abendpaket', 1250000, PriceUnit::Flat, null, null),
+        ], $edit->weddingPackages);
+        self::assertSame(18500, $edit->weddingPackages[0]->priceRappen);
+        self::assertEquals([
+            new VenueEditPartner(1, PartnerCategory::Photography, 'Foto Muster', 'https://foto.example'),
+            new VenueEditPartner(2, PartnerCategory::Dj, 'DJ Beat', null),
+        ], $edit->partners);
+
+        $de = $edit->translation('de');
+        self::assertNotNull($de);
+        self::assertSame(['Der Blick', 'Am Steg', null], [$de->answerUnique, $de->answerPhotoSpot, $de->answerTip]);
+    }
+
+    public function test_a_venue_without_prices_has_nulls_and_empty_lists(): void
+    {
+        $edit = $this->find(DetailVenues::minimal());
+
+        self::assertSame([null, null, null, null, null], [$edit->roomRentFromRappen, $edit->roomRentToRappen, $edit->menuFromRappen, $edit->minimumSpendRappen, $edit->videoUrl]);
+        self::assertSame([], $edit->weddingPackages);
+        self::assertSame([], $edit->partners);
+        $de = $edit->translation('de');
+        self::assertNotNull($de);
+        self::assertSame([null, null, null], [$de->answerUnique, $de->answerPhotoSpot, $de->answerTip]);
     }
 
     public function test_a_minimal_venue_has_nulls_and_the_publish_gaps(): void
@@ -312,6 +366,32 @@ final class VenueEditQueryTest extends KernelTestCase
             $this->connection->executeStatement('ROLLBACK TO SAVEPOINT publish_gaps');
             $this->em->clear();
         }
+    }
+
+    private function package(Venue $venue, int $position, string $title, int $priceRappen, string $unit, ?string $content, ?int $minGuests): void
+    {
+        $this->connection->insert('venue_wedding_packages', [
+            'id' => EntityId::generate(),
+            'venue_id' => $venue->id(),
+            'position' => $position,
+            'title' => $title,
+            'price_rappen' => $priceRappen,
+            'price_unit' => $unit,
+            'content' => $content,
+            'min_guests' => $minGuests,
+        ]);
+    }
+
+    private function partner(Venue $venue, int $position, string $category, string $name, ?string $website): void
+    {
+        $this->connection->insert('venue_partners', [
+            'id' => EntityId::generate(),
+            'venue_id' => $venue->id(),
+            'position' => $position,
+            'category' => $category,
+            'name' => $name,
+            'website' => $website,
+        ]);
     }
 
     private function audit(Venue $venue, string $actorType, ?string $actorId, string $at): void

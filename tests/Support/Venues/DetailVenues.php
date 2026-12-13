@@ -15,6 +15,7 @@ use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Geo\Entity\Canton;
 use App\Geo\Entity\Town;
+use App\Shared\Uid\EntityId;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\FloorMaterial;
@@ -26,6 +27,7 @@ use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
+use App\Venues\ValueObject\VideoLink;
 use Doctrine\ORM\EntityManagerInterface;
 
 use function Zenstruck\Foundry\Persistence\repository;
@@ -113,6 +115,31 @@ final class DetailVenues
             if ($position < 3) {
                 VenuePhotoTranslationFactory::createOne(['photo' => $photo, 'alt' => 'Aussicht '.$position]);
             }
+        }
+
+        return $venue;
+    }
+
+    /**
+     * Gives a venue what the cards of #70 edit: prices with a Menü-ab price (so a computed level), two
+     * Hochzeitspakete, two partners, a video and the three answers in its `de` row. Rows go in out of order.
+     */
+    public static function withPricesAndLists(EntityManagerInterface $em, Venue $venue): Venue
+    {
+        $venue->changePrices(150_000, 400_000, 14_500, 500_000, null);
+        $venue->changeVideo(VideoLink::fromInput('https://vimeo.com/76979871'));
+        $em->flush();
+
+        $connection = $em->getConnection();
+        $connection->executeStatement(
+            "UPDATE venue_translations SET answer_unique = 'Der Blick über den See.', answer_photo_spot = 'Am Steg', answer_tip = NULL WHERE venue_id = ? AND locale = 'de'",
+            [$venue->id()],
+        );
+        foreach ([[2, 'Abendpaket', 1_250_000, 'flat', null, null], [1, 'Ganztag', 18_500, 'per_guest', "Apéro\nMenü", 40]] as [$position, $title, $rappen, $unit, $content, $minGuests]) {
+            $connection->insert('venue_wedding_packages', ['id' => EntityId::generate(), 'venue_id' => $venue->id(), 'position' => $position, 'title' => $title, 'price_rappen' => $rappen, 'price_unit' => $unit, 'content' => $content, 'min_guests' => $minGuests]);
+        }
+        foreach ([[2, 'dj', 'DJ Beat', null], [1, 'photography', 'Foto Muster', 'https://foto.example']] as [$position, $category, $name, $website]) {
+            $connection->insert('venue_partners', ['id' => EntityId::generate(), 'venue_id' => $venue->id(), 'position' => $position, 'category' => $category, 'name' => $name, 'website' => $website]);
         }
 
         return $venue;

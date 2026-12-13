@@ -5,7 +5,6 @@
 {% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, locales: locales, submit_label: submit_label|default(null)} only %}
     {% block fields %}
         {{ include('admin/cms/venue/_package_notice.html.twig', {package: form.vars.package|default(null), subject: 'languages'}, with_context = false) }}
-        {{ form_row(form.priceLevel) }}
         <div class="field-row">
             {{ form_row(form.capacitySeated) }}
             {{ form_row(form.capacityStanding) }}

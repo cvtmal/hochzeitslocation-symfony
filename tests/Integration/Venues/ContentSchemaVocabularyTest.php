@@ -10,8 +10,10 @@ use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\Package;
+use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\PriceUnit;
 use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueKind;
@@ -41,6 +43,8 @@ final class ContentSchemaVocabularyTest extends KernelTestCase
         yield 'price level' => ['properties.price_level.enum', PriceLevel::class];
         yield 'party' => ['properties.party.properties.allowed.enum', PartyAllowed::class];
         yield 'canton' => ['properties.address.properties.canton.enum', Canton::class];
+        yield 'price unit' => ['properties.wedding_packages.items.properties.price_unit.enum', PriceUnit::class];
+        yield 'partner category' => ['properties.partners.items.properties.category.enum', PartnerCategory::class];
     }
 
     /**

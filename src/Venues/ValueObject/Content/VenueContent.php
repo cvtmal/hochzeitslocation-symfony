@@ -16,18 +16,22 @@ use App\Venues\ValueObject\VenueStatus;
  * One validated content folder (venue.yaml and its files), as ContentReader read it.
  * Decimals are strings in the entities' format ('0.9', '6.50').
  *
+ * Prices are in Rappen (the file has whole CHF); `videoUrl` is VideoLink's canonical URL (#70).
+ *
  * `package` and `award` are null when the file has no such key (#65, D10): the import then
  * leaves an existing venue's pair alone, and a new venue is Gratis without an award.
  */
 final readonly class VenueContent
 {
     /**
-     * @param array<string, list<string>>                                                                                                                                                                                       $terms        codes by TermGroup value; `kind` holds the further kinds, never the main kind
-     * @param array<string, string>                                                                                                                                                                                             $mainTerms    code by TermGroup value
-     * @param array<string, array{summary: string, description: ?string, metaDescription: ?string, parkingText: ?string, ambience: ?string, capacityNote: ?string, partyNote: ?string, openingHours: ?string, region: ?string}> $translations by locale
-     * @param list<PhotoContent>                                                                                                                                                                                                $photos       gallery photos
-     * @param list<RoomContent>                                                                                                                                                                                                 $rooms
-     * @param list<DocumentContent>                                                                                                                                                                                             $documents
+     * @param array<string, list<string>>                                                                                                                                                                                                                                                            $terms           codes by TermGroup value; `kind` holds the further kinds, never the main kind
+     * @param array<string, string>                                                                                                                                                                                                                                                                  $mainTerms       code by TermGroup value
+     * @param array<string, array{summary: string, description: ?string, metaDescription: ?string, parkingText: ?string, ambience: ?string, capacityNote: ?string, partyNote: ?string, openingHours: ?string, region: ?string, answerUnique: ?string, answerPhotoSpot: ?string, answerTip: ?string}> $translations    by locale
+     * @param list<PhotoContent>                                                                                                                                                                                                                                                                     $photos          gallery photos
+     * @param list<RoomContent>                                                                                                                                                                                                                                                                      $rooms
+     * @param list<WeddingPackageContent>                                                                                                                                                                                                                                                            $weddingPackages
+     * @param list<PartnerContent>                                                                                                                                                                                                                                                                   $partners
+     * @param list<DocumentContent>                                                                                                                                                                                                                                                                  $documents
      */
     public function __construct(
         public string $key,
@@ -58,6 +62,11 @@ final readonly class VenueContent
         public ?OwnCatering $ownCatering,
         public ?bool $daylight,
         public ?PriceLevel $priceLevel,
+        public ?int $roomRentFromRappen,
+        public ?int $roomRentToRappen,
+        public ?int $menuFromRappen,
+        public ?int $minimumSpendRappen,
+        public ?string $videoUrl,
         public bool $aperoLocation,
         public ?int $capacitySeated,
         public ?int $capacityStanding,
@@ -71,6 +80,8 @@ final readonly class VenueContent
         public array $photos,
         public array $rooms,
         public array $documents,
+        public array $weddingPackages,
+        public array $partners,
     ) {
     }
 }

@@ -54,7 +54,12 @@ package: premium                      # optional: free | standard | premium; mis
 award: empfehlung                     # optional: empfehlung | beliebte_location; missing = none for a new venue, no change for an existing one
 main_kind: castle                     # optional in a file, required for a published venue; one of the 13 kinds below
 status: published                     # optional: published (default) or unpublished
-price_level: medium                   # optional: moderate | medium | exclusive
+price_level: medium                   # optional: moderate | medium | exclusive; used only without prices.menu_from
+prices:                               # optional, whole CHF; each field optional
+  room_rent_from: 1500                # Saalmiete from, 0–10000000
+  room_rent_to: 3500                  # Saalmiete to, 0–10000000; needs room_rent_from, at least it
+  menu_from: 135                      # Menü ab per guest, 0–10000; sets price_level (here medium)
+  minimum_spend: 8000                 # Mindestumsatz, 0–10000000
 apero_location: true                  # optional: true or false (default)
 capacity:
   min: 20                             # optional, 1–50000, at most max
@@ -117,6 +122,9 @@ translations:
     party_note: Musik bis 2 Uhr, danach Ausklang im Keller.   # optional, ≤ 250
     opening_hours: Mai bis Oktober, täglich ab 10 Uhr.   # optional, ≤ 250
     region: Seeland                   # optional, ≤ 60, verbatim; where the venue is when it has no canton
+    answer_unique: Der Blick vom Turm über den ganzen See.   # optional, ≤ 500: what makes the venue unique
+    answer_photo_spot: Die Lindenallee im Park bei Abendlicht.   # optional, ≤ 500: the best photo spot
+    answer_tip: Den Apéro auf der Terrasse planen.   # optional, ≤ 500: a tip for couples
 photos:                               # gallery, in display order; files in photos/
   - file: aussen.jpg
     alt: {de: Schloss Beispiel vom See aus}   # optional, ≤ 700
@@ -144,6 +152,22 @@ rooms:                                # in display order
 documents:                            # in display order; files in documents/
   - file: preisliste.pdf
     title: {de: Preisliste}           # required, ≤ 200
+video: https://youtu.be/AbCdEfGhIj0   # optional, YouTube or Vimeo only, ≤ 500; stored as https://www.youtube.com/watch?v=AbCdEfGhIj0
+wedding_packages:                     # optional, at most 20, in display order
+  - title: Apéro und Dinner           # required, ≤ 120
+    price: 145                        # required, whole CHF; per guest at most 10000, flat at most 10000000
+    price_unit: per_guest             # required: per_guest | flat
+    content: Apéro, Vier-Gang-Menü und Weinbegleitung.   # optional, ≤ 2000
+    min_guests: 40                    # optional, 1–5000
+  - title: Saal exklusiv
+    price: 4500
+    price_unit: flat
+partners:                             # optional, at most 30, in display order
+  - category: photography             # required, see the codes below
+    name: Fotostudio Beispiel         # required, ≤ 120
+    website: https://foto.example.ch  # optional, starts with http:// or https://, ≤ 500
+  - category: dj
+    name: DJ Muster
 ```
 
 ## Field reference
@@ -155,7 +179,10 @@ documents:                            # in display order; files in documents/
 | `award` | code | `empfehlung`, `beliebte_location` (S19, given by staff). Missing: a new venue has none, an existing venue keeps its award. Null is not allowed. |
 | `main_kind` | code | The main kind (Haupt-Art), one of the 13 `kind` codes of the vocabulary below. A venue with `status: published` (the default) needs one; an unpublished venue may have none. It must not be repeated under `terms.kind`. |
 | `status` | code | `published` (default) or `unpublished` (hidden, kept). |
-| `price_level` | code | `moderate`, `medium`, `exclusive`. |
+| `price_level` | code | `moderate`, `medium`, `exclusive`. The fallback: with `prices.menu_from` the level is computed and this key is ignored. |
+| `prices.room_rent_from`, `prices.room_rent_to` | whole CHF 0–10000000 | Saalmiete. `room_rent_to` needs `room_rent_from` and is not lower than it. |
+| `prices.menu_from` | whole CHF 0–10000 | Menü ab, per guest. Sets the price level: below 120 `moderate`, 120–200 `medium`, above 200 `exclusive`. |
+| `prices.minimum_spend` | whole CHF 0–10000000 | Mindestumsatz. |
 | `apero_location` | true, false | Apéro-Location. Missing means `false`. |
 | `capacity.min`, `capacity.max` | 1–50000 | `max` required; `min` ≤ `max`. |
 | `capacity.seated`, `capacity.standing` | 1–50000 | The venue's own numbers; not compared with `max`. |
@@ -177,10 +204,13 @@ documents:                            # in display order; files in documents/
 | `party.curfew_at` | `'HH:MM'` `00:00`–`23:59`, null | Quote it. Needs `has_curfew: true`. Midnight is `'00:00'`. |
 | `terms.<group>` | list of codes | See the vocabulary below. |
 | `main_terms.<setting\|suitable_for>` | one code | Must also be listed under `terms`. The main kind is `main_kind`, not a main term. |
-| `translations.<locale>` | `summary` ≤ 200 (required), `description`, `meta_description` ≤ 160, `parking_text` ≤ 250, `ambience` ≤ 60, `capacity_note`, `party_note`, `opening_hours` ≤ 250, `region` ≤ 60 | `de` is required; other locales only once the site serves them (today only `de`). |
+| `translations.<locale>` | `summary` ≤ 200 (required), `description`, `meta_description` ≤ 160, `parking_text` ≤ 250, `ambience` ≤ 60, `capacity_note`, `party_note`, `opening_hours` ≤ 250, `region` ≤ 60, `answer_unique`, `answer_photo_spot`, `answer_tip` ≤ 500 | `de` is required; other locales only once the site serves them (today only `de`). |
 | `photos[]` | `file`, `alt.<locale>` ≤ 700 | Order = display order. |
 | `rooms[]` | `key`, `translations.<locale>.name` ≤ 100 (+ `description`), `capacity`, `area_m2` 1–50000, `height_m` (> 0, ≤ 30, two decimals), `floor_material`, `seating`, `photos` | Order = display order. A seating entry needs `min` or `max`. |
 | `documents[]` | `file` (`.pdf`), `title.<locale>` ≤ 200 | `title.de` is required. |
+| `video` | URL ≤ 500 | YouTube (`youtube.com/watch?v=`, `youtu.be/`, `/embed/`, `/shorts/`) or Vimeo (`vimeo.com/<number>`, `player.vimeo.com/video/<number>`) only, `http://` or `https://`; another host fails the venue. Stored as `https://www.youtube.com/watch?v=<id>` or `https://vimeo.com/<id>`. |
+| `wedding_packages[]` | at most 20; `title` ≤ 120, `price` whole CHF, `price_unit` (`per_guest`, `flat`) required; `content` ≤ 2000, `min_guests` 1–5000 | Order = display order. A per-guest price is at most 10000, a flat one at most 10000000. |
+| `partners[]` | at most 30; `category`, `name` ≤ 120 required; `website` ≤ 500 | Order = display order. Categories: `flowers_decor`, `photography`, `videography`, `officiant`, `dj`, `musicians`, `wedding_planner`. `website` starts with `http://` or `https://`. |
 
 The wedding facts (`price_level`, `capacity.seated`, `capacity.standing`, `party`,
 `contact.instagram`, the term groups `ceremony` to `language` and the four texts `ambience`,
@@ -188,6 +218,14 @@ The wedding facts (`price_level`, `capacity.seated`, `capacity.standing`, `party
 and the detail page shows nothing for it. Nothing is inferred: set a fact only when the
 venue stated it. The import applies a folder as a whole, so a field omitted on an update
 resets to unknown.
+
+The prices, the video, the three answers and the two lists (#70) follow the same rule:
+omitted means empty, so a field missing on an update is cleared and a missing
+`wedding_packages` or `partners` removes every row. `price_level` is the fallback for a
+venue without `prices.menu_from`: when the menu price is there, it sets the level and the
+key is ignored. `wedding_packages` and `partners` are replaced as a whole on every import
+that applies the folder; their order is the display order. Which of them the profile shows
+depends on the package (S19); the import stores them all.
 
 `package` and `award` are the one exception (#65): the import changes them only when the
 key is in the file, each on its own. A new venue without the keys is `free` and has no
@@ -342,7 +380,8 @@ add to a generated file:
 - `translations.de.summary`, `translations.de.description`, `translations.de.region`
 
 A value the CSV no longer holds removes its path. `package` and `award` are never written,
-so a pair set by hand survives a re-export. Comments do not survive a re-export that
+so a pair set by hand survives a re-export, and neither are `prices`, `video`,
+`wedding_packages`, `partners` or the `answer_*` texts. Comments do not survive a re-export that
 changes the file. The export removes no folder: one the CSV no longer has is reported as
 stale. `photos/`, `rooms/` and `documents/` are never touched.
 
@@ -370,7 +409,8 @@ It owns exactly these paths and keeps every other key, including the paths above
 - `photos` and the files in `photos/`
 
 It never touches `package`, `award`, `apero_location`, `faq.daylight`, `terms.style`, `terms.furniture`,
-`rooms`, `documents` or `contact.instagram`. `main_kind` is the first kind of the CSV's `Typ`
+`rooms`, `documents`, `contact.instagram`, `prices`, `video`, `wedding_packages`, `partners` or the
+`translations.*.answer_*` texts. `main_kind` is the first kind of the CSV's `Typ`
 and `terms.kind` its further kinds; an empty `Typ`, or one no table holds, gives
 `main_kind: special` and is reported, so the folder stays importable while it is published. A value the CSV no longer
 holds removes its path, and a

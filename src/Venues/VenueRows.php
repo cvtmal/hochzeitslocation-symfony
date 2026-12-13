@@ -7,7 +7,9 @@ namespace App\Venues;
 use App\Venues\Entity\Room;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueDocument;
+use App\Venues\Entity\VenuePartner;
 use App\Venues\Entity\VenuePhoto;
+use App\Venues\Entity\VenueWeddingPackage;
 use App\Venues\Exception\VenueNotFound;
 use App\Venues\Exception\VenueRowNotFound;
 use App\Venues\Repository\VenueRepository;
@@ -158,6 +160,32 @@ final class VenueRows
         $documents = $this->em->getRepository(VenueDocument::class)->findBy(['venue' => $venue], ['position' => 'ASC']);
 
         return $documents;
+    }
+
+    /**
+     * The venue's Hochzeitspakete by position (#70).
+     *
+     * @return list<VenueWeddingPackage>
+     */
+    public function weddingPackages(Venue $venue): array
+    {
+        /** @var list<VenueWeddingPackage> $packages */
+        $packages = $this->em->getRepository(VenueWeddingPackage::class)->findBy(['venue' => $venue], ['position' => 'ASC']);
+
+        return $packages;
+    }
+
+    /**
+     * The venue's Partner-Dienstleister by position (#70).
+     *
+     * @return list<VenuePartner>
+     */
+    public function partners(Venue $venue): array
+    {
+        /** @var list<VenuePartner> $partners */
+        $partners = $this->em->getRepository(VenuePartner::class)->findBy(['venue' => $venue], ['position' => 'ASC']);
+
+        return $partners;
     }
 
     /**

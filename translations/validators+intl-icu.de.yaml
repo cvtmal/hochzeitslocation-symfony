@@ -58,6 +58,28 @@ cms:
             place_id_format: 'Bitte eine gültige Place ID eingeben: nur Buchstaben, Ziffern, «-» und «_», mindestens 10 Zeichen.'
         regions:
             lock_needs_primary: 'Zum Sperren bitte eine Hauptregion wählen.'
+        price:
+            francs: Bitte einen Betrag in ganzen Franken eingeben, zum Beispiel «1500».
+            range: Bitte einen Betrag von 0 bis 10'000'000 Franken eingeben.
+            menu_range: Bitte einen Betrag von 0 bis 10'000 Franken pro Gast eingeben.
+        room_rent:
+            range: «Saalmiete bis» braucht «Saalmiete ab» und ist nicht kleiner.
+        position:
+            range: Bitte eine Zahl von 1 bis 99 eingeben.
+        number:
+            invalid: Bitte eine ganze Zahl eingeben.
+        min_guests:
+            range: Bitte eine Zahl von 1 bis 5000 eingeben.
+        wedding_package:
+            title_required: Bitte einen Titel eingeben.
+            price_required: Bitte einen Preis eingeben.
+            unit_required: Bitte wählen, wofür der Preis gilt.
+            per_guest_range: Ein Preis pro Gast ist höchstens CHF 10'000.
+        partner:
+            category_required: Bitte eine Kategorie wählen.
+            name_required: Bitte einen Namen eingeben.
+        video:
+            host: Nur Links von YouTube oder Vimeo.
     block:
         too_long: Bitte höchstens {limit} Zeichen eingeben.
         version:

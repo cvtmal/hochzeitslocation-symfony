@@ -94,3 +94,17 @@
         color: var(--a-green);
     }
 }
+
+// #70's list cards (Hochzeitspakete, Partner): one fieldset per row; the legend carries the "im Profil verborgen" pill.
+.venue-card__row {
+    display: grid;
+    gap: var(--a-space-3);
+    min-width: 0;
+
+    > legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--a-space-2);
+    }
+}

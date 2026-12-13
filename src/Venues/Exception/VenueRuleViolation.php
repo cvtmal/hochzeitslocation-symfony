@@ -140,6 +140,54 @@ final class VenueRuleViolation extends DomainException
     }
 
     /**
+     * Saalmiete «bis» without «von», or below it (#70, chk_venues_room_rent_range).
+     */
+    public static function roomRentRange(): self
+    {
+        return new self('venue.error.room_rent_range', 'roomRentTo');
+    }
+
+    /**
+     * The video link is not a YouTube or Vimeo video (#70, VideoLink).
+     */
+    public static function videoHost(): self
+    {
+        return new self('venue.error.video_host', 'videoUrl');
+    }
+
+    /**
+     * More than 20 Hochzeitspakete (#70, chk_venue_wedding_packages_position).
+     */
+    public static function tooManyWeddingPackages(): self
+    {
+        return new self('venue.error.too_many_wedding_packages', 'packages');
+    }
+
+    /**
+     * More than 30 Partner-Dienstleister (#70, chk_venue_partners_position).
+     */
+    public static function tooManyPartners(): self
+    {
+        return new self('venue.error.too_many_partners', 'partners');
+    }
+
+    /**
+     * A Hochzeitspaket without title, price or price unit (#70, plan P3).
+     */
+    public static function weddingPackageIncomplete(): self
+    {
+        return new self('venue.error.wedding_package_incomplete', 'packages');
+    }
+
+    /**
+     * A Partner-Dienstleister without category or name (#70, plan P3).
+     */
+    public static function partnerIncomplete(): self
+    {
+        return new self('venue.error.partner_incomplete', 'partners');
+    }
+
+    /**
      * The bus wraps what a handler throws. Returns the rule violation inside, or rethrows the original.
      */
     public static function unwrap(HandlerFailedException $failure): self
@@ -174,6 +222,12 @@ final class VenueRuleViolation extends DomainException
             self::roomNameRequired('de'),
             self::regionNotStatable(),
             self::primaryRegionNotAssigned(),
+            self::roomRentRange(),
+            self::videoHost(),
+            self::tooManyWeddingPackages(),
+            self::tooManyPartners(),
+            self::weddingPackageIncomplete(),
+            self::partnerIncomplete(),
         ];
     }
 

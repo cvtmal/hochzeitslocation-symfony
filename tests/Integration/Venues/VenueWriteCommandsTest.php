@@ -32,7 +32,6 @@ use App\Venues\SlugAllocator;
 use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
-use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
@@ -286,8 +285,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
         $this->dispatch(new ChangeVenueWeddingFacts(
             $venue->number(),
             $this->token($venue),
-            ['priceLevel', 'party'],
-            PriceLevel::Exclusive,
+            ['party'],
             120,
             200,
             PartyAllowed::Limited,
@@ -298,7 +296,6 @@ final class VenueWriteCommandsTest extends KernelTestCase
         ));
 
         $saved = $this->reload($venue);
-        self::assertSame(PriceLevel::Exclusive, $saved->priceLevel());
         self::assertSame(120, $saved->capacitySeated());
         self::assertSame(200, $saved->capacityStanding());
         self::assertSame(PartyAllowed::Limited, $saved->party());
@@ -310,10 +307,10 @@ final class VenueWriteCommandsTest extends KernelTestCase
         );
         self::assertSame(['ceremony:chapel', 'ceremony:free_ceremony', 'language:de', 'language:en', 'setting:lake*', 'usage:exclusive'], $this->terms($venue));
 
-        $this->dispatch(new ChangeVenueWeddingFacts($venue->number(), $this->token($venue), ['priceLevel'], null, null, null, null, null, null, ['de' => ['ambience' => null, 'capacityNote' => null, 'partyNote' => null, 'openingHours' => null]], []));
+        $this->dispatch(new ChangeVenueWeddingFacts($venue->number(), $this->token($venue), ['party'], null, null, null, null, null, ['de' => ['ambience' => null, 'capacityNote' => null, 'partyNote' => null, 'openingHours' => null]], []));
 
         $cleared = $this->reload($venue);
-        self::assertNull($cleared->priceLevel());
+        self::assertNull($cleared->party());
         self::assertNull($cleared->hasCurfew());
         self::assertNull($cleared->curfewAt());
         self::assertSame(['setting:lake*'], $this->terms($venue));

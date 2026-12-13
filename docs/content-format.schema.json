@@ -137,13 +137,44 @@
             "default": "published"
         },
         "price_level": {
-            "description": "Price level the venue states for itself; missing means unknown.",
+            "description": "Price level the venue states for itself; missing means unknown. Used only without prices.menu_from, which sets it.",
             "enum": [
                 "moderate",
                 "medium",
                 "exclusive"
             ],
             "type": "string"
+        },
+        "prices": {
+            "type": "object",
+            "description": "Prices in whole CHF (#70); all optional, a missing one is unknown. A menu price sets price_level.",
+            "additionalProperties": false,
+            "properties": {
+                "room_rent_from": {
+                    "type": "integer",
+                    "description": "Saalmiete from, CHF.",
+                    "minimum": 0,
+                    "maximum": 10000000
+                },
+                "room_rent_to": {
+                    "type": "integer",
+                    "description": "Saalmiete to, CHF; needs room_rent_from and is at least it.",
+                    "minimum": 0,
+                    "maximum": 10000000
+                },
+                "menu_from": {
+                    "type": "integer",
+                    "description": "Menü ab, CHF per guest; sets price_level (< 120 moderate, 120–200 medium, > 200 exclusive).",
+                    "minimum": 0,
+                    "maximum": 10000
+                },
+                "minimum_spend": {
+                    "type": "integer",
+                    "description": "Mindestumsatz, CHF.",
+                    "minimum": 0,
+                    "maximum": 10000000
+                }
+            }
         },
         "apero_location": {
             "description": "Apéro-Location (S18): true or false; missing means false.",
@@ -773,6 +804,24 @@
                         "minLength": 1,
                         "description": "Where the venue is, when it has no canton; verbatim (≤ 60).",
                         "maxLength": 60
+                    },
+                    "answer_unique": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "What makes the venue unique, in its own words (≤ 500).",
+                        "maxLength": 500
+                    },
+                    "answer_photo_spot": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "The best photo spot (≤ 500).",
+                        "maxLength": 500
+                    },
+                    "answer_tip": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "A tip for couples (≤ 500).",
+                        "maxLength": 500
                     }
                 },
                 "required": [
@@ -933,6 +982,103 @@
                 "required": [
                     "file",
                     "title"
+                ]
+            }
+        },
+        "video": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Video on YouTube or Vimeo (≤ 500); stored as its canonical link.",
+            "maxLength": 500
+        },
+        "wedding_packages": {
+            "type": "array",
+            "description": "Hochzeitspakete in display order (#70); replaced as a whole on every import.",
+            "maxItems": 20,
+            "items": {
+                "type": "object",
+                "description": "One wedding package.",
+                "additionalProperties": false,
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Title (≤ 120).",
+                        "maxLength": 120
+                    },
+                    "price": {
+                        "type": "integer",
+                        "description": "Price in whole CHF; per guest at most 10000.",
+                        "minimum": 0,
+                        "maximum": 10000000
+                    },
+                    "price_unit": {
+                        "enum": [
+                            "per_guest",
+                            "flat"
+                        ],
+                        "type": "string",
+                        "description": "per_guest or flat."
+                    },
+                    "content": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "What the package holds (≤ 2000).",
+                        "maxLength": 2000
+                    },
+                    "min_guests": {
+                        "type": "integer",
+                        "description": "Minimum number of guests, 1–5000.",
+                        "minimum": 1,
+                        "maximum": 5000
+                    }
+                },
+                "required": [
+                    "title",
+                    "price",
+                    "price_unit"
+                ]
+            }
+        },
+        "partners": {
+            "type": "array",
+            "description": "Partner-Dienstleister in display order (#70); replaced as a whole on every import.",
+            "maxItems": 30,
+            "items": {
+                "type": "object",
+                "description": "One partner.",
+                "additionalProperties": false,
+                "properties": {
+                    "category": {
+                        "enum": [
+                            "flowers_decor",
+                            "photography",
+                            "videography",
+                            "officiant",
+                            "dj",
+                            "musicians",
+                            "wedding_planner"
+                        ],
+                        "type": "string",
+                        "description": "Kind of service."
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Name (≤ 120).",
+                        "maxLength": 120
+                    },
+                    "website": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Website, starting with http:// or https:// (≤ 500).",
+                        "maxLength": 500,
+                        "pattern": "^https?://"
+                    }
+                },
+                "required": [
+                    "category",
+                    "name"
                 ]
             }
         }

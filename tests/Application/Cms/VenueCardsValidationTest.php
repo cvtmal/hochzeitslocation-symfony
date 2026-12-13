@@ -64,7 +64,6 @@ final class VenueCardsValidationTest extends WebTestCase
 
         yield 'seated capacity 0' => ['venue_wedding', ['capacitySeated' => '0'], '#venue_wedding_capacitySeated'];
         yield 'standing capacity 50001' => ['venue_wedding', ['capacityStanding' => '50001'], '#venue_wedding_capacityStanding'];
-        yield 'unknown price level' => ['venue_wedding', ['priceLevel' => 'cheap'], '#venue_wedding_priceLevel_error'];
         yield 'unknown party rule' => ['venue_wedding', ['party' => 'always'], '#venue_wedding_party_error'];
         yield 'curfew time without a curfew' => ['venue_wedding', ['hasCurfew' => 'no'], '#venue_wedding_curfewAt'];
         yield 'ambience too long' => ['venue_wedding', ['texts][de][ambience' => $long(61)], '#venue_wedding_texts_de_ambience'];
@@ -83,6 +82,24 @@ final class VenueCardsValidationTest extends WebTestCase
 
         yield 'unknown package' => ['venue_package', ['package' => 'gold'], '#venue_package_package'];
         yield 'unknown award' => ['venue_package', ['award' => 'best'], '#venue_package_award'];
+
+        yield 'unknown price level' => ['venue_prices', ['priceLevel' => 'cheap'], '#venue_prices_priceLevel_error'];
+        yield 'menu price -1' => ['venue_prices', ['menuFrom' => '-1'], '#venue_prices_menuFrom'];
+        yield 'menu price above CHF 10\'000' => ['venue_prices', ['menuFrom' => '10001'], '#venue_prices_menuFrom'];
+        yield 'room rent with decimals' => ['venue_prices', ['roomRentFrom' => '1500.50'], '#venue_prices_roomRentFrom'];
+        yield 'minimum spend above CHF 10\'000\'000' => ['venue_prices', ['minimumSpend' => '10000001'], '#venue_prices_minimumSpend'];
+
+        yield 'package price abc' => ['venue_wedding_packages', ['rows][0][title' => 'Ganztag', 'rows][0][price' => 'abc', 'rows][0][priceUnit' => 'flat'], '#venue_wedding_packages_rows_0_price'];
+        yield 'package per guest above CHF 10\'000' => ['venue_wedding_packages', ['rows][0][title' => 'Ganztag', 'rows][0][price' => '10001', 'rows][0][priceUnit' => 'per_guest'], '#venue_wedding_packages_rows_0_price'];
+        yield 'package title too long' => ['venue_wedding_packages', ['rows][0][title' => $long(121), 'rows][0][price' => '100', 'rows][0][priceUnit' => 'flat'], '#venue_wedding_packages_rows_0_title'];
+        yield 'package minimum guests 0' => ['venue_wedding_packages', ['rows][0][title' => 'Ganztag', 'rows][0][price' => '100', 'rows][0][priceUnit' => 'flat', 'rows][0][minGuests' => '0'], '#venue_wedding_packages_rows_0_minGuests'];
+        yield 'package position 0' => ['venue_wedding_packages', ['rows][0][title' => 'Ganztag', 'rows][0][price' => '100', 'rows][0][priceUnit' => 'flat', 'rows][0][position' => '0'], '#venue_wedding_packages_rows_0_position'];
+
+        yield 'unknown partner category' => ['venue_partners', ['rows][0][category' => 'baker', 'rows][0][name' => 'Bäckerei'], '#venue_partners_rows_0_category'];
+        yield 'partner name too long' => ['venue_partners', ['rows][0][category' => 'dj', 'rows][0][name' => $long(121)], '#venue_partners_rows_0_name'];
+
+        yield 'video over ftp' => ['venue_story', ['videoUrl' => 'ftp://vimeo.com/123'], '#venue_story_videoUrl'];
+        yield 'answer too long' => ['venue_story', ['answers][de][answerUnique' => $long(501)], '#venue_story_answers_de_answerUnique'];
     }
 
     /**
@@ -118,6 +135,10 @@ final class VenueCardsValidationTest extends WebTestCase
         yield 'wedding' => ['venue_wedding', ['capacitySeated' => '1100'], 'SELECT capacity_seated::text FROM venues WHERE id = ?', '1100', '#venue_wedding_capacitySeated'];
         yield 'contact' => ['venue_contact', ['website' => 'https://neu.seeblick.example'], 'SELECT website FROM venues WHERE id = ?', 'https://neu.seeblick.example', '#venue_contact_website'];
         yield 'faq' => ['venue_faq', ['daylight' => 'no'], 'SELECT daylight::text FROM venues WHERE id = ?', 'false', '#venue_faq_daylight_1'];
+        yield 'prices' => ['venue_prices', ['menuFrom' => '150'], 'SELECT menu_from_rappen::text FROM venues WHERE id = ?', '15000', '#venue_prices_menuFrom'];
+        yield 'wedding packages' => ['venue_wedding_packages', ['rows][0][title' => 'Ganztag', 'rows][0][price' => '185', 'rows][0][priceUnit' => 'per_guest'], 'SELECT title FROM venue_wedding_packages WHERE venue_id = ?', 'Ganztag', '#venue_wedding_packages_rows_0_title'];
+        yield 'story' => ['venue_story', ['videoUrl' => 'https://vimeo.com/123'], 'SELECT video_url FROM venues WHERE id = ?', 'https://vimeo.com/123', '#venue_story_videoUrl'];
+        yield 'partners' => ['venue_partners', ['rows][0][name' => 'DJ Beat', 'rows][0][category' => 'dj'], 'SELECT name FROM venue_partners WHERE venue_id = ?', 'DJ Beat', '#venue_partners_rows_0_name'];
     }
 
     /**
@@ -331,6 +352,8 @@ final class VenueCardsValidationTest extends WebTestCase
             'venue' => $this->connection->fetchAssociative('SELECT * FROM venues WHERE id = ?', [$venue->id()]),
             'translations' => $this->connection->fetchAllAssociative('SELECT * FROM venue_translations WHERE venue_id = ? ORDER BY locale', [$venue->id()]),
             'terms' => $this->connection->fetchAllAssociative('SELECT * FROM venue_terms WHERE venue_id = ? ORDER BY term_group, term_code', [$venue->id()]),
+            'wedding_packages' => $this->connection->fetchAllAssociative('SELECT * FROM venue_wedding_packages WHERE venue_id = ? ORDER BY position', [$venue->id()]),
+            'partners' => $this->connection->fetchAllAssociative('SELECT * FROM venue_partners WHERE venue_id = ? ORDER BY position', [$venue->id()]),
             'audit' => $this->connection->fetchOne("SELECT COUNT(*) FROM admin_audit_log WHERE subject_type = 'venue' AND subject_id = ?", [(string) $venue->number()]),
         ];
     }

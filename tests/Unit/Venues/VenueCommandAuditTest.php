@@ -16,10 +16,14 @@ use App\Venues\Command\ChangeVenueCapacity;
 use App\Venues\Command\ChangeVenueContact;
 use App\Venues\Command\ChangeVenueGooglePlace;
 use App\Venues\Command\ChangeVenuePackage;
+use App\Venues\Command\ChangeVenuePartners;
+use App\Venues\Command\ChangeVenuePrices;
 use App\Venues\Command\ChangeVenueRegions;
+use App\Venues\Command\ChangeVenueStory;
 use App\Venues\Command\ChangeVenueTerms;
 use App\Venues\Command\ChangeVenueTexts;
 use App\Venues\Command\ChangeVenueWeddingFacts;
+use App\Venues\Command\ChangeVenueWeddingPackages;
 use App\Venues\Command\DeleteVenue;
 use App\Venues\Command\DescribeVenuePhoto;
 use App\Venues\Command\MoveVenuePhotoToRoom;
@@ -44,7 +48,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Every auditable venue command of #24, #25 and #28 (D9, D11, S12): the subject is the venue's number,
+ * Every auditable venue command of #24, #25, #28 and #70 (D9, D11, S12): the subject is the venue's number,
  * and the summary stored in the append-only audit log holds field names and short
  * vocabulary values only, never free text, contact data or a coordinate.
  */
@@ -79,7 +83,11 @@ final class VenueCommandAuditTest extends TestCase
         yield 'texts' => [new ChangeVenueTexts(self::NUMBER, '1', $changed, ['de' => ['summary' => $text, 'description' => $text, 'metaDescription' => $text, 'parkingText' => $text]])];
         yield 'relocate' => [new RelocateVenue(self::NUMBER, '1', $changed, '8706 Meilen', 'zh', 'Seestrasse 99', 47.123456, 8.654321, '1.5', $text, '2.5', $text, '30.0', $text, ['de' => 'Geheimregion'], true, true)];
         yield 'terms' => [new ChangeVenueTerms(self::NUMBER, '1', $changed, ['kind' => ['castle']], ['setting' => 'lake'], VenueKind::Hall, true)];
-        yield 'wedding facts' => [new ChangeVenueWeddingFacts(self::NUMBER, '1', $changed, PriceLevel::Medium, 80, 120, PartyAllowed::Yes, true, '23:00', ['de' => ['ambience' => $text, 'capacityNote' => $text, 'partyNote' => $text, 'openingHours' => $text]], ['ceremony' => ['chapel']])];
+        yield 'wedding facts' => [new ChangeVenueWeddingFacts(self::NUMBER, '1', $changed, 80, 120, PartyAllowed::Yes, true, '23:00', ['de' => ['ambience' => $text, 'capacityNote' => $text, 'partyNote' => $text, 'openingHours' => $text]], ['ceremony' => ['chapel']])];
+        yield 'prices' => [new ChangeVenuePrices(self::NUMBER, '1', ['roomRentFrom', 'menuFrom'], 150_000, 300_000, 15_000, 1_000_000, PriceLevel::Medium)];
+        yield 'story' => [new ChangeVenueStory(self::NUMBER, '1', ['videoUrl', 'answerUnique'], 'https://geheim.example/video', ['de' => ['answerUnique' => $text, 'answerPhotoSpot' => $text, 'answerTip' => $text]])];
+        yield 'wedding packages' => [new ChangeVenueWeddingPackages(self::NUMBER, '1', ['packages'], [['title' => $text, 'priceRappen' => 12_000, 'priceUnit' => 'per_guest', 'content' => $text, 'minGuests' => 40]])];
+        yield 'partners' => [new ChangeVenuePartners(self::NUMBER, '1', ['partners'], [['category' => 'photography', 'name' => 'Geheime Person', 'website' => 'https://geheim.example']])];
         yield 'contact' => [new ChangeVenueContact(self::NUMBER, '1', $changed, '+41449998877', 'geheim@beispiel.ch', 'https://geheim.example', 'Geheime Person', 'https://geheim.example/insta')];
         yield 'faq' => [new AnswerVenueFaq(self::NUMBER, '1', $changed, OwnCatering::Allowed, true)];
         yield 'google_place' => [new ChangeVenueGooglePlace(self::NUMBER, '1', ['placeId', 'ratingHidden'], 'ChIJGEHEIM12345', true)];

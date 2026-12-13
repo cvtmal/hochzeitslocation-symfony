@@ -7,11 +7,10 @@ namespace App\Venues\Command;
 use App\Shared\Messenger\AuditableCommand;
 use App\Shared\Messenger\AuditSubject;
 use App\Venues\ValueObject\PartyAllowed;
-use App\Venues\ValueObject\PriceLevel;
 
 /**
- * The CMS card "Hochzeit" (#24, #31's owner facts): price level, seated and standing
- * capacity, party rules, the wedding texts per locale and the six wedding term groups
+ * The CMS card "Hochzeit" (#24, #31's owner facts): seated and standing capacity, party
+ * rules, the wedding texts per locale and the six wedding term groups
  * (ceremony … language). A group missing from `terms` is emptied.
  */
 final readonly class ChangeVenueWeddingFacts implements AuditableCommand
@@ -26,7 +25,6 @@ final readonly class ChangeVenueWeddingFacts implements AuditableCommand
         public int $venueNumber,
         public string $loadedAt,
         public array $changedFields,
-        public ?PriceLevel $priceLevel,
         public ?int $capacitySeated,
         public ?int $capacityStanding,
         public ?PartyAllowed $party,

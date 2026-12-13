@@ -27,21 +27,26 @@ use App\Venues\Entity\VenueTerm;
 use App\Venues\Entity\VenueTranslation;
 use App\Venues\Exception\InvalidContent;
 use App\Venues\Exception\UnresolvedTown;
+use App\Venues\PartnerSet;
 use App\Venues\PhotoPipeline;
 use App\Venues\PublishedMedia;
 use App\Venues\Repository\TaxonomyTermRepository;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\RoomSummary;
 use App\Venues\TownResolver;
+use App\Venues\ValueObject\Content\PartnerContent;
 use App\Venues\ValueObject\Content\PhotoContent;
 use App\Venues\ValueObject\Content\RoomContent;
 use App\Venues\ValueObject\Content\VenueContent;
+use App\Venues\ValueObject\Content\WeddingPackageContent;
 use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\StagedPhoto;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueImportOutcome;
 use App\Venues\ValueObject\VenueStatus;
+use App\Venues\ValueObject\VideoLink;
 use App\Venues\VenueSlugs;
+use App\Venues\WeddingPackageSet;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -63,7 +68,7 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * 5. New photos: store the original content-addressed under MEDIA_ROOT and render the
  *    variants into a staging directory, all before the first DB write.
  * 6. Write: the venue's fields; translations and slugs (old slug to venue_slug_history);
- *    terms and every translation set replaced; rooms, photos and
+ *    terms, every translation set, the Hochzeitspakete and the partners (#70) replaced; rooms, photos and
  *    documents kept when their identity matches (room key; room key + original; original)
  *    and moved in two flushes because their position uniques are not deferrable.
  * 7. Publish the new variants and PDFs; files of removed rows are deleted by RemoveVenueFiles
@@ -95,6 +100,8 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
         private readonly DocumentPipeline $documents,
         private readonly MediaPublisher $publisher,
         private readonly MessageBusInterface $commandBus,
+        private readonly WeddingPackageSet $weddingPackages,
+        private readonly PartnerSet $partners,
     ) {
     }
 
@@ -231,6 +238,19 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
             if ($isNew) {
                 $published->newVenue($number);
             }
+            // Replaced as a whole (#70, R D6): each set flushes its deletes itself, the inserts go with the next flush.
+            $this->weddingPackages->replace($venue, array_map(static fn (WeddingPackageContent $package): array => [
+                'title' => $package->title,
+                'priceRappen' => $package->priceRappen,
+                'priceUnit' => $package->priceUnit,
+                'content' => $package->content,
+                'minGuests' => $package->minGuests,
+            ], $content->weddingPackages));
+            $this->partners->replace($venue, array_map(static fn (PartnerContent $partner): array => [
+                'category' => $partner->category,
+                'name' => $partner->name,
+                'website' => $partner->website,
+            ], $content->partners));
 
             $this->applyTranslations($content, $venue, $town, $isNew ? null : $oldName, $existing['translations']);
             $this->applyTerms($content, $venue);
@@ -370,7 +390,10 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
         $venue->answerFaq($content->ownCatering, $content->daylight);
         // ContentReader refused a published file without a main kind, and a main kind among the further kinds.
         $venue->changeMainKind($content->mainKind);
-        $venue->changePriceLevel($content->priceLevel);
+        // A menu price sets the level; without one the folder's price_level stays (#70, P1).
+        $venue->changePrices($content->roomRentFromRappen, $content->roomRentToRappen, $content->menuFromRappen, $content->minimumSpendRappen, $content->priceLevel);
+        // ContentReader refused a link of another host, so this never throws.
+        $venue->changeVideo(VideoLink::fromInput($content->videoUrl));
         $venue->changeAperoLocation($content->aperoLocation);
         $venue->changeSeatingCapacity($content->capacitySeated, $content->capacityStanding);
         $venue->describePartyRules($content->party, $content->hasCurfew, $content->curfewAt);
@@ -418,6 +441,7 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
             }
             $row->describeWedding($text['ambience'], $text['capacityNote'], $text['partyNote'], $text['openingHours']);
             $row->changeRegion($text['region']);
+            $row->answerQuestions($text['answerUnique'], $text['answerPhotoSpot'], $text['answerTip']);
         }
         foreach (array_diff_key($rows, $content->translations) as $row) {
             $this->em->remove($row);
