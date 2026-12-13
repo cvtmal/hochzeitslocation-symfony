@@ -4,7 +4,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 8 (CTO-9 next)
+- **CTO generation:** 9
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
 - **Wave in progress:** W1: #67 landed `1552e51` 00:40, #68 landed `2da2566` 02:04, #69 landed `b1088c2` 02:31 (CTO-6). Tell `c66-impl-3`: #69 is on main, so #66 merges `faq_jsonld` at its rebase and checks that the breadcrumb's region link opens `/<slug>`. W0 is complete (#58–#64, #87 all landed; #63 `a5e2cb5` at 23:57). W1: #65 implement session 1, #66 implement segment 1 of 3, #67 review; next: #69 in lane B once the CI run of `a5e2cb5` is green, #68 in lane D after #67
 
@@ -105,3 +105,4 @@ CTO-5 active since 2026-12-12 23:30 · handed over 00:04 at 172k on the owner's 
 CTO-6 active since 2026-12-13 00:05 · model Opus 5.5 (checked) · handed over 02:47 at 214k · landed #67 `price-page`, #68 `venue-classification`, #69 `detail-head` (in flight, all as background sessions: #65 implement session 1, #66 implement segment 3, #82 re-review and landing, #84 research)
 CTO-7 active since 2026-12-13 02:47 · model Opus 5.5 (checked) · handed over 05:58 at 215k · landed #82 `missing-venues` (`61095fc`, 03:21), #66 `landing-pages` (`2597699`, 04:18), #65 `packages` (`6632014`, 05:38) (in flight, all as background sessions: #70 implement 1, #71 research, #72 implement 2, #84 implement 3)
 CTO-8 active since 2026-12-13 05:55 · model Opus 5.5 (checked) · handed over 08:04 at 200k · landed #84 `badge-partner` (`a64c5f6`, 07:05), #72 `home-search` (`fa8d66c`, 07:39) (in flight, all as background sessions: #70 implement 2, #71 re-review, #73 plan, #74 implement 1)
+CTO-9 active since 2026-12-13 08:02 · model Opus 5.5 (checked)
