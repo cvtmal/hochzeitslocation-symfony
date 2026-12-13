@@ -56,7 +56,6 @@ final class ChangeVenueBasicsHandler implements CommandHandlerInterface
         if (null !== $command->newSlug && isset($rows[$default])) {
             $this->slugs->change($venue, $rows[$default], $command->newSlug);
         }
-        $venue->changeTier($command->tier);
         $venue->changeCapacity($command->capacityMax, $command->capacityMin);
 
         try {

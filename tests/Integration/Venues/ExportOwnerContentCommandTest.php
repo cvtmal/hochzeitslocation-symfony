@@ -139,7 +139,8 @@ final class ExportOwnerContentCommandTest extends KernelTestCase
     {
         $this->exportBoth([self::olderRow()]);
         $data = $this->yaml(self::key());
-        $data['tier'] = 'premium';
+        $data['package'] = 'premium';
+        $data['award'] = 'beliebte_location';
         $data['faq'] = ['daylight' => true];
         \assert(\is_array($data['terms']));
         $data['terms']['furniture'] = ['chairs'];
@@ -149,7 +150,7 @@ final class ExportOwnerContentCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $this->ownerExport());
         $after = $this->yaml(self::key());
 
-        self::assertSame('premium', $after['tier']);
+        self::assertSame(['premium', 'beliebte_location'], [$after['package'], $after['award']]);
         self::assertSame(['daylight' => true], $after['faq']);
         \assert(\is_array($after['terms']));
         self::assertSame(['chairs'], $after['terms']['furniture']);

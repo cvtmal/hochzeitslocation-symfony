@@ -6,7 +6,6 @@ namespace App\Tests\Unit\Venues\Entity;
 
 use App\Geo\Entity\Canton;
 use App\Venues\Entity\Venue;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueStatus;
 use PHPUnit\Framework\TestCase;
 
@@ -56,7 +55,7 @@ final class VenueTest extends TestCase
     {
         $zurich = VenueObjects::canton('zh');
         $town = VenueObjects::town($zurich);
-        $venue = new Venue('Seehaus', Tier::Basic, VenueStatus::Published, 80, null, $town, $town->zip(), null, null, null, null, VenueObjects::canton('be'));
+        $venue = new Venue('Seehaus', VenueStatus::Published, 80, null, $town, $town->zip(), null, null, null, null, VenueObjects::canton('be'));
 
         self::assertSame($zurich, $venue->canton());
 
@@ -102,21 +101,6 @@ final class VenueTest extends TestCase
 
         $venue->publish();
         self::assertTrue($venue->isPublished());
-    }
-
-    public function test_only_a_marked_venue_awaits_its_first_publish_and_any_publish_ends_it(): void
-    {
-        $venue = VenueObjects::venue();
-        self::assertFalse($venue->awaitsFirstPublish());
-
-        $venue->unpublish();
-        $venue->markAwaitingFirstPublish();
-        self::assertTrue($venue->awaitsFirstPublish());
-
-        $venue->publish();
-        self::assertFalse($venue->awaitsFirstPublish());
-        $venue->unpublish();
-        self::assertFalse($venue->awaitsFirstPublish());
     }
 
     public function test_rename_changes_the_name_and_touches(): void
@@ -218,6 +202,6 @@ final class VenueTest extends TestCase
 
     private function venueWithoutTown(?Canton $canton): Venue
     {
-        return new Venue('Seehaus', Tier::Basic, VenueStatus::Published, 80, null, null, null, null, null, null, null, $canton);
+        return new Venue('Seehaus', VenueStatus::Published, 80, null, null, null, null, null, null, null, $canton);
     }
 }

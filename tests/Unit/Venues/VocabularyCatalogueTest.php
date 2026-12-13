@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Venues;
 
 use App\Venues\ValueObject\Access;
+use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\RatingHighlight;
 use App\Venues\ValueObject\ReviewerRole;
 use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\TermGroup;
-use App\Venues\ValueObject\Tier;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
@@ -33,7 +34,8 @@ final class VocabularyCatalogueTest extends TestCase
     public static function enums(): iterable
     {
         yield 'TermGroup' => [TermGroup::class, 'term_group'];
-        yield 'Tier' => [Tier::class, 'tier'];
+        yield 'Package' => [Package::class, 'package'];
+        yield 'Award' => [Award::class, 'award'];
         yield 'RatingHighlight' => [RatingHighlight::class, 'rating_highlight'];
         yield 'OwnCatering' => [OwnCatering::class, 'own_catering'];
         yield 'FloorMaterial' => [FloorMaterial::class, 'floor_material'];

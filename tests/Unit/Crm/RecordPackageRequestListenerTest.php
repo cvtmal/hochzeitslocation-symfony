@@ -10,6 +10,7 @@ use App\Crm\Command\RecordPackageRequest;
 use App\Crm\EventListener\RecordPackageRequestListener;
 use App\Crm\ReadModel\PackageRequestLocationQuery;
 use App\Portal\Event\PackageRequested;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -124,7 +125,7 @@ final class RecordPackageRequestListenerTest extends TestCase
         self::assertNotSame('request-1', $message->taskId);
         self::assertNotSame($companyId, $message->taskId);
         self::assertEquals(
-            new RecordPackageRequest('request-1', $message->taskId, $companyId, 'premium', 'Anna Meier', 'Schloss Seeblick', ' Anna@Example.ch ', '044 123 45 67', 'Bitte ruft mich an.'),
+            new RecordPackageRequest('request-1', $message->taskId, $companyId, Package::Premium, 'Anna Meier', 'Schloss Seeblick', ' Anna@Example.ch ', '044 123 45 67', 'Bitte ruft mich an.'),
             $message,
         );
     }
@@ -161,6 +162,6 @@ final class RecordPackageRequestListenerTest extends TestCase
 
     private function event(): PackageRequested
     {
-        return new PackageRequested('request-1', 'Anna Meier', 'Schloss Seeblick', ' Anna@Example.ch ', '044 123 45 67', 'premium', 'Bitte ruft mich an.');
+        return new PackageRequested('request-1', 'Anna Meier', 'Schloss Seeblick', ' Anna@Example.ch ', '044 123 45 67', Package::Premium, 'Bitte ruft mich an.');
     }
 }

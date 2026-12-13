@@ -6,7 +6,7 @@ namespace App\Cms\Form;
 
 use App\Cms\ReadModel\VenueListFilter;
 use App\Geo\ValueObject\Canton;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
@@ -31,7 +31,7 @@ final class VenueFilterType extends AbstractType
 
         $builder
             ->add('q', SearchType::class, ['label' => 'list.filter.search', 'required' => false])
-            ->add('tier', EnumType::class, ['class' => Tier::class, 'label' => 'list.filter.tier', 'required' => false, 'placeholder' => 'list.filter.all_tiers'])
+            ->add('package', EnumType::class, ['class' => Package::class, 'label' => 'list.filter.package', 'required' => false, 'placeholder' => 'list.filter.all_packages'])
             ->add('canton', ChoiceType::class, [
                 'label' => 'list.filter.canton',
                 'required' => false,

@@ -37,7 +37,6 @@ The list moved from `/hochzeitslocations` to `/locations`, and 52 landing pages 
 - `templates/layout/_header.html.twig:3` names the deleted route `listing_town` in `on_listing` (#67 hotspot; harmless, remove).
 - Footer partial `seo/_footer_cantons.html.twig` keeps its old file name (#67 hotspot).
 - Chips and controls for `region` and `capacity_min`; the slot resets do not drop them (#78).
-- Lean card's tier badge call (`templates/search/landing/_card.html.twig`) sits on its own line; #65 aligns it with `_card` when it lands (#65 is not on main).
 - Old Wix venue URLs (D-017); `/im-freien` without "Garten" (O1).
 - Fallback copy reads badly on modifier/kind pages ("Hochzeitssaal: Hochzeitslocations") (#76 or a copy pass).
 - Town URL → town landing page where one exists (product decision, see Decisions).

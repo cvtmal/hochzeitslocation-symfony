@@ -6,7 +6,8 @@ namespace App\Search\ReadModel;
 
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\TranslationJoin;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenuePlace;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Uid\Uuid;
@@ -49,7 +50,7 @@ final class SimilarVenuesQuery
                     SELECT id, canton_code, capacity_min, capacity_max, ll_to_earth(lat, lng) AS e
                     FROM venues WHERE id = :id
                 )
-                SELECT v.id, v.number, v.name, v.tier, v.capacity_min, v.capacity_max,
+                SELECT v.id, v.number, v.name, v.package, v.award, v.capacity_min, v.capacity_max,
                     tw.name AS town_name, v.canton_code, t.region, t.slug, ph.photo, pt.alt
                 FROM me
                 JOIN venues v ON v.id <> me.id
@@ -78,7 +79,8 @@ final class SimilarVenuesQuery
             \assert(\is_int($row['number']));
             \assert(\is_string($row['slug']));
             \assert(\is_string($row['name']));
-            \assert(\is_string($row['tier']));
+            \assert(\is_string($row['package']));
+            \assert(null === $row['award'] || \is_string($row['award']));
             \assert(null === $row['town_name'] || \is_string($row['town_name']));
             \assert(null === $row['canton_code'] || \is_string($row['canton_code']));
             \assert(null === $row['region'] || \is_string($row['region']));
@@ -99,7 +101,8 @@ final class SimilarVenuesQuery
                 $row['number'],
                 $row['slug'],
                 $row['name'],
-                Tier::from($row['tier']),
+                Package::from($row['package']),
+                null === $row['award'] ? null : Award::from($row['award']),
                 VenuePlace::of($row['town_name'], $row['canton_code'], $row['region']),
                 $row['capacity_min'],
                 $row['capacity_max'],

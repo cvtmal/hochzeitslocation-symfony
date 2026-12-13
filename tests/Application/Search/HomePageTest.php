@@ -21,8 +21,8 @@ use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Tests\Support\Search\LandingFixtures;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\TermGroup;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
@@ -227,7 +227,7 @@ final class HomePageTest extends WebTestCase
     public function test_spotlight_shows_the_head_of_the_listing_with_one_photo_each(): void
     {
         $venues = $this->inCanton(Canton::ZH, 4);
-        $premium = VenueFactory::new()->create(['name' => 'Schloss Bezahlt', 'tier' => Tier::Premium, 'town' => $this->town('Stäfa')]);
+        $premium = VenueFactory::new()->package(Package::Premium)->create(['name' => 'Schloss Bezahlt', 'town' => $this->town('Stäfa')]);
         VenueTranslationFactory::createOne(['venue' => $premium]);
         foreach ([...$venues, $premium] as $venue) {
             $this->photos($venue, 2);

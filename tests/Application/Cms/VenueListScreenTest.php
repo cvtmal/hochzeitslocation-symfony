@@ -13,7 +13,8 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\AdminSession;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -38,7 +39,7 @@ final class VenueListScreenTest extends WebTestCase
     public function test_an_editor_sees_every_venue_with_its_columns(): void
     {
         $this->logInAs(AdminRole::Editor);
-        $seeblick = $this->venue('Schloss Seeblick', town: 'Meilen', tier: Tier::BeliebteLocation, capacityMax: 220);
+        $seeblick = $this->venue('Schloss Seeblick', town: 'Meilen', package: Package::Premium, award: Award::BeliebteLocation, capacityMax: 220);
         $hut = VenueFactory::new()->withoutLocation(null)->create(['name' => 'Waldhütte Eichholz', 'status' => VenueStatus::Unpublished, 'capacityMax' => 70]);
 
         $crawler = $this->client->request('GET', '/admin/locations');
@@ -47,7 +48,9 @@ final class VenueListScreenTest extends WebTestCase
         self::assertSame(['Schloss Seeblick', 'Waldhütte Eichholz'], $crawler->filter('#venue-list .venue-list__link')->each(static fn (Crawler $link): string => $link->text()));
         $first = $crawler->filter('#venue-list tbody tr')->eq(0);
         self::assertStringContainsString('Nr. '.$seeblick->number().' · Meilen', $first->text());
-        self::assertStringContainsString('Beliebte Location', $first->text());
+        // The package, and the award beside it; a venue without an award shows the package alone.
+        self::assertSame(['Premium', 'Beliebte Location'], $first->filter('td')->eq(1)->filter('.pill')->each(static fn (Crawler $pill): string => $pill->text()));
+        self::assertSame(['pill pill--green', 'pill pill--pink'], $first->filter('td')->eq(1)->filter('.pill')->each(static fn (Crawler $pill): string => (string) $pill->attr('class')));
         self::assertStringContainsString('Publiziert', $first->text());
         self::assertSame('/admin/locations/'.$seeblick->number(), $first->filter('.venue-list__link')->attr('href'));
         self::assertCount(1, $first->filter('a[href="/location/schloss-seeblick"]'));
@@ -58,6 +61,7 @@ final class VenueListScreenTest extends WebTestCase
         self::assertSame('Nr. '.$hut->number(), $second->filter('.venue-list__name .muted')->text());
         self::assertStringContainsString('Unpubliziert', $second->text());
         self::assertStringContainsString('Unvollständig', $second->text());
+        self::assertSame(['Gratis'], $second->filter('td')->eq(1)->filter('.pill')->each(static fn (Crawler $pill): string => $pill->text()));
         self::assertCount(0, $second->filter('a[href^="/location/"]'));
         // Every row has as many cells as the header.
         self::assertSame(7, $crawler->filter('#venue-list thead th')->count());
@@ -83,18 +87,18 @@ final class VenueListScreenTest extends WebTestCase
     public function test_filters_show_chips_whose_links_remove_them(): void
     {
         $this->logInAs(AdminRole::Editor);
-        $this->venue('Schloss Seeblick', town: 'Meilen', tier: Tier::Premium);
+        $this->venue('Schloss Seeblick', town: 'Meilen', package: Package::Premium);
         $this->venue('Gasthof Rössli', town: 'Bern');
         VenueFactory::new()->withoutLocation(null)->create(['name' => 'Ohne Alles']);
         VenueFactory::new()->withoutLocation(repository(Canton::class)->find('zh'))->create(['name' => 'Nur Zürich']);
 
-        $crawler = $this->client->request('GET', '/admin/locations?tier=premium&canton=zh');
+        $crawler = $this->client->request('GET', '/admin/locations?package=premium&canton=zh');
         self::assertResponseIsSuccessful();
         self::assertSame(['Schloss Seeblick'], $this->names($crawler));
-        self::assertSame(['Tier: Premium', 'Kanton: Zürich'], $crawler->filter('.filter-chip')->each(static fn (Crawler $chip): string => $chip->text()));
-        self::assertSame('premium', $crawler->filter('#tier option[selected]')->attr('value'));
+        self::assertSame(['Paket: Premium', 'Kanton: Zürich'], $crawler->filter('.filter-chip')->each(static fn (Crawler $chip): string => $chip->text()));
+        self::assertSame('premium', $crawler->filter('#package option[selected]')->attr('value'));
         $remove = $crawler->filter('.filter-chip__remove')->eq(0);
-        self::assertSame('Filter «Tier: Premium» entfernen', $remove->attr('aria-label'));
+        self::assertSame('Filter «Paket: Premium» entfernen', $remove->attr('aria-label'));
 
         $crawler = $this->client->request('GET', $remove->attr('href') ?? '');
         self::assertSame(['Nur Zürich', 'Schloss Seeblick'], $this->names($crawler));
@@ -117,7 +121,7 @@ final class VenueListScreenTest extends WebTestCase
         $this->logInAs(AdminRole::Editor);
         $this->venue('Schloss Seeblick');
 
-        foreach (['tier=gold', 'canton=xx', 'status=draft', 'q=a%00b', 'q=%ff', 'q[]=x', 'tier[]=premium'] as $query) {
+        foreach (['package=gold', 'canton=xx', 'status=draft', 'q=a%00b', 'q=%ff', 'q[]=x', 'package[]=premium'] as $query) {
             $crawler = $this->client->request('GET', '/admin/locations?'.$query);
 
             self::assertResponseStatusCodeSame(422, $query);
@@ -125,7 +129,7 @@ final class VenueListScreenTest extends WebTestCase
             self::assertCount(0, $crawler->filter('.filter-chip'), $query);
             self::assertSame('Ein Filter war ungültig. Die Liste zeigt alle Einträge.', $crawler->filter('main .form-error[role="alert"]')->text(), $query);
         }
-        $crawler = $this->client->request('GET', '/admin/locations?tier=premium');
+        $crawler = $this->client->request('GET', '/admin/locations?package=premium');
         self::assertCount(0, $crawler->filter('main .form-error'));
         foreach (['sort[]=x', 'dir[]=x', 'page[]=2', 'sort=nope&dir=up&page=abc'] as $query) {
             $this->client->request('GET', '/admin/locations?'.$query);
@@ -150,6 +154,11 @@ final class VenueListScreenTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/locations?sort=capacity&dir=asc');
         self::assertSame(['Zunfthaus zur Linde', 'Alte Spinnerei'], $this->names($crawler));
+        // The package column sorts by its rank: Premium first, Gratis last.
+        $this->venue('Mittelhof', package: Package::Premium);
+        $crawler = $this->client->request('GET', '/admin/locations?sort=package&dir=asc');
+        self::assertSame(['Mittelhof', 'Alte Spinnerei', 'Zunfthaus zur Linde'], $this->names($crawler));
+        self::assertSame('Paket', $crawler->filter('#venue-list th[aria-sort]')->text());
         // The default sort is the name, marked without a query.
         $crawler = $this->client->request('GET', '/admin/locations');
         self::assertSame('ascending', $crawler->filter('#venue-list th')->eq(0)->attr('aria-sort'));
@@ -205,9 +214,9 @@ final class VenueListScreenTest extends WebTestCase
     /**
      * A published venue with nothing missing, named in its slug.
      */
-    private function venue(string $name, string $town = 'Bern', Tier $tier = Tier::Basic, int $capacityMax = 120): Venue
+    private function venue(string $name, string $town = 'Bern', Package $package = Package::Free, ?Award $award = null, int $capacityMax = 120): Venue
     {
-        $venue = VenueFactory::new()->mainKind(VenueKind::FarmBarn)->create(['name' => $name, 'tier' => $tier, 'status' => VenueStatus::Published, 'capacityMax' => $capacityMax, 'town' => DetailVenues::town($town)]);
+        $venue = VenueFactory::new()->mainKind(VenueKind::FarmBarn)->package($package)->award($award)->create(['name' => $name, 'status' => VenueStatus::Published, 'capacityMax' => $capacityMax, 'town' => DetailVenues::town($town)]);
         $venue->changeContact(null, 'info@example.ch', null, null);
         $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower(strtr($name, ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue']))), '-');
         VenueTranslationFactory::createOne(['venue' => $venue, 'slug' => $slug, 'summary' => 'Ein Ort für die Hochzeit.']);

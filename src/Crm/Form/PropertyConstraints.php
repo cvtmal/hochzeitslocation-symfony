@@ -11,7 +11,7 @@ use App\Crm\ValueObject\ContactProperty;
 use App\Crm\ValueObject\DealProperty;
 use App\Crm\ValueObject\TaskDueDate;
 use App\Shared\Validator\CleanText;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -158,7 +158,7 @@ final readonly class PropertyConstraints
         return match ($property) {
             DealProperty::Name => self::dealName(),
             DealProperty::Venue, DealProperty::Owner => self::reference(),
-            DealProperty::Tier => self::choice(array_map(static fn (Tier $tier): string => $tier->value, Tier::cases()), required: false),
+            DealProperty::Package => self::choice(array_map(static fn (Package $package): string => $package->value, DealProperty::packages()), required: false),
             DealProperty::Amount => self::amount(),
             DealProperty::ContractStart, DealProperty::ContractEnd, DealProperty::ExpectedClose => self::date(),
         };

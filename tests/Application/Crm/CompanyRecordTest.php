@@ -19,8 +19,10 @@ use App\Factory\TaskFactory;
 use App\Factory\VenueFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\AdminSession;
+use App\Venues\Command\ChangeVenuePackage;
 use App\Venues\Command\PublishVenue;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -42,7 +44,7 @@ final class CompanyRecordTest extends WebTestCase
     public function test_the_page_shows_the_company_its_venues_and_contacts(): void
     {
         ['user' => $owner] = $this->logInAs(AdminRole::Editor, 'Andrea Keller');
-        $venue = VenueFactory::new()->withoutLocation(null)->create(['name' => 'Schloss Seeblick']);
+        $venue = VenueFactory::new()->withoutLocation(null)->package(Package::Premium)->award(Award::BeliebteLocation)->create(['name' => 'Schloss Seeblick']);
         $company = CompanyFactory::new()->inStage(CompanyStage::Customer)->withVenue($venue)->create(['name' => 'Seeblick Events GmbH', 'owner' => $owner]);
         $laura = ContactFactory::createOne(['firstName' => 'Laura', 'lastName' => 'Meier', 'company' => $company]);
 
@@ -70,6 +72,7 @@ final class CompanyRecordTest extends WebTestCase
 
         self::assertSame('Eintrag', $crawler->filter('#crm-venues-title')->text());
         self::assertSame('/admin/locations/'.$venue->number(), $crawler->filter('#locations .crm-side__link')->attr('href'));
+        self::assertSame(['Premium', 'Beliebte Location'], $crawler->filter('#locations .crm-side__detail .pill')->each(static fn (Crawler $pill): string => $pill->text()));
         self::assertSame('Kontakte (1)', $crawler->filter('#crm-contacts-title')->text());
         // A contact has no page since #55: the name is text, the card's dialogs add and edit (ContactCardTest).
         self::assertSame('Laura Meier', $crawler->filter('#kontakte .crm-side__name')->text());
@@ -483,6 +486,39 @@ final class CompanyRecordTest extends WebTestCase
         self::assertStringNotContainsString('Geheim', (string) $this->client->getResponse()->getContent());
     }
 
+    public function test_a_package_change_reaches_the_island_and_the_fallback_with_its_labels(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = VenueFactory::new()->withoutLocation(null)->create(['name' => 'Schloss Seeblick']);
+        $company = CompanyFactory::new()->withVenue($venue)->create();
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        self::assertInstanceOf(MessageBusInterface::class, $bus);
+        $bus->dispatch(new ChangeVenuePackage($venue->number(), Package::Standard, null));
+        // The audit log's clock is the database's: one second apart, so the order of the two rows is certain.
+        $this->connection->executeStatement("UPDATE admin_audit_log SET created_at = created_at - INTERVAL '1 second' WHERE subject_type = 'venue'");
+        $bus->dispatch(new ChangeVenuePackage($venue->number(), Package::Premium, Award::BeliebteLocation));
+
+        $crawler = $this->client->request('GET', '/admin/crm/locations/'.$company->id());
+
+        self::assertResponseIsSuccessful();
+        $props = json_decode((string) $crawler->filter('.crm-record__center [data-island="timeline"]')->attr('data-props'), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($props);
+        self::assertSame('«__venue__»: Paket geändert, neu __package__', $props['labels']['system']['package_changed']);
+        self::assertSame('«__venue__»: Paket geändert, neu __package__ mit Auszeichnung __award__', $props['labels']['packageChangedWithAward']);
+        self::assertSame(['free' => 'Gratis', 'standard' => 'Standard', 'premium' => 'Premium'], $props['labels']['packages']);
+        self::assertSame(['empfehlung' => 'Empfehlung', 'beliebte_location' => 'Beliebte Location'], $props['labels']['awards']);
+        self::assertSame(
+            [['package_changed', 'premium', 'beliebte_location'], ['package_changed', 'standard', null]],
+            array_map(static fn (array $entry): array => [$entry['type'], $entry['package'], $entry['award']], $props['page']['entries']),
+        );
+
+        // A system line is its sentence, then " · " and when it happened.
+        self::assertSame(
+            ['«Schloss Seeblick»: Paket geändert, neu Premium mit Auszeichnung Beliebte Location', '«Schloss Seeblick»: Paket geändert, neu Standard'],
+            $crawler->filter('[data-island="timeline"] .timeline-item--system')->each(static fn (Crawler $item): string => explode(' · ', $item->text())[0]),
+        );
+    }
+
     public function test_an_inquiry_entry_reaches_the_island_and_the_fallback(): void
     {
         $this->logInAs(AdminRole::Editor);
@@ -547,7 +583,7 @@ final class CompanyRecordTest extends WebTestCase
     {
         $this->logInAs(AdminRole::Editor);
         $company = CompanyFactory::createOne();
-        DealFactory::new()->inStage('offer')->create(['name' => 'Verlängerung 2027', 'company' => $company, 'tier' => Tier::Premium, 'amountRappen' => 480000, 'contractEndOn' => new \DateTimeImmutable('2027-12-31')]);
+        DealFactory::new()->inStage('offer')->create(['name' => 'Verlängerung 2027', 'company' => $company, 'package' => Package::Premium, 'amountRappen' => 480000, 'contractEndOn' => new \DateTimeImmutable('2027-12-31')]);
         DealFactory::new()->inStage('won')->many(5)->create(['company' => $company]);
         DealFactory::createOne();
 

@@ -9,7 +9,7 @@ use App\Factory\VenueFactory;
 use App\Portal\Entity\PortalUser;
 use App\Tests\Application\Crm\CountsQueries;
 use App\Tests\Support\Portal\PortalSession;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueStatus;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -53,7 +53,7 @@ final class PortalLoginTest extends WebTestCase
     public function test_the_account_lists_the_manager_s_active_locations_only(): void
     {
         $manager = $this->logInAsManager();
-        $published = VenueFactory::createOne(['name' => 'Schloss Aarau', 'tier' => Tier::Premium]);
+        $published = VenueFactory::new()->package(Package::Premium)->create(['name' => 'Schloss Aarau']);
         $offline = VenueFactory::new()->withoutLocation(null)->create(['name' => 'Waldhütte Eichholz', 'status' => VenueStatus::Unpublished]);
         PortalVenueAccessFactory::new()->active()->create(['user' => $manager, 'venue' => $published]);
         PortalVenueAccessFactory::new()->active()->create(['user' => $manager, 'venue' => $offline]);

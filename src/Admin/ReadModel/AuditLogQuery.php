@@ -63,9 +63,9 @@ final class AuditLogQuery
     /**
      * The rows of several subjects of one type, newest first, for a timeline that merges them with its own entries.
      * `$before` is the keyset: only rows strictly older than the `(created_at, id)` pair. `$changedMustInclude` maps a
-     * command to a field its `changes.changed` list must name, so a command that rarely matters (a venue's basics
-     * edit, which counts only when the tier moved) is cut in SQL and cannot starve the page. Empty `$ids` or
-     * `$commands` give `[]` without a statement.
+     * command to a field its `changes.changed` list must name, so a command that rarely matters (an edit of many
+     * fields of which one counts) is cut in SQL and cannot starve the page. The CRM timeline passes none since #65.
+     * Empty `$ids` or `$commands` give `[]` without a statement.
      *
      * @param list<string>                                 $ids
      * @param list<string>                                 $commands           fully qualified command class names

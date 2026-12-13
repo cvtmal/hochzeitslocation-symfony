@@ -8,12 +8,12 @@ use App\Admin\Entity\AdminUser;
 use App\Crm\Repository\DealRepository;
 use App\Crm\ValueObject\LostReason;
 use App\Venues\Entity\Venue;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * A sale to a company (S13, CRM-7): a stage in the pipeline, a venue, a tier, an amount in Rappen and a contract's
+ * A sale to a company (S13, CRM-7): a stage in the pipeline, a venue, a package, an amount in Rappen and a contract's
  * days. The company never changes, because activities, the venue and the stage sync hang on it: delete and
  * recreate instead. `company` is RESTRICT, so deleting a company never erases contract history; `venue` is SET NULL,
  * because Venues may not know the CRM. `renewedFrom` is unique, so a deal is renewed once.
@@ -46,8 +46,12 @@ class Deal
     #[ORM\JoinColumn(name: 'venue_id', nullable: true, onDelete: 'SET NULL')]
     private ?Venue $venue;
 
-    #[ORM\Column(type: Types::STRING, length: 20, nullable: true, enumType: Tier::class)]
-    private ?Tier $tier;
+    /**
+     * What the deal sells (#65, D6): Standard or Premium, never `free` (chk_crm_deals_package; the handlers refuse it
+     * with `PackageNotForSale`).
+     */
+    #[ORM\Column(type: Types::STRING, length: 20, nullable: true, enumType: Package::class)]
+    private ?Package $package = null;
 
     #[ORM\Column(type: Types::BIGINT, nullable: true)]
     private ?int $amountRappen;
@@ -91,7 +95,7 @@ class Deal
         Company $company,
         DealStage $stage,
         ?Venue $venue = null,
-        ?Tier $tier = null,
+        ?Package $package = null,
         ?int $amountRappen = null,
         ?\DateTimeImmutable $contractStartOn = null,
         ?\DateTimeImmutable $contractEndOn = null,
@@ -104,7 +108,7 @@ class Deal
         $this->company = $company;
         $this->stage = $stage;
         $this->venue = $venue;
-        $this->tier = $tier;
+        $this->package = $package;
         $this->amountRappen = $amountRappen;
         $this->contractStartOn = $contractStartOn;
         $this->contractEndOn = $contractEndOn;
@@ -127,9 +131,9 @@ class Deal
         $this->touch();
     }
 
-    public function changeTier(?Tier $tier): void
+    public function changePackage(?Package $package): void
     {
-        $this->tier = $tier;
+        $this->package = $package;
         $this->touch();
     }
 
@@ -204,9 +208,9 @@ class Deal
         return $this->venue;
     }
 
-    public function tier(): ?Tier
+    public function package(): ?Package
     {
-        return $this->tier;
+        return $this->package;
     }
 
     public function amountRappen(): ?int

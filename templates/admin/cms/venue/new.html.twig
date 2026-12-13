@@ -22,10 +22,7 @@
                 {{ include('admin/components/_required_hint.html.twig', with_context = false) }}
                 {{ form_errors(create_form) }}
                 {{ form_row(create_form.name) }}
-                <div class="field-row">
-                    {{ form_row(create_form.tier) }}
-                    {{ form_row(create_form.capacityMax) }}
-                </div>
+                {{ form_row(create_form.capacityMax) }}
             {% endblock %}
             {% block foot %}
                 {{ include('admin/components/_button.html.twig', {label: 'create.submit'|trans({}, 'cms'), variant: 'primary', type: 'submit'}, with_context = false) }}

@@ -6,7 +6,8 @@ namespace App\Crm\ReadModel;
 
 use App\Crm\ValueObject\CompanyOrigin;
 use App\Crm\ValueObject\CompanyStage;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenuePlace;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Uid\Uuid;
@@ -20,7 +21,7 @@ final class CompanyRecordQuery
     private const string SQL = <<<'SQL'
         SELECT c.id, c.name, c.legal_name, c.website, c.phone, c.email, c.address, c.stage, c.owner_id, c.notes,
                c.origin, c.created_at, u.display_name AS owner_name,
-               v.id AS venue_id, v.number AS venue_number, v.name AS venue_name, v.tier AS venue_tier,
+               v.id AS venue_id, v.number AS venue_number, v.name AS venue_name, v.package AS venue_package, v.award AS venue_award,
                tw.name AS venue_town, v.canton_code AS venue_canton,
                COALESCE((
                    SELECT json_agg(json_build_object('id', p.id, 'first_name', p.first_name, 'last_name', p.last_name,
@@ -73,7 +74,8 @@ final class CompanyRecordQuery
                 (string) $row['venue_id'],
                 (int) $row['venue_number'],
                 (string) $row['venue_name'],
-                Tier::from((string) $row['venue_tier']),
+                Package::from((string) $row['venue_package']),
+                null === $row['venue_award'] ? null : Award::from((string) $row['venue_award']),
                 VenuePlace::of(self::text($row['venue_town']), self::text($row['venue_canton']), null),
             ),
             array_map(static fn (array $contact): CompanyRecordContact => new CompanyRecordContact(

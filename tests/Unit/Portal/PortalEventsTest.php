@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Portal;
 use App\Portal\Event\LocationManagerConfirmed;
 use App\Portal\Event\PackageRequested;
 use App\Portal\Event\PortalEvents;
+use App\Venues\ValueObject\Package;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
 use Psr\Log\NullLogger;
@@ -70,6 +71,6 @@ final class PortalEventsTest extends TestCase
 
     private static function packageRequested(): PackageRequested
     {
-        return new PackageRequested('request-1', 'Nora Meier', 'Schloss Seeblick', 'nora@example.ch', null, 'premium', 'Bitte ruft mich an.');
+        return new PackageRequested('request-1', 'Nora Meier', 'Schloss Seeblick', 'nora@example.ch', null, Package::Premium, 'Bitte ruft mich an.');
     }
 }

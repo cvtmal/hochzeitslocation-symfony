@@ -8,6 +8,7 @@ use App\Admin\ValueObject\AdminRole;
 use App\Factory\AdminUserFactory;
 use App\Portal\Event\PackageRequested;
 use App\Tests\Support\Portal\PackageRequestFields;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -92,7 +93,7 @@ final class OfferRequestTest extends WebTestCase
         $event = $received->events[0];
         self::assertTrue(Uuid::isValid($event->requestId));
         self::assertSame(
-            ['Laura Keller', 'Schloss Seeblick', 'laura@seeblick.example.ch', '044 123 45 67', 'premium', "Guten Tag\n\nWas ist im Paket alles dabei?"],
+            ['Laura Keller', 'Schloss Seeblick', 'laura@seeblick.example.ch', '044 123 45 67', Package::Premium, "Guten Tag\n\nWas ist im Paket alles dabei?"],
             [$event->name, $event->location, $event->email, $event->phone, $event->package, $event->message],
         );
 

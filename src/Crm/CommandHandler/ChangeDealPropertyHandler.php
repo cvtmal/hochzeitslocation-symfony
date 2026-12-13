@@ -9,6 +9,7 @@ use App\Crm\CompanyStageSync;
 use App\Crm\Entity\Deal;
 use App\Crm\Exception\ContractEndsBeforeStart;
 use App\Crm\Exception\InvalidPropertyValue;
+use App\Crm\Exception\PackageNotForSale;
 use App\Crm\Exception\StaleProperty;
 use App\Crm\OwnerResolver;
 use App\Crm\Repository\CompanyRepository;
@@ -19,7 +20,7 @@ use App\Crm\ValueObject\PropertyValue;
 use App\Crm\ValueObject\RenewalWindow;
 use App\Crm\ValueObject\TaskDueDate;
 use App\Shared\Messenger\CommandHandlerInterface;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
@@ -72,7 +73,7 @@ final class ChangeDealPropertyHandler implements CommandHandlerInterface
         match ($property) {
             DealProperty::Name => $deal->rename((string) $value),
             DealProperty::Venue => $deal->changeVenue(null === $value ? null : $this->companies->venueOf($companyId, $value)),
-            DealProperty::Tier => $deal->changeTier(null === $value ? null : Tier::tryFrom($value) ?? throw InvalidPropertyValue::unknown($property->value)),
+            DealProperty::Package => $deal->changePackage(null === $value ? null : self::package($value)),
             DealProperty::Amount => $deal->changeAmount(null === $value ? null : (int) $value),
             DealProperty::ContractStart => $deal->changeContractStart($on),
             DealProperty::ContractEnd => $deal->changeContractEnd($on),
@@ -107,6 +108,19 @@ final class ChangeDealPropertyHandler implements CommandHandlerInterface
     }
 
     /**
+     * A known package that a deal can sell: Gratis is refused (D6).
+     */
+    private static function package(string $value): Package
+    {
+        $package = Package::tryFrom($value) ?? throw InvalidPropertyValue::unknown(DealProperty::Package->value);
+        if (!$package->isPaid()) {
+            throw PackageNotForSale::forPackage($package);
+        }
+
+        return $package;
+    }
+
+    /**
      * The stored value as the island shows and sends it: ids for references, codes for enums, Rappen, `Y-m-d`.
      */
     private static function current(Deal $deal, DealProperty $property): ?string
@@ -116,7 +130,7 @@ final class ChangeDealPropertyHandler implements CommandHandlerInterface
         return match ($property) {
             DealProperty::Name => $deal->name(),
             DealProperty::Venue => $deal->venue()?->id(),
-            DealProperty::Tier => $deal->tier()?->value,
+            DealProperty::Package => $deal->package()?->value,
             DealProperty::Amount => null === $amount ? null : (string) $amount,
             DealProperty::ContractStart => $deal->contractStartOn()?->format('Y-m-d'),
             DealProperty::ContractEnd => $deal->contractEndOn()?->format('Y-m-d'),

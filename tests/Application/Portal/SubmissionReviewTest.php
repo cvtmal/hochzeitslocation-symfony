@@ -23,7 +23,6 @@ use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\VenueStatus;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\MailerInterface;
@@ -40,7 +39,6 @@ final class SubmissionReviewTest extends WebTestCase
         AdminSession::setUp insteadof PortalSession;
         AdminSession::tearDown insteadof PortalSession;
     }
-    use ClockSensitiveTrait;
     use Factories;
     use ForgedPosts;
 
@@ -179,26 +177,11 @@ final class SubmissionReviewTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#review-submissions form'));
     }
 
-    public function test_the_first_accept_of_a_new_location_writes_the_invoice_task(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-        $venue = $this->waiting(new: true);
-        $owner = AdminUserFactory::createOne();
-        $company = $this->companyOf($venue, ['owner' => $owner]);
-
-        self::mockTime('2026-11-02 10:00:00 UTC');
-        $this->decide($venue);
-
-        self::assertResponseRedirects(self::QUEUE, 303);
-        self::assertSame([[
-            'title' => 'Rechnung stellen',
-            'due_on' => '2026-12-02',
-            'assignee_id' => $owner->id(),
-            'company_id' => $company,
-        ]], $this->connection->fetchAllAssociative('SELECT title, due_on, assignee_id, company_id FROM crm_tasks'));
-    }
-
-    public function test_a_claimed_location_writes_no_invoice_task(): void
+    /**
+     * G15 (#65): the invoice task follows the change to a paid package, so a first publication writes none, even on a
+     * company whose owner could take it.
+     */
+    public function test_an_accept_publishes_and_writes_no_invoice_task(): void
     {
         $this->logInAs(AdminRole::Editor);
         $venue = $this->waiting();
@@ -206,57 +189,19 @@ final class SubmissionReviewTest extends WebTestCase
 
         $this->decide($venue);
 
-        self::assertSame('accepted', $this->submissionStatus($venue));
-        self::assertSame(0, $this->connection->fetchOne('SELECT count(*) FROM crm_tasks'));
-    }
-
-    /**
-     * The submit's CRM link failed, so the location has no company: the reminder creates it, as the link would have.
-     */
-    public function test_a_new_location_with_no_company_gets_one_with_the_task(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-        $admin = AdminUserFactory::createOne(['role' => AdminRole::Admin]);
-        $venue = $this->waiting(new: true);
-
-        $this->decide($venue);
-
         self::assertResponseRedirects(self::QUEUE, 303);
-        self::assertSame('accepted', $this->submissionStatus($venue));
-        self::assertSame([['title' => 'Rechnung stellen', 'assignee_id' => $admin->id(), 'name' => 'Seehaus']], $this->connection->fetchAllAssociative(
-            'SELECT t.title, t.assignee_id, c.name FROM crm_tasks t JOIN crm_companies c ON c.id = t.company_id WHERE c.venue_id = ?',
-            [$venue->id()],
-        ));
-    }
-
-    /**
-     * Only editors are active, so no one can take the task and the real handler fails.
-     */
-    public function test_a_failing_crm_does_not_fail_the_accept(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-        $venue = $this->waiting('Seehaus', $this->manager('Petra', 'Keller', 'petra@example.ch'), new: true);
-        $this->companyOf($venue);
-
-        $this->decide($venue);
-
-        self::assertResponseRedirects(self::QUEUE, 303);
-        self::assertEmailCount(1);
         self::assertSame('published', $this->venueStatus($venue));
         self::assertSame('accepted', $this->submissionStatus($venue));
         self::assertSame(0, $this->connection->fetchOne('SELECT count(*) FROM crm_tasks'));
-        self::assertStringContainsString('Eintrag angenommen.', $this->client->followRedirect()->filter('.toast--success')->text());
     }
 
     /**
-     * Review m2: the event fires in a `finally`, so a mail error PortalMailer does not catch still writes the task. The
-     * request itself ends in a 500, as it did before Q20.
+     * A mail error PortalMailer does not catch ends the request in a 500. The accept is committed by then and stands.
      */
-    public function test_a_throwing_accept_mail_still_writes_the_invoice_task(): void
+    public function test_a_throwing_accept_mail_leaves_the_accept_standing(): void
     {
         $this->logInAs(AdminRole::Editor);
-        $venue = $this->waiting('Seehaus', $this->manager('Petra', 'Keller', 'petra@example.ch'), new: true);
-        $this->companyOf($venue, ['owner' => AdminUserFactory::createOne()]);
+        $venue = $this->waiting('Seehaus', $this->manager('Petra', 'Keller', 'petra@example.ch'));
         self::getContainer()->set('mailer.mailer', new class implements MailerInterface {
             public function send(RawMessage $message, ?Envelope $envelope = null): void
             {
@@ -268,23 +213,23 @@ final class SubmissionReviewTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(500);
         self::assertSame('published', $this->venueStatus($venue));
-        self::assertSame(1, $this->connection->fetchOne("SELECT count(*) FROM crm_tasks WHERE title = 'Rechnung stellen'"));
+        self::assertSame('accepted', $this->submissionStatus($venue));
     }
 
     /**
-     * Review m1, and the owner's rule of 2026-11-02: a new location staff published from the CMS got its task there. The
-     * row stays `submitted`, so after "offline" it is back in the queue, and that accept adds none.
+     * Review m1: a location staff published from the CMS keeps its row `submitted`, so after "offline" it is back in
+     * the queue. Neither that first publication nor the later accept writes an invoice task (G15, #65).
      */
-    public function test_a_new_location_published_from_the_cms_gets_no_second_task_from_a_later_accept(): void
+    public function test_a_location_published_from_the_cms_and_taken_offline_is_accepted_without_an_invoice_task(): void
     {
         $this->logInAs(AdminRole::Editor);
-        $venue = $this->waiting(new: true);
+        $venue = $this->waiting();
         $this->companyOf($venue, ['owner' => AdminUserFactory::createOne()]);
 
         $crawler = $this->client->request('GET', '/admin/locations/'.$venue->number());
         $this->client->submit($crawler->filter('form[name="publish"]')->form());
         self::assertSame('published', $this->venueStatus($venue));
-        self::assertSame(1, $this->connection->fetchOne('SELECT count(*) FROM crm_tasks'));
+        self::assertSame(0, $this->connection->fetchOne('SELECT count(*) FROM crm_tasks'));
 
         $crawler = $this->client->request('GET', '/admin/locations/'.$venue->number());
         $this->client->submit($crawler->filter('form[name="unpublish"]')->form());
@@ -294,7 +239,7 @@ final class SubmissionReviewTest extends WebTestCase
         self::assertResponseRedirects(self::QUEUE, 303);
         self::assertSame('published', $this->venueStatus($venue));
         self::assertSame('accepted', $this->submissionStatus($venue));
-        self::assertSame(1, $this->connection->fetchOne('SELECT count(*) FROM crm_tasks'));
+        self::assertSame(0, $this->connection->fetchOne('SELECT count(*) FROM crm_tasks'));
     }
 
     public function test_accept_with_something_missing_names_it_and_stays_in_the_queue(): void
@@ -537,15 +482,11 @@ final class SubmissionReviewTest extends WebTestCase
 
     /**
      * A location that can go online, waiting for staff. `submitted()` takes an account of its own, so the given manager
-     * is written over it. `$new` is a location the wizard created, not a claimed one.
+     * is written over it.
      */
-    private function waiting(string $name = 'Seehaus', ?PortalUser $manager = null, bool $photo = true, bool $new = false): Venue
+    private function waiting(string $name = 'Seehaus', ?PortalUser $manager = null, bool $photo = true): Venue
     {
         $venue = $this->unpublished($name, mainKind: true);
-        if ($new) {
-            // As `CreateVenue` leaves it, which the wizard's `CreateOwnLocation` dispatches (Q20).
-            $this->connection->executeStatement('UPDATE venues SET awaits_first_publish = true WHERE id = ?', [$venue->id()]);
-        }
         VenueTranslationFactory::createOne(['venue' => $venue, 'summary' => 'Ein Haus am See.']);
         if ($photo) {
             VenuePhotoFactory::createOne(['venue' => $venue]);

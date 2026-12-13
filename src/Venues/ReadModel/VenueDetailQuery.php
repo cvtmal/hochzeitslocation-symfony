@@ -9,15 +9,16 @@ use App\Media\ValueObject\Picture;
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\TranslationJoin;
 use App\Venues\ValueObject\Access;
+use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\InstagramProfile;
 use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\Term;
 use App\Venues\ValueObject\TermGroup;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenuePlace;
 use Doctrine\DBAL\Connection;
@@ -126,7 +127,7 @@ final class VenueDetailQuery
 
         $row = $this->connection->fetchAssociative(
             <<<SQL
-                SELECT v.id, v.number, v.name, v.tier, v.main_kind, v.apero_location,
+                SELECT v.id, v.number, v.name, v.package, v.award, v.main_kind, v.apero_location,
                     v.capacity_min, v.capacity_max, v.street, v.zip,
                     tw.name AS town_name, v.canton_code, v.lat, v.lng,
                     v.distance_station_km, v.station_name, v.distance_highway_km, v.highway_name,
@@ -166,7 +167,8 @@ final class VenueDetailQuery
         \assert(\is_string($row['id']));
         \assert(\is_int($row['number']));
         \assert(\is_string($row['name']));
-        \assert(\is_string($row['tier']));
+        \assert(\is_string($row['package']));
+        \assert(null === $row['award'] || \is_string($row['award']));
         \assert(null === $row['main_kind'] || \is_string($row['main_kind']));
         \assert(\is_bool($row['apero_location']));
         \assert(\is_string($row['slug']));
@@ -195,7 +197,8 @@ final class VenueDetailQuery
             $row['id'],
             $row['number'],
             $row['name'],
-            Tier::from($row['tier']),
+            Package::from($row['package']),
+            null === $row['award'] ? null : Award::from($row['award']),
             $row['slug'],
             $row['summary'],
             self::nullableString($row['description']),

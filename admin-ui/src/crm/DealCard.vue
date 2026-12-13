@@ -7,7 +7,8 @@ import { formatChf } from './money.js';
 
 // A deal on the board (Pipeline.dc.html). Three ways to move it, one event: drag, "Weiter →", and "Verschieben nach", a
 // native popover with `.dropdown` that `assets/js/admin/dropdown.js` places. It is no `role="menu"`, as `_dropdown`.
-const TIER_TONES = { beliebte_location: 'pink', empfehlung: 'amber', top_premium: 'blue', premium: 'green', basic: 'grey' };
+// The deal's package, as `_package_badge` tones it; a deal never sells Gratis.
+const PACKAGE_TONES = { premium: 'green', standard: 'blue' };
 
 const props = defineProps({
     card: { type: Object, required: true },
@@ -68,13 +69,13 @@ function moveTo(event, code) {
     @dragend="emit('dragend')"
   >
     <div
-      v-if="card.tier || amount"
+      v-if="card.package || amount"
       class="deal-card__facts"
     >
       <UiPill
-        v-if="card.tier"
-        :label="card.tier.label"
-        :tone="TIER_TONES[card.tier.code] ?? 'grey'"
+        v-if="card.package"
+        :label="card.package.label"
+        :tone="PACKAGE_TONES[card.package.code] ?? 'grey'"
       />
       <span
         v-if="amount"

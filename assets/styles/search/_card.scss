@@ -107,7 +107,7 @@
     gap: var(--space-8);
 }
 
-// Wraps instead of an ellipsis: real names run to 48 characters. The tier badge is a block above the link (LP-2).
+// Wraps instead of an ellipsis: real names run to 48 characters. A badge (Premium, award) is a block above the link (LP-2).
 .card__title {
     margin: 0;
     font-size: var(--fs-h2);

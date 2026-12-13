@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Search\ReadModel;
 
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PriceLevel;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenuePlace;
 
 /**
@@ -25,7 +26,8 @@ final readonly class ListingCard
         public int $number,
         public string $slug,
         public string $name,
-        public Tier $tier,
+        public Package $package,
+        public ?Award $award,
         public ?int $capacityMin,
         public int $capacityMax,
         public VenuePlace $place,

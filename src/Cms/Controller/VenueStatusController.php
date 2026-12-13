@@ -14,7 +14,6 @@ use App\Shared\Translation\LocalizedRoutes;
 use App\Venues\Command\DeleteVenue;
 use App\Venues\Command\PublishVenue;
 use App\Venues\Command\UnpublishVenue;
-use App\Venues\Event\VenueEvents;
 use App\Venues\Exception\VenueNotFound;
 use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\ValueObject\VenueStatus;
@@ -25,7 +24,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -34,8 +32,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Publish, unpublish and delete (CMS-3), posted by the record header's forms (`cms_venue_action_form()`), so
  * they come from the editor and from #25's tabs alike, and go back to the editor (delete: to the list). A venue
  * already in the asked state dispatches nothing, so a double click leaves no second audit row. A refusal is a
- * flash: a refused publish names what is missing, in the checklist's words. The first publish of a venue made with
- * "Neue Location" or the portal's wizard fires `NewVenuePublished` after the commit (Q20).
+ * flash: a refused publish names what is missing, in the checklist's words.
  */
 #[IsGranted('ROLE_EDITOR')]
 #[Route('/admin/locations/{number}', requirements: ['number' => VenueNumber::REQUIREMENT], options: [LocalizedRoutes::UNLOCALIZED => true])]
@@ -45,7 +42,6 @@ final class VenueStatusController extends AbstractController
         private readonly VenueHeaderQuery $headers,
         private readonly FormFactoryInterface $forms,
         private readonly MessageBusInterface $commandBus,
-        private readonly VenueEvents $events,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -57,10 +53,7 @@ final class VenueStatusController extends AbstractController
         if ($this->confirmed('publish', $number, $request)) {
             if (VenueStatus::Published === $venue->status) {
                 $this->addFlash('success', CmsFlash::message('publish.flash.already_published', ['name' => $venue->name]));
-            } elseif (null !== $published = $this->tryDispatch(new PublishVenue($number))) {
-                if (true === $published->last(HandledStamp::class)?->getResult()) {
-                    $this->events->newVenuePublished($venue->id);
-                }
+            } elseif (null !== $this->tryDispatch(new PublishVenue($number))) {
                 $this->addFlash('success', CmsFlash::message('publish.flash.published', ['name' => $venue->name]));
             }
         }

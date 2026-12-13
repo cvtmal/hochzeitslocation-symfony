@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Cms\Form;
 
-use App\Venues\ValueObject\Tier;
-use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -24,7 +22,6 @@ final class VenueBasicsType extends VenueCardType
                 'help' => 'basics.help.slug',
                 'required' => null !== $options['venue']->header->slug,
             ])
-            ->add('tier', EnumType::class, ['class' => Tier::class, 'label' => 'basics.field.tier'])
             ->add('capacityMin', IntegerType::class, ['label' => 'basics.field.capacity_min', 'required' => false, 'attr' => ['min' => 1, 'max' => 50000]])
             ->add('capacityMax', IntegerType::class, ['label' => 'basics.field.capacity_max', 'attr' => ['min' => 1, 'max' => 50000]]);
     }

@@ -53,12 +53,14 @@ const labels = {
     system: {
         published: '«__venue__» publiziert',
         unpublished: '«__venue__» unpubliziert',
-        tier_changed: '«__venue__»: neu __tier__',
+        package_changed: '«__venue__»: Paket geändert, neu __package__',
         deal_stage_changed: '__actor__ hat den Deal «__deal__» auf __stage__ verschoben',
     },
+    packageChangedWithAward: '«__venue__»: Paket geändert, neu __package__ mit Auszeichnung __award__',
     dealStageChangedAnonymous: 'Deal «__deal__» auf __stage__ verschoben',
     stages: { negotiation: 'Verhandlung' },
-    tiers: { premium: 'Premium' },
+    packages: { premium: 'Premium', standard: 'Standard' },
+    awards: { empfehlung: 'Empfehlung' },
 };
 
 const types = [
@@ -93,7 +95,8 @@ function entry(id, occurredAt, overrides = {}) {
         canEdit: false,
         venueNumber: null,
         venueName: null,
-        tier: null,
+        package: null,
+        award: null,
         ...overrides,
     };
 }
@@ -202,7 +205,7 @@ describe('TimelineIsland', () => {
             entries: [
                 entry('e3', '2026-10-29T14:02', { type: 'call', body: 'Will verlängern' }),
                 entry('e2', '2026-10-27T10:30', { kind: 'system', type: 'published', venueName: 'Schloss Seeblick', body: null }),
-                entry('e1', '2026-09-30T09:00', { kind: 'system', type: 'tier_changed', venueName: 'Schloss Seeblick', tier: 'premium', actorName: null, body: null }),
+                entry('e1', '2026-09-30T09:00', { kind: 'system', type: 'package_changed', venueName: 'Schloss Seeblick', package: 'premium', actorName: null, body: null }),
             ],
             next: null,
         });
@@ -213,9 +216,27 @@ describe('TimelineIsland', () => {
         expect(wrapper.get('.timeline-item__icon').classes()).toContain('timeline-item__icon--green');
         expect(wrapper.findAll('.timeline-item--system').map((item) => item.text())).toEqual([
             '«Schloss Seeblick» publiziert · Andrea Keller · 27.10.2026, 10:30',
-            '«Schloss Seeblick»: neu Premium · 30.09.2026, 09:00',
+            '«Schloss Seeblick»: Paket geändert, neu Premium · 30.09.2026, 09:00',
         ]);
         expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('writes a package change with the labels of the package and of the award', () => {
+        wrapper = island({
+            entries: [
+                entry('e3', '2026-10-28T10:30', { kind: 'system', type: 'package_changed', venueName: 'Schloss Seeblick', package: 'premium', award: 'empfehlung', body: null }),
+                entry('e2', '2026-10-27T10:30', { kind: 'system', type: 'package_changed', venueName: 'Schloss Seeblick', package: 'standard', actorName: null, body: null }),
+                entry('e1', '2026-10-26T09:00', { kind: 'system', type: 'package_changed', venueName: 'Schloss Seeblick', package: null, actorName: null, body: null }),
+            ],
+            next: null,
+        });
+
+        expect(wrapper.findAll('.timeline-item--system').map((item) => item.text())).toEqual([
+            '«Schloss Seeblick»: Paket geändert, neu Premium mit Auszeichnung Empfehlung · Andrea Keller · 28.10.2026, 10:30',
+            '«Schloss Seeblick»: Paket geändert, neu Standard · 27.10.2026, 10:30',
+            // A stored value the server does not know arrives as null and reads as nothing, as in the fallback.
+            '«Schloss Seeblick»: Paket geändert, neu  · 26.10.2026, 09:00',
+        ]);
     });
 
     it('writes a stage change as the design\'s sentence, with or without an actor', () => {

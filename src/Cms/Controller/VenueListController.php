@@ -29,7 +29,7 @@ final class VenueListController extends AbstractController
     public function __invoke(Request $request, VenueListQuery $venues, FormFactoryInterface $forms): Response
     {
         $data = new VenueFilterData();
-        // An empty name keeps the parameters flat: ?q=…&tier=…
+        // An empty name keeps the parameters flat: ?q=…&package=…
         $form = $forms->createNamed('', VenueFilterType::class, $data);
         $form->handleRequest($request);
         $valid = !$form->isSubmitted() || $form->isValid();

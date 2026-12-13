@@ -14,6 +14,8 @@ use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Tests\Support\Search\LandingFixtures;
 use App\Venues\Command\AssignVenueRegions;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueKind;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use Doctrine\DBAL\Connection;
@@ -115,6 +117,25 @@ final class LandingPageTest extends WebTestCase
         self::assertCount(1, $card->filter('.card__media > a.card__photo-link[aria-hidden="true"][tabindex="-1"]'));
         self::assertSame($venue->name(), $card->filter('h2.card__title .card__link')->text());
         self::assertCount(1, $card->filter('form.merken'));
+    }
+
+    public function test_the_lean_card_shows_the_package_and_award_badges_of_the_listing_card(): void
+    {
+        $zurich = repository(CantonRow::class)->find(Canton::ZH->value);
+        \assert($zurich instanceof CantonRow);
+        $premium = VenueFactory::new()->withoutLocation($zurich)->package(Package::Premium)->award(Award::Empfehlung)->create(['name' => 'Premium mit Auszeichnung']);
+        $free = VenueFactory::new()->withoutLocation($zurich)->create(['name' => 'Gratis ohne Auszeichnung']);
+        VenueTranslationFactory::createOne(['venue' => $premium]);
+        VenueTranslationFactory::createOne(['venue' => $free]);
+        $this->inRegions([$free, $premium]);
+
+        $cards = $this->get('/zuerich')->filter('.listing__results > .listing__item > article.card');
+
+        self::assertCount(2, $cards);
+        self::assertSame('Premium mit Auszeichnung', $cards->eq(0)->filter('h2.card__title .card__link')->text());
+        self::assertCount(1, $cards->eq(0)->filter('h2.card__title .badge--premium'));
+        self::assertCount(1, $cards->eq(0)->filter('h2.card__title .badge--award'));
+        self::assertCount(0, $cards->eq(1)->filter('.badge'));
     }
 
     public function test_an_empty_faq_prints_no_faq_block_and_no_faq_page(): void

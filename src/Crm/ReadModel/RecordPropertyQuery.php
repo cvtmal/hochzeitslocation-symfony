@@ -48,7 +48,7 @@ final class RecordPropertyQuery
         $column = match ($property) {
             DealProperty::Name => 'name',
             DealProperty::Venue => 'venue_id',
-            DealProperty::Tier => 'tier',
+            DealProperty::Package => 'package',
             DealProperty::Amount => 'amount_rappen',
             DealProperty::ContractStart => 'contract_start_on',
             DealProperty::ContractEnd => 'contract_end_on',

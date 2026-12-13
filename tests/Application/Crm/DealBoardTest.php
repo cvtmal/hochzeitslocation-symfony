@@ -10,7 +10,7 @@ use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
 use App\Tests\Support\Admin\AdminSession;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Test\Factories;
@@ -61,7 +61,7 @@ final class DealBoardTest extends WebTestCase
     {
         ['user' => $owner] = $this->logInAs(AdminRole::Editor, 'Andrea Keller');
         $company = CompanyFactory::createOne(['name' => 'Seeblick Events']);
-        $deal = DealFactory::new()->inStage('offer')->create(['name' => 'Premium 2027', 'company' => $company, 'tier' => Tier::Premium, 'amountRappen' => 240000, 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15'), 'owner' => $owner]);
+        $deal = DealFactory::new()->inStage('offer')->create(['name' => 'Premium 2027', 'company' => $company, 'package' => Package::Premium, 'amountRappen' => 240000, 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15'), 'owner' => $owner]);
 
         $props = $this->props($this->client->request('GET', self::BOARD));
 
@@ -77,7 +77,7 @@ final class DealBoardTest extends WebTestCase
             'company' => 'Seeblick Events',
             'href' => '/admin/crm/deals/'.$deal->id(),
             'stageUrl' => '/admin/api/crm/deals/'.$deal->id().'/stage',
-            'tier' => ['code' => 'premium', 'label' => 'Premium'],
+            'package' => ['code' => 'premium', 'label' => 'Premium'],
             'amountRappen' => 240000,
             'expectedCloseOn' => '2026-11-15',
             'closedOn' => null,

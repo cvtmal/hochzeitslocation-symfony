@@ -8,7 +8,8 @@ use App\Factory\VenueFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Venues\DetailVenues;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -95,6 +96,27 @@ final class SimilarVenuesTest extends WebTestCase
         self::assertCount(1, $card->filter('.similar-card__picture, .similar-card__placeholder'));
     }
 
+    public function test_a_card_shows_premium_and_then_the_award(): void
+    {
+        $this->venue('ich-selbst', 'Ich Selbst', 'Zürich', 20, 60);
+        $this->venue('premium-mit-auszeichnung', 'Premium mit Auszeichnung', 'Zürich', 50, 100, Package::Premium, Award::BeliebteLocation);
+        $this->venue('standard-ohne', 'Standard ohne', 'Zürich', 50, 100, Package::Standard);
+        $this->venue('gratis-mit-auszeichnung', 'Gratis mit Auszeichnung', 'Zürich', 50, 100, Package::Free, Award::Empfehlung);
+
+        $crawler = $this->client->request('GET', '/location/ich-selbst');
+        self::assertResponseIsSuccessful();
+
+        $badges = static fn (string $name): array => $crawler->filter('.similar-card')
+            ->reduce(static fn (Crawler $card): bool => $card->filter('.card__link')->text() === $name)
+            ->filter('.similar-card__body .badge')
+            ->each(static fn (Crawler $badge): string => $badge->text());
+
+        self::assertCount(3, $crawler->filter('.similar-card'));
+        self::assertSame(['Premium', 'Beliebte Location'], $badges('Premium mit Auszeichnung'));
+        self::assertSame([], $badges('Standard ohne'));
+        self::assertSame(['Empfehlung'], $badges('Gratis mit Auszeichnung'));
+    }
+
     public function test_the_band_links_to_every_location(): void
     {
         $crawler = $this->detailPage();
@@ -117,11 +139,10 @@ final class SimilarVenuesTest extends WebTestCase
         return $crawler;
     }
 
-    private function venue(string $slug, string $name, string $town, ?int $min, int $max): void
+    private function venue(string $slug, string $name, string $town, ?int $min, int $max, Package $package = Package::Free, ?Award $award = null): void
     {
-        $venue = VenueFactory::createOne([
+        $venue = VenueFactory::new()->package($package)->award($award)->create([
             'name' => $name,
-            'tier' => Tier::Basic,
             'status' => VenueStatus::Published,
             'town' => DetailVenues::town($town),
             'capacityMin' => $min,

@@ -23,7 +23,8 @@ final class ContentSchemaTest extends TestCase
     {
         return [
             'name' => 'Schloss Beispiel',
-            'tier' => 'premium',
+            'package' => 'premium',
+            'award' => 'empfehlung',
             'main_kind' => 'castle',
             'status' => 'published',
             'price_level' => 'medium',
@@ -90,7 +91,12 @@ final class ContentSchemaTest extends TestCase
         yield 'apero location as text' => [$set($full, 'apero_location', 'yes'), '/apero_location:'];
         yield 'a building group, removed in #59' => [$set($full, 'terms.building', ['castle']), '/terms: Unknown properties: building'];
         yield 'a main building, removed in #59' => [$set($full, 'main_terms.building', 'castle'), '/main_terms: Unknown properties: building'];
-        yield 'unknown tier' => [$set($full, 'tier', 'gold'), '/tier: "gold" is not an allowed value'];
+        yield 'unknown package' => [$set($full, 'package', 'gold'), '/package: "gold" is not an allowed value'];
+        yield 'a tier as the package' => [$set($full, 'package', 'top_premium'), '/package: "top_premium" is not an allowed value'];
+        yield 'a package without a value' => [$set($full, 'package', null), '/package:'];
+        yield 'unknown award' => [$set($full, 'award', 'premium'), '/award: "premium" is not an allowed value'];
+        yield 'an award without a value' => [$set($full, 'award', null), '/award:'];
+        yield 'a tier, removed in #65' => [$set($full, 'tier', 'premium'), '/: Unknown properties: tier'];
         yield 'extra property' => [$set($full, 'slug', 'schloss'), '/: Unknown properties: slug'];
         yield 'unquoted zip' => [$set($full, 'address.zip', 8001), '/address/zip:'];
         yield 'bad phone' => [$set($full, 'contact.phone', '044 123 45 67'), '/contact/phone:'];
@@ -135,7 +141,7 @@ final class ContentSchemaTest extends TestCase
     public function test_several_failures_come_back_together(): void
     {
         $data = self::full();
-        $data['tier'] = 'gold';
+        $data['package'] = 'gold';
         $data['address']['zip'] = '80';
         $data['geo']['lat'] = 1.0;
 
@@ -146,7 +152,6 @@ final class ContentSchemaTest extends TestCase
     {
         $errors = self::schema()->validate(self::object([
             'name' => 'Gasthaus Beispiel',
-            'tier' => 'basic',
             'capacity' => ['max' => 80],
             'translations' => ['de' => ['summary' => 'Kurz.']],
         ]));

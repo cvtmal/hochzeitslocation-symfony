@@ -350,15 +350,20 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
         $canton = null === $town && null !== $content->cantonCode ? $this->em->getReference(Canton::class, $content->cantonCode) : null;
 
         if (null === $venue) {
-            $venue = new Venue($content->name, $content->tier, $content->status, $content->capacityMax, $content->capacityMin, $town, $content->zip, $content->street, $content->lat, $content->lng, $content->key, $canton);
+            $venue = new Venue($content->name, $content->status, $content->capacityMax, $content->capacityMin, $town, $content->zip, $content->street, $content->lat, $content->lng, $content->key, $canton);
             $this->em->persist($venue);
         } else {
             $venue->rename($content->name);
-            $venue->changeTier($content->tier);
             VenueStatus::Published === $content->status ? $venue->publish() : $venue->unpublish();
             $venue->changeCapacity($content->capacityMax, $content->capacityMin);
             // A folder's coordinates are the venue's own point, so a town centre set in the CMS goes.
             $venue->relocate($town, $content->zip, $content->street, $content->lat, $content->lng, $canton, coordinatesFromTown: false);
+        }
+        // A key the folder leaves out changes nothing (D10): a new venue stays Gratis without an award, an existing
+        // one keeps what staff or a deal set, also under --overwrite-cms-edits. No PaidPackageSet either: the
+        // import is not a sale.
+        if (null !== $content->package || null !== $content->award) {
+            $venue->changePackage($content->package ?? $venue->package(), $content->award ?? $venue->award());
         }
         $venue->changeContact($content->phone, $content->inquiryEmail, $content->website, $content->contactPerson);
         $venue->changeDistances($content->stationKm, $content->stationName, $content->highwayKm, $content->highwayName, $content->airportKm, $content->airportName);

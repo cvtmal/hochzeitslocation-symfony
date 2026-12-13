@@ -9,6 +9,7 @@ use App\Crm\Entity\Deal;
 use App\Crm\Entity\DealStage;
 use App\Crm\Exception\ContractEndsBeforeStart;
 use App\Crm\Exception\InvalidPropertyValue;
+use App\Crm\Exception\PackageNotForSale;
 use App\Crm\OwnerResolver;
 use App\Crm\Repository\CompanyRepository;
 use App\Crm\Repository\DealRepository;
@@ -17,7 +18,8 @@ use App\Crm\ValueObject\PropertyValue;
 use App\Shared\Messenger\CommandHandlerInterface;
 
 /**
- * The form offers only the company's venues; the handler holds the rule under the company's lock.
+ * The form offers only the company's venues and the paid packages; the handler holds both rules, the venue's under the
+ * company's lock.
  */
 final class CreateDealHandler implements CommandHandlerInterface
 {
@@ -36,6 +38,9 @@ final class CreateDealHandler implements CommandHandlerInterface
         if (null !== $command->contractStartOn && null !== $command->contractEndOn && $command->contractEndOn < $command->contractStartOn) {
             throw ContractEndsBeforeStart::forDeal($command->id);
         }
+        if (null !== $command->package && !$command->package->isPaid()) {
+            throw PackageNotForSale::forPackage($command->package);
+        }
 
         $deal = new Deal(
             $command->id,
@@ -43,7 +48,7 @@ final class CreateDealHandler implements CommandHandlerInterface
             $company,
             $this->stages->get(DealStage::NEW),
             null === $command->venueId ? null : $this->companies->venueOf($company->id(), $command->venueId),
-            $command->tier,
+            $command->package,
             $command->amountRappen,
             $command->contractStartOn,
             $command->contractEndOn,

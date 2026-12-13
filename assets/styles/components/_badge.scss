@@ -1,4 +1,4 @@
-// Tier badge (`components/_badge.html.twig`) and tag (Tokens board). The tag has no Twig component yet: #37 and #39 use it.
+// Badge (`components/_badge.html.twig`: Premium and award, R-9) and tag (Tokens board). The tag has no Twig component yet: #37 and #39 use it.
 .badge,
 .tag {
     display: inline-flex;
@@ -6,10 +6,20 @@
     min-height: 1.625rem;
     padding: 0 var(--space-12);
     border-radius: var(--radius-pill);
-    background: var(--c-tier-ground);
     color: var(--c-ink);
     font: var(--fw-semibold) var(--fs-tag) / var(--lh-tag) var(--font-sans);
     white-space: nowrap;
+}
+
+// Premium is bought, an award is given, and a venue can carry both side by side: Premium takes the saturated
+// ground, the award the soft one.
+.badge--premium {
+    background: var(--c-accent-strong);
+    color: var(--c-on-accent);
+}
+
+.badge--award {
+    background: var(--c-badge-ground);
 }
 
 .tag {

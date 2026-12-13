@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Crm\ReadModel;
 
 use App\Crm\ValueObject\ActivityDate;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 
 /**
  * One line of a record's timeline: a staff-written activity, or a system event. A system event is the Location's Eintrag's,
@@ -18,7 +20,7 @@ final readonly class TimelineEntry
 
     public const string EVENT_PUBLISHED = 'published';
     public const string EVENT_UNPUBLISHED = 'unpublished';
-    public const string EVENT_TIER_CHANGED = 'tier_changed';
+    public const string EVENT_PACKAGE_CHANGED = 'package_changed';
     public const string EVENT_DEAL_STAGE_CHANGED = 'deal_stage_changed';
     public const string EMAIL_SENT = 'email_sent';
 
@@ -26,7 +28,8 @@ final readonly class TimelineEntry
      * @param string                                              $typeCode      the activity type, or the event for a system entry
      * @param string|null                                         $actorId       the admin user who wrote an activity
      * @param string|null                                         $venueName     the venue of a system entry
-     * @param string|null                                         $tier          the new tier of a `tier_changed` event
+     * @param Package|null                                        $package       the package of a `package_changed` event, as that change left it
+     * @param Award|null                                          $award         the award of a `package_changed` event, as that change left it; null for none
      * @param string|null                                         $stage         the new stage's code of a `deal_stage_changed` event, whose `title` is the deal's name
      * @param string|null                                         $inquiryId     the inquiry of an `inquiry` entry, whose `title` is the venue's name; null once purged or anonymised
      * @param string|null                                         $inquiryCouple the couple's name, read live from that inquiry
@@ -44,7 +47,8 @@ final readonly class TimelineEntry
         public bool $anonymised,
         public ?int $venueNumber = null,
         public ?string $venueName = null,
-        public ?string $tier = null,
+        public ?Package $package = null,
+        public ?Award $award = null,
         public ?string $stage = null,
         public ?string $inquiryId = null,
         public ?string $inquiryCouple = null,
@@ -86,7 +90,7 @@ final readonly class TimelineEntry
      *
      * @param list<string> $composableTypes
      *
-     * @return array{kind: string, id: string, type: string, occurredAt: string, actorName: ?string, title: ?string, body: ?string, anonymised: bool, canEdit: bool, venueNumber: ?int, venueName: ?string, tier: ?string, stage: ?string, inquiryId: ?string, inquiryCouple: ?string, email: array{to: string, cc: ?string, status: string}|null}
+     * @return array{kind: string, id: string, type: string, occurredAt: string, actorName: ?string, title: ?string, body: ?string, anonymised: bool, canEdit: bool, venueNumber: ?int, venueName: ?string, package: ?string, award: ?string, stage: ?string, inquiryId: ?string, inquiryCouple: ?string, email: array{to: string, cc: ?string, status: string}|null}
      */
     public function toArray(?string $viewerId, array $composableTypes): array
     {
@@ -102,7 +106,8 @@ final readonly class TimelineEntry
             'canEdit' => $this->canBeEditedBy($viewerId, $composableTypes),
             'venueNumber' => $this->venueNumber,
             'venueName' => $this->venueName,
-            'tier' => $this->tier,
+            'package' => $this->package?->value,
+            'award' => $this->award?->value,
             'stage' => $this->stage,
             'inquiryId' => $this->inquiryId,
             'inquiryCouple' => $this->inquiryCouple,

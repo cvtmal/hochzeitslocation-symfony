@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Application\Portal;
 
+use App\Cms\ValueObject\VenueCard;
 use App\Factory\PortalVenueAccessFactory;
 use App\Portal\Entity\PortalUser;
 use App\Portal\ValueObject\LocationCard;
@@ -147,7 +148,8 @@ final class LocationCardsTest extends WebTestCase
     {
         yield 'name' => [LocationCard::Texts, self::TEXTS_CHANGE, ['name' => 'Neuer Name']];
         yield 'slug' => [LocationCard::Texts, self::TEXTS_CHANGE, ['slug' => 'neuer-slug']];
-        yield 'tier' => [LocationCard::Texts, self::TEXTS_CHANGE, ['tier' => 'premium']];
+        yield 'package' => [LocationCard::Texts, self::TEXTS_CHANGE, ['package' => 'premium']];
+        yield 'award' => [LocationCard::Texts, self::TEXTS_CHANGE, ['award' => 'empfehlung']];
         yield 'the slug of a language' => [LocationCard::Texts, self::TEXTS_CHANGE, ['texts' => ['de' => ['slug' => 'neuer-slug']]]];
         yield 'minimum' => [LocationCard::Capacity, self::CAPACITY_CHANGE, ['capacityMin' => '10']];
     }
@@ -206,6 +208,32 @@ final class LocationCardsTest extends WebTestCase
         self::assertSame($before, $this->staffFields($venue));
     }
 
+    /**
+     * #65 (D5): the package and the award are staff's. `LocationCard` is the manager's own list, so `/konto` shows
+     * no card "Paket" and has no route for one.
+     */
+    public function test_the_manager_has_no_package_card(): void
+    {
+        $venue = $this->managedVenue($this->logInAsManager());
+        $url = $this->url($venue);
+
+        $crawler = $this->client->request('GET', $url);
+
+        self::assertResponseIsSuccessful();
+        self::assertNotContains(VenueCard::Package->value, array_map(static fn (LocationCard $card): string => $card->value, LocationCard::cases()));
+        $titles = $crawler->filter('[id^="venue-card-"]')->each(static fn (Crawler $title): string => $title->text());
+        self::assertCount(\count(LocationCard::cases()), $titles);
+        self::assertNotContains('Paket', $titles);
+        self::assertCount(0, $crawler->filter('form[name="'.VenueCard::Package->formName().'"], #'.VenueCard::Package->anchor()));
+        self::assertCount(0, $crawler->filter('[name$="[package]"], [name$="[award]"]'));
+
+        $this->client->request('POST', $url.'/'.VenueCard::Package->anchor(), [VenueCard::Package->formName() => ['package' => 'premium', 'award' => 'empfehlung']]);
+
+        self::assertContains($this->client->getResponse()->getStatusCode(), [Response::HTTP_NOT_FOUND, Response::HTTP_METHOD_NOT_ALLOWED]);
+        self::assertSame(['package' => 'free', 'award' => null], $this->connection->fetchAssociative('SELECT package, award FROM venues WHERE id = ?', [$venue->id()]));
+        self::assertSame(0, $this->auditRows($venue));
+    }
+
     public function test_a_stale_save_is_a_409_that_keeps_the_input_and_links_to_the_card(): void
     {
         $venue = $this->managedVenue($this->logInAsManager());
@@ -253,7 +281,7 @@ final class LocationCardsTest extends WebTestCase
     {
         $row = $this->connection->fetchAssociative(
             <<<'SQL'
-                SELECT v.name, v.tier, v.capacity_min, v.capacity_max, v.cms_edited_at, t.slug, t.summary
+                SELECT v.name, v.package, v.award, v.capacity_min, v.capacity_max, v.cms_edited_at, t.slug, t.summary
                 FROM venues v
                 JOIN venue_translations t ON t.venue_id = v.id AND t.locale = 'de'
                 WHERE v.id = ?

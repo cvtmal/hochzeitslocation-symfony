@@ -19,11 +19,12 @@ use App\Factory\VenueFactory;
 use App\Inquiries\Entity\Inquiry;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\RollsBackDatabase;
-use App\Venues\Command\ChangeVenueBasics;
-use App\Venues\Command\ChangeVenueTier;
+use App\Venues\Command\ChangeVenuePackage;
 use App\Venues\Command\PublishVenue;
 use App\Venues\Command\UnpublishVenue;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -40,7 +41,7 @@ final class TimelineQueryTest extends KernelTestCase
     public function test_system_commands_are_the_classes_they_name(): void
     {
         self::assertSame(
-            [PublishVenue::class, UnpublishVenue::class, ChangeVenueBasics::class, ChangeVenueTier::class],
+            [PublishVenue::class, UnpublishVenue::class, ChangeVenuePackage::class],
             TimelineQuery::SYSTEM_COMMANDS,
         );
     }
@@ -65,19 +66,35 @@ final class TimelineQueryTest extends KernelTestCase
         self::assertSame($venue->number(), $system->venueNumber);
     }
 
-    public function test_the_basics_command_shows_only_when_the_tier_moved(): void
+    public function test_a_package_change_shows_with_its_package_and_award(): void
     {
         $company = CompanyFactory::createOne();
         $venue = $this->linkedVenue($company);
-        $this->audit($venue->number(), ChangeVenueBasics::class, '2026-10-21 09:00:00+00', ['changed' => ['name'], 'tier' => 'basic']);
-        $tier = $this->audit($venue->number(), ChangeVenueBasics::class, '2026-10-22 09:00:00+00', ['changed' => ['name', 'tier'], 'tier' => 'premium']);
-        $later = $this->audit($venue->number(), ChangeVenueTier::class, '2026-10-23 09:00:00+00', ['tier' => 'exklusiv']);
+        $standard = $this->audit($venue->number(), ChangeVenuePackage::class, '2026-10-21 09:00:00+00', ['changed' => ['package', 'award'], 'package' => 'standard', 'award' => null]);
+        $awarded = $this->audit($venue->number(), ChangeVenuePackage::class, '2026-10-22 09:00:00+00', ['changed' => ['package', 'award'], 'package' => 'premium', 'award' => 'beliebte_location']);
+        // Values this code does not know read as none: the entry stays, its labels are empty.
+        $unknown = $this->audit($venue->number(), ChangeVenuePackage::class, '2026-10-23 09:00:00+00', ['changed' => ['package', 'award'], 'package' => 'exklusiv', 'award' => 'gold']);
         $this->em->clear();
 
         $entries = $this->query()->page(RecordKind::Company, $company->id(), null, null)->entries;
 
-        self::assertSame([$later, $tier], array_map(static fn (TimelineEntry $entry): string => $entry->id, $entries));
-        self::assertSame(['exklusiv', 'premium'], array_map(static fn (TimelineEntry $entry): ?string => $entry->tier, $entries));
+        self::assertSame([$unknown, $awarded, $standard], array_map(static fn (TimelineEntry $entry): string => $entry->id, $entries));
+        self::assertSame([TimelineEntry::EVENT_PACKAGE_CHANGED], array_values(array_unique(array_map(static fn (TimelineEntry $entry): string => $entry->typeCode, $entries))));
+        self::assertSame([null, Package::Premium, Package::Standard], array_map(static fn (TimelineEntry $entry): ?Package => $entry->package, $entries));
+        self::assertSame([null, Award::BeliebteLocation, null], array_map(static fn (TimelineEntry $entry): ?Award => $entry->award, $entries));
+        self::assertSame($venue->name(), $entries[0]->venueName);
+    }
+
+    public function test_the_tier_changes_written_before_the_packages_no_longer_show(): void
+    {
+        $company = CompanyFactory::createOne();
+        $venue = $this->linkedVenue($company);
+        // Class names as the audit log holds them (#65, D7): the rows stay there and leave the timeline.
+        $this->audit($venue->number(), 'App\Venues\Command\ChangeVenueTier', '2026-10-21 09:00:00+00', ['changed' => ['tier'], 'tier' => 'premium']);
+        $this->audit($venue->number(), 'App\Venues\Command\ChangeVenueBasics', '2026-10-22 09:00:00+00', ['changed' => ['name', 'tier'], 'tier' => 'premium']);
+        $this->em->clear();
+
+        self::assertSame([], $this->query()->page(RecordKind::Company, $company->id(), null, null)->entries);
     }
 
     public function test_photo_text_and_foreign_events_never_show(): void

@@ -3,7 +3,8 @@
     cards ≤ 60 KB gzip). One photo without the carousel embed, no summary, no Stil tags and no ambience; the Haupt-Art
     and the price level stay as tags. Include with `only`: card (a ListingCard), index (0-based; 0 = the LCP image,
     1 = eager, default 99 = lazy). The photo link is aria-hidden (the title link is the card's one link), so the
-    image is decorative and does not repeat the name. The tier badge call stays on a line of its own (#65 rewrites it).
+    image is decorative and does not repeat the name. The package and award badges are
+    `search/_card`'s (#65).
 #}
 {%- set index = index|default(99) -%}
 {%- set photo = card.photos[0] ?? null -%}
@@ -21,8 +22,11 @@
             {{ include('favorites/_merken_button.html.twig', {number: card.number, name: card.name, variant: 'card'}, with_context = false) }}
         </div>
         <h2 class="card__title">
-            {%- if card.tier != enum('App\\Venues\\ValueObject\\Tier').Basic -%}
-                {{ include('components/_badge.html.twig', {label: card.tier|trans}, with_context = false) }}
+            {%- if card.package.hasBadge() -%}
+                {{ include('components/_badge.html.twig', {label: card.package|trans, variant: 'premium'}, with_context = false) }}
+            {%- endif -%}
+            {%- if card.award -%}
+                {{ include('components/_badge.html.twig', {label: card.award|trans, variant: 'award'}, with_context = false) }}
             {%- endif -%}
             <a class="card__link" href="{{ href }}">{{ card.name }}</a>
         </h2>

@@ -19,7 +19,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Under the locks, company then deal (D11). The copy takes company, venue, tier, amount and owner, never
+ * Under the locks, company then deal (D11). The copy takes company, venue, package, amount and owner, never
  * `closedAt` or `lostReason`: a renewal starts over at `new`, expected to close when the old contract ends. The old
  * deal's open renewal task is done with it, in one transaction (D21). A new open deal changes no derived stage.
  */
@@ -56,7 +56,7 @@ final class RenewDealHandler implements CommandHandlerInterface
             $company,
             $this->stages->get(DealStage::NEW),
             $old->venue(),
-            $old->tier(),
+            $old->package(),
             $old->amountRappen(),
             $period->start,
             $period->end,

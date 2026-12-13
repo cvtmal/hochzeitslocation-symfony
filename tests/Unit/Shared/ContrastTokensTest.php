@@ -23,7 +23,7 @@ final class ContrastTokensTest extends TestCase
     {
         $text = [
             ['ink', 'surface'], ['ink', 'surface-raised'], ['ink', 'surface-alt'], ['ink', 'accent-soft'],
-            ['ink', 'overlay-ground'], ['ink', 'overlay-circle'], ['ink', 'tier-ground'], ['ink', 'tag-ground'],
+            ['ink', 'overlay-ground'], ['ink', 'overlay-circle'], ['ink', 'badge-ground'], ['ink', 'tag-ground'],
             ['ink-muted', 'surface'], ['ink-muted', 'surface-raised'], ['ink-muted', 'surface-alt'], ['ink-muted', 'overlay-ground'],
             ['accent-strong', 'surface'], ['accent-strong', 'surface-raised'], ['accent-strong', 'surface-alt'],
             ['on-accent', 'accent-strong'], ['on-accent', 'accent-strong-hover'], ['on-accent', 'accent-strong-active'],

@@ -28,7 +28,7 @@ use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\MailStatus;
 use App\Venues\Entity\Venue;
 use App\Venues\Repository\VenueRepository;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Story;
 
@@ -171,11 +171,13 @@ final class CrmStory extends Story
 
         foreach (self::DEALS as $index => [$stage, $contractEnd]) {
             $company = $index % \count($companies);
+            /** @var Package|null $package */
+            $package = $faker->randomElement([null, Package::Standard, Package::Premium]);
             $attributes = [
-                'name' => $faker->randomElement(['Premium', 'Top Premium', 'Empfehlung', 'Basic']).' '.$today->format('Y'),
+                'name' => ($package->name ?? 'Angebot').' '.$today->format('Y'),
                 'company' => $companies[$company],
                 'venue' => $venues[$company] ?? null,
-                'tier' => $faker->randomElement(Tier::cases()),
+                'package' => $package,
                 'amountRappen' => $faker->numberBetween(1, 40) * 50000,
                 'owner' => 0 === $index % 3 ? null : $admin,
                 'expectedCloseOn' => $today->modify(\sprintf('%+d days', 7 * ($index + 1))),

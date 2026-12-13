@@ -23,12 +23,13 @@ use App\Venues\Entity\VenueDocument;
 use App\Venues\Entity\VenueTranslation;
 use App\Venues\Repository\TaxonomyTermRepository;
 use App\Venues\Repository\VenueRepository;
+use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\FloorMaterial;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\TermGroup;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use Faker\Generator;
 use Random\Engine\Mt19937;
@@ -43,7 +44,8 @@ use function Zenstruck\Foundry\Persistence\flush_after;
  * 60 fictional demo venues (S8), loaded by `make seed` through AppStory.
  *
  * - Every canton (venue i is in canton i % 26, in its 1st–3rd most populous town), plus one
- *   Liechtenstein venue (#46), and every tier (3/6/9/12/30, spread over the cantons).
+ *   Liechtenstein venue (#46), and every package (#65: 9 Premium, 21 Standard, 30 Gratis,
+ *   spread over the cantons), each with an award on its first three venues and none on the rest.
  * - 1–5 rooms, 0–2 documents, terms of every group (one main setting each, "Hochzeit"
  *   always). No own rating or reviews: #53 retired them.
  * - Art and Stil (#59): every venue has a Haupt-Art, 0–3 weitere Arten (never the Haupt-Art),
@@ -82,11 +84,17 @@ final class DemoStory extends Story
         'Seeblick', 'Felsenau', 'Eichholz', 'Tannenberg', 'Wiesental', 'Rebhalde', 'Mühlerain', 'Kirschgarten',
     ];
 
-    /** 3 + 6 + 9 + 12 + 30 = 60. */
-    private const TIER_COUNTS = ['beliebte_location' => 3, 'empfehlung' => 6, 'top_premium' => 9, 'premium' => 12, 'basic' => 30];
+    /** 9 + 21 + 30 = 60 (#65). */
+    private const PACKAGE_COUNTS = ['premium' => 9, 'standard' => 21, 'free' => 30];
 
-    /** Venue i gets TIERS[(i * 13) % 60]; 13 is coprime to 60, so the tiers spread over the cantons. */
-    private const TIER_STRIDE = 13;
+    /**
+     * The awards of the first venues of each package (#65); the package's other venues have
+     * none. The same three for every package, because an award says nothing about the package.
+     */
+    private const AWARDS = [Award::BeliebteLocation, Award::Empfehlung, Award::Empfehlung];
+
+    /** Venue i gets place (i * 13) % 60 of the 60 package places; 13 is coprime to 60, so the packages spread over the cantons. */
+    private const PACKAGE_STRIDE = 13;
     /** Base seed of a venue's Art, Stil and Apéro RNG (#59); the venue's index is added. */
     private const KIND_SEED = 20261212;
 
@@ -142,9 +150,11 @@ final class DemoStory extends Story
             $terms[$group->value] = $this->terms->byGroup($group);
         }
         $created = [];
-        $tiers = [];
-        foreach (self::TIER_COUNTS as $tier => $count) {
-            array_push($tiers, ...array_fill(0, $count, Tier::from($tier)));
+        $packages = [];
+        foreach (self::PACKAGE_COUNTS as $package => $count) {
+            for ($slot = 0; $slot < $count; ++$slot) {
+                $packages[] = [Package::from($package), self::AWARDS[$slot] ?? null];
+            }
         }
 
         for ($i = 0; $i < self::VENUES; ++$i) {
@@ -153,9 +163,9 @@ final class DemoStory extends Story
             $towns = $this->towns->findBy(['canton' => $canton->value], ['population' => 'DESC', 'name' => 'ASC'], 3);
             $town = $towns[intdiv($i, 26)] ?? $towns[0] ?? throw new \LogicException(\sprintf('No town in canton %s.', $canton->value));
             $name = self::PREFIXES[$i % 12].' '.self::SUFFIXES[$i % 15];
-            $tier = $tiers[($i * self::TIER_STRIDE) % self::VENUES];
+            [$package, $award] = $packages[($i * self::PACKAGE_STRIDE) % self::VENUES];
 
-            $created[$i] = [$name, ...flush_after(fn (): array => $this->createVenue($faker, $i, $name, $slugger->slug($name)->lower()->toString(), $tier, $town, $terms))];
+            $created[$i] = [$name, ...flush_after(fn (): array => $this->createVenue($faker, $i, $name, $slugger->slug($name)->lower()->toString(), $package, $award, $town, $terms))];
         }
 
         // After the loop: the photo factories' defaults draw from the shared faker, which must
@@ -172,13 +182,13 @@ final class DemoStory extends Story
      *
      * @return array{Venue, list<Room>, list<VenueDocument>, VenueTranslation}
      */
-    private function createVenue(Generator $faker, int $i, string $name, string $slug, Tier $tier, Town $town, array $terms): array
+    private function createVenue(Generator $faker, int $i, string $name, string $slug, Package $package, ?Award $award, Town $town, array $terms): array
     {
         $capacityMax = (int) $faker->randomElement(self::CAPACITIES);
         // Art, Stil and Apéro draw from this RNG alone, never from faker (see the class docblock).
         $random = new Randomizer(new Mt19937(self::KIND_SEED + $i));
         $mainKind = VenueKind::cases()[$random->getInt(0, \count(VenueKind::cases()) - 1)];
-        $factory = VenueFactory::new()->withFaq()->mainKind($mainKind);
+        $factory = VenueFactory::new()->withFaq()->mainKind($mainKind)->package($package)->award($award);
         if (0 !== $i % 4) {
             $factory = $factory->withContact();
         }
@@ -200,7 +210,6 @@ final class DemoStory extends Story
         }
         $attributes = [
             'name' => $name,
-            'tier' => $tier,
             'capacityMax' => $capacityMax,
             'capacityMin' => $faker->boolean(35) ? null : $faker->numberBetween(10, intdiv($capacityMax, 2)),
             'town' => $town,

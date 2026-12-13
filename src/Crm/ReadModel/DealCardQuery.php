@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Crm\ReadModel;
 
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 
@@ -17,7 +17,7 @@ final class DealCardQuery
     public const int CARD_ROWS = 5;
 
     private const string COLUMNS = <<<'SQL'
-        SELECT d.id, d.name, d.stage_code, d.tier, d.amount_rappen, d.contract_end_on, v.name AS venue_name
+        SELECT d.id, d.name, d.stage_code, d.package, d.amount_rappen, d.contract_end_on, v.name AS venue_name
         SQL;
 
     private const string ORDER = ' ORDER BY (s.is_won OR s.is_lost), d.contract_end_on DESC NULLS LAST, lower(d.name), d.id';
@@ -71,7 +71,7 @@ final class DealCardQuery
             (string) $row['id'],
             (string) $row['name'],
             (string) $row['stage_code'],
-            null === $row['tier'] ? null : Tier::from((string) $row['tier']),
+            null === $row['package'] ? null : Package::from((string) $row['package']),
             null === $row['venue_name'] ? null : (string) $row['venue_name'],
             null === $row['amount_rappen'] ? null : (int) $row['amount_rappen'],
             null === $row['contract_end_on'] ? null : new \DateTimeImmutable((string) $row['contract_end_on']),

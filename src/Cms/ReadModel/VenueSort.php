@@ -11,7 +11,7 @@ namespace App\Cms\ReadModel;
 enum VenueSort: string
 {
     case Name = 'name';
-    case Tier = 'tier';
+    case Package = 'package';
     case Capacity = 'capacity';
     case Updated = 'updated';
 
@@ -21,7 +21,7 @@ enum VenueSort: string
     {
         return match ($this) {
             self::Name => 'v.name',
-            self::Tier => 'v.tier_rank',
+            self::Package => 'v.package_rank',
             self::Capacity => 'v.capacity_max',
             self::Updated => 'v.updated_at',
         };

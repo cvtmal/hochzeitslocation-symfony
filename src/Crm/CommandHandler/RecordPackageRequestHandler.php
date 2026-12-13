@@ -50,7 +50,7 @@ final class RecordPackageRequestHandler implements CommandHandlerInterface
             $this->em->getReference(ActivityType::class, ActivityType::PACKAGE_REQUEST) ?? throw new \LogicException('ActivityType has no subclass, so a reference always resolves.'),
             $now,
             null,
-            $this->line('activity.package_request.title', ['package' => $command->package]),
+            $this->line('activity.package_request.title', ['package' => $command->package->value]),
             $this->body($command),
         );
         $this->em->persist($activity);

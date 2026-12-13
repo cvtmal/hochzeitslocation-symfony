@@ -30,10 +30,10 @@ use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\SlugAllocator;
 use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use App\Venues\VenueEditing;
@@ -62,11 +62,10 @@ final class VenueWriteCommandsTest extends KernelTestCase
         $this->ageVenue($venue);
         $token = $this->token($venue);
 
-        $this->dispatch(new ChangeVenueBasics($venue->number(), $token, ['name', 'tier', 'capacityMin', 'capacityMax'], 'Schloss Neuname', null, Tier::Premium, 20, 200));
+        $this->dispatch(new ChangeVenueBasics($venue->number(), $token, ['name', 'capacityMin', 'capacityMax'], 'Schloss Neuname', null, 20, 200));
 
         $saved = $this->reload($venue);
         self::assertSame('Schloss Neuname', $saved->name());
-        self::assertSame(Tier::Premium, $saved->tier());
         self::assertSame(20, $saved->capacityMin());
         self::assertSame(200, $saved->capacityMax());
         self::assertSame('schloss-neuname', $this->slug($venue));
@@ -76,7 +75,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
         self::assertSame([$venue->number()], $this->purger()->venues);
         self::assertSame(1, $this->purger()->listings);
         self::assertEquals(
-            [['command' => ChangeVenueBasics::class, 'changes' => ['changed' => ['name', 'tier', 'capacityMin', 'capacityMax'], 'tier' => 'premium']]],
+            [['command' => ChangeVenueBasics::class, 'changes' => ['changed' => ['name', 'capacityMin', 'capacityMax']]]],
             $this->auditRows($venue->number()),
         );
     }
@@ -85,18 +84,18 @@ final class VenueWriteCommandsTest extends KernelTestCase
     {
         $venue = $this->venueWithSlug('alter-name');
 
-        $this->dispatch(new ChangeVenueBasics($venue->number(), $this->token($venue), ['slug'], $venue->name(), 'eigener-slug', $venue->tier(), $venue->capacityMin(), $venue->capacityMax()));
+        $this->dispatch(new ChangeVenueBasics($venue->number(), $this->token($venue), ['slug'], $venue->name(), 'eigener-slug', $venue->capacityMin(), $venue->capacityMax()));
 
         self::assertSame('eigener-slug', $this->slug($venue));
         self::assertSame(['alter-name'], $this->history($venue));
-        self::assertEquals(['changed' => ['slug'], 'tier' => 'basic', 'slug' => 'eigener-slug'], $this->auditRows($venue->number())[0]['changes']);
+        self::assertEquals(['changed' => ['slug'], 'slug' => 'eigener-slug'], $this->auditRows($venue->number())[0]['changes']);
     }
 
     public function test_a_rename_and_a_typed_slug_at_once_keep_the_typed_slug(): void
     {
         $venue = $this->venueWithSlug('alter-name');
 
-        $this->dispatch(new ChangeVenueBasics($venue->number(), $this->token($venue), ['name', 'slug'], 'Ganz Anders', 'mein-slug', $venue->tier(), null, 100));
+        $this->dispatch(new ChangeVenueBasics($venue->number(), $this->token($venue), ['name', 'slug'], 'Ganz Anders', 'mein-slug', null, 100));
 
         self::assertSame('Ganz Anders', $this->reload($venue)->name());
         self::assertSame('mein-slug', $this->slug($venue));
@@ -108,7 +107,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
         $this->venueWithSlug('besetzt');
         $venue = $this->venueWithSlug('alter-name');
 
-        $violation = $this->violation(new ChangeVenueBasics($venue->number(), $this->token($venue), ['slug'], $venue->name(), 'besetzt', $venue->tier(), null, 100));
+        $violation = $this->violation(new ChangeVenueBasics($venue->number(), $this->token($venue), ['slug'], $venue->name(), 'besetzt', null, 100));
 
         self::assertSame('venue.error.slug_taken', $violation->translationKey());
         self::assertSame('slug', $violation->field);
@@ -121,7 +120,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
     {
         $venue = $this->venueWithSlug('alter-name');
 
-        $violation = $this->violation(new ChangeVenueBasics($venue->number(), $this->token($venue), ['name'], '–––', null, $venue->tier(), null, 100));
+        $violation = $this->violation(new ChangeVenueBasics($venue->number(), $this->token($venue), ['name'], '–––', null, null, 100));
 
         self::assertSame('venue.error.slug_without_letters', $violation->translationKey());
     }
@@ -148,7 +147,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
         $handler = new ChangeVenueBasicsHandler($editing, $venues, new VenueSlugs(new SlugAllocator($blind), $this->em), $locales, $this->em);
 
         try {
-            $handler(new ChangeVenueBasics($venue->number(), $token, ['slug'], $venue->name(), 'besetzt', $venue->tier(), null, 100));
+            $handler(new ChangeVenueBasics($venue->number(), $token, ['slug'], $venue->name(), 'besetzt', null, 100));
             self::fail('The unique index should have refused the slug.');
         } catch (VenueRuleViolation $violation) {
             self::assertSame('venue.error.slug_taken', $violation->translationKey());
@@ -161,7 +160,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
         $stale = (string) ((int) $this->token($venue) - 60);
 
         try {
-            $this->dispatch(new ChangeVenueBasics($venue->number(), $stale, ['name'], 'Neu', null, $venue->tier(), null, 100));
+            $this->dispatch(new ChangeVenueBasics($venue->number(), $stale, ['name'], 'Neu', null, null, 100));
             self::fail('A stale token should fail.');
         } catch (HandlerFailedException $failure) {
             self::assertCount(1, $failure->getWrappedExceptions(StaleEdit::class));
@@ -424,13 +423,14 @@ final class VenueWriteCommandsTest extends KernelTestCase
 
     public function test_create_writes_an_unpublished_cms_venue_and_one_audit_row(): void
     {
-        $number = $this->dispatch(new CreateVenue('Neue Scheune', Tier::Empfehlung, 150));
+        $number = $this->dispatch(new CreateVenue('Neue Scheune', 150));
 
         self::assertIsInt($number);
         $venue = $this->reload($number);
         self::assertSame('Neue Scheune', $venue->name());
         self::assertSame(VenueStatus::Unpublished, $venue->status());
-        self::assertSame(Tier::Empfehlung, $venue->tier());
+        self::assertSame(Package::Free, $venue->package());
+        self::assertNull($venue->award());
         self::assertSame(150, $venue->capacityMax());
         self::assertNull($venue->town());
         self::assertNull($venue->canton());
@@ -445,7 +445,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
     {
         $this->venueWithSlug('schloss-au');
 
-        $number = $this->dispatch(new CreateVenue('Schloss Au', Tier::Basic, 80));
+        $number = $this->dispatch(new CreateVenue('Schloss Au', 80));
 
         self::assertIsInt($number);
         self::assertSame('schloss-au-2', $this->slug($number));
@@ -457,7 +457,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
         $before = (int) $this->connection->fetchOne('SELECT count(*) FROM venues');
 
         try {
-            $this->dispatch(new CreateVenue($name, Tier::Basic, 80));
+            $this->dispatch(new CreateVenue($name, 80));
             self::fail('The insert should have failed.');
         } catch (HandlerFailedException) {
         }
@@ -534,31 +534,21 @@ final class VenueWriteCommandsTest extends KernelTestCase
     }
 
     /**
-     * Q20: the answer fires `NewVenuePublished`, so it is true once per venue `CreateVenue` made, and never again.
+     * G15 (#65): the invoice task follows the package, so a publish answers nothing, the first publish of a venue
+     * `CreateVenue` made included.
      */
-    public function test_publish_answers_true_only_for_the_first_publish_of_a_created_venue(): void
+    public function test_the_first_publish_of_a_created_venue_publishes_and_answers_nothing(): void
     {
-        $number = $this->dispatch(new CreateVenue('Neue Scheune', Tier::Basic, 80));
+        $number = $this->dispatch(new CreateVenue('Neue Scheune', 80));
         self::assertIsInt($number);
-        self::assertTrue($this->reload($number)->awaitsFirstPublish());
         $venue = $this->reload($number);
         $this->connection->executeStatement("UPDATE venue_translations SET summary = 'Eine Scheune.' WHERE venue_id = ?", [$venue->id()]);
         // `CreateVenue` made the venue, so no factory state reaches it.
         $this->connection->executeStatement('UPDATE venues SET main_kind = ? WHERE id = ?', [VenueKind::FarmBarn->value, $venue->id()]);
         VenuePhotoFactory::createOne(['venue' => $venue]);
 
-        self::assertTrue($this->dispatch(new PublishVenue($number)));
-        self::assertFalse($this->dispatch(new PublishVenue($number)), 'already online');
-        $this->dispatch(new UnpublishVenue($number));
-        self::assertFalse($this->dispatch(new PublishVenue($number)), 'back from offline');
-        self::assertFalse($this->reload($number)->awaitsFirstPublish());
-    }
-
-    public function test_publish_answers_false_for_an_imported_or_seeded_venue(): void
-    {
-        $venue = $this->publishable();
-
-        self::assertFalse($this->dispatch(new PublishVenue($venue->number())));
+        self::assertNull($this->dispatch(new PublishVenue($number)));
+        self::assertTrue($this->reload($number)->isPublished());
     }
 
     public function test_publishing_an_online_venue_changes_nothing(): void

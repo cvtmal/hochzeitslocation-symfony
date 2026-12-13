@@ -22,7 +22,8 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Integration\Search\ListingQueryTest;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
@@ -61,7 +62,7 @@ final class VenueListQueryTest extends KernelTestCase
 
     public function test_a_complete_venue_maps_every_column(): void
     {
-        $venue = $this->complete('Schloss Seeblick', town: 'Zürich', tier: Tier::Premium, capacityMax: 300);
+        $venue = $this->complete('Schloss Seeblick', town: 'Zürich', package: Package::Premium, award: Award::Empfehlung, capacityMax: 300);
         VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 2]);
         $room = RoomFactory::createOne(['venue' => $venue, 'position' => 1]);
         VenuePhotoFactory::createOne(['venue' => $venue, 'room' => $room, 'position' => 1]);
@@ -71,7 +72,7 @@ final class VenueListQueryTest extends KernelTestCase
 
         self::assertSame([$venue->number(), 'Schloss Seeblick', 'schloss-seeblick'], [$row->number, $row->name, $row->slug]);
         self::assertSame('Zürich', $row->place->townName);
-        self::assertSame([Tier::Premium, null, 300, VenueStatus::Published, true], [$row->tier, $row->capacityMin, $row->capacityMax, $row->status, $row->isPublished()]);
+        self::assertSame([Package::Premium, Award::Empfehlung, null, 300, VenueStatus::Published, true], [$row->package, $row->award, $row->capacityMin, $row->capacityMax, $row->status, $row->isPublished()]);
         self::assertSame(2, $row->photoCount);
         self::assertNotNull($row->thumbnail);
         self::assertSame($cover, $row->thumbnail->photoId);
@@ -169,20 +170,23 @@ final class VenueListQueryTest extends KernelTestCase
         self::assertSame(['Zürich Offline'], array_map(static fn (VenueListRow $row): string => $row->name, $page->rows));
     }
 
-    public function test_tier_canton_and_address_filters(): void
+    public function test_package_canton_and_address_filters(): void
     {
-        $this->complete('Premium Zürich', town: 'Zürich', tier: Tier::Premium);
-        $this->complete('Basic Bern', town: 'Bern');
+        $this->complete('Premium Zürich', town: 'Zürich', package: Package::Premium);
+        $this->complete('Standard Bern', town: 'Bern', package: Package::Standard);
         $this->locationless('Nur Tessin', 'ti');
         $this->locationless('Nirgends', null);
 
-        self::assertSame(['Premium Zürich'], $this->names(new VenueListFilter(tier: Tier::Premium)));
-        self::assertSame(['Basic Bern'], $this->names(new VenueListFilter(canton: 'be')));
+        self::assertSame(['Premium Zürich'], $this->names(new VenueListFilter(package: Package::Premium)));
+        self::assertSame(['Standard Bern'], $this->names(new VenueListFilter(package: Package::Standard)));
+        // The venues without a place are Gratis, as every venue nobody gave a package.
+        self::assertSame(['Nirgends', 'Nur Tessin'], $this->names(new VenueListFilter(package: Package::Free)));
+        self::assertSame(['Standard Bern'], $this->names(new VenueListFilter(canton: 'be')));
         self::assertSame(['Nur Tessin'], $this->names(new VenueListFilter(canton: 'ti')));
         self::assertSame(['Nirgends'], $this->names(new VenueListFilter(canton: VenueListFilter::CANTON_NONE)));
         self::assertSame(['Nirgends', 'Nur Tessin'], $this->names(new VenueListFilter(withoutAddress: true)));
         self::assertSame(['Nirgends'], $this->names(new VenueListFilter(canton: VenueListFilter::CANTON_NONE, withoutAddress: true)));
-        self::assertSame([], $this->names(new VenueListFilter(tier: Tier::Premium, withoutAddress: true)));
+        self::assertSame([], $this->names(new VenueListFilter(package: Package::Premium, withoutAddress: true)));
     }
 
     public function test_search_by_name_town_number_and_zip(): void
@@ -207,16 +211,17 @@ final class VenueListQueryTest extends KernelTestCase
 
     public function test_each_sort_in_both_directions(): void
     {
-        $a = $this->complete('Alpha', tier: Tier::Basic, capacityMax: 200);
-        $b = $this->complete('Beta', tier: Tier::BeliebteLocation, capacityMax: 50);
-        $c = $this->complete('Gamma', tier: Tier::Premium, capacityMax: 120);
+        // The award does not rank: Alpha has one and is still last by package.
+        $a = $this->complete('Alpha', award: Award::BeliebteLocation, capacityMax: 200);
+        $b = $this->complete('Beta', package: Package::Premium, capacityMax: 50);
+        $c = $this->complete('Gamma', package: Package::Standard, capacityMax: 120);
         foreach ([[$a, '3 days'], [$b, '1 day'], [$c, '2 days']] as [$venue, $age]) {
             $this->connection->executeStatement("UPDATE venues SET updated_at = now() - INTERVAL '{$age}' WHERE id = ?", [$venue->id()]);
         }
 
         $expected = [
             [VenueSort::Name, ['Alpha', 'Beta', 'Gamma']],
-            [VenueSort::Tier, ['Beta', 'Gamma', 'Alpha']],
+            [VenueSort::Package, ['Beta', 'Gamma', 'Alpha']],
             [VenueSort::Capacity, ['Beta', 'Gamma', 'Alpha']],
             [VenueSort::Updated, ['Alpha', 'Gamma', 'Beta']],
         ];
@@ -392,11 +397,10 @@ final class VenueListQueryTest extends KernelTestCase
     /**
      * A venue with nothing missing: a gallery photo, an inquiry address, a summary and a Haupt-Art.
      */
-    private function complete(string $name, ?string $town = null, Tier $tier = Tier::Basic, int $capacityMax = 120, VenueStatus $status = VenueStatus::Published, ?string $email = 'info@example.ch'): Venue
+    private function complete(string $name, ?string $town = null, Package $package = Package::Free, ?Award $award = null, int $capacityMax = 120, VenueStatus $status = VenueStatus::Published, ?string $email = 'info@example.ch'): Venue
     {
-        $venue = VenueFactory::new()->mainKind(VenueKind::FarmBarn)->create([
+        $venue = VenueFactory::new()->mainKind(VenueKind::FarmBarn)->package($package)->award($award)->create([
             'name' => $name,
-            'tier' => $tier,
             'status' => $status,
             'capacityMax' => $capacityMax,
             'town' => DetailVenues::town($town ?? 'Bern'),

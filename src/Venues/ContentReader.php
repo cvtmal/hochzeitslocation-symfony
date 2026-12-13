@@ -6,15 +6,16 @@ namespace App\Venues;
 
 use App\Shared\Translation\EnabledLocale;
 use App\Venues\Exception\InvalidContent;
+use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Content\DocumentContent;
 use App\Venues\ValueObject\Content\PhotoContent;
 use App\Venues\ValueObject\Content\RoomContent;
 use App\Venues\ValueObject\Content\VenueContent;
 use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Symfony\Component\Yaml\Exception\ParseException;
@@ -105,7 +106,7 @@ final class ContentReader
             throw InvalidContent::withMessages($key, ['venue.yaml: '.$exception->getMessage()]);
         }
         if (!$data instanceof \stdClass) {
-            throw InvalidContent::withMessages($key, ['venue.yaml: the file must be a mapping of fields (name: …, tier: …)']);
+            throw InvalidContent::withMessages($key, ['venue.yaml: the file must be a mapping of fields (name: …, capacity: …)']);
         }
 
         return $data;
@@ -336,7 +337,8 @@ final class ContentReader
             key: $key,
             contentHash: hash('sha256', ContentFormat::VERSION."\n".self::canonicalJson($data)."\n".implode("\n", $lines)),
             name: $data->name,
-            tier: Tier::from($data->tier),
+            package: isset($data->package) ? Package::from($data->package) : null,
+            award: isset($data->award) ? Award::from($data->award) : null,
             mainKind: isset($data->main_kind) ? VenueKind::from($data->main_kind) : null,
             status: VenueStatus::from($data->status ?? VenueStatus::Published->value),
             capacityMax: $data->capacity->max,

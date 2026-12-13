@@ -74,7 +74,7 @@
         columns: [
             {label: 'list.deals.column.deal'|trans({}, 'crm'), sort_key: 'name'},
             {label: 'list.deals.column.stage'|trans({}, 'crm'), sort_key: 'stage'},
-            {label: 'list.deals.column.tier'|trans({}, 'crm')},
+            {label: 'list.deals.column.package'|trans({}, 'crm')},
             {label: 'list.deals.column.amount'|trans({}, 'crm'), sort_key: 'amount'},
             {label: 'list.deals.column.close'|trans({}, 'crm'), sort_key: 'close'},
             {label: 'list.deals.column.owner'|trans({}, 'crm')},
@@ -95,8 +95,8 @@
                         </td>
                         <td>{{ include('admin/components/_pill.html.twig', {label: ('deal.stage.' ~ row.stage)|trans({}, 'crm'), tone: crm_deal_tone(row.stage)}, with_context = false) }}</td>
                         <td>
-                            {%- if row.tier -%}
-                                {{- include('admin/components/_tier_badge.html.twig', {tier: row.tier.value, label: row.tier|trans}, with_context = false) -}}
+                            {%- if row.package -%}
+                                {{- include('admin/components/_package_badge.html.twig', {package: row.package.value, label: row.package|trans}, with_context = false) -}}
                             {%- else -%}
                                 —
                             {%- endif -%}

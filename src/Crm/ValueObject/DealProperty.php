@@ -5,24 +5,35 @@ declare(strict_types=1);
 namespace App\Crm\ValueObject;
 
 use App\Crm\Exception\InvalidPropertyValue;
+use App\Venues\ValueObject\Package;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The inline-editable fields of a deal record (CRM-7): the allow-list of the `field` a PATCH may name. `venue` and
- * `owner` take ids, `tier` a Tier value, `amount` francs as typed, the three dates `Y-m-d`. The company never
+ * `owner` take ids, `package` a paid Package value, `amount` francs as typed, the three dates `Y-m-d`. The company never
  * changes (delete and recreate) and `stage` moves only through `MoveDealStage`, so neither is here.
  */
 enum DealProperty: string implements TranslatableInterface
 {
     case Name = 'name';
     case Venue = 'venue';
-    case Tier = 'tier';
+    case Package = 'package';
     case Amount = 'amount';
     case ContractStart = 'contract_start';
     case ContractEnd = 'contract_end';
     case ExpectedClose = 'expected_close';
     case Owner = 'owner';
+
+    /**
+     * The packages a deal sells (#65, D6): the paid ones, Standard and Premium. Gratis is no sale.
+     *
+     * @return list<Package>
+     */
+    public static function packages(): array
+    {
+        return array_values(array_filter(Package::cases(), static fn (Package $package): bool => $package->isPaid()));
+    }
 
     /** Whether the field may be emptied (every field but the name). */
     public function isNullable(): bool

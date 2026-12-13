@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Venues;
 
+use App\Factory\VenueFactory;
 use App\Geo\Entity\Canton;
 use App\Geo\Entity\Town;
 use App\Media\ValueObject\GeneratedImage;
@@ -23,18 +24,20 @@ use App\Venues\Entity\VenueReview;
 use App\Venues\Entity\VenueSlugHistory;
 use App\Venues\Entity\VenueTerm;
 use App\Venues\Entity\VenueTranslation;
+use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\RatingHighlight;
 use App\Venues\ValueObject\ReviewerRole;
 use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\TermGroup;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The Venues mapping against the real schema: the values the database generates are read
@@ -42,6 +45,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class VenueMappingTest extends KernelTestCase
 {
+    use Factories;
     use ImportsTownDataset;
 
     private EntityManagerInterface $em;
@@ -91,7 +95,7 @@ final class VenueMappingTest extends KernelTestCase
     public function test_full_venue_graph_round_trips(): void
     {
         $venue = $this->venue('Testhaus Vier');
-        $venue->changeTier(Tier::TopPremium);
+        $venue->changePackage(Package::Standard, Award::Empfehlung);
         $venue->changeContact('+41441234567', 'info@example.ch', 'https://example.ch', 'Frau Muster');
         $venue->changeDistances('1.5', 'Stäfa', '12.0', 'A3', null, null);
         $venue->answerFaq(OwnCatering::FixedCaterer, true);
@@ -130,14 +134,14 @@ final class VenueMappingTest extends KernelTestCase
             $this->em->persist($entity);
         }
         $this->em->flush();
-        self::assertSame(3, $venue->tierRank());
+        self::assertSame(2, $venue->packageRank());
         $this->em->clear();
 
         $loaded = $this->em->find(Venue::class, $venue->id());
         self::assertInstanceOf(Venue::class, $loaded);
         self::assertSame($venue->number(), $loaded->number());
-        self::assertSame(Tier::TopPremium, $loaded->tier());
-        self::assertSame(3, $loaded->tierRank());
+        self::assertSame([Package::Standard, Award::Empfehlung], [$loaded->package(), $loaded->award()]);
+        self::assertSame(2, $loaded->packageRank());
         self::assertSame(VenueStatus::Published, $loaded->status());
         self::assertSame(OwnCatering::FixedCaterer, $loaded->ownCatering());
         self::assertTrue($loaded->daylight());
@@ -202,8 +206,8 @@ final class VenueMappingTest extends KernelTestCase
     {
         $canton = $this->em->find(Canton::class, 'be');
         self::assertInstanceOf(Canton::class, $canton);
-        $cantonOnly = new Venue('Testhaus Kanton', Tier::Basic, VenueStatus::Published, 80, null, null, null, null, null, null, null, $canton);
-        $nothing = new Venue('Testhaus Nichts', Tier::Basic, VenueStatus::Published, 80, null, null, null, null, null, null);
+        $cantonOnly = new Venue('Testhaus Kanton', VenueStatus::Published, 80, null, null, null, null, null, null, null, $canton);
+        $nothing = new Venue('Testhaus Nichts', VenueStatus::Published, 80, null, null, null, null, null, null);
         $translation = new VenueTranslation($nothing, 'de', 'testhaus-nichts', 'Kurz.');
         $translation->changeRegion('Schweizweit');
         foreach ([$cantonOnly, $nothing, $translation] as $entity) {
@@ -247,11 +251,53 @@ final class VenueMappingTest extends KernelTestCase
         self::assertFalse($loadedPlain->googleRatingHidden());
     }
 
+    public function test_the_package_and_the_award_round_trip(): void
+    {
+        $town = $this->em->getRepository(Town::class)->findOneBy(['name' => 'Stäfa']);
+        self::assertInstanceOf(Town::class, $town);
+        $premium = VenueFactory::new()->package(Package::Premium)->award(Award::BeliebteLocation)->create(['town' => $town]);
+        $awarded = VenueFactory::new()->award(Award::Empfehlung)->create(['town' => $town]);
+        $plain = $this->venue('Testhaus Gratis');
+        $this->em->flush();
+
+        self::assertSame(1, $premium->packageRank());
+        self::assertSame(3, $awarded->packageRank());
+        self::assertSame(3, $plain->packageRank());
+        $this->em->clear();
+
+        $loaded = $this->em->find(Venue::class, $premium->id());
+        self::assertInstanceOf(Venue::class, $loaded);
+        self::assertSame(Package::Premium, $loaded->package());
+        self::assertSame(Award::BeliebteLocation, $loaded->award());
+        self::assertSame(1, $loaded->packageRank());
+
+        $loadedAwarded = $this->em->find(Venue::class, $awarded->id());
+        self::assertInstanceOf(Venue::class, $loadedAwarded);
+        self::assertSame(Package::Free, $loadedAwarded->package());
+        self::assertSame(Award::Empfehlung, $loadedAwarded->award());
+
+        $loadedPlain = $this->em->find(Venue::class, $plain->id());
+        self::assertInstanceOf(Venue::class, $loadedPlain);
+        self::assertSame(Package::Free, $loadedPlain->package());
+        self::assertNull($loadedPlain->award());
+        self::assertSame(3, $loadedPlain->packageRank());
+
+        $loaded->changePackage(Package::Standard, null);
+        $this->em->flush();
+        $this->em->clear();
+
+        $changed = $this->em->find(Venue::class, $premium->id());
+        self::assertInstanceOf(Venue::class, $changed);
+        self::assertSame(Package::Standard, $changed->package());
+        self::assertNull($changed->award());
+        self::assertSame(2, $changed->packageRank());
+    }
+
     private function venue(string $name): Venue
     {
         $town = $this->em->getRepository(Town::class)->findOneBy(['name' => 'Stäfa']);
         self::assertInstanceOf(Town::class, $town);
-        $venue = new Venue($name, Tier::Premium, VenueStatus::Published, 120, 20, $town, $town->zip(), 'Seestrasse 1', $town->lat(), $town->lng());
+        $venue = new Venue($name, VenueStatus::Published, 120, 20, $town, $town->zip(), 'Seestrasse 1', $town->lat(), $town->lng());
         $this->em->persist($venue);
 
         return $venue;

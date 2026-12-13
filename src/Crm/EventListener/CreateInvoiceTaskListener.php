@@ -8,20 +8,20 @@ use App\Crm\Command\CreateCompanyForVenue;
 use App\Crm\Command\CreateInvoiceTask;
 use App\Crm\ReadModel\VenueCompanyQuery;
 use App\Shared\Uid\EntityId;
-use App\Venues\Event\NewVenuePublished;
+use App\Venues\Event\PaidPackageSet;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * A new venue's first publish reminds the owner to invoice it (POR-14, Q20), whoever created it and wherever it went
- * online. Nothing that goes wrong may reach the publish: it stands, and the failure is logged, with no retry. The task
- * hangs on the venue's company, and a venue made in the CMS usually has none, so one is created first, as for a
- * confirmed manager; the check comes first because `CreateCompanyForVenue` leaves an audit row even when it changes
- * nothing (P1). The log names the class, never the message: a driver message can quote an address.
+ * A venue's change to a paid package reminds the owner to invoice it (G15, #65), whoever set the package. Nothing that
+ * goes wrong may reach the change: it stands, and the failure is logged, with no retry. The task hangs on the venue's
+ * company, and a venue made in the CMS usually has none, so one is created first, as for a confirmed manager; the
+ * check comes first because `CreateCompanyForVenue` leaves an audit row even when it changes nothing (P1). The log
+ * names the class, never the message: a driver message can quote an address.
  */
-#[AsEventListener(event: NewVenuePublished::class)]
+#[AsEventListener(event: PaidPackageSet::class)]
 final class CreateInvoiceTaskListener
 {
     public function __construct(
@@ -31,7 +31,7 @@ final class CreateInvoiceTaskListener
     ) {
     }
 
-    public function __invoke(NewVenuePublished $event): void
+    public function __invoke(PaidPackageSet $event): void
     {
         try {
             $companyId = $this->companies->companyIdOf($event->venueId);

@@ -21,7 +21,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * "Location erfassen" (CMS-3): name, tier and capacity; the venue starts unpublished and the editor follows.
+ * "Location erfassen" (CMS-3): name and capacity; the venue starts unpublished and Gratis and the editor follows.
  */
 #[IsGranted('ROLE_EDITOR')]
 final class VenueCreateController extends AbstractController

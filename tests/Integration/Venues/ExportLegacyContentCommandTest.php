@@ -53,7 +53,6 @@ final class ExportLegacyContentCommandTest extends KernelTestCase
 
         self::assertSame([
             'name' => 'Landgasthof Beispielhof',
-            'tier' => 'basic',
             'capacity' => ['max' => 120],
             'address' => ['canton' => 'zh'],
             'contact' => ['phone' => WixCsv::PHONE_E164, 'inquiry_email' => WixCsv::EMAIL, 'website' => WixCsv::WEBSITE],
@@ -112,7 +111,8 @@ final class ExportLegacyContentCommandTest extends KernelTestCase
         $this->csv([WixCsv::row()]);
         $this->export();
         $overlaid = $this->yaml(self::key());
-        $overlaid['tier'] = 'premium';
+        $overlaid['package'] = 'premium';
+        $overlaid['award'] = 'empfehlung';
         $overlaid['price_level'] = 'medium';
         $overlaid['main_kind'] = 'farm_barn';
         $overlaid['terms'] = ['kind' => ['restaurant'], 'amenity' => ['parking']];
@@ -177,11 +177,11 @@ final class ExportLegacyContentCommandTest extends KernelTestCase
         $this->csv([WixCsv::row()]);
         $this->export();
         $file = $this->file(self::key());
-        file_put_contents($file, "name: Kaputt\n  tier: basic\n");
+        file_put_contents($file, "name: Kaputt\n  status: published\n");
 
         self::assertSame(Command::FAILURE, $this->export());
 
-        self::assertSame("name: Kaputt\n  tier: basic\n", file_get_contents($file));
+        self::assertSame("name: Kaputt\n  status: published\n", file_get_contents($file));
         self::assertStringContainsString('venue.yaml cannot be read', $this->exporter->getDisplay());
     }
 
@@ -234,7 +234,7 @@ final class ExportLegacyContentCommandTest extends KernelTestCase
     {
         $this->csv([WixCsv::row()]);
         $this->export();
-        file_put_contents($this->file(self::key()), "name: Kaputt\n  tier: basic\n");
+        file_put_contents($this->file(self::key()), "name: Kaputt\n  status: published\n");
 
         self::assertSame(Command::FAILURE, $this->export());
 

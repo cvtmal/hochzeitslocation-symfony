@@ -56,8 +56,9 @@ final class PropertyConstraintsTest extends TestCase
     {
         yield 'name' => [DealProperty::Name, 'Premium 2027', null];
         yield 'venue' => [DealProperty::Venue, self::UUID, '42'];
-        yield 'tier' => [DealProperty::Tier, 'premium', 'gold'];
-        yield 'no tier' => [DealProperty::Tier, null, ''];
+        yield 'package' => [DealProperty::Package, 'premium', 'gold'];
+        yield 'a paid package, not gratis' => [DealProperty::Package, 'standard', 'free'];
+        yield 'no package' => [DealProperty::Package, null, ''];
         yield 'amount' => [DealProperty::Amount, "1'250.50", '12.345'];
         yield 'no amount' => [DealProperty::Amount, null, 'viel'];
         yield 'top amount' => [DealProperty::Amount, "99'999'999.99", '100000000'];

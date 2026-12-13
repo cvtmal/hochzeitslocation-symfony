@@ -10,14 +10,15 @@ use App\Geo\ValueObject\RegionType;
 use App\Portal\ValueObject\PortalVenueAccessStatus;
 use App\Portal\ValueObject\SubmissionStatus;
 use App\Shared\ValueObject\LandingPageType;
+use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\RatingHighlight;
 use App\Venues\ValueObject\ReviewerRole;
 use App\Venues\ValueObject\TermGroup;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueRegionSource;
 use App\Venues\ValueObject\VenueStatus;
@@ -36,7 +37,8 @@ final class VocabularyChecksTest extends KernelTestCase
      */
     public static function checks(): iterable
     {
-        yield 'tier' => ['chk_venues_tier', Tier::class];
+        yield 'package' => ['chk_venues_package', Package::class];
+        yield 'award' => ['chk_venues_award', Award::class];
         yield 'status' => ['chk_venues_status', VenueStatus::class];
         yield 'own catering' => ['chk_venues_own_catering', OwnCatering::class];
         yield 'floor material' => ['chk_rooms_floor_material', FloorMaterial::class];

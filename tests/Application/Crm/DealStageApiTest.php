@@ -10,7 +10,7 @@ use App\Factory\DealFactory;
 use App\Factory\VenueFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\AdminSession;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -31,7 +31,7 @@ final class DealStageApiTest extends WebTestCase
         $this->move($deal->id(), ['stage' => 'offer', 'expected' => 'new']);
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['stage' => 'offer', 'closedOn' => null, 'tierOffer' => null], $this->answer());
+        self::assertSame(['stage' => 'offer', 'closedOn' => null, 'packageOffer' => null], $this->answer());
         self::assertSame('offer', $this->connection->fetchOne('SELECT stage_code FROM crm_deals WHERE id = ?', [$deal->id()]));
         self::assertSame(1, $this->auditRows($deal->id()));
     }
@@ -48,25 +48,25 @@ final class DealStageApiTest extends WebTestCase
         self::assertSame('won', $answer['stage']);
         self::assertIsString($answer['closedOn']);
         self::assertMatchesRegularExpression('/\A\d{4}-\d{2}-\d{2}\z/', $answer['closedOn']);
-        self::assertNull($answer['tierOffer']);
+        self::assertNull($answer['packageOffer']);
     }
 
-    public function test_a_won_move_answers_the_tier_offer_with_its_form(): void
+    public function test_a_won_move_answers_the_package_offer_with_its_form(): void
     {
         $this->logInAs(AdminRole::Editor);
-        $venue = VenueFactory::new()->withoutLocation(null)->create(['name' => 'Schloss Seeblick', 'tier' => Tier::Basic]);
+        $venue = VenueFactory::new()->withoutLocation(null)->create(['name' => 'Schloss Seeblick']);
         $company = CompanyFactory::new()->withVenue($venue)->create();
-        $deal = DealFactory::new()->inStage('negotiation')->create(['company' => $company, 'venue' => $venue, 'tier' => Tier::Premium]);
+        $deal = DealFactory::new()->inStage('negotiation')->create(['company' => $company, 'venue' => $venue, 'package' => Package::Premium]);
 
         $this->move($deal->id(), ['stage' => 'won', 'expected' => 'negotiation']);
 
         self::assertResponseIsSuccessful();
         self::assertSame([
-            'action' => '/admin/crm/deals/'.$deal->id().'/tier',
+            'action' => '/admin/crm/deals/'.$deal->id().'/paket',
             'token' => 'csrf-token',
-            'expected' => 'basic',
-            'text' => '«Schloss Seeblick» hat heute den Tier Standard. Der Deal verkauft Premium.',
-        ], $this->answer()['tierOffer']);
+            'expected' => 'free',
+            'text' => '«Schloss Seeblick» hat heute das Paket Gratis. Der Deal verkauft Premium.',
+        ], $this->answer()['packageOffer']);
     }
 
     public function test_the_same_target_twice_is_a_no_op_without_a_second_row(): void
@@ -81,7 +81,7 @@ final class DealStageApiTest extends WebTestCase
         $this->move($deal->id(), ['stage' => 'offer', 'expected' => 'new']);
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['stage' => 'offer', 'closedOn' => null, 'tierOffer' => null], $this->answer());
+        self::assertSame(['stage' => 'offer', 'closedOn' => null, 'packageOffer' => null], $this->answer());
         self::assertSame(1, $this->auditRows($deal->id()));
         self::assertSame(1, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_activity_deals WHERE deal_id = ?', [$deal->id()]));
     }

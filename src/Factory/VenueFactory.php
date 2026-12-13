@@ -7,8 +7,9 @@ namespace App\Factory;
 use App\Geo\Entity\Canton;
 use App\Geo\Entity\Town;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\OwnCatering;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
@@ -83,6 +84,22 @@ final class VenueFactory extends PersistentObjectFactory
         return $this->afterInstantiate(static fn (Venue $venue) => $venue->changeMainKind($kind));
     }
 
+    /**
+     * The package the venue bought (#65). Without this state a venue is Gratis, like every new one.
+     */
+    public function package(Package $package): self
+    {
+        return $this->afterInstantiate(static fn (Venue $venue) => $venue->changePackage($package, $venue->award()));
+    }
+
+    /**
+     * The award staff gave the venue (#65), which says nothing about its package. Without this state it has none.
+     */
+    public function award(?Award $award): self
+    {
+        return $this->afterInstantiate(static fn (Venue $venue) => $venue->changePackage($venue->package(), $award));
+    }
+
     protected function initialize(): static
     {
         return $this->beforeInstantiate(static function (array $attributes): array {
@@ -110,7 +127,6 @@ final class VenueFactory extends PersistentObjectFactory
     {
         return [
             'name' => self::faker()->randomElement(self::NAME_PREFIXES).' '.self::faker()->lastName(),
-            'tier' => Tier::Basic,
             'status' => VenueStatus::Published,
             'capacityMax' => 120,
             'capacityMin' => null,

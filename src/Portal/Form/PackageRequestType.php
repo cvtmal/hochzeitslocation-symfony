@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Portal\Form;
 
-use App\Portal\ValueObject\RequestedPackage;
+use App\Venues\ValueObject\Package;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
@@ -13,11 +13,11 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * The request for a paid package on the price page. Labels are in `site/offer/_form.html.twig`, except the
- * two radios, which take the package names. `website` is the honeypot. The form sits in a page that is cached
+ * two radios, which take the names of the paid packages (`Package` translates itself, domain `venues`). `website`
+ * is the honeypot. The form sits in a page that is cached
  * for every visitor, so nothing here differs per visitor.
  */
 final class PackageRequestType extends AbstractType
@@ -26,9 +26,10 @@ final class PackageRequestType extends AbstractType
     {
         $builder
             ->add('package', EnumType::class, [
-                'class' => RequestedPackage::class,
+                'class' => Package::class,
+                'choices' => PackageRequestData::requestable(),
                 'expanded' => true,
-                'choice_label' => static fn (RequestedPackage $package): TranslatableMessage => $package->label(),
+                'choice_label' => static fn (Package $package): Package => $package,
                 'invalid_message' => 'package_request.package.required',
             ])
             ->add('name', TextType::class, ['attr' => ['autocomplete' => 'name']])

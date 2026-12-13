@@ -75,9 +75,18 @@ final class DemoStoryTest extends KernelTestCase
         self::assertSame(2, $this->rows('SELECT count(*) FROM venues WHERE town_id IS NULL AND canton_code IS NOT NULL'));
         self::assertSame(0, $this->rows('SELECT count(*) FROM venues WHERE town_id IS NULL AND (zip IS NOT NULL OR street IS NOT NULL OR lat IS NOT NULL)'));
         self::assertSame(1, $this->rows('SELECT count(*) FROM venue_translations WHERE region IS NOT NULL'));
+        // #65: 9 Premium, 21 Standard, 30 Gratis; in each package some venues have an award and some have none.
         self::assertSame(
-            ['beliebte_location' => 3, 'empfehlung' => 6, 'top_premium' => 9, 'premium' => 12, 'basic' => 30],
-            array_map('intval', $this->connection->fetchAllKeyValue('SELECT tier, count(*) FROM venues GROUP BY tier ORDER BY min(tier_rank)')),
+            ['premium' => 9, 'standard' => 21, 'free' => 30],
+            array_map('intval', $this->connection->fetchAllKeyValue('SELECT package, count(*) FROM venues GROUP BY package ORDER BY min(package_rank)')),
+        );
+        self::assertSame(
+            ['premium' => 3, 'standard' => 3, 'free' => 3],
+            array_map('intval', $this->connection->fetchAllKeyValue('SELECT package, count(award) FROM venues GROUP BY package ORDER BY min(package_rank)')),
+        );
+        self::assertSame(
+            ['beliebte_location' => 3, 'empfehlung' => 6],
+            array_map('intval', $this->connection->fetchAllKeyValue('SELECT award, count(*) FROM venues WHERE award IS NOT NULL GROUP BY award ORDER BY award')),
         );
         self::assertSame(DemoStory::VENUES, $this->rows("SELECT count(DISTINCT slug) FROM venue_translations WHERE locale = 'de'"));
         self::assertSame(DemoStory::VENUES, $this->rows('SELECT count(DISTINCT name) FROM venues'));

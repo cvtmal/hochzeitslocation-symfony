@@ -9,8 +9,9 @@ use App\Venues\ValueObject\Content\LegacyVenue;
 
 /**
  * Writes the paths #21 owns (D7) into a venue.yaml and keeps every other key, because #32
- * overlays the same files and a re-run must not wipe that. `tier` is written only when the
- * file has none: #32 sets the paying tiers. photos/, rooms/ and documents/ are never touched.
+ * overlays the same files and a re-run must not wipe that. `package` and `award` are never
+ * written (#65): a folder without them imports as Gratis without an award, or leaves an
+ * existing venue's pair alone. photos/, rooms/ and documents/ are never touched.
  *
  * The output is deterministic, so a second run with the same data leaves the file's bytes
  * alone. Comments do not survive a change.
@@ -22,7 +23,6 @@ final class LegacyFolderWriter
     public const string UNCHANGED = 'unchanged';
 
     private const string FILE = 'venue.yaml';
-    private const string DEFAULT_TIER = 'basic';
 
     /** The sections #21 writes into, which must be maps when present. */
     private const array SECTIONS = ['capacity', 'address', 'contact', 'translations', 'translations.de'];
@@ -54,7 +54,6 @@ final class LegacyFolderWriter
     private static function apply(\stdClass $document, LegacyVenue $venue): void
     {
         $document->name = $venue->name;
-        $document->tier ??= self::DEFAULT_TIER;
         $document->capacity ??= new \stdClass();
         $document->capacity->max = $venue->capacityMax;
 

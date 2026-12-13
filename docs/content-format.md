@@ -44,13 +44,14 @@ change either: they keep a room's photos attached to it when rooms are reordered
 
 ## Example
 
-Every field, with fictional values. Only `name`, `tier`, `capacity.max` and
+Every field, with fictional values. Only `name`, `capacity.max` and
 `translations.de.summary` are required. A venue may have no address at all.
 
 ```yaml
 # yaml-language-server: $schema=../../../docs/content-format.schema.json
 name: Schloss Beispiel                # ≤ 150 characters, not translated; the URL slug comes from it
-tier: premium                         # beliebte_location | empfehlung | top_premium | premium | basic
+package: premium                      # optional: free | standard | premium; missing = free for a new venue, no change for an existing one
+award: empfehlung                     # optional: empfehlung | beliebte_location; missing = none for a new venue, no change for an existing one
 main_kind: castle                     # optional in a file, required for a published venue; one of the 13 kinds below
 status: published                     # optional: published (default) or unpublished
 price_level: medium                   # optional: moderate | medium | exclusive
@@ -150,7 +151,8 @@ documents:                            # in display order; files in documents/
 | Field | Type and limits | Notes |
 |---|---|---|
 | `name` | text ≤ 150, required | Proper noun, not translated. Changing it changes the URL slug; the old slug redirects. |
-| `tier` | code, required | `beliebte_location`, `empfehlung`, `top_premium`, `premium`, `basic` (S6: sets the listing order). |
+| `package` | code | `free`, `standard`, `premium` (S19: sets the listing order and what the profile shows). Missing: a new venue is `free`, an existing venue keeps its package. |
+| `award` | code | `empfehlung`, `beliebte_location` (S19, given by staff). Missing: a new venue has none, an existing venue keeps its award. Null is not allowed. |
 | `main_kind` | code | The main kind (Haupt-Art), one of the 13 `kind` codes of the vocabulary below. A venue with `status: published` (the default) needs one; an unpublished venue may have none. It must not be repeated under `terms.kind`. |
 | `status` | code | `published` (default) or `unpublished` (hidden, kept). |
 | `price_level` | code | `moderate`, `medium`, `exclusive`. |
@@ -186,6 +188,18 @@ The wedding facts (`price_level`, `capacity.seated`, `capacity.standing`, `party
 and the detail page shows nothing for it. Nothing is inferred: set a fact only when the
 venue stated it. The import applies a folder as a whole, so a field omitted on an update
 resets to unknown.
+
+`package` and `award` are the one exception (#65): the import changes them only when the
+key is in the file, each on its own. A new venue without the keys is `free` and has no
+award. An existing venue without them keeps its package and its award, also with
+`--overwrite-cms-edits`, so a paid package never falls back to Gratis through an import.
+Neither key takes null, like `main_kind` and `price_level`: `award: null` fails the schema,
+so a folder cannot take an award away; do that in the CMS card "Paket". The import is not a
+sale: whatever package it sets, it creates no invoice task and no CRM entry.
+
+The key `tier` left the format with #65, so a folder that still holds `tier:` fails the
+schema (`/: Unknown properties: tier`) until the line is removed, for example with
+`sed -i '' '/^tier:/d' <folder>/venue.yaml`.
 
 ### Vocabulary
 
@@ -287,8 +301,8 @@ lists the venue as `cms_edited` instead. The guard is per venue, not per field: 
 change to a field the CMS never touched is not applied either.
 
 - To take the folder's content again, run the import with `--overwrite-cms-edits` (with
-  `--only=<key>` for one venue). The folder then replaces the venue as a whole and the mark
-  is cleared; a later import applies the folder as usual.
+  `--only=<key>` for one venue). The folder then replaces the venue as a whole (its package
+  and award only when the folder has the key) and the mark is cleared; a later import applies the folder as usual.
 - To keep the CMS version for good, leave it: the folder is skipped on every run. Changes
   to it belong in the CMS from then on, or in the folder followed by an overwrite.
 - A venue deleted in the CMS keeps its key in `venue_deleted_content_keys`, so its folder
@@ -312,7 +326,7 @@ first line comment; the path is relative to the `venue.yaml`:
 # yaml-language-server: $schema=<path to the checkout>/docs/content-format.schema.json
 ```
 
-The editor then completes codes (`tier`, `main_kind`, `terms.kind`, …) and shows each field's limits.
+The editor then completes codes (`package`, `main_kind`, `terms.kind`, …) and shows each field's limits.
 
 ## Generated folders
 
@@ -327,8 +341,8 @@ add to a generated file:
 - `contact.phone`, `contact.inquiry_email`, `contact.website`
 - `translations.de.summary`, `translations.de.description`, `translations.de.region`
 
-A value the CSV no longer holds removes its path. `tier` is written only when the file has
-none, so a tier set later survives a re-export. Comments do not survive a re-export that
+A value the CSV no longer holds removes its path. `package` and `award` are never written,
+so a pair set by hand survives a re-export. Comments do not survive a re-export that
 changes the file. The export removes no folder: one the CSV no longer has is reported as
 stale. `photos/`, `rooms/` and `documents/` are never touched.
 
@@ -355,7 +369,7 @@ It owns exactly these paths and keeps every other key, including the paths above
   `translations.de.parking_text`
 - `photos` and the files in `photos/`
 
-It never touches `tier`, `apero_location`, `faq.daylight`, `terms.style`, `terms.furniture`,
+It never touches `package`, `award`, `apero_location`, `faq.daylight`, `terms.style`, `terms.furniture`,
 `rooms`, `documents` or `contact.instagram`. `main_kind` is the first kind of the CSV's `Typ`
 and `terms.kind` its further kinds; an empty `Typ`, or one no table holds, gives
 `main_kind: special` and is reported, so the folder stays importable while it is published. A value the CSV no longer

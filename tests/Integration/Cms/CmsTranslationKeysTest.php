@@ -21,10 +21,10 @@ use App\Venues\Command\ChangeVenueBasics;
 use App\Venues\Command\ChangeVenueCapacity;
 use App\Venues\Command\ChangeVenueContact;
 use App\Venues\Command\ChangeVenueGooglePlace;
+use App\Venues\Command\ChangeVenuePackage;
 use App\Venues\Command\ChangeVenueRegions;
 use App\Venues\Command\ChangeVenueTerms;
 use App\Venues\Command\ChangeVenueTexts;
-use App\Venues\Command\ChangeVenueTier;
 use App\Venues\Command\ChangeVenueWeddingFacts;
 use App\Venues\Command\DescribeVenuePhoto;
 use App\Venues\Command\MoveVenuePhotoToRoom;
@@ -97,7 +97,7 @@ final class CmsTranslationKeysTest extends KernelTestCase
         $commands = [
             RecordVenueCreated::class, ChangeVenueBasics::class, ChangeVenueTexts::class, RelocateVenue::class,
             ChangeVenueTerms::class, ChangeVenueWeddingFacts::class, ChangeVenueContact::class, ChangeVenueCapacity::class, AnswerVenueFaq::class,
-            ChangeVenueTier::class, PublishVenue::class, UnpublishVenue::class,
+            ChangeVenuePackage::class, PublishVenue::class, UnpublishVenue::class,
             AddVenuePhoto::class, ReorderVenuePhotos::class, DescribeVenuePhoto::class, MoveVenuePhotoToRoom::class, RemoveVenuePhoto::class,
             AddRoom::class, ChangeRoom::class, ReorderRooms::class, RemoveRoom::class,
             AddVenueDocument::class, RetitleVenueDocument::class, ReorderVenueDocuments::class, RemoveVenueDocument::class,
@@ -106,8 +106,8 @@ final class CmsTranslationKeysTest extends KernelTestCase
         foreach ($commands as $command) {
             $keys[] = 'history.command.'.substr($command, strrpos($command, '\\') + 1);
         }
-        // Retired in #53: the commands are gone, but old audit rows still name them in the Verlauf.
-        foreach (['RateVenue', 'AddVenueReview', 'ChangeVenueReview', 'RemoveVenueReview'] as $retired) {
+        // Retired in #53 and #65 (ChangeVenueTier): the commands are gone, but old audit rows still name them in the Verlauf.
+        foreach (['RateVenue', 'AddVenueReview', 'ChangeVenueReview', 'RemoveVenueReview', 'ChangeVenueTier'] as $retired) {
             $keys[] = 'history.command.'.$retired;
         }
 

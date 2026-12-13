@@ -1,0 +1,10 @@
+{#
+    A venue's package as a pill, with its award as a second pill beside it when it has one (#65). Include with
+    `with_context = false`: package (the value of Venues\ValueObject\Package), label (translated), award (the value of
+    Venues\ValueObject\Award; null or left out for none), award_label (translated; with an award). Hashes, so Admin
+    stays free of Venues; `PackageBadgeTest` pins them to the enums.
+#}
+{%- set package_tones = {premium: 'green', standard: 'blue', free: 'grey'} -%}
+{%- set award_tones = {beliebte_location: 'pink', empfehlung: 'amber'} -%}
+{{- include('admin/components/_pill.html.twig', {label: label, tone: package_tones[package]|default('grey')}, with_context = false) -}}
+{%- if award|default(null) %} {{ include('admin/components/_pill.html.twig', {label: award_label, tone: award_tones[award]|default('grey')}, with_context = false) }}{% endif -%}

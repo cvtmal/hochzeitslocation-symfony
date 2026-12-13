@@ -16,7 +16,7 @@ use App\Factory\DealFactory;
 use App\Factory\VenueFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\RollsBackDatabase;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -35,7 +35,7 @@ final class DealListQueryTest extends KernelTestCase
         $deal = DealFactory::new()->inStage('offer')->create([
             'name' => 'Premium 2027',
             'company' => $company,
-            'tier' => Tier::Premium,
+            'package' => Package::Premium,
             'amountRappen' => 9_999_999_999,
             'expectedCloseOn' => new \DateTimeImmutable('2026-11-15'),
             'owner' => $owner,
@@ -45,7 +45,7 @@ final class DealListQueryTest extends KernelTestCase
 
         self::assertSame(1, $page->total);
         $row = $page->rows[0];
-        self::assertSame([$deal->id(), 'Premium 2027', $company->id(), 'Seeblick Events', 'offer', Tier::Premium, 9_999_999_999, 'Andrea Keller'], [$row->id, $row->name, $row->companyId, $row->companyName, $row->stage, $row->tier, $row->amountRappen, $row->ownerName]);
+        self::assertSame([$deal->id(), 'Premium 2027', $company->id(), 'Seeblick Events', 'offer', Package::Premium, 9_999_999_999, 'Andrea Keller'], [$row->id, $row->name, $row->companyId, $row->companyName, $row->stage, $row->package, $row->amountRappen, $row->ownerName]);
         self::assertSame('2026-11-15', $row->expectedCloseOn?->format('Y-m-d'));
     }
 

@@ -27,10 +27,12 @@
                             meta: when,
                         }, with_context = false) }}
                     {%- elseif entry.kind == 'system' -%}
+                        {#- A package change with an award has its own sentence; a value without a label reads as nothing. -#}
+                        {%- set sentence = entry.award ? labels.packageChangedWithAward : labels.system[entry.type] -%}
                         {{ include('admin/components/_timeline_item.html.twig', {
                             variant: 'system',
                             icon: 'history',
-                            title: labels.system[entry.type]|replace({'__venue__': entry.venueName, '__tier__': labels.tiers[entry.tier] ?? ''}),
+                            title: sentence|replace({'__venue__': entry.venueName, '__package__': labels.packages[entry.package] ?? '', '__award__': labels.awards[entry.award] ?? ''}),
                             meta: entry.actorName ? entry.actorName ~ ' · ' ~ when : when,
                         }, with_context = false) }}
                     {%- elseif entry.type == 'inquiry' -%}

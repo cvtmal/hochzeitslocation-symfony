@@ -7,7 +7,6 @@
     "additionalProperties": false,
     "required": [
         "name",
-        "tier",
         "capacity",
         "translations"
     ],
@@ -92,14 +91,20 @@
             "description": "Name of the venue (≤ 150, not translated). The URL slug is made from it.",
             "maxLength": 150
         },
-        "tier": {
-            "description": "Listing tier (S6): sets the order in listings.",
+        "package": {
+            "description": "Package the venue bought (S19): sets the order in listings and what the profile shows. Missing means free for a new venue and no change for an existing one.",
             "enum": [
-                "beliebte_location",
+                "free",
+                "standard",
+                "premium"
+            ],
+            "type": "string"
+        },
+        "award": {
+            "description": "Award staff gave the venue (S19). Missing means none for a new venue and no change for an existing one; the format cannot take an award away.",
+            "enum": [
                 "empfehlung",
-                "top_premium",
-                "premium",
-                "basic"
+                "beliebte_location"
             ],
             "type": "string"
         },

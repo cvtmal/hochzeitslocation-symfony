@@ -15,7 +15,8 @@ use App\Factory\DealFactory;
 use App\Factory\TaskFactory;
 use App\Factory\VenueFactory;
 use App\Tests\Support\Admin\AdminSession;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -49,7 +50,7 @@ final class DealRecordTest extends WebTestCase
     public function test_the_page_shows_the_deal_with_its_company_venue_and_contacts(): void
     {
         ['user' => $owner] = $this->logInAs(AdminRole::Editor);
-        $venue = VenueFactory::new()->withoutLocation(null)->create(['name' => 'Schloss Seeblick', 'tier' => Tier::Premium]);
+        $venue = VenueFactory::new()->withoutLocation(null)->package(Package::Standard)->award(Award::Empfehlung)->create(['name' => 'Schloss Seeblick']);
         $company = CompanyFactory::new()->withVenue($venue)->create(['name' => 'Seeblick Events']);
         ContactFactory::createOne(['firstName' => 'Laura', 'lastName' => 'Meier', 'company' => $company]);
         ContactFactory::createOne(['firstName' => 'Marc', 'lastName' => 'Widmer', 'company' => $company]);
@@ -58,7 +59,7 @@ final class DealRecordTest extends WebTestCase
             'name' => 'Premium 2027',
             'company' => $company,
             'venue' => $venue,
-            'tier' => Tier::Premium,
+            'package' => Package::Premium,
             'amountRappen' => 125050,
             'contractEndOn' => new \DateTimeImmutable('2027-12-31'),
             'owner' => $owner,
@@ -76,6 +77,8 @@ final class DealRecordTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#kontakte a, #kontakte button, #kontakte form'));
         self::assertSame('Schloss Seeblick', $crawler->filter('#location .crm-side__link')->text());
         self::assertSame('/admin/locations/'.$venue->number(), $crawler->filter('#location .crm-side__link')->attr('href'));
+        // The Eintrag's package and award (#65), not the package the deal sells.
+        self::assertSame(['Standard', 'Empfehlung'], $crawler->filter('#location .crm-side__detail .pill')->each(static fn (Crawler $pill): string => $pill->text()));
         self::assertSame('deal', $this->timelineProps($crawler)['kind']);
         self::assertSame('/admin/api/crm/deals/'.$deal->id().'/timeline', $this->timelineProps($crawler)['urls']['timeline'] ?? null);
         self::assertNull($this->timelineProps($crawler)['email']);
@@ -86,17 +89,17 @@ final class DealRecordTest extends WebTestCase
         $this->logInAs(AdminRole::Editor);
         $deal = DealFactory::createOne([
             'amountRappen' => 125050,
-            'tier' => Tier::Premium,
+            'package' => Package::Premium,
             'contractStartOn' => new \DateTimeImmutable('2027-01-01'),
         ]);
 
         $crawler = $this->client->request('GET', $this->url($deal));
 
         $fields = array_column($this->propertyProps($crawler)['fields'], null, 'name');
-        self::assertSame(['name', 'amount', 'tier', 'venue', 'contract_start', 'contract_end', 'expected_close', 'owner'], array_keys($fields));
+        self::assertSame(['name', 'amount', 'package', 'venue', 'contract_start', 'contract_end', 'expected_close', 'owner'], array_keys($fields));
         self::assertSame(['amount', '125050', "CHF 1'250.50", "1'250.50"], [$fields['amount']['type'], $fields['amount']['value'], $fields['amount']['display'], $fields['amount']['draft']]);
         self::assertSame(['date', '2027-01-01', '01.01.2027'], [$fields['contract_start']['type'], $fields['contract_start']['value'], $fields['contract_start']['display']]);
-        self::assertSame(['select', 'premium', 'Premium'], [$fields['tier']['type'], $fields['tier']['value'], $fields['tier']['display']]);
+        self::assertSame(['select', 'premium', 'Premium'], [$fields['package']['type'], $fields['package']['value'], $fields['package']['display']]);
         self::assertNull($fields['contract_end']['value']);
         self::assertSame("CHF 1'250.50", $crawler->filter('.record-properties .property__value')->eq(1)->text());
     }
@@ -340,7 +343,7 @@ final class DealRecordTest extends WebTestCase
         TaskFactory::createOne(['deal' => $deal]);
 
         // The deal with its company, venue and contacts, the owners with the sidebar's badge, the stages, the timeline's
-        // activities, the Aufgaben card, the tier offer, the access-request badge; with the user's refresh 8 in production
+        // activities, the Aufgaben card, the package offer, the access-request badge; with the user's refresh 8 in production
         // (N14's ceiling 9).
         self::assertSame(7, $this->queriesOf($this->url($deal)));
     }

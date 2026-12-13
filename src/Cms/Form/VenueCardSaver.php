@@ -6,6 +6,8 @@ namespace App\Cms\Form;
 
 use App\Cms\ReadModel\VenueEdit;
 use App\Cms\ValueObject\VenueCardSaveOutcome;
+use App\Venues\Command\ChangeVenuePackage;
+use App\Venues\Event\VenueEvents;
 use App\Venues\Exception\StaleEdit;
 use App\Venues\Exception\VenueNotFound;
 use App\Venues\Exception\VenueRuleViolation;
@@ -14,18 +16,23 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Saves one handled venue card form (D11): input equal to what was loaded dispatches nothing, so an idle
  * click leaves no audit row and no `cms_edited_at`. A stale save or a handler's refusal lands on the form,
  * which the caller re-renders by the outcome.
+ *
+ * The card "Paket" (#65, G15): when `ChangeVenuePackage` answers true, the package changed to a paid one, and
+ * `PaidPackageSet` goes out here, after the bus's commit, because the handler cannot run code after its own.
  */
 final readonly class VenueCardSaver
 {
     public function __construct(
         private MessageBusInterface $commandBus,
         private TranslatorInterface $translator,
+        private VenueEvents $events,
     ) {
     }
 
@@ -48,8 +55,9 @@ final readonly class VenueCardSaver
             return VenueCardSaveOutcome::Unchanged;
         }
 
+        $command = $data->toCommand($number, $edit, $changed);
         try {
-            $this->commandBus->dispatch($data->toCommand($number, $edit, $changed));
+            $envelope = $this->commandBus->dispatch($command);
         } catch (HandlerFailedException $failure) {
             if ([] !== $failure->getWrappedExceptions(VenueNotFound::class)) {
                 throw new NotFoundHttpException('Not Found');
@@ -65,6 +73,10 @@ final readonly class VenueCardSaver
             $target->addError(new FormError($this->translator->trans($violation->translationKey(), $violation->parameters, 'cms')));
 
             return VenueCardSaveOutcome::Invalid;
+        }
+
+        if ($command instanceof ChangeVenuePackage && true === $envelope->last(HandledStamp::class)?->getResult()) {
+            $this->events->paidPackageSet($edit->header->id, $command->package);
         }
 
         return VenueCardSaveOutcome::Saved;

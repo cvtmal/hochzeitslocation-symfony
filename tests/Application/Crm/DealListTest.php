@@ -9,7 +9,7 @@ use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
 use App\Tests\Support\Admin\AdminSession;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Test\Factories;
@@ -39,7 +39,7 @@ final class DealListTest extends WebTestCase
         $deal = DealFactory::new()->inStage('offer')->create([
             'name' => 'Premium 2027',
             'company' => $company,
-            'tier' => Tier::Premium,
+            'package' => Package::Premium,
             'amountRappen' => 240050,
             'expectedCloseOn' => new \DateTimeImmutable('2026-11-15'),
             'owner' => $owner,

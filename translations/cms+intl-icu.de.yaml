@@ -35,8 +35,8 @@ list:
     filter:
         search: Suchen
         search_placeholder: Name, Ort, PLZ oder Nummer
-        tier: Tier
-        all_tiers: Alle Tiers
+        package: Paket
+        all_packages: Alle Pakete
         canton: Kanton
         all_cantons: Alle Kantone
         canton_none: Ohne Kanton
@@ -49,13 +49,13 @@ list:
         invalid: Ein Filter war ungültig. Die Liste zeigt alle Einträge.
     chip:
         search: 'Suche: «{q}»'
-        tier: 'Tier: {label}'
+        package: 'Paket: {label}'
         canton: 'Kanton: {label}'
         address_missing: Ohne Adresse
         remove: 'Filter «{label}» entfernen'
     column:
         location: Eintrag
-        tier: Tier
+        package: Paket
         guests: Gäste
         photos: Fotos
         status: Status
@@ -117,6 +117,7 @@ editor:
         faq: Häufige Fragen
         google: Google-Bewertung
         regions: Regionen
+        package: Paket
         capacity: Maximale Gästezahl
     checklist:
         title: Bereit zum Publizieren
@@ -131,7 +132,6 @@ basics:
     field:
         name: Name
         slug: Adresse der Seite
-        tier: Tier
         capacity_min: Gäste min.
         capacity_max: Gäste max.
     help:
@@ -257,6 +257,14 @@ regions:
     placeholder:
         primary: Automatisch (Vorschlag)
 
+package:
+    hint: Das Paket bestimmt, was die öffentliche Seite des Eintrags zeigt.
+    field:
+        package: Paket
+        award: Auszeichnung
+    placeholder:
+        award: Keine Auszeichnung
+
 tri_state:
     yes: Ja
     no: Nein
@@ -313,6 +321,7 @@ history:
         ChangeVenueContact: den Kontakt geändert
         AnswerVenueFaq: die häufigen Fragen beantwortet
         ChangeVenueTier: den Tier geändert
+        ChangeVenuePackage: das Paket geändert
         PublishVenue: den Eintrag publiziert
         UnpublishVenue: den Eintrag offline genommen
         AddVenuePhoto: ein Foto hochgeladen

@@ -88,7 +88,14 @@ function systemTitle(entry) {
         return fill(label, { actor: entry.actorName, deal: entry.title, stage: props.labels.stages[entry.stage] ?? entry.stage });
     }
 
-    return fill(props.labels.system[entry.type], { venue: entry.venueName ?? '', tier: props.labels.tiers[entry.tier] ?? '' });
+    // A package change with an award has its own sentence; a value without a label reads as nothing.
+    const label = entry.award ? props.labels.packageChangedWithAward : props.labels.system[entry.type];
+
+    return fill(label, {
+        venue: entry.venueName ?? '',
+        package: props.labels.packages[entry.package] ?? '',
+        award: props.labels.awards[entry.award] ?? '',
+    });
 }
 
 // A stage change names its actor in the sentence (Company.dc.html).

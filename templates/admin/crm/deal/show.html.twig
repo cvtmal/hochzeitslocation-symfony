@@ -34,8 +34,8 @@
 {% endblock %}
 
 {% block record_actions %}
-    {%- if tier_offer -%}
-        <li><button class="dropdown__item" type="button" commandfor="deal-tier" command="show-modal">{{ 'deal.tier.action'|trans({}, 'crm') }}</button></li>
+    {%- if package_offer -%}
+        <li><button class="dropdown__item" type="button" commandfor="deal-package" command="show-modal">{{ 'deal.package.action'|trans({}, 'crm') }}</button></li>
     {%- endif -%}
     {%- if deal.renewable -%}
         <li><button class="dropdown__item" type="button" commandfor="deal-renew" command="show-modal">{{ 'deal.renew.action'|trans({}, 'crm') }}</button></li>
@@ -46,25 +46,25 @@
 {% endblock %}
 
 {% block record_dialogs %}
-    {% if tier_offer %}
+    {% if package_offer %}
         {% embed 'admin/components/_modal.html.twig' with {
-            id: 'deal-tier',
-            title: 'deal.tier.title'|trans({}, 'crm'),
-            close_label: 'deal.tier.close'|trans({}, 'crm'),
+            id: 'deal-package',
+            title: 'deal.package.title'|trans({}, 'crm'),
+            close_label: 'deal.package.close'|trans({}, 'crm'),
             deal: deal,
-            offer: tier_offer,
+            offer: package_offer,
         } only %}
             {% block body %}
-                <form id="deal-tier-form" method="post" action="{{ path('admin_crm_deals_apply_tier', {id: deal.id}) }}">
+                <form id="deal-package-form" method="post" action="{{ path('admin_crm_deals_apply_package', {id: deal.id}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
                     <input type="hidden" name="expected" value="{{ offer.current.value }}">
                     <input type="hidden" name="return_to" value="{{ path('admin_crm_deals_show', {id: deal.id}) }}">
-                    <p>{{ 'deal.tier.text'|trans({venue: offer.venueName, current: offer.current|trans, offered: offer.offered|trans}, 'crm') }}</p>
+                    <p>{{ 'deal.package.text'|trans({venue: offer.venueName, current: offer.current|trans, offered: offer.offered|trans}, 'crm') }}</p>
                 </form>
             {% endblock %}
             {% block footer %}
-                <form method="dialog"><button class="btn">{{ 'deal.tier.cancel'|trans({}, 'crm') }}</button></form>
-                {{ include('admin/components/_button.html.twig', {label: 'deal.tier.confirm'|trans({}, 'crm'), variant: 'primary', type: 'submit', attributes: {form: 'deal-tier-form'}}, with_context = false) }}
+                <form method="dialog"><button class="btn">{{ 'deal.package.cancel'|trans({}, 'crm') }}</button></form>
+                {{ include('admin/components/_button.html.twig', {label: 'deal.package.confirm'|trans({}, 'crm'), variant: 'primary', type: 'submit', attributes: {form: 'deal-package-form'}}, with_context = false) }}
             {% endblock %}
         {% endembed %}
     {% endif %}
@@ -154,7 +154,7 @@
                         <span class="crm-side__thumb">{{ admin_icon('landmark') }}</span>
                         <span class="crm-side__text">
                             <a class="crm-side__link" href="{{ path('admin_locations_edit', {number: deal.venue.number}) }}">{{ deal.venue.name }}</a>
-                            <span class="crm-side__detail">{{ deal.venue.tier|trans }}{% if deal.venue.place.isKnown %} · {{ deal.venue.place|trans }}{% endif %}</span>
+                            <span class="crm-side__detail">{{ include('admin/components/_package_badge.html.twig', {package: deal.venue.package.value, label: deal.venue.package|trans, award: deal.venue.award ? deal.venue.award.value : null, award_label: deal.venue.award ? deal.venue.award|trans : null}, with_context = false) }}{% if deal.venue.place.isKnown %} · {{ deal.venue.place|trans }}{% endif %}</span>
                         </span>
                     </li>
                 </ul>

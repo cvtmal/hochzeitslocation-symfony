@@ -52,7 +52,7 @@ final class CrmTranslationKeysTest extends KernelTestCase
             'timeline.entry.edit', 'timeline.entry.edit_body', 'timeline.entry.save', 'timeline.entry.cancel', 'timeline.entry.delete',
             'timeline.entry.delete_title', 'timeline.entry.delete_text', 'timeline.entry.delete_confirm', 'timeline.entry.deleted',
             'timeline.close', 'timeline.reload', 'timeline.session_gone', 'timeline.page_outdated', 'timeline.error', 'timeline.by',
-            'timeline.system.published', 'timeline.system.unpublished', 'timeline.system.tier_changed',
+            'timeline.system.published', 'timeline.system.unpublished', 'timeline.system.package_changed', 'timeline.system.package_changed_award',
             'timeline.inquiry.entry', 'timeline.inquiry.open',
             'timeline.email.to', 'timeline.email.cc', 'timeline.email.template', 'timeline.email.no_template', 'timeline.email.subject',
             'timeline.email.body', 'timeline.email.send', 'timeline.email.sent', 'timeline.email.status_sent', 'timeline.email.status_failed',

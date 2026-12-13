@@ -9,8 +9,8 @@ import { formatChf, groupDigits } from '../crm/money.js';
 
 // The pipeline (CRM-7, ADM-7, D12–D14). Drag, "Weiter →" and "Verschieben nach" share one move: optimistic, rolled back
 // on failure, `expected` the stage the card showed, so the first mover wins and the second gets a reload link (D17-b).
-// Moving to a lost stage asks for the reason first. A won move whose answer carries a `tierOffer` asks whether to apply
-// the tier: a native form that posts and comes back here (D20). Heads start from the server's totals, because a capped
+// Moving to a lost stage asks for the reason first. A won move whose answer carries a `packageOffer` asks whether to apply
+// the package: a native form that posts and comes back here (D20). Heads start from the server's totals, because a capped
 // column cannot be summed from its cards, and each move adds to them (N6). Props: `Crm\DealBoardProps`.
 const props = defineProps({
     columns: { type: Array, required: true }, // [{code, label, isWon, isLost, count, sumRappen, moreHref, cards}]
@@ -26,7 +26,7 @@ const lostPrompt = ref(null);
 const lostReason = ref('');
 const lostFailure = ref('');
 const lostField = ref(null);
-const tierPrompt = ref(null);
+const packagePrompt = ref(null);
 const board = ref(null);
 const reloadHref = window.location.href.split('#')[0];
 const returnTo = window.location.pathname + window.location.search;
@@ -117,7 +117,7 @@ async function move(card, fromCode, toCode, { reason = null, keyboard = true } =
         card.closedOn = answer.closedOn;
         card.lostReason = reason;
         announcement.value = props.labels.moved.replace('%deal', card.name).replace('%stage', to.label);
-        tierPrompt.value = answer.tierOffer ?? null;
+        packagePrompt.value = answer.packageOffer ?? null;
     } catch (error) {
         place(card, to, from, index);
         failure.value = failureOf(error, props.labels);
@@ -256,45 +256,45 @@ async function confirmLost() {
       </template>
     </UiModal>
     <UiModal
-      id="deal-tier"
-      :title="labels.tierTitle"
-      :close-label="labels.tierClose"
-      :open="tierPrompt !== null"
-      @close="tierPrompt = null"
+      id="deal-package"
+      :title="labels.packageTitle"
+      :close-label="labels.packageClose"
+      :open="packagePrompt !== null"
+      @close="packagePrompt = null"
     >
       <form
-        id="deal-tier-form"
+        id="deal-package-form"
         method="post"
-        :action="tierPrompt?.action"
+        :action="packagePrompt?.action"
       >
         <input
           type="hidden"
           name="_token"
-          :value="tierPrompt?.token"
+          :value="packagePrompt?.token"
         >
         <input
           type="hidden"
           name="expected"
-          :value="tierPrompt?.expected"
+          :value="packagePrompt?.expected"
         >
         <input
           type="hidden"
           name="return_to"
           :value="returnTo"
         >
-        <p>{{ tierPrompt?.text }}</p>
+        <p>{{ packagePrompt?.text }}</p>
       </form>
       <template #footer>
         <UiButton
-          :label="labels.tierCancel"
+          :label="labels.packageCancel"
           variant="ghost"
-          @click="tierPrompt = null"
+          @click="packagePrompt = null"
         />
         <UiButton
-          :label="labels.tierConfirm"
+          :label="labels.packageConfirm"
           variant="primary"
           type="submit"
-          form="deal-tier-form"
+          form="deal-package-form"
         />
       </template>
     </UiModal>

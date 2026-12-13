@@ -108,7 +108,7 @@ list:
         column:
             deal: Deal
             stage: Phase
-            tier: Tier
+            package: Paket
             amount: Wert
             close: Abschluss
             owner: Zuständig
@@ -157,7 +157,7 @@ create:
         company: Location
         company_of: 'Location: {name}'
         next: Weiter
-        tier_none: Kein Tier
+        package_none: Kein Paket
         venue_none: Kein Eintrag
         name_help: Zum Beispiel «Premium 2027».
     submit: Erfassen
@@ -268,7 +268,7 @@ deal:
         other: Anderer Grund
     board:
         open: 'Offen: CHF {sum} · {count, plural, one {# Deal} other {{n} Deals}}'
-        hint: Karten ziehen oder «Weiter →» bzw. das Menü «Verschieben nach» benutzen. Bei «Gewonnen» fragt das CRM, ob der Tier auf den Eintrag angewendet werden soll.
+        hint: Karten ziehen oder «Weiter →» bzw. das Menü «Verschieben nach» benutzen. Bei «Gewonnen» fragt das CRM, ob das Paket auf den Eintrag angewendet werden soll.
         to_list: Deals als Liste anzeigen
         filter: Filtern
         column_sum: CHF {sum}
@@ -297,21 +297,21 @@ deal:
         session_gone: Sitzung abgelaufen. Bitte die Seite neu laden.
         forbidden: Sitzung abgelaufen. Bitte die Seite neu laden.
         error: Verschieben nicht möglich. Bitte erneut versuchen.
-    tier:
-        action: Tier anwenden
-        title: Tier auf Eintrag anwenden
-        text: '«{venue}» hat heute den Tier {current}. Der Deal verkauft {offered}.'
-        confirm: Tier anwenden
+    package:
+        action: Paket anwenden
+        title: Paket auf Eintrag anwenden
+        text: '«{venue}» hat heute das Paket {current}. Der Deal verkauft {offered}.'
+        confirm: Paket anwenden
         cancel: Nicht jetzt
         close: Schliessen
         flash:
-            applied: Der Tier gilt jetzt auf dem Eintrag.
-            stale: Der Tier dieses Eintrags wurde inzwischen geändert. Bitte noch einmal prüfen.
-            gone: Für diesen Deal gibt es keinen Tier mehr anzuwenden.
+            applied: Das Paket gilt jetzt auf dem Eintrag.
+            stale: Das Paket dieses Eintrags wurde inzwischen geändert. Bitte noch einmal prüfen.
+            gone: Für diesen Deal gibt es kein Paket mehr anzuwenden.
     renew:
         action: Verlängern
         title: Deal verlängern
-        text: Ein neuer Deal für die nächste Vertragsperiode entsteht in der Phase «Neu». Location, Eintrag, Tier, Wert und Zuständige werden übernommen.
+        text: Ein neuer Deal für die nächste Vertragsperiode entsteht in der Phase «Neu». Location, Eintrag, Paket, Wert und Zuständige werden übernommen.
         confirm: Verlängern
         cancel: Abbrechen
         close: Schliessen
@@ -366,7 +366,7 @@ deal:
     property:
         name: Name
         venue: Eintrag
-        tier: Tier
+        package: Paket
         amount: Wert
         contract_start: Vertragsbeginn
         contract_end: Vertragsende
@@ -427,7 +427,8 @@ timeline:
     system:
         published: '«{venue}» publiziert'
         unpublished: '«{venue}» unpubliziert'
-        tier_changed: '«{venue}»: neu {tier}'
+        package_changed: '«{venue}»: Paket geändert, neu {package}'
+        package_changed_award: '«{venue}»: Paket geändert, neu {package} mit Auszeichnung {award}'
         deal_stage_changed: '{actor} hat den Deal «{deal}» auf {stage} verschoben'
         deal_stage_changed_anonymous: 'Deal «{deal}» auf {stage} verschoben'
     composer:

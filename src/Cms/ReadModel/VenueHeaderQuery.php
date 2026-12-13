@@ -7,7 +7,8 @@ namespace App\Cms\ReadModel;
 use App\Media\ValueObject\ImageVariants;
 use App\Media\ValueObject\Picture;
 use App\Shared\Translation\EnabledLocale;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenuePlace;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
@@ -34,7 +35,7 @@ final class VenueHeaderQuery
 
         $row = $this->connection->fetchAssociative(
             <<<'SQL'
-                SELECT v.id, v.number, v.name, v.tier, v.status, v.street, v.zip, v.content_key, v.cms_edited_at, v.updated_at,
+                SELECT v.id, v.number, v.name, v.package, v.award, v.status, v.street, v.zip, v.content_key, v.cms_edited_at, v.updated_at,
                        v.canton_code, tw.name AS town_name, t.slug, t.region,
                        cover.id AS cover_id, cover.width AS cover_width, cover.height AS cover_height,
                        cover.dominant_color AS cover_color, cover.variants AS cover_variants,
@@ -91,7 +92,8 @@ final class VenueHeaderQuery
             number: $number,
             id: (string) $row['id'],
             name: (string) $row['name'],
-            tier: Tier::from((string) $row['tier']),
+            package: Package::from((string) $row['package']),
+            award: null === $row['award'] ? null : Award::from((string) $row['award']),
             status: $status,
             isPublished: VenueStatus::Published === $status,
             place: VenuePlace::of(self::string($row['town_name']), self::string($row['canton_code']), self::string($row['region'])),

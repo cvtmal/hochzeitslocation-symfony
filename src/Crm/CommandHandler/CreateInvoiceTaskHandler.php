@@ -18,7 +18,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Nobody wrote it, so it has no `createdBy`, like a renewal task. It hangs on the company, so no deal owner applies:
- * the assignee is the company's owner, else the oldest admin. Whether it is due at all is `NewVenuePublished`'s call: this writes.
+ * the assignee is the company's owner, else the oldest admin. It is due the day it is written, by Zurich's calendar
+ * (G15). Whether it is due at all is `PaidPackageSet`'s call: this writes.
  */
 final class CreateInvoiceTaskHandler implements CommandHandlerInterface
 {
@@ -39,7 +40,7 @@ final class CreateInvoiceTaskHandler implements CommandHandlerInterface
         $this->em->persist(new Task(
             $command->id,
             $this->translator->trans('task.invoice_title', [], 'crm', $this->locales->default()),
-            TaskDueDate::daysAfter($this->clock->now(), CreateInvoiceTask::DUE_AFTER_DAYS),
+            new \DateTimeImmutable(TaskDueDate::today($this->clock->now())),
             $this->assignees->among($company->owner()) ?? throw NoTaskAssignee::forCompany($company->id()),
             null,
             company: $company,

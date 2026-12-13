@@ -14,8 +14,8 @@ use Doctrine\DBAL\Connection;
  * The near-me page's venues (#52): published ones with coordinates, on `ListingSql`'s published
  * predicate, so the page can never show a venue the listing would hide.
  *
- * - `within()`: those within RADIUS_KM of a point, nearest first (owner Q4: distance only, no
- *   tier), `v.number` breaking ties between venues on one town-centre point.
+ * - `within()`: those within RADIUS_KM of a point, nearest first (owner Q4 and D-016: distance only, no
+ *   package order), `v.number` breaking ties between venues on one town-centre point.
  * - `all()`: every one in number order, for the whole-Switzerland map before a location (Q3).
  *
  * Both are capped (refuse extreme input), well above today's 247 venues.

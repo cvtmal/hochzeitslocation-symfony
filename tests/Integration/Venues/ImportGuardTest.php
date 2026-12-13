@@ -235,7 +235,7 @@ final class ImportGuardTest extends KernelTestCase
     public function test_a_broken_folder_of_an_edited_venue_still_fails(): void
     {
         $this->importedAndEdited();
-        $this->content->rawYaml(self::KEY, "name: Kaputt\n  tier: basic\n");
+        $this->content->rawYaml(self::KEY, "name: Kaputt\n  status: published\n");
 
         self::assertSame(Command::FAILURE, $this->import(), $this->display());
 

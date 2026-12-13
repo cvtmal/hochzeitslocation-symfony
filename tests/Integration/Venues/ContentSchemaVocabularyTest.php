@@ -6,13 +6,14 @@ namespace App\Tests\Integration\Venues;
 
 use App\Geo\ValueObject\Canton;
 use App\Venues\ContentFormat;
+use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\TermGroup;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
@@ -30,7 +31,8 @@ final class ContentSchemaVocabularyTest extends KernelTestCase
      */
     public static function enums(): iterable
     {
-        yield 'tier' => ['properties.tier.enum', Tier::class];
+        yield 'package' => ['properties.package.enum', Package::class];
+        yield 'award' => ['properties.award.enum', Award::class];
         yield 'main kind' => ['properties.main_kind.enum', VenueKind::class];
         yield 'status' => ['properties.status.enum', VenueStatus::class];
         yield 'own catering' => ['properties.faq.properties.own_catering.enum', OwnCatering::class];

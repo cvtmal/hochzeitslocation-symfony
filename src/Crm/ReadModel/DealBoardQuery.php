@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Crm\ReadModel;
 
 use App\Crm\ValueObject\LostReason;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -21,9 +21,9 @@ final class DealBoardQuery
     private const string ZONE = 'Europe/Zurich';
 
     private const string CARDS = <<<'SQL'
-        SELECT id, name, company_name, stage_code, tier, amount_rappen, expected_close_on, closed_at, lost_reason, owner_name
+        SELECT id, name, company_name, stage_code, package, amount_rappen, expected_close_on, closed_at, lost_reason, owner_name
         FROM (
-            SELECT d.id, d.name, c.name AS company_name, d.stage_code, d.tier, d.amount_rappen, d.expected_close_on,
+            SELECT d.id, d.name, c.name AS company_name, d.stage_code, d.package, d.amount_rappen, d.expected_close_on,
                    d.closed_at, d.lost_reason, u.display_name AS owner_name,
                    (s.is_won OR s.is_lost) AS closed,
                    row_number() OVER (
@@ -96,7 +96,7 @@ final class DealBoardQuery
                 (string) $row['id'],
                 (string) $row['name'],
                 (string) $row['company_name'],
-                null === $row['tier'] ? null : Tier::from((string) $row['tier']),
+                null === $row['package'] ? null : Package::from((string) $row['package']),
                 null === $row['amount_rappen'] ? null : (int) $row['amount_rappen'],
                 null === $row['expected_close_on'] ? null : (string) $row['expected_close_on'],
                 null === $row['closed_at'] ? null : new \DateTimeImmutable((string) $row['closed_at'])->setTimezone($zone)->format('Y-m-d'),

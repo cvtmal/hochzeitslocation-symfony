@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Venues\Event;
 
+use App\Venues\ValueObject\Package;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
- * Publishes `NewVenuePublished` so the CRM can subscribe without Venues knowing it. As with `InquiryEvents`, a handler
- * cannot run code after its own `doctrine_transaction` commit, so whoever dispatched `PublishVenue` calls this when the
- * handler answered true: the CMS's publish and the portal's accept. Nothing a subscriber does may fail the publish:
- * everything is caught and logged.
+ * Publishes `PaidPackageSet` so the CRM can subscribe without Venues knowing it. As with `InquiryEvents`, a handler
+ * cannot run code after its own `doctrine_transaction` commit, so whoever dispatched `ChangeVenuePackage` calls this
+ * when the handler answered true. Nothing a subscriber does may fail the change: everything is caught and logged.
  */
 final readonly class VenueEvents
 {
@@ -21,13 +21,13 @@ final readonly class VenueEvents
     ) {
     }
 
-    public function newVenuePublished(string $venueId): void
+    public function paidPackageSet(string $venueId, Package $package): void
     {
         try {
-            $this->dispatcher->dispatch(new NewVenuePublished($venueId));
+            $this->dispatcher->dispatch(new PaidPackageSet($venueId, $package));
         } catch (\Throwable $exception) {
             // The values go into placeholders: the default logger prints nothing else of the context.
-            $this->logger->error('Venue {venue}: a NewVenuePublished subscriber failed ({exception_class} at {file}:{line}).', [
+            $this->logger->error('Venue {venue}: a PaidPackageSet subscriber failed ({exception_class} at {file}:{line}).', [
                 'venue' => $venueId,
                 'exception_class' => $exception::class,
                 'file' => $exception->getFile(),

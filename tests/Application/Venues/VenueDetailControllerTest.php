@@ -10,6 +10,8 @@ use App\Factory\VenueSlugHistoryFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Venues\DetailVenues;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PhoneNumber;
 use App\Venues\ValueObject\PriceLevel;
@@ -66,7 +68,9 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertSame('Schloss Seeblick: Hochzeit am See.', $crawler->filter('meta[name="description"]')->attr('content'));
         self::assertCount(1, $crawler->filter('h1'));
         self::assertStringContainsString('Schloss Seeblick', $crawler->filter('h1')->text());
-        self::assertSelectorTextContains('h1 .badge', 'Premium');
+        self::assertSame(['Premium', 'Beliebte Location'], $this->headBadges($crawler), 'Premium with an award: both, Premium first (R-9).');
+        self::assertSame('badge badge--premium', $crawler->filter('h1 .badge')->eq(0)->attr('class'));
+        self::assertSame('badge badge--award', $crawler->filter('h1 .badge')->eq(1)->attr('class'));
 
         // Nav: every item points at an existing section.
         $targets = $crawler->filter('.venue-nav a')->each(static fn (Crawler $a): string => (string) $a->attr('href'));
@@ -206,6 +210,35 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[style]'));
         self::assertCount(0, $crawler->filter('style'));
         self::assertCount(0, $crawler->filter('script:not([src]):not([type="application/ld+json"])'));
+    }
+
+    /**
+     * @return iterable<string, array{Package, ?Award, list<string>}>
+     */
+    public static function badges(): iterable
+    {
+        yield 'Premium without an award' => [Package::Premium, null, ['Premium']];
+        yield 'Premium with an award' => [Package::Premium, Award::Empfehlung, ['Premium', 'Empfehlung']];
+        yield 'Standard without an award' => [Package::Standard, null, []];
+        yield 'Standard with an award' => [Package::Standard, Award::Empfehlung, ['Empfehlung']];
+        yield 'Gratis without an award' => [Package::Free, null, []];
+        yield 'Gratis with an award' => [Package::Free, Award::BeliebteLocation, ['Beliebte Location']];
+    }
+
+    /**
+     * @param list<string> $expected
+     */
+    #[DataProvider('badges')]
+    public function test_the_head_shows_premium_and_then_the_award(Package $package, ?Award $award, array $expected): void
+    {
+        $venue = DetailVenues::minimal();
+        $venue->changePackage($package, $award);
+        $this->em->flush();
+
+        $crawler = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);
+
+        self::assertSame($expected, $this->headBadges($crawler));
+        self::assertStringStartsWith('Gartenhaus Minimal', $crawler->filter('h1')->text());
     }
 
     public function test_headers_are_publicly_cacheable_without_session(): void
@@ -518,6 +551,14 @@ final class VenueDetailControllerTest extends WebTestCase
             }
         }
         self::fail('No BreadcrumbList on the page.');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function headBadges(Crawler $crawler): array
+    {
+        return $crawler->filter('h1 .badge')->each(static fn (Crawler $badge): string => $badge->text());
     }
 
     private function page(string $uri): Crawler

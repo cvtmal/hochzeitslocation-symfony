@@ -22,6 +22,7 @@ use App\Tests\Integration\Search\ListingQueryTest;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Command\ChangeVenueBasics;
 use App\Venues\Command\ChangeVenueGooglePlace;
+use App\Venues\Command\ChangeVenuePackage;
 use App\Venues\Command\ChangeVenueTerms;
 use App\Venues\Command\ChangeVenueTexts;
 use App\Venues\Command\ChangeVenueWeddingFacts;
@@ -30,8 +31,9 @@ use App\Venues\Command\RelocateVenue;
 use App\Venues\CommandHandler\ChangeVenueTermsHandler;
 use App\Venues\CommandHandler\ChangeVenueWeddingFactsHandler;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\TermGroup;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -197,6 +199,13 @@ final class VenueCardFormsTest extends KernelTestCase
 
         foreach (VenueCard::cases() as $card) {
             $data = $card->dataClass()::from($edit);
+            if (VenueCard::Package === $card) {
+                // ChangeVenuePackage carries no form state (#65): no stale token and no field list, the pair is written whole.
+                $command = $data->toCommand($edit->number(), $edit, ['x']);
+                self::assertInstanceOf(ChangeVenuePackage::class, $command);
+                self::assertSame($edit->number(), $command->venueNumber);
+                continue;
+            }
             $command = get_object_vars($data->toCommand($edit->number(), $edit, ['x']));
 
             self::assertSame([$edit->number(), $edit->loadedAt, ['x']], [$command['venueNumber'], $command['loadedAt'], $command['changedFields']], $card->value);
@@ -225,15 +234,40 @@ final class VenueCardFormsTest extends KernelTestCase
         $form = $this->card(VenueCard::Basics, $edit);
         $values = self::values($form->createView());
         $values['name'] = 'Schloss Seeblick Neu';
-        $values['tier'] = Tier::TopPremium->value;
+        $values['capacityMax'] = '400';
         $form->submit($values);
 
         self::assertTrue($form->isValid(), (string) $form->getErrors(true));
         $changed = ChangedFields::between(VenueCard::Basics->dataClass()::from($edit), $form->getData());
-        self::assertSame(['name', 'tier'], $changed);
+        self::assertSame(['name', 'capacityMax'], $changed);
         $command = $form->getData()->toCommand($edit->number(), $edit, $changed);
         self::assertInstanceOf(ChangeVenueBasics::class, $command);
-        self::assertSame(['Schloss Seeblick Neu', null, Tier::TopPremium], [$command->name, $command->newSlug, $command->tier]);
+        self::assertSame(['Schloss Seeblick Neu', null, 400], [$command->name, $command->newSlug, $command->capacityMax]);
+    }
+
+    public function test_the_package_card_carries_package_and_award_to_its_command(): void
+    {
+        // full() is Premium with the award Beliebte Location.
+        $edit = $this->edit(DetailVenues::full($this->em));
+        $form = $this->card(VenueCard::Package, $edit);
+        $view = $form->createView();
+        self::assertSame(['premium', 'beliebte_location'], [$view['package']->vars['value'], $view['award']->vars['value']]);
+        $form->submit(self::merge(self::values($view), ['package' => 'standard', 'award' => '']));
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        $changed = ChangedFields::between(VenueCard::Package->dataClass()::from($edit), $form->getData());
+        self::assertSame(['package', 'award'], $changed);
+        $command = $form->getData()->toCommand($edit->number(), $edit, $changed);
+        self::assertInstanceOf(ChangeVenuePackage::class, $command);
+        self::assertSame([$edit->number(), Package::Standard, null], [$command->venueNumber, $command->package, $command->award]);
+
+        // The award on its own is a change too; the package then travels as loaded.
+        $awardOnly = $this->card(VenueCard::Package, $edit);
+        $awardOnly->submit(self::merge(self::values($awardOnly->createView()), ['award' => 'empfehlung']));
+        self::assertSame(['award'], ChangedFields::between(VenueCard::Package->dataClass()::from($edit), $awardOnly->getData()));
+        $command = $awardOnly->getData()->toCommand($edit->number(), $edit, ['award']);
+        self::assertInstanceOf(ChangeVenuePackage::class, $command);
+        self::assertSame([Package::Premium, Award::Empfehlung], [$command->package, $command->award]);
     }
 
     public function test_a_new_slug_is_passed_only_when_it_differs(): void
@@ -264,7 +298,6 @@ final class VenueCardFormsTest extends KernelTestCase
         yield 'max below min' => [VenueCard::Basics, ['capacityMin' => '200', 'capacityMax' => '100'], 'capacityMax'];
         yield 'max 0' => [VenueCard::Basics, ['capacityMax' => '0'], 'capacityMax'];
         yield 'max 50001' => [VenueCard::Basics, ['capacityMax' => '50001'], 'capacityMax'];
-        yield 'unknown tier' => [VenueCard::Basics, ['tier' => 'gold'], 'tier'];
         yield 'blank summary in the default locale' => [VenueCard::Texts, ['texts' => ['de' => ['summary' => ' ']]], 'texts'];
         yield 'summary too long' => [VenueCard::Texts, ['texts' => ['de' => ['summary' => str_repeat('a', 201)]]], 'texts'];
         yield 'description with a NUL' => [VenueCard::Texts, ['texts' => ['de' => ['description' => "a\0b"]]], 'texts'];
@@ -303,7 +336,10 @@ final class VenueCardFormsTest extends KernelTestCase
         yield 'unknown catering' => [VenueCard::Faq, ['ownCatering' => 'sometimes'], 'ownCatering'];
         yield 'a token with letters' => [VenueCard::Faq, ['loadedAt' => '17000x'], ''];
         yield 'a token of invalid UTF-8' => [VenueCard::Faq, ['loadedAt' => "17000\xff"], ''];
-        yield 'an unknown tier of invalid UTF-8' => [VenueCard::Basics, ['tier' => "\xff"], 'tier'];
+        yield 'unknown package' => [VenueCard::Package, ['package' => 'gold'], 'package'];
+        yield 'no package' => [VenueCard::Package, ['package' => ''], 'package'];
+        yield 'a package of invalid UTF-8' => [VenueCard::Package, ['package' => "\xff"], 'package'];
+        yield 'unknown award' => [VenueCard::Package, ['award' => 'best'], 'award'];
         yield 'place ID with a space' => [VenueCard::Google, ['placeId' => 'ChIJN1t tDeuEmsRUsoyG83frY4'], 'placeId'];
         yield 'place ID of 9 characters' => [VenueCard::Google, ['placeId' => 'ChIJN1t_t'], 'placeId'];
         yield 'place ID of invalid UTF-8' => [VenueCard::Google, ['placeId' => "ChIJN1t_tDeu\xffEmsRUso"], 'placeId'];
@@ -473,25 +509,25 @@ final class VenueCardFormsTest extends KernelTestCase
     public function test_the_create_form_builds_its_command(): void
     {
         $form = $this->forms->create(CreateVenueType::class, new CreateVenueData(), ['csrf_protection' => false]);
-        $form->submit(['name' => 'Neue Scheune', 'tier' => 'basic', 'capacityMax' => '120']);
+        $form->submit(['name' => 'Neue Scheune', 'capacityMax' => '120']);
 
         self::assertTrue($form->isValid(), (string) $form->getErrors(true));
         $command = $form->getData()->toCommand();
         self::assertInstanceOf(CreateVenue::class, $command);
-        self::assertSame(['Neue Scheune', Tier::Basic, 120], [$command->name, $command->tier, $command->capacityMax]);
+        self::assertSame(['Neue Scheune', 120], [$command->name, $command->capacityMax]);
 
         $refused = $this->forms->create(CreateVenueType::class, new CreateVenueData(), ['csrf_protection' => false]);
-        $refused->submit(['name' => '!!!', 'tier' => 'basic', 'capacityMax' => '120']);
+        $refused->submit(['name' => '!!!', 'capacityMax' => '120']);
         self::assertFalse($refused->isValid());
     }
 
     public function test_the_filter_form_builds_its_filter(): void
     {
         $form = $this->forms->createNamed('', VenueFilterType::class, new VenueFilterData());
-        $form->submit(['q' => 'zuerich', 'tier' => 'premium', 'canton' => 'none', 'address' => 'missing', 'status' => 'incomplete', 'sort' => 'name'], false);
+        $form->submit(['q' => 'zuerich', 'package' => 'premium', 'canton' => 'none', 'address' => 'missing', 'status' => 'incomplete', 'sort' => 'name'], false);
 
         self::assertTrue($form->isValid(), (string) $form->getErrors(true));
-        self::assertEquals(new VenueListFilter('zuerich', 'incomplete', Tier::Premium, 'none', true), $form->getData()->toFilter());
+        self::assertEquals(new VenueListFilter('zuerich', 'incomplete', Package::Premium, 'none', true), $form->getData()->toFilter());
 
         $refused = $this->forms->createNamed('', VenueFilterType::class, new VenueFilterData());
         $refused->submit(['status' => 'deleted', 'canton' => 'xx'], false);

@@ -9,11 +9,12 @@ use App\Tests\Support\Content\ContentFolder;
 use App\Tests\Support\Media\TestImages;
 use App\Venues\ContentReader;
 use App\Venues\Exception\InvalidContent;
+use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use PHPUnit\Framework\TestCase;
@@ -55,7 +56,8 @@ final class ContentReaderTest extends TestCase
 
         self::assertSame('schloss-beispiel', $venue->key);
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $venue->contentHash);
-        self::assertSame([Tier::Premium, VenueStatus::Published, 180, 20], [$venue->tier, $venue->status, $venue->capacityMax, $venue->capacityMin]);
+        self::assertSame([Package::Premium, Award::Empfehlung], [$venue->package, $venue->award]);
+        self::assertSame([VenueStatus::Published, 180, 20], [$venue->status, $venue->capacityMax, $venue->capacityMin]);
         self::assertSame(['8001', 'Zürich', 'zh'], [$venue->zip, $venue->townName, $venue->cantonCode]);
         self::assertSame(['0.9', 'Bahnhof Beispiel', '3.2', 'A1', '12.0', null], [$venue->stationKm, $venue->stationName, $venue->highwayKm, $venue->highwayName, $venue->airportKm, $venue->airportName]);
         self::assertSame([OwnCatering::Allowed, null], [$venue->ownCatering, $venue->daylight]);
@@ -86,6 +88,27 @@ final class ContentReaderTest extends TestCase
         self::assertSame(VenueStatus::Published, $venue->status);
         self::assertSame([VenueKind::Restaurant, false], [$venue->mainKind, $venue->aperoLocation]);
         self::assertSame([], $venue->photos);
+    }
+
+    public function test_a_folder_without_package_and_award_reads_them_as_absent(): void
+    {
+        $this->content->venue('a-venue');
+
+        $venue = $this->reader->read($this->content->folder('a-venue'));
+
+        self::assertSame([null, null], [$venue->package, $venue->award]);
+    }
+
+    public function test_package_and_award_are_read_each_on_its_own(): void
+    {
+        $this->content->venue('a-venue', ['package' => 'standard']);
+        $this->content->venue('b-venue', ['award' => 'beliebte_location']);
+
+        $withPackage = $this->reader->read($this->content->folder('a-venue'));
+        $withAward = $this->reader->read($this->content->folder('b-venue'));
+
+        self::assertSame([Package::Standard, null], [$withPackage->package, $withPackage->award]);
+        self::assertSame([null, Award::BeliebteLocation], [$withAward->package, $withAward->award]);
     }
 
     public function test_an_unpublished_folder_needs_no_main_kind(): void
@@ -183,6 +206,16 @@ final class ContentReaderTest extends TestCase
 
             return 'a-venue';
         }, 'must be a mapping'];
+        yield 'a tier, removed in #65' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['tier' => 'premium']);
+
+            return 'a-venue';
+        }, '/: Unknown properties: tier'];
+        yield 'an award without a value' => [static function (ContentFolder $c): string {
+            $c->rawYaml('a-venue', "name: Gasthaus Beispiel\naward: null\ncapacity: {max: 120}\ntranslations: {de: {summary: Kurz.}}\nstatus: unpublished\n");
+
+            return 'a-venue';
+        }, '/award:'];
         yield 'min above max' => [static function (ContentFolder $c): string {
             $c->venue('a-venue', ['capacity' => ['min' => 200, 'max' => 100]]);
 

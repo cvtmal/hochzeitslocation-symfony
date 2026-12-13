@@ -311,7 +311,7 @@ ui:
         section:
             button: Button
             pill: Status-Pill
-            tier_badge: Tier
+            package_badge: Paket und Auszeichnung
             avatar: Avatar
             card: Karte
             table: Tabelle

@@ -11,7 +11,6 @@ use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Venues\Command\CreateVenue;
 use App\Venues\Command\RelocateVenue;
 use App\Venues\Entity\Venue;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueStatus;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
@@ -77,7 +76,7 @@ final class VenueRegionTriggersTest extends KernelTestCase
 
     public function test_a_created_venue_has_no_region(): void
     {
-        $number = $this->dispatch(new CreateVenue('Neue Scheune', Tier::Basic, 80));
+        $number = $this->dispatch(new CreateVenue('Neue Scheune', 80));
         self::assertIsInt($number);
 
         self::assertSame(1, (int) $this->connection->fetchOne('SELECT count(*) FROM venues WHERE number = ?', [$number]));

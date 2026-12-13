@@ -10,7 +10,7 @@ use App\Venues\ValueObject\Content\OwnerPhoto;
 
 /**
  * Overlays the paths #32 owns (research D1) on a folder #21's export wrote, and keeps every
- * other key: #21's paths, `tier`, `apero_location`, `faq.daylight`, `terms.style`,
+ * other key: #21's paths, `package`, `award`, `apero_location`, `faq.daylight`, `terms.style`,
  * `terms.furniture`, rooms, documents. A value
  * the CSV no longer holds removes its path, and a section left empty goes with it. `summary`
  * stays #21's (D18), so the two exports never write the same path and either order leaves

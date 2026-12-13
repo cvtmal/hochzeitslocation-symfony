@@ -43,11 +43,18 @@
     </div>
 </section>
 
-{{ sg.section_open('tier-badge', 'tier_badge') }}
-    <div class="card__body styleguide__row">
-        {% for tier in ['beliebte_location', 'empfehlung', 'top_premium', 'premium', 'basic'] %}
-            {{ include('admin/components/_tier_badge.html.twig', {tier: tier, label: ('tier.' ~ tier)|trans({}, 'venues')}, with_context = false) }}
-        {% endfor %}
+{{ sg.section_open('package-badge', 'package_badge') }}
+    <div class="card__body styleguide__stack">
+        <div class="styleguide__row">
+            {% for package in ['premium', 'standard', 'free'] %}
+                {{ include('admin/components/_package_badge.html.twig', {package: package, label: ('package.' ~ package)|trans({}, 'venues')}, with_context = false) }}
+            {% endfor %}
+        </div>
+        <div class="styleguide__row">
+            {% for award in ['empfehlung', 'beliebte_location'] %}
+                {{ include('admin/components/_package_badge.html.twig', {package: 'standard', label: 'package.standard'|trans({}, 'venues'), award: award, award_label: ('award.' ~ award)|trans({}, 'venues')}, with_context = false) }}
+            {% endfor %}
+        </div>
     </div>
 </section>
 
@@ -194,7 +201,7 @@
     } only %}
         {% block media %}<span class="record-header__placeholder">{{ admin_icon('landmark') }}</span>{% endblock %}
         {% block meta %}
-            {{ include('admin/components/_tier_badge.html.twig', {tier: 'beliebte_location', label: 'tier.beliebte_location'|trans({}, 'venues')}, with_context = false) }}
+            {{ include('admin/components/_package_badge.html.twig', {package: 'premium', label: 'package.premium'|trans({}, 'venues'), award: 'beliebte_location', award_label: 'award.beliebte_location'|trans({}, 'venues')}, with_context = false) }}
             {{ include('admin/components/_pill.html.twig', {label: 'styleguide.pill_green'|trans({}, 'admin'), tone: 'green', dot: true}, with_context = false) }}
         {% endblock %}
         {% block actions %}

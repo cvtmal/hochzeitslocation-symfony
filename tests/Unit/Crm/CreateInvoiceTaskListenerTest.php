@@ -8,7 +8,8 @@ use App\Crm\Command\CreateCompanyForVenue;
 use App\Crm\Command\CreateInvoiceTask;
 use App\Crm\EventListener\CreateInvoiceTaskListener;
 use App\Crm\ReadModel\VenueCompanyQuery;
-use App\Venues\Event\NewVenuePublished;
+use App\Venues\Event\PaidPackageSet;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -25,7 +26,7 @@ final class CreateInvoiceTaskListenerTest extends TestCase
     {
         $bus = $this->recordingBus();
 
-        (new CreateInvoiceTaskListener($bus, $this->companies('company-1'), new NullLogger()))(new NewVenuePublished('venue-1'));
+        (new CreateInvoiceTaskListener($bus, $this->companies('company-1'), new NullLogger()))(new PaidPackageSet('venue-1', Package::Standard));
 
         self::assertCount(1, $bus->messages);
         self::assertInstanceOf(CreateInvoiceTask::class, $bus->messages[0]);
@@ -36,7 +37,7 @@ final class CreateInvoiceTaskListenerTest extends TestCase
     {
         $bus = $this->recordingBus();
 
-        (new CreateInvoiceTaskListener($bus, $this->companies(false), new NullLogger()))(new NewVenuePublished('venue-1'));
+        (new CreateInvoiceTaskListener($bus, $this->companies(false), new NullLogger()))(new PaidPackageSet('venue-1', Package::Standard));
 
         self::assertCount(2, $bus->messages);
         self::assertInstanceOf(CreateCompanyForVenue::class, $bus->messages[0]);
@@ -64,7 +65,7 @@ final class CreateInvoiceTaskListenerTest extends TestCase
         $output = fopen('php://memory', 'w+');
         self::assertIsResource($output);
 
-        (new CreateInvoiceTaskListener($bus, $this->companies('company-1'), new Logger(LogLevel::ERROR, $output)))(new NewVenuePublished('venue-1'));
+        (new CreateInvoiceTaskListener($bus, $this->companies('company-1'), new Logger(LogLevel::ERROR, $output)))(new PaidPackageSet('venue-1', Package::Standard));
 
         $line = (string) stream_get_contents($output, offset: 0);
         self::assertStringContainsString('[error] Venue venue-1: writing the invoice task failed ('.$class.' at '.__FILE__.':', $line);

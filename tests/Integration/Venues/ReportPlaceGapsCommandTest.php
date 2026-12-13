@@ -11,7 +11,6 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Command\RelocateVenue;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueStatus;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -142,7 +141,6 @@ final class ReportPlaceGapsCommandTest extends KernelTestCase
     {
         $venue = VenueFactory::createOne([
             'name' => 'Seehaus Kriens',
-            'tier' => Tier::Basic,
             'status' => VenueStatus::Published,
             'town' => DetailVenues::town('Kriens'),
             'capacityMin' => null,

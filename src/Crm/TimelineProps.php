@@ -12,7 +12,8 @@ use App\Crm\ReadModel\OwnerOption;
 use App\Crm\ReadModel\TimelineEntry;
 use App\Crm\ReadModel\TimelineQuery;
 use App\Crm\ValueObject\RecordKind;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -173,9 +174,14 @@ final readonly class TimelineProps
      */
     private function labels(): array
     {
-        $tiers = [];
-        foreach (Tier::cases() as $tier) {
-            $tiers[$tier->value] = $tier->trans($this->translator);
+        $packages = [];
+        foreach (Package::cases() as $package) {
+            $packages[$package->value] = $package->trans($this->translator);
+        }
+
+        $awards = [];
+        foreach (Award::cases() as $award) {
+            $awards[$award->value] = $award->trans($this->translator);
         }
 
         $stages = [];
@@ -188,12 +194,14 @@ final readonly class TimelineProps
             'system' => [
                 TimelineEntry::EVENT_PUBLISHED => $this->crm('timeline.system.published', ['venue' => '__venue__']),
                 TimelineEntry::EVENT_UNPUBLISHED => $this->crm('timeline.system.unpublished', ['venue' => '__venue__']),
-                TimelineEntry::EVENT_TIER_CHANGED => $this->crm('timeline.system.tier_changed', ['venue' => '__venue__', 'tier' => '__tier__']),
+                TimelineEntry::EVENT_PACKAGE_CHANGED => $this->crm('timeline.system.package_changed', ['venue' => '__venue__', 'package' => '__package__']),
                 TimelineEntry::EVENT_DEAL_STAGE_CHANGED => $this->crm('timeline.system.deal_stage_changed', ['actor' => '__actor__', 'deal' => '__deal__', 'stage' => '__stage__']),
             ],
+            'packageChangedWithAward' => $this->crm('timeline.system.package_changed_award', ['venue' => '__venue__', 'package' => '__package__', 'award' => '__award__']),
             'dealStageChangedAnonymous' => $this->crm('timeline.system.deal_stage_changed_anonymous', ['deal' => '__deal__', 'stage' => '__stage__']),
             'inquiryEntry' => $this->crm('timeline.inquiry.entry', ['couple' => '__couple__', 'venue' => '__venue__']),
-            'tiers' => $tiers,
+            'packages' => $packages,
+            'awards' => $awards,
             'stages' => $stages,
         ];
     }

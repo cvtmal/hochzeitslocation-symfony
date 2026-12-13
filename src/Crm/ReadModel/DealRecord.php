@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Crm\ReadModel;
 
 use App\Crm\ValueObject\LostReason;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 
 /**
  * A deal record page: the deal with its names, its Location's contact rows, and what its forms offer.
@@ -24,7 +24,7 @@ final readonly class DealRecord
         public string $companyId,
         public string $companyName,
         public ?CompanyRecordVenue $venue,
-        public ?Tier $tier,
+        public ?Package $package,
         public ?int $amountRappen,
         public ?string $contractStartOn,
         public ?string $contractEndOn,

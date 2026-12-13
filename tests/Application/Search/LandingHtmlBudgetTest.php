@@ -11,8 +11,8 @@ use App\Geo\Entity\Town;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueTranslation;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PriceLevel;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -100,8 +100,9 @@ final class LandingHtmlBudgetTest extends WebTestCase
         $ambience = mb_substr(str_repeat('Romantisch und ländlich am See. ', 2), 0, 60);
         $venue = VenueFactory::new()
             ->mainKind(VenueKind::cases()[$i % \count(VenueKind::cases())])
+            ->package(0 === $i % 10 ? Package::Premium : Package::Free)
             ->afterInstantiate(static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::cases()[$i % 3]))
-            ->create(['name' => $this->venueName($i), 'capacityMin' => 40, 'capacityMax' => 1200, 'town' => $town, 'tier' => 0 === $i % 10 ? Tier::Premium : Tier::Basic]);
+            ->create(['name' => $this->venueName($i), 'capacityMin' => 40, 'capacityMax' => 1200, 'town' => $town]);
         VenueTranslationFactory::new()
             ->afterInstantiate(static fn (VenueTranslation $translation) => $translation->describeWedding($ambience, null, null, null))
             ->create(['venue' => $venue, 'summary' => $this->text(200, $i)]);

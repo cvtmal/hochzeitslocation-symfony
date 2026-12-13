@@ -171,12 +171,14 @@ access:
     highway: Nähe Autobahn
     airport: Nähe Flughafen
 
-tier:
-    beliebte_location: Beliebte Location
-    empfehlung: Empfehlung
-    top_premium: Top Premium
+package:
+    free: Gratis
+    standard: Standard
     premium: Premium
-    basic: Standard
+
+award:
+    empfehlung: Empfehlung
+    beliebte_location: Beliebte Location
 
 rating_highlight:
     food: Feines Essen

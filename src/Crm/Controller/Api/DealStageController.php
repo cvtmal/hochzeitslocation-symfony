@@ -7,10 +7,10 @@ namespace App\Crm\Controller\Api;
 use App\Admin\Security\AdminIdentity;
 use App\Crm\Command\MoveDealStage;
 use App\Crm\CrmApi;
+use App\Crm\PackageOfferProps;
+use App\Crm\ReadModel\DealPackageOfferQuery;
 use App\Crm\ReadModel\DealStageQuery;
 use App\Crm\ReadModel\DealStageState;
-use App\Crm\ReadModel\DealTierOfferQuery;
-use App\Crm\TierOfferProps;
 use App\Shared\Translation\LocalizedRoutes;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -24,10 +24,10 @@ use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * One move on the board (D17-a): `{"stage", "expected", "lostReason"}` in, `{"stage", "closedOn", "tierOffer"}` out, the
- * offer being the won prompt's form (D20). The deal already at the target answers without a dispatch, whatever `expected`
- * says, so two people choosing the same stage leave one audit row (D17-b, P1); the handler repeats the check under its
- * locks.
+ * One move on the board (D17-a): `{"stage", "expected", "lostReason"}` in, `{"stage", "closedOn", "packageOffer"}`
+ * out, the offer being the won prompt's form (D20). The deal already at the target answers without a dispatch, whatever
+ * `expected` says, so two people choosing the same stage leave one audit row (D17-b, P1); the handler repeats the check
+ * under its locks.
  */
 #[IsGranted('ROLE_EDITOR')]
 #[IsCsrfTokenValid('admin_api', tokenKey: 'X-CSRF-Token', methods: ['PATCH'], tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
@@ -40,8 +40,8 @@ final class DealStageController extends AbstractController
         #[CurrentUser] AdminIdentity $user,
         CrmApi $api,
         DealStageQuery $stages,
-        DealTierOfferQuery $offers,
-        TierOfferProps $offerProps,
+        DealPackageOfferQuery $offers,
+        PackageOfferProps $offerProps,
         MessageBusInterface $commandBus,
     ): JsonResponse {
         $move = $api->stageMove($request, $stages->codes());
@@ -69,10 +69,10 @@ final class DealStageController extends AbstractController
     }
 
     /**
-     * @param ?array<string, string> $tierOffer
+     * @param ?array<string, string> $packageOffer
      */
-    private static function answer(DealStageState $state, ?array $tierOffer): JsonResponse
+    private static function answer(DealStageState $state, ?array $packageOffer): JsonResponse
     {
-        return new JsonResponse(['stage' => $state->stage, 'closedOn' => $state->closedOn, 'tierOffer' => $tierOffer]);
+        return new JsonResponse(['stage' => $state->stage, 'closedOn' => $state->closedOn, 'packageOffer' => $packageOffer]);
     }
 }

@@ -40,6 +40,7 @@ final class NewLocationTest extends WebTestCase
         $number = $this->connection->fetchOne('SELECT number FROM venues WHERE name = ?', [self::NAME]);
         self::assertResponseRedirects('/konto/locations/'.$number.'/einrichten/texte', Response::HTTP_SEE_OTHER);
         self::assertSame(1, $this->managedDrafts($manager));
+        self::assertSame(['free', null], $this->connection->fetchNumeric('SELECT package, award FROM venues WHERE number = ?', [$number]));
 
         $crawler = $this->client->followRedirect();
         self::assertResponseIsSuccessful();
@@ -61,7 +62,7 @@ final class NewLocationTest extends WebTestCase
         self::assertSame(1, $this->managedDrafts($manager));
     }
 
-    public function test_the_form_has_no_tier_field(): void
+    public function test_the_form_has_no_package_or_award_field(): void
     {
         $this->logInAsManager();
 
@@ -69,7 +70,7 @@ final class NewLocationTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('form[name="new_location"] input[name="new_location[name]"]'));
-        self::assertCount(0, $crawler->filter('[name="new_location[tier]"]'));
+        self::assertCount(0, $crawler->filter('[name="new_location[package]"], [name="new_location[award]"]'));
     }
 
     public function test_possible_matches_show_and_nothing_is_written(): void

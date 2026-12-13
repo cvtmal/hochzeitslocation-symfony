@@ -15,10 +15,10 @@ use App\Venues\Command\ChangeVenueBasics;
 use App\Venues\Command\ChangeVenueCapacity;
 use App\Venues\Command\ChangeVenueContact;
 use App\Venues\Command\ChangeVenueGooglePlace;
+use App\Venues\Command\ChangeVenuePackage;
 use App\Venues\Command\ChangeVenueRegions;
 use App\Venues\Command\ChangeVenueTerms;
 use App\Venues\Command\ChangeVenueTexts;
-use App\Venues\Command\ChangeVenueTier;
 use App\Venues\Command\ChangeVenueWeddingFacts;
 use App\Venues\Command\DeleteVenue;
 use App\Venues\Command\DescribeVenuePhoto;
@@ -34,10 +34,11 @@ use App\Venues\Command\ReorderVenueDocuments;
 use App\Venues\Command\ReorderVenuePhotos;
 use App\Venues\Command\RetitleVenueDocument;
 use App\Venues\Command\UnpublishVenue;
+use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -73,7 +74,7 @@ final class VenueCommandAuditTest extends TestCase
         $text = 'GEHEIMTEXT';
         $changed = ['name', 'summary'];
 
-        yield 'basics' => [new ChangeVenueBasics(self::NUMBER, '1', $changed, 'Schloss Muster', 'schloss-muster', Tier::Premium, 10, 100)];
+        yield 'basics' => [new ChangeVenueBasics(self::NUMBER, '1', $changed, 'Schloss Muster', 'schloss-muster', 10, 100)];
         yield 'capacity' => [new ChangeVenueCapacity(self::NUMBER, '1', $changed, 180)];
         yield 'texts' => [new ChangeVenueTexts(self::NUMBER, '1', $changed, ['de' => ['summary' => $text, 'description' => $text, 'metaDescription' => $text, 'parkingText' => $text]])];
         yield 'relocate' => [new RelocateVenue(self::NUMBER, '1', $changed, '8706 Meilen', 'zh', 'Seestrasse 99', 47.123456, 8.654321, '1.5', $text, '2.5', $text, '30.0', $text, ['de' => 'Geheimregion'], true, true)];
@@ -85,7 +86,7 @@ final class VenueCommandAuditTest extends TestCase
         yield 'regions' => [new ChangeVenueRegions(self::NUMBER, '1', $changed, ['0199a1b2-0000-7000-8000-000000000001'], null, false)];
         yield 'google_place_assign' => [new AssignVenueGooglePlace(self::NUMBER, 'ChIJGEHEIM12345')];
         yield 'created' => [new RecordVenueCreated(self::NUMBER, 'Schloss Muster')];
-        yield 'tier' => [new ChangeVenueTier(self::NUMBER, Tier::Premium)];
+        yield 'package' => [new ChangeVenuePackage(self::NUMBER, Package::Premium, Award::Empfehlung)];
         yield 'publish' => [new PublishVenue(self::NUMBER)];
         yield 'unpublish' => [new UnpublishVenue(self::NUMBER)];
         yield 'delete' => [new DeleteVenue(self::NUMBER, 'Schloss Muster', 'schloss-muster')];
@@ -119,6 +120,21 @@ final class VenueCommandAuditTest extends TestCase
         foreach (self::SECRETS as $secret) {
             self::assertStringNotContainsString($secret, $summary);
         }
+    }
+
+    /**
+     * The command writes both values, so it names both, and their vocabulary values say what the venue has now.
+     */
+    public function test_the_package_command_names_the_package_and_the_award(): void
+    {
+        self::assertSame(
+            ['changed' => ['package', 'award'], 'package' => 'premium', 'award' => 'empfehlung'],
+            new ChangeVenuePackage(self::NUMBER, Package::Premium, Award::Empfehlung)->auditSummary(),
+        );
+        self::assertSame(
+            ['changed' => ['package', 'award'], 'package' => 'free', 'award' => null],
+            new ChangeVenuePackage(self::NUMBER, Package::Free, null)->auditSummary(),
+        );
     }
 
     public function test_a_form_command_lists_its_changed_fields(): void

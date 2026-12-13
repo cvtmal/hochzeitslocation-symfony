@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace App\Venues\ValueObject\Content;
 
+use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 
 /**
  * One validated content folder (venue.yaml and its files), as ContentReader read it.
  * Decimals are strings in the entities' format ('0.9', '6.50').
+ *
+ * `package` and `award` are null when the file has no such key (#65, D10): the import then
+ * leaves an existing venue's pair alone, and a new venue is Gratis without an award.
  */
 final readonly class VenueContent
 {
@@ -29,7 +33,8 @@ final readonly class VenueContent
         public string $key,
         public string $contentHash,
         public string $name,
-        public Tier $tier,
+        public ?Package $package,
+        public ?Award $award,
         public ?VenueKind $mainKind,
         public VenueStatus $status,
         public int $capacityMax,

@@ -108,6 +108,12 @@ final class VenueEditController extends AbstractController
         return $this->save(VenueCard::Regions, $number, $request);
     }
 
+    #[Route('/paket', name: 'admin_locations_package', methods: ['POST'])]
+    public function package(int $number, Request $request): Response
+    {
+        return $this->save(VenueCard::Package, $number, $request);
+    }
+
     private function save(VenueCard $card, int $number, Request $request): Response
     {
         $edit = $this->venue($number);

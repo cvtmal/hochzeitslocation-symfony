@@ -6,7 +6,7 @@ namespace App\Crm\Command;
 
 use App\Shared\Messenger\AuditableCommand;
 use App\Shared\Messenger\AuditSubject;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 
 /**
  * A new deal of a company (CRM-7). It always starts at `new` (N5). The id comes from EntityId::generate() before
@@ -19,7 +19,7 @@ final readonly class CreateDeal implements AuditableCommand
         public string $name,
         public string $companyId,
         public ?string $venueId = null,
-        public ?Tier $tier = null,
+        public ?Package $package = null,
         public ?int $amountRappen = null,
         public ?\DateTimeImmutable $contractStartOn = null,
         public ?\DateTimeImmutable $contractEndOn = null,
@@ -39,7 +39,7 @@ final readonly class CreateDeal implements AuditableCommand
             [
                 'name' => $this->name,
                 'venue' => $this->venueId,
-                'tier' => $this->tier,
+                'package' => $this->package,
                 'amount' => $this->amountRappen,
                 'contract_start' => $this->contractStartOn,
                 'contract_end' => $this->contractEndOn,

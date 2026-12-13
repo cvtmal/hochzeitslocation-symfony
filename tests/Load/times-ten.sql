@@ -3,7 +3,7 @@
 -- a fresh dump of the lane's seeded database; never against the lane or the test database.
 --
 -- Columns are listed from information_schema (not generated, not identity), so `number` and
--- `tier_rank` are left to the database and a new column needs no change here. Rooms are not
+-- `package_rank` are left to the database and a new column needs no change here. Rooms are not
 -- cloned, so room photos are left out too: a clone's card shows the same photos as its source.
 -- ListingQueryPerformanceTest keeps its own PHP clone (the perf stack has no dev packages).
 DO $$

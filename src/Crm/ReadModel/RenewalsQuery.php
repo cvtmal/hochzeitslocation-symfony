@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Crm\ReadModel;
 
 use App\Crm\ValueObject\RenewalWindow;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Psr\Clock\ClockInterface;
@@ -36,7 +36,7 @@ final class RenewalsQuery
     public function upcoming(int $limit): RenewalPreview
     {
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT d.id, d.tier, d.contract_end_on, d.amount_rappen,'
+            'SELECT d.id, d.package, d.contract_end_on, d.amount_rappen,'
             .' (SELECT c.name FROM crm_companies c WHERE c.id = d.company_id) AS company_name, COUNT(*) OVER () AS total '
             .self::SCOPE
             .' ORDER BY d.contract_end_on, d.id LIMIT :limit',
@@ -81,7 +81,7 @@ final class RenewalsQuery
         return new RenewalRow(
             (string) $row['id'],
             (string) $row['company_name'],
-            null === $row['tier'] ? null : Tier::from((string) $row['tier']),
+            null === $row['package'] ? null : Package::from((string) $row['package']),
             new \DateTimeImmutable((string) $row['contract_end_on']),
             null === $row['amount_rappen'] ? null : (int) $row['amount_rappen'],
         );

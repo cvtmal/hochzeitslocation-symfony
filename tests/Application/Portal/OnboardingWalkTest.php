@@ -76,7 +76,7 @@ final class OnboardingWalkTest extends WebTestCase
         $this->assertPublicPage($number, Response::HTTP_OK);
         self::assertSelectorTextContains('h1', self::NAME);
         self::assertSelectorTextContains('main', self::SUMMARY);
-        self::assertSame(1, $this->invoiceTasks($number));
+        self::assertSame(0, $this->invoiceTasks(), 'a first publication writes no invoice task (G15, #65)');
     }
 
     public function test_a_resubmitted_offline_location_goes_back_online(): void
@@ -106,7 +106,7 @@ final class OnboardingWalkTest extends WebTestCase
         $this->accept($number);
 
         $this->assertPublicPage($number, Response::HTTP_OK);
-        self::assertSame(1, $this->invoiceTasks($number));
+        self::assertSame(0, $this->invoiceTasks());
     }
 
     public function test_the_accepted_location_appears_in_listing_sitemap_and_canton_page(): void
@@ -363,12 +363,9 @@ final class OnboardingWalkTest extends WebTestCase
         return $slug;
     }
 
-    private function invoiceTasks(int $number): int
+    private function invoiceTasks(): int
     {
-        return (int) $this->connection->fetchOne(
-            "SELECT count(*) FROM crm_tasks t JOIN crm_companies l ON l.id = t.company_id JOIN venues v ON v.id = l.venue_id WHERE t.title = 'Rechnung stellen' AND v.number = ?",
-            [$number],
-        );
+        return (int) $this->connection->fetchOne("SELECT count(*) FROM crm_tasks WHERE title = 'Rechnung stellen'");
     }
 
     private function venueStatus(int $number): mixed

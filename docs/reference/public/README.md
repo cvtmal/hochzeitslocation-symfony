@@ -41,14 +41,14 @@ The target look for the public site (`docs/rpi-cycles.md` S15, BRD-1). From #35 
 | `ink` / `ink-strong` / `ink-muted` | `#484848` / `#000000` / `#6B6B66` | Text |
 | `accent` | `#FF0096` | Icons, logo pin, text from 24 px; never behind text |
 | `accent-strong` / `-hover` / `-active` | `#D1007A` / `#B4006A` / `#96005A` | Primary button, count badge, text links |
-| `accent-soft` | `#FFE3F2` | Selected state and tier badge, with `ink` only |
+| `accent-soft` | `#FFE3F2` | Selected state and award badge, with `ink` only |
 | `on-accent` | `#FFFFFF` | Text on `accent-strong` (5.26:1) |
 | `line` / `line-soft` | `#484848` / `#DEDFD6` | Input underline / decorative rule |
 | `focus` | `#000000` | 2 px outline, 2 px offset; on a photo add a white halo, `box-shadow: 0 0 0 6px #fff` |
 | `error` / `error-soft` | `#B3261E` / `#FBE9E7` | Errors |
 | `success` / `success-soft` | `#1B6E45` / `#E2F1E8` | Confirmation |
 | `disabled-ground` / `disabled-ink` | `#E6E6E0` / `#66665F` | Inactive buttons |
-| `tier-ground` / `tag-ground` / `overlay-ground` | aliases of `accent-soft` / `surface-alt` / `surface-alt` | Badge, tag, overlays |
+| `badge-ground` / `tag-ground` / `overlay-ground` | aliases of `accent-soft` / `surface-alt` / `surface-alt` | Award badge (the Premium badge is `accent-strong` with `on-accent`, #65), tag, overlays |
 | `overlay-circle` / `placeholder-ground` | `#E6E8DF` / `#E3E1D6` | Decorative circles, photo while loading |
 | `map-land` / `map-line` | `#FFFFFF` / `#8A8A82` | Canton fill, borders |
 | `map-hover` / `map-selected` / `map-lake` | `#FF0096` / `#700044` / `#6B8AA0` | Hover, selected, lakes |

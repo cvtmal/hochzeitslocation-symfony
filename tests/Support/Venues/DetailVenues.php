@@ -16,13 +16,14 @@ use App\Factory\VenueTranslationFactory;
 use App\Geo\Entity\Canton;
 use App\Geo\Entity\Town;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\OwnCatering;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\TermGroup;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\ORM\EntityManagerInterface;
@@ -42,9 +43,8 @@ final class DetailVenues
 
     public static function full(EntityManagerInterface $em, string $slug = self::FULL_SLUG, string $name = 'Schloss Seeblick'): Venue
     {
-        $venue = VenueFactory::new()->mainKind(VenueKind::Castle)->create([
+        $venue = VenueFactory::new()->mainKind(VenueKind::Castle)->package(Package::Premium)->award(Award::BeliebteLocation)->create([
             'name' => $name,
-            'tier' => Tier::Premium,
             'status' => VenueStatus::Published,
             'town' => self::town('Zürich'),
             'capacityMin' => 50,
@@ -123,7 +123,6 @@ final class DetailVenues
         $factory = null === $mainKind ? VenueFactory::new() : VenueFactory::new()->mainKind($mainKind);
         $venue = $factory->create([
             'name' => $name,
-            'tier' => Tier::Basic,
             'status' => VenueStatus::Published,
             'town' => self::town('Bern'),
             'capacityMin' => null,
@@ -183,7 +182,6 @@ final class DetailVenues
     {
         $venue = VenueFactory::new()->withoutLocation($canton)->create($attributes + [
             'name' => $name,
-            'tier' => Tier::Basic,
             'status' => VenueStatus::Published,
             'capacityMin' => null,
             'capacityMax' => 80,

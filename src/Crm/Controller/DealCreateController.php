@@ -6,6 +6,7 @@ namespace App\Crm\Controller;
 
 use App\Crm\Exception\ContractEndsBeforeStart;
 use App\Crm\Exception\InvalidPropertyValue;
+use App\Crm\Exception\PackageNotForSale;
 use App\Crm\Exception\VenueNotLinked;
 use App\Crm\Form\DealData;
 use App\Crm\Form\DealPickCompanyType;
@@ -89,6 +90,7 @@ final class DealCreateController extends AbstractController
         foreach ($failure->getWrappedExceptions() as $exception) {
             [$field, $key] = match (true) {
                 $exception instanceof InvalidPropertyValue => [self::FIELDS[$exception->field] ?? throw $failure, $exception->isRequired() ? 'api.required' : 'api.unknown_choice'],
+                $exception instanceof PackageNotForSale => ['package', 'api.unknown_choice'],
                 $exception instanceof ContractEndsBeforeStart => ['contractEnd', 'api.contract_ends_before_start'],
                 // The Eintrag changed between the read and the lock; the form has no Eintrag field (#56 D7).
                 $exception instanceof VenueNotLinked => [null, 'api.venue_not_linked'],

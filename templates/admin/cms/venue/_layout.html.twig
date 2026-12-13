@@ -5,7 +5,7 @@
     route whose tab is marked; default the current route, the editor sets `admin_locations_edit` so a re-rendered card
     POST keeps "Übersicht" marked), `record_crumb` (translated name of a tab page, #25: the last breadcrumb and the
     start of the title; the venue's name then links to the editor).
-    The header holds the cover, name, tier, status, the line "Nr. … · address · zuletzt bearbeitet …", Vorschau, Auf der
+    The header holds the cover, name, package and award, status, the line "Nr. … · address · zuletzt bearbeitet …", Vorschau, Auf der
     Website (published only), Publizieren or Unpublizieren, and for admins on an unpublished venue Löschen with its modal;
     the forms come from `cms_venue_action_form()`, so a controller passes nothing else (P20).
     Tabs and side panels come from the registries, `admin_record_tabs('venue', number)` and `admin_record_panels(…)`.
@@ -57,7 +57,7 @@
             {%- endif -%}
         {% endblock %}
         {% block meta %}
-            {{ include('admin/components/_tier_badge.html.twig', {tier: venue.tier.value, label: venue.tier|trans}, with_context = false) }}
+            {{ include('admin/components/_package_badge.html.twig', {package: venue.package.value, label: venue.package|trans, award: venue.award ? venue.award.value : null, award_label: venue.award ? venue.award|trans : null}, with_context = false) }}
             {{ include('admin/components/_pill.html.twig', {
                 label: ('list.status.' ~ venue.status.value)|trans({}, 'cms'),
                 tone: venue.status.value == 'published' ? 'green' : 'grey',

@@ -7,6 +7,8 @@ namespace App\Crm\ReadModel;
 use App\Admin\ReadModel\AuditLogQuery;
 use App\Crm\ValueObject\RecordKind;
 use App\Crm\ValueObject\TimelineCursor;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -15,7 +17,8 @@ use Doctrine\DBAL\Connection;
  * venue lookup and the audit rows: three statements for a company, one for a deal.
  *
  * The audit commands are plain class names, pinned to their classes by a test. Photos, rooms, texts and every other
- * venue edit never reach a timeline.
+ * venue edit never reach a timeline. Since #65 the package is the venue's commercial fact: the tier changes written
+ * before it stay in the audit log and are no longer read here.
  */
 final class TimelineQuery
 {
@@ -23,8 +26,7 @@ final class TimelineQuery
 
     private const string PUBLISH = 'App\Venues\Command\PublishVenue';
     private const string UNPUBLISH = 'App\Venues\Command\UnpublishVenue';
-    private const string BASICS = 'App\Venues\Command\ChangeVenueBasics';
-    private const string TIER = 'App\Venues\Command\ChangeVenueTier';
+    private const string PACKAGE = 'App\Venues\Command\ChangeVenuePackage';
 
     private const string ACTIVITY_COLUMNS = "a.id, a.type_code, a.occurred_at, a.actor_id, u.display_name AS actor_name, a.title, a.body, a.payload->>'to' AS payload_to, a.payload->>'cc' AS payload_cc, a.payload->>'status' AS payload_status, a.anonymised_at, il.inquiry_id, i.first_name AS inquiry_first_name, i.last_name AS inquiry_last_name";
 
@@ -34,7 +36,7 @@ final class TimelineQuery
     /**
      * @var list<string>
      */
-    public const array SYSTEM_COMMANDS = [self::PUBLISH, self::UNPUBLISH, self::BASICS, self::TIER];
+    public const array SYSTEM_COMMANDS = [self::PUBLISH, self::UNPUBLISH, self::PACKAGE];
 
     public function __construct(
         private readonly Connection $connection,
@@ -159,7 +161,6 @@ final class TimelineQuery
             self::SYSTEM_COMMANDS,
             $limit,
             null === $before ? null : [$before->at, $before->id],
-            [self::BASICS => 'tier'],
         );
 
         $entries = [];
@@ -167,9 +168,12 @@ final class TimelineQuery
             $event = match ($row->command) {
                 self::PUBLISH => TimelineEntry::EVENT_PUBLISHED,
                 self::UNPUBLISH => TimelineEntry::EVENT_UNPUBLISHED,
-                default => TimelineEntry::EVENT_TIER_CHANGED,
+                default => TimelineEntry::EVENT_PACKAGE_CHANGED,
             };
-            $tier = TimelineEntry::EVENT_TIER_CHANGED === $event && \is_string($row->changes['tier'] ?? null) ? $row->changes['tier'] : null;
+            // The row holds both values as the command wrote them; one this code does not know reads as none.
+            $isPackageChange = TimelineEntry::EVENT_PACKAGE_CHANGED === $event;
+            $package = $isPackageChange && \is_string($row->changes['package'] ?? null) ? Package::tryFrom($row->changes['package']) : null;
+            $award = $isPackageChange && \is_string($row->changes['award'] ?? null) ? Award::tryFrom($row->changes['award']) : null;
 
             $entries[] = new TimelineEntry(
                 TimelineEntry::SYSTEM,
@@ -183,7 +187,8 @@ final class TimelineQuery
                 false,
                 (int) $row->subjectId,
                 $names[$row->subjectId] ?? null,
-                $tier,
+                $package,
+                $award,
             );
         }
 

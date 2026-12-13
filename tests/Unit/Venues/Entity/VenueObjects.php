@@ -7,7 +7,6 @@ namespace App\Tests\Unit\Venues\Entity;
 use App\Geo\Entity\Canton;
 use App\Geo\Entity\Town;
 use App\Venues\Entity\Venue;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueStatus;
 
 /**
@@ -29,6 +28,6 @@ final class VenueObjects
     {
         $town ??= self::town();
 
-        return new Venue('Seehaus Mittelwil', Tier::Premium, VenueStatus::Published, 150, 20, $town, $town->zip(), 'Seestrasse 1', $town->lat(), $town->lng(), $contentKey);
+        return new Venue('Seehaus Mittelwil', VenueStatus::Published, 150, 20, $town, $town->zip(), 'Seestrasse 1', $town->lat(), $town->lng(), $contentKey);
     }
 }

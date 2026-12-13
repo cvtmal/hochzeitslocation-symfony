@@ -12,9 +12,10 @@ use App\Geo\Entity\Town;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
-use App\Venues\ValueObject\Tier;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -54,12 +55,14 @@ final class ListingControllerTest extends WebTestCase
 
     public function test_renders_hero_cards_and_facts(): void
     {
-        $premium = VenueFactory::createOne([
-            'name' => 'Schloss Seeburg', 'tier' => Tier::Premium, 'capacityMin' => 50, 'capacityMax' => 450, 'town' => $this->town('Stäfa'),
+        $premium = VenueFactory::new()->package(Package::Premium)->award(Award::BeliebteLocation)->create([
+            'name' => 'Schloss Seeburg', 'capacityMin' => 50, 'capacityMax' => 450, 'town' => $this->town('Stäfa'),
         ]);
         VenueTranslationFactory::createOne(['venue' => $premium, 'slug' => 'schloss-seeburg']);
-        $this->venue(['name' => 'Gasthof Linde'], ['slug' => 'gasthof-linde']);
-        $this->venue(['name' => 'Remise Au']);
+        $standard = VenueFactory::new()->package(Package::Standard)->create(['name' => 'Gasthof Linde']);
+        VenueTranslationFactory::createOne(['venue' => $standard, 'slug' => 'gasthof-linde']);
+        $free = VenueFactory::new()->award(Award::Empfehlung)->create(['name' => 'Remise Au']);
+        VenueTranslationFactory::createOne(['venue' => $free]);
 
         $crawler = $this->get('/locations');
 
@@ -71,22 +74,32 @@ final class ListingControllerTest extends WebTestCase
         $card = $this->card($crawler, 'Schloss Seeburg');
         self::assertSame('/location/schloss-seeburg', $card->filter('.card__link')->attr('href'));
         self::assertSame(['50 - 450', 'Stäfa'], $card->filter('.card-facts__item')->each(static fn (Crawler $item): string => $item->text()));
-        self::assertSame('Premium', $card->filter('.card__title .badge')->text());
+        self::assertSame(['Premium', 'Beliebte Location'], $this->badges($card), 'Premium with an award: both, Premium first (R-9).');
+        self::assertSame('badge badge--premium', $card->filter('.card__title .badge')->eq(0)->attr('class'));
+        self::assertSame('badge badge--award', $card->filter('.card__title .badge')->eq(1)->attr('class'));
         self::assertCount(0, $crawler->filter('.card__rating, .rating-summary__line'), 'No own rating on a card since #53.');
 
-        $basic = $this->card($crawler, 'Gasthof Linde');
-        self::assertSame('/location/gasthof-linde', $basic->filter('.card__link')->attr('href'));
-        self::assertCount(0, $basic->filter('.badge'));
+        $standard = $this->card($crawler, 'Gasthof Linde');
+        self::assertSame('/location/gasthof-linde', $standard->filter('.card__link')->attr('href'));
+        self::assertCount(0, $standard->filter('.badge'), 'Standard without an award: no badge.');
+
+        self::assertSame(['Empfehlung'], $this->badges($this->card($crawler, 'Remise Au')), 'Gratis with an award: the award only.');
+        self::assertSame(
+            ['Schloss Seeburg', 'Gasthof Linde', 'Remise Au'],
+            $crawler->filter('.card__link')->each(static fn (Crawler $link): string => $link->text()),
+            'Premium, Standard, Gratis: the award does not rank (S6).',
+        );
 
         $this->get('/locations?q=Linde');
         self::assertSelectorTextSame('.listing-hero__count', '1 Resultat');
     }
 
-    public function test_a_cards_tags_are_tags_and_its_tier_stays_a_badge(): void
+    public function test_a_cards_tags_are_tags_and_its_package_stays_a_badge(): void
     {
         $venue = VenueFactory::new()
+            ->package(Package::Premium)
             ->afterInstantiate(static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Medium))
-            ->create(['name' => 'Schloss Seeburg', 'tier' => Tier::Premium]);
+            ->create(['name' => 'Schloss Seeburg']);
         VenueTranslationFactory::createOne(['venue' => $venue]);
 
         $card = $this->card($this->get('/locations'), 'Schloss Seeburg');
@@ -99,11 +112,12 @@ final class ListingControllerTest extends WebTestCase
     public function test_carousel_and_image_loading(): void
     {
         foreach (['Schloss Seeburg', 'Gasthof Linde', 'Remise Au'] as $name) {
-            $venue = $this->venue(['name' => $name, 'tier' => Tier::Premium]);
+            $venue = VenueFactory::new()->package(Package::Premium)->create(['name' => $name]);
+            VenueTranslationFactory::createOne(['venue' => $venue]);
             VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
             VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 2]);
         }
-        $this->venue(['name' => 'Ohne Bilder']); // basic: always last
+        $this->venue(['name' => 'Ohne Bilder']); // Gratis: always last
 
         $crawler = $this->get('/locations');
 
@@ -595,6 +609,14 @@ final class ListingControllerTest extends WebTestCase
     private function chips(Crawler $crawler): array
     {
         return $crawler->filter('.filter-bar .chip')->each(static fn (Crawler $chip): string => $chip->text());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function badges(Crawler $card): array
+    {
+        return $card->filter('.card__title .badge')->each(static fn (Crawler $badge): string => $badge->text());
     }
 
     private function card(Crawler $crawler, string $name): Crawler

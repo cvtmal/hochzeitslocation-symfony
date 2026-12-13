@@ -24,10 +24,10 @@ const labels = {
     lostConfirm: 'Verschieben',
     lostCancel: 'Abbrechen',
     lostClose: 'Schliessen',
-    tierTitle: 'Tier auf Location anwenden',
-    tierConfirm: 'Tier anwenden',
-    tierCancel: 'Nicht jetzt',
-    tierClose: 'Schliessen',
+    packageTitle: 'Paket auf Eintrag anwenden',
+    packageConfirm: 'Paket anwenden',
+    packageCancel: 'Nicht jetzt',
+    packageClose: 'Schliessen',
     stale: 'Dieser Deal wurde inzwischen verschoben.',
     notFound: 'Dieser Deal existiert nicht mehr.',
     reload: 'Seite neu laden',
@@ -43,7 +43,7 @@ function card(id, overrides = {}) {
         company: 'Seeblick Events',
         href: `/admin/crm/deals/${id}`,
         stageUrl: `/admin/api/crm/deals/${id}/stage`,
-        tier: null,
+        package: null,
         amountRappen: 100000,
         expectedCloseOn: '2026-11-15',
         closedOn: null,
@@ -434,47 +434,47 @@ describe('DealBoardIsland', () => {
         expect(status(wrapper)).toBe('Deal a ist jetzt in Angebot.');
     });
 
-    it('asks to apply the tier when a won move answers an offer, with a native form', async () => {
-        const tierOffer = { action: '/admin/crm/deals/a/tier', token: 'csrf-token', expected: 'basic', text: '«Villa» hat heute den Tier Basic.' };
-        stubFetch(async () => json({ stage: 'won', closedOn: '2026-11-01', tierOffer }));
+    it('asks to apply the package when a won move answers an offer, with a native form', async () => {
+        const packageOffer = { action: '/admin/crm/deals/a/paket', token: 'csrf-token', expected: 'free', text: '«Villa» hat heute das Paket Gratis.' };
+        stubFetch(async () => json({ stage: 'won', closedOn: '2026-11-01', packageOffer }));
         const wrapper = island();
 
         await drag(wrapper, 'a', 'won');
         await flushPromises();
 
-        const form = wrapper.get('#deal-tier-form');
-        expect(wrapper.get('#deal-tier').attributes('open')).toBeDefined();
-        expect(form.text()).toContain('«Villa» hat heute den Tier Basic.');
+        const form = wrapper.get('#deal-package-form');
+        expect(wrapper.get('#deal-package').attributes('open')).toBeDefined();
+        expect(form.text()).toContain('«Villa» hat heute das Paket Gratis.');
         expect(form.attributes('method')).toBe('post');
-        expect(form.attributes('action')).toBe('/admin/crm/deals/a/tier');
+        expect(form.attributes('action')).toBe('/admin/crm/deals/a/paket');
         expect(form.get('[name="_token"]').element.value).toBe('csrf-token');
-        expect(form.get('[name="expected"]').element.value).toBe('basic');
+        expect(form.get('[name="expected"]').element.value).toBe('free');
         expect(form.get('[name="return_to"]').element.value).toBe(window.location.pathname + window.location.search);
-        expect(wrapper.get('#deal-tier button[type="submit"]').attributes('form')).toBe('deal-tier-form');
+        expect(wrapper.get('#deal-package button[type="submit"]').attributes('form')).toBe('deal-package-form');
     });
 
-    it('closes the tier prompt on Nicht jetzt and leaves the card won', async () => {
-        const tierOffer = { action: '/admin/crm/deals/a/tier', token: 'csrf-token', expected: 'basic', text: 'Text' };
-        stubFetch(async () => json({ stage: 'won', closedOn: '2026-11-01', tierOffer }));
+    it('closes the package prompt on Nicht jetzt and leaves the card won', async () => {
+        const packageOffer = { action: '/admin/crm/deals/a/paket', token: 'csrf-token', expected: 'free', text: 'Text' };
+        stubFetch(async () => json({ stage: 'won', closedOn: '2026-11-01', packageOffer }));
         const wrapper = island();
 
         await cardOf(wrapper, 'a').get('[data-deal-target="won"]').trigger('click');
         await flushPromises();
-        await wrapper.get('#deal-tier .modal__footer button').trigger('click');
+        await wrapper.get('#deal-package .modal__footer button').trigger('click');
         await flushPromises();
 
-        expect(wrapper.get('#deal-tier').attributes('open')).toBeUndefined();
+        expect(wrapper.get('#deal-package').attributes('open')).toBeUndefined();
         expect(cardsIn(wrapper, 'won')).toContain('a');
     });
 
     it('asks nothing when a won move answers no offer', async () => {
-        stubFetch(async () => json({ stage: 'won', closedOn: '2026-11-01', tierOffer: null }));
+        stubFetch(async () => json({ stage: 'won', closedOn: '2026-11-01', packageOffer: null }));
         const wrapper = island();
 
         await cardOf(wrapper, 'a').get('[data-deal-target="won"]').trigger('click');
         await flushPromises();
 
-        expect(wrapper.get('#deal-tier').attributes('open')).toBeUndefined();
+        expect(wrapper.get('#deal-package').attributes('open')).toBeUndefined();
     });
 
     it('sends one move per card at a time', async () => {

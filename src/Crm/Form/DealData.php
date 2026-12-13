@@ -6,7 +6,7 @@ namespace App\Crm\Form;
 
 use App\Crm\Command\CreateDeal;
 use App\Crm\ValueObject\TaskDueDate;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 
 /**
  * "Deal erfassen" (CRM-7), the second step: the deal of one company (N5). The rules are `PropertyConstraints`', set by
@@ -15,7 +15,7 @@ use App\Venues\ValueObject\Tier;
 final class DealData
 {
     public ?string $name = null;
-    public ?Tier $tier = null;
+    public ?Package $package = null;
     public ?int $amount = null;
     public ?string $contractStart = null;
     public ?string $contractEnd = null;
@@ -32,7 +32,7 @@ final class DealData
             (string) $this->name,
             $companyId,
             $venueId,
-            $this->tier,
+            $this->package,
             $this->amount,
             TaskDueDate::parse($this->contractStart),
             TaskDueDate::parse($this->contractEnd),

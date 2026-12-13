@@ -41,7 +41,7 @@ final class DealFactory extends PersistentObjectFactory
     {
         return [
             'id' => EntityId::generate(),
-            'name' => self::faker()->randomElement(['Premium 2027', 'Top Premium 2027', 'Empfehlung 2027', 'Verlängerung 2027', 'Basic 2027']),
+            'name' => self::faker()->randomElement(['Premium 2027', 'Standard 2027', 'Verlängerung 2027', 'Premium 2028', 'Standard 2028']),
             'company' => lazy(static fn () => CompanyFactory::createOne()),
             'stage' => lazy(static fn () => self::stage(DealStage::NEW)),
         ];

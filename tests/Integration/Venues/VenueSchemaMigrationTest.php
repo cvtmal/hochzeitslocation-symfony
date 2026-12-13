@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Venues;
 
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\DriverException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -44,7 +44,7 @@ final class VenueSchemaMigrationTest extends KernelTestCase
 
     private const SEED = [
         "INSERT INTO towns (id, canton_code, zip, name, slug, bfs_number, lat, lng, population) VALUES ('{town}', 'zh', '8999', 'Testdorf Venues', 'testdorf-venues', 9999, 47.3, 8.5, 100)",
-        "INSERT INTO venues (id, name, tier, status, capacity_max, zip, town_id, canton_code, lat, lng) VALUES ('{venue}', 'Testhaus', 'premium', 'published', 100, '8999', '{town}', 'zh', 47.3, 8.5), ('{venue2}', 'Zweithaus', 'basic', 'published', 50, '8999', '{town}', 'zh', 47.3, 8.5)",
+        "INSERT INTO venues (id, name, status, capacity_max, zip, town_id, canton_code, lat, lng) VALUES ('{venue}', 'Testhaus', 'published', 100, '8999', '{town}', 'zh', 47.3, 8.5), ('{venue2}', 'Zweithaus', 'published', 50, '8999', '{town}', 'zh', 47.3, 8.5)",
         "INSERT INTO venue_translations (id, venue_id, locale, slug, summary) VALUES (gen_random_uuid(), '{venue}', 'de', 'testhaus-venues', 'Kurz.'), (gen_random_uuid(), '{venue2}', 'de', 'zweithaus-venues', 'Kurz.')",
         "INSERT INTO venue_slug_history (id, venue_id, locale, slug) VALUES (gen_random_uuid(), '{venue}', 'de', 'altes-testhaus')",
         "INSERT INTO venue_terms (venue_id, term_group, term_code, is_main) VALUES ('{venue}', 'setting', 'lake', TRUE), ('{venue}', 'setting', 'city', FALSE), ('{venue}', 'kind', 'castle', FALSE)",
@@ -89,9 +89,10 @@ final class VenueSchemaMigrationTest extends KernelTestCase
     public static function rejections(): iterable
     {
         // venues
-        // The NOT NULL of the generated tier_rank (CASE without ELSE) fires before chk_venues_tier;
-        // either way an unknown tier is rejected. VocabularyChecksTest pins the IN list.
-        yield 'unknown tier' => ['chk_venues_tier', ["UPDATE venues SET tier = 'gold' WHERE id = '{venue}'"], '"tier_rank"'];
+        // The NOT NULL of the generated package_rank (CASE without ELSE) fires before chk_venues_package;
+        // either way an unknown package is rejected. VocabularyChecksTest pins the IN list.
+        yield 'unknown package' => ['chk_venues_package', ["UPDATE venues SET package = 'gold' WHERE id = '{venue}'"], '"package_rank"'];
+        yield 'unknown award' => ['chk_venues_award', ["UPDATE venues SET award = 'premium' WHERE id = '{venue}'"]];
         yield 'unknown status' => ['chk_venues_status', ["UPDATE venues SET status = 'draft' WHERE id = '{venue}'"]];
         yield 'unknown main kind' => ['chk_venues_main_kind', ["UPDATE venues SET main_kind = 'palace' WHERE id = '{venue}'"]];
         yield 'capacity above 50000' => ['chk_venues_capacity', ["UPDATE venues SET capacity_max = 50001 WHERE id = '{venue}'"]];
@@ -135,7 +136,7 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         yield 'largest room zero' => ['chk_venues_largest_room_m2', ["UPDATE venues SET largest_room_m2 = 0 WHERE id = '{venue}'"]];
         yield 'tallest room above 30 m' => ['chk_venues_max_room_height_m', ["UPDATE venues SET max_room_height_m = 30.01 WHERE id = '{venue}'"]];
         yield 'tallest room height zero' => ['chk_venues_max_room_height_m', ["UPDATE venues SET max_room_height_m = 0 WHERE id = '{venue}'"]];
-        yield 'duplicate number' => ['uk_venues_number', ["INSERT INTO venues (id, number, name, tier, status, capacity_max, zip, town_id, canton_code, lat, lng) OVERRIDING SYSTEM VALUE SELECT gen_random_uuid(), number, 'Kopie', 'basic', 'published', 10, '8999', '{town}', 'zh', 47.3, 8.5 FROM venues WHERE id = '{venue}'"]];
+        yield 'duplicate number' => ['uk_venues_number', ["INSERT INTO venues (id, number, name, status, capacity_max, zip, town_id, canton_code, lat, lng) OVERRIDING SYSTEM VALUE SELECT gen_random_uuid(), number, 'Kopie', 'published', 10, '8999', '{town}', 'zh', 47.3, 8.5 FROM venues WHERE id = '{venue}'"]];
         yield 'unknown town' => ['fk_venues_town_id', ["UPDATE venues SET town_id = '{missing}' WHERE id = '{venue}'"]];
         yield 'unknown canton' => ['fk_venues_canton_code', ["UPDATE venues SET canton_code = 'xx' WHERE id = '{venue}'"]];
         yield 'town of a venue is not deleted' => ['fk_venues_town_id', ["DELETE FROM towns WHERE id = '{town}'"]];
@@ -263,6 +264,8 @@ final class VenueSchemaMigrationTest extends KernelTestCase
      */
     public static function acceptances(): iterable
     {
+        yield 'a paid package with an award' => [["UPDATE venues SET package = 'premium', award = 'beliebte_location' WHERE id = '{venue}'", "UPDATE venues SET package = 'standard', award = 'empfehlung' WHERE id = '{venue}'"]];
+        yield 'an award on a free venue' => [["UPDATE venues SET package = 'free', award = 'empfehlung' WHERE id = '{venue}'"]];
         yield 'capacity 1 to 50000' => [["UPDATE venues SET capacity_min = 1, capacity_max = 50000 WHERE id = '{venue}'"]];
         yield 'capacity min equals max' => [["UPDATE venues SET capacity_min = 100 WHERE id = '{venue}'"]];
         yield 'Swiss box corners' => [["UPDATE venues SET lat = 45.8, lng = 10.6 WHERE id = '{venue}'", "UPDATE venues SET lat = 47.9, lng = 5.9 WHERE id = '{venue}'"]];
@@ -367,12 +370,18 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         self::assertSame(1, (int) $this->connection->fetchOne("SELECT count(*) FROM venue_photos WHERE venue_id = '".self::IDS['{venue}']."'"));
     }
 
-    public function test_tier_rank_is_generated_from_the_tier(): void
+    public function test_package_rank_is_generated_from_the_package(): void
     {
-        foreach (Tier::cases() as $tier) {
-            $this->sql("UPDATE venues SET tier = '{$tier->value}' WHERE id = '{venue}'");
+        self::assertSame(
+            ['free', 3],
+            $this->connection->fetchNumeric("SELECT package, package_rank FROM venues WHERE id = '".self::IDS['{venue}']."'"),
+            'A venue inserted without a package is free.',
+        );
 
-            self::assertSame($tier->rank(), (int) $this->connection->fetchOne("SELECT tier_rank FROM venues WHERE id = '".self::IDS['{venue}']."'"), $tier->value);
+        foreach (Package::cases() as $package) {
+            $this->sql("UPDATE venues SET package = '{$package->value}' WHERE id = '{venue}'");
+
+            self::assertSame($package->rank(), (int) $this->connection->fetchOne("SELECT package_rank FROM venues WHERE id = '".self::IDS['{venue}']."'"), $package->value);
         }
     }
 
@@ -383,7 +392,7 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         self::assertGreaterThan((int) $numbers[0], (int) $numbers[1]);
 
         try {
-            $this->sql("INSERT INTO venues (id, number, name, tier, status, capacity_max, zip, town_id, canton_code, lat, lng) VALUES (gen_random_uuid(), 424242, 'Wunschnummer', 'basic', 'published', 10, '8999', '{town}', 'zh', 47.3, 8.5)");
+            $this->sql("INSERT INTO venues (id, number, name, status, capacity_max, zip, town_id, canton_code, lat, lng) VALUES (gen_random_uuid(), 424242, 'Wunschnummer', 'published', 10, '8999', '{town}', 'zh', 47.3, 8.5)");
             self::fail('An explicit number should be rejected (GENERATED ALWAYS).');
         } catch (DriverException $exception) {
             self::assertStringContainsString('"number"', $exception->getMessage());

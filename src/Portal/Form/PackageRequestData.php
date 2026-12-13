@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Portal\Form;
 
-use App\Portal\ValueObject\RequestedPackage;
 use App\Shared\Validator\CleanText;
+use App\Venues\ValueObject\Package;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -21,6 +21,9 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * `name` and `location` are one line, as the names of `InquiryData` are: both reach the mail's subject and the
  * CRM's company name. `CleanText` runs first there too, for the same reason as before `Email`.
+ *
+ * `package` is a paid `Package`: the free one needs no request. The form offers only requestable() and the
+ * `Choice` refuses the rest, so the data class holds the rule even without the form.
  */
 final class PackageRequestData
 {
@@ -55,9 +58,20 @@ final class PackageRequestData
     public ?string $phone = null;
 
     #[Assert\NotBlank(message: 'package_request.package.required')]
-    public ?RequestedPackage $package = null;
+    #[Assert\Choice(callback: [self::class, 'requestable'], message: 'package_request.package.required')]
+    public ?Package $package = null;
 
     #[Assert\Length(max: 2000, maxMessage: 'package_request.message.too_long')]
     #[CleanText]
     public ?string $message = null;
+
+    /**
+     * The packages a location can ask for, cheapest first.
+     *
+     * @return list<Package>
+     */
+    public static function requestable(): array
+    {
+        return array_values(array_filter(Package::cases(), static fn (Package $package): bool => $package->isPaid()));
+    }
 }

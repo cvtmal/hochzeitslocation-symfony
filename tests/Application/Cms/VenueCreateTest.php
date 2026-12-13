@@ -29,13 +29,12 @@ final class VenueCreateTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $this->client->submitForm('Erfassen', [
             'create_venue[name]' => 'Neue Scheune',
-            'create_venue[tier]' => 'premium',
             'create_venue[capacityMax]' => '140',
         ]);
 
-        $row = $this->connection->fetchAssociative("SELECT v.number, v.status, v.tier, v.capacity_max, t.slug FROM venues v LEFT JOIN venue_translations t ON t.venue_id = v.id AND t.locale = 'de' WHERE v.name = 'Neue Scheune'");
+        $row = $this->connection->fetchAssociative("SELECT v.number, v.status, v.package, v.award, v.capacity_max, t.slug FROM venues v LEFT JOIN venue_translations t ON t.venue_id = v.id AND t.locale = 'de' WHERE v.name = 'Neue Scheune'");
         self::assertIsArray($row);
-        self::assertSame(['unpublished', 'premium', 140], [$row['status'], $row['tier'], $row['capacity_max']]);
+        self::assertSame(['unpublished', 'free', null, 140], [$row['status'], $row['package'], $row['award'], $row['capacity_max']]);
         self::assertResponseRedirects('/admin/locations/'.$row['number']);
 
         $crawler = $this->client->followRedirect();

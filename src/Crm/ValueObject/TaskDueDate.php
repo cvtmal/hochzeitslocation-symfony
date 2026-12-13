@@ -36,7 +36,7 @@ final readonly class TaskDueDate
     }
 
     /**
-     * Counted on Zurich's calendar, so an accept after midnight there is due from that day.
+     * Counted on Zurich's calendar, so a request after midnight there is due from that day.
      */
     public static function daysAfter(\DateTimeImmutable $now, int $days): \DateTimeImmutable
     {

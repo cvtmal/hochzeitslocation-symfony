@@ -8,9 +8,11 @@ use App\Cms\Form\ChangedFields;
 use App\Cms\Form\VenueAddressData;
 use App\Cms\Form\VenueBasicsData;
 use App\Cms\Form\VenueLocaleTextsData;
+use App\Cms\Form\VenuePackageData;
 use App\Cms\Form\VenueTermsData;
 use App\Cms\Form\VenueTextsData;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use PHPUnit\Framework\TestCase;
 
 final class ChangedFieldsTest extends TestCase
@@ -30,11 +32,12 @@ final class ChangedFieldsTest extends TestCase
 
     public function test_an_enum_compares_by_value(): void
     {
-        $after = self::basics();
-        $after->tier = Tier::Premium;
+        $after = self::package();
+        $after->package = Package::Premium;
+        $after->award = Award::Empfehlung;
 
-        self::assertSame(['tier'], ChangedFields::between(self::basics(), $after));
-        self::assertSame([], ChangedFields::between(self::basics(), self::basics()));
+        self::assertSame(['package', 'award'], ChangedFields::between(self::package(), $after));
+        self::assertSame([], ChangedFields::between(self::package(), self::package()));
     }
 
     public function test_crlf_and_cr_equal_lf(): void
@@ -113,13 +116,21 @@ final class ChangedFieldsTest extends TestCase
         self::assertSame([], ChangedFields::between($before, $after));
     }
 
+    private static function package(): VenuePackageData
+    {
+        $data = new VenuePackageData();
+        $data->loadedAt = '1700000000';
+        $data->package = Package::Free;
+
+        return $data;
+    }
+
     private static function basics(): VenueBasicsData
     {
         $data = new VenueBasicsData();
         $data->loadedAt = '1700000000';
         $data->name = 'Schloss Seeblick';
         $data->slug = 'schloss-seeblick';
-        $data->tier = Tier::Basic;
         $data->capacityMin = 50;
         $data->capacityMax = 300;
 

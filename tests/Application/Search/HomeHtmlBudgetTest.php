@@ -16,8 +16,9 @@ use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Tests\Support\Search\LandingFixtures;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueTranslation;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PriceLevel;
-use App\Venues\ValueObject\Tier;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -87,15 +88,16 @@ final class HomeHtmlBudgetTest extends WebTestCase
         }
     }
 
-    /** Paid, so the three of them are Spotlight, whatever the day's order does with the cantons' Basic venues. */
+    /** Premium, so the three of them are Spotlight, whatever the day's order does with the cantons' Gratis venues; with an award, so each card carries both badges. */
     private function spotlightVenue(int $i): void
     {
         $ambience = mb_substr(str_repeat('Romantisch und ländlich am See. ', 2), 0, 60);
         $venue = VenueFactory::new()
+            ->package(Package::Premium)
+            ->award(Award::BeliebteLocation)
             ->afterInstantiate(static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::cases()[$i % 3]))
             ->create([
                 'name' => 'Schlossgut Hohenrain am See '.$i,
-                'tier' => Tier::TopPremium,
                 'capacityMin' => 40,
                 'capacityMax' => 1200,
                 'town' => $this->town('Stäfa'),

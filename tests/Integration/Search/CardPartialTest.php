@@ -6,8 +6,9 @@ namespace App\Tests\Integration\Search;
 
 use App\Search\ReadModel\CardPhoto;
 use App\Search\ReadModel\ListingCard;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PriceLevel;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenuePlace;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -35,7 +36,7 @@ final class CardPartialTest extends KernelTestCase
 
         self::assertCount(1, $crawler->filter('h3.card__title'));
         self::assertCount(0, $crawler->filter('h2'));
-        self::assertSame('Premium', $crawler->filter('h3.card__title .badge')->text());
+        self::assertSame(['Premium', 'Beliebte Location'], $crawler->filter('h3.card__title .badge')->each(static fn (Crawler $badge): string => $badge->text()));
         self::assertSame('Schloss Seeburg', $crawler->filter('h3.card__title .card__link')->text());
     }
 
@@ -145,7 +146,8 @@ final class CardPartialTest extends KernelTestCase
             number: 1,
             slug: 'schloss-seeburg',
             name: 'Schloss Seeburg',
-            tier: Tier::Premium,
+            package: Package::Premium,
+            award: Award::BeliebteLocation,
             capacityMin: 50,
             capacityMax: 450,
             place: new VenuePlace('Stäfa', null, null),

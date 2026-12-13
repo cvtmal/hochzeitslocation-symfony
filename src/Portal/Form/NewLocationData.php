@@ -11,7 +11,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * Step 1 of the wizard (#45): what a location cannot start without. No tier or street. The canton only settles a
+ * Step 1 of the wizard (#45): what a location cannot start without. No package or street: a new location is Gratis (#65, S16). The canton only settles a
  * town that two cantons share, so the page shows it after such a town is refused (portal-wizard-canton).
  */
 final class NewLocationData

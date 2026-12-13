@@ -23,9 +23,10 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueTranslation;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenuePlace;
 use App\Venues\ValueObject\VenueStatus;
@@ -483,19 +484,27 @@ final class ListingQueryTest extends KernelTestCase
         $this->assertMatches(['Publiziert'], '');
     }
 
-    public function test_tier_comes_first(): void
+    public function test_package_comes_first(): void
     {
-        $tiers = Tier::cases();
+        $packages = Package::cases();
         for ($i = 0; $i < 10; ++$i) {
-            $this->venue('Venue '.$i, ['tier' => $tiers[$i % \count($tiers)]]);
+            // Every Gratis venue carries an award, no paid one does: an award must not lift a venue (S6).
+            $package = $packages[$i % \count($packages)];
+            $award = Package::Free === $package ? Award::BeliebteLocation : null;
+            $this->venue('Venue '.$i, change: static fn (Venue $venue) => $venue->changePackage($package, $award));
         }
 
-        $ranks = array_map(static fn (ListingCard $card): int => $card->tier->rank(), $this->query()->results(SearchCriteria::none(), 'de')->cards);
+        $cards = $this->query()->results(SearchCriteria::none(), 'de')->cards;
+        $ranks = array_map(static fn (ListingCard $card): int => $card->package->rank(), $cards);
 
         self::assertCount(10, $ranks);
+        self::assertSame([1, 2, 3], array_values(array_unique($ranks)), 'Premium, then Standard, then Gratis.');
         $sorted = $ranks;
         sort($sorted);
         self::assertSame($sorted, $ranks);
+        foreach ($cards as $card) {
+            self::assertSame(Package::Free === $card->package, null !== $card->award);
+        }
     }
 
     public function test_the_order_is_stable_within_a_zurich_day_and_changes_with_the_date(): void
@@ -590,10 +599,9 @@ final class ListingQueryTest extends KernelTestCase
 
     public function test_card_fields(): void
     {
-        $venue = VenueFactory::createOne([
+        $venue = VenueFactory::new()->package(Package::Premium)->award(Award::Empfehlung)->create([
             'name' => 'Seehaus Stäfa',
             'town' => $this->town('Stäfa'),
-            'tier' => Tier::Premium,
             'capacityMin' => 20,
             'capacityMax' => 150,
         ]);
@@ -605,7 +613,8 @@ final class ListingQueryTest extends KernelTestCase
         self::assertSame($venue->id(), $card->id);
         self::assertSame($venue->number(), $card->number);
         self::assertSame('seehaus-staefa', $card->slug);
-        self::assertSame(Tier::Premium, $card->tier);
+        self::assertSame(Package::Premium, $card->package);
+        self::assertSame(Award::Empfehlung, $card->award);
         self::assertSame(20, $card->capacityMin);
         self::assertSame(150, $card->capacityMax);
         self::assertSame('Stäfa', $card->place->townName);
@@ -658,11 +667,11 @@ final class ListingQueryTest extends KernelTestCase
     public function test_first_is_the_head_of_the_listing_with_its_own_photo_limit(): void
     {
         for ($i = 0; $i < 6; ++$i) {
-            $venue = $this->venue('Venue '.$i, ['tier' => Tier::Basic]);
+            $venue = $this->venue('Venue '.$i);
             VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
             VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 2]);
         }
-        $paid = $this->venue('Bezahlt', ['tier' => Tier::BeliebteLocation]);
+        $paid = $this->venue('Bezahlt', change: static fn (Venue $venue) => $venue->changePackage(Package::Premium, null));
         for ($position = 1; $position <= 9; ++$position) {
             VenuePhotoFactory::createOne(['venue' => $paid, 'position' => $position]);
         }
@@ -708,7 +717,7 @@ final class ListingQueryTest extends KernelTestCase
     public function test_all_is_every_match_in_the_order_of_the_pages_joined(): void
     {
         for ($i = 0; $i < 60; ++$i) {
-            $venue = $this->venue('Venue '.$i, ['tier' => Tier::cases()[$i % \count(Tier::cases())], 'capacityMax' => 100]);
+            $venue = $this->venue('Venue '.$i, ['capacityMax' => 100], change: static fn (Venue $venue) => $venue->changePackage(Package::cases()[$i % \count(Package::cases())], null));
             if ($i < 3) {
                 VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
                 VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 2]);

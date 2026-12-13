@@ -7,7 +7,8 @@ namespace App\Cms\ReadModel;
 use App\Media\ValueObject\ImageVariants;
 use App\Media\ValueObject\Picture;
 use App\Shared\Translation\EnabledLocale;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenuePlace;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\ArrayParameterType;
@@ -41,7 +42,7 @@ final class VenueListQuery
         SQL;
 
     private const string COLUMNS = <<<'SQL'
-        SELECT v.number, v.name, t.slug, tw.name AS town_name, v.canton_code, t.region, v.tier, v.capacity_min, v.capacity_max,
+        SELECT v.number, v.name, t.slug, tw.name AS town_name, v.canton_code, t.region, v.package, v.award, v.capacity_min, v.capacity_max,
                v.status, v.cms_edited_at, v.updated_at, v.content_key,
                (SELECT COUNT(*) FROM venue_photos p WHERE p.venue_id = v.id AND p.room_id IS NULL) AS photo_count,
                thumb.id AS thumb_id, thumb.width AS thumb_width, thumb.height AS thumb_height,
@@ -213,9 +214,9 @@ final class VenueListQuery
         if (null !== $filter->status) {
             $conditions[] = self::statusCondition($filter->status);
         }
-        if (null !== $filter->tier) {
-            $conditions[] = 'v.tier = :tier';
-            $parameters['tier'] = $filter->tier->value;
+        if (null !== $filter->package) {
+            $conditions[] = 'v.package = :package';
+            $parameters['package'] = $filter->package->value;
         }
         if (VenueListFilter::CANTON_NONE === $filter->canton) {
             $conditions[] = 'v.canton_code IS NULL';
@@ -288,7 +289,8 @@ final class VenueListQuery
                 null === $row['canton_code'] ? null : (string) $row['canton_code'],
                 null === $row['region'] ? null : (string) $row['region'],
             ),
-            tier: Tier::from((string) $row['tier']),
+            package: Package::from((string) $row['package']),
+            award: null === $row['award'] ? null : Award::from((string) $row['award']),
             capacityMin: null === $row['capacity_min'] ? null : (int) $row['capacity_min'],
             capacityMax: (int) $row['capacity_max'],
             photoCount: (int) $row['photo_count'],

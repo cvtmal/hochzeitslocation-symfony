@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Cms\ReadModel;
 
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 
 /**
  * What the venue list narrows by (CMS-1, D6). `q` is a name, a town, a venue number or a ZIP prefix;
@@ -23,7 +23,7 @@ final readonly class VenueListFilter
     public function __construct(
         public ?string $q = null,
         public ?string $status = null,
-        public ?Tier $tier = null,
+        public ?Package $package = null,
         public ?string $canton = null,
         public bool $withoutAddress = false,
     ) {
@@ -34,6 +34,6 @@ final readonly class VenueListFilter
 
     public function withStatus(?string $status): self
     {
-        return new self($this->q, $status, $this->tier, $this->canton, $this->withoutAddress);
+        return new self($this->q, $status, $this->package, $this->canton, $this->withoutAddress);
     }
 }

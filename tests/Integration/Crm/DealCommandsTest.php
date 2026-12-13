@@ -18,6 +18,7 @@ use App\Crm\Exception\ContractEndsBeforeStart;
 use App\Crm\Exception\DealNotFound;
 use App\Crm\Exception\InvalidPropertyValue;
 use App\Crm\Exception\LostReasonRequired;
+use App\Crm\Exception\PackageNotForSale;
 use App\Crm\Exception\StaleProperty;
 use App\Crm\Exception\UnknownDealStage;
 use App\Crm\Exception\VenueNotLinked;
@@ -32,7 +33,7 @@ use App\Factory\VenueFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Venues\Entity\Venue;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -60,7 +61,7 @@ final class DealCommandsTest extends KernelTestCase
             '  Premium 2027 ',
             $company->id(),
             $venue->id(),
-            Tier::Premium,
+            Package::Premium,
             120050,
             new \DateTimeImmutable('2027-01-01'),
             new \DateTimeImmutable('2027-12-31'),
@@ -73,7 +74,7 @@ final class DealCommandsTest extends KernelTestCase
                 'name' => 'Premium 2027',
                 'company_id' => $company->id(),
                 'venue_id' => $venue->id(),
-                'tier' => 'premium',
+                'package' => 'premium',
                 'amount_rappen' => 120050,
                 'contract_start_on' => '2027-01-01',
                 'contract_end_on' => '2027-12-31',
@@ -83,10 +84,10 @@ final class DealCommandsTest extends KernelTestCase
                 'lost_reason' => null,
                 'closed_at' => null,
             ],
-            $this->connection->fetchAssociative('SELECT name, company_id, venue_id, tier, amount_rappen, contract_start_on, contract_end_on, expected_close_on, stage_code, owner_id, lost_reason, closed_at FROM crm_deals WHERE id = ?', [$id]),
+            $this->connection->fetchAssociative('SELECT name, company_id, venue_id, package, amount_rappen, contract_start_on, contract_end_on, expected_close_on, stage_code, owner_id, lost_reason, closed_at FROM crm_deals WHERE id = ?', [$id]),
         );
         self::assertSame(
-            [['command' => CreateDeal::class, 'changes' => ['fields' => ['name', 'venue', 'tier', 'amount', 'contract_start', 'contract_end', 'expected_close', 'owner']]]],
+            [['command' => CreateDeal::class, 'changes' => ['fields' => ['name', 'venue', 'package', 'amount', 'contract_start', 'contract_end', 'expected_close', 'owner']]]],
             $this->auditRows('deal', $id),
         );
     }
@@ -136,7 +137,7 @@ final class DealCommandsTest extends KernelTestCase
     public static function edits(): iterable
     {
         yield 'name' => [DealProperty::Name, '  Top Premium ', 'Top Premium', 'name'];
-        yield 'tier' => [DealProperty::Tier, 'top_premium', 'top_premium', 'tier'];
+        yield 'package' => [DealProperty::Package, 'standard', 'standard', 'package'];
         yield 'amount as typed' => [DealProperty::Amount, "1'234.50", '123450', 'amount_rappen'];
         yield 'contract start' => [DealProperty::ContractStart, '2027-01-01', '2027-01-01', 'contract_start_on'];
         yield 'expected close' => [DealProperty::ExpectedClose, '2026-12-24', '2026-12-24', 'expected_close_on'];
@@ -182,7 +183,7 @@ final class DealCommandsTest extends KernelTestCase
         yield 'above the limit' => [DealProperty::Amount, '100000000'];
         yield 'no date' => [DealProperty::ContractEnd, 'morgen'];
         yield 'the 31st of a short month' => [DealProperty::ExpectedClose, '2027-02-31'];
-        yield 'unknown tier' => [DealProperty::Tier, 'gold'];
+        yield 'unknown package' => [DealProperty::Package, 'gold'];
         yield 'unknown owner' => [DealProperty::Owner, '019a0000-0000-7000-8000-00000000c999'];
     }
 
@@ -192,6 +193,29 @@ final class DealCommandsTest extends KernelTestCase
         $deal = DealFactory::createOne();
 
         self::assertFalse($this->failure(new ChangeDealProperty($deal->id(), $property, $value, null), InvalidPropertyValue::class)->isRequired());
+    }
+
+    public function test_a_deal_never_sells_gratis(): void
+    {
+        $deal = DealFactory::createOne(['package' => Package::Standard]);
+
+        self::assertSame(Package::Free, $this->failure(new ChangeDealProperty($deal->id(), DealProperty::Package, 'free', 'standard'), PackageNotForSale::class)->package);
+        self::assertSame('standard', $this->connection->fetchOne('SELECT package FROM crm_deals WHERE id = ?', [$deal->id()]));
+        self::assertSame([], $this->auditRows('deal', $deal->id()));
+
+        $id = EntityId::generate();
+        $this->failure(new CreateDeal($id, 'Gratis 2027', CompanyFactory::createOne()->id(), package: Package::Free), PackageNotForSale::class);
+        self::assertFalse($this->connection->fetchOne('SELECT 1 FROM crm_deals WHERE id = ?', [$id]));
+    }
+
+    public function test_the_package_can_be_emptied_and_set_again(): void
+    {
+        $deal = DealFactory::createOne(['package' => Package::Premium]);
+
+        self::assertNull($this->dispatch(new ChangeDealProperty($deal->id(), DealProperty::Package, null, 'premium')));
+        $this->em->clear();
+        self::assertSame('standard', $this->dispatch(new ChangeDealProperty($deal->id(), DealProperty::Package, 'standard', null)));
+        self::assertSame('standard', $this->connection->fetchOne('SELECT package FROM crm_deals WHERE id = ?', [$deal->id()]));
     }
 
     public function test_the_venue_changes_only_to_one_of_the_companys(): void

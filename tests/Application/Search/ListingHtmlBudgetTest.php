@@ -18,9 +18,10 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueTranslation;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Group;
@@ -35,8 +36,8 @@ use function Zenstruck\Foundry\Persistence\repository;
  * S11: the listing HTML stays ≤ 60 KB gzip in the worst case, a full page of 48 cards with
  * eight photos (three widths × three formats each), a 200-character summary, all five tags (the
  * Haupt-Art, every kind across the page, two Stile, every style across the page, a price level,
- * all three across the page, and a 60-character ambience) and a badge, with the "weitere Filter"
- * overlay full: one venue carries every value, so 74 checkboxes (67 terms since #59, with the 13
+ * all three across the page, and a 60-character ambience) and both badges (Premium and the
+ * longer award), with the "weitere Filter" overlay full: one venue carries every value, so 74 checkboxes (67 terms since #59, with the 13
  * kinds in the 39 buildings' place and the nine Stil chips, 3 access, 3 price, 1 curfew) and 21
  * options render. All 48 venues sit in
  * different towns of one canton. Staff texts (#26) are at their maximum: a 600-character
@@ -79,6 +80,8 @@ final class ListingHtmlBudgetTest extends WebTestCase
                 $price = PriceLevel::cases()[$i % 3];
                 $factory = VenueFactory::new()
                     ->mainKind(VenueKind::cases()[$i % \count(VenueKind::cases())])
+                    ->package(Package::Premium)
+                    ->award(Award::BeliebteLocation)
                     ->afterInstantiate(static fn (Venue $venue) => $venue->changePriceLevel($price));
                 if (1 === $i) {
                     $factory = $factory->withRoomFacts(6, 300, '5.0')
@@ -89,7 +92,6 @@ final class ListingHtmlBudgetTest extends WebTestCase
                 }
                 $venue = $factory->create([
                     'name' => 'Schlossgut Hohenrain am See '.$i,
-                    'tier' => Tier::TopPremium,
                     'capacityMin' => 40,
                     'capacityMax' => 1200,
                     'town' => repository(Town::class)->find($towns[$i - 1]),

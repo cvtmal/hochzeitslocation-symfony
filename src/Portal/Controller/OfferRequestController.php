@@ -85,7 +85,7 @@ final class OfferRequestController extends AbstractController
             $data->location,
             $data->email,
             $data->phone,
-            $data->package->label()->trans($this->translator),
+            $data->package->trans($this->translator),
             $data->message,
         );
         if (!$sent) {
@@ -100,7 +100,7 @@ final class OfferRequestController extends AbstractController
             $data->location,
             $data->email,
             $data->phone,
-            $data->package->value,
+            $data->package,
             $data->message,
         ));
 

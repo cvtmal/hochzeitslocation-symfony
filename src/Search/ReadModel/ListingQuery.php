@@ -6,8 +6,9 @@ namespace App\Search\ReadModel;
 
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\TranslationJoin;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PriceLevel;
-use App\Venues\ValueObject\Tier;
 use App\Venues\ValueObject\VenuePlace;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -17,7 +18,7 @@ use Psr\Clock\ClockInterface;
  * The venue listing (LP-1…LP-4): one page of cards and the total, in at most three queries
  * (cards, their photos, the count; two when the page is empty).
  *
- * Order (S6): tier first, then a shuffle that is stable for a day and changes with the date
+ * Order (S6): package first (Premium, Standard, Gratis), then a shuffle that is stable for a day and changes with the date
  * (md5 of the venue id and today's date in Europe/Zurich), then the id so the order is total.
  * The ORDER BY is written once, in statementFor(): results(), first() and all() share it.
  */
@@ -33,7 +34,7 @@ final class ListingQuery
      * `^[a-z][a-z0-9_]*$`, so the comma separates them safely, in vocabulary order.
      */
     private const CARD_COLUMNS = <<<'SQL'
-        v.id, v.number, v.name, v.tier, v.capacity_min, v.capacity_max,
+        v.id, v.number, v.name, v.package, v.award, v.capacity_min, v.capacity_max,
             tw.name AS town_name, v.canton_code, t.region, t.slug, t.summary, v.price_level, t.ambience,
             v.main_kind,
             (SELECT COALESCE(string_agg(st.term_code, ',' ORDER BY tt.position), '')
@@ -163,7 +164,7 @@ final class ListingQuery
             {$townJoin}
             {$translation}
             WHERE {$filter->where}
-            ORDER BY v.tier_rank, md5(v.id::text || :seed), v.id
+            ORDER BY v.package_rank, md5(v.id::text || :seed), v.id
             {$window}
             SQL;
 
@@ -263,7 +264,8 @@ final class ListingQuery
         \assert(\is_int($row['number']));
         \assert(\is_string($row['slug']));
         \assert(\is_string($row['name']));
-        \assert(\is_string($row['tier']));
+        \assert(\is_string($row['package']));
+        \assert(null === $row['award'] || \is_string($row['award']));
         \assert(null === $row['capacity_min'] || \is_int($row['capacity_min']));
         \assert(\is_int($row['capacity_max']));
         \assert(null === $row['town_name'] || \is_string($row['town_name']));
@@ -280,7 +282,8 @@ final class ListingQuery
             $row['number'],
             $row['slug'],
             $row['name'],
-            Tier::from($row['tier']),
+            Package::from($row['package']),
+            null === $row['award'] ? null : Award::from($row['award']),
             $row['capacity_min'],
             $row['capacity_max'],
             VenuePlace::of($row['town_name'], $row['canton_code'], $row['region']),

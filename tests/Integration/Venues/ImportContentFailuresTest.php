@@ -79,7 +79,7 @@ final class ImportContentFailuresTest extends KernelTestCase
     public function test_file_yaml_and_folder_name_problems_fail_only_their_venue(): void
     {
         $this->content->venue('a-venue')->file('a-venue', 'photos/unlisted.jpg', self::image(1));
-        $this->content->rawYaml('b-venue', "name: Kaputt\n  tier: basic\n");
+        $this->content->rawYaml('b-venue', "name: Kaputt\n  status: published\n");
         $this->content->venue('C_Venue');
         $this->content->venue('d-venue');
 

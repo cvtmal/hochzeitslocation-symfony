@@ -18,6 +18,7 @@ use App\Portal\Event\PortalEvents;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\Package;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -114,7 +115,7 @@ final class RecordPackageRequestTest extends KernelTestCase
         $this->companyWithEmail('info@seeblick.example.ch');
         $requestId = EntityId::generate();
 
-        $this->publishes($this->event($requestId, package: 'premium', message: "Wir haben zwei Säle.\nBitte ruft uns an."));
+        $this->publishes($this->event($requestId, package: Package::Premium, message: "Wir haben zwei Säle.\nBitte ruft uns an."));
 
         self::assertSame([[
             'id' => $requestId,
@@ -132,7 +133,7 @@ final class RecordPackageRequestTest extends KernelTestCase
         $this->admin();
         $this->companyWithEmail('info@seeblick.example.ch');
 
-        $this->publishes($this->event(package: 'standard', phone: null, message: null));
+        $this->publishes($this->event(package: Package::Standard, phone: null, message: null));
 
         self::assertSame(
             ['title' => 'Anfrage Standard', 'body' => "Name: Petra Keller\nLocation: Schloss Seeblick\nE-Mail: info@seeblick.example.ch"],
@@ -226,7 +227,7 @@ final class RecordPackageRequestTest extends KernelTestCase
         string $location = 'Schloss Seeblick',
         string $email = 'info@seeblick.example.ch',
         ?string $phone = '044 123 45 67',
-        string $package = 'standard',
+        Package $package = Package::Standard,
         ?string $message = 'Wir haben zwei Säle.',
     ): PackageRequested {
         return new PackageRequested($requestId ?? EntityId::generate(), 'Petra Keller', $location, $email, $phone, $package, $message);

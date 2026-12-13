@@ -12,7 +12,7 @@ use App\Factory\DealFactory;
 use App\Factory\VenueFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\AdminSession;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
@@ -72,7 +72,7 @@ final class DealPropertyApiTest extends WebTestCase
         self::assertSame(['value' => null, 'display' => null, 'draft' => null], $this->answer());
     }
 
-    public function test_an_owner_tier_and_venue_take_their_ids_and_codes(): void
+    public function test_an_owner_package_and_venue_take_their_ids_and_codes(): void
     {
         $this->logInAs(AdminRole::Editor);
         $venue = VenueFactory::createOne();
@@ -83,7 +83,7 @@ final class DealPropertyApiTest extends WebTestCase
         $this->patch($deal->id(), ['field' => 'owner', 'value' => $owner->id(), 'expected' => null]);
         self::assertSame(['value' => $owner->id(), 'display' => null, 'draft' => null], $this->answer());
 
-        $this->patch($deal->id(), ['field' => 'tier', 'value' => Tier::Premium->value, 'expected' => null]);
+        $this->patch($deal->id(), ['field' => 'package', 'value' => Package::Premium->value, 'expected' => null]);
         self::assertSame(['value' => 'premium', 'display' => null, 'draft' => null], $this->answer());
 
         $this->patch($deal->id(), ['field' => 'venue', 'value' => $venue->id(), 'expected' => null]);
@@ -126,7 +126,8 @@ final class DealPropertyApiTest extends WebTestCase
         yield 'words' => ['amount', 'viel'];
         yield 'no such day' => ['expected_close', '2027-02-30'];
         yield 'not a date' => ['contract_start', '1.3.2027'];
-        yield 'no such tier' => ['tier', 'gold'];
+        yield 'no such package' => ['package', 'gold'];
+        yield 'gratis is no sale' => ['package', 'free'];
         yield 'no id' => ['owner', 'andrea'];
         yield 'no id for a venue' => ['venue', '42'];
     }

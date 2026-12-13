@@ -15,7 +15,7 @@ use App\Search\ReadModel\ListingQuery;
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\TranslationJoin;
 use App\Venues\Entity\Venue;
-use App\Venues\ValueObject\Tier;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -102,8 +102,9 @@ final class HomeHeroQueryTest extends KernelTestCase
 
     public function test_the_fallback_skips_a_card_without_a_photo(): void
     {
-        $this->venue('Ohne Foto', ['tier' => Tier::BeliebteLocation]);
-        $photo = VenuePhotoFactory::createOne(['venue' => $this->venue('Mit Foto', ['tier' => Tier::Basic])]);
+        $paid = VenueFactory::new()->package(Package::Premium)->create(['name' => 'Ohne Foto']);
+        VenueTranslationFactory::createOne(['venue' => $paid]);
+        $photo = VenuePhotoFactory::createOne(['venue' => $this->venue('Mit Foto')]);
 
         $cards = (new ListingQuery($this->connection, $this->translationJoin(), $this->locale(), new MockClock('2026-10-30 10:00:00', 'UTC')))->first(3, 1, 'de');
         self::assertSame('Ohne Foto', $cards[0]->name);

@@ -33,7 +33,7 @@ final class ImportContentCommandTest extends KernelTestCase
 
         $venue = $this->venueRow('schloss-beispiel');
         self::assertIsArray($venue);
-        self::assertSame(['Schloss Beispiel', 'premium', 'published', 180, 20, '8001', 'zh'], [$venue['name'], $venue['tier'], $venue['status'], $venue['capacity_max'], $venue['capacity_min'], $venue['zip'], $venue['canton_code']]);
+        self::assertSame(['Schloss Beispiel', 'premium', 'empfehlung', 'published', 180, 20, '8001', 'zh'], [$venue['name'], $venue['package'], $venue['award'], $venue['status'], $venue['capacity_max'], $venue['capacity_min'], $venue['zip'], $venue['canton_code']]);
         self::assertSame(['castle', true], [$venue['main_kind'], $venue['apero_location']]);
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', (string) $venue['content_hash']);
         self::assertSame('Zürich', $this->connection->fetchOne('SELECT name FROM towns WHERE id = ?', [$venue['town_id']]));
@@ -107,7 +107,7 @@ final class ImportContentCommandTest extends KernelTestCase
         );
 
         $this->content->change('schloss-beispiel', [
-            'tier' => 'top_premium',
+            'package' => 'standard',
             'capacity' => ['max' => 250],
             'translations' => ['de' => ['summary' => 'Neu zusammengefasst.']],
             'main_kind' => 'hotel',
@@ -119,7 +119,7 @@ final class ImportContentCommandTest extends KernelTestCase
         self::assertStringContainsString('updated    schloss-beispiel', $this->display());
         $venue = $this->venueRow('schloss-beispiel');
         self::assertIsArray($venue);
-        self::assertSame(['top_premium', 250, $number], [$venue['tier'], $venue['capacity_max'], $venue['number']]);
+        self::assertSame(['standard', 'empfehlung', 250, $number], [$venue['package'], $venue['award'], $venue['capacity_max'], $venue['number']]);
         self::assertSame('Neu zusammengefasst.', $this->connection->fetchOne('SELECT summary FROM venue_translations WHERE venue_id = ?', [$venue['id']]));
         self::assertSame('schloss-beispiel', $this->connection->fetchOne('SELECT slug FROM venue_translations WHERE venue_id = ?', [$venue['id']]));
         self::assertSame(['hotel', false], [$venue['main_kind'], $venue['apero_location']]);
@@ -284,7 +284,8 @@ final class ImportContentCommandTest extends KernelTestCase
     private function twoVenues(): void
     {
         $this->content->venue('schloss-beispiel', [
-            'tier' => 'premium',
+            'package' => 'premium',
+            'award' => 'empfehlung',
             'capacity' => ['min' => 20, 'max' => 180],
             'address' => ['street' => 'Seestrasse 1', 'zip' => '8001', 'town' => 'Zürich'],
             'distances' => ['station' => ['km' => 0.9, 'name' => 'Bahnhof Beispiel']],

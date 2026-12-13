@@ -189,8 +189,9 @@ server has no Node and no Sass, and pipes it through the gate. On the server:
 2. `bin/deploy` checks that the tarball is complete and that `.env.local` exists, then runs
    `app:prod:check-env` from the stage, against the real `.env.local`.
 3. Migrations run from the stage, while the old code is still live. That is safe because
-   migrations are additive. The exceptions are #55 and #56, see §CRM contacts switch (#55) and
-   §CRM one Eintrag per Location (#56).
+   migrations are additive. The exceptions are #55, #56, the second migration of #59 and the
+   second migration of #65, see §CRM contacts switch (#55), §CRM one Eintrag per Location (#56),
+   §Venue kinds (#59) and §Packages (#65).
 4. `rsync --delete` copies the stage over the app, keeping the four protected paths.
 5. In the app: the shell empties `var/cache/prod`, then `cache:warmup`, `app:geo:import-towns`,
    `app:venues:recompute-regions` (§Regions (#60)) and `app:http-cache:clear`.
@@ -249,8 +250,9 @@ There is no rollback. To go back, **revert the commit on `main`, let CI pass, an
 run always deploys the head of `main`, and the workflow has no input for an older commit.
 
 Migrations are never reverted, so the reverted code runs on the newer schema. That works because
-migrations are additive, except #55's and #56's (their own undo is in §CRM contacts switch (#55)
-and §CRM one Eintrag per Location (#56)). If data itself is wrong, see [Backups and restore](#backups-and-restore).
+migrations are additive, except #55's, #56's, #59's second and #65's second (their own undo is in
+§CRM contacts switch (#55), §CRM one Eintrag per Location (#56), §Venue kinds (#59) and
+§Packages (#65)). If data itself is wrong, see [Backups and restore](#backups-and-restore).
 
 ### CI on harness-only commits (#58)
 
@@ -1086,7 +1088,8 @@ additive, so the old code goes on serving.
 
 **1. Before the deploy (read-only).** In the main checkout, with `make up` running, as in §CRM
 one Eintrag per Location (#56) step 1. The query writes nothing. Its labels are those of M2's
-`#59 pre:` lines in the deploy log, in the same order.
+`#59 pre:` lines in the deploy log, in the same order, except L1 and L2: M2 does not print them
+(they were added to this runbook after M2 had landed, and a landed migration is not edited).
 
 The query is not M2's own, word for word: M2 reads `venues.main_kind` and the group `kind`, which
 production gets only with M1 in the same deploy. This query reads neither, so it runs on the
@@ -1132,7 +1135,9 @@ SELECT label, n FROM (
     UNION ALL SELECT 6, 0, 'R3 venues whose main kind is special afterwards', (SELECT count(*) FROM main WHERE COALESCE(kind, 'special') = 'special')
     UNION ALL SELECT 7, 0, 'R4 published venues without a main building term', (SELECT count(*) FROM venues v WHERE v.status = 'published' AND NOT EXISTS (SELECT 1 FROM venue_terms x WHERE x.venue_id = v.id AND x.term_group = 'building' AND x.is_main))
     UNION ALL SELECT 8, 0, 'R5 content_blocks rows under landing.building.%', (SELECT count(*) FROM content_blocks WHERE key LIKE 'landing.building.%')
-    UNION ALL SELECT 9, position, 'main ' || code || ' -> ' || kind, count(*) FROM main WHERE code IS NOT NULL GROUP BY code, kind, position
+    UNION ALL SELECT 9, 0, 'L1 venues that lose a fourth or later weitere Art', (SELECT count(*) FROM main WHERE (SELECT count(DISTINCT m.kind) FROM venue_terms x JOIN m ON m.code = x.term_code WHERE x.venue_id = main.id AND x.term_group = 'building' AND m.kind <> 'special' AND m.kind <> COALESCE(main.kind, 'special')) > 3)
+    UNION ALL SELECT 10, 0, 'L2 venues that lose a non-main old term whose kind is special', (SELECT count(*) FROM main WHERE EXISTS (SELECT 1 FROM venue_terms x JOIN m ON m.code = x.term_code WHERE x.venue_id = main.id AND x.term_group = 'building' AND m.kind = 'special' AND x.term_code <> main.code))
+    UNION ALL SELECT 11, position, 'main ' || code || ' -> ' || kind, count(*) FROM main WHERE code IS NOT NULL GROUP BY code, kind, position
 ) c
 ORDER BY ord, pos;
 SQL
@@ -1152,6 +1157,8 @@ with nothing changed.
 | R3 venues whose main kind is special afterwards | the owner decides | **The number to look at before deploying.** R2, plus the venues whose deciding old code has no kind of its own. The query "R3" below lists them. Staff give each its real Haupt-Art in the CMS afterwards, or cycle #68's import does. If the number is not acceptable, do not deploy and tell the lead |
 | R4 published venues without a main building term | any | Published venues whose Haupt-Art does not come from a main old term: it comes from their old term with the lowest position, or it is `special`. Informational |
 | R5 content_blocks rows under landing.building.% | any | Texts staff wrote for the old group's landing pages. They stay in the table and nothing reads them after the deploy (step 3) |
+| L1 venues that lose a fourth or later weitere Art | the owner decides | Runbook only, M2 does not print it. Venues whose old terms give more than three weitere Arten besides the Haupt-Art: M2 keeps the first three in the old position order and drops the rest, with no abort. Neither `down()` nor anything else brings a dropped one back (only the restore). Above 0: staff add the lost kind by hand afterwards where it matters, or swap it for one of the three |
+| L2 venues that lose a non-main old term whose kind is special | any | Runbook only, M2 does not print it. Venues with an old term besides the deciding one whose code maps to `special` (`party_room`, `wedding_venue`, …): M2 drops it, because `special` is never a weitere Art, and `down()` does not bring it back. Informational: such a code has no kind to keep |
 | main `<code>` -> `<kind>` | any | One row per old code that decides the Haupt-Art of at least one venue, in the old position order. The sum of these rows plus R2 is R1. No such row: no venue has an old term |
 
 ```sql
@@ -1213,7 +1220,8 @@ UNION ALL SELECT 'G2 venues without a main kind that have a kind term already', 
   #59 pre: main <code> -> <kind> = <n>
   ```
 
-  The numbers are those of step 1, unless staff saved a venue in between.
+  The numbers are those of step 1, unless staff saved a venue in between. L1 and L2 of step 1 have
+  no line here.
 - **A guard above 0:** M2 aborts with one message that names every failing row, for example
   `#59 precondition failed: G3 = 1 (building codes outside the re-keying table). Nothing was changed. See docs/operations.md "Venue kinds (#59)".`,
   then `bin/deploy` says `the migration failed, the app is unchanged`. "Nothing was changed" is
@@ -1234,8 +1242,8 @@ UNION ALL SELECT 'G2 venues without a main kind that have a kind term already', 
   `ALTER TABLE` takes ACCESS EXCLUSIVE on `taxonomy_terms`, so a long reader can cause it too.
   Same state as above; deploy again at a quieter moment.
 
-A note on the deploy window: M2 is not additive (§Deploy and purge, step 3, names #55 and #56
-only). For the seconds between M2 and the sync the old code runs on the re-keyed data: it finds no
+A note on the deploy window: M2 is not additive (§Deploy and purge, step 3, names it among the
+exceptions). For the seconds between M2 and the sync the old code runs on the re-keyed data: it finds no
 term of the old group and does not know the group `kind`, so a venue page that is not in the HTTP
 cache can answer 500. This is read from the code, not rehearsed. Deploy on a quiet evening.
 
@@ -1279,10 +1287,12 @@ positions, and the CHECK with the old group). It gives every venue one old term 
 Haupt-Art as the main term, then deletes the venues' `kind` terms and sets every `main_kind` to
 NULL. It cannot restore:
 
-- an old code that shared its kind with another. `tent`, `medieval_castle`, `forest_hut`,
-  `cultural_centre` and the 23 codes besides `experience_creative` that became `special` come back
-  as `garden_greenhouse`, `castle`, `restaurant`, `villa` and `experience_creative`;
-- a fourth and later weitere Art, which M2 cut;
+- an old code that shared its kind with another. `tent`, `medieval_castle`, `forest_hut` and
+  `cultural_centre` come back as `garden_greenhouse`, `castle`, `restaurant` and `villa`. The 23
+  codes besides `experience_creative` that became `special` come back as `experience_creative`
+  only when the code was the venue's main term (the one that decided its Haupt-Art). Such a code
+  among the venue's other old terms was dropped by M2 and does not come back at all (L2 of step 1);
+- a fourth and later weitere Art, which M2 cut (L1 of step 1);
 - which venue had no old term at all: it comes back with `experience_creative` as its main term;
 - the kind `monastery_chapel`, set in the CMS since the deploy: it comes back as
   `experience_creative`;
@@ -1514,6 +1524,209 @@ In the app directory, before deploying the revert, M2 first, then M1:
 ```
 
 This path is not rehearsed.
+
+### Packages (#65)
+
+#65 replaces the venue's tier (`venues.tier`: `beliebte_location`, `empfehlung`, `top_premium`,
+`premium`, `basic`) by two things: the **package** a venue bought (`venues.package`: `free`, shown
+as Gratis, `standard` or `premium`) and the **award** staff give it (`venues.award`: `empfehlung`
+or `beliebte_location`, or none). Lists order by `venues.package_rank` (Premium, Standard, Gratis),
+shuffled per day inside each package. A CRM deal sells a package (`crm_deals.package`: `standard`
+or `premium`, or none) in place of its tier. Two migrations, in this order:
+
+- M1 `Version20261212231602` is additive: `venues.package` (`DEFAULT 'free'`, so every venue is
+  Gratis), `venues.award` (NULL), the generated `venues.package_rank`, `crm_deals.package` (NULL),
+  each with its CHECK.
+- M2 of #65 (the second migration, `Version20261213035357`) copies what the tier still says, then drops
+  `venues.tier`, `venues.tier_rank`, `venues.awaits_first_publish` and `crm_deals.tier` with their
+  CHECKs.
+
+M2's rule: a venue whose tier is `empfehlung` or `beliebte_location` gets the award of that name
+(only where `award` is still NULL); its package stays Gratis. No venue gets a paid package from its
+tier, because no tier was sold (R-7): a venue with the tier `premium` or `top_premium` becomes
+Gratis and loses its rank (V8). A deal with the tier `premium` or `top_premium` sells Premium (only
+where its `package` is still NULL); a deal with any other tier is left without a package (C3).
+
+M2 runs in one transaction: a failed postcondition or any error rolls it back. A deploy runs each
+migration in its own transaction, so M1 stays applied when M2 stops. M1 is additive, so the old
+code goes on serving.
+
+**1. Before the deploy (read-only).** In the main checkout, with `make up` running, as in §CRM
+one Eintrag per Location (#56) step 1. The query writes nothing. Its labels are those of M2's
+`#65 pre:` lines in the deploy log, in the same order. It reads only the tier columns and
+`admin_audit_log`, which exist before and after M1, so it runs on the schema before the deploy and
+counts what M2 counts.
+
+```sh
+read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+SELECT label, n FROM (
+    SELECT 1 AS ord, 'V1 venues' AS label, (SELECT count(*) FROM venues) AS n
+    UNION ALL SELECT 2, 'V2 venues with tier beliebte_location', (SELECT count(*) FROM venues WHERE tier = 'beliebte_location')
+    UNION ALL SELECT 3, 'V3 venues with tier empfehlung', (SELECT count(*) FROM venues WHERE tier = 'empfehlung')
+    UNION ALL SELECT 4, 'V4 venues with tier top_premium', (SELECT count(*) FROM venues WHERE tier = 'top_premium')
+    UNION ALL SELECT 5, 'V5 venues with tier premium', (SELECT count(*) FROM venues WHERE tier = 'premium')
+    UNION ALL SELECT 6, 'V6 venues with tier basic', (SELECT count(*) FROM venues WHERE tier = 'basic')
+    UNION ALL SELECT 7, 'V7 venues whose tier is an award', (SELECT count(*) FROM venues WHERE tier IN ('empfehlung', 'beliebte_location'))
+    UNION ALL SELECT 8, 'V8 venues with tier premium or top_premium, which become Gratis', (SELECT count(*) FROM venues WHERE tier IN ('premium', 'top_premium'))
+    UNION ALL SELECT 9, 'C1 deals with a tier', (SELECT count(*) FROM crm_deals WHERE tier IS NOT NULL)
+    UNION ALL SELECT 10, 'C2 deals with tier premium or top_premium, which sell Premium', (SELECT count(*) FROM crm_deals WHERE tier IN ('premium', 'top_premium'))
+    UNION ALL SELECT 11, 'C3 deals with another tier, left without a package', (SELECT count(*) FROM crm_deals WHERE tier IN ('beliebte_location', 'empfehlung', 'basic'))
+    UNION ALL SELECT 12, 'A1 audit rows of a tier change', (SELECT count(*) FROM admin_audit_log WHERE command = 'App\Venues\Command\ChangeVenueTier' OR (command = 'App\Venues\Command\ChangeVenueBasics' AND jsonb_exists(changes -> 'changed', 'tier')))
+) c
+ORDER BY ord;
+SQL
+```
+
+No expected figure is written here: production's counts are known only when the owner has run the
+query. No row aborts M2; V8 is the one to look at.
+
+| Row | Must be | Meaning, and what to do |
+|---|---|---|
+| V1 venues | any | All venues, every status. Right after the deploy all of them are Gratis. V2 to V6 add up to V1 |
+| V2 venues with tier beliebte_location | any | They get the award "Beliebte Location" and are Gratis |
+| V3 venues with tier empfehlung | any | They get the award "Empfehlung" and are Gratis |
+| V4 venues with tier top_premium | any | Part of V8 |
+| V5 venues with tier premium | any | Part of V8 |
+| V6 venues with tier basic | any | They become Gratis, as before at the bottom of the lists. Informational |
+| V7 venues whose tier is an award | V2 + V3 | They show the award badge after the deploy |
+| V8 venues with tier premium or top_premium, which become Gratis | the owner decides | **The number to look at before deploying.** Above 0: those venues lose their rank and become Gratis, with no badge. List them with the query "V8" below and keep the list. Decide before the deploy which of them get a package, and set it right after the deploy in the CMS card "Paket" (the old code has no package field). A change to Standard or Premium writes the task "Rechnung stellen" (G15), so set a paid package only where it was sold. If that is not acceptable, do not deploy and tell the lead |
+| C1 deals with a tier | C2 + C3 | All deals that name a tier. Informational |
+| C2 deals with tier premium or top_premium, which sell Premium | any | Their deal sells Premium afterwards. Every venue is Gratis right after the deploy, so the record of such a deal with a Location offers to apply Premium to it; applying writes "Rechnung stellen" (G15). Apply only what was sold |
+| C3 deals with another tier, left without a package | any | Those deals lose their tier: `basic` and the two awards are no package a deal sells. List them with the query "C3" below; staff set a package on a deal by hand where one was sold |
+| A1 audit rows of a tier change | any | Past tier changes (the command `ChangeVenueTier`, and `ChangeVenueBasics` when it changed the tier). They leave the CRM timeline after the deploy and stay in `admin_audit_log`, where the query "A1" below still reads them. Informational |
+
+```sql
+-- V8: the venues that become Gratis and lose their rank. Keep the result: after M2 the tier is gone.
+SELECT number, name, status, tier FROM venues WHERE tier IN ('premium', 'top_premium') ORDER BY number;
+```
+
+```sql
+-- C3: the deals whose tier is lost. Keep the result: after M2 the tier is gone.
+SELECT d.name, d.tier, d.stage_code, v.number AS venue_number FROM crm_deals d LEFT JOIN venues v ON v.id = d.venue_id WHERE d.tier IN ('beliebte_location', 'empfehlung', 'basic') ORDER BY d.name;
+```
+
+```sql
+-- A1: the past tier changes. Reads the same before and after the deploy.
+SELECT created_at, subject_id AS venue_number, command, changes ->> 'tier' AS tier FROM admin_audit_log WHERE command = 'App\Venues\Command\ChangeVenueTier' OR (command = 'App\Venues\Command\ChangeVenueBasics' AND jsonb_exists(changes -> 'changed', 'tier')) ORDER BY created_at;
+```
+
+The invoice task moves too (G15): the CRM writes "Rechnung stellen", due the same day, when a
+venue's package changes to a paid one (Gratis to Standard or Premium, and Standard to Premium or
+back), no longer on the first publication of a venue made in the CMS or the portal. A venue that
+was waiting for that first publication loses its flag with M2 and gets no task when it goes
+online. Runbook only, M2 does not print it; staff decide whether such a venue needs a task by hand:
+
+```sql
+-- Venues still waiting for their first publication (they get no invoice task after the deploy).
+SELECT number, name, status FROM venues WHERE awaits_first_publish ORDER BY number;
+```
+
+**2. What the deploy prints.**
+
+- **M2 runs through:** its log shows these lines in this order, each after Doctrine's `[notice]`:
+
+  ```text
+  #65 pre: V1 venues = <n>
+  #65 pre: V2 venues with tier beliebte_location = <n>
+  #65 pre: V3 venues with tier empfehlung = <n>
+  #65 pre: V4 venues with tier top_premium = <n>
+  #65 pre: V5 venues with tier premium = <n>
+  #65 pre: V6 venues with tier basic = <n>
+  #65 pre: V7 venues whose tier is an award = <n>
+  #65 pre: V8 venues with tier premium or top_premium, which become Gratis = <n>
+  #65 pre: C1 deals with a tier = <n>
+  #65 pre: C2 deals with tier premium or top_premium, which sell Premium = <n>
+  #65 pre: C3 deals with another tier, left without a package = <n>
+  #65 pre: A1 audit rows of a tier change = <n>
+  ```
+
+  The numbers are those of step 1, unless staff saved a venue or a deal in between.
+- **A postcondition fails:** M2 checks, before it drops anything, that nothing was left
+  unconverted: no venue whose tier is an award is without an award, and no deal with the tier
+  `premium` or `top_premium` is without a package. If one is, it stops with a message that names
+  the check and ends `Nothing was changed. See docs/operations.md § Packages (#65).`, then
+  `bin/deploy` says `the migration failed, the app is unchanged`. "Nothing was changed" is M2's:
+  M1 is applied and stays, and the old code serves. Tell the lead, do not retry.
+- **Any other error in M2** (a lock timeout, a dropped connection): the same state, because M2's
+  transaction rolls back. Deploy again at a quieter moment; if it repeats, tell the lead.
+
+A note on the deploy window: M2 is not additive (§Deploy and purge, step 3, names it among the
+exceptions). For the seconds between M2 and the sync the old code runs without `venues.tier`,
+`tier_rank`, `awaits_first_publish` and `crm_deals.tier`, which it selects: listing, home and
+venue pages that are not in the HTTP cache answer 500, and so do the CMS and CRM screens and a
+staff save. This is read from the code, not rehearsed. Deploy on a
+quiet evening.
+
+**3. After the deploy (read-only).** From the main checkout, as in step 1:
+
+```sql
+SELECT 'M2 applied' AS metric, (SELECT count(*) FROM doctrine_migration_versions WHERE version = 'DoctrineMigrations\Version20261213035357') AS n
+UNION ALL SELECT 'tier columns left', (SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema() AND ((table_name = 'venues' AND column_name IN ('tier', 'tier_rank', 'awaits_first_publish')) OR (table_name = 'crm_deals' AND column_name = 'tier')))
+UNION ALL SELECT 'venues Gratis', (SELECT count(*) FROM venues WHERE package = 'free')
+UNION ALL SELECT 'venues Standard', (SELECT count(*) FROM venues WHERE package = 'standard')
+UNION ALL SELECT 'venues Premium', (SELECT count(*) FROM venues WHERE package = 'premium')
+UNION ALL SELECT 'venues with an award', (SELECT count(*) FROM venues WHERE award IS NOT NULL)
+UNION ALL SELECT 'deals with a package', (SELECT count(*) FROM crm_deals WHERE package IS NOT NULL);
+```
+
+| Row | Expected | Otherwise |
+|---|---|---|
+| M2 applied | 1 | 0: M2 did not run. Read the migration step of the deploy log (step 2) |
+| tier columns left | 0 | Above 0 with M2 applied: tell the lead |
+| venues Gratis | V1 of the deploy log, right after the deploy | Lower later, as staff set packages in the card "Paket" or through a deal |
+| venues Standard | 0 right after the deploy | Above 0 later: set by staff, each with its "Rechnung stellen" task |
+| venues Premium | 0 right after the deploy | As above |
+| venues with an award | V7 of the deploy log | Different later, as staff give or take awards |
+| deals with a package | C2 of the deploy log | Higher later, as staff set packages on deals |
+
+- **The V8 list** of step 1 is the work list: set each of those venues' package in the card
+  "Paket", or leave it Gratis. The deploy cleared the HTTP cache, so no `purge` is needed; a card
+  save purges the venue and the lists itself.
+- **Content folders:** the key `tier` left the content format. Every folder written by
+  `bin/prod-import export` before #65 holds `tier: basic`, and the export keeps that line (it keeps
+  every key it does not own), so the import refuses such a folder (`/: Unknown properties: tier`)
+  until the line is gone. In the main checkout, before the next `import-dry`:
+
+  ```sh
+  sed -i '' '/^tier:/d' content/venues/*/venue.yaml
+  ```
+
+  Removing the line changes each folder's content hash, so the first import after it reports those
+  venues `updated` (or `cms_edited`, when staff edited them). Packages and awards stay as they
+  are: a folder without `package` and `award` leaves both alone, and a folder can set them but
+  never take an award away (`award: null` fails the schema). Details: `docs/content-format.md`.
+
+**Undo.** Revert the #65 commits on `main` and wait for CI. Then restore Neon to just before the
+deploy (§Restore production) and deploy at once. Only the restore brings back every venue's and
+deal's exact tier; the writes made since the deploy are lost with it. Reverting the code alone
+fails: the old code reads the tier columns that M2 dropped.
+
+M2's `down()` is not complete. It adds the tier columns and their CHECKs again and fills them from
+what is left: a venue's tier is its award's name when it has one, else `premium` when its package
+is Premium, else `basic`; a deal's tier is `premium` for Premium and `basic` for Standard, NULL
+without a package; `awaits_first_publish` is false for every venue. It cannot restore:
+
+- `top_premium`: such a venue or deal comes back as `premium` at best;
+- the tiers that became Gratis (V8): those venues come back as `basic`, unless staff set Premium
+  since;
+- the tiers of the C3 deals, which became NULL: they come back NULL;
+- a venue's paid package and its award together: a venue with both comes back with the award's
+  tier, and Standard comes back as `basic`;
+- which venue waited for its first publication.
+
+So the lead takes `down()` only when the writes made since the deploy count for more than the
+exact old tiers. In the app directory, before deploying the revert:
+
+```sh
+/usr/local/php85/bin/php bin/console doctrine:migrations:execute 'DoctrineMigrations\Version20261213035357' --down --no-interaction
+```
+
+This path is not rehearsed; it is read from the code. Between `down()` and the sync of the revert
+the new code runs on the tier columns, which the new mapping does not know (the deploy window in
+reverse). M1 stays applied and is additive, so the reverted code runs on it; M1's `down()`
+(`Version20261212231602`, the same command) drops `package`, `award`, `package_rank` and
+`crm_deals.package`, and with them every package and award set since the deploy.
 
 ## Content import
 

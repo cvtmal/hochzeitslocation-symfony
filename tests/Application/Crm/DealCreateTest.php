@@ -74,7 +74,7 @@ final class DealCreateTest extends WebTestCase
 
         $this->client->submitForm('Erfassen', [
             'deal[name]' => '  Premium 2027 ',
-            'deal[tier]' => 'premium',
+            'deal[package]' => 'premium',
             'deal[amount]' => "1'250.50",
             'deal[contractStart]' => '2027-01-01',
             'deal[contractEnd]' => '2027-12-31',
@@ -88,7 +88,7 @@ final class DealCreateTest extends WebTestCase
         self::assertResponseRedirects('/admin/crm/deals/'.$row['id']);
         self::assertSame(
             ['Premium 2027', $company->id(), $venue->id(), 'premium', 125050, '2027-01-01', '2027-12-31', '2026-11-15', $owner->id(), 'new'],
-            [$row['name'], $row['company_id'], $row['venue_id'], $row['tier'], (int) $row['amount_rappen'], $row['contract_start_on'], $row['contract_end_on'], $row['expected_close_on'], $row['owner_id'], $row['stage_code']],
+            [$row['name'], $row['company_id'], $row['venue_id'], $row['package'], (int) $row['amount_rappen'], $row['contract_start_on'], $row['contract_end_on'], $row['expected_close_on'], $row['owner_id'], $row['stage_code']],
         );
         self::assertSame(1, (int) $this->connection->fetchOne("SELECT count(*) FROM admin_audit_log WHERE subject_type = 'deal' AND subject_id = ?", [$row['id']]));
 
@@ -151,6 +151,24 @@ final class DealCreateTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('Das Vertragsende liegt vor dem Vertragsbeginn.', $crawler->filter('.form')->text());
+    }
+
+    public function test_the_package_offers_the_paid_ones_and_gratis_is_refused(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $company = CompanyFactory::createOne();
+
+        $crawler = $this->client->request('GET', self::NEW.'?company='.$company->id());
+        self::assertSame(['', 'standard', 'premium'], $crawler->filter('#deal_package option')->each(static fn (Crawler $option): string => (string) $option->attr('value')));
+
+        $values = $crawler->selectButton('Erfassen')->form()->getPhpValues();
+        \assert(\is_array($values['deal']));
+        $values['deal']['name'] = 'Gratis 2027';
+        $values['deal']['package'] = 'free';
+        $this->client->request('POST', self::NEW.'?company='.$company->id(), $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_deals'));
     }
 
     public function test_a_posted_venue_is_refused_as_an_extra_field(): void
