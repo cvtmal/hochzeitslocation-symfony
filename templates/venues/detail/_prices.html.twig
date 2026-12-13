@@ -1,7 +1,8 @@
 {#
     Preise (#77, R-12): in whole francs, Standard and Premium only (venue.prices is null for Gratis). Rendered only when
     venue.prices.hasAny(); each row only with its value. Amounts are formatted with swiss_number before the message.
-    The Preisniveau stays in _wedding. Params: venue.
+    The Preisniveau stays in _wedding. The external caterer's fee (#79) is a Standard field: null on Gratis anyway.
+    Params: venue.
 #}
 {% set prices = venue.prices %}
 <section class="venue-section venue-prices" aria-labelledby="venue-prices-title">
@@ -31,6 +32,12 @@
             <div class="venue-facts__row">
                 <dt>{{ 'detail.prices.minimum_spend_label'|trans({}, 'venues') }}</dt>
                 <dd>{{ 'detail.prices.minimum_spend'|trans({amount: prices.minimumSpend|swiss_number}, 'venues') }}</dd>
+            </div>
+        {% endif %}
+        {% if prices.externalCatererFee is not null %}
+            <div class="venue-facts__row">
+                <dt>{{ 'detail.prices.external_caterer_fee_label'|trans({}, 'venues') }}</dt>
+                <dd>{{ prices.externalCatererFee > 0 ? 'detail.prices.external_caterer_fee'|trans({amount: prices.externalCatererFee|swiss_number}, 'venues') : 'detail.prices.external_caterer_fee_none'|trans({}, 'venues') }}</dd>
             </div>
         {% endif %}
     </dl>

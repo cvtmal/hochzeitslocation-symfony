@@ -147,8 +147,8 @@ final class FilterSetTest extends TestCase
             'furniture' => ['chairs'],
             'technology' => ['projector_screen'],
             'surroundings' => ['garden'],
-            'ceremony' => ['civil_ceremony', 'free_ceremony', 'registry_office', 'chapel'],
-            'amenity' => ['overnight', 'dance_floor', 'lake_view', 'outdoor_dining', 'external_caterers', 'wheelchair_access'],
+            'ceremony' => ['civil_ceremony', 'free_ceremony', 'free_ceremony_outdoor', 'registry_office', 'chapel'],
+            'amenity' => ['overnight', 'dance_floor', 'lake_view', 'outdoor_dining', 'external_caterers', 'wheelchair_access', 'dogs_allowed'],
             'usage' => ['exclusive'],
             'dining' => ['vegan', 'halal', 'kosher'],
         ]);

@@ -58,7 +58,7 @@ final class DetailVenues
         $venue->answerFaq(OwnCatering::Allowed, true);
         $venue->changePriceLevel(PriceLevel::Medium);
         $venue->changeSeatingCapacity(1200, 1500);
-        $venue->describePartyRules(PartyAllowed::Limited, true, new \DateTimeImmutable('1970-01-01 02:00:00'));
+        $venue->describePartyRules(PartyAllowed::Limited, true, new \DateTimeImmutable('1970-01-01 02:00:00'), null);
         $venue->changeInstagram('https://www.instagram.com/schloss.seeblick');
         $venue->changeAperoLocation(true);
         $em->flush();
@@ -126,7 +126,7 @@ final class DetailVenues
      */
     public static function withPricesAndLists(EntityManagerInterface $em, Venue $venue): Venue
     {
-        $venue->changePrices(150_000, 400_000, 14_500, 500_000, null);
+        $venue->changePrices(150_000, 400_000, 14_500, 500_000, null, null);
         $venue->changeVideo(VideoLink::fromInput('https://vimeo.com/76979871'));
         $em->flush();
 
@@ -141,6 +141,39 @@ final class DetailVenues
         foreach ([[2, 'dj', 'DJ Beat', null], [1, 'photography', 'Foto Muster', 'https://foto.example']] as [$position, $category, $name, $website]) {
             $connection->insert('venue_partners', ['id' => EntityId::generate(), 'venue_id' => $venue->id(), 'position' => $position, 'category' => $category, 'name' => $name, 'website' => $website]);
         }
+
+        return $venue;
+    }
+
+    public const BILLING_NAME = 'Seeblick Betriebs AG';
+    public const BILLING_ADDRESS = "Seeblick Betriebs AG\nPostfach 4711\n8001 Zürich";
+
+    /**
+     * Gives a venue the #79 «Ausstattung» fields: two table shapes, Live-Band, candles and confetti, a changing room
+     * and a coordinator, the drinks flat rate, an external caterer's fee of CHF 800 beside a menu price of CHF 145, a
+     * hotel 2.5 km away, an extendable curfew at 02:00, billing details (BILLING_NAME, BILLING_ADDRESS, which no
+     * public page may show) and an offer from $offerFrom until $offerUntil (both `Y-m-d`) in its `de` row. Terms go in out of order.
+     */
+    public static function withAusstattung(EntityManagerInterface $em, Venue $venue, string $offerFrom = '2026-11-01', string $offerUntil = '2099-03-31'): Venue
+    {
+        $venue->changePrices($venue->roomRentFromRappen(), $venue->roomRentToRappen(), 14_500, $venue->minimumSpendRappen(), null, 80_000);
+        $venue->describeOvernight('2.5');
+        $venue->describePartyRules($venue->party() ?? PartyAllowed::Limited, true, new \DateTimeImmutable('1970-01-01 02:00:00'), true);
+        $venue->changeBilling(self::BILLING_NAME, self::BILLING_ADDRESS);
+        $em->flush();
+
+        foreach ([
+            [TermGroup::TableShape, 'long_table'], [TermGroup::TableShape, 'round_tables'],
+            [TermGroup::Rules, 'confetti'], [TermGroup::Rules, 'candles'], [TermGroup::Rules, 'live_band'],
+            [TermGroup::Service, 'coordinator'], [TermGroup::Service, 'changing_room'],
+            [TermGroup::Dining, 'drinks_flat_rate'],
+        ] as [$group, $code]) {
+            VenueTermFactory::new()->term($group, $code)->create(['venue' => $venue]);
+        }
+
+        $connection = $em->getConnection();
+        $connection->executeStatement('UPDATE venues SET offer_from = CAST(? AS DATE), offer_until = CAST(? AS DATE) WHERE id = ?', [$offerFrom, $offerUntil, $venue->id()]);
+        $connection->executeStatement("UPDATE venue_translations SET offer_text = 'Nov.–März −20 % auf die Saalmiete' WHERE venue_id = ? AND locale = 'de'", [$venue->id()]);
 
         return $venue;
     }

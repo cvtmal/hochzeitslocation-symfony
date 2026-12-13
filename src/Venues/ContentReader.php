@@ -157,6 +157,24 @@ final class ContentReader
         if (isset($data->party->curfew_at) && true !== ($data->party->has_curfew ?? null)) {
             $errors[] = '/party/curfew_at: needs has_curfew: true';
         }
+        // chk_venues_curfew_extendable would catch a true at the flush, and the entity would drop a false silently.
+        if (isset($data->party->curfew_extendable) && true !== ($data->party->has_curfew ?? null)) {
+            $errors[] = '/party/curfew_extendable: needs has_curfew: true';
+        }
+
+        // The schema checks the shape only: 2026-02-30 passes it. chk_venues_offer_period backs the order.
+        $offer = [];
+        foreach (['from', 'until'] as $end) {
+            if (isset($data->offer->{$end})) {
+                $offer[$end] = self::date($data->offer->{$end});
+                if (null === $offer[$end]) {
+                    $errors[] = \sprintf('/offer/%s: "%s" is not a date', $end, $data->offer->{$end});
+                }
+            }
+        }
+        if (isset($offer['from'], $offer['until']) && $offer['from'] > $offer['until']) {
+            $errors[] = '/offer/until: before from';
+        }
 
         // chk_venues_room_rent_range would catch these at the flush, without naming the field.
         if (isset($data->prices->room_rent_to)) {
@@ -203,6 +221,9 @@ final class ContentReader
             if (isset($data->distances->{$distance})) {
                 $errors = [...$errors, ...self::decimalErrors('/distances/'.$distance.'/km', $data->distances->{$distance}->km, 1)];
             }
+        }
+        if (isset($data->overnight->hotel_nearby_km)) {
+            $errors = [...$errors, ...self::decimalErrors('/overnight/hotel_nearby_km', $data->overnight->hotel_nearby_km, 1)];
         }
 
         $roomKeys = [];
@@ -364,6 +385,7 @@ final class ContentReader
                 'answerUnique' => $text->answer_unique ?? null,
                 'answerPhotoSpot' => $text->answer_photo_spot ?? null,
                 'answerTip' => $text->answer_tip ?? null,
+                'offer' => $text->offer ?? null,
             ];
         }
         $terms = [];
@@ -427,6 +449,13 @@ final class ContentReader
             hasCurfew: $data->party->has_curfew ?? null,
             curfewAt: $curfewAt,
             instagram: $data->contact->instagram ?? null,
+            curfewExtendable: $data->party->curfew_extendable ?? null,
+            externalCatererFeeRappen: $rappen($data->prices->external_caterer_fee ?? null),
+            hotelNearbyKm: self::decimal($data->overnight->hotel_nearby_km ?? null, 1),
+            legalName: $data->billing->legal_name ?? null,
+            billingAddress: $data->billing->address ?? null,
+            offerFrom: isset($data->offer->from) ? self::date($data->offer->from) : null,
+            offerUntil: isset($data->offer->until) ? self::date($data->offer->until) : null,
             terms: $terms,
             mainTerms: self::strings($data->main_terms ?? null),
             translations: $translations,
@@ -504,6 +533,16 @@ final class ContentReader
         }
 
         return [];
+    }
+
+    /**
+     * A calendar day 'YYYY-MM-DD' (parsed as ChangeVenueOfferHandler does), or null when the day does not exist.
+     */
+    private static function date(string $value): ?\DateTimeImmutable
+    {
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+        return false !== $date && $date->format('Y-m-d') === $value ? $date : null;
     }
 
     private static function decimal(int|float|null $value, int $decimals): ?string

@@ -38,9 +38,9 @@ use function Zenstruck\Foundry\Persistence\repository;
  * eight photos (three widths × three formats each), a 200-character summary, all five tags (the
  * Haupt-Art, every kind across the page, two Stile, every style across the page, a price level,
  * all three across the page, and a 60-character ambience) and both badges (Premium and the
- * longer award), with the "weitere Filter" overlay full: one venue carries every value, so 48 checkboxes (#78's filter
- * set: 6 Lage, 1 access, 13 kinds, 9 Stil, 1 Umgebung, 3 Ernährung, 1 price, 4 Trauung, 1 curfew, 1 party, 1 usage,
- * 6 amenities, 1 kids) and the menu select's 6 options render. All 48 venues sit in
+ * longer award), with the "weitere Filter" overlay full: one venue carries every value, so 50 checkboxes (#78's filter
+ * set plus #79's two: 6 Lage, 1 access, 13 kinds, 9 Stil, 1 Umgebung, 3 Ernährung, 1 price, 5 Trauung, 1 curfew,
+ * 1 party, 1 usage, 7 amenities, 1 kids) and the menu select's 6 options render. All 48 venues sit in
  * different towns of one canton. Staff texts (#26) are at their maximum: a 600-character
  * listing intro and a 300-character footer note. The landing pages have their own budget
  * (LandingHtmlBudgetTest, #66).
@@ -89,7 +89,7 @@ final class ListingHtmlBudgetTest extends WebTestCase
                     $factory = $factory->withPrices(90)
                         ->afterInstantiate(static function (Venue $venue): void {
                             $venue->changeDistances('0.5', 'Bahnhof', null, null, null, null);
-                            $venue->describePartyRules(PartyAllowed::Yes, false, null);
+                            $venue->describePartyRules(PartyAllowed::Yes, false, null, null);
                         });
                 }
                 $venue = $factory->create([
@@ -132,7 +132,7 @@ final class ListingHtmlBudgetTest extends WebTestCase
         self::assertCount(ListingQuery::PER_PAGE, $crawler->filter('.card'));
         self::assertCount(ListingQuery::PER_PAGE * 8, $crawler->filter('.listing__results img'));
         self::assertCount(ListingQuery::PER_PAGE * 5, $crawler->filter('.card__tags .tag'));
-        self::assertCount(48, $crawler->filter('#filter-more input[type="checkbox"]'));
+        self::assertCount(50, $crawler->filter('#filter-more input[type="checkbox"]'));
         self::assertCount(\count(SearchCriteria::MENU_STEPS) + 1, $crawler->filter('#filter-more option'));
 
         $html = (string) $client->getResponse()->getContent();

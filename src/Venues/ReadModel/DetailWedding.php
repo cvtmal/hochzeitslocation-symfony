@@ -15,12 +15,17 @@ use App\Venues\ValueObject\Term;
 final readonly class DetailWedding
 {
     /**
-     * @param list<Term> $ceremony  in position order, like the other lists
+     * @param list<Term> $ceremony         in position order, like the other lists
      * @param list<Term> $amenities
      * @param list<Term> $dining
      * @param list<Term> $usage
      * @param list<Term> $vendors
      * @param list<Term> $languages
+     * @param list<Term> $tableShapes      the group `table_shape` (#79)
+     * @param list<Term> $rules            the group `rules` (#79)
+     * @param list<Term> $services         the group `service` (#79)
+     * @param ?bool      $curfewExtendable null unless `hasCurfew` is true
+     * @param ?float     $hotelNearbyKm    the nearest hotel, in km (one decimal)
      */
     public function __construct(
         public ?PriceLevel $priceLevel,
@@ -39,6 +44,11 @@ final readonly class DetailWedding
         public array $usage,
         public array $vendors,
         public array $languages,
+        public array $tableShapes,
+        public array $rules,
+        public array $services,
+        public ?bool $curfewExtendable,
+        public ?float $hotelNearbyKm,
     ) {
     }
 

@@ -58,6 +58,33 @@ final class VenueEditorTest extends WebTestCase
         self::assertSelectorTextContains('section[aria-labelledby="venue-history"]', 'Noch keine Änderungen');
     }
 
+    public function test_the_index_lists_the_fields_by_area_and_links_their_cards(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = $this->venue('full');
+
+        $crawler = $this->client->request('GET', $this->url($venue));
+
+        self::assertResponseIsSuccessful();
+        $index = $crawler->filter('details#bereiche');
+        self::assertCount(1, $index);
+        self::assertSame('Felder nach Bereich', $index->filter('summary h2')->text());
+        $headings = $index->filter('h3')->each(static fn (Crawler $heading): string => $heading->text());
+        self::assertCount(15, $headings);
+        self::assertSame(['1 Grunddaten', '15 Medien und Kontakt'], [$headings[0], $headings[14]]);
+        self::assertSame('#rechnung', $index->filter('a:contains("Rechnungsadresse")')->attr('href'));
+        self::assertSame('#hochzeit', $index->filter('a:contains("Hund erlaubt")')->attr('href'));
+        self::assertSame($this->url($venue).'/fotos', $index->filterXPath('//a[normalize-space(.)="Fotos"]')->attr('href'));
+        // Every link points at a card of the page or at one of its pages.
+        foreach ($index->filter('a')->each(static fn (Crawler $link): string => (string) $link->attr('href')) as $href) {
+            if (str_starts_with($href, '#')) {
+                self::assertCount(1, $crawler->filter($href), $href);
+            } else {
+                self::assertStringStartsWith($this->url($venue).'/', $href);
+            }
+        }
+    }
+
     public function test_the_header_line_and_actions(): void
     {
         $this->logInAs(AdminRole::Editor);

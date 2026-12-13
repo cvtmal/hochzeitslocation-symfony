@@ -391,13 +391,17 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
         // ContentReader refused a published file without a main kind, and a main kind among the further kinds.
         $venue->changeMainKind($content->mainKind);
         // A menu price sets the level; without one the folder's price_level stays (#70, P1).
-        $venue->changePrices($content->roomRentFromRappen, $content->roomRentToRappen, $content->menuFromRappen, $content->minimumSpendRappen, $content->priceLevel);
+        $venue->changePrices($content->roomRentFromRappen, $content->roomRentToRappen, $content->menuFromRappen, $content->minimumSpendRappen, $content->priceLevel, $content->externalCatererFeeRappen);
         // ContentReader refused a link of another host, so this never throws.
         $venue->changeVideo(VideoLink::fromInput($content->videoUrl));
         $venue->changeAperoLocation($content->aperoLocation);
         $venue->changeSeatingCapacity($content->capacitySeated, $content->capacityStanding);
-        $venue->describePartyRules($content->party, $content->hasCurfew, $content->curfewAt);
+        $venue->describePartyRules($content->party, $content->hasCurfew, $content->curfewAt, $content->curfewExtendable);
         $venue->changeInstagram($content->instagram);
+        // #79: like the prices, a key the folder leaves out clears its field.
+        $venue->describeOvernight($content->hotelNearbyKm);
+        $venue->changeBilling($content->legalName, $content->billingAddress);
+        $venue->changeOfferPeriod($content->offerFrom, $content->offerUntil);
 
         return $venue;
     }
@@ -442,6 +446,7 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
             $row->describeWedding($text['ambience'], $text['capacityNote'], $text['partyNote'], $text['openingHours']);
             $row->changeRegion($text['region']);
             $row->answerQuestions($text['answerUnique'], $text['answerPhotoSpot'], $text['answerTip']);
+            $row->describeOffer($text['offer']);
         }
         foreach (array_diff_key($rows, $content->translations) as $row) {
             $this->em->remove($row);

@@ -196,6 +196,35 @@ final class VenueEditQueryTest extends KernelTestCase
         self::assertSame([null, null, null], [$de->answerUnique, $de->answerPhotoSpot, $de->answerTip]);
     }
 
+    /** #79: the Hochzeit, Preise, Rechnung and Angebot cards' new columns, days as `Y-m-d`, km as Postgres prints it. */
+    public function test_the_ausstattung_fields_are_read(): void
+    {
+        $venue = DetailVenues::full($this->em);
+        $this->connection->executeStatement(
+            "UPDATE venues SET has_curfew = TRUE, curfew_extendable = TRUE, hotel_nearby_km = 3.5, external_caterer_fee_rappen = 40000,
+                legal_name = 'Seeblick Gastro AG', billing_address = E'Postfach\\n8001 Zürich', offer_from = '2026-11-01', offer_until = '2027-03-31'
+             WHERE id = ?",
+            [$venue->id()],
+        );
+        $this->connection->executeStatement("UPDATE venue_translations SET offer_text = 'Nov.–März −20 %' WHERE venue_id = ? AND locale = 'de'", [$venue->id()]);
+
+        $edit = $this->find($venue);
+
+        self::assertSame([true, '3.5', 40000], [$edit->curfewExtendable, $edit->hotelNearbyKm, $edit->externalCatererFeeRappen]);
+        self::assertSame(['Seeblick Gastro AG', "Postfach\n8001 Zürich"], [$edit->legalName, $edit->billingAddress]);
+        self::assertSame(['2026-11-01', '2027-03-31'], [$edit->offerFrom, $edit->offerUntil]);
+        self::assertSame('Nov.–März −20 %', $edit->translation('de')?->offerText);
+    }
+
+    public function test_a_venue_without_the_ausstattung_fields_has_nulls(): void
+    {
+        $edit = $this->find(DetailVenues::minimal());
+
+        self::assertSame([null, null, null], [$edit->curfewExtendable, $edit->hotelNearbyKm, $edit->externalCatererFeeRappen]);
+        self::assertSame([null, null, null, null], [$edit->legalName, $edit->billingAddress, $edit->offerFrom, $edit->offerUntil]);
+        self::assertNull($edit->translation('de')?->offerText);
+    }
+
     public function test_a_minimal_venue_has_nulls_and_the_publish_gaps(): void
     {
         $venue = DetailVenues::minimal();

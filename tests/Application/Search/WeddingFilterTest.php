@@ -70,8 +70,8 @@ final class WeddingFilterTest extends WebTestCase
     {
         $this->weddingVenue('Schloss Seeblick');
         $this->venue(['name' => 'Remise Anderswo'], static function (Venue $venue): void {
-            $venue->changePrices(null, null, 150_00, null, null);
-            $venue->describePartyRules(PartyAllowed::No, true, null);
+            $venue->changePrices(null, null, 150_00, null, null, null);
+            $venue->describePartyRules(PartyAllowed::No, true, null, null);
         });
 
         $crawler = $this->get('/locations?'.$query);
@@ -109,11 +109,11 @@ final class WeddingFilterTest extends WebTestCase
 
     public function test_a_curfew_only_shows_for_a_venue_that_stated_none(): void
     {
-        $this->venue([], static fn (Venue $venue) => $venue->describePartyRules(null, true, null));
+        $this->venue([], static fn (Venue $venue) => $venue->describePartyRules(null, true, null, null));
         $this->venue();
         self::assertCount(0, $this->get('/locations')->filter('#filter-more-curfew-none'));
 
-        $this->venue([], static fn (Venue $venue) => $venue->describePartyRules(null, false, null));
+        $this->venue([], static fn (Venue $venue) => $venue->describePartyRules(null, false, null, null));
         $crawler = $this->get('/locations');
 
         self::assertCount(1, $crawler->filter('#filter-more-curfew-none'));
@@ -126,7 +126,7 @@ final class WeddingFilterTest extends WebTestCase
         // Facts without a column-E control: a level other than günstig, no party, codes that do not filter.
         $venue = $this->venue([], static function (Venue $venue): void {
             $venue->changePriceLevel(PriceLevel::Medium);
-            $venue->describePartyRules(PartyAllowed::No, null, null);
+            $venue->describePartyRules(PartyAllowed::No, null, null, null);
         });
         $this->terms($venue, [[TermGroup::Amenity, 'tent'], [TermGroup::Usage, 'multiple_weddings'], [TermGroup::Dining, 'gluten_free']]);
 
@@ -156,7 +156,7 @@ final class WeddingFilterTest extends WebTestCase
     {
         $menu = static fn (int $rappen): \Closure => static function (Venue $venue) use ($rappen): void {
             $venue->changePackage(Package::Standard, null); // a Gratis venue shows no menu price (D-035)
-            $venue->changePrices(null, null, $rappen, null, null);
+            $venue->changePrices(null, null, $rappen, null, null, null);
         };
         $this->venue(['name' => 'Gut Günstig'], $menu(105_00));
         $this->venue(['name' => 'Schloss Teuer'], $menu(115_00));
@@ -201,7 +201,7 @@ final class WeddingFilterTest extends WebTestCase
     public function test_the_feier_section_orders_curfew_party_usage_amenities_kids_then_the_menu(): void
     {
         $venue = $this->weddingVenue('Schloss Seeblick');
-        $this->terms($venue, [[TermGroup::Amenity, 'wheelchair_access'], [TermGroup::Amenity, 'dance_floor']]);
+        $this->terms($venue, [[TermGroup::Amenity, 'dogs_allowed'], [TermGroup::Amenity, 'wheelchair_access'], [TermGroup::Amenity, 'dance_floor']]);
         $this->venue([], static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Exclusive));
 
         $crawler = $this->get('/locations');
@@ -209,7 +209,7 @@ final class WeddingFilterTest extends WebTestCase
         $feier = $crawler->filter('#filter-more fieldset')->last();
         self::assertSame('Feier und Ausstattung', $feier->filter('legend')->text());
         self::assertSame(
-            ['curfew=none', 'party=1', 'usage[]=exclusive', 'amenity[]=overnight', 'amenity[]=dance_floor', 'amenity[]=wheelchair_access', 'kids=1'],
+            ['curfew=none', 'party=1', 'usage[]=exclusive', 'amenity[]=overnight', 'amenity[]=dance_floor', 'amenity[]=wheelchair_access', 'amenity[]=dogs_allowed', 'kids=1'],
             $feier->filter('input')->each(
                 static fn (Crawler $input): string => $input->attr('name').'='.$input->attr('value'),
             ),
@@ -223,7 +223,10 @@ final class WeddingFilterTest extends WebTestCase
     public function test_the_controls_carry_the_column_e_labels(): void
     {
         $venue = $this->weddingVenue('Schloss Seeblick');
-        $this->terms($venue, [[TermGroup::Ceremony, 'free_ceremony'], [TermGroup::Amenity, 'external_caterers'], [TermGroup::Amenity, 'dance_floor']]);
+        $this->terms($venue, [
+            [TermGroup::Ceremony, 'free_ceremony'], [TermGroup::Ceremony, 'free_ceremony_outdoor'],
+            [TermGroup::Amenity, 'external_caterers'], [TermGroup::Amenity, 'dance_floor'], [TermGroup::Amenity, 'dogs_allowed'],
+        ]);
 
         $crawler = $this->get('/locations');
 
@@ -241,6 +244,8 @@ final class WeddingFilterTest extends WebTestCase
             self::assertSame($label, $crawler->filter('label[for="filter-more-'.$id.'"]')->text(), $id);
         }
         self::assertSame('Tanzfläche', $crawler->filter('label[for="filter-more-amenity-dance_floor"]')->text(), 'A code without a column-E label keeps its term label.');
+        self::assertSame('Freie Trauung draussen', $crawler->filter('label[for="filter-more-ceremony-free_ceremony_outdoor"]')->text());
+        self::assertSame('Hund erlaubt', $crawler->filter('label[for="filter-more-amenity-dogs_allowed"]')->text());
         self::assertSame('Menü ab pro Gast', $crawler->filter('label[for="filter-more-menu"]')->text());
         self::assertSame(
             ['Menü ab pro Gast', 'bis CHF 80 pro Gast', 'bis CHF 100 pro Gast', 'bis CHF 120 pro Gast', 'bis CHF 150 pro Gast', 'bis CHF 200 pro Gast'],
@@ -252,11 +257,27 @@ final class WeddingFilterTest extends WebTestCase
         );
     }
 
+    public function test_free_ceremony_means_indoors_or_outdoors(): void
+    {
+        $outdoors = $this->weddingVenue('Garten Draussen');
+        $this->terms($outdoors, [[TermGroup::Ceremony, 'free_ceremony_outdoor']]);
+        $indoors = $this->weddingVenue('Saal Drinnen');
+        $this->terms($indoors, [[TermGroup::Ceremony, 'free_ceremony']]);
+
+        $crawler = $this->get('/locations');
+        self::assertSame(['free_ceremony', 'chapel', 'free_ceremony_outdoor'], $this->values($crawler, 'ceremony[]'), 'Vocabulary order.');
+
+        self::assertSame(2, $this->get('/locations?ceremony[]=free_ceremony')->filter('.card')->count());
+        $outdoorOnly = $this->get('/locations?ceremony[]=free_ceremony_outdoor');
+        self::assertSame(['Garten Draussen'], $outdoorOnly->filter('.card__link')->each(static fn (Crawler $a): string => $a->text()));
+        self::assertCount(1, $outdoorOnly->filter('#filter-more-ceremony-free_ceremony_outdoor[checked]'));
+    }
+
     public function test_party_matches_yes_and_limited_and_kids_a_playground_too(): void
     {
-        $this->venue(['name' => 'Gut Ja'], static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Yes, null, null));
-        $this->venue(['name' => 'Gut Begrenzt'], static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Limited, null, null));
-        $this->venue(['name' => 'Gut Nein'], static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::No, null, null));
+        $this->venue(['name' => 'Gut Ja'], static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Yes, null, null, null));
+        $this->venue(['name' => 'Gut Begrenzt'], static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Limited, null, null, null));
+        $this->venue(['name' => 'Gut Nein'], static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::No, null, null, null));
         $this->terms($this->venue(['name' => 'Hof Spielplatz']), [[TermGroup::Surroundings, 'playground']]);
 
         $party = $this->names($this->get('/locations?party=1'));
@@ -416,8 +437,8 @@ final class WeddingFilterTest extends WebTestCase
     {
         $venue = $this->venue(['name' => $name], static function (Venue $venue): void {
             $venue->changePackage(Package::Standard, null); // a Gratis venue shows no prices (D-035)
-            $venue->changePrices(null, null, 90_00, null, null); // CHF 90 per guest: günstig (PriceLevel::forMenuPrice)
-            $venue->describePartyRules(PartyAllowed::Yes, false, null);
+            $venue->changePrices(null, null, 90_00, null, null, null); // CHF 90 per guest: günstig (PriceLevel::forMenuPrice)
+            $venue->describePartyRules(PartyAllowed::Yes, false, null, null);
         });
         $this->terms($venue, [[TermGroup::Ceremony, 'chapel'], [TermGroup::Amenity, 'overnight'], [TermGroup::Usage, 'exclusive'], [TermGroup::Amenity, 'kids_room']]);
 

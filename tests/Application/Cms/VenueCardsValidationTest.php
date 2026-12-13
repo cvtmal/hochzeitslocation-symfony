@@ -68,6 +68,9 @@ final class VenueCardsValidationTest extends WebTestCase
         yield 'curfew time without a curfew' => ['venue_wedding', ['hasCurfew' => 'no'], '#venue_wedding_curfewAt'];
         yield 'ambience too long' => ['venue_wedding', ['texts][de][ambience' => $long(61)], '#venue_wedding_texts_de_ambience'];
         yield 'opening hours too long' => ['venue_wedding', ['texts][de][openingHours' => $long(251)], '#venue_wedding_texts_de_openingHours'];
+        yield 'curfew extendable without a curfew' => ['venue_wedding', ['hasCurfew' => 'no', 'curfewAt' => '', 'curfewExtendable' => 'yes'], '#venue_wedding_curfewExtendable_error'];
+        yield 'hotel above 500 km' => ['venue_wedding', ['hotelNearbyKm' => '501'], '#venue_wedding_hotelNearbyKm'];
+        yield 'hotel with two decimals' => ['venue_wedding', ['hotelNearbyKm' => '1.25'], '#venue_wedding_hotelNearbyKm'];
 
         yield 'phone of letters' => ['venue_contact', ['phone' => 'abc'], '#venue_contact_phone'];
         yield 'e-mail without a dot in the domain' => ['venue_contact', ['inquiryEmail' => 'info@seeblick'], '#venue_contact_inquiryEmail'];
@@ -88,6 +91,16 @@ final class VenueCardsValidationTest extends WebTestCase
         yield 'menu price above CHF 10\'000' => ['venue_prices', ['menuFrom' => '10001'], '#venue_prices_menuFrom'];
         yield 'room rent with decimals' => ['venue_prices', ['roomRentFrom' => '1500.50'], '#venue_prices_roomRentFrom'];
         yield 'minimum spend above CHF 10\'000\'000' => ['venue_prices', ['minimumSpend' => '10000001'], '#venue_prices_minimumSpend'];
+        yield 'caterer fee above CHF 10\'000\'000' => ['venue_prices', ['externalCatererFee' => '10000001'], '#venue_prices_externalCatererFee'];
+        yield 'caterer fee with decimals' => ['venue_prices', ['externalCatererFee' => '400.50'], '#venue_prices_externalCatererFee'];
+
+        yield 'legal name too long' => ['venue_billing', ['legalName' => $long(151)], '#venue_billing_legalName'];
+        yield 'billing address too long' => ['venue_billing', ['billingAddress' => $long(501)], '#venue_billing_billingAddress'];
+
+        yield 'offer text too long' => ['venue_offer', ['offerTexts][de' => $long(161)], '#venue_offer_offerTexts_de'];
+        yield 'offer day not a date' => ['venue_offer', ['offerFrom' => '31.03.2027'], '#venue_offer_offerFrom'];
+        yield 'offer day that does not exist' => ['venue_offer', ['offerUntil' => '2027-02-30'], '#venue_offer_offerUntil'];
+        yield 'offer ending before it starts' => ['venue_offer', ['offerFrom' => '2027-03-01', 'offerUntil' => '2027-02-28'], '#venue_offer_offerUntil'];
 
         yield 'package price abc' => ['venue_wedding_packages', ['rows][0][title' => 'Ganztag', 'rows][0][price' => 'abc', 'rows][0][priceUnit' => 'flat'], '#venue_wedding_packages_rows_0_price'];
         yield 'package per guest above CHF 10\'000' => ['venue_wedding_packages', ['rows][0][title' => 'Ganztag', 'rows][0][price' => '10001', 'rows][0][priceUnit' => 'per_guest'], '#venue_wedding_packages_rows_0_price'];
@@ -139,6 +152,11 @@ final class VenueCardsValidationTest extends WebTestCase
         yield 'wedding packages' => ['venue_wedding_packages', ['rows][0][title' => 'Ganztag', 'rows][0][price' => '185', 'rows][0][priceUnit' => 'per_guest'], 'SELECT title FROM venue_wedding_packages WHERE venue_id = ?', 'Ganztag', '#venue_wedding_packages_rows_0_title'];
         yield 'story' => ['venue_story', ['videoUrl' => 'https://vimeo.com/123'], 'SELECT video_url FROM venues WHERE id = ?', 'https://vimeo.com/123', '#venue_story_videoUrl'];
         yield 'partners' => ['venue_partners', ['rows][0][name' => 'DJ Beat', 'rows][0][category' => 'dj'], 'SELECT name FROM venue_partners WHERE venue_id = ?', 'DJ Beat', '#venue_partners_rows_0_name'];
+        yield 'hotel nearby' => ['venue_wedding', ['hotelNearbyKm' => '3.5'], 'SELECT hotel_nearby_km::text FROM venues WHERE id = ?', '3.5', '#venue_wedding_hotelNearbyKm'];
+        yield 'billing' => ['venue_billing', ['legalName' => 'Seeblick Gastro AG'], 'SELECT legal_name FROM venues WHERE id = ?', 'Seeblick Gastro AG', '#venue_billing_legalName'];
+        yield 'billing address' => ['venue_billing', ['billingAddress' => 'Postfach 12, 8001 Zürich'], 'SELECT billing_address FROM venues WHERE id = ?', 'Postfach 12, 8001 Zürich', '#venue_billing_billingAddress'];
+        yield 'offer' => ['venue_offer', ['offerUntil' => '2030-03-31'], 'SELECT offer_until::text FROM venues WHERE id = ?', '2030-03-31', '#venue_offer_offerUntil'];
+        yield 'offer text' => ['venue_offer', ['offerTexts][de' => 'Nov.–März −20 %'], "SELECT offer_text FROM venue_translations WHERE venue_id = ? AND locale = 'de'", 'Nov.–März −20 %', '#venue_offer_offerTexts_de'];
     }
 
     /**

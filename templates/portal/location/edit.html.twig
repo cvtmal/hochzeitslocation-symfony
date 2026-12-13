@@ -1,13 +1,15 @@
 {#
     The manager's editor (POR-8): one card per `Portal\ValueObject\LocationCard`, each its own form. Context from
     `LocationEditController`: venue (VenueHeader), edit (VenueEdit), forms (card value → FormView), bound_card, stale,
-    cards (the LocationCard cases), locales list<{code, label}>, offline_form. Below the cards, read-only, the badge's
+    cards (the LocationCard cases), locales list<{code, label}>, offline_form, areas (the index "Felder nach
+    Bereich", links only to the cards /konto has). Below the cards, read-only, the badge's
     embed codes (#84): they link the venue's page while it is published and has a slug, else the home page.
 #}
 {% extends 'portal/location/_layout.html.twig' %}
 
 {% block location_main %}
     <div class="venue-editor">
+        {{ include('admin/cms/venue/_areas.html.twig', {areas: areas}, with_context = false) }}
         {% for card in cards %}
             {{ include(card.template, {
                 form: forms[card.value],

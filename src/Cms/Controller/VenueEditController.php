@@ -10,6 +10,7 @@ use App\Cms\Form\VenueEditorForms;
 use App\Cms\ReadModel\VenueEdit;
 use App\Cms\ReadModel\VenueEditQuery;
 use App\Cms\ValueObject\CmsFlash;
+use App\Cms\ValueObject\FormAreas;
 use App\Cms\ValueObject\VenueCard;
 use App\Cms\ValueObject\VenueCardSaveOutcome;
 use App\Cms\ValueObject\VenueNumber;
@@ -114,6 +115,18 @@ final class VenueEditController extends AbstractController
         return $this->save(VenueCard::Contact, $number, $request);
     }
 
+    #[Route('/rechnung', name: 'admin_locations_billing', methods: ['POST'])]
+    public function billing(int $number, Request $request): Response
+    {
+        return $this->save(VenueCard::Billing, $number, $request);
+    }
+
+    #[Route('/angebot', name: 'admin_locations_offer', methods: ['POST'])]
+    public function offer(int $number, Request $request): Response
+    {
+        return $this->save(VenueCard::Offer, $number, $request);
+    }
+
     #[Route('/faq', name: 'admin_locations_faq', methods: ['POST'])]
     public function faq(int $number, Request $request): Response
     {
@@ -207,6 +220,9 @@ final class VenueEditController extends AbstractController
             'history' => $this->history($edit->number()),
             'cards' => VenueCard::cases(),
             'google_check_url' => null === $edit->googlePlaceId ? null : GooglePlaceId::mapsUrl($edit->header->name, $edit->googlePlaceId),
+            'areas' => FormAreas::index(fn (string $target): string => str_starts_with($target, FormAreas::PAGE)
+                ? $this->generateUrl(substr($target, \strlen(FormAreas::PAGE)), ['number' => $edit->number()])
+                : '#'.VenueCard::from($target)->anchor()),
         ], new Response(status: $status));
     }
 }

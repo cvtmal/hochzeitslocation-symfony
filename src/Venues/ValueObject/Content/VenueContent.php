@@ -17,6 +17,8 @@ use App\Venues\ValueObject\VenueStatus;
  * Decimals are strings in the entities' format ('0.9', '6.50').
  *
  * Prices are in Rappen (the file has whole CHF); `videoUrl` is VideoLink's canonical URL (#70).
+ * The #79 fields (curfew extension, external caterer fee, hotel distance, billing, offer period and
+ * text) are null when the file leaves them out, and the import then clears them.
  *
  * `package` and `award` are null when the file has no such key (#65, D10): the import then
  * leaves an existing venue's pair alone, and a new venue is Gratis without an award.
@@ -24,14 +26,14 @@ use App\Venues\ValueObject\VenueStatus;
 final readonly class VenueContent
 {
     /**
-     * @param array<string, list<string>>                                                                                                                                                                                                                                                            $terms           codes by TermGroup value; `kind` holds the further kinds, never the main kind
-     * @param array<string, string>                                                                                                                                                                                                                                                                  $mainTerms       code by TermGroup value
-     * @param array<string, array{summary: string, description: ?string, metaDescription: ?string, parkingText: ?string, ambience: ?string, capacityNote: ?string, partyNote: ?string, openingHours: ?string, region: ?string, answerUnique: ?string, answerPhotoSpot: ?string, answerTip: ?string}> $translations    by locale
-     * @param list<PhotoContent>                                                                                                                                                                                                                                                                     $photos          gallery photos
-     * @param list<RoomContent>                                                                                                                                                                                                                                                                      $rooms
-     * @param list<WeddingPackageContent>                                                                                                                                                                                                                                                            $weddingPackages
-     * @param list<PartnerContent>                                                                                                                                                                                                                                                                   $partners
-     * @param list<DocumentContent>                                                                                                                                                                                                                                                                  $documents
+     * @param array<string, list<string>>                                                                                                                                                                                                                                                                            $terms           codes by TermGroup value; `kind` holds the further kinds, never the main kind
+     * @param array<string, string>                                                                                                                                                                                                                                                                                  $mainTerms       code by TermGroup value
+     * @param array<string, array{summary: string, description: ?string, metaDescription: ?string, parkingText: ?string, ambience: ?string, capacityNote: ?string, partyNote: ?string, openingHours: ?string, region: ?string, answerUnique: ?string, answerPhotoSpot: ?string, answerTip: ?string, offer: ?string}> $translations    by locale
+     * @param list<PhotoContent>                                                                                                                                                                                                                                                                                     $photos          gallery photos
+     * @param list<RoomContent>                                                                                                                                                                                                                                                                                      $rooms
+     * @param list<WeddingPackageContent>                                                                                                                                                                                                                                                                            $weddingPackages
+     * @param list<PartnerContent>                                                                                                                                                                                                                                                                                   $partners
+     * @param list<DocumentContent>                                                                                                                                                                                                                                                                                  $documents
      */
     public function __construct(
         public string $key,
@@ -74,6 +76,13 @@ final readonly class VenueContent
         public ?bool $hasCurfew,
         public ?\DateTimeImmutable $curfewAt,
         public ?string $instagram,
+        public ?bool $curfewExtendable,
+        public ?int $externalCatererFeeRappen,
+        public ?string $hotelNearbyKm,
+        public ?string $legalName,
+        public ?string $billingAddress,
+        public ?\DateTimeImmutable $offerFrom,
+        public ?\DateTimeImmutable $offerUntil,
         public array $terms,
         public array $mainTerms,
         public array $translations,

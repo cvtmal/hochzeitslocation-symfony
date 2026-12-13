@@ -18,6 +18,9 @@ term_group:
     vendor: Dienstleister
     usage: Nutzung
     language: Sprachen
+    table_shape: Tischformen
+    rules: Feier und Regeln
+    service: Paar und Service
 
 term:
     setting:
@@ -95,6 +98,7 @@ term:
         interpreting_system: Dolmetscheranlage
         lighting_system: Lichtanlage
         tv_screens: 'TV / Screens'
+        microphone: Mikrofon
     surroundings:
         garden: Garten
         spa_wellness: 'Spa & Wellness'
@@ -102,13 +106,15 @@ term:
         playground: Spielplatz
         barbecue: Grill
         golf: Golf
+        outdoor_apero: Platz für Apéro draussen
     ceremony:
         civil_ceremony: Zivile Trauung möglich
-        free_ceremony: Freie Trauung möglich
+        free_ceremony: Freie Trauung drinnen
         church_nearby: Kirche in Gehdistanz
         rain_alternative: Schlechtwetter-Alternative vorhanden
         registry_office: Offizielles Standesamt-Lokal
-        chapel: Kapelle
+        chapel: Kapelle / Kirche vor Ort
+        free_ceremony_outdoor: Freie Trauung draussen
     amenity:
         overnight: Übernachtung
         panorama: Panoramablick
@@ -124,7 +130,11 @@ term:
         corkage: Zapfengeld
         wheelchair_access: Rollstuhlgängig
         public_transport: ÖV-Anbindung
-        tent: Zelt
+        tent: Platz für ein Zelt
+        dogs_allowed: Hund erlaubt
+        wedding_suite: Hochzeitssuite
+        childcare: Kinderbetreuung möglich
+        shuttle: Shuttle möglich
     dining:
         vegetarian: Vegetarisch
         vegan: Vegan
@@ -135,10 +145,11 @@ term:
         halal: Halal
         kosher: Koscher
         kids_menu: Kindermenü
-        wedding_cake: Hochzeitstorte
+        wedding_cake: Eigene Hochzeitstorte erlaubt
         buffet: Buffet
         grill: Grill
         anything_possible: Alles möglich
+        drinks_flat_rate: Getränkepauschale möglich
     vendor:
         flowers_decor: 'Blumen/Deko'
         photography: Fotografie
@@ -165,6 +176,19 @@ term:
         hu: Ungarisch
         gsw: Schweizerdeutsch
         ro: Rumänisch
+    table_shape:
+        round_tables: Runde Tische
+        square_tables: Eckige Tische
+        long_table: Lange Tafel
+    rules:
+        live_band: Live-Band möglich (Starkstrom)
+        candles: Kerzen erlaubt
+        fireworks: 'Feuerwerk / Wunderkerzen erlaubt'
+        confetti: 'Konfetti / Reis werfen erlaubt'
+    service:
+        changing_room: Raum zum Umziehen für das Paar
+        coordinator: Hochzeitskoordinator vor Ort
+        decoration_included: Deko inklusive
 
 access:
     station: Nähe Bahnhof
@@ -308,6 +332,10 @@ detail:
         no_curfew: Keine Sperrstunde
         curfew_at: 'Sperrstunde {time} Uhr'
         curfew_unknown_time: Sperrstunde vorhanden
+        curfew_extendable: '{curfew}, verlängerbar'
+        curfew_not_extendable: '{curfew}, nicht verlängerbar'
+        overnight: Übernachtung
+        hotel_nearby: 'Hotel in der Nähe: {km} km'
         opening_hours: Öffnungszeiten
     rooms:
         heading: Räume
@@ -420,6 +448,17 @@ detail:
         menu: 'ab CHF {amount} pro Person'
         minimum_spend_label: Mindestumsatz
         minimum_spend: 'CHF {amount}'
+        external_caterer_fee_label: Gebühr für eigenen Caterer
+        external_caterer_fee: 'CHF {amount}'
+        external_caterer_fee_none: Keine Gebühr
+    # #79 (D12): the venue's offer, from Standard, until its end. Dates arrive pre-formatted (swiss_date).
+    offer:
+        heading: Aktuelles Angebot
+        text_label: Angebot
+        period_label: Gültig
+        period_range: 'vom {from} bis {until}'
+        period_from: 'ab {from}'
+        period_until: 'bis {until}'
     wedding_packages:
         heading: Hochzeitspakete
         price: 'CHF {amount} {unit}'

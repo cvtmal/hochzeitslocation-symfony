@@ -1,0 +1,25 @@
+{#
+    The editor's index "Felder nach Bereich" (#79, D7): the 15 areas of «Ausstattung» in tab order, each with its
+    fields linked to the card (or page) that holds them. Include with `with_context = false`; var `areas` from
+    `Cms\ValueObject\FormAreas::index()` (list<{name, fields: list<{name, href|null}>}>; a field without href is
+    plain text, as on /konto for the staff-only cards). Area and field names are the tab's own wording.
+#}
+<details class="card venue-card" id="bereiche">
+    <summary class="card__head">
+        <h2 id="venue-areas-title">{{ 'editor.areas.title'|trans({}, 'cms') }}</h2>
+        {{ admin_icon('chevron-down') }}
+    </summary>
+    <div class="card__body">
+        <p class="form-hint">{{ 'editor.areas.hint'|trans({}, 'cms') }}</p>
+        {% for area in areas %}
+            <section aria-labelledby="venue-area-{{ loop.index }}">
+                <h3 id="venue-area-{{ loop.index }}">{{ loop.index }} {{ area.name }}</h3>
+                <ul>
+                    {% for field in area.fields %}
+                        <li>{% if field.href %}<a href="{{ field.href }}">{{ field.name }}</a>{% else %}{{ field.name }}{% endif %}</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endfor %}
+    </div>
+</details>

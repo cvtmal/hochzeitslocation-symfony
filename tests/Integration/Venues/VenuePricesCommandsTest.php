@@ -34,7 +34,7 @@ final class VenuePricesCommandsTest extends KernelTestCase
         $this->ageVenue($venue);
         $token = $this->token($venue);
 
-        $this->dispatch(new ChangeVenuePrices($venue->number(), $token, ['menuFrom', 'roomRentFrom'], 150_000_00, 300_000_00, 150_00, 5_000_00, null));
+        $this->dispatch(new ChangeVenuePrices($venue->number(), $token, ['menuFrom', 'roomRentFrom'], 150_000_00, 300_000_00, 150_00, 5_000_00, null, null));
 
         $saved = $this->reload($venue);
         self::assertSame(PriceLevel::Medium, $saved->priceLevel());
@@ -47,6 +47,23 @@ final class VenuePricesCommandsTest extends KernelTestCase
             [['command' => ChangeVenuePrices::class, 'changes' => ['changed' => ['menuFrom', 'roomRentFrom']]]],
             $this->auditRows($venue->number()),
         );
+    }
+
+    public function test_the_external_caterer_fee_is_stored_and_cleared(): void
+    {
+        $venue = VenueFactory::createOne();
+
+        $this->dispatch(new ChangeVenuePrices($venue->number(), $this->token($venue), ['externalCatererFee'], null, null, null, null, null, 25_000_00));
+
+        self::assertSame(25_000_00, $this->reload($venue)->externalCatererFeeRappen());
+        self::assertEquals(
+            [['command' => ChangeVenuePrices::class, 'changes' => ['changed' => ['externalCatererFee']]]],
+            $this->auditRows($venue->number()),
+        );
+
+        $this->dispatch(new ChangeVenuePrices($venue->number(), $this->token($venue), ['externalCatererFee'], null, null, null, null, null, null));
+
+        self::assertNull($this->reload($venue)->externalCatererFeeRappen());
     }
 
     /**
@@ -63,7 +80,7 @@ final class VenuePricesCommandsTest extends KernelTestCase
     {
         $venue = VenueFactory::createOne();
 
-        $this->dispatch(new ChangeVenuePrices($venue->number(), $this->token($venue), ['menuFrom'], null, null, $menuFromRappen, null, null));
+        $this->dispatch(new ChangeVenuePrices($venue->number(), $this->token($venue), ['menuFrom'], null, null, $menuFromRappen, null, null, null));
 
         self::assertSame($expected, $this->reload($venue)->priceLevel());
     }
@@ -72,7 +89,7 @@ final class VenuePricesCommandsTest extends KernelTestCase
     {
         $venue = VenueFactory::createOne();
 
-        $this->dispatch(new ChangeVenuePrices($venue->number(), $this->token($venue), ['priceLevel'], null, null, null, null, PriceLevel::Exclusive));
+        $this->dispatch(new ChangeVenuePrices($venue->number(), $this->token($venue), ['priceLevel'], null, null, null, null, PriceLevel::Exclusive, null));
 
         $saved = $this->reload($venue);
         self::assertSame(PriceLevel::Exclusive, $saved->priceLevel());
@@ -83,7 +100,7 @@ final class VenuePricesCommandsTest extends KernelTestCase
     {
         $venue = VenueFactory::createOne();
 
-        $this->dispatch(new ChangeVenuePrices($venue->number(), $this->token($venue), ['menuFrom', 'priceLevel'], null, null, 95_00, null, PriceLevel::Exclusive));
+        $this->dispatch(new ChangeVenuePrices($venue->number(), $this->token($venue), ['menuFrom', 'priceLevel'], null, null, 95_00, null, PriceLevel::Exclusive, null));
 
         self::assertSame(PriceLevel::Moderate, $this->reload($venue)->priceLevel());
     }
@@ -105,7 +122,7 @@ final class VenuePricesCommandsTest extends KernelTestCase
         $venue = VenueFactory::createOne();
         $token = $this->token($venue);
 
-        $violation = $this->violation(new ChangeVenuePrices($venue->number(), $token, ['roomRentTo'], 3_000_00, 2_000_00, 150_00, null, null));
+        $violation = $this->violation(new ChangeVenuePrices($venue->number(), $token, ['roomRentTo'], 3_000_00, 2_000_00, 150_00, null, null, null));
 
         self::assertSame('venue.error.room_rent_range', $violation->translationKey());
         self::assertSame('roomRentTo', $violation->field);
@@ -118,7 +135,7 @@ final class VenuePricesCommandsTest extends KernelTestCase
     {
         $venue = VenueFactory::createOne();
 
-        $violation = $this->violation(new ChangeVenuePrices($venue->number(), $this->token($venue), ['roomRentTo'], null, 2_000_00, null, null, null));
+        $violation = $this->violation(new ChangeVenuePrices($venue->number(), $this->token($venue), ['roomRentTo'], null, 2_000_00, null, null, null, null));
 
         self::assertSame('venue.error.room_rent_range', $violation->translationKey());
         self::assertNull($this->reload($venue)->roomRentToRappen());
@@ -130,7 +147,7 @@ final class VenuePricesCommandsTest extends KernelTestCase
         $stale = (string) ((int) $this->token($venue) - 60);
 
         try {
-            $this->dispatch(new ChangeVenuePrices($venue->number(), $stale, ['menuFrom'], null, null, 150_00, null, null));
+            $this->dispatch(new ChangeVenuePrices($venue->number(), $stale, ['menuFrom'], null, null, 150_00, null, null, null));
             self::fail('The save should be refused as stale.');
         } catch (HandlerFailedException $failure) {
             self::assertCount(1, $failure->getWrappedExceptions(StaleEdit::class));

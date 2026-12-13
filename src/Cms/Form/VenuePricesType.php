@@ -27,6 +27,7 @@ final class VenuePricesType extends VenueCardType
             ->add('roomRentTo', FrancsType::class, ['label' => 'prices.field.room_rent_to'])
             ->add('menuFrom', FrancsType::class, ['label' => 'prices.field.menu_from', 'help' => 'prices.help.menu_from'])
             ->add('minimumSpend', FrancsType::class, ['label' => 'prices.field.minimum_spend'])
+            ->add('externalCatererFee', FrancsType::class, ['label' => 'prices.field.external_caterer_fee', 'help' => 'prices.help.external_caterer_fee'])
             ->add('priceLevel', EnumType::class, [
                 'class' => PriceLevel::class,
                 'label' => 'prices.field.price_level',

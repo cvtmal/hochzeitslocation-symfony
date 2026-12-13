@@ -1,0 +1,29 @@
+{#
+    Angebot (#79, D12): the venue's offer, e.g. «Nov.–März −20 %», after the prices. venue.offer is null on Gratis, without
+    a text and after its end (VenueDetailQuery), so this renders only when there is one. Rows of _facts like _prices; the
+    period row only with a date. Params: venue.
+#}
+{% set offer = venue.offer %}
+<section class="venue-section venue-offer" aria-labelledby="venue-offer-title">
+    <h2 id="venue-offer-title" class="venue-section__title">{{ 'detail.offer.heading'|trans({}, 'venues') }}</h2>
+    <dl class="venue-facts__list">
+        <div class="venue-facts__row">
+            <dt>{{ 'detail.offer.text_label'|trans({}, 'venues') }}</dt>
+            <dd>{{ offer.text }}</dd>
+        </div>
+        {% if offer.from or offer.until %}
+            <div class="venue-facts__row">
+                <dt>{{ 'detail.offer.period_label'|trans({}, 'venues') }}</dt>
+                <dd>
+                    {%- if offer.from and offer.until -%}
+                        {{ 'detail.offer.period_range'|trans({from: offer.from|swiss_date, until: offer.until|swiss_date}, 'venues') }}
+                    {%- elseif offer.from -%}
+                        {{ 'detail.offer.period_from'|trans({from: offer.from|swiss_date}, 'venues') }}
+                    {%- else -%}
+                        {{ 'detail.offer.period_until'|trans({until: offer.until|swiss_date}, 'venues') }}
+                    {%- endif -%}
+                </dd>
+            </div>
+        {% endif %}
+    </dl>
+</section>

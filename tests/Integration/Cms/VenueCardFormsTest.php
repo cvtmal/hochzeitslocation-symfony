@@ -21,7 +21,9 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Integration\Search\ListingQueryTest;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Command\ChangeVenueBasics;
+use App\Venues\Command\ChangeVenueBilling;
 use App\Venues\Command\ChangeVenueGooglePlace;
+use App\Venues\Command\ChangeVenueOffer;
 use App\Venues\Command\ChangeVenuePackage;
 use App\Venues\Command\ChangeVenuePartners;
 use App\Venues\Command\ChangeVenuePrices;
@@ -248,6 +250,88 @@ final class VenueCardFormsTest extends KernelTestCase
         self::assertSame(['de' => ['answerUnique' => 'Der Blick über den See.', 'answerPhotoSpot' => 'Am Steg', 'answerTip' => null]], $story->answers);
     }
 
+    /** #79: the Hochzeit and Preise cards load their new fields, so an idle save sends the stored values back. */
+    public function test_the_wedding_and_prices_cards_send_back_the_ausstattung_fields_they_loaded(): void
+    {
+        $venue = DetailVenues::full($this->em);
+        $this->connection->executeStatement(
+            'UPDATE venues SET has_curfew = TRUE, curfew_extendable = TRUE, hotel_nearby_km = 3.5, external_caterer_fee_rappen = 40000 WHERE id = ?',
+            [$venue->id()],
+        );
+        $edit = $this->edit($venue);
+        $command = static fn (VenueCard $card): object => $card->dataClass()::from($edit)->toCommand($edit->number(), $edit, ['x']);
+
+        $wedding = $command(VenueCard::Wedding);
+        self::assertInstanceOf(ChangeVenueWeddingFacts::class, $wedding);
+        self::assertSame([true, '3.5'], [$wedding->curfewExtendable, $wedding->hotelNearbyKm]);
+
+        $prices = $command(VenueCard::Prices);
+        self::assertInstanceOf(ChangeVenuePrices::class, $prices);
+        self::assertSame(40_000, $prices->externalCatererFeeRappen);
+    }
+
+    /** #79: «Sperrstunde verlängerbar» and «Hotel in der Nähe» are fields of the Hochzeit card; a change is named and reaches the command. */
+    public function test_a_change_of_the_curfew_extension_and_the_hotel_reaches_the_wedding_command(): void
+    {
+        $edit = $this->edit(DetailVenues::full($this->em));
+        $form = $this->card(VenueCard::Wedding, $edit);
+        $values = self::values($form->createView());
+        $values['hasCurfew'] = 'yes';
+        $values['curfewExtendable'] = 'no';
+        $values['hotelNearbyKm'] = '2,5';
+        $form->submit($values);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertSame(['curfewExtendable', 'hotelNearbyKm'], ChangedFields::between(VenueCard::Wedding->dataClass()::from($edit), $form->getData()));
+        $command = $form->getData()->toCommand($edit->number(), $edit, []);
+        self::assertInstanceOf(ChangeVenueWeddingFacts::class, $command);
+        self::assertSame([true, false, '2.5'], [$command->hasCurfew, $command->curfewExtendable, $command->hotelNearbyKm]);
+    }
+
+    /** #79: the caterer fee is whole francs on the card and Rappen in the command; empty is none. */
+    public function test_a_change_of_the_caterer_fee_reaches_the_prices_command(): void
+    {
+        $edit = $this->edit(DetailVenues::full($this->em));
+        $form = $this->card(VenueCard::Prices, $edit);
+        $values = self::values($form->createView());
+        $values['externalCatererFee'] = '450';
+        $form->submit($values);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertSame(['externalCatererFee'], ChangedFields::between(VenueCard::Prices->dataClass()::from($edit), $form->getData()));
+        $command = $form->getData()->toCommand($edit->number(), $edit, []);
+        self::assertInstanceOf(ChangeVenuePrices::class, $command);
+        self::assertSame(45_000, $command->externalCatererFeeRappen);
+    }
+
+    /** #79: the Rechnung and Angebot cards build their commands; the offer days travel as `Y-m-d`, the texts per locale. */
+    public function test_the_billing_and_offer_cards_reach_their_commands(): void
+    {
+        $edit = $this->edit(DetailVenues::full($this->em));
+
+        $billing = $this->card(VenueCard::Billing, $edit);
+        $values = self::values($billing->createView());
+        $values['legalName'] = 'Seeblick Gastro AG';
+        $values['billingAddress'] = "Postfach\r\n8001 Zürich";
+        $billing->submit($values);
+        self::assertTrue($billing->isValid(), (string) $billing->getErrors(true));
+        $command = $billing->getData()->toCommand($edit->number(), $edit, []);
+        self::assertInstanceOf(ChangeVenueBilling::class, $command);
+        self::assertSame(['Seeblick Gastro AG', "Postfach\n8001 Zürich"], [$command->legalName, $command->billingAddress]);
+
+        $offer = $this->card(VenueCard::Offer, $edit);
+        $values = self::values($offer->createView());
+        $values['offerFrom'] = '2026-11-01';
+        $values['offerUntil'] = '';
+        $values['offerTexts']['de'] = 'Nov.–März −20 %';
+        $offer->submit($values);
+        self::assertTrue($offer->isValid(), (string) $offer->getErrors(true));
+        self::assertSame(['offerFrom', 'offerTexts.de'], ChangedFields::between(VenueCard::Offer->dataClass()::from($edit), $offer->getData()));
+        $command = $offer->getData()->toCommand($edit->number(), $edit, []);
+        self::assertInstanceOf(ChangeVenueOffer::class, $command);
+        self::assertSame(['2026-11-01', null, ['de' => 'Nov.–März −20 %']], [$command->from, $command->until, $command->texts]);
+    }
+
     public function test_coordinates_round_trip_exactly(): void
     {
         $venue = DetailVenues::full($this->em);
@@ -358,6 +442,14 @@ final class VenueCardFormsTest extends KernelTestCase
         yield 'curfew of invalid UTF-8' => [VenueCard::Wedding, ['hasCurfew' => 'yes', 'curfewAt' => "23:\xff"], 'curfewAt'];
         yield 'unknown party value' => [VenueCard::Wedding, ['party' => 'always'], 'party'];
         yield 'ambience too long' => [VenueCard::Wedding, ['texts' => ['de' => ['ambience' => str_repeat('a', 61)]]], 'texts'];
+        yield 'curfew extendable without Ja' => [VenueCard::Wedding, ['hasCurfew' => 'unknown', 'curfewAt' => '', 'curfewExtendable' => 'yes'], 'curfewExtendable'];
+        yield 'hotel 500.1 km' => [VenueCard::Wedding, ['hotelNearbyKm' => '500.1'], 'hotelNearbyKm'];
+        yield 'hotel with two decimals' => [VenueCard::Wedding, ['hotelNearbyKm' => '1.25'], 'hotelNearbyKm'];
+        yield 'caterer fee above the cap' => [VenueCard::Prices, ['externalCatererFee' => '10000001'], 'externalCatererFee'];
+        yield 'legal name too long' => [VenueCard::Billing, ['legalName' => str_repeat('a', 151)], 'legalName'];
+        yield 'billing address with a NUL' => [VenueCard::Billing, ['billingAddress' => "Post\0fach"], 'billingAddress'];
+        yield 'offer text too long' => [VenueCard::Offer, ['offerTexts' => ['de' => str_repeat('a', 161)]], 'offerTexts'];
+        yield 'offer day of another shape' => [VenueCard::Offer, ['offerFrom' => '01.11.2026'], 'offerFrom'];
         yield 'phone of letters' => [VenueCard::Contact, ['phone' => 'Telefon'], 'phone'];
         yield 'phone of invalid UTF-8' => [VenueCard::Contact, ['phone' => "044 123 45 6\xff"], 'phone'];
         yield 'website of invalid UTF-8' => [VenueCard::Contact, ['website' => "https://exa\xffmple.ch"], 'website'];

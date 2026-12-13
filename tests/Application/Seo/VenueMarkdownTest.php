@@ -153,6 +153,42 @@ final class VenueMarkdownTest extends WebTestCase
         self::assertStringContainsString("\n## Partner-Dienstleister\n\n- Fotografie: [Foto Muster](https://foto.example)\n- DJs: DJ Beat\n", $body);
     }
 
+    /** #79: the twin carries the page's new «Ausstattung» lines, in the page's places. */
+    public function test_a_standard_twin_has_the_ausstattung_lines_of_the_page(): void
+    {
+        $venue = DetailVenues::withPricesAndLists($this->em, DetailVenues::full($this->em));
+        $venue->changePackage(Package::Standard, null);
+        DetailVenues::withAusstattung($this->em, $venue);
+
+        $body = $this->markdown();
+
+        self::assertStringContainsString("\n- **Tischformen:** Runde Tische, Lange Tafel\n- **Trauung:** Freie Trauung drinnen\n", $body);
+        self::assertStringContainsString("; Sperrstunde 02:00 Uhr, verlängerbar; Musik im Saal bis 2 Uhr.\n- **Feier und Regeln:** Live-Band möglich (Starkstrom), Kerzen erlaubt, Konfetti / Reis werfen erlaubt\n- **Ausstattung:** ", $body);
+        self::assertStringContainsString("\n- **Übernachtung:** Hotel in der Nähe: 2.5 km\n- **Paar und Service:** Raum zum Umziehen für das Paar, Hochzeitskoordinator vor Ort\n", $body);
+        self::assertStringContainsString('Getränkepauschale möglich', $body);
+        self::assertStringContainsString(
+            "\n- **Mindestumsatz:** CHF 5'000\n- **Gebühr für eigenen Caterer:** CHF 800\n\n## Aktuelles Angebot\n\n- **Angebot:** Nov.–März −20 % auf die Saalmiete\n- **Gültig:** vom 01.11.2026 bis 31.03.2099\n\n## Hochzeitspakete\n",
+            $body,
+        );
+        self::assertStringNotContainsString("\n\n\n", $body);
+    }
+
+    public function test_a_gratis_twin_has_no_standard_ausstattung_lines(): void
+    {
+        $venue = DetailVenues::full($this->em);
+        $venue->changePackage(Package::Free, null);
+        DetailVenues::withAusstattung($this->em, $venue);
+
+        $body = $this->markdown();
+
+        foreach (['Tischformen', 'Kerzen', 'Konfetti', 'Getränkepauschale', 'Gebühr für eigenen Caterer', 'Angebot', 'Nov.–März'] as $needle) {
+            self::assertStringNotContainsString($needle, $body, $needle);
+        }
+        self::assertStringContainsString("\n- **Feier und Regeln:** Live-Band möglich (Starkstrom)\n", $body);
+        self::assertStringContainsString("\n- **Übernachtung:** Hotel in der Nähe: 2.5 km\n", $body);
+        self::assertStringContainsString('Sperrstunde 02:00 Uhr, verlängerbar', $body);
+    }
+
     public function test_the_phone_number_and_the_email_address_never_appear(): void
     {
         DetailVenues::full($this->em);

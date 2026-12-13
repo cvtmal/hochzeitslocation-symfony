@@ -11,7 +11,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * The 131 taxonomy_terms rows the migrations seed: counts, order, no primary position since
+ * The 149 taxonomy_terms rows the migrations seed: counts, order, no primary position since
  * #59, and a catalogue label for every row (and a row for every label).
  */
 final class TaxonomyTermsTest extends KernelTestCase
@@ -25,14 +25,17 @@ final class TaxonomyTermsTest extends KernelTestCase
         'suitable_for' => 21,
         'infrastructure' => 9,
         'furniture' => 5,
-        'technology' => 5,
-        'surroundings' => 6,
-        'ceremony' => 6,
-        'amenity' => 15,
-        'dining' => 13,
+        'technology' => 6,
+        'surroundings' => 7,
+        'ceremony' => 7,
+        'amenity' => 19,
+        'dining' => 14,
         'vendor' => 8,
         'usage' => 3,
         'language' => 12,
+        'table_shape' => 3,
+        'rules' => 4,
+        'service' => 3,
     ];
 
     private Connection $connection;
@@ -46,7 +49,7 @@ final class TaxonomyTermsTest extends KernelTestCase
 
     public function test_every_group_has_its_terms_at_positions_one_to_n(): void
     {
-        self::assertSame(131, (int) $this->connection->fetchOne('SELECT count(*) FROM taxonomy_terms'));
+        self::assertSame(149, (int) $this->connection->fetchOne('SELECT count(*) FROM taxonomy_terms'));
         self::assertSame(array_map(static fn (TermGroup $group): string => $group->value, TermGroup::cases()), array_keys(self::COUNTS));
 
         foreach (self::COUNTS as $group => $count) {

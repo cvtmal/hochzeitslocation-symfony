@@ -102,7 +102,7 @@ final class VenueMappingTest extends KernelTestCase
         $venue->summariseRooms(1, 180, '4.20');
         $venue->changePriceLevel(PriceLevel::Exclusive);
         $venue->changeSeatingCapacity(120, 180);
-        $venue->describePartyRules(PartyAllowed::Limited, true, new \DateTimeImmutable('1970-01-01 02:30:00'));
+        $venue->describePartyRules(PartyAllowed::Limited, true, new \DateTimeImmutable('1970-01-01 02:30:00'), null);
         $venue->changeInstagram('https://www.instagram.com/testhaus.vier');
 
         $translation = new VenueTranslation($venue, 'de', 'testhaus-vier-mapping', 'Kurz.', 'Lang.', 'Meta.', 'Parkplätze vor dem Haus.');

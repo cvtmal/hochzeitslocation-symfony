@@ -106,7 +106,40 @@ final class VenueFactory extends PersistentObjectFactory
      */
     public function withPrices(int $menuFromFrancs = 95): self
     {
-        return $this->afterInstantiate(static fn (Venue $venue) => $venue->changePrices(50_000_00, 120_000_00, $menuFromFrancs * 100, null, null));
+        return $this->afterInstantiate(static fn (Venue $venue) => $venue->changePrices(50_000_00, 120_000_00, $menuFromFrancs * 100, null, null, null));
+    }
+
+    /**
+     * Firmenname and Rechnungsadresse (#79): internal billing details, never on the profile.
+     */
+    public function withBilling(): self
+    {
+        return $this->afterInstantiate(static fn (Venue $venue) => $venue->changeBilling(
+            $venue->name().' AG',
+            implode("\n", array_filter([$venue->name().' AG', 'Postfach', trim(($venue->zip() ?? '').' '.($venue->town()?->name() ?? ''))], static fn (string $line): bool => '' !== $line)),
+        ));
+    }
+
+    /**
+     * An offer period (#79) open at the start and running until $until ('Y-m-d'; null = open-ended). The offer
+     * text is the translation's: VenueTranslation::describeOffer().
+     */
+    public function withOffer(?string $until = null): self
+    {
+        $end = null === $until ? null : \DateTimeImmutable::createFromFormat('!Y-m-d', $until);
+        if (false === $end) {
+            throw new \InvalidArgumentException(\sprintf('The day "%s" is not Y-m-d.', $until));
+        }
+
+        return $this->afterInstantiate(static fn (Venue $venue) => $venue->changeOfferPeriod(null, $end));
+    }
+
+    /**
+     * A hotel 1.5 km away (#79). Without this state the distance is unknown.
+     */
+    public function withHotelNearby(string $km = '1.5'): self
+    {
+        return $this->afterInstantiate(static fn (Venue $venue) => $venue->describeOvernight($km));
     }
 
     protected function initialize(): static

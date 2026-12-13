@@ -201,6 +201,27 @@ class Venue
     #[ORM\Column(type: Types::STRING, length: 500, nullable: true)]
     private ?string $videoUrl = null;
 
+    #[ORM\Column(type: Types::STRING, length: 150, nullable: true)]
+    private ?string $legalName = null;
+
+    #[ORM\Column(type: Types::STRING, length: 500, nullable: true)]
+    private ?string $billingAddress = null;
+
+    #[ORM\Column(type: Types::BOOLEAN, nullable: true)]
+    private ?bool $curfewExtendable = null;
+
+    #[ORM\Column(type: Types::BIGINT, nullable: true)]
+    private ?int $externalCatererFeeRappen = null;
+
+    #[ORM\Column(type: Types::DECIMAL, precision: 4, scale: 1, nullable: true)]
+    private ?string $hotelNearbyKm = null;
+
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $offerFrom = null;
+
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $offerUntil = null;
+
     /**
      * Retired in #53 (the page shows the Google rating instead); nothing writes it any more.
      * Dropped, with its mapping and ratingScore(), by the drop migration.
@@ -400,16 +421,17 @@ class Venue
     }
 
     /**
-     * The prices in Rappen (#70, R-12), NULL meaning unknown, then the level: computed from the
-     * Menü-ab price when there is one, else $handSet. The caller checks the ranges
-     * (VenueRuleViolation::roomRentRange(); the CHECKs back it).
+     * The prices in Rappen (#70, R-12; the external caterer's fee #79), NULL meaning unknown, then
+     * the level: computed from the Menü-ab price when there is one, else $handSet. The caller
+     * checks the ranges (VenueRuleViolation::roomRentRange(); the CHECKs back it).
      */
-    public function changePrices(?int $roomRentFromRappen, ?int $roomRentToRappen, ?int $menuFromRappen, ?int $minimumSpendRappen, ?PriceLevel $handSet): void
+    public function changePrices(?int $roomRentFromRappen, ?int $roomRentToRappen, ?int $menuFromRappen, ?int $minimumSpendRappen, ?PriceLevel $handSet, ?int $externalCatererFeeRappen): void
     {
         $this->roomRentFromRappen = $roomRentFromRappen;
         $this->roomRentToRappen = $roomRentToRappen;
         $this->menuFromRappen = $menuFromRappen;
         $this->minimumSpendRappen = $minimumSpendRappen;
+        $this->externalCatererFeeRappen = $externalCatererFeeRappen;
         $this->settlePriceLevel($handSet);
         $this->touch();
     }
@@ -436,13 +458,46 @@ class Venue
 
     /**
      * NULL means unknown. A curfew time needs $hasCurfew true (chk_venues_curfew_at); read it
-     * only as H:i, its date part means nothing.
+     * only as H:i, its date part means nothing. Whether the curfew can be extended (#79) is kept
+     * only with $hasCurfew true, else it is NULL (chk_venues_curfew_extendable).
      */
-    public function describePartyRules(?PartyAllowed $party, ?bool $hasCurfew, ?\DateTimeImmutable $curfewAt): void
+    public function describePartyRules(?PartyAllowed $party, ?bool $hasCurfew, ?\DateTimeImmutable $curfewAt, ?bool $curfewExtendable): void
     {
         $this->party = $party;
         $this->hasCurfew = $hasCurfew;
         $this->curfewAt = $curfewAt;
+        $this->curfewExtendable = true === $hasCurfew ? $curfewExtendable : null;
+        $this->touch();
+    }
+
+    /**
+     * The distance to the nearest hotel in km as a decimal string ('2.5'), 0–500 like the
+     * distances (chk_venues_hotel_nearby_km); NULL means unknown (#79).
+     */
+    public function describeOvernight(?string $hotelNearbyKm): void
+    {
+        $this->hotelNearbyKm = $hotelNearbyKm;
+        $this->touch();
+    }
+
+    /**
+     * The company name and the billing address (#79). Internal: never on a public page.
+     */
+    public function changeBilling(?string $legalName, ?string $billingAddress): void
+    {
+        $this->legalName = $legalName;
+        $this->billingAddress = $billingAddress;
+        $this->touch();
+    }
+
+    /**
+     * The days the venue's offer runs (#79), either end open; from is not after until
+     * (chk_venues_offer_period). The text is per locale on VenueTranslation::describeOffer().
+     */
+    public function changeOfferPeriod(?\DateTimeImmutable $from, ?\DateTimeImmutable $until): void
+    {
+        $this->offerFrom = $from;
+        $this->offerUntil = $until;
         $this->touch();
     }
 
@@ -736,6 +791,41 @@ class Venue
     public function videoUrl(): ?string
     {
         return $this->videoUrl;
+    }
+
+    public function legalName(): ?string
+    {
+        return $this->legalName;
+    }
+
+    public function billingAddress(): ?string
+    {
+        return $this->billingAddress;
+    }
+
+    public function curfewExtendable(): ?bool
+    {
+        return $this->curfewExtendable;
+    }
+
+    public function externalCatererFeeRappen(): ?int
+    {
+        return $this->externalCatererFeeRappen;
+    }
+
+    public function hotelNearbyKm(): ?float
+    {
+        return self::toFloat($this->hotelNearbyKm);
+    }
+
+    public function offerFrom(): ?\DateTimeImmutable
+    {
+        return $this->offerFrom;
+    }
+
+    public function offerUntil(): ?\DateTimeImmutable
+    {
+        return $this->offerUntil;
     }
 
     public function googlePlaceId(): ?string

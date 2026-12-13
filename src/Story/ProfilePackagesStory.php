@@ -126,7 +126,7 @@ final class ProfilePackagesStory extends Story
                 $venue->changeDistances('0.8', 'Zürich HB', null, null, null, null);
                 $venue->changePriceLevel(PriceLevel::Medium);
                 $venue->answerFaq(OwnCatering::Allowed, true);
-                $venue->changePrices(150_000, 400_000, 14_500, 500_000, PriceLevel::Medium);
+                $venue->changePrices(150_000, 400_000, 14_500, 500_000, PriceLevel::Medium, null);
                 $venue->changeVideo(VideoLink::fromInput(self::VIDEO_URL));
             })
             ->create([

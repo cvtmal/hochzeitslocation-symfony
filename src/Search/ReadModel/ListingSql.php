@@ -27,6 +27,8 @@ use Doctrine\DBAL\ParameterType;
  *   (Package::showsPrices(), D-035): a free venue's price_level and menu price are not shown,
  *   so they are not filter values either.
  * - Kids (#78) is a kids' room (amenity) or a playground (surroundings), either one.
+ * - The ceremony code free_ceremony («freie Trauung möglich», D14 of #79) is drinnen or draussen,
+ *   either one; free_ceremony_outdoor is draussen only. The other ceremony codes stay AND.
  * - A region matches the venues with a venue_regions row of exactly that region; a parent
  *   region's children are not walked, because the region rules already give a venue both rows
  *   (#66). An unknown slug matches nothing, as an unknown place does.
@@ -45,6 +47,9 @@ final readonly class ListingSql
 
     /** `kids=1`: a kids' room or a playground. */
     public const KIDS = "EXISTS (SELECT 1 FROM venue_terms k WHERE k.venue_id = v.id AND ((k.term_group = 'amenity' AND k.term_code = 'kids_room') OR (k.term_group = 'surroundings' AND k.term_code = 'playground')))";
+
+    /** `ceremony[]=free_ceremony`: a free ceremony indoors or outdoors (#79). */
+    public const FREE_CEREMONY = "EXISTS (SELECT 1 FROM venue_terms f WHERE f.venue_id = v.id AND f.term_group = 'ceremony' AND f.term_code IN ('free_ceremony', 'free_ceremony_outdoor'))";
 
     /** The venue shows its prices: Package::showsPrices(), every package but free (D-035). */
     public const SHOWS_PRICES = "v.package <> 'free'";
@@ -121,6 +126,13 @@ final readonly class ListingSql
             $codes = $criteria->termCodes($group);
             if ([] === $codes) {
                 continue;
+            }
+            if (TermGroup::Ceremony === $group && \in_array('free_ceremony', $codes, true)) {
+                $where[] = self::FREE_CEREMONY;
+                $codes = array_values(array_diff($codes, ['free_ceremony']));
+                if ([] === $codes) {
+                    continue;
+                }
             }
             $g = $group->value;
             $params['g_'.$g] = $g;

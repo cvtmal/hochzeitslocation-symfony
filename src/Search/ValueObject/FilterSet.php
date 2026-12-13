@@ -28,19 +28,20 @@ final readonly class FilterSet
         'Tanzfläche' => ['amenity=dance_floor'],
         'Zivile Trauung vor Ort möglich' => ['ceremony=civil_ceremony'],
         'Offizielles Trauungslokal (Zivilstandsamt)' => ['ceremony=registry_office'],
-        // One code for drinnen and draussen until #79 splits it.
+        // The chip «freie Trauung möglich»: drinnen or draussen (#79, ListingSql::FREE_CEREMONY).
         'Freie Trauung drinnen' => ['ceremony=free_ceremony'],
-        // The chapel only; a church on site comes with #79.
+        'Freie Trauung draussen' => ['ceremony=free_ceremony_outdoor'],
+        // The term chapel stands for a chapel or a church on site.
         'Kapelle / Kirche vor Ort' => ['ceremony=chapel'],
         'Party möglich' => ['party'],
         'Sperrstunde' => ['curfew'],
         'Nutzung' => ['usage=exclusive'],
-        // The term until #79 brings the Catering select.
+        // The term until #83 brings the Catering select.
         'Catering' => ['amenity=external_caterers'],
         'Ernährung' => ['dining=vegan', 'dining=halal', 'dining=kosher'],
         'Menü ab pro Gast' => ['menu'],
         'Preisniveau' => ['price=moderate'],
-        // A checkbox until #79 stores the number of rooms.
+        // A checkbox until #83 stores the number of rooms.
         'Zimmer vor Ort' => ['amenity=overnight'],
         'Garten' => ['surroundings=garden'],
         'Seeblick' => ['amenity=lake_view'],
@@ -48,13 +49,12 @@ final readonly class FilterSet
         'Kinderraum / Spielecke' => ['kids'],
         'Spielplatz' => ['kids'],
         'Rollstuhlgängig' => ['amenity=wheelchair_access'],
+        'Hund erlaubt' => ['amenity=dogs_allowed'],
         'ÖV-Anbindung' => ['access=station'],
     ];
 
-    /** "ja" fields the data model does not have yet (#79), or that are a page and not a list filter. */
+    /** "ja" fields that are no list filter: the off-season offer is a page (a non-goal of the scope). */
     public const MISSING = [
-        'Freie Trauung draussen',
-        'Hund erlaubt',
         'Angebot Nebensaison / Freitag',
     ];
 

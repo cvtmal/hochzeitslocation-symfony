@@ -58,7 +58,8 @@ final class FilterDataQuery implements ResetInterface
 
     /**
      * The group's codes that have data or are active, in vocabulary order (position). A kind
-     * has data when it is a published venue's Haupt-Art or one of its weitere Arten. A group
+     * has data when it is a published venue's Haupt-Art or one of its weitere Arten; the ceremony
+     * free_ceremony when a venue has it drinnen or draussen (ListingSql::FREE_CEREMONY). A group
      * that is not a listing filter has none.
      *
      * @param list<string> $active
@@ -101,6 +102,7 @@ final class FilterDataQuery implements ResetInterface
     public function termsStatement(): SqlStatement
     {
         $published = new ListingSql(SearchCriteria::none(), $this->enabledLocale->default());
+        $freeCeremony = ListingSql::FREE_CEREMONY;
 
         return new SqlStatement(
             <<<SQL
@@ -109,6 +111,8 @@ final class FilterDataQuery implements ResetInterface
                     WHERE x.term_group = t.term_group AND x.term_code = t.code AND {$published->where}
                 ) OR (t.term_group = 'kind' AND EXISTS (
                     SELECT 1 FROM {$published->from} WHERE v.main_kind = t.code AND {$published->where}
+                )) OR (t.term_group = 'ceremony' AND t.code = 'free_ceremony' AND EXISTS (
+                    SELECT 1 FROM {$published->from} WHERE {$freeCeremony} AND {$published->where}
                 )) AS has_data
                 FROM taxonomy_terms t
                 WHERE t.term_group IN (:groups)

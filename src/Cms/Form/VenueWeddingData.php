@@ -14,7 +14,10 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * Hochzeit (#31's facts, D17): seated and standing capacity, party rules, the four texts per locale
- * that has a row (the handler writes no other), and the six wedding term groups.
+ * that has a row (the handler writes no other), and the wedding term groups (#79: table_shape, rules,
+ * service joined them). #79 also added «Sperrstunde verlängerbar» (a `TriState`; «Ja» needs the curfew
+ * on «Ja», and the venue keeps any answer only while it has a curfew) and «Hotel in der Nähe» in km,
+ * a decimal string with the rules of the Adresse card's distances.
  */
 final class VenueWeddingData implements VenueCardData
 {
@@ -28,6 +31,9 @@ final class VenueWeddingData implements VenueCardData
         TermGroup::Vendor,
         TermGroup::Usage,
         TermGroup::Language,
+        TermGroup::TableShape,
+        TermGroup::Rules,
+        TermGroup::Service,
     ];
 
     #[Assert\Range(notInRangeMessage: 'cms.venue.capacity.range', min: 1, max: 50000)]
@@ -43,6 +49,15 @@ final class VenueWeddingData implements VenueCardData
 
     /** `H:i` */
     public ?string $curfewAt = null;
+
+    #[Assert\NotNull(message: 'cms.venue.choice.required')]
+    public ?TriState $curfewExtendable = TriState::Unknown;
+
+    #[Assert\Sequentially(constraints: [
+        new Assert\Regex(pattern: '/\A\d{1,3}(\.\d)?\z/', message: 'cms.venue.km.format', normalizer: 'mb_scrub'),
+        new Assert\Range(notInRangeMessage: 'cms.venue.km.range', min: 0, max: 500),
+    ])]
+    public ?string $hotelNearbyKm = null;
 
     /** @var array<string, VenueLocaleWeddingData> */
     #[Assert\Valid]
@@ -60,6 +75,8 @@ final class VenueWeddingData implements VenueCardData
         $data->party = $edit->party;
         $data->hasCurfew = TriState::fromBool($edit->hasCurfew);
         $data->curfewAt = $edit->curfewAt;
+        $data->curfewExtendable = TriState::fromBool($edit->curfewExtendable);
+        $data->hotelNearbyKm = $edit->hotelNearbyKm;
         foreach ($edit->translations as $locale => $translation) {
             $data->texts[$locale] = VenueLocaleWeddingData::from($translation);
         }
@@ -83,6 +100,8 @@ final class VenueWeddingData implements VenueCardData
             $this->curfewAt,
             array_map(static fn (VenueLocaleWeddingData $texts): array => $texts->toArray(), $this->texts),
             $this->terms,
+            ($this->curfewExtendable ?? TriState::Unknown)->toBool(),
+            $this->hotelNearbyKm,
         );
     }
 
@@ -91,6 +110,9 @@ final class VenueWeddingData implements VenueCardData
     {
         if (null !== $this->curfewAt && TriState::Yes !== $this->hasCurfew) {
             $context->buildViolation('cms.venue.curfew.needs_yes')->atPath('curfewAt')->addViolation();
+        }
+        if (TriState::Yes === $this->curfewExtendable && TriState::Yes !== $this->hasCurfew) {
+            $context->buildViolation('cms.venue.curfew.extendable_needs_yes')->atPath('curfewExtendable')->addViolation();
         }
     }
 }

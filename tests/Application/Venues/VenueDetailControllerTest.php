@@ -159,7 +159,7 @@ final class VenueDetailControllerTest extends WebTestCase
             [
                 "50–300 Gäste. 1'200 Plätze sitzend. 1'500 Plätze stehend zum Apéro.",
                 'Seestrasse 1, 8001 Zürich. Kanton Zürich. 0.9 km bis Bahnhof Zürich Stadelhofen.',
-                'Freie Trauung möglich.',
+                'Freie Trauung drinnen.',
                 'Sperrstunde 02:00 Uhr.',
                 'Preisniveau Mittel. Frag die Offerte direkt bei der Location an.',
                 'Ja, eigenes Catering ist möglich.',
@@ -448,7 +448,7 @@ final class VenueDetailControllerTest extends WebTestCase
                 'Mittel',
                 'Romantisch am Wasser',
                 "1'200 Sitzplätze 1'500 Stehplätze Mit Tanzfläche 900 Sitzplätze.",
-                'Freie Trauung möglich',
+                'Freie Trauung drinnen',
                 'Mit Einschränkung Sperrstunde 02:00 Uhr Musik im Saal bis 2 Uhr.',
                 'Tanzfläche',
                 'Vegetarisch Glutenfrei',
@@ -484,7 +484,7 @@ final class VenueDetailControllerTest extends WebTestCase
         $venue = DetailVenues::minimal();
         $venue->changePackage(Package::Standard, null); // the Preisniveau is a price (#77, D1)
         $venue->changePriceLevel(PriceLevel::Exclusive);
-        $venue->describePartyRules(null, false, null);
+        $venue->describePartyRules(null, false, null, null);
         $this->em->flush();
 
         $crawler = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);
@@ -510,7 +510,7 @@ final class VenueDetailControllerTest extends WebTestCase
     public function test_the_curfew_line(?bool $hasCurfew, ?string $time, string $expected): void
     {
         $venue = DetailVenues::minimal();
-        $venue->describePartyRules(PartyAllowed::Yes, $hasCurfew, null === $time ? null : new \DateTimeImmutable('1970-01-01 '.$time));
+        $venue->describePartyRules(PartyAllowed::Yes, $hasCurfew, null === $time ? null : new \DateTimeImmutable('1970-01-01 '.$time), null);
         $this->em->flush();
 
         $crawler = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);

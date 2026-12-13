@@ -74,6 +74,24 @@ final class VenuePricesCardTest extends WebTestCase
         );
     }
 
+    /** #79: «Gebühr für eigenen Caterer», whole francs like the other prices; empty clears it. */
+    public function test_the_external_caterer_fee_is_stored_in_rappen_and_cleared(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = DetailVenues::minimal();
+
+        $this->save($venue, ['externalCatererFee' => '400']);
+
+        self::assertResponseRedirects($this->url($venue).'#preise');
+        self::assertSame(40000, $this->connection->fetchOne('SELECT external_caterer_fee_rappen FROM venues WHERE id = ?', [$venue->id()]));
+        self::assertSame('400', $this->client->followRedirect()->filter('#venue_prices_externalCatererFee')->attr('value'));
+
+        $this->save($venue, ['externalCatererFee' => '']);
+
+        self::assertResponseRedirects($this->url($venue).'#preise');
+        self::assertNull($this->connection->fetchOne('SELECT external_caterer_fee_rappen FROM venues WHERE id = ?', [$venue->id()]));
+    }
+
     public function test_a_venue_without_a_menu_price_keeps_its_hand_set_level(): void
     {
         $this->logInAs(AdminRole::Editor);

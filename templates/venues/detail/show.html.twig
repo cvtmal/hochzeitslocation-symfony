@@ -50,6 +50,7 @@
             {% if venue.hasFacts() %}{{ include('venues/detail/_facts.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.wedding.hasAny() %}{{ include('venues/detail/_wedding.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.prices and venue.prices.hasAny() %}{{ include('venues/detail/_prices.html.twig', {venue: venue}, with_context = false) }}{% endif %}
+            {% if venue.offer %}{{ include('venues/detail/_offer.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.weddingPackages is not empty %}{{ include('venues/detail/_wedding_packages.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.rooms is not empty %}{{ include('venues/detail/_rooms.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.partners is not empty %}{{ include('venues/detail/_partners.html.twig', {venue: venue}, with_context = false) }}{% endif %}

@@ -8,6 +8,8 @@ use App\Cms\Form\VenueAddressData;
 use App\Cms\Form\VenueAddressType;
 use App\Cms\Form\VenueBasicsData;
 use App\Cms\Form\VenueBasicsType;
+use App\Cms\Form\VenueBillingData;
+use App\Cms\Form\VenueBillingType;
 use App\Cms\Form\VenueCardData;
 use App\Cms\Form\VenueCardType;
 use App\Cms\Form\VenueContactData;
@@ -16,6 +18,8 @@ use App\Cms\Form\VenueFaqData;
 use App\Cms\Form\VenueFaqType;
 use App\Cms\Form\VenueGoogleData;
 use App\Cms\Form\VenueGoogleType;
+use App\Cms\Form\VenueOfferData;
+use App\Cms\Form\VenueOfferType;
 use App\Cms\Form\VenuePackageData;
 use App\Cms\Form\VenuePackageType;
 use App\Cms\Form\VenuePartnersData;
@@ -51,6 +55,8 @@ enum VenueCard: string
     case Story = 'story';
     case Partners = 'partners';
     case Contact = 'contact';
+    case Billing = 'billing';
+    case Offer = 'offer';
     case Faq = 'faq';
     case Google = 'google';
     case Regions = 'regions';
@@ -85,6 +91,8 @@ enum VenueCard: string
             self::Story => 'fragen-video',
             self::Partners => 'partner',
             self::Contact => 'kontakt',
+            self::Billing => 'rechnung',
+            self::Offer => 'angebot',
             self::Faq => 'faq',
             self::Google => 'google-bewertung',
             self::Regions => 'regionen',
@@ -116,6 +124,8 @@ enum VenueCard: string
             self::Story => VenueStoryType::class,
             self::Partners => VenuePartnersType::class,
             self::Contact => VenueContactType::class,
+            self::Billing => VenueBillingType::class,
+            self::Offer => VenueOfferType::class,
             self::Faq => VenueFaqType::class,
             self::Google => VenueGoogleType::class,
             self::Regions => VenueRegionsType::class,
@@ -139,6 +149,8 @@ enum VenueCard: string
             self::Story => VenueStoryData::class,
             self::Partners => VenuePartnersData::class,
             self::Contact => VenueContactData::class,
+            self::Billing => VenueBillingData::class,
+            self::Offer => VenueOfferData::class,
             self::Faq => VenueFaqData::class,
             self::Google => VenueGoogleData::class,
             self::Regions => VenueRegionsData::class,

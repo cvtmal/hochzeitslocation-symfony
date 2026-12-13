@@ -130,10 +130,10 @@ final class FilterDataQueryTest extends KernelTestCase
     public function test_party_needs_a_venue_that_allows_one(): void
     {
         $this->venue();
-        $this->venue(static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::No, null, null));
+        $this->venue(static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::No, null, null, null));
         self::assertFalse($this->query->has('party'));
 
-        $this->venue(static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Limited, null, null));
+        $this->venue(static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Limited, null, null, null));
         $this->query->reset();
 
         self::assertTrue($this->query->has('party'));
@@ -155,11 +155,11 @@ final class FilterDataQueryTest extends KernelTestCase
             $venue->changePriceLevel(PriceLevel::Moderate);
             $venue->changePackage(Package::Standard, null);
         });
-        $this->venue(static fn (Venue $venue) => $venue->changePrices(null, null, 9_500, null, null));
+        $this->venue(static fn (Venue $venue) => $venue->changePrices(null, null, 9_500, null, null, null));
         self::assertFalse($this->query->has('menu'), 'A Gratis venue does not show its menu price (D-035).');
 
         $this->venue(static function (Venue $venue): void {
-            $venue->changePrices(null, null, 9_500, null, null);
+            $venue->changePrices(null, null, 9_500, null, null, null);
             $venue->changePackage(Package::Standard, null);
         });
         $this->query->reset();
@@ -170,10 +170,10 @@ final class FilterDataQueryTest extends KernelTestCase
     public function test_curfew_needs_a_venue_that_stated_it_has_none(): void
     {
         $this->venue();
-        $this->venue(static fn (Venue $venue) => $venue->describePartyRules(null, true, null));
+        $this->venue(static fn (Venue $venue) => $venue->describePartyRules(null, true, null, null));
         self::assertFalse($this->query->has('curfew'), 'NULL and TRUE are no data.');
 
-        $this->venue(static fn (Venue $venue) => $venue->describePartyRules(null, false, null));
+        $this->venue(static fn (Venue $venue) => $venue->describePartyRules(null, false, null, null));
         $this->query->reset();
 
         self::assertTrue($this->query->has('curfew'));
@@ -230,6 +230,27 @@ final class FilterDataQueryTest extends KernelTestCase
         self::assertSame(['chapel'], $this->query->terms(TermGroup::Ceremony));
     }
 
+    public function test_free_ceremony_has_data_when_a_venue_has_it_outdoors_only(): void
+    {
+        VenueTermFactory::new()->term(TermGroup::Ceremony, 'free_ceremony_outdoor')->create(['venue' => $this->venue()]);
+
+        self::assertSame(['free_ceremony', 'free_ceremony_outdoor'], $this->query->terms(TermGroup::Ceremony));
+    }
+
+    public function test_free_ceremony_indoors_is_no_data_for_outdoors(): void
+    {
+        VenueTermFactory::new()->term(TermGroup::Ceremony, 'free_ceremony')->create(['venue' => $this->venue()]);
+
+        self::assertSame(['free_ceremony'], $this->query->terms(TermGroup::Ceremony));
+    }
+
+    public function test_dogs_allowed_is_offered(): void
+    {
+        VenueTermFactory::new()->term(TermGroup::Amenity, 'dogs_allowed')->create(['venue' => $this->venue()]);
+
+        self::assertSame(['dogs_allowed'], $this->query->terms(TermGroup::Amenity));
+    }
+
     public function test_filter_codes_exist_in_the_vocabulary(): void
     {
         foreach (SearchCriteria::FILTER_CODES as $group => $codes) {
@@ -241,7 +262,7 @@ final class FilterDataQueryTest extends KernelTestCase
 
     public function test_an_unpublished_venue_counts_for_nothing(): void
     {
-        $venue = VenueFactory::new()->afterInstantiate(static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Yes, false, null))->create(['status' => VenueStatus::Unpublished]);
+        $venue = VenueFactory::new()->afterInstantiate(static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Yes, false, null, null))->create(['status' => VenueStatus::Unpublished]);
         VenueTranslationFactory::createOne(['venue' => $venue]);
         VenueTermFactory::new()->term(TermGroup::Setting, 'lake')->create(['venue' => $venue]);
 
@@ -251,7 +272,7 @@ final class FilterDataQueryTest extends KernelTestCase
 
     public function test_a_venue_without_a_default_locale_translation_counts_for_nothing(): void
     {
-        $venue = VenueFactory::new()->afterInstantiate(static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Yes, false, null))->create();
+        $venue = VenueFactory::new()->afterInstantiate(static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Yes, false, null, null))->create();
         VenueTermFactory::new()->term(TermGroup::Setting, 'lake')->create(['venue' => $venue]);
 
         self::assertFalse($this->query->has('party'));
@@ -314,7 +335,7 @@ final class FilterDataQueryTest extends KernelTestCase
         }
         self::assertCount(1, $holder->getData()['default'] ?? []);
 
-        $this->venue(static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Yes, null, null));
+        $this->venue(static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Yes, null, null, null));
         $holder->reset();
         self::assertFalse($this->query->has('party'), 'The answer is memoized.');
         self::assertCount(0, $holder->getData()['default'] ?? []);

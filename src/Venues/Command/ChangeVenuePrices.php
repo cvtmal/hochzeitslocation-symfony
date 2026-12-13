@@ -10,7 +10,8 @@ use App\Venues\ValueObject\PriceLevel;
 
 /**
  * The CMS card "Preise" (#70): Saalmiete von–bis, Menü ab and Mindestumsatz in Rappen, and the hand-set
- * price level, which counts only while there is no menu price (Venue::changePrices()).
+ * price level, which counts only while there is no menu price (Venue::changePrices()); since #79 the fee for an
+ * external caterer in Rappen.
  */
 final readonly class ChangeVenuePrices implements AuditableCommand
 {
@@ -26,6 +27,7 @@ final readonly class ChangeVenuePrices implements AuditableCommand
         public ?int $menuFromRappen,
         public ?int $minimumSpendRappen,
         public ?PriceLevel $priceLevel,
+        public ?int $externalCatererFeeRappen,
     ) {
     }
 

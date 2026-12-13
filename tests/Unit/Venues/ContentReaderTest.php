@@ -69,7 +69,7 @@ final class ContentReaderTest extends TestCase
         self::assertSame(['hotel', 'restaurant'], $venue->terms['kind']);
         self::assertSame(['romantic'], $venue->terms['style']);
         self::assertSame(['setting' => 'lake'], $venue->mainTerms);
-        self::assertSame(['summary' => 'Kurz.', 'description' => 'Lang.', 'metaDescription' => 'Meta.', 'parkingText' => 'Parkplätze.', 'ambience' => 'Romantisch am See', 'capacityNote' => 'Mit Tanzfläche 100 Plätze.', 'partyNote' => 'Musik bis 2 Uhr.', 'openingHours' => 'Mai bis Oktober', 'region' => null, 'answerUnique' => null, 'answerPhotoSpot' => null, 'answerTip' => null], $venue->translations['de']);
+        self::assertSame(['summary' => 'Kurz.', 'description' => 'Lang.', 'metaDescription' => 'Meta.', 'parkingText' => 'Parkplätze.', 'ambience' => 'Romantisch am See', 'capacityNote' => 'Mit Tanzfläche 100 Plätze.', 'partyNote' => 'Musik bis 2 Uhr.', 'openingHours' => 'Mai bis Oktober', 'region' => null, 'answerUnique' => null, 'answerPhotoSpot' => null, 'answerTip' => null, 'offer' => null], $venue->translations['de']);
         self::assertSame([PriceLevel::Medium, 120, 180], [$venue->priceLevel, $venue->capacitySeated, $venue->capacityStanding]);
         self::assertSame([PartyAllowed::Limited, true, '02:00'], [$venue->party, $venue->hasCurfew, $venue->curfewAt?->format('H:i')]);
         self::assertSame('https://www.instagram.com/schloss.beispiel', $venue->instagram);
@@ -127,6 +127,43 @@ final class ContentReaderTest extends TestCase
 
         self::assertSame([null, null, null, null, null], [$venue->roomRentFromRappen, $venue->roomRentToRappen, $venue->menuFromRappen, $venue->minimumSpendRappen, $venue->videoUrl]);
         self::assertSame([[], []], [$venue->weddingPackages, $venue->partners]);
+    }
+
+    public function test_the_ausstattung_fields_are_read(): void
+    {
+        $this->content->venue('a-venue', [
+            'prices' => ['external_caterer_fee' => 500],
+            'party' => ['has_curfew' => true, 'curfew_at' => '01:00', 'curfew_extendable' => false],
+            'overnight' => ['hotel_nearby_km' => 1.5],
+            'billing' => ['legal_name' => 'Gasthaus Beispiel AG', 'address' => "Gasthaus Beispiel AG\nSeestrasse 1\n8001 Zürich"],
+            'offer' => ['from' => '2027-01-01', 'until' => '2027-03-31'],
+            'terms' => [
+                'table_shape' => ['round_tables', 'long_table'], 'rules' => ['candles'], 'service' => ['coordinator'],
+                'ceremony' => ['free_ceremony_outdoor'], 'amenity' => ['dogs_allowed'],
+            ],
+            'translations' => ['de' => ['offer' => 'Im Winter 10 % Rabatt.']],
+        ]);
+
+        $venue = $this->reader->read($this->content->folder('a-venue'));
+
+        self::assertSame([50_000, false, '1.5'], [$venue->externalCatererFeeRappen, $venue->curfewExtendable, $venue->hotelNearbyKm]);
+        self::assertSame(['Gasthaus Beispiel AG', "Gasthaus Beispiel AG\nSeestrasse 1\n8001 Zürich"], [$venue->legalName, $venue->billingAddress]);
+        self::assertSame(['2027-01-01', '2027-03-31'], [$venue->offerFrom?->format('Y-m-d'), $venue->offerUntil?->format('Y-m-d')]);
+        self::assertSame('00:00:00', $venue->offerFrom?->format('H:i:s'));
+        self::assertSame('Im Winter 10 % Rabatt.', $venue->translations['de']['offer']);
+        self::assertSame([['round_tables', 'long_table'], ['candles'], ['coordinator']], [$venue->terms['table_shape'], $venue->terms['rules'], $venue->terms['service']]);
+        self::assertSame([['free_ceremony_outdoor'], ['dogs_allowed']], [$venue->terms['ceremony'], $venue->terms['amenity']]);
+    }
+
+    public function test_a_folder_without_the_ausstattung_fields_reads_them_null(): void
+    {
+        $this->content->venue('a-venue', ['offer' => ['until' => '2027-03-31']]);
+
+        $venue = $this->reader->read($this->content->folder('a-venue'));
+
+        self::assertSame([null, null, null, null, null, null], [$venue->externalCatererFeeRappen, $venue->curfewExtendable, $venue->hotelNearbyKm, $venue->legalName, $venue->billingAddress, $venue->offerFrom]);
+        self::assertSame('2027-03-31', $venue->offerUntil?->format('Y-m-d'), 'One end of the period alone is open on the other.');
+        self::assertNull($venue->translations['de']['offer']);
     }
 
     public function test_defaults_for_status(): void
@@ -316,6 +353,51 @@ final class ContentReaderTest extends TestCase
 
             return 'a-venue';
         }, '/party/curfew_at: needs has_curfew: true'];
+        yield 'curfew extension without has_curfew' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['party' => ['curfew_extendable' => true]]);
+
+            return 'a-venue';
+        }, '/party/curfew_extendable: needs has_curfew: true'];
+        yield 'no curfew extension with has_curfew false' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['party' => ['has_curfew' => false, 'curfew_extendable' => false]]);
+
+            return 'a-venue';
+        }, '/party/curfew_extendable: needs has_curfew: true'];
+        yield 'offer ending before it starts' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['offer' => ['from' => '2027-04-01', 'until' => '2027-03-31']]);
+
+            return 'a-venue';
+        }, '/offer/until: before from'];
+        yield 'offer day that does not exist' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['offer' => ['from' => '2027-02-30']]);
+
+            return 'a-venue';
+        }, '/offer/from: "2027-02-30" is not a date'];
+        yield 'offer day in another shape' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['offer' => ['until' => '31.03.2027']]);
+
+            return 'a-venue';
+        }, '/offer/until:'];
+        yield 'offer text above 160' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['translations' => ['de' => ['offer' => str_repeat('a', 161)]]]);
+
+            return 'a-venue';
+        }, '/translations/de/offer:'];
+        yield 'hotel distance with two decimals' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['overnight' => ['hotel_nearby_km' => 1.25]]);
+
+            return 'a-venue';
+        }, '/overnight/hotel_nearby_km: 1.25 has more than 1 decimal'];
+        yield 'external caterer fee above the cap' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['prices' => ['external_caterer_fee' => 10_000_001]]);
+
+            return 'a-venue';
+        }, '/prices/external_caterer_fee:'];
+        yield 'billing name above 150' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['billing' => ['legal_name' => str_repeat('a', 151)]]);
+
+            return 'a-venue';
+        }, '/billing/legal_name:'];
         yield 'fr translation' => [static function (ContentFolder $c): string {
             $c->venue('a-venue', ['translations' => ['fr' => ['summary' => 'Court.']]]);
 

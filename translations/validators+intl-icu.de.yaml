@@ -44,6 +44,7 @@ cms:
             main_not_selected: Die Hauptangabe muss oben ausgewählt sein.
         curfew:
             needs_yes: Eine Uhrzeit gibt es nur, wenn die Sperrstunde auf «Ja» steht.
+            extendable_needs_yes: Verlängerbar ist eine Sperrstunde nur, wenn sie auf «Ja» steht.
             format: Bitte eine Uhrzeit wie «23:30» eingeben.
         phone:
             invalid: Bitte eine Telefonnummer wie «044 123 45 67» oder «+41 44 123 45 67» eingeben.
@@ -62,6 +63,8 @@ cms:
             francs: Bitte einen Betrag in ganzen Franken eingeben, zum Beispiel «1500».
             range: Bitte einen Betrag von 0 bis 10'000'000 Franken eingeben.
             menu_range: Bitte einen Betrag von 0 bis 10'000 Franken pro Gast eingeben.
+        offer:
+            date_format: Bitte ein Datum wie «2027-03-31» eingeben.
         room_rent:
             range: «Saalmiete bis» braucht «Saalmiete ab» und ist nicht kleiner.
         position:

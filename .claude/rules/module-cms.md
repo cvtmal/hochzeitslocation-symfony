@@ -192,3 +192,12 @@ Back-office screens for venues, photos and text blocks; the `landing_pages` tabl
 - **Nav:** `Extension\CuratedListNavigationItem` ("Die schönsten", `file-text`, priority 125).
 - **Demo:** `Story\CuratedListStory` (after `RegionsStory` in `AppStory`) adds the first three published venues by number with a short text when the table is empty.
 - **Tests:** `tests/Integration/Cms/{CuratedListSchemaTest, CuratedListCommandsTest, CuratedListAdminQueryTest}`, `tests/Application/Cms/{CuratedListScreenTest, CuratedVenueLookupTest}`.
+
+### Ausstattung form (#79)
+
+**Built in #79 (`form-ausstattung`).** No migration in Cms (`Version20261213150938` is `### Venues`'). The location form holds the fields of the workbook «Ausstattung» in its 15 areas (R-14).
+
+- **Registry `Cms\ValueObject\FormAreas`:** `AREAS` (number → column-A name), `FIELDS` (per area, in tab order, `[field, VenueCard value or page:<route>, form child path]`; path `texts.de.ambience`, `<group>` or `<group>:<code>`), `PENDING` (field → `[83|85, reason]`: rows #83 `form-cleanup` or #85 `geo-auto` must reshape). `index()` feeds the collapsible card "Felder nach Bereich" (`admin/cms/venue/_areas.html.twig`, anchor `bereiche`, keys `editor.areas.*`) at the top of the `/admin` and `/konto` editors; on `/konto` a staff-only card is plain text (D7: cards unchanged, no grouping).
+- **New cards** (shared by `/konto`, `LocationCard`): `Billing` `rechnung` `admin_locations_billing` (Rechnung: `legalName`, `billingAddress` → `ChangeVenueBilling`; internal, never on a public page, `billing.hint.internal`) and `Offer` `angebot` `admin_locations_offer` (Angebot: `offerFrom`, `offerUntil`, `offerTexts.<locale>` → `ChangeVenueOffer`; reversed period 422 on `offerUntil`; `package_notice.offer`). Hochzeit gains `curfewExtendable`, `hotelNearbyKm` and the chip groups `table_shape`, `rules`, `service`; Preise `externalCatererFee` (`FrancsType`).
+- **A later cycle adds a field** as one `FIELDS` row (and its form child), or, when the editor cannot hold it yet, as a `PENDING` row; #83/#85 empty their `PENDING` rows. No reverse check (editor field → tab row) until #83 (D8).
+- **Tests:** `tests/Integration/Cms/FormAreasTest.php` holds `FormAreas` to `tests/Fixtures/Cms/ausstattung.csv` (areas and fields as sets, tab order, every path a child of its card's form, five value lists = choice labels, `PENDING` ∩ `FIELDS` empty); `VenueCardFormsTest`, `VenueCardsValidationTest`, `VenueEditQueryTest`, `VenueEditorTest`, `Portal\LocationEditTest`.

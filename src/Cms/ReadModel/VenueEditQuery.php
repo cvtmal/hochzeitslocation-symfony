@@ -44,7 +44,10 @@ final class VenueEditQuery
                        v.phone, v.inquiry_email, v.website, v.contact_person, v.instagram,
                        v.own_catering, v.daylight,
                        v.price_level, v.capacity_seated, v.capacity_standing, v.party, v.has_curfew,
-                       to_char(v.curfew_at, 'HH24:MI') AS curfew_at,
+                       to_char(v.curfew_at, 'HH24:MI') AS curfew_at, v.curfew_extendable,
+                       v.hotel_nearby_km::text AS hotel_nearby_km, v.external_caterer_fee_rappen,
+                       v.legal_name, v.billing_address,
+                       to_char(v.offer_from, 'YYYY-MM-DD') AS offer_from, to_char(v.offer_until, 'YYYY-MM-DD') AS offer_until,
                        v.google_place_id, v.google_rating_hidden, v.main_kind, v.apero_location,
                        v.room_rent_from_rappen, v.room_rent_to_rappen, v.menu_from_rappen, v.minimum_spend_rappen, v.video_url,
                        (SELECT COUNT(*) FROM venue_photos p WHERE p.venue_id = v.id AND p.room_id IS NULL) AS gallery_photo_count,
@@ -73,7 +76,8 @@ final class VenueEditQuery
                                    'meta_description', t.meta_description, 'parking_text', t.parking_text, 'region', t.region,
                                    'ambience', t.ambience, 'capacity_note', t.capacity_note, 'party_note', t.party_note,
                                    'opening_hours', t.opening_hours, 'answer_unique', t.answer_unique,
-                                   'answer_photo_spot', t.answer_photo_spot, 'answer_tip', t.answer_tip) ORDER BY t.locale), '[]')
+                                   'answer_photo_spot', t.answer_photo_spot, 'answer_tip', t.answer_tip,
+                                   'offer_text', t.offer_text) ORDER BY t.locale), '[]')
                         FROM venue_translations t WHERE t.venue_id = v.id) AS translations
                 FROM venues v
                 LEFT JOIN towns tw ON tw.id = v.town_id
@@ -116,6 +120,8 @@ final class VenueEditQuery
             party: null === $row['party'] ? null : PartyAllowed::from((string) $row['party']),
             hasCurfew: self::bool($row['has_curfew']),
             curfewAt: self::string($row['curfew_at']),
+            curfewExtendable: self::bool($row['curfew_extendable']),
+            hotelNearbyKm: self::string($row['hotel_nearby_km']),
             translations: self::translations((string) $row['translations']),
             terms: $terms,
             mainTerms: $mainTerms,
@@ -129,6 +135,11 @@ final class VenueEditQuery
             roomRentToRappen: self::int($row['room_rent_to_rappen']),
             menuFromRappen: self::int($row['menu_from_rappen']),
             minimumSpendRappen: self::int($row['minimum_spend_rappen']),
+            externalCatererFeeRappen: self::int($row['external_caterer_fee_rappen']),
+            legalName: self::string($row['legal_name']),
+            billingAddress: self::string($row['billing_address']),
+            offerFrom: self::string($row['offer_from']),
+            offerUntil: self::string($row['offer_until']),
             videoUrl: self::string($row['video_url']),
             weddingPackages: self::weddingPackages((string) $row['wedding_packages']),
             partners: self::partners((string) $row['partners']),
@@ -241,6 +252,7 @@ final class VenueEditQuery
                 answerUnique: self::string($row['answer_unique']),
                 answerPhotoSpot: self::string($row['answer_photo_spot']),
                 answerTip: self::string($row['answer_tip']),
+                offerText: self::string($row['offer_text']),
             );
         }
 

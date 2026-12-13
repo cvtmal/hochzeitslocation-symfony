@@ -1,0 +1,206 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Cms\ValueObject;
+
+/**
+ * The location form by the 15 areas of the workbook «Ausstattung» (#79, R-14): for every field of the tab, the
+ * editor card (a `VenueCard` value) or page (`page:<route>`) that holds it, and the form child that edits it.
+ * A copy of the tab lives in tests/Fixtures/Cms/ausstattung.csv; FormAreasTest holds this table to it area by
+ * area, builds each card's form and checks every path, and compares the value lists with the choice labels.
+ * The editor's index "Felder nach Bereich" is rendered from it (`index()`).
+ *
+ * Field names are column B («Feld») without the trailing "*" of a required field; area names are column A
+ * without the number. A path is a form child path, dots for nested children (`texts.de.ambience`, the `de`
+ * row), `<group>` for a whole chip group or `<group>:<code>` for one term of it. A field edited by several
+ * children has one entry per child, the first one being where its index link points.
+ */
+final readonly class FormAreas
+{
+    public const PAGE = 'page:';
+
+    /** Area number → the name of column A. */
+    public const AREAS = [
+        1 => 'Grunddaten',
+        2 => 'Kapazität und Räume',
+        3 => 'Trauung',
+        4 => 'Feier und Regeln',
+        5 => 'Essen und Getränke',
+        6 => 'Preise',
+        7 => 'Übernachtung',
+        8 => 'Paar und Service',
+        9 => 'Umgebung',
+        10 => 'Technik und Ausstattung',
+        11 => 'Kinder',
+        12 => 'Anreise und Zugang',
+        13 => 'Dienstleister',
+        14 => 'Fragen an die Location',
+        15 => 'Medien und Kontakt',
+    ];
+
+    /** Area number → the tab's fields in tab order, each `[field, card value or page:<route>, path]`. */
+    public const FIELDS = [
+        1 => [
+            ['Name', 'basics', 'name'],
+            ['Firmenname (rechtlich)', 'billing', 'legalName'],
+            ['Rechnungsadresse', 'billing', 'billingAddress'],
+            ['Haupt-Art', 'terms', 'mainKind'],
+            ['Weitere Arten', 'terms', 'kind'],
+            ['Lage', 'terms', 'setting'],
+            ['See / Gegend', 'regions', 'stated'],
+            ['Stil', 'terms', 'style'],
+            ['Ambiente in einem Satz', 'wedding', 'texts.de.ambience'],
+            ['Beschreibung', 'texts', 'texts.de.description'],
+        ],
+        2 => [
+            ['Gäste Bankett max.', 'basics', 'capacityMax'],
+            ['Gäste Bankett min.', 'basics', 'capacityMin'],
+            ['Gäste Apéro max.', 'wedding', 'capacityStanding'],
+            ['Tischformen', 'wedding', 'table_shape'],
+            ['Tanzfläche', 'wedding', 'amenity:dance_floor'],
+        ],
+        3 => [
+            ['Zivile Trauung vor Ort möglich', 'wedding', 'ceremony:civil_ceremony'],
+            ['Offizielles Trauungslokal (Zivilstandsamt)', 'wedding', 'ceremony:registry_office'],
+            ['Freie Trauung drinnen', 'wedding', 'ceremony:free_ceremony'],
+            ['Freie Trauung draussen', 'wedding', 'ceremony:free_ceremony_outdoor'],
+            ['Kapelle / Kirche vor Ort', 'wedding', 'ceremony:chapel'],
+            ['Kirche in Gehdistanz', 'wedding', 'ceremony:church_nearby'],
+            ['Schlechtwetter-Alternative', 'wedding', 'ceremony:rain_alternative'],
+        ],
+        4 => [
+            ['Party möglich', 'wedding', 'party'],
+            // «keine Sperrstunde» is the answer «Nein» of hasCurfew, «verlängerbar» its own yes/no.
+            ['Sperrstunde', 'wedding', 'curfewAt'],
+            ['Sperrstunde', 'wedding', 'hasCurfew'],
+            ['Sperrstunde', 'wedding', 'curfewExtendable'],
+            ['Hinweis zur Party', 'wedding', 'texts.de.partyNote'],
+            ['Live-Band möglich (Starkstrom)', 'wedding', 'rules:live_band'],
+            ['Hund erlaubt', 'wedding', 'amenity:dogs_allowed'],
+            ['Kerzen erlaubt', 'wedding', 'rules:candles'],
+            ['Feuerwerk / Wunderkerzen erlaubt', 'wedding', 'rules:fireworks'],
+            ['Konfetti / Reis werfen erlaubt', 'wedding', 'rules:confetti'],
+        ],
+        5 => [
+            ['Gebühr für eigenen Caterer', 'prices', 'externalCatererFee'],
+            ['Getränkepauschale möglich', 'wedding', 'dining:drinks_flat_rate'],
+            ['Eigene Hochzeitstorte erlaubt', 'wedding', 'dining:wedding_cake'],
+            ['Buffet möglich', 'wedding', 'dining:buffet'],
+            // The Merkmale card's surroundings.barbecue is the double #83 removes.
+            ['Grill / BBQ', 'wedding', 'dining:grill'],
+            ['Kindermenü', 'wedding', 'dining:kids_menu'],
+        ],
+        6 => [
+            ['Saalmiete von–bis', 'prices', 'roomRentFrom'],
+            ['Saalmiete von–bis', 'prices', 'roomRentTo'],
+            ['Menü ab pro Gast', 'prices', 'menuFrom'],
+            ['Mindestumsatz', 'prices', 'minimumSpend'],
+            ['Preisniveau', 'prices', 'priceLevel'],
+            ['Hochzeitspakete', 'wedding_packages', 'rows'],
+            ['Angebot Nebensaison / Freitag', 'offer', 'offerTexts.de'],
+            ['Angebot Nebensaison / Freitag', 'offer', 'offerFrom'],
+            ['Angebot Nebensaison / Freitag', 'offer', 'offerUntil'],
+        ],
+        7 => [
+            ['Hochzeitssuite', 'wedding', 'amenity:wedding_suite'],
+            ['Hotel in der Nähe', 'wedding', 'hotelNearbyKm'],
+        ],
+        8 => [
+            ['Raum zum Umziehen für das Paar', 'wedding', 'service:changing_room'],
+            ['Hochzeitskoordinator vor Ort', 'wedding', 'service:coordinator'],
+            ['Deko inklusive', 'wedding', 'service:decoration_included'],
+        ],
+        9 => [
+            ['Garten', 'terms', 'surroundings:garden'],
+            ['Terrasse', 'terms', 'surroundings:terrace'],
+            ['Seeblick', 'wedding', 'amenity:lake_view'],
+            ['Panoramablick', 'wedding', 'amenity:panorama'],
+            ['Essen im Freien möglich', 'wedding', 'amenity:outdoor_dining'],
+            ['Platz für Apéro draussen', 'terms', 'surroundings:outdoor_apero'],
+            ['Platz für ein Zelt', 'wedding', 'amenity:tent'],
+        ],
+        10 => [
+            ['Musik- und Tonanlage', 'terms', 'technology:sound_system'],
+            ['Lichtanlage', 'terms', 'technology:lighting_system'],
+            ['Beamer / Leinwand', 'terms', 'technology:projector_screen'],
+            ['Mikrofon', 'terms', 'technology:microphone'],
+            ['Bühne', 'terms', 'infrastructure:stage'],
+            ['WLAN', 'terms', 'infrastructure:wifi'],
+            ['Klimaanlage', 'terms', 'infrastructure:air_conditioning'],
+            ['Garderobe', 'terms', 'infrastructure:cloakroom'],
+        ],
+        11 => [
+            ['Kinderraum / Spielecke', 'wedding', 'amenity:kids_room'],
+            ['Spielplatz', 'terms', 'surroundings:playground'],
+            ['Kinderbetreuung möglich', 'wedding', 'amenity:childcare'],
+        ],
+        12 => [
+            ['Rollstuhlgängig', 'wedding', 'amenity:wheelchair_access'],
+            ['Hinweis Parkieren / Anfahrt', 'texts', 'texts.de.parkingText'],
+            ['Shuttle möglich', 'wedding', 'amenity:shuttle'],
+        ],
+        13 => [
+            ['Partner-Dienstleister', 'partners', 'rows'],
+        ],
+        14 => [
+            ['Was ist bei euch einzigartig?', 'story', 'answers.de.answerUnique'],
+            ['Wo ist der schönste Fotospot?', 'story', 'answers.de.answerPhotoSpot'],
+            ['Euer Tipp für Paare', 'story', 'answers.de.answerTip'],
+        ],
+        15 => [
+            ['Fotos', self::PAGE.'admin_locations_photos', ''],
+            ['Video', 'story', 'videoUrl'],
+            ['PDFs (Menüs, Grundriss, Broschüre)', self::PAGE.'admin_locations_documents', ''],
+            ['Google Place ID', 'google', 'placeId'],
+            ['Telefon, Website, Instagram', 'contact', 'phone'],
+            ['Telefon, Website, Instagram', 'contact', 'website'],
+            ['Telefon, Website, Instagram', 'contact', 'instagram'],
+            ['Anfrage-E-Mail', 'contact', 'inquiryEmail'],
+            ['Kontaktperson', 'contact', 'contactPerson'],
+        ],
+    ];
+
+    /**
+     * Fields of the tab whose type or values the editor does not have yet → [cycle that brings them, reason].
+     * #83 (form-cleanup, R-15) changes existing data for them, #85 (geo-auto) computes them; each empties its rows.
+     */
+    public const PENDING = [
+        'Adresse (Strasse, PLZ, Ort)' => [85, 'canton and coordinates come from swisstopo'],
+        'Kurztext (Karte)' => [83, 'max. 160 characters; the column holds 200'],
+        'Sprachen des Teams' => [83, 'five languages; the group holds twelve'],
+        'Räume' => [83, 'daylight per room; seminar, concert, height and floor are struck'],
+        'Nutzung' => [83, 'a single choice; today chips with other wording'],
+        'Catering' => [83, 'one select of four values replaces four fields'],
+        'Zapfengeld' => [83, 'CHF per bottle instead of a checkbox'],
+        'Ernährung' => [83, 'six values; the dining group holds others'],
+        'Zimmer vor Ort' => [83, 'a number of rooms instead of a checkbox'],
+        'Tische und Stühle inklusive' => [83, 'merges vendor.furniture, furniture.chairs and furniture.tables into the service group'],
+        'Parkplätze' => [83, 'a number and «gratis» instead of two checkboxes'],
+        'Distanzen Bahnhof, Autobahn, Flughafen' => [85, 'computed from the coordinates'],
+        'ÖV-Anbindung' => [85, 'computed from the station distance'],
+        'Häufige Fragen' => [83, 'a list of question and answer; today generated'],
+    ];
+
+    /**
+     * The index "Felder nach Bereich": the areas in tab order, each with its fields (once each) and the link
+     * `$href` makes of the field's first target, null for plain text.
+     *
+     * @param callable(string): ?string $href a card value or `page:<route>` → URL, or null
+     *
+     * @return list<array{name: string, fields: list<array{name: string, href: ?string}>}>
+     */
+    public static function index(callable $href): array
+    {
+        $index = [];
+        foreach (self::AREAS as $area => $name) {
+            $fields = [];
+            foreach (self::FIELDS[$area] as [$field, $target]) {
+                $fields[$field] ??= ['name' => $field, 'href' => $href($target)];
+            }
+            $index[] = ['name' => $name, 'fields' => array_values($fields)];
+        }
+
+        return $index;
+    }
+}

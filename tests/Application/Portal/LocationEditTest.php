@@ -11,6 +11,7 @@ use App\Tests\Support\Portal\PortalSession;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Test\Factories;
 
 final class LocationEditTest extends WebTestCase
@@ -19,7 +20,7 @@ final class LocationEditTest extends WebTestCase
     use ImportsTownDataset;
     use PortalSession;
 
-    public function test_a_manager_with_access_sees_eleven_cards_and_no_staff_card(): void
+    public function test_a_manager_with_access_sees_thirteen_cards_and_no_staff_card(): void
     {
         $venue = $this->managedVenue();
 
@@ -27,7 +28,7 @@ final class LocationEditTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame($venue->name(), $crawler->filter('.record-header h1')->text());
-        self::assertCount(11, $crawler->filter('form.venue-card'));
+        self::assertCount(13, $crawler->filter('form.venue-card'));
         foreach (LocationCard::cases() as $card) {
             $form = $crawler->filter('form[name="'.$card->formName().'"]');
             self::assertCount(1, $form, $card->value);
@@ -35,6 +36,31 @@ final class LocationEditTest extends WebTestCase
         }
         self::assertSelectorNotExists('form[name="venue_basics"]');
         self::assertSelectorNotExists('form[name="venue_rating"]');
+    }
+
+    public function test_the_index_links_only_the_cards_a_manager_has(): void
+    {
+        $venue = $this->managedVenue();
+
+        $crawler = $this->client->request('GET', $this->url($venue));
+
+        self::assertResponseIsSuccessful();
+        $index = $crawler->filter('details#bereiche');
+        self::assertCount(15, $index->filter('h3'));
+        self::assertSame('#rechnung', $index->filter('a:contains("Rechnungsadresse")')->attr('href'));
+        self::assertSame($this->url($venue).'/fotos', $index->filterXPath('//a[normalize-space(.)="Fotos"]')->attr('href'));
+        // Stammdaten, Google, Regionen and the documents page are staff's: plain text here.
+        $plain = $index->filter('li')->reduce(static fn (Crawler $item): bool => 0 === $item->filter('a')->count())
+            ->each(static fn (Crawler $item): string => $item->text());
+        self::assertContains('Name', $plain);
+        self::assertContains('Google Place ID', $plain);
+        self::assertContains('See / Gegend', $plain);
+        self::assertContains('PDFs (Menüs, Grundriss, Broschüre)', $plain);
+        foreach ($index->filter('a')->each(static fn (Crawler $link): string => (string) $link->attr('href')) as $href) {
+            if (str_starts_with($href, '#')) {
+                self::assertCount(1, $crawler->filter($href), $href);
+            }
+        }
     }
 
     public function test_the_sidebar_keeps_my_locations_active_inside_a_location(): void

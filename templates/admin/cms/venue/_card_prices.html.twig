@@ -14,6 +14,9 @@
             {{ form_row(form.menuFrom) }}
             {{ form_row(form.minimumSpend) }}
         </div>
+        <div class="field-row">
+            {{ form_row(form.externalCatererFee) }}
+        </div>
         {{ form_row(form.priceLevel) }}
         {% if form.vars.computed_level %}
             <p class="form-hint venue-card__hint">{{ 'prices.hint.computed_level'|trans({}, 'cms') }}</p>

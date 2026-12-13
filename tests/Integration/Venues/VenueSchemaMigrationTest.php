@@ -145,6 +145,14 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         yield 'room rent to below from' => ['chk_venues_room_rent_range', ["UPDATE venues SET room_rent_from_rappen = 500000, room_rent_to_rappen = 400000 WHERE id = '{venue}'"]];
         yield 'video from another host' => ['chk_venues_video_url', ["UPDATE venues SET video_url = 'https://example.com/watch?v=dQw4w9WgXcQ' WHERE id = '{venue}'"]];
         yield 'video link not canonical' => ['chk_venues_video_url', ["UPDATE venues SET video_url = 'https://youtu.be/dQw4w9WgXcQ' WHERE id = '{venue}'"]];
+        // «Ausstattung» fields (#79)
+        yield 'curfew extendable with has_curfew NULL' => ['chk_venues_curfew_extendable', ["UPDATE venues SET curfew_extendable = TRUE WHERE id = '{venue}'"]];
+        yield 'curfew extendable with has_curfew false' => ['chk_venues_curfew_extendable', ["UPDATE venues SET has_curfew = FALSE, curfew_extendable = TRUE WHERE id = '{venue}'"]];
+        yield 'negative external caterer fee' => ['chk_venues_external_caterer_fee', ["UPDATE venues SET external_caterer_fee_rappen = -1 WHERE id = '{venue}'"]];
+        yield 'external caterer fee above CHF 10 million' => ['chk_venues_external_caterer_fee', ["UPDATE venues SET external_caterer_fee_rappen = 1000000001 WHERE id = '{venue}'"]];
+        yield 'hotel above 500 km' => ['chk_venues_hotel_nearby_km', ["UPDATE venues SET hotel_nearby_km = 500.1 WHERE id = '{venue}'"]];
+        yield 'negative hotel distance' => ['chk_venues_hotel_nearby_km', ["UPDATE venues SET hotel_nearby_km = -0.1 WHERE id = '{venue}'"]];
+        yield 'offer ends before it starts' => ['chk_venues_offer_period', ["UPDATE venues SET offer_from = '2027-03-02', offer_until = '2027-03-01' WHERE id = '{venue}'"]];
         yield 'negative room count' => ['chk_venues_room_count', ["UPDATE venues SET room_count = -1 WHERE id = '{venue}'"]];
         yield 'largest room zero' => ['chk_venues_largest_room_m2', ["UPDATE venues SET largest_room_m2 = 0 WHERE id = '{venue}'"]];
         yield 'tallest room above 30 m' => ['chk_venues_max_room_height_m', ["UPDATE venues SET max_room_height_m = 30.01 WHERE id = '{venue}'"]];
@@ -314,6 +322,12 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         yield 'rating 0 and 10 with count 0' => [["UPDATE venues SET rating_score = 0, rating_count = 0 WHERE id = '{venue}'", "UPDATE venues SET rating_score = 10.0, rating_count = 4766 WHERE id = '{venue}'"]];
         yield 'room facts at their bounds' => [["UPDATE venues SET room_count = 0, largest_room_m2 = 50000, max_room_height_m = 30 WHERE id = '{venue}'"]];
         yield 'FAQ answers' => [["UPDATE venues SET own_catering = 'fixed_caterer', daylight = FALSE WHERE id = '{venue}'"]];
+        yield 'Ausstattung fields at their bounds (#79)' => [[
+            "UPDATE venues SET has_curfew = TRUE, curfew_extendable = TRUE, external_caterer_fee_rappen = 1000000000, hotel_nearby_km = 500, offer_from = '2027-03-01', offer_until = '2027-03-01', legal_name = repeat('a', 150), billing_address = repeat('a', 500) WHERE id = '{venue}'",
+            "UPDATE venues SET has_curfew = FALSE, curfew_extendable = FALSE, external_caterer_fee_rappen = 0, hotel_nearby_km = 0, offer_from = NULL, offer_until = '2027-03-01' WHERE id = '{venue}'",
+            "UPDATE venues SET has_curfew = NULL, curfew_extendable = NULL, offer_from = '2027-03-01', offer_until = NULL WHERE id = '{venue}'",
+            "UPDATE venue_translations SET offer_text = repeat('a', 160) WHERE venue_id = '{venue}'",
+        ]];
         yield 'wedding facts at their bounds' => [["UPDATE venues SET price_level = 'exclusive', capacity_seated = 1, capacity_standing = 50000, party = 'limited', has_curfew = TRUE, curfew_at = '00:00', instagram = 'https://www.instagram.com/testhaus' WHERE id = '{venue}'"]];
         yield 'same slug in another locale' => [["INSERT INTO venue_translations (id, venue_id, locale, slug, summary) VALUES (gen_random_uuid(), '{venue2}', 'fr', 'testhaus-venues', 'Court.')"]];
         yield 'many terms without primary position' => [["INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('kind', 'igloo', 14), ('kind', 'treehouse', 15)"]];

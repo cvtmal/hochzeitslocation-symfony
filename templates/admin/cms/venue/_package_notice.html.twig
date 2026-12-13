@@ -2,7 +2,7 @@
     One line that tells staff and managers what the venue's package hides on the public profile (S19, #71 D15).
     Include with `with_context = false`: package (`App\Venues\ValueObject\Package`, may be null) and subject
     (#71: photos, rooms, documents, contact, faq, google_rating, languages; #70: prices, wedding_packages, partners,
-    video). Nothing is printed when the package hides nothing. Every condition is a `Package` call. #71's lines carry
+    video; #79: offer). Nothing is printed when the package hides nothing. Every condition is a `Package` call. #71's lines carry
     `package-notice`, #70's carry `venue-card__hint`; each cycle's tests select by its own class.
 #}
 {% if package %}
@@ -28,5 +28,7 @@
         <p class="form-hint venue-card__hint">{{ 'package_notice.partners'|trans({package: package|trans, limit: package.partnerLimit(), count: package.partnerLimit()|swiss_number}, 'cms') }}</p>
     {% elseif subject == 'video' and not package.showsVideo() %}
         <p class="form-hint venue-card__hint">{{ 'package_notice.video'|trans({package: package|trans}, 'cms') }}</p>
+    {% elseif subject == 'offer' and not package.showsStandardFields() %}
+        <p class="form-hint package-notice">{{ 'package_notice.offer'|trans({package: package|trans}, 'cms') }}</p>
     {% endif %}
 {% endif %}

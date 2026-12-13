@@ -71,6 +71,9 @@ class VenueTranslation
     #[ORM\Column(type: Types::STRING, length: 500, nullable: true)]
     private ?string $answerTip = null;
 
+    #[ORM\Column(type: Types::STRING, length: 160, nullable: true)]
+    private ?string $offerText = null;
+
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTimeImmutable $createdAt;
 
@@ -142,6 +145,16 @@ class VenueTranslation
         $this->answerUnique = $unique;
         $this->answerPhotoSpot = $photoSpot;
         $this->answerTip = $tip;
+        $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    /**
+     * The venue's offer in this locale (#79), verbatim, at most 160 characters; NULL means none.
+     * Its days are on the venue (Venue::changeOfferPeriod()).
+     */
+    public function describeOffer(?string $text): void
+    {
+        $this->offerText = $text;
         $this->updatedAt = new \DateTimeImmutable();
     }
 
@@ -234,6 +247,11 @@ class VenueTranslation
     public function answerTip(): ?string
     {
         return $this->answerTip;
+    }
+
+    public function offerText(): ?string
+    {
+        return $this->offerText;
     }
 
     public function createdAt(): \DateTimeImmutable

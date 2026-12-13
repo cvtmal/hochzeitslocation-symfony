@@ -188,6 +188,14 @@ final class VenueRuleViolation extends DomainException
     }
 
     /**
+     * An offer whose first day is after its last (#79, chk_venues_offer_period).
+     */
+    public static function offerPeriod(): self
+    {
+        return new self('venue.error.offer_period', 'offerUntil');
+    }
+
+    /**
      * The bus wraps what a handler throws. Returns the rule violation inside, or rethrows the original.
      */
     public static function unwrap(HandlerFailedException $failure): self
@@ -228,6 +236,7 @@ final class VenueRuleViolation extends DomainException
             self::tooManyPartners(),
             self::weddingPackageIncomplete(),
             self::partnerIncomplete(),
+            self::offerPeriod(),
         ];
     }
 

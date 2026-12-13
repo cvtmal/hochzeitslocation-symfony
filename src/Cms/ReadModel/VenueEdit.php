@@ -27,6 +27,9 @@ use App\Venues\ValueObject\VenueKind;
  * - `translations` is keyed by locale and holds only the rows that exist.
  * - `googlePlaceId` and `googleRatingHidden` (#53) are the card "Google-Bewertung"; the switch is only true with an ID.
  * - `regions` (#60) are the venue's `venue_regions` rows by region name, the card "Regionen"; `[]` when none.
+ * - `curfewExtendable` and `hotelNearbyKm` (#79, a decimal string like the distances) belong to the card
+ *   "Hochzeit", `externalCatererFeeRappen` (#79) to "Preise", `legalName` and `billingAddress` (#79, internal)
+ *   to "Rechnung", `offerFrom` and `offerUntil` (#79, `Y-m-d`) with each translation's `offerText` to "Angebot".
  * - Prices (#70) are Rappen, null when not set; `videoUrl` is the canonical link `VideoLink::url()` stored.
  *   `weddingPackages` and `partners` are the venue's rows in `position` order, `[]` when none.
  */
@@ -73,6 +76,8 @@ final readonly class VenueEdit
         public ?PartyAllowed $party,
         public ?bool $hasCurfew,
         public ?string $curfewAt,
+        public ?bool $curfewExtendable,
+        public ?string $hotelNearbyKm,
         public array $translations,
         public array $terms,
         public array $mainTerms,
@@ -86,6 +91,11 @@ final readonly class VenueEdit
         public ?int $roomRentToRappen,
         public ?int $menuFromRappen,
         public ?int $minimumSpendRappen,
+        public ?int $externalCatererFeeRappen,
+        public ?string $legalName,
+        public ?string $billingAddress,
+        public ?string $offerFrom,
+        public ?string $offerUntil,
         public ?string $videoUrl,
         public array $weddingPackages,
         public array $partners,

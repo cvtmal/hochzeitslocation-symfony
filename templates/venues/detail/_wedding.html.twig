@@ -1,6 +1,8 @@
 {#
     Hochzeit (DP-17, S14): the owner facts, after the fact lists. Every row has its own condition, so an unknown fact
-    shows nothing. Rendered only when venue.wedding.hasAny(). Instagram is in Kontakt. Params: venue.
+    shows nothing. Rendered only when venue.wedding.hasAny(). Instagram is in Kontakt. #79: Tischformen after the
+    capacity, Feier und Regeln after the party, the hotel distance and Paar und Service after the amenities; the Standard
+    terms among them arrive already cut by the package. Params: venue.
 #}
 {% macro term_row(label, terms) %}
     {% if terms is not empty %}
@@ -42,6 +44,7 @@
                 </dd>
             </div>
         {% endif %}
+        {{ _self.term_row('term_group.table_shape'|trans({}, 'venues'), wedding.tableShapes) }}
         {{ _self.term_row('term_group.ceremony'|trans({}, 'venues'), wedding.ceremony) }}
         {% if wedding.party or wedding.hasCurfew is not null or wedding.partyNote %}
             <div class="venue-facts__row">
@@ -50,16 +53,29 @@
                     {% if wedding.party %}<div>{{ wedding.party|trans }}</div>{% endif %}
                     {% if wedding.hasCurfew is same as(false) %}
                         <div>{{ 'detail.wedding.no_curfew'|trans({}, 'venues') }}</div>
-                    {% elseif wedding.hasCurfew is same as(true) and wedding.curfewAt %}
-                        <div>{{ 'detail.wedding.curfew_at'|trans({time: wedding.curfewAt}, 'venues') }}</div>
                     {% elseif wedding.hasCurfew is same as(true) %}
-                        <div>{{ 'detail.wedding.curfew_unknown_time'|trans({}, 'venues') }}</div>
+                        {% set curfew = wedding.curfewAt ? 'detail.wedding.curfew_at'|trans({time: wedding.curfewAt}, 'venues') : 'detail.wedding.curfew_unknown_time'|trans({}, 'venues') %}
+                        {% if wedding.curfewExtendable is same as(true) %}
+                            <div>{{ 'detail.wedding.curfew_extendable'|trans({curfew: curfew}, 'venues') }}</div>
+                        {% elseif wedding.curfewExtendable is same as(false) %}
+                            <div>{{ 'detail.wedding.curfew_not_extendable'|trans({curfew: curfew}, 'venues') }}</div>
+                        {% else %}
+                            <div>{{ curfew }}</div>
+                        {% endif %}
                     {% endif %}
                     {% if wedding.partyNote %}<div>{{ wedding.partyNote }}</div>{% endif %}
                 </dd>
             </div>
         {% endif %}
+        {{ _self.term_row('term_group.rules'|trans({}, 'venues'), wedding.rules) }}
         {{ _self.term_row('term_group.amenity'|trans({}, 'venues'), wedding.amenities) }}
+        {% if wedding.hotelNearbyKm is not null %}
+            <div class="venue-facts__row">
+                <dt>{{ 'detail.wedding.overnight'|trans({}, 'venues') }}</dt>
+                <dd>{{ 'detail.wedding.hotel_nearby'|trans({km: wedding.hotelNearbyKm|swiss_number(1)}, 'venues') }}</dd>
+            </div>
+        {% endif %}
+        {{ _self.term_row('term_group.service'|trans({}, 'venues'), wedding.services) }}
         {{ _self.term_row('term_group.dining'|trans({}, 'venues'), wedding.dining) }}
         {{ _self.term_row('term_group.usage'|trans({}, 'venues'), wedding.usage) }}
         {{ _self.term_row('term_group.vendor'|trans({}, 'venues'), wedding.vendors) }}

@@ -22,6 +22,7 @@ venue:
         too_many_partners: 'Eine Location hat höchstens 30 Partner-Dienstleister.'
         wedding_package_incomplete: 'Ein Hochzeitspaket braucht einen Titel, einen Preis und die Angabe «pro Person» oder «pauschal».'
         partner_incomplete: 'Ein Partner-Dienstleister braucht eine Kategorie und einen Namen.'
+        offer_period: 'Das Angebot kann nicht enden, bevor es beginnt: «bis» liegt nicht vor «ab».'
 
 nav:
     section: CMS
@@ -110,6 +111,9 @@ editor:
         preview: Vorschau
         website: Auf der Website
         more: Weitere Aktionen
+    areas:
+        title: Felder nach Bereich
+        hint: 'Alle Felder in der Reihenfolge der Liste «Ausstattung». Ein Link führt zur Karte, in der du das Feld bearbeitest.'
     save: Speichern
     saved: '«{card}» gespeichert.'
     unchanged: 'Keine Änderungen in «{card}».'
@@ -124,6 +128,8 @@ editor:
         story: Fragen und Video
         partners: Partner-Dienstleister
         contact: Kontakt
+        billing: Rechnung
+        offer: Angebot
         faq: Häufige Fragen
         google: Google-Bewertung
         regions: Regionen
@@ -143,7 +149,7 @@ basics:
         name: Name
         slug: Adresse der Seite
         capacity_min: Gäste min.
-        capacity_max: Gäste max.
+        capacity_max: Gäste Bankett max.
     help:
         slug: Ändert sich die Adresse, leitet die alte mit 301 weiter.
     slug_prefix: hochzeitslocation.ch/location/
@@ -201,11 +207,13 @@ terms:
 wedding:
     field:
         capacity_seated: Gäste sitzend
-        capacity_standing: Gäste stehend
+        capacity_standing: Gäste Apéro max.
         party: Party
         has_curfew: Sperrstunde?
         curfew_at: Sperrstunde um
-        ambience: Stimmung
+        curfew_extendable: Sperrstunde verlängerbar?
+        hotel_nearby_km: Hotel in der Nähe (km)
+        ambience: Ambiente in einem Satz
         capacity_note: Hinweis zur Kapazität
         party_note: Hinweis zur Party
         opening_hours: Öffnungszeiten
@@ -220,8 +228,10 @@ prices:
         room_rent_to: Saalmiete bis
         menu_from: Menü ab pro Gast
         minimum_spend: Mindestumsatz
+        external_caterer_fee: Gebühr für eigenen Caterer
         price_level: Preisniveau
     help:
+        external_caterer_fee: leer = keine
         menu_from: 'Daraus wird das Preisniveau berechnet: unter CHF 120 moderat, 120 bis 200 mittel, darüber exklusiv.'
     hint:
         computed_level: Das Preisniveau wird aus «Menü ab pro Gast» berechnet.
@@ -262,6 +272,7 @@ package_notice:
     wedding_packages: '{limit, plural, =0 {Im Paket {package} sind keine Hochzeitspakete im Profil sichtbar. Gespeichert bleiben sie trotzdem.} one {Im Paket {package} ist nur das erste Hochzeitspaket im Profil sichtbar. Die anderen bleiben gespeichert.} other {Im Paket {package} sind nur die ersten {count} Hochzeitspakete im Profil sichtbar. Die anderen bleiben gespeichert.}}'
     partners: '{limit, plural, =0 {Im Paket {package} sind keine Partner-Dienstleister im Profil sichtbar. Gespeichert bleiben sie trotzdem.} one {Im Paket {package} ist nur der erste Partner-Dienstleister im Profil sichtbar. Die anderen bleiben gespeichert.} other {Im Paket {package} sind nur die ersten {count} Partner-Dienstleister im Profil sichtbar. Die anderen bleiben gespeichert.}}'
     video: 'Im Paket {package} ist das Video im Profil nicht sichtbar. Der Link bleibt gespeichert.'
+    offer: 'Im Paket {package} zeigt das Profil das Angebot nicht. Gespeichert bleibt es trotzdem.'
     row_hidden: im Profil verborgen
     photos: 'Im Paket {package} zeigt das Profil {count, plural, one {nur das erste Foto} other {nur die ersten {n} Fotos}}. Alle bleiben gespeichert.'
     documents: 'Im Paket {package} zeigt das Profil {count, plural, =0 {keine PDFs} one {nur das erste PDF} other {nur die ersten {n} PDFs}}. Alle bleiben gespeichert.'
@@ -282,6 +293,23 @@ contact:
         phone: 'Zum Beispiel «044 123 45 67» oder «+41 44 123 45 67».'
         inquiry_email: Hierhin gehen die Anfragen der Paare.
         instagram: 'Der Name (zum Beispiel «@remise») oder der Link zum Profil.'
+
+billing:
+    field:
+        legal_name: Firmenname (rechtlich)
+        address: Rechnungsadresse
+    help:
+        address: Nur falls sie von der Adresse der Location abweicht.
+    hint:
+        internal: 'Nicht öffentlich: nur für Rechnungen, erscheint auf keiner Seite der Website.'
+
+offer:
+    field:
+        from: Angebot ab
+        until: Angebot bis
+        text: Angebot
+    help:
+        text: 'Zum Beispiel «Nov.–März −20 %» oder «Freitags 15 % günstiger». Ohne Datum gilt das Angebot ohne Ende.'
 
 faq:
     field:
@@ -388,6 +416,8 @@ history:
         ChangeVenueWeddingPackages: die Hochzeitspakete geändert
         ChangeVenueStory: die Fragen und das Video geändert
         ChangeVenuePartners: die Partner-Dienstleister geändert
+        ChangeVenueBilling: die Rechnungsangaben geändert
+        ChangeVenueOffer: das Angebot geändert
         ChangeVenueContact: den Kontakt geändert
         AnswerVenueFaq: die häufigen Fragen beantwortet
         ChangeVenueTier: den Tier geändert

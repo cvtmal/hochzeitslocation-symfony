@@ -13,8 +13,10 @@ use App\Tests\Support\Http\RecordingHttpCachePurger;
 use App\Tests\Support\Portal\PortalSession;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Command\AnswerVenueFaq;
+use App\Venues\Command\ChangeVenueBilling;
 use App\Venues\Command\ChangeVenueCapacity;
 use App\Venues\Command\ChangeVenueContact;
+use App\Venues\Command\ChangeVenueOffer;
 use App\Venues\Command\ChangeVenuePartners;
 use App\Venues\Command\ChangeVenuePrices;
 use App\Venues\Command\ChangeVenueStory;
@@ -59,6 +61,8 @@ final class LocationCardsTest extends WebTestCase
         yield 'story' => [LocationCard::Story, ['videoUrl' => 'https://youtu.be/dQw4w9WgXcQ'], ChangeVenueStory::class, 'videoUrl'];
         yield 'partners' => [LocationCard::Partners, ['rows' => ['0' => ['category' => 'dj', 'name' => 'DJ Muster']]], ChangeVenuePartners::class, 'rows'];
         yield 'contact' => [LocationCard::Contact, ['contactPerson' => 'Anna Muster'], ChangeVenueContact::class, 'contactPerson'];
+        yield 'billing' => [LocationCard::Billing, ['legalName' => 'Muster AG'], ChangeVenueBilling::class, 'legalName'];
+        yield 'offer' => [LocationCard::Offer, ['offerUntil' => '2030-03-31'], ChangeVenueOffer::class, 'offerUntil'];
         yield 'faq' => [LocationCard::Faq, ['daylight' => 'yes'], AnswerVenueFaq::class, 'daylight'];
         yield 'capacity' => [LocationCard::Capacity, self::CAPACITY_CHANGE, ChangeVenueCapacity::class, 'capacityMax'];
     }

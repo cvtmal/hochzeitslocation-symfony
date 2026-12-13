@@ -57,7 +57,7 @@ final class RegionsStory extends Story
                 // Every field the detail page's FAQ reads (#69, P9).
                 $venue->changeSeatingCapacity(120, 140);
                 $venue->changeDistances('1.2', 'Kriens', null, null, null, null);
-                $venue->describePartyRules(null, true, new \DateTimeImmutable('1970-01-01 01:00:00'));
+                $venue->describePartyRules(null, true, new \DateTimeImmutable('1970-01-01 01:00:00'), null);
                 $venue->changePriceLevel(PriceLevel::Medium);
                 $venue->answerFaq(OwnCatering::Allowed, true);
             })

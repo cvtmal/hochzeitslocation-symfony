@@ -25,6 +25,9 @@ final class ChangeVenueWeddingFactsHandler implements CommandHandlerInterface
         TermGroup::Vendor,
         TermGroup::Usage,
         TermGroup::Language,
+        TermGroup::TableShape,
+        TermGroup::Rules,
+        TermGroup::Service,
     ];
 
     public function __construct(
@@ -46,7 +49,8 @@ final class ChangeVenueWeddingFactsHandler implements CommandHandlerInterface
             }
         }
         $venue->changeSeatingCapacity($command->capacitySeated, $command->capacityStanding);
-        $venue->describePartyRules($command->party, $command->hasCurfew, $curfewAt);
+        $venue->describePartyRules($command->party, $command->hasCurfew, $curfewAt, $command->curfewExtendable);
+        $venue->describeOvernight($command->hotelNearbyKm);
 
         $rows = $this->venues->translationsByLocale($venue);
         foreach ($command->texts as $locale => $text) {

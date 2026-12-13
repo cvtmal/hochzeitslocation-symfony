@@ -382,11 +382,33 @@ final class ListingQueryTest extends KernelTestCase
         $this->assertMatches(['Garten', 'Terrasse'], 'surroundings[]=terrace');
     }
 
+    public function test_free_ceremony_means_indoors_or_outdoors_and_outdoor_means_outdoors_only(): void
+    {
+        $this->venue('Drinnen', terms: [[TermGroup::Ceremony, 'free_ceremony']]);
+        $this->venue('Draussen', terms: [[TermGroup::Ceremony, 'free_ceremony_outdoor']]);
+        $this->venue('Draussen mit Kapelle', terms: [[TermGroup::Ceremony, 'free_ceremony_outdoor'], [TermGroup::Ceremony, 'chapel']]);
+        $this->venue('Kapelle', terms: [[TermGroup::Ceremony, 'chapel']]);
+
+        $this->assertMatches(['Draussen', 'Draussen mit Kapelle', 'Drinnen'], 'ceremony[]=free_ceremony');
+        $this->assertMatches(['Draussen', 'Draussen mit Kapelle'], 'ceremony[]=free_ceremony_outdoor');
+        // The other ceremony codes still combine with AND.
+        $this->assertMatches(['Draussen mit Kapelle'], 'ceremony[]=free_ceremony&ceremony[]=chapel');
+        $this->assertMatches(['Draussen', 'Draussen mit Kapelle'], 'ceremony[]=free_ceremony&ceremony[]=free_ceremony_outdoor');
+    }
+
+    public function test_dogs_allowed_filters_on_its_one_code(): void
+    {
+        $this->venue('Hund', terms: [[TermGroup::Amenity, 'dogs_allowed']]);
+        $this->venue('Kein Hund', terms: [[TermGroup::Amenity, 'overnight']]);
+
+        $this->assertMatches(['Hund'], 'amenity[]=dogs_allowed');
+    }
+
     public function test_party_means_allowed_with_or_without_limits(): void
     {
-        $this->venue('Ja', change: static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Yes, null, null));
-        $this->venue('Eingeschränkt', change: static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Limited, null, null));
-        $this->venue('Nein', change: static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::No, null, null));
+        $this->venue('Ja', change: static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Yes, null, null, null));
+        $this->venue('Eingeschränkt', change: static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::Limited, null, null, null));
+        $this->venue('Nein', change: static fn (Venue $venue) => $venue->describePartyRules(PartyAllowed::No, null, null, null));
         $this->venue('Unbekannt');
 
         $this->assertMatches(['Eingeschränkt', 'Ja'], 'party=1');
@@ -408,7 +430,7 @@ final class ListingQueryTest extends KernelTestCase
     public function test_menu_is_the_most_a_cheapest_menu_may_cost_per_guest(): void
     {
         $menu = static fn (int $rappen, Package $package = Package::Standard): \Closure => static function (Venue $venue) use ($rappen, $package): void {
-            $venue->changePrices(null, null, $rappen, null, null);
+            $venue->changePrices(null, null, $rappen, null, null, null);
             $venue->changePackage($package, null);
         };
         $this->venue('Günstig', change: $menu(9_500));
@@ -453,8 +475,8 @@ final class ListingQueryTest extends KernelTestCase
 
     public function test_no_curfew_means_the_venue_said_so(): void
     {
-        $this->venue('Ohne', change: static fn (Venue $venue) => $venue->describePartyRules(null, false, null));
-        $this->venue('Mit', change: static fn (Venue $venue) => $venue->describePartyRules(null, true, null));
+        $this->venue('Ohne', change: static fn (Venue $venue) => $venue->describePartyRules(null, false, null, null));
+        $this->venue('Mit', change: static fn (Venue $venue) => $venue->describePartyRules(null, true, null, null));
         $this->venue('Unbekannt');
 
         $this->assertMatches(['Ohne'], 'curfew=none');
@@ -464,9 +486,9 @@ final class ListingQueryTest extends KernelTestCase
     {
         $all = static function (?PartyAllowed $party = PartyAllowed::Yes, bool $curfew = false, ?int $menu = 9_000): \Closure {
             return static function (Venue $venue) use ($party, $curfew, $menu): void {
-                $venue->changePrices(null, null, $menu, null, PriceLevel::Moderate);
+                $venue->changePrices(null, null, $menu, null, PriceLevel::Moderate, null);
                 $venue->changePackage(Package::Standard, null);
-                $venue->describePartyRules($party, $curfew, null);
+                $venue->describePartyRules($party, $curfew, null, null);
             };
         };
         $terms = [[TermGroup::Ceremony, 'chapel'], [TermGroup::Amenity, 'overnight'], [TermGroup::Dining, 'vegan'], [TermGroup::Amenity, 'kids_room']];

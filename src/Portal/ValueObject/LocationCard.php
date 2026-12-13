@@ -6,12 +6,16 @@ namespace App\Portal\ValueObject;
 
 use App\Cms\Form\VenueAddressData;
 use App\Cms\Form\VenueAddressType;
+use App\Cms\Form\VenueBillingData;
+use App\Cms\Form\VenueBillingType;
 use App\Cms\Form\VenueCardData;
 use App\Cms\Form\VenueCardType;
 use App\Cms\Form\VenueContactData;
 use App\Cms\Form\VenueContactType;
 use App\Cms\Form\VenueFaqData;
 use App\Cms\Form\VenueFaqType;
+use App\Cms\Form\VenueOfferData;
+use App\Cms\Form\VenueOfferType;
 use App\Cms\Form\VenuePartnersData;
 use App\Cms\Form\VenuePartnersType;
 use App\Cms\Form\VenuePricesData;
@@ -31,8 +35,9 @@ use App\Portal\Form\VenueCapacityType;
 
 /**
  * The cards a manager edits, in page order (POR-8). `Cms\ValueObject\VenueCard` is the staff list: this one has
- * no `basics` and no `google` (#53: the Google place ID stays with staff), so no route exists for them. Ten cards
- * reuse staff's form, data class and template (#70 added prices, wedding packages, story and partners);
+ * no `basics` and no `google` (#53: the Google place ID stays with staff), so no route exists for them. Twelve cards
+ * reuse staff's form, data class and template (#70 added prices, wedding packages, story and partners, #79 billing
+ * and offer);
  * `Capacity` is the manager's own, the maximum alone.
  */
 enum LocationCard: string
@@ -46,6 +51,8 @@ enum LocationCard: string
     case Story = 'story';
     case Partners = 'partners';
     case Contact = 'contact';
+    case Billing = 'billing';
+    case Offer = 'offer';
     case Faq = 'faq';
     case Capacity = 'capacity';
 
@@ -77,6 +84,8 @@ enum LocationCard: string
             self::Story => 'fragen-video',
             self::Partners => 'partner',
             self::Contact => 'kontakt',
+            self::Billing => 'rechnung',
+            self::Offer => 'angebot',
             self::Faq => 'faq',
             self::Capacity => 'gaeste',
         };
@@ -105,6 +114,8 @@ enum LocationCard: string
             self::Story => VenueStoryType::class,
             self::Partners => VenuePartnersType::class,
             self::Contact => VenueContactType::class,
+            self::Billing => VenueBillingType::class,
+            self::Offer => VenueOfferType::class,
             self::Faq => VenueFaqType::class,
             self::Capacity => VenueCapacityType::class,
         };
@@ -125,6 +136,8 @@ enum LocationCard: string
             self::Story => VenueStoryData::class,
             self::Partners => VenuePartnersData::class,
             self::Contact => VenueContactData::class,
+            self::Billing => VenueBillingData::class,
+            self::Offer => VenueOfferData::class,
             self::Faq => VenueFaqData::class,
             self::Capacity => VenueCapacityData::class,
         };

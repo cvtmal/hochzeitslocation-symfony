@@ -78,19 +78,34 @@
     wedding.capacityNote,
 ]|filter(part => part)|join('; ')|md }}
 {% endif %}
+{% if wedding.tableShapes is not empty %}
+- **{{ 'term_group.table_shape'|trans({}, 'venues')|md }}:** {{ wedding.tableShapes|map(term => term|trans)|join(', ')|md }}
+{% endif %}
 {% if wedding.ceremony is not empty %}
 - **{{ 'term_group.ceremony'|trans({}, 'venues')|md }}:** {{ wedding.ceremony|map(term => term|trans)|join(', ')|md }}
 {% endif %}
 {% if wedding.party or wedding.hasCurfew is not null or wedding.partyNote %}
+{% set curfew = wedding.hasCurfew is same as(true) ? (wedding.curfewAt ? 'detail.wedding.curfew_at'|trans({time: wedding.curfewAt}, 'venues') : 'detail.wedding.curfew_unknown_time'|trans({}, 'venues')) : null %}
 - **{{ 'detail.wedding.party'|trans({}, 'venues')|md }}:** {{ [
     wedding.party ? wedding.party|trans : null,
     wedding.hasCurfew is same as(false) ? 'detail.wedding.no_curfew'|trans({}, 'venues')
-        : (wedding.hasCurfew is same as(true) ? (wedding.curfewAt ? 'detail.wedding.curfew_at'|trans({time: wedding.curfewAt}, 'venues') : 'detail.wedding.curfew_unknown_time'|trans({}, 'venues')) : null),
+        : (curfew is null ? null
+            : (wedding.curfewExtendable is same as(true) ? 'detail.wedding.curfew_extendable'|trans({curfew: curfew}, 'venues')
+                : (wedding.curfewExtendable is same as(false) ? 'detail.wedding.curfew_not_extendable'|trans({curfew: curfew}, 'venues') : curfew))),
     wedding.partyNote,
 ]|filter(part => part)|join('; ')|md }}
 {% endif %}
+{% if wedding.rules is not empty %}
+- **{{ 'term_group.rules'|trans({}, 'venues')|md }}:** {{ wedding.rules|map(term => term|trans)|join(', ')|md }}
+{% endif %}
 {% if wedding.amenities is not empty %}
 - **{{ 'term_group.amenity'|trans({}, 'venues')|md }}:** {{ wedding.amenities|map(term => term|trans)|join(', ')|md }}
+{% endif %}
+{% if wedding.hotelNearbyKm is not null %}
+- **{{ 'detail.wedding.overnight'|trans({}, 'venues')|md }}:** {{ 'detail.wedding.hotel_nearby'|trans({km: wedding.hotelNearbyKm|swiss_number(1)}, 'venues')|md }}
+{% endif %}
+{% if wedding.services is not empty %}
+- **{{ 'term_group.service'|trans({}, 'venues')|md }}:** {{ wedding.services|map(term => term|trans)|join(', ')|md }}
 {% endif %}
 {% if wedding.dining is not empty %}
 - **{{ 'term_group.dining'|trans({}, 'venues')|md }}:** {{ wedding.dining|map(term => term|trans)|join(', ')|md }}
@@ -122,6 +137,20 @@
 {% endif %}
 {% if prices.minimumSpend is not null %}
 - **{{ 'detail.prices.minimum_spend_label'|trans({}, 'venues')|md }}:** {{ 'detail.prices.minimum_spend'|trans({amount: prices.minimumSpend|swiss_number}, 'venues')|md }}
+{% endif %}
+{% if prices.externalCatererFee is not null %}
+- **{{ 'detail.prices.external_caterer_fee_label'|trans({}, 'venues')|md }}:** {{ (prices.externalCatererFee > 0 ? 'detail.prices.external_caterer_fee'|trans({amount: prices.externalCatererFee|swiss_number}, 'venues') : 'detail.prices.external_caterer_fee_none'|trans({}, 'venues'))|md }}
+{% endif %}
+
+{% endif %}
+{% if venue.offer %}
+{% set offer = venue.offer %}
+## {{ 'detail.offer.heading'|trans({}, 'venues')|md }}
+
+- **{{ 'detail.offer.text_label'|trans({}, 'venues')|md }}:** {{ offer.text|md }}
+{% if offer.from or offer.until %}
+- **{{ 'detail.offer.period_label'|trans({}, 'venues')|md }}:** {% if offer.from and offer.until %}{{ 'detail.offer.period_range'|trans({from: offer.from|swiss_date, until: offer.until|swiss_date}, 'venues')|md }}{% elseif offer.from %}{{ 'detail.offer.period_from'|trans({from: offer.from|swiss_date}, 'venues')|md }}{% else %}{{ 'detail.offer.period_until'|trans({until: offer.until|swiss_date}, 'venues')|md }}{% endif %}
+
 {% endif %}
 
 {% endif %}

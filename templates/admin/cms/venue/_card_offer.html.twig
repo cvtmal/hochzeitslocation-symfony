@@ -1,0 +1,32 @@
+{#
+    Card "Angebot" (#79, «Angebot Nebensaison / Freitag»). Include with `with_context = false`: form, card, number,
+    stale, locales. The period, then the text in a tab per locale with a translation row; after a 422 the first locale
+    with an error is open (L2), as in `_card_wedding.html.twig`. The package notice follows `Package::showsStandardFields()`.
+#}
+{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, locales: locales, submit_label: submit_label|default(null)} only %}
+    {% block fields %}
+        {{ include('admin/cms/venue/_package_notice.html.twig', {package: form.vars.package|default(null), subject: 'offer'}, with_context = false) }}
+        <div class="field-row">
+            {{ form_row(form.offerFrom) }}
+            {{ form_row(form.offerUntil) }}
+        </div>
+        {% set text_locales = locales|filter(locale => form.offerTexts[locale.code] is defined) %}
+        {% if text_locales is not empty %}
+            {% set panels = {} %}
+            {% for locale in text_locales %}
+                {% set panel %}
+                    {{ form_row(form.offerTexts[locale.code]) }}
+                {% endset %}
+                {% set panels = panels|merge({(locale.code): panel}) %}
+            {% endfor %}
+            {{ include('admin/components/_locale_tabs.html.twig', {
+                id: 'venue-offer',
+                label: 'editor.locales_label'|trans({}, 'cms'),
+                locales: text_locales,
+                panels: panels,
+                active: text_locales|filter(locale => not form.offerTexts[locale.code].vars.valid)|map(locale => locale.code)|first|default(null),
+            }, with_context = false) }}
+        {% endif %}
+        {% do form.offerTexts.setRendered() %}
+    {% endblock %}
+{% endembed %}

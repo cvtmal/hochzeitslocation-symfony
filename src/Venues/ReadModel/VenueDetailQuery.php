@@ -57,12 +57,20 @@ final class VenueDetailQuery
     ];
 
     /**
-     * The existing fields that «Ausstattung» marks "Standard" (rows 15 and 19, research D10): the
-     * team's languages (the whole group) and Zapfengeld. Field metadata, not a package rule: whether
-     * they show is Package::showsStandardFields().
+     * The term fields that «Ausstattung» marks "Standard" (rows 15 and 19, research D10; #79 rows 21,
+     * 36–38 and 42): the team's languages and the table shapes (whole groups), Zapfengeld, candles,
+     * fireworks, confetti and the drinks flat rate. Field metadata, not a package rule: whether they
+     * show is Package::showsStandardFields(). The other #79 Standard fields (the external caterer's
+     * fee, the offer) are columns, cut in detail().
      */
-    private const STANDARD_FIELD_GROUPS = [TermGroup::Language];
-    private const STANDARD_FIELD_TERMS = [[TermGroup::Amenity, 'corkage']];
+    private const STANDARD_FIELD_GROUPS = [TermGroup::Language, TermGroup::TableShape];
+    private const STANDARD_FIELD_TERMS = [
+        [TermGroup::Amenity, 'corkage'],
+        [TermGroup::Rules, 'candles'],
+        [TermGroup::Rules, 'fireworks'],
+        [TermGroup::Rules, 'confetti'],
+        [TermGroup::Dining, 'drinks_flat_rate'],
+    ];
 
     /** The order of a room's capacity lines (D3, as on the original). */
     private const SEATING_ORDER = [Seating::Banquet, Seating::Seminar, Seating::Concert, Seating::Apero];
@@ -158,6 +166,9 @@ final class VenueDetailQuery
                     to_char(v.curfew_at, 'HH24:MI') AS curfew_at, v.instagram, v.coordinates_from_town,
                     v.google_place_id, v.google_rating_hidden,
                     v.room_rent_from_rappen, v.room_rent_to_rappen, v.menu_from_rappen, v.minimum_spend_rappen, v.video_url,
+                    v.curfew_extendable, v.hotel_nearby_km, v.external_caterer_fee_rappen,
+                    to_char(v.offer_from, 'YYYY-MM-DD') AS offer_from, to_char(v.offer_until, 'YYYY-MM-DD') AS offer_until,
+                    (v.offer_until IS NULL OR v.offer_until >= CURRENT_DATE) AS offer_current, t.offer_text,
                     t.slug, t.summary, t.description, t.meta_description, t.parking_text,
                     t.ambience, t.capacity_note, t.party_note, t.opening_hours, t.region,
                     t.answer_unique, t.answer_photo_spot, t.answer_tip,
@@ -242,6 +253,7 @@ final class VenueDetailQuery
         }
         [$primaryRegion, $regionNames] = self::regions(self::decode($row['regions']));
         $showsPrices = $package->showsPrices();
+        $showsStandardFields = $package->showsStandardFields();
 
         return new VenueDetail(
             id: $row['id'],
@@ -282,7 +294,7 @@ final class VenueDetailQuery
             ),
             photos: $venuePhotos,
             wedding: self::wedding($row, $termsByGroup, $showsPrices),
-            prices: $showsPrices ? self::prices($row) : null,
+            prices: $showsPrices ? self::prices($row, $showsStandardFields) : null,
             weddingPackages: self::limited(self::weddingPackages(self::decode($row['wedding_packages'])), $package->weddingPackageLimit()),
             highlightsWeddingPackages: $package->highlightsWeddingPackages(),
             partners: self::limited(self::partners(self::decode($row['partners'])), $package->partnerLimit()),
@@ -298,6 +310,7 @@ final class VenueDetailQuery
             googleRatingHidden: (bool) $row['google_rating_hidden'],
             primaryRegion: $primaryRegion,
             regionNames: $regionNames,
+            offer: $showsStandardFields ? self::offer($row) : null,
         );
     }
 
@@ -398,6 +411,7 @@ final class VenueDetailQuery
     private static function wedding(array $row, array $byGroup, bool $showsPrices): DetailWedding
     {
         \assert(null === $row['has_curfew'] || \is_bool($row['has_curfew']));
+        \assert(null === $row['curfew_extendable'] || \is_bool($row['curfew_extendable']));
         $priceLevel = $showsPrices ? self::nullableString($row['price_level']) : null;
         $party = self::nullableString($row['party']);
 
@@ -418,6 +432,12 @@ final class VenueDetailQuery
             $byGroup[TermGroup::Usage->value] ?? [],
             $byGroup[TermGroup::Vendor->value] ?? [],
             $byGroup[TermGroup::Language->value] ?? [],
+            $byGroup[TermGroup::TableShape->value] ?? [],
+            $byGroup[TermGroup::Rules->value] ?? [],
+            $byGroup[TermGroup::Service->value] ?? [],
+            // "verlängerbar" belongs to a curfew: without one it is no fact of its own.
+            true === $row['has_curfew'] ? $row['curfew_extendable'] : null,
+            self::nullableFloat($row['hotel_nearby_km']),
         );
     }
 
@@ -566,16 +586,51 @@ final class VenueDetailQuery
     }
 
     /**
+     * The external caterer's fee is a "Standard" field (#79): null unless the package shows them.
+     *
      * @param array<string, mixed> $row
      */
-    private static function prices(array $row): DetailPrices
+    private static function prices(array $row, bool $showsStandardFields): DetailPrices
     {
         return new DetailPrices(
             self::francs($row['room_rent_from_rappen']),
             self::francs($row['room_rent_to_rappen']),
             self::francs($row['menu_from_rappen']),
             self::francs($row['minimum_spend_rappen']),
+            $showsStandardFields ? self::francs($row['external_caterer_fee_rappen']) : null,
         );
+    }
+
+    /**
+     * The offer (#79, D12): a text in the page's locale (or the default's) and a period that has not
+     * ended (`offer_until` NULL or today or later, decided in SQL). A period without a text is no offer.
+     *
+     * @param array<string, mixed> $row
+     */
+    private static function offer(array $row): ?DetailOffer
+    {
+        \assert(\is_bool($row['offer_current']));
+        $text = self::nullableString($row['offer_text']);
+        if (null === $text || !$row['offer_current']) {
+            return null;
+        }
+
+        return new DetailOffer($text, self::day($row['offer_from']), self::day($row['offer_until']));
+    }
+
+    /**
+     * A `YYYY-MM-DD` day at midnight, or null.
+     */
+    private static function day(mixed $value): ?\DateTimeImmutable
+    {
+        $value = self::nullableString($value);
+        if (null === $value) {
+            return null;
+        }
+        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        \assert(false !== $day);
+
+        return $day;
     }
 
     /**

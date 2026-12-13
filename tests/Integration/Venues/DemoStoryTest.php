@@ -164,6 +164,17 @@ final class DemoStoryTest extends KernelTestCase
         self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE has_curfew AND curfew_at IS NOT NULL'));
         self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE has_curfew AND curfew_at IS NULL'));
         self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE price_level IS NOT NULL AND has_curfew IS NULL'));
+
+        // #79: the filtered codes on some venues but not all, every new scalar on some.
+        foreach (["term_group = 'amenity' AND term_code = 'dogs_allowed'", "term_group = 'ceremony' AND term_code = 'free_ceremony_outdoor'", "term_group IN ('table_shape', 'rules', 'service')"] as $term) {
+            $venues = $this->rows('SELECT count(DISTINCT venue_id) FROM venue_terms WHERE '.$term);
+            self::assertGreaterThan(0, $venues, $term);
+            self::assertLessThan(DemoStory::VENUES, $venues, $term);
+        }
+        foreach (['legal_name IS NOT NULL AND billing_address IS NOT NULL', 'external_caterer_fee_rappen IS NOT NULL', 'hotel_nearby_km IS NOT NULL', 'curfew_extendable', 'curfew_extendable IS FALSE', "package <> 'free' AND offer_until < CURRENT_DATE", "package <> 'free' AND (offer_until IS NULL OR offer_until >= CURRENT_DATE) AND (offer_from IS NOT NULL OR offer_until IS NOT NULL)"] as $field) {
+            self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE '.$field), $field);
+        }
+        self::assertSame(0, $this->rows("SELECT count(*) FROM venues WHERE package = 'free' AND (offer_from IS NOT NULL OR offer_until IS NOT NULL)"));
     }
 
     private function assertPhotos(): void

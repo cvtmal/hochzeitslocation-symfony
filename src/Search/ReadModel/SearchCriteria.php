@@ -32,7 +32,8 @@ use Symfony\Component\Uid\Uuid;
  * - `setting[]`, `kind[]`, `style[]` (OR inside the group), `surroundings[]`, `ceremony[]`,
  *   `amenity[]`, `usage[]`, `dining[]` (AND inside the group): known codes of the matching
  *   TermGroup, and only those of FILTER_CODES where it lists the group. `kind[]` matches a
- *   venue's Haupt-Art or one of its weitere Arten.
+ *   venue's Haupt-Art or one of its weitere Arten. `ceremony[]=free_ceremony` («freie Trauung
+ *   möglich») matches drinnen or draussen (`free_ceremony_outdoor`), which matches draussen only (#79).
  * - `access[]`: the values of ACCESS (AND).
  * - `price[]`: the values of PRICES (OR, a venue has one); only venues that show prices.
  * - `curfew`: exactly `none`, the venue stated it has no curfew.
@@ -68,8 +69,8 @@ final readonly class SearchCriteria
      */
     public const FILTER_CODES = [
         'surroundings' => ['garden'],
-        'ceremony' => ['civil_ceremony', 'free_ceremony', 'registry_office', 'chapel'],
-        'amenity' => ['overnight', 'dance_floor', 'lake_view', 'outdoor_dining', 'external_caterers', 'wheelchair_access'],
+        'ceremony' => ['civil_ceremony', 'free_ceremony', 'free_ceremony_outdoor', 'registry_office', 'chapel'],
+        'amenity' => ['overnight', 'dance_floor', 'lake_view', 'outdoor_dining', 'external_caterers', 'wheelchair_access', 'dogs_allowed'],
         'usage' => ['exclusive'],
         'dining' => ['vegan', 'halal', 'kosher'],
     ];

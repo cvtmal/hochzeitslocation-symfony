@@ -78,6 +78,14 @@ use function Zenstruck\Foundry\Persistence\save;
  *   second wedding-facts venue answers the three questions, and the Premium ones among them
  *   have a video. All of it draws from a seeded RNG of its own (PRICE_SEED), so the terms
  *   above keep their draws.
+ * - Ausstattung (#79): the older draws run on the vocabulary without the #79 codes
+ *   (AUSSTATTUNG_CODES), so no venue moved. Then, from a seeded RNG of its own
+ *   (AUSSTATTUNG_SEED), the wedding-facts venues get picks of the groups table_shape, rules and
+ *   service, and index-based shares get the #79 codes of the older groups (Hund erlaubt on a
+ *   third, Freie Trauung draussen on a quarter), billing details, an external caterer fee
+ *   (some venues with prices), a hotel distance, a curfew extension (some venues with a curfew)
+ *   and, on paid venues, an offer (some of them long expired). Mikrofon and Platz für Apéro draussen
+ *   go to every fifth and seventh venue of all 60.
  *
  * Names come from the word lists below and texts from faker; nothing is taken from
  * eventlokale.
@@ -111,6 +119,22 @@ final class DemoStory extends Story
     private const KIND_SEED = 20261212;
     /** The RNG of the prices, packages and partners (#70), apart from the wedding terms' RNG. */
     private const PRICE_SEED = 20261213;
+    /** The RNG of the #79 term groups, apart from every earlier RNG. */
+    private const AUSSTATTUNG_SEED = 20261214;
+    /**
+     * The codes #79 added to older groups. The draws of #4–#70 skip them, so the demo venues keep
+     * their terms; createAusstattung() hands them out.
+     */
+    private const AUSSTATTUNG_CODES = [
+        'technology' => ['microphone'],
+        'surroundings' => ['outdoor_apero'],
+        'ceremony' => ['free_ceremony_outdoor'],
+        'amenity' => ['dogs_allowed', 'wedding_suite', 'childcare', 'shuttle'],
+        'dining' => ['drinks_flat_rate'],
+    ];
+    /** The #79 groups the wedding-facts venues pick from, with the most picks of each. */
+    private const AUSSTATTUNG_GROUPS = ['table_shape' => 2, 'rules' => 3, 'service' => 2];
+    private const OFFER_TEXT = 'Im Winter 10 % Rabatt auf die Saalmiete.';
     /** CHF; one per Preisniveau (< 120, 120–200, > 200), cycled over the venues with prices. */
     private const MENU_PRICES = [85, 135, 220];
     /** A fictional, well-formed YouTube id (11 characters). */
@@ -173,6 +197,11 @@ final class DemoStory extends Story
         foreach (TermGroup::cases() as $group) {
             $terms[$group->value] = $this->terms->byGroup($group);
         }
+        $olderTerms = [];
+        foreach ($terms as $group => $groupTerms) {
+            $added = self::AUSSTATTUNG_CODES[$group] ?? [];
+            $olderTerms[$group] = array_values(array_filter($groupTerms, static fn (TaxonomyTerm $term): bool => !\in_array($term->code(), $added, true)));
+        }
         $created = [];
         $packages = [];
         foreach (self::PACKAGE_COUNTS as $package => $count) {
@@ -189,7 +218,7 @@ final class DemoStory extends Story
             $name = self::PREFIXES[$i % 12].' '.self::SUFFIXES[$i % 15];
             [$package, $award] = $packages[($i * self::PACKAGE_STRIDE) % self::VENUES];
 
-            $created[$i] = [$name, ...flush_after(fn (): array => $this->createVenue($faker, $i, $name, $slugger->slug($name)->lower()->toString(), $package, $award, $town, $terms))];
+            $created[$i] = [$name, ...flush_after(fn (): array => $this->createVenue($faker, $i, $name, $slugger->slug($name)->lower()->toString(), $package, $award, $town, $olderTerms))];
         }
 
         // After the loop: the photo factories' defaults draw from the shared faker, which must
@@ -198,7 +227,8 @@ final class DemoStory extends Story
             flush_after(fn () => $this->createMedia($i, $name, $venue, $rooms, $documents));
         }
 
-        flush_after(fn () => $this->createWeddingFacts($created, $terms));
+        flush_after(fn () => $this->createWeddingFacts($created, $olderTerms));
+        flush_after(fn () => $this->createAusstattung($created, $terms));
     }
 
     /**
@@ -299,9 +329,9 @@ final class DemoStory extends Story
                 $venue->changeSeatingCapacity(max(1, intdiv($venue->capacityMax() * 2, 3)), $venue->capacityMax());
             }
             match ($step % 4) {
-                1 => $venue->describePartyRules(PartyAllowed::Yes, false, null),
-                2 => $venue->describePartyRules(PartyAllowed::Limited, true, new \DateTimeImmutable('1970-01-01 02:00:00')),
-                3 => $venue->describePartyRules(PartyAllowed::No, true, null),
+                1 => $venue->describePartyRules(PartyAllowed::Yes, false, null, null),
+                2 => $venue->describePartyRules(PartyAllowed::Limited, true, new \DateTimeImmutable('1970-01-01 02:00:00'), 0 === $step % 3),
+                3 => $venue->describePartyRules(PartyAllowed::No, true, null, 3 === $step % 8 ? true : null),
                 default => null,
             };
             if (0 === $step % 3) {
@@ -324,6 +354,79 @@ final class DemoStory extends Story
                 foreach ($random->pickArrayKeys($groupTerms, $count) as $key) {
                     VenueTermFactory::createOne(['venue' => $venue, 'term' => $groupTerms[$key], 'isMain' => false]);
                 }
+            }
+        }
+    }
+
+    /**
+     * The #79 fields (see the class docblock). The curfew extension and the external caterer fee are set where the
+     * curfew and the prices are, in createWeddingFacts() and createPrices().
+     *
+     * @param array<int, array{string, Venue, list<Room>, list<VenueDocument>, VenueTranslation}> $created by index
+     * @param array<string, list<TaxonomyTerm>>                                                   $terms   the whole vocabulary
+     */
+    private function createAusstattung(array $created, array $terms): void
+    {
+        $byCode = [];
+        foreach (self::AUSSTATTUNG_CODES as $group => $codes) {
+            foreach ($terms[$group] as $term) {
+                if (\in_array($term->code(), $codes, true)) {
+                    $byCode[$group.'.'.$term->code()] = $term;
+                }
+            }
+        }
+        $add = static fn (Venue $venue, string $key) => VenueTermFactory::createOne(['venue' => $venue, 'term' => $byCode[$key] ?? throw new \LogicException(\sprintf('No term %s: run the migrations.', $key)), 'isMain' => false]);
+
+        foreach ($created as $i => [$name, $venue, , , $translation]) {
+            if (0 === $i % 5) {
+                $add($venue, 'technology.microphone');
+            }
+            if (3 === $i % 7) {
+                $add($venue, 'surroundings.outdoor_apero');
+            }
+            if (0 !== $i % 2) {
+                continue;
+            }
+            $random = new Randomizer(new Mt19937(self::AUSSTATTUNG_SEED + $i));
+            $step = intdiv($i, 2);
+
+            foreach (self::AUSSTATTUNG_GROUPS as $group => $most) {
+                foreach (self::pick($random, $terms[$group], $random->getInt(0, $most)) as $term) {
+                    VenueTermFactory::createOne(['venue' => $venue, 'term' => $term, 'isMain' => false]);
+                }
+            }
+            foreach ([
+                'amenity.dogs_allowed' => 0 === $step % 3,
+                'ceremony.free_ceremony_outdoor' => 1 === $step % 4,
+                'amenity.wedding_suite' => 2 === $step % 5,
+                'amenity.childcare' => 3 === $step % 6,
+                'amenity.shuttle' => 4 === $step % 7,
+                'dining.drinks_flat_rate' => 1 === $step % 3,
+            ] as $key => $has) {
+                if ($has) {
+                    $add($venue, $key);
+                }
+            }
+
+            if (0 === $step % 3) {
+                $place = trim(($venue->zip() ?? '').' '.($venue->town()?->name() ?? ''));
+                $venue->changeBilling($name.' AG', implode("\n", array_filter([$name.' AG', 'Postfach '.(1000 + $i), $place], static fn (string $line): bool => '' !== $line)));
+            }
+            if (2 === $step % 4) {
+                $venue->describeOvernight(\sprintf('%.1f', 0.5 + $step / 10));
+            }
+            // Paid venues only, as a package would show it (D12): open-ended, a fixed end, and one long over.
+            if ($venue->package()->isPaid() && 0 === $step % 2) {
+                [$from, $until] = match ($step % 6) {
+                    0 => ['2026-11-01', null],
+                    2 => [null, '2030-03-31'],
+                    default => ['2026-01-01', '2026-02-28'],
+                };
+                $venue->changeOfferPeriod(
+                    null === $from ? null : new \DateTimeImmutable($from),
+                    null === $until ? null : new \DateTimeImmutable($until),
+                );
+                $translation->describeOffer(self::OFFER_TEXT);
             }
         }
     }
@@ -356,6 +459,7 @@ final class DemoStory extends Story
             $menu * 100,
             1 === $step % 3 ? $random->getInt(5, 20) * 1000 * 100 : null,
             PriceLevel::cases()[$step % 3],
+            0 === $step % 2 ? (3 + $step % 5) * 100 * 100 : null, // #79, no draw
         );
 
         for ($position = 1, $count = $random->getInt(0, 3); $position <= $count; ++$position) {

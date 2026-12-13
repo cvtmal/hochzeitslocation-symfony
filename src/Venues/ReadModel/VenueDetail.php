@@ -44,6 +44,7 @@ final readonly class VenueDetail
      * @param ?string                    $instagram                 `https://www.instagram.com/<handle>`, null when the stored value names no profile (`InstagramProfile`)
      * @param ?DetailRegion              $primaryRegion             the primary of `venue_regions`, null when the venue has no region
      * @param list<string>               $regionNames               every region's name, the primary first, then by name
+     * @param ?DetailOffer               $offer                     null without a text, after its end, or when the package hides the "Standard" fields (#79, D12)
      */
     public function __construct(
         public string $id,
@@ -91,6 +92,7 @@ final readonly class VenueDetail
         public bool $googleRatingHidden,
         public ?DetailRegion $primaryRegion,
         public array $regionNames,
+        public ?DetailOffer $offer,
     ) {
     }
 

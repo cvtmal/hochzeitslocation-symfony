@@ -32,8 +32,8 @@ final class SearchCriteriaTest extends TestCase
             'furniture' => ['chairs'],
             'technology' => ['projector_screen'],
             'surroundings' => ['garden', 'spa_wellness', 'playground'],
-            'ceremony' => ['chapel', 'free_ceremony', 'church_nearby'],
-            'amenity' => ['overnight', 'lake_view', 'tent', 'panorama', 'kids_room'],
+            'ceremony' => ['chapel', 'free_ceremony', 'free_ceremony_outdoor', 'church_nearby'],
+            'amenity' => ['overnight', 'lake_view', 'tent', 'panorama', 'kids_room', 'dogs_allowed'],
             'usage' => ['exclusive', 'multiple_weddings'],
             'dining' => ['vegan', 'halal', 'kosher', 'vegetarian'],
         ]);
@@ -89,6 +89,22 @@ final class SearchCriteriaTest extends TestCase
         self::assertSame(
             ['surroundings', 'ceremony', 'amenity', 'usage', 'dining', 'price', 'curfew', 'party', 'kids', 'menu', 'page'],
             array_keys($criteria->toQuery()),
+        );
+
+        $again = $this->fromUrl(http_build_query($criteria->toQuery()));
+        self::assertEquals($criteria, $again);
+        self::assertSame($criteria->toQuery(), $again->toQuery());
+    }
+
+    public function test_free_ceremony_outdoor_and_dogs_allowed_survive_the_url_round_trip(): void
+    {
+        $criteria = $this->fromUrl('amenity[]=dogs_allowed&ceremony[]=free_ceremony_outdoor&ceremony[]=free_ceremony');
+
+        self::assertSame(['free_ceremony', 'free_ceremony_outdoor'], $criteria->termCodes(TermGroup::Ceremony));
+        self::assertSame(['dogs_allowed'], $criteria->termCodes(TermGroup::Amenity));
+        self::assertSame(
+            ['ceremony' => ['free_ceremony', 'free_ceremony_outdoor'], 'amenity' => ['dogs_allowed']],
+            $criteria->toQuery(),
         );
 
         $again = $this->fromUrl(http_build_query($criteria->toQuery()));

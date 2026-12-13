@@ -173,6 +173,12 @@
                     "description": "Mindestumsatz, CHF.",
                     "minimum": 0,
                     "maximum": 10000000
+                },
+                "external_caterer_fee": {
+                    "type": "integer",
+                    "description": "Gebühr für externen Caterer, CHF.",
+                    "minimum": 0,
+                    "maximum": 10000000
                 }
             }
         },
@@ -313,6 +319,19 @@
                 }
             }
         },
+        "overnight": {
+            "type": "object",
+            "description": "Overnight stay beyond the venue; all optional.",
+            "additionalProperties": false,
+            "properties": {
+                "hotel_nearby_km": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 500,
+                    "description": "Kilometres to the nearest hotel, at most one decimal (0–500)."
+                }
+            }
+        },
         "contact": {
             "type": "object",
             "description": "Contact details; all optional.",
@@ -351,6 +370,25 @@
                     "description": "Instagram profile, starting with https:// (≤ 500).",
                     "maxLength": 500,
                     "pattern": "^https://"
+                }
+            }
+        },
+        "billing": {
+            "type": "object",
+            "description": "Billing details (internal, never shown on the site); all optional.",
+            "additionalProperties": false,
+            "properties": {
+                "legal_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Company name for invoices (Firmenname, ≤ 150).",
+                    "maxLength": 150
+                },
+                "address": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Billing address, several lines allowed (≤ 500).",
+                    "maxLength": 500
                 }
             }
         },
@@ -412,6 +450,30 @@
                     ],
                     "description": "Curfew as HH:MM from 00:00 to 23:59, quoted ('02:00'); midnight is '00:00'. Needs has_curfew: true.",
                     "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                },
+                "curfew_extendable": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "description": "Whether the curfew can be extended. Needs has_curfew: true."
+                }
+            }
+        },
+        "offer": {
+            "type": "object",
+            "description": "Period of the current offer; its text is translations.<locale>.offer. Both optional.",
+            "additionalProperties": false,
+            "properties": {
+                "from": {
+                    "type": "string",
+                    "description": "First day as 'YYYY-MM-DD', quoted.",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                "until": {
+                    "type": "string",
+                    "description": "Last day as 'YYYY-MM-DD', quoted; not before from.",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
                 }
             }
         },
@@ -555,7 +617,8 @@
                             "projector_screen",
                             "interpreting_system",
                             "lighting_system",
-                            "tv_screens"
+                            "tv_screens",
+                            "microphone"
                         ]
                     }
                 },
@@ -571,7 +634,8 @@
                             "terrace",
                             "playground",
                             "barbecue",
-                            "golf"
+                            "golf",
+                            "outdoor_apero"
                         ]
                     }
                 },
@@ -587,7 +651,8 @@
                             "church_nearby",
                             "rain_alternative",
                             "registry_office",
-                            "chapel"
+                            "chapel",
+                            "free_ceremony_outdoor"
                         ]
                     }
                 },
@@ -612,7 +677,11 @@
                             "corkage",
                             "wheelchair_access",
                             "public_transport",
-                            "tent"
+                            "tent",
+                            "dogs_allowed",
+                            "wedding_suite",
+                            "childcare",
+                            "shuttle"
                         ]
                     }
                 },
@@ -635,7 +704,8 @@
                             "wedding_cake",
                             "buffet",
                             "grill",
-                            "anything_possible"
+                            "anything_possible",
+                            "drinks_flat_rate"
                         ]
                     }
                 },
@@ -689,6 +759,46 @@
                             "hu",
                             "gsw",
                             "ro"
+                        ]
+                    }
+                },
+                "table_shape": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "description": "Table shapes (Tischformen).",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "round_tables",
+                            "square_tables",
+                            "long_table"
+                        ]
+                    }
+                },
+                "rules": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "description": "Celebration and rules (Feier und Regeln).",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "live_band",
+                            "candles",
+                            "fireworks",
+                            "confetti"
+                        ]
+                    }
+                },
+                "service": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "description": "Couple and service (Paar und Service).",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "changing_room",
+                            "coordinator",
+                            "decoration_included"
                         ]
                     }
                 }
@@ -822,6 +932,12 @@
                         "minLength": 1,
                         "description": "A tip for couples (≤ 500).",
                         "maxLength": 500
+                    },
+                    "offer": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "The current offer in one sentence (≤ 160).",
+                        "maxLength": 160
                     }
                 },
                 "required": [

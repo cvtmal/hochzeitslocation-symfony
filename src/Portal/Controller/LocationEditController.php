@@ -8,6 +8,7 @@ use App\Cms\Form\VenueCardSaver;
 use App\Cms\ReadModel\VenueEdit;
 use App\Cms\ReadModel\VenueEditQuery;
 use App\Cms\ValueObject\CmsFlash;
+use App\Cms\ValueObject\FormAreas;
 use App\Cms\ValueObject\VenueCardSaveOutcome;
 use App\Cms\ValueObject\VenueNumber;
 use App\Portal\Form\LocationForms;
@@ -104,6 +105,18 @@ final class LocationEditController extends AbstractController
         return $this->save(LocationCard::Contact, $number, $request);
     }
 
+    #[Route('/rechnung', name: 'portal_location_billing', methods: ['POST'])]
+    public function billing(int $number, Request $request): Response
+    {
+        return $this->save(LocationCard::Billing, $number, $request);
+    }
+
+    #[Route('/angebot', name: 'portal_location_offer', methods: ['POST'])]
+    public function offer(int $number, Request $request): Response
+    {
+        return $this->save(LocationCard::Offer, $number, $request);
+    }
+
     #[Route('/faq', name: 'portal_location_faq', methods: ['POST'])]
     public function faq(int $number, Request $request): Response
     {
@@ -162,6 +175,25 @@ final class LocationEditController extends AbstractController
             'stale' => $stale,
             'cards' => LocationCard::cases(),
             'locales' => $locales,
+            'areas' => $this->areas($edit->number()),
         ], new Response(status: $status));
+    }
+
+    /**
+     * The editor's index "Felder nach Bereich": a field links to its card when /konto has that card, the photos
+     * page to /konto's own; the staff-only cards and pages are plain text.
+     *
+     * @return list<array{name: string, fields: list<array{name: string, href: ?string}>}>
+     */
+    private function areas(int $number): array
+    {
+        return FormAreas::index(function (string $target) use ($number): ?string {
+            if (FormAreas::PAGE.'admin_locations_photos' === $target) {
+                return $this->generateUrl('portal_location_photos', ['number' => $number]);
+            }
+            $card = LocationCard::tryFrom($target);
+
+            return null === $card ? null : '#'.$card->anchor();
+        });
     }
 }

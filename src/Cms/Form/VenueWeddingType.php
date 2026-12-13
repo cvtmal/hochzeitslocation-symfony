@@ -17,7 +17,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * The Hochzeit card. The texts are named children per locale with a row, `texts[<locale>]`; the curfew is
- * a single `HH:MM` field read and written as `H:i`.
+ * a single `HH:MM` field read and written as `H:i`. «Hotel in der Nähe» (#79) is a `DecimalTextType` like the
+ * distances, so it round-trips as Postgres printed it.
  */
 final class VenueWeddingType extends VenueCardType
 {
@@ -55,7 +56,15 @@ final class VenueWeddingType extends VenueCardType
                 'input_format' => 'H:i',
                 'invalid_message' => 'cms.venue.curfew.format',
                 'invalid_message_parameters' => ['{{ value }}' => ''],
-            ]);
+            ])
+            ->add('curfewExtendable', EnumType::class, [
+                'class' => TriState::class,
+                'label' => 'wedding.field.curfew_extendable',
+                'required' => false,
+                'expanded' => true,
+                'placeholder' => false,
+            ])
+            ->add('hotelNearbyKm', DecimalTextType::class, ['label' => 'wedding.field.hotel_nearby_km', 'required' => false]);
 
         // With `input: string` an empty field comes back as '', which is no `H:i`.
         $builder->get('curfewAt')->addModelTransformer(new CallbackTransformer(

@@ -65,7 +65,7 @@ final class VenueFaqTest extends KernelTestCase
         self::assertSame([
             ['question' => 'Wie viele Gäste passen in Schloss Seeblick?', 'answer' => "50–300 Gäste. 1'200 Plätze sitzend. 1'500 Plätze stehend zum Apéro."],
             ['question' => 'Wo liegt Schloss Seeblick?', 'answer' => 'Seestrasse 1, '.$venue->zip().' Zürich. Kanton Zürich. Regionen: '.$names['zuerichsee'].', '.$names['zuerich'].'. 0.9 km bis Bahnhof Zürich Stadelhofen.'],
-            ['question' => 'Kann man in Schloss Seeblick zivil oder frei heiraten?', 'answer' => 'Freie Trauung möglich.'],
+            ['question' => 'Kann man in Schloss Seeblick zivil oder frei heiraten?', 'answer' => 'Freie Trauung drinnen.'],
             ['question' => 'Gibt es in Schloss Seeblick eine Sperrstunde?', 'answer' => 'Sperrstunde 02:00 Uhr.'],
             ['question' => 'Was kostet eine Hochzeit in Schloss Seeblick?', 'answer' => 'Preisniveau Mittel. Frag die Offerte direkt bei der Location an.'],
             ['question' => 'Ist eigenes Catering in Schloss Seeblick erlaubt?', 'answer' => 'Ja, eigenes Catering ist möglich.'],
@@ -136,7 +136,7 @@ final class VenueFaqTest extends KernelTestCase
         }
 
         self::assertSame(
-            'Zivile Trauung möglich. Freie Trauung möglich. Trauort: Kirche in Gehdistanz, Offizielles Standesamt-Lokal, Kapelle.',
+            'Zivile Trauung möglich. Freie Trauung drinnen. Trauort: Kirche in Gehdistanz, Offizielles Standesamt-Lokal, Kapelle / Kirche vor Ort.',
             $this->answer($venue, 'Kann man in Gartenhaus Minimal zivil oder frei heiraten?'),
         );
     }
@@ -144,7 +144,7 @@ final class VenueFaqTest extends KernelTestCase
     public function test_a_curfew_without_a_time_is_stated_as_such(): void
     {
         $venue = DetailVenues::minimal();
-        $venue->describePartyRules(null, true, null);
+        $venue->describePartyRules(null, true, null, null);
         $this->em->flush();
 
         self::assertSame('Sperrstunde vorhanden.', $this->answer($venue, 'Gibt es in Gartenhaus Minimal eine Sperrstunde?'));
@@ -153,7 +153,7 @@ final class VenueFaqTest extends KernelTestCase
     public function test_no_curfew_is_an_answer(): void
     {
         $venue = DetailVenues::minimal();
-        $venue->describePartyRules(null, false, null);
+        $venue->describePartyRules(null, false, null, null);
         $this->em->flush();
 
         self::assertSame('Keine Sperrstunde.', $this->answer($venue, 'Gibt es in Gartenhaus Minimal eine Sperrstunde?'));

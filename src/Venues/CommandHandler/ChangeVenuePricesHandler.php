@@ -30,7 +30,7 @@ final class ChangeVenuePricesHandler implements CommandHandlerInterface
             throw VenueRuleViolation::roomRentRange();
         }
 
-        $venue->changePrices($from, $to, $command->menuFromRappen, $command->minimumSpendRappen, $command->priceLevel);
+        $venue->changePrices($from, $to, $command->menuFromRappen, $command->minimumSpendRappen, $command->priceLevel, $command->externalCatererFeeRappen);
 
         $this->editing->close($venue);
     }

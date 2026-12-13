@@ -14,6 +14,7 @@
             {{ form_row(form.hasCurfew) }}
             {{ form_row(form.curfewAt) }}
         </div>
+        {{ form_row(form.curfewExtendable) }}
         {% set text_locales = locales|filter(locale => form.texts[locale.code] is defined) %}
         {% if text_locales is not empty %}
             {% set panels = {} %}
@@ -38,6 +39,11 @@
         {% do form.texts.setRendered() %}
         {% for group in constant('App\\Cms\\Form\\VenueWeddingData::GROUPS')|map(group => group.value) %}
             {{ form_row(form[group]) }}
+            {% if group == 'amenity' %}
+                <div class="field-row">
+                    {{ form_row(form.hotelNearbyKm) }}
+                </div>
+            {% endif %}
         {% endfor %}
     {% endblock %}
 {% endembed %}

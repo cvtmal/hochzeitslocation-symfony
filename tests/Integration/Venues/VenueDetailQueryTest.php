@@ -516,7 +516,7 @@ final class VenueDetailQueryTest extends KernelTestCase
     public function test_no_curfew_alone_is_a_known_fact(): void
     {
         $venue = DetailVenues::minimal();
-        $venue->describePartyRules(null, false, null);
+        $venue->describePartyRules(null, false, null, null);
         $this->em->flush();
 
         $detail = $this->query->detail($venue->number(), 'de');
@@ -704,6 +704,168 @@ final class VenueDetailQueryTest extends KernelTestCase
         self::assertSame('Titelbild', $alts[0]);
         self::assertSame('Bild 25', $alts[24]);
         self::assertNotContains('Bild 26', $alts);
+    }
+
+    /**
+     * @return iterable<string, array{Package, bool}> package, shows the "Standard" fields
+     */
+    public static function ausstattungPackages(): iterable
+    {
+        yield 'Gratis' => [Package::Free, false];
+        yield 'Standard' => [Package::Standard, true];
+        yield 'Premium' => [Package::Premium, true];
+    }
+
+    /**
+     * #79 (R-14): the new Ausstattung fields reach the detail, and the "Standard" ones among them (the table shapes,
+     * candles, fireworks, confetti, the drinks flat rate, the external caterer's fee, the offer) only from Standard.
+     * The others (Live-Band, Paar und Service, the hotel, "verlängerbar") show on every package.
+     */
+    #[DataProvider('ausstattungPackages')]
+    public function test_the_package_decides_which_ausstattung_fields_the_detail_holds(Package $package, bool $standard): void
+    {
+        $venue = $this->ausstattungVenue($package);
+        $this->offer($venue, 'Im Winter 10 % Rabatt.', 'CURRENT_DATE - 30', 'CURRENT_DATE + 30');
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        $codes = static fn (array $terms): array => array_map(static fn (Term $term): string => $term->code, $terms);
+        $wedding = $detail->wedding;
+        self::assertSame($standard ? ['round_tables', 'long_table'] : [], $codes($wedding->tableShapes), 'a Standard group, position order');
+        self::assertSame($standard ? ['live_band', 'candles', 'confetti'] : ['live_band'], $codes($wedding->rules));
+        self::assertSame(['changing_room', 'coordinator'], $codes($wedding->services));
+        self::assertSame($standard ? ['vegetarian', 'drinks_flat_rate'] : ['vegetarian'], $codes($wedding->dining));
+        self::assertTrue($wedding->curfewExtendable);
+        self::assertSame(2.5, $wedding->hotelNearbyKm);
+
+        if (Package::Free === $package) {
+            self::assertNull($detail->prices, 'Gratis shows no prices at all');
+            self::assertNull($detail->offer);
+
+            return;
+        }
+        self::assertEquals(new DetailPrices(null, null, 145, null, 800), $detail->prices, 'the fee in whole francs');
+        self::assertNotNull($detail->offer);
+        self::assertSame('Im Winter 10 % Rabatt.', $detail->offer->text);
+        $today = new \DateTimeImmutable('today');
+        self::assertSame($today->modify('-30 days')->format('Y-m-d'), $detail->offer->from?->format('Y-m-d'));
+        self::assertSame($today->modify('+30 days')->format('Y-m-d'), $detail->offer->until?->format('Y-m-d'));
+    }
+
+    /**
+     * CHF 0 is a known fee (the page says "Keine Gebühr"); an empty field is no fee row at all.
+     */
+    public function test_a_fee_of_zero_is_a_known_fee_and_no_fee_is_null(): void
+    {
+        $venue = $this->ausstattungVenue(Package::Standard);
+        $venue->changePrices(null, null, 14_500, null, null, 0);
+        $this->em->flush();
+
+        $detail = $this->query->detail($venue->number(), 'de');
+        self::assertSame(0, $detail?->prices?->externalCatererFee);
+
+        $venue->changePrices(null, null, 14_500, null, null, null);
+        $this->em->flush();
+
+        $detail = $this->query->detail($venue->number(), 'de');
+        self::assertNotNull($detail?->prices);
+        self::assertNull($detail->prices->externalCatererFee);
+    }
+
+    /**
+     * @return iterable<string, array{?string, ?string, ?string, bool}> text, offer_from SQL, offer_until SQL, shown
+     */
+    public static function offers(): iterable
+    {
+        yield 'open-ended' => ['Freitags 15 % günstiger', null, null, true];
+        yield 'ends today' => ['Freitags 15 % günstiger', null, 'CURRENT_DATE', true];
+        yield 'starts later' => ['Freitags 15 % günstiger', 'CURRENT_DATE + 10', 'CURRENT_DATE + 40', true];
+        yield 'ended yesterday' => ['Freitags 15 % günstiger', 'CURRENT_DATE - 60', 'CURRENT_DATE - 1', false];
+        yield 'long over' => ['Freitags 15 % günstiger', null, "DATE '2020-03-31'", false];
+        yield 'a period without a text' => [null, null, 'CURRENT_DATE + 10', false];
+    }
+
+    /**
+     * D12: the offer shows from Standard when it has a text and `offer_until` is NULL or today or later.
+     */
+    #[DataProvider('offers')]
+    public function test_an_offer_shows_while_it_has_a_text_and_has_not_ended(?string $text, ?string $from, ?string $until, bool $shown): void
+    {
+        $venue = DetailVenues::minimal();
+        $venue->changePackage(Package::Standard, null);
+        $this->em->flush();
+        $this->offer($venue, $text, $from, $until);
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        self::assertSame($shown ? $text : null, $detail->offer?->text);
+    }
+
+    public function test_the_offer_text_comes_from_the_page_locale_row(): void
+    {
+        $venue = DetailVenues::minimal();
+        $venue->changePackage(Package::Premium, null);
+        $this->em->flush();
+        $this->offer($venue, 'Im Winter günstiger.', null, null);
+        VenueTranslationFactory::createOne(['venue' => $venue, 'locale' => 'fr', 'slug' => 'gartenhaus-fr', 'summary' => 'Un petit pavillon.']);
+
+        self::assertSame('Im Winter günstiger.', $this->query->detail($venue->number(), 'de')?->offer?->text);
+        self::assertNull($this->query->detail($venue->number(), 'fr')?->offer, 'the fr row has no offer text, and the row is not mixed with de');
+    }
+
+    public function test_verlaengerbar_is_no_fact_without_a_curfew(): void
+    {
+        $venue = DetailVenues::minimal();
+        $venue->describePartyRules(PartyAllowed::Yes, false, null, null);
+        $this->em->flush();
+        // chk_venues_curfew_extendable allows FALSE beside any has_curfew; only TRUE needs a curfew.
+        $this->connection->executeStatement('UPDATE venues SET curfew_extendable = FALSE WHERE id = ?', [$venue->id()]);
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        self::assertNull($detail->wedding->curfewExtendable);
+    }
+
+    /**
+     * A minimal venue with every #79 field: two table shapes, Live-Band, candles and confetti, two services, the drinks
+     * flat rate beside a vegetarian menu, a menu price with an external caterer's fee of CHF 800, a hotel 2.5 km away,
+     * an extendable curfew, and billing details that no reader may see. Terms inserted out of position order.
+     */
+    private function ausstattungVenue(Package $package): Venue
+    {
+        $venue = DetailVenues::minimal();
+        $venue->changePackage($package, null);
+        $venue->changePrices(null, null, 14_500, null, null, 80_000);
+        $venue->describeOvernight('2.5');
+        $venue->describePartyRules(PartyAllowed::Limited, true, new \DateTimeImmutable('1970-01-01 02:00:00'), true);
+        $venue->changeBilling('Gartenhaus Minimal AG', "Gartenhaus Minimal AG\nPostfach 12");
+        $this->em->flush();
+
+        foreach ([
+            [TermGroup::TableShape, 'long_table'], [TermGroup::TableShape, 'round_tables'],
+            [TermGroup::Rules, 'confetti'], [TermGroup::Rules, 'candles'], [TermGroup::Rules, 'live_band'],
+            [TermGroup::Service, 'coordinator'], [TermGroup::Service, 'changing_room'],
+            [TermGroup::Dining, 'drinks_flat_rate'], [TermGroup::Dining, 'vegetarian'],
+        ] as [$group, $code]) {
+            VenueTermFactory::new()->term($group, $code)->create(['venue' => $venue]);
+        }
+
+        return $venue;
+    }
+
+    /**
+     * Sets the offer in SQL, so the dates can be relative to the database's CURRENT_DATE.
+     */
+    private function offer(Venue $venue, ?string $text, ?string $fromSql, ?string $untilSql): void
+    {
+        $this->connection->executeStatement(
+            \sprintf('UPDATE venues SET offer_from = %s, offer_until = %s WHERE id = ?', $fromSql ?? 'NULL', $untilSql ?? 'NULL'),
+            [$venue->id()],
+        );
+        $this->connection->executeStatement("UPDATE venue_translations SET offer_text = ? WHERE venue_id = ? AND locale = 'de'", [$text, $venue->id()]);
     }
 
     /**

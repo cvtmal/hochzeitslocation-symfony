@@ -109,6 +109,9 @@ final class VenueKindsMigrationTest extends KernelTestCase
         // The counts below are exact, so the test starts without venues and without old landing texts.
         $this->connection->executeStatement('DELETE FROM venues');
         $this->connection->executeStatement("DELETE FROM content_blocks WHERE key LIKE 'landing.building.%'");
+        // The vocabulary of this migration's time: #79 (Version20261213150938) added three groups and terms
+        // after it, which its down() check would refuse.
+        $this->connection->executeStatement("DELETE FROM taxonomy_terms WHERE term_group IN ('table_shape', 'rules', 'service') OR (term_group, code) IN (('ceremony', 'free_ceremony_outdoor'), ('amenity', 'dogs_allowed'), ('amenity', 'wedding_suite'), ('amenity', 'childcare'), ('amenity', 'shuttle'), ('dining', 'drinks_flat_rate'), ('surroundings', 'outdoor_apero'), ('technology', 'microphone'))");
     }
 
     protected function tearDown(): void
@@ -142,7 +145,8 @@ final class VenueKindsMigrationTest extends KernelTestCase
         self::assertSame(0, $this->intOf("SELECT count(*) FROM taxonomy_terms WHERE term_group = 'building'"));
         self::assertSame(131, $this->intOf('SELECT count(*) FROM taxonomy_terms'));
         self::assertSame(array_values(array_diff(self::OLD_GROUPS, ['building'])), $this->groupsOfTheCheck());
-        self::assertSame(array_map(static fn (TermGroup $group): string => $group->value, TermGroup::cases()), $this->groupsOfTheCheck());
+        // The groups in TermGroup case order; #79 appended three more after this migration.
+        self::assertSame(\array_slice(array_map(static fn (TermGroup $group): string => $group->value, TermGroup::cases()), 0, 14), $this->groupsOfTheCheck());
         $this->assertRefused('chk_taxonomy_terms_term_group', "INSERT INTO taxonomy_terms (term_group, code, position) VALUES ('building', 'castle', 1)");
         // No Stil is derived, the old landing texts stay unread in the table, and no venue looks edited.
         self::assertSame(0, $this->intOf("SELECT count(*) FROM venue_terms WHERE term_group = 'style'"));

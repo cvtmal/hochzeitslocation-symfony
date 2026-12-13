@@ -292,7 +292,9 @@ final class VenueWriteCommandsTest extends KernelTestCase
             true,
             '00:30',
             ['de' => ['ambience' => 'Romantisch', 'capacityNote' => 'Mit Tanzfläche.', 'partyNote' => 'Bis halb eins.', 'openingHours' => 'Mai bis Oktober']],
-            ['ceremony' => ['chapel', 'free_ceremony'], 'language' => ['de', 'en'], 'usage' => ['exclusive']],
+            ['ceremony' => ['chapel', 'free_ceremony'], 'language' => ['de', 'en'], 'usage' => ['exclusive'], 'table_shape' => ['round_tables'], 'rules' => ['candles', 'live_band'], 'service' => ['coordinator']],
+            true,
+            '2.5',
         ));
 
         $saved = $this->reload($venue);
@@ -301,18 +303,22 @@ final class VenueWriteCommandsTest extends KernelTestCase
         self::assertSame(PartyAllowed::Limited, $saved->party());
         self::assertTrue($saved->hasCurfew());
         self::assertSame('00:30', $saved->curfewAt()?->format('H:i'));
+        self::assertTrue($saved->curfewExtendable());
+        self::assertSame(2.5, $saved->hotelNearbyKm());
         self::assertSame(
             ['ambience' => 'Romantisch', 'capacity_note' => 'Mit Tanzfläche.', 'party_note' => 'Bis halb eins.', 'opening_hours' => 'Mai bis Oktober'],
             $this->connection->fetchAssociative('SELECT ambience, capacity_note, party_note, opening_hours FROM venue_translations WHERE venue_id = ?', [$venue->id()]),
         );
-        self::assertSame(['ceremony:chapel', 'ceremony:free_ceremony', 'language:de', 'language:en', 'setting:lake*', 'usage:exclusive'], $this->terms($venue));
+        self::assertSame(['ceremony:chapel', 'ceremony:free_ceremony', 'language:de', 'language:en', 'rules:candles', 'rules:live_band', 'service:coordinator', 'setting:lake*', 'table_shape:round_tables', 'usage:exclusive'], $this->terms($venue));
 
-        $this->dispatch(new ChangeVenueWeddingFacts($venue->number(), $this->token($venue), ['party'], null, null, null, null, null, ['de' => ['ambience' => null, 'capacityNote' => null, 'partyNote' => null, 'openingHours' => null]], []));
+        $this->dispatch(new ChangeVenueWeddingFacts($venue->number(), $this->token($venue), ['party'], null, null, null, null, null, ['de' => ['ambience' => null, 'capacityNote' => null, 'partyNote' => null, 'openingHours' => null]], [], null, null));
 
         $cleared = $this->reload($venue);
         self::assertNull($cleared->party());
         self::assertNull($cleared->hasCurfew());
         self::assertNull($cleared->curfewAt());
+        self::assertNull($cleared->curfewExtendable());
+        self::assertNull($cleared->hotelNearbyKm());
         self::assertSame(['setting:lake*'], $this->terms($venue));
     }
 
