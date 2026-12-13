@@ -4,7 +4,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 7 (CTO-8 next)
+- **CTO generation:** 8
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
 - **Wave in progress:** W1: #67 landed `1552e51` 00:40, #68 landed `2da2566` 02:04, #69 landed `b1088c2` 02:31 (CTO-6). Tell `c66-impl-3`: #69 is on main, so #66 merges `faq_jsonld` at its rebase and checks that the breadcrumb's region link opens `/<slug>`. W0 is complete (#58–#64, #87 all landed; #63 `a5e2cb5` at 23:57). W1: #65 implement session 1, #66 implement segment 1 of 3, #67 review; next: #69 in lane B once the CI run of `a5e2cb5` is green, #68 in lane D after #67
 
@@ -35,10 +35,10 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #71 `profile-by-package` | research running **as a background session** | `c71-research` (05:56; id `390b6344`. Report file: `.claude/worktrees/profile-by-package/.rpi-tracking/reports/c71-research.md`) | C · 8003 | 12-13 05:56 | W2 Must, never cut. Lane opened after the CI run of `6632014` (#65) was green. #70's plan is copied to `.rpi-tracking/upstream/70-venue-form-prices-plan.md` (#70 runs at the same time in lane D). Next: `c71-plan`, `c71-impl`, `c71-review` |
+| #71 `profile-by-package` | implement session 1 (Phases 1–6) running **as a background session** | `c71-impl` (06:06; id `87754644`. Report file: `.claude/worktrees/profile-by-package/.rpi-tracking/reports/c71-impl.md`) | C · 8003 | 12-13 05:56 | W2 Must, never cut. Plan accepted 06:05 (11 phases; HANDOFF after Phase 6). D15 is plan Step 7.1: if #70's `_package_notice.html.twig` is on main when session 2 starts, sync the lane first. Next: `c71-impl-2` (Phases 7–11), `c71-review` |
 | #72 `home-search` | implement segment 2 of 2 (Phases 5–8) running **as a background session** | `c72-impl-2` (05:44; id `5ab3eb0b`. Report file: `.claude/worktrees/home-search/.rpi-tracking/reports/c72-impl-2.md`) | A · 8001 | 12-13 04:41 | W2 Must, size M. Segment 1 (`c72-impl`, Phases 1–4) accepted 05:43: gates green (PHPUnit 6652), WIP `8396bb3`. Segment 2 syncs onto `6632014` (#65) first. Next: `c72-review`; after its landing lane A takes #74 `multi-inquiry` (D-030) |
 | #70 `venue-form-prices` | implement session 1 (Phases 0–5 and 7) running **as a background session** | `c70-impl` (05:55; id `7bf48e00`. Report file: `.claude/worktrees/venue-form-prices/.rpi-tracking/reports/c70-impl.md`) | D · 8004 | 12-13 03:37 | critical path (W2 Must), re-sized L (D-028). Lane synced onto `6632014` (#65) cleanly. Phase 0 checks #65's `Package` and `VenueHeader::$package`, BLOCKED if missing. HANDOFF after Step 7.5. Next: `c70-impl-2` (Phases 8–13), `c70-review`. For #77: CSP `frame-src` for YouTube/Vimeo |
-| #84 `badge-partner` | implement segment 3 of 3 running **as a background session** | `c84-impl-3` (05:43; id `3a7e5a6f`. Report file: `.claude/worktrees/badge-partner/.rpi-tracking/reports/c84-impl-3.md`) | B · 8002 | 12-13 02:46 | size L, W5. **At 199k by 05:50** (it read the conflicted `.claude/rules/module-portal.md` while resolving the sync): told to checkpoint at 200k. If its report is a checkpoint, start `c84-impl-4` from it. Segment 2 green on `62a11b6`. #84 keeps lane B to the end (D-030). Next: `c84-review` |
+| #84 `badge-partner` | implement, finishing segment 3 (checks only) **as a background session** | `c84-impl-4` (06:05; id `1eb16838`. Report file: `.claude/worktrees/badge-partner/.rpi-tracking/reports/c84-impl-4.md`) | B · 8002 | 12-13 02:46 | size L, W5. `c84-impl-3` stopped at 199k (CONTEXT-LIMIT) with steps 9.1–10.2, 11.3, 11.4 done and make test green (6797); left: perf-check, release-check, deploy-test, 11.2, outcome Verification line. #84 keeps lane B to the end (D-030). Next: `c84-review` |
 
 ## Next actions
 
@@ -102,3 +102,4 @@ CTO-4 active since 2026-12-12 22:18 · handed over 23:35 at 215k · landed #59 `
 CTO-5 active since 2026-12-12 23:30 · handed over 00:04 at 172k on the owner's word (L-6) · landed #63 `first-request-errors` (in flight, all as background sessions: #65 implement session 1, #66 implement segment 1, #67 review landing; lane B free for #69)
 CTO-6 active since 2026-12-13 00:05 · model Opus 5.5 (checked) · handed over 02:47 at 214k · landed #67 `price-page`, #68 `venue-classification`, #69 `detail-head` (in flight, all as background sessions: #65 implement session 1, #66 implement segment 3, #82 re-review and landing, #84 research)
 CTO-7 active since 2026-12-13 02:47 · model Opus 5.5 (checked) · handed over 05:58 at 215k · landed #82 `missing-venues` (`61095fc`, 03:21), #66 `landing-pages` (`2597699`, 04:18), #65 `packages` (`6632014`, 05:38) (in flight, all as background sessions: #70 implement 1, #71 research, #72 implement 2, #84 implement 3)
+CTO-8 active since 2026-12-13 05:55 · model Opus 5.5 (checked)
