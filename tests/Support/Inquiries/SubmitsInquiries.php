@@ -57,7 +57,7 @@ trait SubmitsInquiries
      */
     private function rows(): array
     {
-        return $this->connection->fetchAllAssociative('SELECT * FROM inquiries ORDER BY created_at');
+        return $this->connection->fetchAllAssociative('SELECT * FROM inquiries ORDER BY created_at, id');
     }
 
     /**
