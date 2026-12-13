@@ -92,7 +92,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 65 | `packages` | W1 | R-7, R-9 | 59 | `venues` (package, award; drops tier), `crm_deals` (tier → package) | G8, G15 | Research | L | Open |
 | 66 | `landing-pages` | W1 | R-17, R-18, R-19, R-20, R-21, R-23, R-24, R-25, R-26 | 59, 60 | creates `landing_pages`; `content_blocks` (old landing keys) | G5, G14, G16 | Research | L | Open |
 | 67 | `price-page` | W1 | R-10, R-11 | — | `crm_activity_types` (one row) | G8, G9 | Research | M | ✅ Done |
-| 68 | `venue-classification` | W1 | R-2, R-37 | 59, 60 | — (data only) | — | Plan | S | Open |
+| 68 | `venue-classification` | W1 | R-2, R-37 | 59, 60 | — (data only) | — | Plan | S | ✅ Done |
 | 69 | `detail-head` | W1 | R-29 | 59, 60, 64 | — | — | Research | M | Open |
 | 70 | `venue-form-prices` | W2 | R-12, R-13 | 65 | `venues` (prices, video), `venue_translations` (three answers), creates `venue_wedding_packages`, `venue_partners` | — | Research | M | Open |
 | 71 | `profile-by-package` | W2 | R-8 | 65, 69 | — | — | Research | M | Open |
