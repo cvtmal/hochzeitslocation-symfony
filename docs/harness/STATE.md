@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #79 `form-ausstattung` | implement segment 1 (Phases 1–4) **as a background session** | `c79-impl` (15:0x) | B · 8002 | 12-13 14:5x | W4 Should, L. Plan done (D7–D15, D-039). Then `c79-impl-2` (Phases 5–7), review |
 | (lane C free) | free | — | C · 8003 | — | — |
 | (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
-| #81 `curated-list` | implement session 2 (Phases 5–9) **as a background session** | `c81-impl-2` (14:5x; id `81eaf53f`) | A · 8001 | 12-13 14:06 | W4 Should, S. Session 1 done (Phases 1–4, 130k). Then `c81-review`. Conflict with #80 in llms.txt, sitemap/cache tests and footer: keep both sets |
+| #81 `curated-list` | review, lands if Complete **as a background session** | `c81-review` (15:3x; id `56813a36`) | A · 8001 | 12-13 14:06 | W4 Should, S. Implement done (make test green, outcome written). Rebase keeps #80's rows |
 
 ## Next actions
 
