@@ -49,7 +49,7 @@ Written by CTO-10 at 14:20. Every teammate is a background session on Opus 5.5 (
 3. **CI:** `da13f24` (#78) and `a18f033` (#77) are green; read the run for `a18f033` (#77) with `gh run list --workflow ci.yaml --branch main --event push --limit 2`. Red → `fix-<what>` lane first.
 4. **Lanes B and C are free:** when the CI run of `a18f033` is green, open #79 `form-ausstattung` (W4, L, Research; deps 70, 77, 78; alters `venues`, `taxonomy_terms`, `venue_terms`, `rooms`). Its prompt carries the «Ausstattung» gaps from § Notes (CTO-10) and "read docs/outcomes/78-filter-set.md (MISSING fields)". Plan sessions of L cycles get "Mark a handoff point".
 5. The other free lane: nothing else is ready until #79 lands (#83 depends on 79). Leave it free, or use it for a fix lane.
-6. **#80 `guides` landed** (`8952620`, by `c80-review`; lane closed, ✅; «Mentor» T-10, T-16, T-21, T-45 erledigt). #81 keeps both sets of rows at its rebase. Read the CI run of `8952620`.
+6. **#80 `guides` landed** (`8952620`, by `c80-review`; lane closed, ✅; «Mentor» T-10, T-16, T-21, T-45 erledigt). #81 keeps both sets of rows at its rebase. CI of `8952620` green.
 7. **#81 `curated-list`** (lane A): `c81-impl` does Phases 1–4, then `c81-impl-2` (Phases 5–9), then `c81-review`.
 8. Spawn line: `( cd .claude/worktrees/<slug> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`; after a report: `claude stop <id>`, `claude rm <id>`. Review prompts say: minor findings skip, land if Complete, `make up` with lane ports before `harness land`, land and make test as background Bash commands.
 
