@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| (lane B free) | waiting for the CI run of `a18f033` (#77 landed 14:3x) | — | B · 8002 | — | then #79 `form-ausstattung` in lane B or C (W4, L, Research) |
+| #79 `form-ausstattung` | research **as a background session** | `c79-research` (14:5x; id `f437142d`) | B · 8002 | 12-13 14:5x | W4 Should, L. CI of `a18f033` green. Then plan (with handoff point) |
 | (lane C free) | free | — | C · 8003 | — | — |
 | #80 `guides` | review (lands if Complete) **as a background session** | `c80-review` (14:29; id `e314ccf9`) | D · 8004 | 12-13 11:59 | W4 Should, M. Implement done (c80-impl-2: make test green, outcome written) |
 | #81 `curated-list` | implement session 2 (Phases 5–9) **as a background session** | `c81-impl-2` (14:5x; id `81eaf53f`) | A · 8001 | 12-13 14:06 | W4 Should, S. Session 1 done (Phases 1–4, 130k). Then `c81-review`. Conflict with #80 in llms.txt, sitemap/cache tests and footer: keep both sets |
@@ -46,7 +46,7 @@ Written by CTO-10 at 14:20. Every teammate is a background session on Opus 5.5 (
 
 1. **#77 landed** (`a18f033`). «Mentor» T-51 remark written by CTO-11 14:4x; T-51 stays "in Arbeit" (#79, #83 still cover it). Prompt for #79 research: `.rpi-tracking/cto/p-c79-research.txt`.
 2. **Push** the harness commits (`git push origin HEAD:main`) as soon as no `harness land` runs (`ps -ax -o command= | grep '[h]arness land'`).
-3. **CI:** `da13f24` (#78) is green; read the run for `a18f033` (#77) with `gh run list --workflow ci.yaml --branch main --event push --limit 2`. Red → `fix-<what>` lane first.
+3. **CI:** `da13f24` (#78) and `a18f033` (#77) are green; read the run for `a18f033` (#77) with `gh run list --workflow ci.yaml --branch main --event push --limit 2`. Red → `fix-<what>` lane first.
 4. **Lanes B and C are free:** when the CI run of `a18f033` is green, open #79 `form-ausstattung` (W4, L, Research; deps 70, 77, 78; alters `venues`, `taxonomy_terms`, `venue_terms`, `rooms`). Its prompt carries the «Ausstattung» gaps from § Notes (CTO-10) and "read docs/outcomes/78-filter-set.md (MISSING fields)". Plan sessions of L cycles get "Mark a handoff point".
 5. The other free lane: nothing else is ready until #79 lands (#83 depends on 79). Leave it free, or use it for a fix lane.
 6. **#80 `guides`** (lane D): `c80-review` reviews and lands (started 14:29). #80 and #81 conflict mechanically (llms.txt, SitemapTest, PagesSitemapTest, LlmsTxtTest, PublicCacheHeadersTest, footer): the second to land keeps both sets of rows. On landing: «Mentor» T-10 (Ratgeber was the rest), R-38/R-39/R-19/R-25 T-n.
