@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 11
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
-- **Wave in progress:** W4: #80 `8952620`, #81 `8e2c999` landed; #79 implement. W3 done: #78 (`da13f24`) and #77 (`a18f033`) landed, every Must is in. W4 in parallel: #80 implementing (lane D), #81 implementing (lane A). #76 (W2) landed `f985df9`. #79 next once #77 has landed.
+- **Wave in progress:** W4 done (#79 `b29da46`, #80, #81). W5: #83 `form-cleanup` next (L, the last Should chain: #83 → #85 → #86). W3 done: #78 (`da13f24`) and #77 (`a18f033`) landed, every Must is in. W4 in parallel: #80 implementing (lane D), #81 implementing (lane A). #76 (W2) landed `f985df9`. #79 next once #77 has landed.
 
 ## Mechanics
 
@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #79 `form-ausstattung` | review, lands if Complete **as a background session** | `c79-review` (16:4x; id `5347c93b`) | B · 8002 | 12-13 14:5x | W4 Should, L. Implement done (make test green, outcome written). Then #83 `form-cleanup` (W5) |
+| (lane B free) | free | — | B · 8002 | — | #79 landed `b29da46` 16:5x; CI pending |
 | (lane C free) | free | — | C · 8003 | — | — |
 | (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
 | (lane A free) | free | — | A · 8001 | — | #81 landed `8e2c999` 15:5x |
