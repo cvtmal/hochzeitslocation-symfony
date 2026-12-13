@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 12
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
-- **Wave in progress:** W4 done (#79 `b29da46`, #80 `8952620`, #81 `8e2c999`, CI green on all). W5: #83 `form-cleanup` implement segment 3 (last). Then #85 `geo-auto` (W6), #86 `konto-form` (W7), strictly in sequence.
+- **Wave in progress:** W5 done (#83 `5689f65`). W6: #85 `geo-auto` plan. Then #86 `konto-form` (W7; deps 83, 85).
 
 ## Mechanics
 
@@ -35,20 +35,19 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #85 `geo-auto` | research done (D-041); plan waits for #83's landing + `harness lane sync geo-auto` | — | B · 8002 | 12-13 20:2x | W6 L. Plan prompt: re-check §"#83 check points" of the research artifact; handoff point after transport_points + distances |
+| #85 `geo-auto` | plan **as a background session** | `c85-plan` (id `577bf96c`) | B · 8002 | 12-13 20:2x | W6 L. Lane synced to `5689f65`. Research D-041. Prompt template `.rpi-tracking/cto/p-c85-plan.txt` |
 | (lane C free) | free | — | C · 8003 | — | — |
 | (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
-| #83 `form-cleanup` | review + land **as a background session** | `c83-review` (id `17817af4`) | A · 8001 | 12-13 17:0x | Implement done (make test green). Phases 7–8 uncommitted: auto mode refused the WIP commit; land's step c commits them |
+| (lane A free) | free | — | A · 8001 | — | #83 landed `5689f65` 21:2x |
 
 ## Next actions
 
-Written by CTO-11 at 20:0x. Every teammate is a background session on Opus 5.5 (report file = `<lane>/.rpi-tracking/reports/<name>.md`). Rebuild one watcher per running session (`bash .rpi-tracking/cto/w.sh <name> <slug> 200` as a background Bash command from the main checkout) and the watchdog cron (every 10 minutes). Prompts to copy with python (not BSD sed, it lacks `\b`): `.rpi-tracking/cto/p-c83-impl-3.txt` (implement), `p-c79-review.txt` (review: swap names, lane, ports, and the last line), `p-c83-research.txt` / `p-c83-plan.txt`.
+Written by CTO-12 at 21:2x. Every teammate is a background session on Opus 5.5 (report file = `<lane>/.rpi-tracking/reports/<name>.md`). Rebuild one watcher per running session (`bash .rpi-tracking/cto/w.sh <name> <slug> 200` as a background Bash command from the main checkout) and the watchdog cron (every 10 minutes). Prompts in `.rpi-tracking/cto/`: `p-c85-plan.txt`, `p-c85-research.txt`, `p-c83-impl-3.txt` (implement), `p-c83-review.txt` (review); copy with python.
 
-1. **#83 `form-cleanup`** (lane A, 8001): `c83-impl-3` (id `89925cd0`) runs Phase 7 (FAQ list, `venue_faq_entries`) and Phase 8 (UI checks, outcome). On its report: `claude stop`/`claude rm`, then `c83-review` from `p-c79-review.txt` with lane A ports, implement reports c83-impl, -2, -3, D-040. If it checkpoints mid-phase, a `c83-impl-4` continues.
-2. On #83's landing: `git pull --ff-only`, `harness lane close form-cleanup`, ✅ in the overview, «Mentor» T-51 and T-40 "erledigt" (rows 67 and 56; read column A first) with a dated remark, watch the CI run of the landed commit.
-3. **#85 `geo-auto`** (W6, L, Research; deps 60, 83; alters `venues` distances, creates `transport_points`): open its lane once #83 has landed (research may start before, reading #83's outcome only after landing). Then **#86 `konto-form`** (W7, M; deps 83, 85).
-4. The deploy runbook of #83 needs the owner's pre-deploy counts and a Neon branch: that is the owner's deploy, nothing for the CTO to do but list it in the final report.
-5. Spawn line: `( cd .claude/worktrees/<slug> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`; after a report: `claude stop <id>`, `claude rm <id>`.
+1. **#85 `geo-auto`** (lane B, 8002): `c85-plan` (id `577bf96c`) runs. On its report: `claude stop`/`claude rm`, then `c85-impl` (template `p-c83-impl-3.txt`, lane B ports, plan's segment 1 up to the handoff point), then `c85-impl-2`, then `c85-review`.
+2. **#86 `konto-form`** (W7, M; deps 83, 85): research may start in a free lane now (reads main; #85's changes only after it lands).
+3. CI run 49158981316 of `5689f65` (#83) was in progress at 21:21: check it.
+4. Spawn line: `( cd .claude/worktrees/<slug> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`; after a report: `claude stop <id>`, `claude rm <id>`.
 
 ## Mentor updates waiting
 
@@ -97,6 +96,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-10: follow-up candidate (not scheduled): teach `app:cms:import-page-texts` (#75) the `die_schoensten.*` content blocks of #81; Toni's rows for that URL are still "Review".
 
 - CTO-11: open human checks from W4: real phone for /ratgeber, /ueber-uns, /die-schoensten-hochzeitslocations, /agb (headless 390 px cuts the right edge on every page), Rich Results test after deploy (#80), S11 keyboard pass over the #79 editor area index and chip groups. #79 minor not scheduled: the ceremony FAQ ignores free_ceremony_outdoor. «Mentor» writes this run: T-10, T-16, T-17, T-21, T-22, T-45 erledigt; T-51 remark (in Arbeit until #83).
+
+- CTO-12: auto mode refused `c83-impl-3`'s WIP commit (57 paths) in lane A; nobody retried it. `harness land` commits the tree itself (step c), so the review read the changes through `git diff HEAD -- <path>` and landed them. «Mentor» writes this run: T-51, T-40 erledigt. #83 deploy needs the owner's runbook counts and a Neon branch `pre-83-<date>` (M1 not additive); the next real content import undoes M1's carried values for non-cms_edited folders (runbook names the owner's choice).
 
 ## CTO log
 
