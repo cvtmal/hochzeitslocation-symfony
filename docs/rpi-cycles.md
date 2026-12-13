@@ -103,7 +103,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 76 | `landing-admin` | W2 | R-4, R-5, R-20 | 60, 66 | creates `landing_page_slug_history` (D-033) | — | Research | M | ✅ Done |
 | 77 | `profile-prices-content` | W3 | R-8, R-12, R-13 | 70, 71 | — | — | Plan | M | ✅ Done |
 | 78 | `filter-set` | W3 | R-16 | 59, 66, 70 | — | — | Research | M | ✅ Done |
-| 79 | `form-ausstattung` | W4 | R-14, R-16 | 70, 77, 78 | `venues`, `taxonomy_terms`, `venue_terms`, `rooms` | — | Research | L | Open |
+| 79 | `form-ausstattung` | W4 | R-14, R-16 | 70, 77, 78 | `venues`, `taxonomy_terms`, `venue_terms`, `rooms`, `venue_translations` (offer text, D-039) | — | Research | L | Open |
 | 80 | `guides` | W4 | R-38, R-39, R-19, R-25 | 66, 67 | creates `guides`, `authors` | — | Research | M | ✅ Done |
 | 81 | `curated-list` | W4 | R-40, R-27 | 64, 66, 67 | creates `curated_list_entries` | — | Research | S | Open |
 | 82 | `missing-venues` | W4 | R-41 | 68 | — (content only) | G11 | Research | S | ✅ Done |
@@ -595,7 +595,7 @@ The gates (`make lint`, `make test`) and the CI workflow exist since v1 #0, so c
 
 - R-15: remove every field of the block "Gestrichen" and treat its data as the column "Bestehende Daten" says: delete, re-key, merge. Afterwards Grill, Party, Mobiliar, Catering and Parkplätze each exist once.
 - Each data step has its count query in the runbook, and the owner's backup before the deploy is named there.
-- From #79 (D-038): #83 also owns every change to stored data of «Ausstattung» rows 14, 16, 17 (merge, incl. `capacity_seated`), 20, 33, 39, 41, 45, 46, 54, 60, 80, 96, and reconciles the venue's legal name with the CRM's. #79's research artifact lists them per row.
+- From #79 (D-038): #83 also owns every change to stored data of «Ausstattung» rows 14, 16, 17 (merge, incl. `capacity_seated`), 20, 33, 39, 41, 45, 46, 54, 60, 80, 96, and reconciles the venue's legal name with the CRM's. #79's research artifact lists them per row. It also takes #79's `PENDING` list (extra codes the area test found) and adds the reverse check: no editor field without a row in the tab.
 - **Done when:** a test proves none of the struck fields or codes exists; the migration carries a fixture venue's old values to the new fields as the tab says.
 
 ### 84. `badge-partner`
