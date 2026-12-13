@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #85 `geo-auto` | plan **as a background session** | `c85-plan` (id `577bf96c`) | B · 8002 | 12-13 20:2x | W6 L. Lane synced to `5689f65`. Research D-041. Prompt template `.rpi-tracking/cto/p-c85-plan.txt` |
+| #85 `geo-auto` | implement segment 1 (Phases 1–3) **as a background session** | `c85-impl` (id `f365cbc9`) | B · 8002 | 12-13 20:2x | W6 L. Plan accepted (7 phases; handoff after Phase 3). Then `c85-impl-2` (Phases 4–7, template `p-c85-impl.txt`), then `c85-review` |
 | (lane C free) | free | — | C · 8003 | — | — |
 | (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
 | #86 `konto-form` | research done (D-042); plan waits for #85's landing + `harness lane sync konto-form` | — | A · 8001 | 12-13 21:3x | W7 M. Plan prompt: re-check the artifact's 9 #85 points against synced code |
@@ -44,7 +44,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 Written by CTO-12 at 21:2x. Every teammate is a background session on Opus 5.5 (report file = `<lane>/.rpi-tracking/reports/<name>.md`). Rebuild one watcher per running session (`bash .rpi-tracking/cto/w.sh <name> <slug> 200` as a background Bash command from the main checkout) and the watchdog cron (every 10 minutes). Prompts in `.rpi-tracking/cto/`: `p-c85-plan.txt`, `p-c85-research.txt`, `p-c83-impl-3.txt` (implement), `p-c83-review.txt` (review); copy with python.
 
-1. **#85 `geo-auto`** (lane B, 8002): `c85-plan` (id `577bf96c`) runs. On its report: `claude stop`/`claude rm`, then `c85-impl` (template `p-c83-impl-3.txt`, lane B ports, plan's segment 1 up to the handoff point), then `c85-impl-2`, then `c85-review`.
+1. **#85 `geo-auto`** (lane B, 8002): `c85-impl` (id `f365cbc9`) runs Phases 1–3. Then `c85-impl-2` (Phases 4–7; copy `p-c85-impl.txt`), then `c85-review` (copy `p-c83-review.txt`, lane B ports).
 2. **#86 `konto-form`** (lane A, 8001): research done (D-042). Plan only after #85 lands and `harness lane sync konto-form`.
 3. CI run 49158981316 of `5689f65` (#83) was in progress at 21:21: check it.
 4. Spawn line: `( cd .claude/worktrees/<slug> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`; after a report: `claude stop <id>`, `claude rm <id>`.
@@ -98,6 +98,7 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-11: open human checks from W4: real phone for /ratgeber, /ueber-uns, /die-schoensten-hochzeitslocations, /agb (headless 390 px cuts the right edge on every page), Rich Results test after deploy (#80), S11 keyboard pass over the #79 editor area index and chip groups. #79 minor not scheduled: the ceremony FAQ ignores free_ceremony_outdoor. «Mentor» writes this run: T-10, T-16, T-17, T-21, T-22, T-45 erledigt; T-51 remark (in Arbeit until #83).
 
 - CTO-12: auto mode refused `c83-impl-3`'s WIP commit (57 paths) in lane A; nobody retried it. `harness land` commits the tree itself (step c), so the review read the changes through `git diff HEAD -- <path>` and landed them. «Mentor» writes this run: T-51, T-40 erledigt. #83 deploy needs the owner's runbook counts and a Neon branch `pre-83-<date>` (M1 not additive); the next real content import undoes M1's carried values for non-cms_edited folders (runbook names the owner's choice).
+- CTO-12: follow-up candidate (not scheduled): a "Luftlinie" note beside the distances on the detail page (`templates/venues/detail/*`); #85 computes straight-line km (c85-plan).
 
 ## CTO log
 
