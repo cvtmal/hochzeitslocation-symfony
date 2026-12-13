@@ -595,6 +595,7 @@ The gates (`make lint`, `make test`) and the CI workflow exist since v1 #0, so c
 
 - R-15: remove every field of the block "Gestrichen" and treat its data as the column "Bestehende Daten" says: delete, re-key, merge. Afterwards Grill, Party, Mobiliar, Catering and Parkplätze each exist once.
 - Each data step has its count query in the runbook, and the owner's backup before the deploy is named there.
+- From #79 (D-038): #83 also owns every change to stored data of «Ausstattung» rows 14, 16, 17 (merge, incl. `capacity_seated`), 20, 33, 39, 41, 45, 46, 54, 60, 80, 96, and reconciles the venue's legal name with the CRM's. #79's research artifact lists them per row.
 - **Done when:** a test proves none of the struck fields or codes exists; the migration carries a fixture venue's old values to the new fields as the tab says.
 
 ### 84. `badge-partner`
