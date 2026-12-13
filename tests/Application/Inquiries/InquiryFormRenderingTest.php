@@ -7,6 +7,7 @@ namespace App\Tests\Application\Inquiries;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Inquiries\InquiryFormFields;
 use App\Tests\Support\Venues\DetailVenues;
+use App\Venues\ValueObject\Package;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -118,7 +119,8 @@ final class InquiryFormRenderingTest extends WebTestCase
 
         $this->page(self::PAGE);
 
-        self::assertCount(5, $holder->getData()['default']);
+        // 4 since #71: the full venue is Premium, so the page renders no "Ähnliche Locations" sub-request.
+        self::assertCount(4, $holder->getData()['default']);
     }
 
     public function test_a_venue_without_an_address_has_an_empty_section_and_no_primary_link(): void
@@ -145,6 +147,7 @@ final class InquiryFormRenderingTest extends WebTestCase
     {
         $venue = DetailVenues::minimal();
         $venue->changeContact('+41441234567', null, null, null);
+        $venue->changePackage(Package::Standard, null);
         $this->em->flush();
 
         $crawler = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);

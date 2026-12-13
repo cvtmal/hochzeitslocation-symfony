@@ -6,6 +6,7 @@
 #}
 {% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, google_check_url: google_check_url|default(null)} only %}
     {% block fields %}
+        {{ include('admin/cms/venue/_package_notice.html.twig', {package: form.vars.package|default(null), subject: 'google_rating'}, with_context = false) }}
         {{ form_row(form.placeId) }}
         {% if google_check_url %}
             <p class="form-hint venue-card__hint"><a href="{{ google_check_url }}" target="_blank" rel="noopener">{{ 'google.check'|trans({}, 'cms') }}</a></p>

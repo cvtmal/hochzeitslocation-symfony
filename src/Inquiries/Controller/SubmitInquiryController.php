@@ -81,7 +81,7 @@ final class SubmitInquiryController extends AbstractController
             throw new GoneHttpException(headers: self::ERROR_HEADERS);
         }
         $venue = $this->venues->detail($match->number, $locale);
-        if (null === $venue || null === $venue->inquiryEmail) {
+        if (null === $venue || !$venue->acceptsInquiries) {
             throw new NotFoundHttpException(headers: self::ERROR_HEADERS);
         }
 

@@ -4,6 +4,7 @@
 #}
 {% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, submit_label: submit_label|default(null)} only %}
     {% block fields %}
+        {{ include('admin/cms/venue/_package_notice.html.twig', {package: form.vars.package|default(null), subject: 'contact'}, with_context = false) }}
         <div class="field-row">
             {{ form_row(form.phone) }}
             {{ form_row(form.inquiryEmail) }}

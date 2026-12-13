@@ -8,6 +8,7 @@ use App\Geo\ValueObject\Canton;
 use App\Media\ValueObject\ImageVariants;
 use App\Media\ValueObject\Picture;
 use App\Shared\Translation\EnabledLocale;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 
@@ -28,7 +29,7 @@ final class VenueSitemapQuery
         LEFT JOIN LATERAL (
             SELECT max(p.updated_at) AS newest,
                 jsonb_agg(
-                    jsonb_build_object('id', p.id, 'width', p.width, 'height', p.height, 'dominant_color', p.dominant_color, 'variants', p.variants)
+                    jsonb_build_object('id', p.id, 'in_room', p.room_id IS NOT NULL, 'width', p.width, 'height', p.height, 'dominant_color', p.dominant_color, 'variants', p.variants)
                     ORDER BY p.room_id NULLS FIRST, p.position
                 ) AS photos
             FROM venue_photos p
@@ -74,7 +75,7 @@ final class VenueSitemapQuery
     public function page(int $file, int $perFile = self::PER_FILE): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT v.number, t.slug, '.self::LASTMOD.' AS lastmod, ph.photos '.self::PUBLISHED.'
+            'SELECT v.number, t.slug, v.package, '.self::LASTMOD.' AS lastmod, ph.photos '.self::PUBLISHED.'
              ORDER BY v.number
              LIMIT :limit OFFSET :offset',
             ['default_locale' => $this->enabledLocale->default(), 'limit' => $perFile, 'offset' => ($file - 1) * $perFile],
@@ -84,10 +85,15 @@ final class VenueSitemapQuery
         return array_map(function (array $row): SitemapVenue {
             \assert(\is_int($row['number']));
             \assert(\is_string($row['slug']));
+            \assert(\is_string($row['package']));
             \assert(\is_string($row['lastmod']));
             \assert(\is_string($row['photos']) || null === $row['photos']);
 
-            return new SitemapVenue($row['slug'], new \DateTimeImmutable($row['lastmod']), $this->imageUrls($row['number'], $row['photos']));
+            return new SitemapVenue(
+                $row['slug'],
+                new \DateTimeImmutable($row['lastmod']),
+                $this->imageUrls($row['number'], Package::from($row['package']), $row['photos']),
+            );
         }, $rows);
     }
 
@@ -144,16 +150,26 @@ final class VenueSitemapQuery
     }
 
     /**
+     * The images the profile shows (S19): venue-level photos up to the package's limit, in
+     * position order, and room photos only when the package shows rooms.
+     *
      * @return list<string>
      */
-    private function imageUrls(int $number, ?string $photos): array
+    private function imageUrls(int $number, Package $package, ?string $photos): array
     {
         if (null === $photos) {
             return [];
         }
 
-        /** @var list<array{id: string, width: int, height: int, dominant_color: string, variants: array<mixed>}> $rows */
-        $rows = json_decode($photos, true, 8, \JSON_THROW_ON_ERROR);
+        /** @var list<array{id: string, in_room: bool, width: int, height: int, dominant_color: string, variants: array<mixed>}> $all */
+        $all = json_decode($photos, true, 8, \JSON_THROW_ON_ERROR);
+
+        $venuePhotos = array_values(array_filter($all, static fn (array $photo): bool => !$photo['in_room']));
+        $limit = $package->photoLimit();
+        $rows = [
+            ...(null === $limit ? $venuePhotos : \array_slice($venuePhotos, 0, $limit)),
+            ...($package->showsRooms() ? array_values(array_filter($all, static fn (array $photo): bool => $photo['in_room'])) : []),
+        ];
 
         return array_map(
             static fn (array $photo): string => new Picture(

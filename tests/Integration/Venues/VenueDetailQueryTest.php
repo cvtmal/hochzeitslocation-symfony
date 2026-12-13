@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Venues;
 
+use App\Factory\RoomFactory;
+use App\Factory\RoomTranslationFactory;
+use App\Factory\VenueDocumentFactory;
+use App\Factory\VenueDocumentTranslationFactory;
 use App\Factory\VenueFactory;
+use App\Factory\VenuePhotoFactory;
+use App\Factory\VenuePhotoTranslationFactory;
 use App\Factory\VenueSlugHistoryFactory;
 use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
@@ -14,7 +20,10 @@ use App\Shared\Translation\TranslationJoin;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Integration\Search\ListingQueryTest;
 use App\Tests\Support\Venues\DetailVenues;
+use App\Venues\Entity\Venue;
+use App\Venues\ReadModel\DetailDocument;
 use App\Venues\ReadModel\DetailFactGroup;
+use App\Venues\ReadModel\DetailRoom;
 use App\Venues\ReadModel\DetailSeating;
 use App\Venues\ReadModel\VenueDetailQuery;
 use App\Venues\ValueObject\Access;
@@ -32,6 +41,7 @@ use App\Venues\ValueObject\VenuePlace;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Test\Factories;
@@ -330,7 +340,7 @@ final class VenueDetailQueryTest extends KernelTestCase
 
         self::assertTrue($detail->hasContact());
         self::assertTrue($detail->hasPhone);
-        self::assertSame('info@seeblick.example', $detail->inquiryEmail);
+        self::assertSame('info@seeblick.example', $detail->email);
         self::assertSame('https://seeblick.example', $detail->website);
         self::assertSame('Anna Muster', $detail->contactPerson);
 
@@ -484,6 +494,8 @@ final class VenueDetailQueryTest extends KernelTestCase
     public function test_a_venue_with_only_instagram_has_a_contact_section(): void
     {
         $venue = DetailVenues::minimal();
+        // A paid package shows Instagram (#71); a Gratis profile has no Kontakt at all.
+        $venue->changePackage(Package::Standard, null);
         $venue->changeInstagram('https://www.instagram.com/gartenhaus');
         $this->em->flush();
 
@@ -534,5 +546,107 @@ final class VenueDetailQueryTest extends KernelTestCase
         $holder->reset();
         self::assertNotNull($this->query->detail($venue->number(), 'de', includeUnpublished: true));
         self::assertCount(3, $holder->getData()['default'] ?? []);
+    }
+
+    /**
+     * @return iterable<string, array{Package, list<string>, list<string>, bool}> package, photo alts, document titles, shows the paid fields
+     */
+    public static function packages(): iterable
+    {
+        yield 'Gratis' => [Package::Free, ['Bild 1'], [], false];
+        yield 'Standard' => [Package::Standard, ['Bild 1', 'Bild 2', 'Bild 3', 'Bild 4'], ['Dok 1', 'Dok 2', 'Dok 3'], true];
+        yield 'Premium' => [Package::Premium, ['Bild 1', 'Bild 2', 'Bild 3', 'Bild 4'], ['Dok 1', 'Dok 2', 'Dok 3', 'Dok 4'], true];
+    }
+
+    /**
+     * S19 (#71): the read model cuts what the package hides, once, for every reader of VenueDetail.
+     *
+     * @param list<string> $photos
+     * @param list<string> $documents
+     */
+    #[DataProvider('packages')]
+    public function test_the_package_decides_what_the_detail_holds(Package $package, array $photos, array $documents, bool $paid): void
+    {
+        $venue = $this->packagedVenue($package);
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        self::assertSame($package, $detail->package);
+        self::assertSame($photos, array_map(static fn (Picture $p): string => $p->alt, $detail->photos), 'position order, cover first');
+        self::assertSame($documents, array_map(static fn (DetailDocument $d): string => $d->title, $detail->documents));
+        self::assertSame($paid ? ['Saal', 'Keller'] : [], array_map(static fn (DetailRoom $r): string => $r->name, $detail->rooms));
+        foreach ($detail->rooms as $room) {
+            self::assertNotNull($room->photo, $room->name);
+        }
+        self::assertSame($paid, $detail->hasPhone);
+        self::assertSame($paid ? 'info@probe.example' : null, $detail->email);
+        self::assertSame($paid ? 'https://probe.example' : null, $detail->website);
+        self::assertSame($paid ? 'https://www.instagram.com/probe.ort' : null, $detail->instagram);
+        self::assertSame($paid ? 'Erika Probe' : null, $detail->contactPerson);
+        self::assertSame($paid, $detail->hasContact());
+        self::assertSame($paid ? 'ChIJN1t_tDeuEmsRUsoyG83frY4' : null, $detail->googlePlaceId);
+        $codes = static fn (array $terms): array => array_map(static fn (Term $term): string => $term->code, $terms);
+        self::assertSame($paid ? ['de'] : [], $codes($detail->wedding->languages));
+        $amenities = $codes($detail->wedding->amenities);
+        sort($amenities);
+        self::assertSame($paid ? ['corkage', 'dance_floor'] : ['dance_floor'], $amenities, 'only Zapfengeld is a Standard field among the amenities');
+        self::assertTrue($detail->acceptsInquiries, 'the inquiry form stays on every profile');
+
+        self::assertSame($paid ? '+41441234567' : null, $this->query->phone($venue->id()));
+    }
+
+    public function test_a_standard_profile_shows_the_first_25_photos_cover_first(): void
+    {
+        $venue = DetailVenues::minimal();
+        $venue->changePackage(Package::Standard, null);
+        $this->em->flush();
+        // Inserted last position first, so the order comes from the position, not the insertion.
+        for ($position = 26; $position >= 1; --$position) {
+            $photo = VenuePhotoFactory::createOne(['venue' => $venue, 'position' => $position]);
+            VenuePhotoTranslationFactory::createOne(['photo' => $photo, 'alt' => 1 === $position ? 'Titelbild' : 'Bild '.$position]);
+        }
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        $alts = array_map(static fn (Picture $p): string => $p->alt, $detail->photos);
+        self::assertCount(25, $alts);
+        self::assertSame('Titelbild', $alts[0]);
+        self::assertSame('Bild 25', $alts[24]);
+        self::assertNotContains('Bild 26', $alts);
+    }
+
+    /**
+     * One venue shape for every package: 4 gallery photos, 2 rooms with a photo each, 4 documents,
+     * contact, Instagram, a Google place, a language, Zapfengeld and one other amenity.
+     */
+    private function packagedVenue(Package $package): Venue
+    {
+        $venue = DetailVenues::minimal();
+        $venue->changePackage($package, null);
+        $venue->changeContact('+41441234567', 'info@probe.example', 'https://probe.example', 'Erika Probe');
+        $venue->changeInstagram('https://www.instagram.com/probe.ort');
+        $venue->changeGooglePlace('ChIJN1t_tDeuEmsRUsoyG83frY4', false);
+        $this->em->flush();
+
+        VenueTermFactory::new()->term(TermGroup::Language, 'de')->create(['venue' => $venue]);
+        VenueTermFactory::new()->term(TermGroup::Amenity, 'corkage')->create(['venue' => $venue]);
+        VenueTermFactory::new()->term(TermGroup::Amenity, 'dance_floor')->create(['venue' => $venue]);
+
+        // Inserted last position first, so the order comes from the position, not the insertion.
+        foreach ([4, 3, 2, 1] as $position) {
+            $photo = VenuePhotoFactory::createOne(['venue' => $venue, 'position' => $position]);
+            VenuePhotoTranslationFactory::createOne(['photo' => $photo, 'alt' => 'Bild '.$position]);
+            $document = VenueDocumentFactory::createOne(['venue' => $venue, 'position' => $position]);
+            VenueDocumentTranslationFactory::createOne(['document' => $document, 'title' => 'Dok '.$position]);
+        }
+        foreach (['Saal', 'Keller'] as $i => $name) {
+            $room = RoomFactory::createOne(['venue' => $venue, 'position' => $i + 1]);
+            RoomTranslationFactory::createOne(['room' => $room, 'name' => $name]);
+            VenuePhotoFactory::createOne(['venue' => $venue, 'room' => $room, 'position' => 1]);
+        }
+
+        return $venue;
     }
 }

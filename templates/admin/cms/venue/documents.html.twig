@@ -8,6 +8,7 @@
 {% set record_crumb = 'documents.tab'|trans({}, 'cms') %}
 
 {% block record_main %}
+    {{ include('admin/cms/venue/_package_notice.html.twig', {package: venue.package, subject: 'documents'}, with_context = false) }}
     {% set locales = locale_codes|map(code => {code: code, label: ('editor.locale.' ~ code)|trans({}, 'cms')}) %}
     <div class="venue-media">
         {% embed 'admin/components/_card.html.twig' with {

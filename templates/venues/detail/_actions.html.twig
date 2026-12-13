@@ -13,7 +13,7 @@
 {% else %}
     {% set share_text = venue.name %}
 {% endif %}
-{% set primary_target = venue.inquiryEmail ? '#anfrage' : (venue.hasContact() ? '#kontakt' : null) %}
+{% set primary_target = venue.acceptsInquiries ? '#anfrage' : (venue.hasContact() ? '#kontakt' : null) %}
 <aside class="venue-actions" aria-labelledby="venue-actions-title">
     <h2 id="venue-actions-title" class="venue-actions__title">{{ 'detail.actions.label'|trans({}, 'venues') }}</h2>
     {% if primary_target %}<a class="btn btn--primary btn--lg venue-actions__primary" href="{{ primary_target }}">{{ icon('calendar') }}<span>{{ 'detail.actions.check_availability'|trans({}, 'venues') }}</span></a>{% endif %}

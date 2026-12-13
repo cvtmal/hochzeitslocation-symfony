@@ -10,6 +10,7 @@
 {% set record_crumb = 'rooms.tab'|trans({}, 'cms') %}
 
 {% block record_main %}
+    {{ include('admin/cms/venue/_package_notice.html.twig', {package: venue.package, subject: 'rooms'}, with_context = false) }}
     {% set id_route = {number: venue.number, id: id_placeholder} %}
     {{ admin_island('room-editor', {
         rooms: rooms,

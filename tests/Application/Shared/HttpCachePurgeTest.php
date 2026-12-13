@@ -13,11 +13,14 @@ use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Tests\Support\Http\PublicRouteFixtures;
 use App\Tests\Support\Http\ThroughHttpCache;
 use App\Tests\Support\Venues\DetailVenues;
+use App\Venues\Command\ChangeVenuePackage;
 use App\Venues\Command\ChangeVenueTexts;
 use App\Venues\Command\DeleteVenue;
 use App\Venues\Command\PurgeListingsCache;
 use App\Venues\Command\PurgeVenueCache;
 use App\Venues\Command\UnpublishVenue;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -45,6 +48,7 @@ final class HttpCachePurgeTest extends WebTestCase
     private const CANTON = '/zuerich';
     private const HOME = '/';
     private const SUMMARY = 'Ein frischer Satz, den noch kein Cache gesehen hat.';
+    private const WEBSITE = 'https://seeblick.example';
     private const STAFF_TEXT = 'Ein Text aus dem CMS, den noch kein Cache gesehen hat.';
 
     private Connection $connection;
@@ -158,6 +162,25 @@ final class HttpCachePurgeTest extends WebTestCase
         $response = $this->get(self::HOME);
         $this->assertTrace('miss/store', $response, self::HOME);
         self::assertStringContainsString(self::SUMMARY, (string) $response->getContent());
+    }
+
+    /**
+     * #71 Done when: a package change in the back office reaches the cached profile. The card
+     * "Paket" and the CRM deal both dispatch ChangeVenuePackage, whose close() purges.
+     */
+    public function test_a_package_change_replaces_the_cached_profile(): void
+    {
+        $this->dispatch(new ChangeVenuePackage($this->number, Package::Free, Award::BeliebteLocation));
+        $this->assertTrace('miss/store', $this->get(self::DETAIL), self::DETAIL);
+        $cached = $this->get(self::DETAIL);
+        $this->assertTrace('fresh', $cached, self::DETAIL);
+        self::assertStringNotContainsString(self::WEBSITE, (string) $cached->getContent());
+
+        $this->dispatch(new ChangeVenuePackage($this->number, Package::Standard, Award::BeliebteLocation));
+
+        $response = $this->get(self::DETAIL);
+        $this->assertTrace('miss/store', $response, self::DETAIL);
+        self::assertStringContainsString('href="'.self::WEBSITE.'"', (string) $response->getContent());
     }
 
     public function test_a_listings_purge_alone_invalidates_the_store(): void

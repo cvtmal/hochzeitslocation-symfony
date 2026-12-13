@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Venues;
 
+use App\Factory\RoomFactory;
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
 use App\Factory\VenueTranslationFactory;
@@ -16,6 +17,7 @@ use App\Venues\ReadModel\IndexedVenue;
 use App\Venues\ReadModel\SitemapFile;
 use App\Venues\ReadModel\SitemapVenue;
 use App\Venues\ReadModel\VenueSitemapQuery;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -128,6 +130,29 @@ final class VenueSitemapQueryTest extends KernelTestCase
             self::assertMatchesRegularExpression('#^/media/'.$venue->number().'/[0-9a-f-]+-1280\.jpg$#', $image);
         }
         self::assertSame($this->venuePhotoId($venue), substr($images[0], \strlen('/media/'.$venue->number().'/'), 36));
+    }
+
+    public function test_images_follow_the_package(): void
+    {
+        $gratis = DetailVenues::minimal('gratis', 'Gratis');
+        $standard = DetailVenues::minimal('standard', 'Standard');
+        $standard->changePackage(Package::Standard, null);
+        foreach ([$gratis, $standard] as $venue) {
+            foreach ([1, 2, 3] as $position) {
+                VenuePhotoFactory::createOne(['venue' => $venue, 'position' => $position]);
+            }
+            VenuePhotoFactory::createOne(['venue' => $venue, 'room' => RoomFactory::createOne(['venue' => $venue]), 'position' => 1]);
+        }
+        $this->em->flush();
+
+        $images = [];
+        foreach ($this->query->page(1) as $sitemapVenue) {
+            $images[$sitemapVenue->slug] = $sitemapVenue->imageUrls;
+        }
+
+        self::assertCount(1, $images['gratis']);
+        self::assertSame($this->venuePhotoId($gratis), substr($images['gratis'][0], \strlen('/media/'.$gratis->number().'/'), 36));
+        self::assertCount(4, $images['standard']);
     }
 
     public function test_a_venue_without_photos_has_no_images(): void

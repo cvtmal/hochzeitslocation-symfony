@@ -203,42 +203,53 @@ final class ListingQuery
     private function cards(array $rows, string $locale, int $photosPerCard = self::PHOTOS_PER_CARD): array
     {
         $numbers = [];
+        $packages = [];
         foreach ($rows as $row) {
             \assert(\is_string($row['id']));
             \assert(\is_int($row['number']));
+            \assert(\is_string($row['package']));
             $numbers[$row['id']] = $row['number'];
+            $packages[$row['id']] = Package::from($row['package']);
         }
-        $photos = [] === $numbers ? [] : $this->photos($numbers, $locale, $photosPerCard);
+        $photos = [] === $numbers ? [] : $this->photos($numbers, $packages, $locale, $photosPerCard);
 
         return array_map(fn (array $row): ListingCard => $this->card($row, $photos), $rows);
     }
 
     /**
-     * The first venue-level photos (room photos belong to the room cards) per venue.
+     * The first venue-level photos (room photos belong to the room cards) per venue, at most
+     * the caller's limit and never more than the venue's package shows on its profile (S19).
+     * The per-venue limits come from Package::photoLimit() and are bound, never compared in SQL.
      *
-     * @param array<string, int> $numbers venue id → venue number
+     * @param array<string, int>     $numbers  venue id → venue number
+     * @param array<string, Package> $packages venue id → package
      *
      * @return array<string, list<CardPhoto>> venue id → photos in position order
      */
-    private function photos(array $numbers, string $locale, int $limit): array
+    private function photos(array $numbers, array $packages, string $locale, int $limit): array
     {
         $translation = $this->translationJoin->localized('venue_photo_translations', 'venue_photo_id', 'p.id', 'pt');
+
+        $limits = [];
+        foreach (array_keys($numbers) as $id) {
+            $limits[] = min($limit, $packages[$id]->photoLimit() ?? $limit);
+        }
 
         $rows = $this->connection->fetchAllAssociative(
             <<<SQL
                 SELECT ids.venue_id, to_jsonb(p) AS photo, pt.alt
-                FROM unnest(ARRAY[:ids]::uuid[]) AS ids(venue_id)
+                FROM unnest(ARRAY[:ids]::uuid[], ARRAY[:limits]::int[]) AS ids(venue_id, lim)
                 CROSS JOIN LATERAL (
                     SELECT vp.* FROM venue_photos vp
                     WHERE vp.venue_id = ids.venue_id AND vp.room_id IS NULL
                     ORDER BY vp.position
-                    LIMIT {$limit}
+                    LIMIT ids.lim
                 ) p
                 {$translation}
                 ORDER BY ids.venue_id, p.position
                 SQL,
-            ['ids' => array_keys($numbers)] + $this->translationJoin->parameters($locale),
-            ['ids' => ArrayParameterType::STRING],
+            ['ids' => array_keys($numbers), 'limits' => $limits] + $this->translationJoin->parameters($locale),
+            ['ids' => ArrayParameterType::STRING, 'limits' => ArrayParameterType::INTEGER],
         );
 
         $photos = [];

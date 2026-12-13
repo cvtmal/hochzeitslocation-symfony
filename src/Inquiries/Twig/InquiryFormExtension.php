@@ -38,7 +38,7 @@ final class InquiryFormExtension
     #[AsTwigFunction('inquiry_form', isSafe: ['html'])]
     public function inquiryForm(Environment $twig, VenueDetail $venue, ?FormView $form = null): string
     {
-        if (null === $venue->inquiryEmail) {
+        if (!$venue->acceptsInquiries) {
             return '';
         }
 

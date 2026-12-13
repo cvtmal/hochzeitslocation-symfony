@@ -8,6 +8,7 @@ use App\Factory\VenueSlugHistoryFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Venues\DetailVenues;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -88,6 +89,32 @@ final class VenueMarkdownTest extends WebTestCase
         // #53: no own rating or reviews, and no Google value in cached text either.
         self::assertStringNotContainsString('Bewertung', $body);
         self::assertStringNotContainsString('Google', $body);
+    }
+
+    /** #71: the twin follows the package as the page does. */
+    public function test_a_gratis_twin_has_no_contact_documents_rooms_or_faq(): void
+    {
+        $venue = DetailVenues::full($this->em);
+        $venue->changePackage(Package::Free, null);
+        $this->em->flush();
+
+        $this->client->request('GET', self::MD);
+
+        self::assertResponseIsSuccessful();
+        $body = (string) $this->client->getResponse()->getContent();
+        self::assertSame(
+            ['## Ausstattung und Eignung', '## Hochzeit', '## Standort', '## Kontakt'],
+            array_values(preg_grep('/^## /', explode("\n", $body)) ?: []),
+            'Kontakt holds only the inquiry link',
+        );
+        self::assertStringNotContainsString('seeblick.example', $body);
+        self::assertStringNotContainsString('instagram.com', $body);
+        self::assertStringNotContainsString('.pdf', $body);
+        self::assertStringNotContainsString('Preisliste', $body);
+        self::assertStringNotContainsString('## Häufige Fragen', $body);
+        self::assertStringNotContainsString('Tageslicht', $body);
+        self::assertStringNotContainsString('Rittersaal', $body);
+        self::assertStringContainsString("\n- [Anfrage über das Formular](".self::HTML_URL."#anfrage)\n", $body, 'the inquiry form stays');
     }
 
     public function test_the_phone_number_and_the_email_address_never_appear(): void

@@ -8,6 +8,8 @@ use App\Cms\ReadModel\VenueEdit;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -20,6 +22,17 @@ abstract class VenueCardType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder->add('loadedAt', HiddenType::class);
+    }
+
+    /**
+     * `form.vars.package` feeds the cards' `_package_notice` line (#71): what the package hides on the profile.
+     */
+    public function buildView(FormView $view, FormInterface $form, array $options): void
+    {
+        $venue = $options['venue'];
+        \assert($venue instanceof VenueEdit);
+
+        $view->vars['package'] = $venue->header->package;
     }
 
     public function configureOptions(OptionsResolver $resolver): void

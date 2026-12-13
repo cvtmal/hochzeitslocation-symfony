@@ -180,7 +180,8 @@ final class VenueDetailControllerTest extends WebTestCase
         // Kontakt: the reveal link, never the number.
         self::assertSelectorExists('#kontakt a[data-phone-reveal][rel="nofollow"][href="/location/schloss-seeblick/telefon"]');
         self::assertSelectorExists('#kontakt a[href="mailto:info@seeblick.example"][data-address="info@seeblick.example"]');
-        self::assertSelectorExists('#kontakt a[href="https://seeblick.example"][rel="nofollow noopener"]');
+        // A paid package follows the website link (#71).
+        self::assertSelectorExists('#kontakt a[href="https://seeblick.example"][rel="noopener"]');
         self::assertSelectorTextContains('#kontakt p.venue-contact__person', 'Anna Muster');
         $html = (string) $this->client->getResponse()->getContent();
         self::assertStringNotContainsString(DetailVenues::FULL_PHONE, $html);
@@ -197,13 +198,8 @@ final class VenueDetailControllerTest extends WebTestCase
         // No own rating or reviews since #53.
         self::assertCount(0, $crawler->filter('#bewertung, .venue-rating, .venue-reviews'));
 
-        // Ähnliche Locations: 12 cards, linking to the detail pages, and "Alle Locations".
-        self::assertSelectorTextContains('.similar-venues h2', 'Ähnliche Locations');
-        self::assertCount(12, $crawler->filter('.similar-venues .similar-card'));
-        self::assertSelectorExists('.similar-venues .similar-card a[href^="/location/andere-location-"]');
-        self::assertSelectorTextContains('.similar-venues__all', 'Alle Locations');
-        self::assertSame('/locations', $crawler->filter('.similar-venues__all')->attr('href'));
-        self::assertCount(12, $crawler->filter('.similar-venues .similar-card .card-facts'));
+        // Ähnliche Locations: only a Gratis profile points at other venues (#71); see test_a_gratis_profile_shows_twelve_similar_venues.
+        self::assertCount(0, $crawler->filter('.similar-venues'));
 
         // No empty headings, no inline styles or scripts.
         $this->assertNoEmptyHeadings($crawler);
@@ -241,6 +237,84 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertStringStartsWith('Gartenhaus Minimal', $crawler->filter('h1')->text());
     }
 
+    public function test_a_gratis_profile_shows_twelve_similar_venues(): void
+    {
+        $venue = DetailVenues::full($this->em);
+        $venue->changePackage(Package::Free, $venue->award());
+        $this->em->flush();
+        for ($i = 1; $i <= 13; ++$i) {
+            DetailVenues::minimal('andere-location-'.$i, 'Andere Location '.$i);
+        }
+
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
+
+        // Ähnliche Locations: 12 cards, linking to the detail pages, and "Alle Locations".
+        self::assertSelectorTextContains('.similar-venues h2', 'Ähnliche Locations');
+        self::assertCount(12, $crawler->filter('.similar-venues .similar-card'));
+        self::assertSelectorExists('.similar-venues .similar-card a[href^="/location/andere-location-"]');
+        self::assertSelectorTextContains('.similar-venues__all', 'Alle Locations');
+        self::assertSame('/locations', $crawler->filter('.similar-venues__all')->attr('href'));
+        self::assertCount(12, $crawler->filter('.similar-venues .similar-card .card-facts'));
+    }
+
+    /**
+     * #71 Done when: a Gratis profile's HTML and JSON-LD hold no phone, e-mail or website, and the
+     * inquiry form stays; the same venue on Standard shows them, with a followed website link.
+     */
+    public function test_a_gratis_profile_hides_contact_rooms_and_faq_and_standard_shows_them(): void
+    {
+        $venue = DetailVenues::full($this->em);
+        $venue->changePackage(Package::Free, null);
+        $this->em->flush();
+        DetailVenues::minimal('andere-location-1', 'Andere Location 1');
+
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
+
+        $html = (string) $this->client->getResponse()->getContent();
+        $jsonLd = $crawler->filter('script[type="application/ld+json"]')->each(static fn (Crawler $script): string => $script->text());
+        self::assertNotSame([], $jsonLd);
+        foreach ([$html, ...$jsonLd] as $i => $text) {
+            self::assertStringNotContainsString(DetailVenues::FULL_PHONE, $text, (string) $i);
+            self::assertStringNotContainsString(PhoneNumber::fromE164(DetailVenues::FULL_PHONE)->display(), $text, (string) $i);
+            self::assertStringNotContainsString('441234567', $text, (string) $i);
+            self::assertStringNotContainsString('info@seeblick.example', $text, (string) $i);
+            self::assertStringNotContainsString('seeblick.example', $text, (string) $i);
+            self::assertStringNotContainsString('instagram.com/schloss.seeblick', $text, (string) $i);
+        }
+        self::assertStringNotContainsString('/telefon', $html);
+        self::assertStringNotContainsString('mailto:info@', $html);
+        self::assertSelectorNotExists('#kontakt');
+        self::assertCount(1, $crawler->filter('#anfrage form'), 'the inquiry form stays on every profile');
+        self::assertSelectorNotExists('.venue-faq');
+        self::assertStringNotContainsString('Häufige Fragen', $html);
+        self::assertStringNotContainsString('FAQPage', $html);
+        self::assertSelectorNotExists('.venue-rooms');
+        self::assertStringNotContainsString('Rittersaal', $html);
+        self::assertSelectorNotExists('.venue-documents');
+        self::assertCount(1, $crawler->filter('#bilder .carousel__slide'), 'one photo');
+        self::assertCount(1, $crawler->filter('.similar-venues'), 'a Gratis profile points at other venues');
+
+        $venue->changePackage(Package::Standard, null);
+        $this->em->flush();
+
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
+
+        self::assertSelectorExists('#kontakt a[data-phone-reveal][href="/location/schloss-seeblick/telefon"]');
+        self::assertSelectorExists('#kontakt a[href="mailto:info@seeblick.example"]');
+        self::assertSelectorExists('#kontakt a[href="https://seeblick.example"][rel="noopener"]');
+        self::assertSelectorExists('#kontakt a[href="https://www.instagram.com/schloss.seeblick"][rel="nofollow noopener"]');
+        self::assertSelectorTextContains('#kontakt p.venue-contact__person', 'Anna Muster');
+        $jsonLd = implode("\n", $crawler->filter('script[type="application/ld+json"]')->each(static fn (Crawler $script): string => $script->text()));
+        self::assertStringContainsString('seeblick.example', $jsonLd, 'sameAs names the website');
+        self::assertStringNotContainsString(DetailVenues::FULL_PHONE, (string) $this->client->getResponse()->getContent(), 'the number stays behind the reveal');
+        self::assertCount(1, $crawler->filter('#anfrage form'));
+        self::assertSelectorExists('.venue-faq');
+        self::assertSelectorExists('.venue-rooms');
+        self::assertCount(2, $crawler->filter('.venue-documents a[href$=".pdf"]'));
+        self::assertCount(3, $crawler->filter('#bilder .carousel__slide'));
+        self::assertSelectorNotExists('.similar-venues');
+    }
+
     public function test_headers_are_publicly_cacheable_without_session(): void
     {
         DetailVenues::minimal();
@@ -251,7 +325,9 @@ final class VenueDetailControllerTest extends WebTestCase
 
     public function test_a_minimal_venue_hides_its_empty_sections(): void
     {
-        DetailVenues::minimal();
+        // Standard, so the FAQ shows (a Gratis profile hides it, #71) and no "Ähnliche Locations" can.
+        DetailVenues::minimal()->changePackage(Package::Standard, null);
+        $this->em->flush();
 
         $crawler = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);
 

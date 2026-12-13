@@ -6,6 +6,7 @@
 {% extends 'portal/location/_layout.html.twig' %}
 
 {% block location_main %}
+    {{ include('admin/cms/venue/_package_notice.html.twig', {package: venue.package, subject: 'photos'}, with_context = false) }}
     {% set id_route = {number: venue.number, id: id_placeholder} %}
     {{ include('admin/cms/venue/_photo_manager.html.twig', {
         endpoints: {

@@ -15,6 +15,8 @@ use App\Venues\ValueObject\VenuePlace;
 /**
  * Everything the venue detail page (`venue_show`, DP-2 to DP-17) renders, in one locale. The
  * phone number itself is not part of it (DP-11: never in the page HTML), only `hasPhone`.
+ * VenueDetailQuery has already cut it to what the venue's package shows (S19): a hidden value is
+ * null, false or left out of its list here, so a template renders what it gets.
  * `coordinatesFromTown` says lat/lng are the town centre ("Ortsmitte übernehmen", #24), not
  * the venue's own point: no map pin and no geo data may claim them. `googlePlaceId` is the only
  * Google value we hold (#53); the rating itself is never read or stored, Google's element shows it.
@@ -22,16 +24,19 @@ use App\Venues\ValueObject\VenuePlace;
 final readonly class VenueDetail
 {
     /**
-     * @param ?VenueKind            $mainKind      the Haupt-Art (S18); null only on an unpublished venue (the CMS preview)
-     * @param list<DetailFactGroup> $factGroups    in DP-7 order, empty groups dropped; "Art" leads with the Haupt-Art
-     * @param bool                  $aperoLocation one fact line of its own, shown only when true
-     * @param list<DetailDistance>  $distances     station, highway, airport (those with a distance)
-     * @param list<DetailDocument>  $documents     in position order
-     * @param list<DetailRoom>      $rooms         in position order
-     * @param list<Picture>         $photos        venue-level photos in position order
-     * @param ?string               $instagram     `https://www.instagram.com/<handle>`, null when the stored value names no profile (`InstagramProfile`)
-     * @param ?DetailRegion         $primaryRegion the primary of `venue_regions`, null when the venue has no region
-     * @param list<string>          $regionNames   every region's name, the primary first, then by name
+     * @param ?VenueKind            $mainKind         the Haupt-Art (S18); null only on an unpublished venue (the CMS preview)
+     * @param list<DetailFactGroup> $factGroups       in DP-7 order, empty groups dropped; "Art" leads with the Haupt-Art
+     * @param bool                  $aperoLocation    one fact line of its own, shown only when true
+     * @param list<DetailDistance>  $distances        station, highway, airport (those with a distance)
+     * @param bool                  $hasPhone         a phone number exists and the package shows contact data
+     * @param bool                  $acceptsInquiries the venue has an inquiry address; the form shows for every package
+     * @param ?string               $email            the inquiry address as a contact link, null when the package hides contact data
+     * @param list<DetailDocument>  $documents        in position order
+     * @param list<DetailRoom>      $rooms            in position order
+     * @param list<Picture>         $photos           venue-level photos in position order
+     * @param ?string               $instagram        `https://www.instagram.com/<handle>`, null when the stored value names no profile (`InstagramProfile`)
+     * @param ?DetailRegion         $primaryRegion    the primary of `venue_regions`, null when the venue has no region
+     * @param list<string>          $regionNames      every region's name, the primary first, then by name
      */
     public function __construct(
         public string $id,
@@ -59,7 +64,8 @@ final readonly class VenueDetail
         public ?string $parkingText,
         public array $distances,
         public bool $hasPhone,
-        public ?string $inquiryEmail,
+        public bool $acceptsInquiries,
+        public ?string $email,
         public ?string $website,
         public ?string $contactPerson,
         public array $documents,
@@ -106,7 +112,7 @@ final readonly class VenueDetail
 
     public function hasContact(): bool
     {
-        return $this->hasPhone || null !== $this->inquiryEmail || null !== $this->website || null !== $this->instagram || null !== $this->contactPerson;
+        return $this->hasPhone || null !== $this->email || null !== $this->website || null !== $this->instagram || null !== $this->contactPerson;
     }
 
     /**

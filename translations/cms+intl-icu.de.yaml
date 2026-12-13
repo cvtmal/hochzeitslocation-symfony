@@ -265,6 +265,15 @@ package:
     placeholder:
         award: Keine Auszeichnung
 
+package_notice:
+    photos: 'Im Paket {package} zeigt das Profil {count, plural, one {nur das erste Foto} other {nur die ersten {n} Fotos}}. Alle bleiben gespeichert.'
+    documents: 'Im Paket {package} zeigt das Profil {count, plural, =0 {keine PDFs} one {nur das erste PDF} other {nur die ersten {n} PDFs}}. Alle bleiben gespeichert.'
+    rooms: 'Im Paket {package} zeigt das Profil keine Räume. Alle bleiben gespeichert.'
+    contact: 'Im Paket {package} zeigt das Profil Telefon, E-Mail, Website, Instagram und Ansprechperson nicht. Anfragen über das Formular kommen weiterhin an.'
+    faq: 'Im Paket {package} zeigt das Profil die Häufigen Fragen nicht.'
+    google_rating: 'Im Paket {package} zeigt das Profil die Google-Bewertung nicht.'
+    languages: 'Im Paket {package} zeigt das Profil die Sprachen des Teams und das Zapfengeld nicht.'
+
 tri_state:
     yes: Ja
     no: Nein

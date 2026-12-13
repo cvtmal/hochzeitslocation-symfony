@@ -1,0 +1,24 @@
+{#
+    One line that tells staff and managers what the venue's package hides on the public profile (S19, #71 D15).
+    Include with `with_context = false`: package (`App\Venues\ValueObject\Package`, may be null) and subject
+    (photos, rooms, documents, contact, faq, google_rating, languages). Nothing is printed when the package hides nothing.
+    Every condition is a `Package` call. #70 adds its own subjects here: whichever of #70/#71 lands second keeps both
+    sets of branches and both sets of keys.
+#}
+{% if package %}
+    {% if subject == 'photos' and package.photoLimit() is not null %}
+        <p class="form-hint package-notice">{{ 'package_notice.photos'|trans({package: package|trans, count: package.photoLimit(), n: package.photoLimit()|swiss_number}, 'cms') }}</p>
+    {% elseif subject == 'documents' and package.documentLimit() is not null %}
+        <p class="form-hint package-notice">{{ 'package_notice.documents'|trans({package: package|trans, count: package.documentLimit(), n: package.documentLimit()|swiss_number}, 'cms') }}</p>
+    {% elseif subject == 'rooms' and not package.showsRooms() %}
+        <p class="form-hint package-notice">{{ 'package_notice.rooms'|trans({package: package|trans}, 'cms') }}</p>
+    {% elseif subject == 'contact' and not package.showsContact() %}
+        <p class="form-hint package-notice">{{ 'package_notice.contact'|trans({package: package|trans}, 'cms') }}</p>
+    {% elseif subject == 'faq' and not package.showsFaq() %}
+        <p class="form-hint package-notice">{{ 'package_notice.faq'|trans({package: package|trans}, 'cms') }}</p>
+    {% elseif subject == 'google_rating' and not package.showsGoogleRating() %}
+        <p class="form-hint package-notice">{{ 'package_notice.google_rating'|trans({package: package|trans}, 'cms') }}</p>
+    {% elseif subject == 'languages' and not package.showsStandardFields() %}
+        <p class="form-hint package-notice">{{ 'package_notice.languages'|trans({package: package|trans}, 'cms') }}</p>
+    {% endif %}
+{% endif %}

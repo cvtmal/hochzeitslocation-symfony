@@ -1,13 +1,15 @@
 {#
     Markdown version of the venue detail page (`venue_markdown`): the HTML page's facts in its section order, with the
     same catalogue keys. Never the phone number or the e-mail address (DP-11: the same rule as the JSON-LD); the inquiry
-    is a link to the HTML page's form. Autoescape is off (Markdown, not HTML): every venue text goes through `md`,
+    is a link to the HTML page's form (only when the venue takes inquiries, always under Kontakt). The
+    package (S19, #71) already cut contact data, rooms and documents in VenueDetailQuery; the FAQ asks venue.package here,
+    as the HTML page does. Autoescape is off (Markdown, not HTML): every venue text goes through `md`,
     `md_block` or `md_url`, and URLs come from the router. The controller collapses repeated blank lines.
     Params: venue (VenueDetail).
 #}
 {% autoescape false %}
 {% set wedding = venue.wedding %}
-{% set faq = venue_faq(venue) %}
+{% set faq = venue.package.showsFaq() ? venue_faq(venue) : [] %}
 # {{ venue.name|md }}
 
 {% if venue.place.townName %}
@@ -114,13 +116,13 @@
 {% endif %}
 {% endfor %}
 {% endif %}
-{% if faq or venue.daylight is not null %}
+{% if faq or (venue.package.showsFaq() and venue.daylight is not null) %}
 ## {{ 'detail.faq.heading'|trans({}, 'venues')|md }}
 
 {% for item in faq %}
 - **{{ item.question|md }}** {{ item.answer|md }}
 {% endfor %}
-{% if venue.daylight is not null %}
+{% if venue.package.showsFaq() and venue.daylight is not null %}
 - **{{ 'detail.faq.daylight'|trans({}, 'venues')|md }}** {{ (venue.daylight ? 'detail.faq.yes' : 'detail.faq.no')|trans({}, 'venues')|md }}
 {% endif %}
 
@@ -137,6 +139,7 @@
 {% endfor %}
 
 {% endif %}
+{% if venue.hasContact() or venue.acceptsInquiries %}
 ## {{ 'detail.contact.heading'|trans({}, 'venues')|md }}
 
 {% if venue.website %}
@@ -148,7 +151,10 @@
 {% if venue.contactPerson %}
 - {{ 'detail.contact.person'|trans({name: venue.contactPerson}, 'venues')|md }}
 {% endif %}
+{% if venue.acceptsInquiries %}
 - [{{ 'llms.inquiry'|trans({}, 'seo')|md }}]({{ url('venue_show', {slug: venue.slug, _fragment: 'anfrage'}) }})
+{% endif %}
+{% endif %}
 
 {% if venue.documents is not empty %}
 ## {{ 'detail.documents.heading'|trans({}, 'venues')|md }}

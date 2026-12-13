@@ -7,6 +7,7 @@ namespace App\Tests\Application\Venues;
 use App\Factory\VenueSlugHistoryFactory;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Venues\DetailVenues;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -95,12 +96,27 @@ final class VenuePhoneControllerTest extends WebTestCase
 
     public function test_not_found_for_an_unknown_slug_and_a_venue_without_phone(): void
     {
-        DetailVenues::minimal();
+        // Standard, so the 404 comes from the missing number, not from the package (#71).
+        DetailVenues::minimal()->changePackage(Package::Standard, null);
+        $this->em->flush();
 
         $this->get('/location/gibt-es-nicht/telefon', '10.0.0.3');
         self::assertResponseStatusCodeSame(404);
 
         $this->get('/location/'.DetailVenues::MINIMAL_SLUG.'/telefon', '10.0.0.3');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function test_not_found_for_a_gratis_venue_with_a_phone(): void
+    {
+        $venue = DetailVenues::full($this->em);
+        $venue->changePackage(Package::Free, null);
+        $this->em->flush();
+
+        $this->get(self::URL, '10.0.0.8');
+        self::assertResponseStatusCodeSame(404);
+
+        $this->get(self::URL, '10.0.0.8', ['HTTP_ACCEPT' => 'application/json']);
         self::assertResponseStatusCodeSame(404);
     }
 

@@ -5,13 +5,14 @@
       - {% block inquiry %} inside <section id="anfrage"> (#14 fills it with inquiry_form(); `inquiry` is the bound form of a POST re-render, and no whitespace, so :empty hides the section);
       - {% block google_rating %} after the head (#53 fills it with venue_google_rating(); nothing without a place ID or when hidden; the previews override it with a note);
       - the Merken button in _actions via favorites/_merken_button.html.twig (#7/#13).
+    The package (S19, #71): VenueDetailQuery already left out what it hides; the FAQ and "Ähnliche Locations" ask venue.package here.
     The blocks live in this file on purpose: a block inside an included partial cannot be overridden.
 #}
 {% extends 'base.html.twig' %}
 
 {% set seo = venue_seo(venue) %}
 {% set breadcrumb = venue_breadcrumb(venue) %}
-{% set faq = venue_faq(venue) %}
+{% set faq = venue.package.showsFaq() ? venue_faq(venue) : [] %}
 
 {% block title %}{{ seo.title }}{% endblock %}
 
@@ -45,7 +46,7 @@
             {% if venue.hasFacts() %}{{ include('venues/detail/_facts.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.wedding.hasAny() %}{{ include('venues/detail/_wedding.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.rooms is not empty %}{{ include('venues/detail/_rooms.html.twig', {venue: venue}, with_context = false) }}{% endif %}
-            {% if faq or venue.daylight is not null %}{{ include('venues/detail/_faq.html.twig', {faq: faq, venue: venue}, with_context = false) }}{% endif %}
+            {% if faq or (venue.package.showsFaq() and venue.daylight is not null) %}{{ include('venues/detail/_faq.html.twig', {faq: faq, venue: venue}, with_context = false) }}{% endif %}
             {% if venue.hasLocation() %}
             <section id="standort" class="venue-section venue-location" aria-labelledby="standort-title">
                 {{ include('venues/detail/_location.html.twig', {venue: venue}, with_context = false) }}
@@ -57,7 +58,7 @@
             <section id="anfrage" class="venue-inquiry">{% block inquiry %}{{ inquiry_form(venue, inquiry ?? null) }}{% endblock %}</section>
         </div>
     </div>
-    {{ render(controller('App\\Search\\Controller\\SimilarVenuesController', {venueId: venue.id})) }}
+    {% if venue.package.showsSimilar() %}{{ render(controller('App\\Search\\Controller\\SimilarVenuesController', {venueId: venue.id})) }}{% endif %}
 {% endblock %}
 
 {% block scripts %}

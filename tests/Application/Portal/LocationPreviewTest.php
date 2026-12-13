@@ -41,7 +41,7 @@ final class LocationPreviewTest extends WebTestCase
         $_SERVER['GOOGLE_MAPS_JS_KEY'] = $_ENV['GOOGLE_MAPS_JS_KEY'] = 'test-key';
         try {
             $venue = $this->managedVenue();
-            $this->connection->executeStatement("UPDATE venues SET google_place_id = 'ChIJN1t_tDeuEmsRUsoyG83frY4' WHERE id = ?", [$venue->id()]);
+            $this->connection->executeStatement("UPDATE venues SET google_place_id = 'ChIJN1t_tDeuEmsRUsoyG83frY4', package = 'standard' WHERE id = ?", [$venue->id()]);
 
             $crawler = $this->client->request('GET', '/konto/locations/'.$venue->number().'/vorschau');
 

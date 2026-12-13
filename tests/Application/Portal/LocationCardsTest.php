@@ -209,6 +209,22 @@ final class LocationCardsTest extends WebTestCase
     }
 
     /**
+     * #71 (S19, D15): `/konto` renders the staff's cards, so the manager reads the same package lines.
+     */
+    public function test_a_gratis_location_says_what_the_package_hides_on_the_profile(): void
+    {
+        $venue = $this->managedVenue($this->logInAsManager());
+
+        $crawler = $this->client->request('GET', $this->url($venue));
+
+        self::assertResponseIsSuccessful();
+        self::assertContains(
+            'Im Paket Gratis zeigt das Profil Telefon, E-Mail, Website, Instagram und Ansprechperson nicht. Anfragen über das Formular kommen weiterhin an.',
+            $crawler->filter('.package-notice')->each(static fn (Crawler $notice): string => $notice->text()),
+        );
+    }
+
+    /**
      * #65 (D5): the package and the award are staff's. `LocationCard` is the manager's own list, so `/konto` shows
      * no card "Paket" and has no route for one.
      */

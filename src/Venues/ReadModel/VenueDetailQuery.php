@@ -53,6 +53,14 @@ final class VenueDetailQuery
         TermGroup::Surroundings,
     ];
 
+    /**
+     * The existing fields that «Ausstattung» marks "Standard" (rows 15 and 19, research D10): the
+     * team's languages (the whole group) and Zapfengeld. Field metadata, not a package rule: whether
+     * they show is Package::showsStandardFields().
+     */
+    private const STANDARD_FIELD_GROUPS = [TermGroup::Language];
+    private const STANDARD_FIELD_TERMS = [[TermGroup::Amenity, 'corkage']];
+
     /** The order of a room's capacity lines (D3, as on the original). */
     private const SEATING_ORDER = [Seating::Banquet, Seating::Seminar, Seating::Concert, Seating::Apero];
 
@@ -116,7 +124,14 @@ final class VenueDetailQuery
      * a published venue counts; `$includeUnpublished` lets the CMS preview (#24) render a draft
      * with the same page. Either way the venue needs a translation row in the requested or the
      * default locale (slug and summary are part of the page), so a venue without any of the
-     * two gives null as well. Three queries (one when the venue is missing).
+     * two gives null as well. Three queries (one when the venue is missing, two when the package
+     * hides the rooms).
+     *
+     * The package (S19, R-8) cuts the data here, once, through Package's methods: rooms and their
+     * photos, the gallery beyond photoLimit(), documents beyond documentLimit(), contact data
+     * (phone, e-mail, website, Instagram, contact person), the Google place ID and the "Standard"
+     * fields are left out when the package does not show them. The inquiry form does not depend
+     * on the package: `acceptsInquiries` says only whether the venue has an inquiry address.
      */
     public function detail(int $number, string $locale, bool $includeUnpublished = false): ?VenueDetail
     {
@@ -187,17 +202,34 @@ final class VenueDetailQuery
         \assert(\is_string($row['regions']));
 
         $venueId = $row['id'];
+        // The package decides what the profile shows (S19, R-8): hidden data is never loaded or passed on.
+        $package = Package::from($row['package']);
+        $showsContact = $package->showsContact();
+        $inquiryEmail = self::nullableString($row['inquiry_email']);
         $mainKind = null === $row['main_kind'] ? null : VenueKind::from($row['main_kind']);
-        [$mainSetting, $factGroups, $termsByGroup] = $this->terms(self::decode($row['terms']), $mainKind);
-        $rooms = $this->rooms($venueId, $locale);
+        $terms = self::decode($row['terms']);
+        if (!$package->showsStandardFields()) {
+            $terms = self::withoutStandardFields($terms);
+        }
+        [$mainSetting, $factGroups, $termsByGroup] = $this->terms($terms, $mainKind);
+        $rooms = $package->showsRooms() ? $this->rooms($venueId, $locale) : [];
         [$venuePhotos, $roomPhotos] = $this->photos($venueId, $row['number'], $row['name'], $rooms, $locale);
+        $photoLimit = $package->photoLimit();
+        if (null !== $photoLimit) {
+            $venuePhotos = \array_slice($venuePhotos, 0, $photoLimit);
+        }
+        $documents = self::documents(self::decode($row['documents']));
+        $documentLimit = $package->documentLimit();
+        if (null !== $documentLimit) {
+            $documents = \array_slice($documents, 0, $documentLimit);
+        }
         [$primaryRegion, $regionNames] = self::regions(self::decode($row['regions']));
 
         return new VenueDetail(
             $row['id'],
             $row['number'],
             $row['name'],
-            Package::from($row['package']),
+            $package,
             null === $row['award'] ? null : Award::from($row['award']),
             $row['slug'],
             $row['summary'],
@@ -218,11 +250,12 @@ final class VenueDetailQuery
             $row['daylight'],
             self::nullableString($row['parking_text']),
             self::distances($row),
-            $row['has_phone'],
-            self::nullableString($row['inquiry_email']),
-            self::nullableString($row['website']),
-            self::nullableString($row['contact_person']),
-            self::documents(self::decode($row['documents'])),
+            $showsContact && $row['has_phone'],
+            null !== $inquiryEmail,
+            $showsContact ? $inquiryEmail : null,
+            $showsContact ? self::nullableString($row['website']) : null,
+            $showsContact ? self::nullableString($row['contact_person']) : null,
+            $documents,
             array_map(
                 static fn (DetailRoom $room): DetailRoom => isset($roomPhotos[$room->id])
                     ? new DetailRoom($room->id, $room->name, $room->description, $room->capacityMin, $room->capacityMax, $room->areaM2, $room->heightM, $room->floorMaterial, $room->seatings, $roomPhotos[$room->id])
@@ -231,9 +264,9 @@ final class VenueDetailQuery
             ),
             $venuePhotos,
             self::wedding($row, $termsByGroup),
-            InstagramProfile::fromInput(self::nullableString($row['instagram']))?->url(),
+            $showsContact ? InstagramProfile::fromInput(self::nullableString($row['instagram']))?->url() : null,
             (bool) $row['coordinates_from_town'],
-            self::nullableString($row['google_place_id']),
+            $package->showsGoogleRating() ? self::nullableString($row['google_place_id']) : null,
             (bool) $row['google_rating_hidden'],
             $primaryRegion,
             $regionNames,
@@ -241,7 +274,8 @@ final class VenueDetailQuery
     }
 
     /**
-     * The E.164 phone number of a published venue, for the phone reveal only. One query.
+     * The E.164 phone number of a published venue whose package shows contact data, for the
+     * phone reveal only. One query.
      */
     public function phone(string $venueId): ?string
     {
@@ -250,12 +284,15 @@ final class VenueDetailQuery
         }
         $published = self::PUBLISHED;
 
-        $phone = $this->connection->fetchOne(
-            "SELECT v.phone FROM venues v WHERE v.id = :id AND {$published}",
+        $row = $this->connection->fetchAssociative(
+            "SELECT v.phone, v.package FROM venues v WHERE v.id = :id AND {$published}",
             ['id' => $venueId, 'default_locale' => $this->enabledLocale->default()],
         );
+        if (false === $row || !\is_string($row['package']) || !Package::from($row['package'])->showsContact()) {
+            return null;
+        }
 
-        return \is_string($phone) ? $phone : null;
+        return \is_string($row['phone']) ? $row['phone'] : null;
     }
 
     /**
@@ -295,6 +332,32 @@ final class VenueDetailQuery
         }
 
         return [$mainSetting, $groups, $byGroup];
+    }
+
+    /**
+     * The decoded terms without the "Standard" fields, for a package that does not show them.
+     *
+     * @param list<mixed> $terms decoded `{group, code, main}` objects
+     *
+     * @return list<mixed>
+     */
+    private static function withoutStandardFields(array $terms): array
+    {
+        return array_values(array_filter($terms, static function (mixed $item): bool {
+            \assert(\is_array($item) && \is_string($item['group']) && \is_string($item['code']));
+            foreach (self::STANDARD_FIELD_GROUPS as $group) {
+                if ($group->value === $item['group']) {
+                    return false;
+                }
+            }
+            foreach (self::STANDARD_FIELD_TERMS as [$group, $code]) {
+                if ($group->value === $item['group'] && $code === $item['code']) {
+                    return false;
+                }
+            }
+
+            return true;
+        }));
     }
 
     /**
@@ -380,7 +443,8 @@ final class VenueDetailQuery
 
     /**
      * All photos of the venue in one query: the venue-level ones in position order, and the
-     * lowest-position photo of each room.
+     * lowest-position photo of each room in `$rooms` (none when the package hides the rooms,
+     * because a photo of a room not passed in is skipped).
      *
      * @param list<DetailRoom> $rooms
      *

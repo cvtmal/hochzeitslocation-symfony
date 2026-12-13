@@ -624,7 +624,7 @@ final class ListingQueryTest extends KernelTestCase
 
     public function test_photos_are_the_first_eight_venue_photos(): void
     {
-        $venue = $this->venue('Mit Fotos');
+        $venue = $this->venue('Mit Fotos', change: static fn (Venue $venue) => $venue->changePackage(Package::Standard, null));
         $photos = [];
         for ($position = 10; $position >= 1; --$position) {
             $photos[$position] = VenuePhotoFactory::createOne(['venue' => $venue, 'position' => $position]);
@@ -745,7 +745,8 @@ final class ListingQueryTest extends KernelTestCase
             self::assertCount(1, $card->photos);
             self::assertSame(1, $card->photos[0]->position);
         }
-        self::assertCount(2, $this->byName($query->all($criteria, 'de', 2)->cards)['Venue 0']->photos);
+        // Venue 0 is Gratis (one photo at most), Venue 1 Standard.
+        self::assertCount(2, $this->byName($query->all($criteria, 'de', 2)->cards)['Venue 1']->photos);
     }
 
     public function test_all_takes_two_queries_and_one_for_an_empty_set(): void
@@ -819,7 +820,7 @@ final class ListingQueryTest extends KernelTestCase
 
     public function test_cards_by_numbers_carry_their_photos(): void
     {
-        $venue = $this->venue('Mit Bildern');
+        $venue = $this->venue('Mit Bildern', change: static fn (Venue $venue) => $venue->changePackage(Package::Standard, null));
         foreach ([1, 2] as $position) {
             VenuePhotoFactory::createOne(['venue' => $venue, 'position' => $position]);
         }
@@ -839,6 +840,23 @@ final class ListingQueryTest extends KernelTestCase
         $cards = $this->query()->cardsByNumbers([$venue->number()], 'de', 1);
 
         self::assertCount(1, $cards[0]->photos);
+    }
+
+    public function test_a_card_shows_no_more_photos_than_the_package_allows(): void
+    {
+        $gratis = $this->venue('Gratis');
+        $standard = $this->venue('Standard', change: static fn (Venue $venue) => $venue->changePackage(Package::Standard, null));
+        $gratisPhotos = [];
+        foreach ([3, 2, 1] as $position) {
+            $gratisPhotos[$position] = VenuePhotoFactory::createOne(['venue' => $gratis, 'position' => $position]);
+            VenuePhotoFactory::createOne(['venue' => $standard, 'position' => $position]);
+        }
+
+        $cards = $this->byName($this->query()->results(SearchCriteria::none(), 'de')->cards);
+
+        self::assertCount(1, $cards['Gratis']->photos);
+        self::assertSame($gratisPhotos[1]->id(), $cards['Gratis']->photos[0]->photoId);
+        self::assertSame([1, 2, 3], array_map(static fn ($photo): int => $photo->position, $cards['Standard']->photos));
     }
 
     /**
