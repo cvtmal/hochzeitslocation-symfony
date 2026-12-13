@@ -1,7 +1,8 @@
 {#
     The manager's editor (POR-8): one card per `Portal\ValueObject\LocationCard`, each its own form. Context from
     `LocationEditController`: venue (VenueHeader), edit (VenueEdit), forms (card value → FormView), bound_card, stale,
-    cards (the LocationCard cases), locales list<{code, label}>, offline_form.
+    cards (the LocationCard cases), locales list<{code, label}>, offline_form. Below the cards, read-only, the badge's
+    embed codes (#84): they link the venue's page while it is published and has a slug, else the home page.
 #}
 {% extends 'portal/location/_layout.html.twig' %}
 
@@ -17,5 +18,18 @@
                 town_centre_hint: edit.townCentreHint,
             }, with_context = false) }}
         {% endfor %}
+        <div class="venue-card" id="badge">
+            {% embed 'admin/components/_card.html.twig' with {
+                title: 'backlink.konto.heading'|trans({}, 'portal'),
+                id: 'location-badge-title',
+                target: venue.isPublished and venue.slug ? path('venue_show', {slug: venue.slug}) : null,
+            } only %}
+                {% block body %}
+                    <p>{{ (target ? 'backlink.konto.text_venue' : 'backlink.konto.text_home')|trans({}, 'portal') }}</p>
+                    {{ include('portal/_badge_embed.html.twig', {target: target, id_prefix: 'location-badge', admin: true}, with_context = false) }}
+                    <p><a href="{{ path('portal_backlink') }}#{{ constant('App\\Portal\\Form\\PartnerSubmissionFormFactory::SECTION') }}">{{ 'backlink.konto.partner_link'|trans({}, 'portal') }}</a></p>
+                {% endblock %}
+            {% endembed %}
+        </div>
     </div>
 {% endblock %}

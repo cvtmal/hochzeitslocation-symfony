@@ -8,6 +8,8 @@ use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Geo\ValueObject\Canton;
+use App\Portal\Command\ApprovePartnerSubmission;
+use App\Shared\Uid\EntityId;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Search\LandingFixtures;
 use App\Tests\Support\Venues\DetailVenues;
@@ -104,7 +106,7 @@ final class SitemapTest extends WebTestCase
 
         $xml = $this->fetch('/sitemap-pages.xml');
 
-        self::assertSame(['http://localhost/', 'http://localhost/locations', 'http://localhost/fuer-locations', 'http://localhost/in-meiner-naehe', 'http://localhost/impressum', 'http://localhost/datenschutz'], $this->values($xml, 'loc', self::SITEMAP_NS));
+        self::assertSame(['http://localhost/', 'http://localhost/locations', 'http://localhost/fuer-locations', 'http://localhost/backlink', 'http://localhost/in-meiner-naehe', 'http://localhost/impressum', 'http://localhost/datenschutz'], $this->values($xml, 'loc', self::SITEMAP_NS));
         self::assertCount(3, $xml->getElementsByTagNameNS(self::SITEMAP_NS, 'lastmod'));
         $this->assertValid($xml, 'sitemap-with-images.xsd');
     }
@@ -132,6 +134,7 @@ final class SitemapTest extends WebTestCase
         // Aargau (2 venues) is under the threshold, Tessin (3) is marked not indexable: neither is listed.
         self::assertSame([
             'http://localhost/' => '2026-03-01T10:00:00+00:00',
+            'http://localhost/backlink' => null,
             'http://localhost/datenschutz' => null,
             'http://localhost/fuer-locations' => null,
             'http://localhost/impressum' => null,
@@ -160,6 +163,41 @@ final class SitemapTest extends WebTestCase
 
         self::assertSame('2026-05-01T10:00:00+00:00', $lastmods['http://localhost/zuerich'] ?? null);
         self::assertSame('2026-01-01T10:00:00+00:00', $lastmods['http://localhost/locations'] ?? null);
+    }
+
+    public function test_the_partner_page_is_listed_only_once_a_partner_is_approved_with_that_date(): void
+    {
+        $id = EntityId::generate();
+        $this->connection->insert('partner_submissions', [
+            'id' => $id,
+            'name' => 'Blumen Muster',
+            'website' => 'https://blumen-muster.ch',
+            'email' => 'hallo@blumen-muster.ch',
+            'category' => 'floristik',
+            'logo' => '{"width":400,"height":200,"dominantColor":"#aabbcc","variants":{"widths":[360],"formats":["jpg"]}}',
+            'logo_extension' => 'png',
+            'submitted_at' => '2026-11-30 10:00:00+00',
+        ]);
+
+        $before = $this->lastmods($this->fetch('/sitemap-pages.xml'));
+
+        self::assertArrayHasKey('http://localhost/backlink', $before);
+        self::assertNull($before['http://localhost/backlink']);
+        self::assertArrayNotHasKey('http://localhost/partner', $before);
+
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        self::assertInstanceOf(MessageBusInterface::class, $bus);
+        $bus->dispatch(new ApprovePartnerSubmission($id));
+        $this->connection->executeStatement("UPDATE partner_submissions SET decided_at = '2026-12-01 10:00:00+00'");
+
+        $xml = $this->fetch('/sitemap-pages.xml');
+        $after = $this->lastmods($xml);
+
+        self::assertSame('2026-12-01T10:00:00+00:00', $after['http://localhost/partner'] ?? null);
+        self::assertSame(['http://localhost/fuer-locations', 'http://localhost/backlink', 'http://localhost/partner', 'http://localhost/in-meiner-naehe'], \array_slice(array_keys($after), 2, 4));
+        $this->assertValid($xml, 'sitemap-with-images.xsd');
+        $this->client->request('GET', '/partner');
+        self::assertResponseIsSuccessful();
     }
 
     public function test_without_venues_the_listing_has_no_lastmod(): void

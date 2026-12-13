@@ -545,3 +545,130 @@ offer:
         email: E-Mail
         phone: Telefon
         reply_note: Antworte direkt auf diese E-Mail, deine Antwort geht an {name}.
+# The categories of a partner on /partner and in the form on /backlink (#84): PartnerCategory::trans().
+partner:
+    category:
+        location: Location
+        fotograf: Fotografie
+        floristik: Floristik
+        dj_musik: DJ & Musik
+        catering: Catering
+        planung: Hochzeitsplanung
+        trauredner: Freie Trauung
+        mode_beauty: Mode & Beauty
+        sonstiges: Sonstiges
+# The badge page /backlink (#84). The form's choices are built in PartnerSubmissionType.
+backlink:
+    form:
+        category:
+            placeholder: Bitte wählen
+            group_location: Location
+            group_service: Dienstleister
+        region:
+            placeholder: Bitte wählen
+            whole_country: Ganze Schweiz
+        heading: Partner werden
+        field:
+            logo: Dein Logo
+            name: Name
+            site: Website
+            email: E-Mail
+            category: Kategorie
+            region: Region
+            website: Dieses Feld bitte leer lassen
+        logo_hint: (JPG, PNG oder WebP, mind. 360 Pixel breit, max. 5 MB)
+        submit: Eintrag senden
+        privacy: 'Wir prüfen deinen Eintrag. Logo, Name und Website zeigen wir nach der Freigabe auf der Partnerseite, deine E-Mail sieht nur unser Team.'
+        privacy_link: Datenschutz
+        error:
+            summary: Bitte prüfe deine Angaben.
+            rate_limited: Du hast gerade mehrere Einträge gesendet. Bitte versuche es später noch einmal.
+    title: 'Badge für deine Website | Hochzeitslocation'
+    meta_description: 'Zeig auf deiner Website, dass du auf hochzeitslocation.ch bist: Badge hell oder dunkel herunterladen und als Partner eintragen.'
+    heading: Badge für deine Website
+    intro:
+        badge: Du bist eine Hochzeitslocation oder arbeitest für Hochzeiten? Zeig es auf deiner Website mit unserem Badge.
+        partner: Trag dich unten als Partner ein. Nach dem Senden bekommst du den Code zum Einbauen. Sobald wir deinen Eintrag freigeben, zeigen wir dich auf unserer Partnerseite.
+    badges:
+        heading: Das Badge
+        alt: 'Badge hochzeitslocation.ch, {name}'
+        light:
+            name: Hell
+            hint: Für helle Hintergründe
+        dark:
+            name: Dunkel
+            hint: Für dunkle Hintergründe
+        download_svg: SVG herunterladen
+        download_png: PNG herunterladen
+    confirmation:
+        heading: Danke! Dein Eintrag ist bei uns.
+        text: Wir prüfen ihn und zeigen dich danach auf unserer Partnerseite. Bau bis dahin das Badge auf deiner Website ein.
+    embed:
+        lead: Kopiere einen dieser Codes in deine Website.
+        label:
+            hell: Badge hell
+            dunkel: Badge dunkel
+            text: Nur Text-Link
+    # The card on a manager's location page in /konto (#84).
+    konto:
+        heading: Badge für deine Website
+        text_venue: Das Badge verlinkt direkt auf die Seite deiner Location bei uns.
+        text_home: Das Badge verlinkt auf unsere Startseite. Sobald deine Location online ist, verlinkt es auf ihre Seite.
+        partner_link: Als Partner eintragen
+# The staff queue of partner submissions /admin/partner (#84).
+admin:
+    partners:
+        title: Partner
+        nav: Partner
+        tabs_label: Partner nach Status
+        tab:
+            submitted: Eingereicht
+            approved: Freigegeben
+            rejected: Abgelehnt
+        table_label: Partner-Einreichungen
+        column:
+            logo: Logo
+            name: Name
+            category: Kategorie
+            region: Region
+            date: Eingereicht am
+            link: Link
+            actions: Aktionen
+        whole_country: Ganze Schweiz
+        link:
+            found: Link gefunden
+            not_found: Link nicht gefunden
+            unchecked: Noch nicht geprüft
+            checked_at: 'geprüft am {date}'
+        action:
+            approve: Freigeben
+            approve_for: '{name} freigeben'
+            reject: Ablehnen
+            reject_for: '{name} ablehnen'
+        empty:
+            title: Keine Partner in diesem Status
+            text: Sendet jemand das Partner-Formular auf /backlink, erscheint die Einreichung unter «Eingereicht».
+        pagination:
+            label: Seiten
+            previous: Zurück
+            next: Weiter
+        flash:
+            approved: Partner freigegeben. Er erscheint jetzt auf /partner.
+            rejected: Partner abgelehnt.
+            gone: Diese Einreichung gibt es nicht mehr, oder sie ist schon so entschieden.
+            action_failed: Das hat nicht geklappt. Bitte noch einmal versuchen.
+# The public partner page /partner (#84): the approved partners by category, and the footer link to it.
+partners:
+    title: 'Unsere Partner | Hochzeitslocation'
+    meta_description: 'Locations, Fotografie, Floristik und mehr: unsere Partner für deine Hochzeit in der Schweiz, nach Kategorie.'
+    heading: Unsere Partner
+    intro: Diese Locations und Dienstleister zeigen unser Badge auf ihrer Website. Klick auf einen Namen, um ihre Website zu öffnen.
+    group_location: Locations
+    logo_alt: 'Logo von {name}'
+    whole_country: Ganze Schweiz
+    empty: Hier stehen bald unsere ersten Partner.
+    join:
+        heading: Partner werden
+        text: Du willst auch hier stehen? Bau unser Badge auf deiner Website ein und trag dich als Partner ein.
+        link: Badge holen und eintragen
+    footer_link: Partner

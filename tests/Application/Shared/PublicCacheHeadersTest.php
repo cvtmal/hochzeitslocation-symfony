@@ -88,6 +88,9 @@ final class PublicCacheHeadersTest extends WebTestCase
         yield 'datenschutz' => ['datenschutz', 'GET', '/datenschutz', 200, self::PAGE, null];
         yield 'offer' => ['portal_offer', 'GET', '/fuer-locations', 200, self::PAGE, null];
         yield 'offer request' => ['portal_offer_request', 'POST', '/fuer-locations/anfrage', 303, self::PRIVATE, null];
+        yield 'backlink' => ['portal_backlink', 'GET', '/backlink', 200, self::PAGE, null];
+        yield 'backlink submit, honeypot' => ['portal_backlink_submit', 'POST', '/backlink/einreichen', 303, self::PRIVATE, null];
+        yield 'partner page' => ['portal_partners', 'GET', '/partner', 200, self::PAGE, null];
         yield 'near me' => ['nearby', 'GET', '/in-meiner-naehe', 200, self::PAGE, null];
         yield 'near me with a place' => ['nearby', 'GET', '/in-meiner-naehe?ort=8001', 200, self::PAGE, null];
         yield 'sitemap index' => ['sitemap', 'GET', '/sitemap.xml', 200, self::PAGE, null];
@@ -154,6 +157,7 @@ final class PublicCacheHeadersTest extends WebTestCase
 
     /**
      * Every POST route takes the inquiry's body, which the routes without a form ignore; the package request has its own form.
+     * The partner form posts only its filled honeypot, a 303 with nothing stored: the multipart upload is BacklinkTest's.
      *
      * @param array<string, mixed> $inquiryBody
      *
@@ -163,6 +167,7 @@ final class PublicCacheHeadersTest extends WebTestCase
     {
         return match ($route) {
             'portal_offer_request' => ['_token' => 'csrf-token'] + PackageRequestFields::valid(),
+            'portal_backlink_submit' => ['partner_submission' => ['website' => 'https://spam.example', '_token' => 'csrf-token']],
             default => $inquiryBody,
         };
     }

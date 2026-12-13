@@ -1,0 +1,17 @@
+{#
+    The badge's three embed codes (#84, R-50), each in a read-only text field to copy. Params: target (the URL or path
+    the codes link, null for the home page), id_prefix (the fields' ids, default `badge-embed`; one prefix per page),
+    admin (bool: the back-office field classes of `styles/admin.scss`, for /konto). The codes are plain strings and
+    print escaped. Used on /backlink's confirmation; a manager's venue in /konto gets the same codes.
+#}
+{%- set admin = admin|default(false) -%}
+{%- set id_prefix = id_prefix|default('badge-embed') -%}
+<div class="badge-embed{{ admin ? ' form-grid' }}">
+    <p class="badge-embed__lead{{ admin ? ' field--wide' }}">{{ 'backlink.embed.lead'|trans({}, 'portal') }}</p>
+    {%- for c in badge_embed_codes(target) %}
+    <div class="badge-embed__item{{ admin ? ' field' }}">
+        <label class="{{ admin ? 'field__label' : 'inquiry-form__label' }}" for="{{ id_prefix }}-{{ c.key }}">{{ ('backlink.embed.label.' ~ c.key)|trans({}, 'portal') }}</label>
+        <textarea class="{{ admin ? 'badge-embed__code' : 'text-input__field badge-embed__code' }}" id="{{ id_prefix }}-{{ c.key }}" rows="3" readonly>{{ c.code }}</textarea>
+    </div>
+    {%- endfor %}
+</div>

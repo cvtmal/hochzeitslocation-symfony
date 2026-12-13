@@ -178,6 +178,32 @@ package_request:
         required: Bitte wähle ein Paket.
     message:
         too_long: Die Nachricht darf höchstens 2000 Zeichen lang sein.
+partner_submission:
+    logo:
+        required: Bitte wähle dein Logo aus.
+        empty: Die Datei ist leer.
+        type: Bitte lade ein JPG, PNG oder WebP hoch (kein SVG).
+        too_large: Das Logo darf höchstens 5 MB gross sein.
+        too_narrow: Das Logo muss mindestens 360 Pixel breit sein.
+        too_many_pixels: Das Logo hat zu viele Pixel. Bitte lade eine kleinere Version hoch.
+        unreadable: Das Logo lässt sich nicht lesen. Bitte lade ein JPG, PNG oder WebP hoch.
+        failed: Das Hochladen hat nicht geklappt. Bitte versuche es noch einmal.
+    name:
+        required: Bitte gib deinen Namen oder den deiner Firma an.
+        too_long: Der Name darf höchstens 120 Zeichen lang sein.
+        invalid: Der Name enthält ungültige Zeichen.
+    site:
+        required: Bitte gib deine Website an.
+        too_long: Die Adresse darf höchstens 255 Zeichen lang sein.
+        invalid: Bitte gib eine gültige Website an, zum Beispiel «https://example.ch».
+    email:
+        required: Bitte gib deine E-Mail-Adresse an.
+        invalid: Bitte gib eine gültige E-Mail-Adresse an.
+        too_long: Die E-Mail-Adresse darf höchstens 180 Zeichen lang sein.
+    category:
+        required: Bitte wähle eine Kategorie.
+    region:
+        required: Bitte wähle eine Region.
 portal:
     onboarding:
         town_required: Bitte gib PLZ und Ort an.

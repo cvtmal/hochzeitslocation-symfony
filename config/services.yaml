@@ -66,6 +66,12 @@ services:
         arguments:
             $apiKey: '%env(string:default::GOOGLE_PLACES_API_KEY)%'
 
+    # The nightly partner link check (#84): any host, so no scoped client; private and reserved
+    # addresses are refused on every hop, redirects included (App\Portal\PartnerLinkChecker).
+    app.partner_link_client:
+        class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
+        arguments: ['@http_client']
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 

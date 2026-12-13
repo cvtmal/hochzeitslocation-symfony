@@ -15,6 +15,8 @@
 # `portal_package_request` (#67) guards POST /fuer-locations/anfrage, the price page's request for a paid
 # package: 5 per hour per client IP, consumed only after the form is valid. Its own budget, so a request
 # takes nothing from register and forgot.
+# `portal_partner_submit` (#84) guards POST /backlink/einreichen, the partner form of the badge page: 5 per hour
+# per client IP, consumed only after the form is valid. Its own budget, like #67's.
 framework:
     rate_limiter:
         phone_reveal:
@@ -47,6 +49,11 @@ framework:
             limit: 5
             interval: '1 hour'
             cache_pool: cache.portal_package_request
+        portal_partner_submit:
+            policy: sliding_window
+            limit: 5
+            interval: '1 hour'
+            cache_pool: cache.portal_partner_submit
     cache:
         pools:
             cache.phone_reveal:
@@ -60,6 +67,8 @@ framework:
             cache.stats_collect:
                 adapter: cache.app
             cache.portal_package_request:
+                adapter: cache.app
+            cache.portal_partner_submit:
                 adapter: cache.app
 
 # Tests clear the pools in setUp(): an array adapter would not work there, because the test client

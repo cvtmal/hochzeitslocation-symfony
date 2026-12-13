@@ -78,6 +78,7 @@ final class RateLimiterLockTest extends KernelTestCase
         yield 'phone_reveal' => ['phone_reveal', 'cache.phone_reveal'];
         yield 'portal_register' => ['portal_register', 'cache.portal_register'];
         yield 'portal_package_request' => ['portal_package_request', 'cache.portal_package_request'];
+        yield 'portal_partner_submit' => ['portal_partner_submit', 'cache.portal_partner_submit'];
         yield 'portal_upload' => ['portal_upload', 'cache.portal_upload'];
     }
 

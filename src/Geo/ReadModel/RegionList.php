@@ -7,8 +7,8 @@ namespace App\Geo\ReadModel;
 use Doctrine\DBAL\Connection;
 
 /**
- * The regions with `stated` set: those a venue is put in by hand, because no rule can
- * decide them.
+ * Region options: the regions with `stated` set (those a venue is put in by hand, because no
+ * rule can decide them), and the hubs (#84, the region select of the partner form).
  */
 final class RegionList
 {
@@ -23,6 +23,16 @@ final class RegionList
     public function stated(): array
     {
         $rows = $this->connection->fetchAllAssociative('SELECT id, slug, name FROM regions WHERE stated ORDER BY name, slug');
+
+        return array_map(self::option(...), $rows);
+    }
+
+    /**
+     * @return list<RegionOption> the hubs, by name
+     */
+    public function hubs(): array
+    {
+        $rows = $this->connection->fetchAllAssociative("SELECT id, slug, name FROM regions WHERE type = 'hub' ORDER BY name, slug");
 
         return array_map(self::option(...), $rows);
     }

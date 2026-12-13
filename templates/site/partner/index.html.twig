@@ -1,0 +1,57 @@
+{#
+    /partner (#84, R-51): the approved partners, grouped by category (PartnerList::approvedByCategory()), each with its
+    logo (the 360 px variant in every stored format, JPEG last), its name linking its website, and the kind of location
+    or the region. Nothing but approved partners; an empty state while there is none. Built on the price page's frame
+    (`portal/_offer.scss`); the cards are `portal/_backlink.scss`'s.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'partners.title'|trans({}, 'portal') }}{% endblock %}
+
+{% block meta %}<meta name="description" content="{{ 'partners.meta_description'|trans({}, 'portal') }}">{% endblock %}
+
+{% block canonical %}<link rel="canonical" href="{{ url('portal_partners') }}">{% endblock %}
+
+{% block main %}
+    <div class="offer partners">
+        <header class="offer__head">
+            <h1 class="offer__title">{{ 'partners.heading'|trans({}, 'portal') }}</h1>
+            <div class="offer__intro">
+                <p>{{ 'partners.intro'|trans({}, 'portal') }}</p>
+            </div>
+        </header>
+
+        {%- for group in groups %}
+        <section class="offer__section" id="{{ group.category.value }}">
+            <h2 class="offer__heading">{{ group.category.value == 'location' ? 'partners.group_location'|trans({}, 'portal') : group.category|trans }}</h2>
+            <ul class="partner-cards">
+                {%- for card in group.cards %}
+                <li class="partner-card">
+                    <picture class="partner-card__logo">
+                        {%- for type, url in card.logoSources %}
+                        <source type="{{ type }}" srcset="{{ url }}">
+                        {%- endfor %}
+                        <img src="{{ card.logoUrl }}" width="{{ card.logoWidth }}" height="{{ card.logoHeight }}" alt="{{ 'partners.logo_alt'|trans({name: card.name}, 'portal') }}" loading="lazy" decoding="async">
+                    </picture>
+                    <h3 class="partner-card__name"><a href="{{ card.website }}">{{ card.name }}</a></h3>
+                    <p class="partner-card__meta">
+                        {%- if card.venueKind %}{{ card.venueKind|trans }} · {% endif -%}
+                        {{ card.regionName ?? 'partners.whole_country'|trans({}, 'portal') }}
+                    </p>
+                </li>
+                {%- endfor %}
+            </ul>
+        </section>
+        {%- else %}
+        <section class="offer__section">
+            <p class="partners__empty">{{ 'partners.empty'|trans({}, 'portal') }}</p>
+        </section>
+        {%- endfor %}
+
+        <section class="offer__section" id="mitmachen">
+            <h2 class="offer__heading">{{ 'partners.join.heading'|trans({}, 'portal') }}</h2>
+            <p>{{ 'partners.join.text'|trans({}, 'portal') }}</p>
+            <p><a class="partners__join" href="{{ path('portal_backlink') }}">{{ 'partners.join.link'|trans({}, 'portal') }}</a></p>
+        </section>
+    </div>
+{% endblock %}

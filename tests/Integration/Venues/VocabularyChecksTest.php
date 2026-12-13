@@ -7,6 +7,9 @@ namespace App\Tests\Integration\Venues;
 use App\Admin\ValueObject\AdminRole;
 use App\Admin\ValueObject\AuditActorType;
 use App\Geo\ValueObject\RegionType;
+use App\Portal\ValueObject\PartnerCategory;
+use App\Portal\ValueObject\PartnerLinkState;
+use App\Portal\ValueObject\PartnerStatus;
 use App\Portal\ValueObject\PortalVenueAccessStatus;
 use App\Portal\ValueObject\SubmissionStatus;
 use App\Shared\ValueObject\LandingPageType;
@@ -55,6 +58,10 @@ final class VocabularyChecksTest extends KernelTestCase
         yield 'region type' => ['chk_regions_type', RegionType::class];
         yield 'venue region source' => ['chk_venue_regions_source', VenueRegionSource::class];
         yield 'landing page type' => ['chk_landing_pages_type', LandingPageType::class];
+        yield 'partner category' => ['chk_partner_submissions_category', PartnerCategory::class];
+        yield 'partner venue kind' => ['chk_partner_submissions_venue_kind', VenueKind::class];
+        yield 'partner status' => ['chk_partner_submissions_status', PartnerStatus::class];
+        yield 'partner link state' => ['chk_partner_submissions_link_state', PartnerLinkState::class];
     }
 
     /**

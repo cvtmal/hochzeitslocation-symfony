@@ -36,6 +36,8 @@ legal:
             retention: Wir speichern sie, solange wir sie für die Zusammenarbeit brauchen. Verlangst du die Löschung, löschen wir sie früher.
             # The form on /fuer-locations (#67): the request becomes an activity and a task on the Location's card in the CRM.
             request: 'Wenn du uns über das Formular auf der Seite «Für Locations» schreibst, speichern wir deine Angaben: Name, Location, E-Mail-Adresse, das gewünschte Paket sowie Telefonnummer und Nachricht, falls du sie angibst. Wir nutzen sie, um deine Anfrage zu beantworten, und führen den Kontakt danach in unserer Kundenkartei.'
+        # The partner form on /backlink (#84): the listing on /partner and the nightly link check.
+        partner: 'Wenn du dich über das Formular auf der Seite «Backlink» als Partner meldest, speichern wir Logo, Name, Website, E-Mail-Adresse, Kategorie und Region. Schalten wir dich frei, zeigen wir Logo, Name und Website auf der Seite «Partner»; deine E-Mail-Adresse sehen nur wir, um dich zu kontaktieren. Jede Nacht rufen wir die angegebene Website einmal auf und prüfen, ob sie auf uns verlinkt.'
         merkliste:
             title: Merkliste und Cookie
             text: 'Die Merkliste funktioniert ohne Konto. Dafür setzen wir ein einziges Cookie mit dem Namen «merkliste». Es merkt sich, welche Locations du gespeichert hast. Es ist für diese Funktion nötig, darum fragen wir nicht nach deiner Einwilligung.'

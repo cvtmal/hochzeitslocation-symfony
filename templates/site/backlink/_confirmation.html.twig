@@ -1,0 +1,7 @@
+{# The thanks after a partner submission, on the signed ?gesendet=1, with the embed codes. Constant: no personal data, so it stays cacheable. The page prints the section's heading, so this one is an h3. No params. #}
+<div class="inquiry-form inquiry-form--sent">
+    <span class="inquiry-form__sent-icon">{{ icon('check') }}</span>
+    <h3 class="offer-request__sent-title">{{ 'backlink.confirmation.heading'|trans({}, 'portal') }}</h3>
+    <p>{{ 'backlink.confirmation.text'|trans({}, 'portal') }}</p>
+    {{ include('portal/_badge_embed.html.twig', {target: null}, with_context = false) }}
+</div>

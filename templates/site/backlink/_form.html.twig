@@ -1,0 +1,52 @@
+{#
+    The partner form on /backlink (#84). Params: form. The page prints the section's heading, so there is none here.
+    No JS. An error is text linked to its field with aria-describedby, plus aria-invalid, as in the price page's form
+    (`site/offer/_form.html.twig`), whose inquiry-form classes it reuses. The logo field's hint sits in its label.
+#}
+{% macro field(field, label, hint = null) %}
+    {%- set errors = field.vars.errors -%}
+    {%- set attr = field.vars.attr|merge({class: 'inquiry-form__control'}) -%}
+    {%- if errors|length > 0 %}{% set attr = attr|merge({'aria-invalid': 'true', 'aria-describedby': field.vars.id ~ '_error'}) %}{% endif -%}
+    <div class="inquiry-form__field">
+        <label class="inquiry-form__label" for="{{ field.vars.id }}">{{ label }}{% if hint %} <span class="inquiry-form__hint">{{ hint }}</span>{% endif %}</label>
+        {{ form_widget(field, {attr: attr}) }}
+        {% if errors|length > 0 %}<p class="inquiry-form__error" id="{{ field.vars.id }}_error">{{ icon('info', {class: 'icon--sm'}) }}<span>{% for error in errors %}{{ error.message }}{% if not loop.last %} {% endif %}{% endfor %}</span></p>{% endif %}
+    </div>
+{% endmacro %}
+{% import _self as partner %}
+<div class="inquiry-form">
+    {% if not form.vars.valid %}
+        <div class="inquiry-form__summary" role="alert">
+            {{ icon('info') }}
+            <div>
+                <p>{{ 'backlink.form.error.summary'|trans({}, 'portal') }}</p>
+                {% if form.vars.errors|length > 0 %}
+                    <ul>{% for error in form.vars.errors %}<li>{{ error.message }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+    {{ form_start(form, {attr: {class: 'inquiry-form__form'}}) }}
+        <div class="inquiry-form__row">
+            {{ partner.field(form.name, 'backlink.form.field.name'|trans({}, 'portal')) }}
+            {{ partner.field(form.site, 'backlink.form.field.site'|trans({}, 'portal')) }}
+        </div>
+        <div class="inquiry-form__row">
+            {{ partner.field(form.email, 'backlink.form.field.email'|trans({}, 'portal')) }}
+            {{ partner.field(form.category, 'backlink.form.field.category'|trans({}, 'portal')) }}
+        </div>
+        <div class="inquiry-form__row">
+            {{ partner.field(form.region, 'backlink.form.field.region'|trans({}, 'portal')) }}
+            {{ partner.field(form.logo, 'backlink.form.field.logo'|trans({}, 'portal'), 'backlink.form.logo_hint'|trans({}, 'portal')) }}
+        </div>
+        <div class="inquiry-form__trap">
+            <label for="{{ form.website.vars.id }}">{{ 'backlink.form.field.website'|trans({}, 'portal') }}</label>
+            {{ form_widget(form.website) }}
+        </div>
+        {{ form_rest(form) }}
+        <div class="inquiry-form__actions">
+            {{ include('components/_button.html.twig', {label: 'backlink.form.submit'|trans({}, 'portal'), type: 'submit', size: 'lg'}, with_context = false) }}
+            <p class="inquiry-form__privacy">{{ 'backlink.form.privacy'|trans({}, 'portal') }} <a href="{{ path('datenschutz') }}">{{ 'backlink.form.privacy_link'|trans({}, 'portal') }}</a></p>
+        </div>
+    {{ form_end(form) }}
+</div>

@@ -1,0 +1,134 @@
+{% extends 'admin/base.html.twig' %}
+
+{#
+    The partner queue (`PartnerReviewController`, #84). status: PartnerStatus of the open tab; statuses: all cases;
+    counts: map status value => count; rows: list<PartnerSubmissionRow>; page, last_page, total, per_page.
+#}
+
+{% block title %}{{ 'admin.partners.title'|trans({}, 'portal') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item" aria-current="page">{{ 'admin.partners.title'|trans({}, 'portal') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'admin.partners.title'|trans({}, 'portal') }}</h1>
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    {% set labels = {
+        submitted: 'admin.partners.tab.submitted'|trans({}, 'portal'),
+        approved: 'admin.partners.tab.approved'|trans({}, 'portal'),
+        rejected: 'admin.partners.tab.rejected'|trans({}, 'portal'),
+    } %}
+    {% set tabs = [] %}
+    {% for case in statuses %}
+        {% set tabs = tabs|merge([{
+            label: labels[case.value],
+            href: path('admin_portal_partners', case.value == 'submitted' ? {} : {status: case.value}),
+            count: counts[case.value],
+            active: case == status,
+        }]) %}
+    {% endfor %}
+    {{ include('admin/components/_tabs.html.twig', {label: 'admin.partners.tabs_label'|trans({}, 'portal'), items: tabs}, with_context = false) }}
+
+    {% embed 'admin/components/_table.html.twig' with {
+        label: 'admin.partners.table_label'|trans({}, 'portal'),
+        id: 'partner-submissions',
+        columns: [
+            {label: 'admin.partners.column.logo'|trans({}, 'portal')},
+            {label: 'admin.partners.column.name'|trans({}, 'portal')},
+            {label: 'admin.partners.column.category'|trans({}, 'portal')},
+            {label: 'admin.partners.column.region'|trans({}, 'portal')},
+            {label: 'admin.partners.column.date'|trans({}, 'portal')},
+            {label: 'admin.partners.column.link'|trans({}, 'portal')},
+        ],
+        actions_label: 'admin.partners.column.actions'|trans({}, 'portal'),
+        rows: rows,
+        page: page,
+        last_page: last_page,
+        total: total,
+        per_page: per_page,
+    } only %}
+        {% block rows %}
+            {% for row in rows %}
+                {% embed 'admin/components/_table_row.html.twig' with {actions_column: true, row: row} only %}
+                    {% block cells %}
+                        <td><img src="{{ row.logoUrl }}" alt="" width="72" loading="lazy"></td>
+                        <td>
+                            <strong>{{ row.name }}</strong><br>
+                            <a href="{{ row.website }}" rel="noopener noreferrer nofollow" target="_blank">{{ row.website }}</a><br>
+                            <a class="muted" href="mailto:{{ row.email }}">{{ row.email }}</a>
+                        </td>
+                        <td>
+                            {{- row.category|trans -}}
+                            {%- if row.venueKind %}<br><span class="muted">{{ row.venueKind|trans }}</span>{% endif -%}
+                        </td>
+                        <td>{{ row.regionName ?? 'admin.partners.whole_country'|trans({}, 'portal') }}</td>
+                        <td class="muted">{{ row.submittedAt|swiss_date }}</td>
+                        <td>
+                            {%- if row.linkState is null -%}
+                                {{ include('admin/components/_pill.html.twig', {label: 'admin.partners.link.unchecked'|trans({}, 'portal')}, with_context = false) }}
+                            {%- else -%}
+                                {%- if row.linkState.value == 'found' -%}
+                                    {{ include('admin/components/_pill.html.twig', {label: 'admin.partners.link.found'|trans({}, 'portal'), tone: 'green', dot: true}, with_context = false) }}
+                                {%- else -%}
+                                    {{ include('admin/components/_pill.html.twig', {label: 'admin.partners.link.not_found'|trans({}, 'portal'), tone: 'red', dot: true}, with_context = false) }}
+                                {%- endif -%}
+                                {%- if row.linkCheckedAt %}<br><span class="muted">{{ 'admin.partners.link.checked_at'|trans({date: row.linkCheckedAt|swiss_date}, 'portal') }}</span>{% endif -%}
+                            {%- endif -%}
+                        </td>
+                    {% endblock %}
+                    {% block actions %}
+                        {# One form, so the two buttons sit side by side; the second posts to its own route through formaction.
+                           Only the decisions that change something are offered. #}
+                        <form method="post" action="{{ path('admin_portal_partner_approve', {id: row.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                            {% if row.status.value != 'approved' %}
+                                {{ include('admin/components/_button.html.twig', {
+                                    label: 'admin.partners.action.approve'|trans({}, 'portal'),
+                                    size: 'sm', variant: 'primary', type: 'submit',
+                                    attributes: {'aria-label': 'admin.partners.action.approve_for'|trans({name: row.name}, 'portal')},
+                                }, with_context = false) }}
+                            {% endif %}
+                            {% if row.status.value != 'rejected' %}
+                                {{ include('admin/components/_button.html.twig', {
+                                    label: 'admin.partners.action.reject'|trans({}, 'portal'),
+                                    size: 'sm', variant: 'ghost', type: 'submit',
+                                    attributes: {
+                                        'aria-label': 'admin.partners.action.reject_for'|trans({name: row.name}, 'portal'),
+                                        formaction: path('admin_portal_partner_reject', {id: row.id}),
+                                    },
+                                }, with_context = false) }}
+                            {% endif %}
+                        </form>
+                    {% endblock %}
+                {% endembed %}
+            {% endfor %}
+        {% endblock %}
+        {% block empty %}
+            {{ include('admin/components/_empty.html.twig', {
+                icon: 'external-link',
+                title: 'admin.partners.empty.title'|trans({}, 'portal'),
+                text: 'admin.partners.empty.text'|trans({}, 'portal'),
+            }, with_context = false) }}
+        {% endblock %}
+        {% block foot %}
+            {% if total > 0 %}
+                {{ include('admin/components/_pagination.html.twig', {
+                    page: page,
+                    last_page: last_page,
+                    total: total,
+                    per_page: per_page,
+                    label: 'admin.partners.pagination.label'|trans({}, 'portal'),
+                    previous_label: 'admin.partners.pagination.previous'|trans({}, 'portal'),
+                    next_label: 'admin.partners.pagination.next'|trans({}, 'portal'),
+                }, with_context = false) }}
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

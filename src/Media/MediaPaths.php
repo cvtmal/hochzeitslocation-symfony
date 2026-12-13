@@ -64,6 +64,30 @@ final class MediaPaths
         return \sprintf('%s/%d/%s.pdf', self::URL_PREFIX, $venueNumber, $documentId);
     }
 
+    /**
+     * The original of a partner's logo (#84): `<media_root>/partners/<id>.<ext>`.
+     */
+    public function partnerLogoOriginal(string $id, string $extension): string
+    {
+        return \sprintf('%s/partners/%s.%s', rtrim($this->mediaRoot, '/'), $id, $extension);
+    }
+
+    /**
+     * Where a partner logo's variants live: `<public dir>/partners`, served as `/media/partners/…`.
+     */
+    public function partnerLogoDirectory(): string
+    {
+        return rtrim($this->publicDirectory, '/').'/partners';
+    }
+
+    /**
+     * The URL of one variant ImageVariantGenerator::generate() wrote into partnerLogoDirectory() under the basename `$id`.
+     */
+    public static function partnerLogoUrl(string $id, int $width, ImageFormat $format): string
+    {
+        return \sprintf('%s/partners/%s-%d.%s', self::URL_PREFIX, $id, $width, $format->value);
+    }
+
     public function mediaRoot(): string
     {
         return $this->mediaRoot;

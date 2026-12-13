@@ -1,0 +1,58 @@
+{#
+    /backlink (#84, R-50): the badge for download and the partner form. The GET passes partner_form (a fresh form),
+    the POST's re-render the bound one. On the signed ?gesendet=1 (backlink_sent()) the form's section shows the
+    thanks and the embed codes instead. No query and no session, so the page stays cacheable. Built from the price
+    page's frame (`portal/_offer.scss`) and the inquiry form's card; only the badge tiles are this page's own.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'backlink.title'|trans({}, 'portal') }}{% endblock %}
+
+{% block meta %}<meta name="description" content="{{ 'backlink.meta_description'|trans({}, 'portal') }}">{% endblock %}
+
+{% block canonical %}<link rel="canonical" href="{{ url('portal_backlink') }}">{% endblock %}
+
+{% block main %}
+    {%- set sent = backlink_sent() -%}
+    <div class="offer backlink">
+        <header class="offer__head">
+            <h1 class="offer__title">{{ 'backlink.heading'|trans({}, 'portal') }}</h1>
+            <div class="offer__intro">
+                <p>{{ 'backlink.intro.badge'|trans({}, 'portal') }}</p>
+                <p>{{ 'backlink.intro.partner'|trans({}, 'portal') }}</p>
+            </div>
+        </header>
+
+        <section class="offer__section" id="badge">
+            <h2 class="offer__heading">{{ 'backlink.badges.heading'|trans({}, 'portal') }}</h2>
+            <ul class="backlink-badges">
+                {%- for badge in [
+                    {key: 'hell', name: 'backlink.badges.light.name'|trans({}, 'portal'), hint: 'backlink.badges.light.hint'|trans({}, 'portal')},
+                    {key: 'dunkel', name: 'backlink.badges.dark.name'|trans({}, 'portal'), hint: 'backlink.badges.dark.hint'|trans({}, 'portal')},
+                ] %}
+                {%- set file = 'badge/hochzeitslocation-' ~ badge.key %}
+                <li class="backlink-badge">
+                    <div class="backlink-badge__preview backlink-badge__preview--{{ badge.key }}">
+                        <img src="{{ asset(file ~ '.svg') }}" alt="{{ 'backlink.badges.alt'|trans({name: badge.name}, 'portal') }}" width="210" height="56">
+                    </div>
+                    <h3 class="backlink-badge__name">{{ badge.name }}</h3>
+                    <p class="backlink-badge__hint">{{ badge.hint }}</p>
+                    <p class="backlink-badge__downloads">
+                        <a href="{{ asset(file ~ '.svg') }}" download>{{ 'backlink.badges.download_svg'|trans({}, 'portal') }}</a>
+                        <a href="{{ asset(file ~ '.png') }}" download>{{ 'backlink.badges.download_png'|trans({}, 'portal') }}</a>
+                    </p>
+                </li>
+                {%- endfor %}
+            </ul>
+        </section>
+
+        <section class="offer__section" id="{{ constant('App\\Portal\\Form\\PartnerSubmissionFormFactory::SECTION') }}">
+            <h2 class="offer__heading">{{ 'backlink.form.heading'|trans({}, 'portal') }}</h2>
+            {%- if sent %}
+            {{ include('site/backlink/_confirmation.html.twig', with_context = false) }}
+            {%- else %}
+            {{ include('site/backlink/_form.html.twig', {form: partner_form}, with_context = false) }}
+            {%- endif %}
+        </section>
+    </div>
+{% endblock %}

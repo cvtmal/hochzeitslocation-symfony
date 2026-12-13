@@ -120,6 +120,10 @@ final class LegalPagesTest extends WebTestCase
         self::assertStringContainsString('Verlangst du die Löschung, löschen wir sie früher', $text);
         // The request form of the price page (#67) feeds the same customer file.
         self::assertStringContainsString('über das Formular auf der Seite «Für Locations» schreibst, speichern wir deine Angaben', $text);
+        // The partner form on /backlink (#84): what /partner shows and the nightly link check.
+        self::assertStringContainsString('Formular auf der Seite «Backlink» als Partner meldest', $text);
+        self::assertStringContainsString('deine E-Mail-Adresse sehen nur wir', $text);
+        self::assertStringContainsString('Jede Nacht rufen wir die angegebene Website einmal auf', $text);
     }
 
     public function test_the_datenschutz_page_explains_the_statistics_and_how_to_refuse(): void

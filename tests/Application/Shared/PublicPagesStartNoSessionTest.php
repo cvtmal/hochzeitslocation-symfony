@@ -43,7 +43,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     private const COOKIE_ROUTES = ['merkliste', 'merkliste_toggle', 'merkliste_sync'];
 
     /** The routes outside the shared cache. Every other 2xx/3xx GET is `public` with an `s-maxage`. */
-    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'portal_offer_request', 'health', '_stats_collect'];
+    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'portal_offer_request', 'portal_backlink_submit', 'health', '_stats_collect'];
 
     public function test_no_public_page_starts_a_session_or_sets_a_cookie(): void
     {
@@ -135,6 +135,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
 
     /**
      * Every POST route takes the inquiry's body, which the routes without a form ignore; the package request has its own form.
+     * The partner form posts only its filled honeypot, a 303 with nothing stored: the multipart upload is BacklinkTest's.
      *
      * @param array<string, mixed> $inquiryBody
      *
@@ -144,6 +145,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     {
         return match ($route) {
             'portal_offer_request' => ['_token' => 'csrf-token'] + PackageRequestFields::valid(),
+            'portal_backlink_submit' => ['partner_submission' => ['website' => 'https://spam.example', '_token' => 'csrf-token']],
             default => $inquiryBody,
         };
     }

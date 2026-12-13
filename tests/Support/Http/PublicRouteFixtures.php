@@ -46,7 +46,7 @@ trait PublicRouteFixtures
         $this->inTown('Stäfa', 5);
         $gone = $this->inCanton(Canton::BE, 1, VenueStatus::Unpublished)[0];
 
-        foreach (['cache.phone_reveal', 'cache.inquiry_submit', 'cache.portal_package_request'] as $name) {
+        foreach (['cache.phone_reveal', 'cache.inquiry_submit', 'cache.portal_package_request', 'cache.portal_partner_submit'] as $name) {
             $pool = self::getContainer()->get($name);
             self::assertInstanceOf(CacheItemPoolInterface::class, $pool);
             $pool->clear();

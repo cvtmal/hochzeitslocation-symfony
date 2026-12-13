@@ -1,0 +1,167 @@
+@use '../abstracts/breakpoints' as bp;
+@use '../venues/detail/shared';
+
+// /backlink (#84): the page takes the price page's frame, head and sections (`_offer.scss`) and the inquiry form's
+// card; only the two badge tiles and the embed codes are its own. The dark badge is white, so its preview has a dark
+// ground.
+
+.backlink-badges {
+    display: grid;
+    gap: var(--space-24);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @include bp.up(md) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.backlink-badge {
+    @include shared.card;
+}
+
+.backlink-badge__preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 8rem;
+    padding: var(--space-24);
+    border: 1px solid var(--c-line-soft);
+    border-radius: var(--radius-small);
+
+    img {
+        max-width: 100%;
+        height: auto;
+    }
+}
+
+.backlink-badge__preview--dunkel {
+    border-color: var(--c-ink);
+    background: var(--c-ink);
+}
+
+.backlink-badge__name {
+    margin: var(--space-16) 0 0;
+    font-size: var(--fs-h3);
+    line-height: var(--lh-h3);
+}
+
+.backlink-badge__hint {
+    margin: 0;
+    color: var(--c-ink-muted);
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+}
+
+// 44 px high, so a link is a fair target for a thumb.
+.backlink-badge__downloads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-24);
+    margin: var(--space-8) 0 0;
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        color: var(--c-accent-strong);
+        font-weight: var(--fw-semibold);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+
+        &:hover {
+            color: var(--c-ink);
+        }
+    }
+}
+
+.badge-embed {
+    display: grid;
+    gap: var(--space-24);
+}
+
+.badge-embed > .badge-embed__lead {
+    margin: 0;
+}
+
+// A code is one long line: it wraps anywhere, so it never widens the card.
+.badge-embed__code {
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+    overflow-wrap: anywhere;
+}
+
+// /partner (#84): the approved partners, a card each, on the price page's frame like /backlink. The logo is the 360 px
+// variant, drawn at most 10rem wide and 5rem high in a framed box, so a tall logo cannot stretch a row.
+.partner-cards {
+    display: grid;
+    gap: var(--space-24);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @include bp.up(sm) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @include bp.up(lg) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.partner-card {
+    @include shared.card;
+}
+
+.partner-card__logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 7rem;
+    padding: var(--space-16);
+    border: 1px solid var(--c-line-soft);
+    border-radius: var(--radius-small);
+
+    img {
+        max-width: min(100%, 10rem);
+        max-height: 5rem;
+        width: auto;
+        height: auto;
+    }
+}
+
+.partner-card__name {
+    margin: var(--space-16) 0 0;
+    font-size: var(--fs-h3);
+    line-height: var(--lh-h3);
+    overflow-wrap: anywhere;
+
+    a {
+        color: var(--c-accent-strong);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+
+        &:hover {
+            color: var(--c-ink);
+        }
+    }
+}
+
+.partner-card__meta {
+    margin: var(--space-4) 0 0;
+    color: var(--c-ink-muted);
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+}
+
+.partners__join {
+    color: var(--c-accent-strong);
+    font-weight: var(--fw-semibold);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:hover {
+        color: var(--c-ink);
+    }
+}
