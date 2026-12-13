@@ -4,9 +4,9 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 9
+- **CTO generation:** 10
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
-- **Wave in progress:** W2 almost done: #70, #71, #73, #74, #75 landed 13 Dec (CTO-9); #76 implementing. W3 (#77, #78) ready. `main` was red after #74 (test-order flake), fixed by `d0c373f`.
+- **Wave in progress:** W3 started 12:03 (#77, #78; #80 of W4 in lane D). CI of `d0c373f` and `02761b9` green. W2 almost done: #70, #71, #73, #74, #75 landed 13 Dec (CTO-9); #76 implementing. W3 (#77, #78) ready. `main` was red after #74 (test-order flake), fixed by `d0c373f`.
 
 ## Mechanics
 
@@ -35,8 +35,10 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| (lanes B, C, D free) | waiting for the CI runs of `d0c373f` (fix, run 49098276888) and `02761b9` (#70) | — | B · 8002, C · 8003, D · 8004 | — | After both green: #77 `profile-prices-content` and #78 `filter-set` (W3 Musts, ready now: 70, 71 landed), then #80 `guides`/#81 `curated-list` (W4 Should) |
-| #76 `landing-admin` | implement segment 1 (Phases 0–5) running **as a background session** | `c76-impl` (11:07; id `8affaf35`. Report file: `.claude/worktrees/landing-admin/.rpi-tracking/reports/c76-impl.md`) | A · 8001 | 12-13 10:12 | W2, M. Lane synced to `459531b` (#75 landed): no Phase 0.3 fallback. Next: `c76-impl-2` (Phases 6–9), `c76-review` |
+| #77 `profile-prices-content` | plan (starts at Plan) **as a background session** | `c77-plan` (12:03; id `da05ea99`) | B · 8002 | 12-13 12:03 | W3 Must, M. Report: lane `.rpi-tracking/reports/<name>.md` |
+| #78 `filter-set` | research **as a background session** | `c78-research` (12:03; id `4e5028cc`) | C · 8003 | 12-13 12:03 | W3 Must, M |
+| #80 `guides` | research **as a background session** | `c80-research` (12:03; id `5812ac83`) | D · 8004 | 12-13 12:03 | W4 Should, M |
+| #76 `landing-admin` | implement segment 2 (Phases 6–9) **as a background session** | `c76-impl-2` (11:58; id `42a36bc6`. Report: `.claude/worktrees/landing-admin/.rpi-tracking/reports/c76-impl-2.md`) | A · 8001 | 12-13 10:12 | W2, M. Segment 1 done (c76-impl, 141k, WIP 799efe5). Next: `c76-review` |
 
 ## Next actions
 
@@ -103,3 +105,4 @@ CTO-6 active since 2026-12-13 00:05 · model Opus 5.5 (checked) · handed over 0
 CTO-7 active since 2026-12-13 02:47 · model Opus 5.5 (checked) · handed over 05:58 at 215k · landed #82 `missing-venues` (`61095fc`, 03:21), #66 `landing-pages` (`2597699`, 04:18), #65 `packages` (`6632014`, 05:38) (in flight, all as background sessions: #70 implement 1, #71 research, #72 implement 2, #84 implement 3)
 CTO-8 active since 2026-12-13 05:55 · model Opus 5.5 (checked) · handed over 08:04 at 200k · landed #84 `badge-partner` (`a64c5f6`, 07:05), #72 `home-search` (`fa8d66c`, 07:39) (in flight, all as background sessions: #70 implement 2, #71 re-review, #73 plan, #74 implement 1)
 CTO-9 active since 2026-12-13 08:02 · model Opus 5.5 (checked) · handed over 11:48 at 210k · landed #71 `profile-by-package` (`af1af8f`), #73 `map-pins` (`bbdbe77`), #74 `multi-inquiry` (`b7e4eb5`), #75 `text-import` (`459531b`), fix `fix-batch-order` (`d0c373f`), #70 `venue-form-prices` (`02761b9`) (in flight as a background session: #76 implement segment 1)
+CTO-10 active since 2026-12-13 11:46 · model Opus 5.5 (checked)
