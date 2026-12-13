@@ -98,7 +98,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 71 | `profile-by-package` | W2 | R-8 | 65, 69 | — | — | Research | M | ✅ Done |
 | 72 | `home-search` | W2 | R-28 | 59, 60, 66 | — | G3 | Research | M | ✅ Done |
 | 73 | `map-pins` | W2 | R-30, R-31 | 64, 65 | — | G7 | Research | M | ✅ Done |
-| 74 | `multi-inquiry` | W2 | R-34 | 62, 65, 66 | `inquiries` (batch) | — | Research | M | Open |
+| 74 | `multi-inquiry` | W2 | R-34 | 62, 65, 66 | `inquiries` (batch) | — | Research | M | ✅ Done |
 | 75 | `text-import` | W2 | R-36 | 66 | — (data only) | G16 | Plan | S | Open |
 | 76 | `landing-admin` | W2 | R-4, R-5, R-20 | 60, 66 | creates `landing_page_slug_history` (D-033) | — | Research | M | Open |
 | 77 | `profile-prices-content` | W3 | R-8, R-12, R-13 | 70, 71 | — | — | Plan | M | Open |
