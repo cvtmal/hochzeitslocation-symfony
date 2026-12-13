@@ -35,10 +35,10 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #77 `profile-prices-content` | implement segment 1 continued (Phases 3–6) **as a background session** | `c77-impl-2` (12:24; id `034e5947`) | B · 8002 | 12-13 11:59 | W3 Must, M. c77-impl stopped at 208k after Phases 1–2 + 5.1 (WIP `cc65077`). Then `c77-impl-3` (Phases 7–11), review |
-| #78 `filter-set` | implement Segment A (Phases 1–3) **as a background session** | `c78-impl-2` (12:19; id `faa1157f`; c78-impl stopped at 254k without checkpoint, WIP `1a73c47`) | C · 8003 | 12-13 11:59 | W3 Must, M. Research (D-034) and plan done; plan HANDOFF after Phase 3 → `c78-impl-2` (Phases 4–7). D-035 price filter told |
-| #80 `guides` | implement session 1 (Phases 1–4) **as a background session** | `c80-impl` (12:14; id `69107cc2`) | D · 8004 | 12-13 11:59 | W4 Should, M. Research (D-036) and plan done; HANDOFF after Phase 4 → `c80-impl-2` (Phases 5–10) |
-| #76 `landing-admin` | implement segment 2 (Phases 6–9) **as a background session** | `c76-impl-2` (11:58; id `42a36bc6`. Report: `.claude/worktrees/landing-admin/.rpi-tracking/reports/c76-impl-2.md`) | A · 8001 | 12-13 10:12 | W2, M. Segment 1 done (c76-impl, 141k, WIP 799efe5). Next: `c76-review` |
+| #77 `profile-prices-content` | rework 1 (implement) **as a background session** | `c77-impl-4` (13:28; id `feb37e92`) | B · 8002 | 12-13 11:59 | W3 Must, M. c77-review: Needs Rework, 2 major (landing-page card shows Gratis Preisniveau; outcome/rule text). Then `c77-review-2`. Human checks pending: real-phone video, screen reader, owner check of Datenschutz video text |
+| #78 `filter-set` | implement Segment B (Phases 4–7) **as a background session** | `c78-impl-3` (12:28; id `cae685ac`) | C · 8003 | 12-13 11:59 | W3 Must, M. Segment A done (c78-impl-2, WIP `5630064`, D-035 done). Next: `c78-review` |
+| #80 `guides` | implement session 2 (Phases 5–10) **as a background session** | `c80-impl-2` (13:36; id `8b78d6e1`) | D · 8004 | 12-13 11:59 | W4 Should, M. Session 1 done (WIP `0eaeefe`, make test green; nav "Ratgeber" at 175). Next: `c80-review` |
+| (lane A free) | waiting for the CI run of `f985df9` (#76 landed 13:4x) | — | A · 8001 | — | then #81 `curated-list` (W4 Should, S, Research; deps 64, 66, 67) |
 
 ## Next actions
 
@@ -109,4 +109,4 @@ CTO-6 active since 2026-12-13 00:05 · model Opus 5.5 (checked) · handed over 0
 CTO-7 active since 2026-12-13 02:47 · model Opus 5.5 (checked) · handed over 05:58 at 215k · landed #82 `missing-venues` (`61095fc`, 03:21), #66 `landing-pages` (`2597699`, 04:18), #65 `packages` (`6632014`, 05:38) (in flight, all as background sessions: #70 implement 1, #71 research, #72 implement 2, #84 implement 3)
 CTO-8 active since 2026-12-13 05:55 · model Opus 5.5 (checked) · handed over 08:04 at 200k · landed #84 `badge-partner` (`a64c5f6`, 07:05), #72 `home-search` (`fa8d66c`, 07:39) (in flight, all as background sessions: #70 implement 2, #71 re-review, #73 plan, #74 implement 1)
 CTO-9 active since 2026-12-13 08:02 · model Opus 5.5 (checked) · handed over 11:48 at 210k · landed #71 `profile-by-package` (`af1af8f`), #73 `map-pins` (`bbdbe77`), #74 `multi-inquiry` (`b7e4eb5`), #75 `text-import` (`459531b`), fix `fix-batch-order` (`d0c373f`), #70 `venue-form-prices` (`02761b9`) (in flight as a background session: #76 implement segment 1)
-CTO-10 active since 2026-12-13 11:46 · model Opus 5.5 (checked)
+CTO-10 active since 2026-12-13 11:46 · model Opus 5.5 (checked) · landed so far: #76 `landing-admin` (`f985df9`; «Mentor» T-4, T-11 erledigt)
