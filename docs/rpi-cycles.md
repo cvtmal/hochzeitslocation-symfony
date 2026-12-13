@@ -96,7 +96,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 69 | `detail-head` | W1 | R-29 | 59, 60, 64 | — | — | Research | M | ✅ Done |
 | 70 | `venue-form-prices` | W2 | R-12, R-13 | 65 | `venues` (prices, video), `venue_translations` (three answers), creates `venue_wedding_packages`, `venue_partners` | — | Research | L | Open |
 | 71 | `profile-by-package` | W2 | R-8 | 65, 69 | — | — | Research | M | Open |
-| 72 | `home-search` | W2 | R-28 | 59, 60, 66 | — | G3 | Research | M | Open |
+| 72 | `home-search` | W2 | R-28 | 59, 60, 66 | — | G3 | Research | M | ✅ Done |
 | 73 | `map-pins` | W2 | R-30, R-31 | 64, 65 | — | G7 | Research | M | Open |
 | 74 | `multi-inquiry` | W2 | R-34 | 62, 65, 66 | `inquiries` (batch) | — | Research | M | Open |
 | 75 | `text-import` | W2 | R-36 | 66 | — (data only) | G16 | Plan | S | Open |
