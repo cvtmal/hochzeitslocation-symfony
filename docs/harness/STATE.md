@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| (lane B free) | free | — | B · 8002 | — | #79 landed `b29da46` 16:5x; CI green |
+| #85 `geo-auto` | research **as a background session** | `c85-research` (id `46b9fb4f`) | B · 8002 | 12-13 20:2x | W6 L. Started before #83 landed (reads main only); plan after #83 lands and the lane is synced |
 | (lane C free) | free | — | C · 8003 | — | — |
 | (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
 | #83 `form-cleanup` | implement segment 3 (Phase 7 FAQ list, Phase 8 validation + outcome) **as a background session** | `c83-impl-3` (20:0x; id `89925cd0`) | A · 8001 | 12-13 17:0x | W5 Should, L. Segments 1–2 done (Phases 1–6, make test green at 53a22f4). Then `c83-review` |
