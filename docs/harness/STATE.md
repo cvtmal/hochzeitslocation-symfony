@@ -35,10 +35,10 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #75 `text-import` | waiting for the CI run of `af1af8f` | — | C · 8003 | — | W2, S, starts at Plan; `content/` clone per D-022. Then #76 |
+| #75 `text-import` | plan running **as a background session** | `c75-plan` (08:58; id `f5d5a40b`. Report file: `.claude/worktrees/text-import/.rpi-tracking/reports/c75-plan.md`) | C · 8003 | 12-13 08:58 | W2, S, starts at Plan. Source `docs/harness/workbook/Toni Texte.csv`; `content/owner` cloned into the lane (D-022). Lane opened `--no-install`: implement runs make init. Then #76 |
 | #70 `venue-form-prices` | review (lands if Complete) running **as a background session** | `c70-review` (08:50; id `35775752`. Report file: `.claude/worktrees/venue-form-prices/.rpi-tracking/reports/c70-review.md`) | D · 8004 | 12-13 03:37 | critical path (W2 Must), L. Implement session 2 accepted 08:49: full gates green (6897), last `1d39b78`, outcome file written. Told to merge `_package_notice` with #71's at the rebase. Pending human: real-Chrome look, screen reader. For #77: CSP `frame-src` for YouTube/Vimeo |
 | #74 `multi-inquiry` | implement session 3 (Step 6.1, Phases 7–8) running **as a background session** | `c74-impl-3` (08:57; id `d1d9d7e8`. Report file: `.claude/worktrees/multi-inquiry/.rpi-tracking/reports/c74-impl-3.md`) | B · 8002 | 12-13 07:23 | W2 Must. Sessions 1–2 accepted (Phases 1–5, 6.2; WIP `401e667`, test-short 6840). Landing budget with checkboxes 58.3 KB gzip of 61.4 KB: no D-031 fallback, 3 KB headroom left. Next: `c74-review` |
-| #73 `map-pins` | implement session 2 (Phases 4–7) running **as a background session** | `c73-impl-2` (08:33; id `97d04a52`. Report file: `.claude/worktrees/map-pins/.rpi-tracking/reports/c73-impl-2.md`) | A · 8001 | 12-13 07:53 | W2 Must (may slip past the demo). Session 1 (Phases 1–3) accepted 08:32: lint, test-short green (6856), WIP `5f01c03`; near-me HTML budget case B 24.2 KB gzip of 60. Plan `.rpi-tracking/plans/2026-12-13/map-pins-plan.md`. Next: `c73-review` |
+| #73 `map-pins` | review (lands if Complete) running **as a background session** | `c73-review` (09:00; id `263150d1`. Report file: `.claude/worktrees/map-pins/.rpi-tracking/reports/c73-review.md`) | A · 8001 | 12-13 07:53 | W2 Must (may slip past the demo). Implement accepted 08:59: make test green (6856, Vitest 490), outcome `1687b20`. Pending human: map check (no Maps key in lane), exact 390 px view |
 
 ## Next actions
 
