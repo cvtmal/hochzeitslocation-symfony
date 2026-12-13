@@ -10,6 +10,7 @@ use App\Geo\ValueObject\RegionType;
 /**
  * One of a venue's regions as a candidate for its primary region (#60). `part` and
  * `distanceKm` come from the rule's match; a region that was only stated by hand has neither.
+ * `isLake` is the region's `is_lake` (#68), whichever way the venue is in it.
  */
 final readonly class RegionCandidate
 {
@@ -23,6 +24,7 @@ final readonly class RegionCandidate
         public ?float $distanceKm,
         public string $name,
         public string $slug,
+        public bool $isLake = false,
     ) {
     }
 

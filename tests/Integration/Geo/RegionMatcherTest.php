@@ -40,6 +40,8 @@ final class RegionMatcherTest extends KernelTestCase
         self::assertNotNull($matches['vierwaldstaettersee']->distanceKm);
         self::assertGreaterThan(2.2, $matches['vierwaldstaettersee']->distanceKm);
         self::assertLessThan(2.4, $matches['vierwaldstaettersee']->distanceKm);
+        self::assertTrue($matches['vierwaldstaettersee']->isLake);
+        self::assertFalse($matches['luzern']->isLake);
     }
 
     public function test_a_canton_alone(): void

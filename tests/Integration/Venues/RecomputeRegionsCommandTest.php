@@ -33,7 +33,7 @@ final class RecomputeRegionsCommandTest extends KernelTestCase
         [$status, $output] = $this->recompute();
 
         self::assertSame(Command::SUCCESS, $status, $output);
-        self::assertSame(\sprintf("Venues: %d. Changed: 1, unchanged: %d, without a region: %d.\n", $venues, $venues - 1, $venues - 1), $output);
+        self::assertSame(\sprintf("Venues: %d. Changed: 1, unchanged: %d, without a region: %d, lake added: 0.\n", $venues, $venues - 1, $venues - 1), $output);
         self::assertSame(['zuerich'], $this->regionSlugs($number));
     }
 
@@ -58,6 +58,25 @@ final class RecomputeRegionsCommandTest extends KernelTestCase
         self::assertStringStartsWith('Dry run: Venues: ', $output);
         self::assertStringContainsString('Changed: 1, unchanged: ', $output);
         self::assertSame(0, (int) $this->connection->fetchOne('SELECT count(*) FROM venue_regions'));
+    }
+
+    public function test_a_run_that_adds_lake_purges_the_listings_once(): void
+    {
+        DetailVenues::inCantonOnly(cantonCode: 'sz');
+        DetailVenues::inCantonOnly(slug: 'scheune-am-see', cantonCode: 'sz');
+
+        [, $dryOutput] = $this->recompute(dryRun: true);
+        self::assertStringEndsWith(", lake added: 2.\n", $dryOutput);
+        self::assertSame(0, $this->purger()->listings);
+
+        [$status, $output] = $this->recompute();
+        self::assertSame(Command::SUCCESS, $status, $output);
+        self::assertStringEndsWith(", lake added: 2.\n", $output);
+        self::assertSame(1, $this->purger()->listings);
+
+        [, $second] = $this->recompute();
+        self::assertStringEndsWith(", lake added: 0.\n", $second);
+        self::assertSame(1, $this->purger()->listings);
     }
 
     public function test_it_names_a_venue_whose_locked_primary_region_no_longer_matches(): void

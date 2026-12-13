@@ -11,6 +11,7 @@ use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueRegion;
 use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\ValueObject\RegionCandidate;
+use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueRegionChange;
 use App\Venues\ValueObject\VenueRegionSource;
 use Doctrine\ORM\EntityManagerInterface;
@@ -28,6 +29,10 @@ use Symfony\Component\Uid\Uuid;
  * VenueRegion has no mutator, so a change is a delete and an insert (DQL DELETE now, the
  * inserts at the caller's flush), as VenueTermSet does. A venue whose rows would stay the
  * same is not written at all.
+ *
+ * The lake rule (#68, R-2): a venue in a region with `is_lake`, by rule or stated, gets the
+ * term `setting.lake`, whether or not its rows change. It only ever adds the term (no source
+ * flag tells the system's `lake` from staff's), so leaving a lake region keeps it.
  */
 final class VenueRegionSet
 {
@@ -35,6 +40,7 @@ final class VenueRegionSet
         private readonly EntityManagerInterface $em,
         private readonly RegionMatcher $matcher,
         private readonly RegionRepository $regions,
+        private readonly VenueTermSet $terms,
     ) {
     }
 
@@ -60,7 +66,9 @@ final class VenueRegionSet
         $keepsLocked = null !== $lockedPrimary && isset($candidates[$lockedPrimary]);
         $primary = $keepsLocked ? $lockedPrimary : RegionCandidate::propose($candidates);
 
-        return $this->write($venue, $current, $candidates, $statedIds, $primary, $keepsLocked, null !== $lockedPrimary && !$keepsLocked, $dryRun);
+        $lakeAdded = $this->applyLakeRule($venue, $candidates, $dryRun);
+
+        return $this->write($venue, $current, $candidates, $statedIds, $primary, $keepsLocked, null !== $lockedPrimary && !$keepsLocked, $lakeAdded, $dryRun);
     }
 
     /**
@@ -99,7 +107,26 @@ final class VenueRegionSet
             }
         }
 
-        return $this->write($venue, $current, $candidates, $statedIds, $primary, $primaryLocked, false, false);
+        $lakeAdded = $this->applyLakeRule($venue, $candidates, false);
+
+        return $this->write($venue, $current, $candidates, $statedIds, $primary, $primaryLocked, false, $lakeAdded, false);
+    }
+
+    /**
+     * Adds `setting.lake` when one of the venue's regions to be is a lake; with $dryRun it only
+     * says whether it would. The insert happens at the caller's flush.
+     *
+     * @param array<string, RegionCandidate> $candidates
+     */
+    private function applyLakeRule(Venue $venue, array $candidates, bool $dryRun): bool
+    {
+        if ([] === array_filter($candidates, static fn (RegionCandidate $candidate): bool => $candidate->isLake)) {
+            return false;
+        }
+
+        return $dryRun
+            ? !$this->terms->has($venue, TermGroup::Setting, 'lake')
+            : $this->terms->ensure($venue, TermGroup::Setting, 'lake');
     }
 
     /**
@@ -169,13 +196,13 @@ final class VenueRegionSet
     {
         $candidates = [];
         foreach ($this->matcher->forPlace($venue->canton()?->code(), $venue->town()?->id(), $venue->lat(), $venue->lng()) as $match) {
-            $candidates[$match->regionId] = new RegionCandidate($match->regionId, $match->type, $match->part, $match->distanceKm, $match->name, $match->slug);
+            $candidates[$match->regionId] = new RegionCandidate($match->regionId, $match->type, $match->part, $match->distanceKm, $match->name, $match->slug, $match->isLake);
         }
 
         $statedOnly = array_values(array_filter($statedIds, static fn (string $id): bool => !isset($candidates[$id])));
         if ([] !== $statedOnly) {
             foreach ($this->regions->findBy(['id' => $statedOnly]) as $region) {
-                $candidates[$region->id()] = new RegionCandidate($region->id(), $region->type(), null, null, $region->name(), $region->slug());
+                $candidates[$region->id()] = new RegionCandidate($region->id(), $region->type(), null, null, $region->name(), $region->slug(), $region->isLake());
             }
         }
 
@@ -195,6 +222,7 @@ final class VenueRegionSet
         ?string $primary,
         bool $primaryLocked,
         bool $lockedPrimaryLost,
+        bool $lakeAdded,
         bool $dryRun,
     ): VenueRegionChange {
         $desired = [];
@@ -208,7 +236,7 @@ final class VenueRegionSet
         ksort($desired);
         ksort($current);
         if ($desired === $current) {
-            return new VenueRegionChange(false, \count($desired), false);
+            return new VenueRegionChange(false, \count($desired), false, $lakeAdded);
         }
 
         if (!$dryRun) {
@@ -222,7 +250,7 @@ final class VenueRegionSet
             }
         }
 
-        return new VenueRegionChange(true, \count($desired), $lockedPrimaryLost);
+        return new VenueRegionChange(true, \count($desired), $lockedPrimaryLost, $lakeAdded);
     }
 
     /**

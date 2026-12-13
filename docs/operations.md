@@ -1871,3 +1871,139 @@ with one saved venue, and `/konto` while logged in.
 **Not measured.** The connection setup time from Hostpoint to Neon, which every uncached request
 now pays. If the check above shows slow pages, Neon's pooled endpoint (the `-pooler` host) is the
 next thing to try.
+
+## Venue classification (#68)
+
+#68 brings two things. A console import, `app:venues:import-classification`, sets the Haupt-Art,
+the weitere Arten, the Lage and the Stil of every venue from the sheet «Location-Zuordnung». And a
+system rule: a venue that lies in a lake region (a region with `is_lake`, 7 of the 37) gets the
+Lage "Am See" (`setting.lake`). No migration, no new table.
+
+**The lake rule.** It runs on every region assignment: when a venue is created, moved, imported,
+saved in the card "Regionen", and on every `app:venues:recompute-regions`. It only adds "Am See",
+it never removes it:
+
+- staff who untick "Am See" on a venue in a lake region see it come back at the next region
+  assignment of that venue;
+- a venue that leaves a lake region keeps "Am See" until staff untick it;
+- "Am See" set by staff or the sheet on a venue in no lake region (Thunersee, Lac Léman …) stays.
+
+**What the import does.** For each row of the sheet, in order:
+
+- It finds the venue by column B "Slug (alt = neu)", as written, current or old slug; if B finds
+  none, by the slug after `/location/` in column O "Neue URL (final)". O values such as `/zuerich`
+  are not used. No case folding and no URL decoding: O covers the slugs B spells differently.
+- Column E "Haupt-Art (final)" and F "Weitere Arten (max. 3)" together replace the Haupt-Art and
+  all weitere Arten: an empty F leaves the venue with none.
+- A non-empty G "Lage" replaces all Lage values; the first value becomes the main one, and "Am See"
+  stays when the venue lies in a lake region. A non-empty H "Stil (Vorschlag)" replaces all Stil
+  values. An empty G or H leaves that group as it is.
+- The other five groups (suitable for, infrastructure, furniture, technology, surroundings) and
+  "Apéro-Location" stay as they are.
+- A row whose values equal the venue's is not written ("unchanged"). A row that changes something
+  is one CMS save, with all that a save brings: one audit row (actor `console`), `cms_edited_at`
+  set, and one purge of the page cache, which empties the whole store's index, so the cached pages
+  show the change at once. No `purge` action needed.
+
+What it does not do: it changes no slug (column O is #66's), no canton or town (column I), no
+price, seats or ambience (columns J–N), and it never sets "Im Wald" (the sheet has no such value).
+
+`cms_edited_at` matters for the folder import (§Content import): from now on it lists every
+changed venue as `cms_edited` and leaves it alone. That is wanted, because a folder import would
+otherwise replace the classification with the folder's terms. A venue the import left unchanged
+is not stamped: after a folder import, run this import again (steps 4 to 6).
+
+**1. What the deploy does.** `bin/deploy` runs `app:venues:recompute-regions` on every deploy
+(§Regions (#60)). So the first deploy after #68 lands adds "Am See" to every venue in a lake
+region, and purges the listings once. Its line in the deploy log ends with the new count:
+
+```text
+Venues: <n>. Changed: <n>, unchanged: <n>, without a region: <n>, lake added: <n>.
+```
+
+`lake added` counts the venues that got "Am See" in that run. Every later deploy runs it again and
+prints `lake added: 0`, unless a venue entered a lake region in between.
+
+**2. Before the import (read-only).** In the main checkout, with `make up` running, as in
+§Regions (#60) step 3. Note the figures: step 7 compares them.
+
+```sh
+read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+SELECT count(*) AS without_main_kind FROM venues WHERE main_kind IS NULL;
+SELECT term_group, count(*) FROM venue_terms WHERE term_group IN ('kind', 'setting', 'style') GROUP BY 1 ORDER BY 1;
+SELECT count(*) AS lake FROM venue_terms WHERE term_group = 'setting' AND term_code = 'lake';
+SQL
+```
+
+**3. Put the sheet on the server.** The input is the snapshot in the repository,
+`docs/harness/workbook/Location-Zuordnung.csv`, or a fresh export of «Location-Zuordnung» as CSV
+(comma-separated, UTF-8). Keep the first row as it is: the import finds its columns by the header
+names. From the main checkout:
+
+```sh
+scp docs/harness/workbook/Location-Zuordnung.csv "$PROD_SSH":location-zuordnung.csv
+```
+
+**4. Dry runs.** Over SSH, in the app directory. Neither command writes with `--dry-run`:
+
+```sh
+cd ~/www/hochzeitslocation.ch
+/usr/local/php85/bin/php bin/console app:venues:recompute-regions --dry-run
+/usr/local/php85/bin/php bin/console app:venues:import-classification ~/location-zuordnung.csv --dry-run
+```
+
+The first must end with `lake added: 0`: the deploy of step 1 has done it. Above 0, run it once
+without `--dry-run`; it adds "Am See" and purges the listings.
+
+The second prints one line, then a list for each count above 0:
+
+```text
+Dry run: Rows: <n>. Changed: <n>, unchanged: <n>, unmatched: <n>, invalid: <n>, conflict: <n>, duplicate: <n>, refused: <n>. Ignored after row <r>: <n>.
+```
+
+`Rows` counts the venue rows, up to the first empty row; `Ignored after row` counts the notes and
+the count table below it. `Changed` is what a real run would write. On the snapshot of 2026-12-13
+the sheet itself reads as 249 rows, none invalid, 19 ignored after row 251. How many of them match
+a venue in production is not known before this dry run.
+
+| Heading | A line | Meaning | What to do |
+|---|---|---|---|
+| `Unmatched: <n>` | `row 5: slug 'gibt-es-nicht', new URL none` (or `new URL '<slug>'`) | Neither B nor O names a venue | Correct B or O in the sheet, or the venue's slug in the CMS; run again |
+| `Invalid, not applied: <n>` | `row 6: column G: unknown value 'Am Meer'` (several joined with `; `) | A value that is no label, a missing Haupt-Art, more than 3 weitere Arten, or the Haupt-Art among them. Nothing of that row is written | Correct the cell; run again |
+| `Conflict (slug and new URL name two venues), not applied: <n>` | `row 2: slug 'a' is #1, new URL 'b' is #2` | B and O point at two different venues | Decide which venue the row means and correct B or O |
+| `Duplicate (venue already set by an earlier row), not applied: <n>` | `row 4: #2 <slug>, already set by row 3` | Two rows name one venue; the first wins | Delete or correct the later row |
+| `Refused: <n>` | `row <r>: #<number> <slug>: <message>` | The venue's rules refused the save, or staff saved the venue during the run | Open the venue in the CMS, card "Merkmale"; or run again |
+| `No town (canton and town: app:venues:report-place-gaps): <n>` | `row 2: #12 <slug> (Region alt: Luzern)` | The venue has no town; column I shows the old region text. Information only, the row is applied | Staff choose canton and town, §Regions (#60) step 3 |
+| `Am See without a lake region: <n>` | `row 2: #12 <slug>` | The sheet says "Am See", but the venue lies in no lake region. Information only, the row is applied | Staff state the See or Gegend in the card "Regionen", or untick "Am See" |
+
+The command exits 0 whatever the lists hold. It exits 1 only when the file cannot be read or its
+first row lacks one of the columns B, E, F, G, H, I, O by name; then nothing was written.
+
+**5. The real run.** When the dry run's lists are what the owner accepts:
+
+```sh
+/usr/local/php85/bin/php bin/console app:venues:import-classification ~/location-zuordnung.csv
+```
+
+Its line is the dry run's without `Dry run: `. Rows in the lists are not written; correct them
+and run again, any number of times.
+
+**6. Check.** The dry run again:
+
+```sh
+/usr/local/php85/bin/php bin/console app:venues:import-classification ~/location-zuordnung.csv --dry-run
+```
+
+It must say `Changed: 0`. Above 0: a staff save or a deploy came in between, or a row was refused.
+Read the `Refused` list and run step 5 again. Then delete the file: `rm ~/location-zuordnung.csv`.
+
+**7. After (read-only).** Repeat the queries of step 2. `without_main_kind` should not have grown,
+and the `kind`, `setting` and `style` counts follow the sheet. The `lake` count is not smaller:
+neither the rule nor a row with "Am See" in a lake region removes it, but a row with a non-empty G
+without "Am See" for a venue in no lake region does.
+
+**Undo.** There is no undo command. Every changed venue has its audit row in `/admin/audit-log`
+(actor `console`), which names it and the changed fields. To set one venue back, staff edit it in
+the CMS. To set them all back, see [Backups and restore](#backups-and-restore). The lake rule goes
+with a revert of the #68 commits (§Going back); the "Am See" values it added stay as data.

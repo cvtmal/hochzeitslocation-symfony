@@ -1,0 +1,11 @@
+Location,Slug (alt = neu),Alte Kategorie,Heute neu (Gebäudeart),Haupt-Art (final),Weitere Arten (max. 3),Lage,Stil (Vorschlag),Region alt,Preis,Sitzplätze,Stehplätze,Ambiente (alt),Herkunft,Neue URL (final),Weiterleitung von (alte URLs)
+Test Saal am See,test-saal-am-see,Saal,"Saal, Eventlokal",Hochzeitssaal & Eventlokal,,"Am See, In der Stadt",Romantisch,Luzern,Mittel,120 Personen,200 Personen,Festlich,aus alter Kategorie,/location/test-saal-am-see,"/hochzeitslocations/test-saal-am-see
+/hochzeitslocations-kanton-luzern/test-saal-am-see"
+Test Hof,test-hof,Bauernhof,Bauernhof,Bauernhof & Scheune,"Restaurant & Gasthof, Garten & Pavillon",Auf dem Land,,Thurgau,Günstig,80 Personen,150 Personen,Rustikal,manuell zugeordnet,/location/test-hof,/hochzeitslocations/test-hof
+Test Weingut,alte-adresse-und-co,Weingut,Weingut,Weingut,Restaurant & Gasthof,Auf dem Land,"Naturnah, Rustikal",Wallis,Mittel,60 Personen,90 Personen,Ländlich,aus alter Kategorie,/location/test-weingut,/hochzeitslocations/alte-adresse-und-co
+Gibt es nicht,gibt-es-nicht,Hotel,Hotel,Hotel,,In der Stadt,Modern,Zürich,Gehoben,100 Personen,150 Personen,Modern,aus alter Kategorie,/zuerich,
+Test Schloss,test-schloss,Schloss,Schloss,Schloss & Burg,,Am Meer,Historisch,Bern,Gehoben,150 Personen,250 Personen,Historisch,aus alter Kategorie,/location/test-schloss,/hochzeitslocations/test-schloss
+Test Alp,test-alp,Berghütte,Berghütte, berghaus & alp ,Hotel; Restaurant & Gasthof; hotel,IN DEN  BERGEN,naturnah,Graubünden,Mittel,40 Personen,60 Personen,Alpin,manuell zugeordnet,/location/test-alp,/hochzeitslocations/test-alp
+,,,,,,,,,,,,,,,
+Haupt-Art,Anzahl,,,,,,,,,,,,,,
+Total,6,,,,,,,,,,,,,,

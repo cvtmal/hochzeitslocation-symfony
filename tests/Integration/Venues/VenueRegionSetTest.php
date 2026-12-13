@@ -192,7 +192,8 @@ final class VenueRegionSetTest extends KernelTestCase
 
         self::assertNull($this->reload($number)->cmsEditedAt());
         self::assertSame([$number], $this->purger()->venues);
-        self::assertSame(0, $this->purger()->listings);
+        // Schwyz lies at the Vierwaldstaettersee: the lake rule adds `setting.lake`, which the listings filter by (#68, D3).
+        self::assertSame(1, $this->purger()->listings);
         self::assertEquals(
             [['command' => ChangeVenueRegions::class, 'changes' => ['changed' => ['stated']]]],
             $this->auditRows($number),

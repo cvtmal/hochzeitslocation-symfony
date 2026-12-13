@@ -36,7 +36,7 @@ final class RegionMatcher
                            COALESCE(CAST(:lng AS DOUBLE PRECISION), t.lng) AS lng
                     FROM (SELECT 1) AS one LEFT JOIN towns t ON t.id = CAST(:town AS UUID)
                 )
-                SELECT r.id, r.slug, r.name, r.type, c.distance_km,
+                SELECT r.id, r.slug, r.name, r.type, r.is_lake, c.distance_km,
                        COALESCE(r.rule -> 'municipalities' @> to_jsonb(p.bfs_number), FALSE) AS by_municipality
                 FROM regions r CROSS JOIN place p
                 LEFT JOIN LATERAL (
@@ -71,6 +71,7 @@ final class RegionMatcher
         \assert(\is_string($row['name']));
         \assert(\is_string($row['type']));
         \assert(\is_bool($row['by_municipality']));
+        \assert(\is_bool($row['is_lake']));
         \assert(null === $row['distance_km'] || is_numeric($row['distance_km']));
 
         $distanceKm = null === $row['distance_km'] ? null : (float) $row['distance_km'];
@@ -80,6 +81,6 @@ final class RegionMatcher
             default => RegionRulePart::CantonList,
         };
 
-        return new RegionMatch($row['id'], $row['slug'], $row['name'], RegionType::from($row['type']), $part, $distanceKm);
+        return new RegionMatch($row['id'], $row['slug'], $row['name'], RegionType::from($row['type']), $part, $distanceKm, $row['is_lake']);
     }
 }

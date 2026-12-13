@@ -14,8 +14,9 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Venue by venue: recomputes the regions and counts. Flushes and clears after each venue,
- * unless it is a dry run, which writes nothing. It purges no cache: no page shows a venue's
- * regions yet.
+ * unless it is a dry run, which writes nothing. It purges no cache itself: no page shows a
+ * venue's regions yet, and the console purges the listings once when the lake rule added
+ * `setting.lake` somewhere (#68, D3).
  */
 final class RecomputeVenueRegionsHandler implements CommandHandlerInterface
 {
@@ -33,6 +34,7 @@ final class RecomputeVenueRegionsHandler implements CommandHandlerInterface
         $changed = 0;
         $withoutRegion = 0;
         $lockedPrimaryLost = [];
+        $lakeAdded = 0;
         foreach ($numbers as $number) {
             $venue = $this->venues->findOneBy(['number' => $number]);
             \assert($venue instanceof Venue);
@@ -47,6 +49,9 @@ final class RecomputeVenueRegionsHandler implements CommandHandlerInterface
             if ($change->lockedPrimaryLost) {
                 $lockedPrimaryLost[] = $number;
             }
+            if ($change->lakeAdded) {
+                ++$lakeAdded;
+            }
 
             if (!$command->dryRun) {
                 $this->em->flush();
@@ -54,6 +59,6 @@ final class RecomputeVenueRegionsHandler implements CommandHandlerInterface
             }
         }
 
-        return new RecomputeRegionsResult(\count($numbers), $changed, \count($numbers) - $changed, $withoutRegion, $lockedPrimaryLost);
+        return new RecomputeRegionsResult(\count($numbers), $changed, \count($numbers) - $changed, $withoutRegion, $lockedPrimaryLost, $lakeAdded);
     }
 }

@@ -17,8 +17,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * VenueTermSet (#24): group-by-group replacement of a venue's terms, against app_test in a
- * rolled-back transaction.
+ * VenueTermSet (#24): group-by-group replacement of a venue's terms, and ensure() adding one
+ * term (#68), against app_test in a rolled-back transaction.
  */
 final class VenueTermSetTest extends KernelTestCase
 {
@@ -111,6 +111,40 @@ final class VenueTermSetTest extends KernelTestCase
         $this->expectException(\InvalidArgumentException::class);
 
         $this->set->replace($venue, ['kind' => ['igloo']], []);
+    }
+
+    public function test_ensure_adds_a_missing_term_once_and_leaves_the_group_alone(): void
+    {
+        $venue = $this->venue([['setting', 'city', true], ['style', 'modern', false]]);
+
+        self::assertTrue($this->set->ensure($venue, TermGroup::Setting, 'lake'));
+        $this->em->flush();
+        self::assertFalse($this->set->ensure($venue, TermGroup::Setting, 'lake'));
+        $this->em->flush();
+
+        self::assertSame(['setting:city*', 'setting:lake', 'style:modern'], $this->terms($venue));
+    }
+
+    public function test_ensure_makes_the_term_main_when_the_group_has_none(): void
+    {
+        $venue = $this->venue([['style', 'modern', true]]);
+
+        self::assertTrue($this->set->ensure($venue, TermGroup::Setting, 'lake'));
+        $this->em->flush();
+
+        self::assertSame(['setting:lake*', 'style:modern*'], $this->terms($venue));
+    }
+
+    public function test_ensure_sees_a_term_persisted_but_not_flushed(): void
+    {
+        $venue = $this->venue([]);
+        $this->set->replace($venue, ['setting' => ['lake']], ['setting' => 'lake']);
+
+        self::assertTrue($this->set->has($venue, TermGroup::Setting, 'lake'));
+        self::assertFalse($this->set->ensure($venue, TermGroup::Setting, 'lake'));
+        $this->em->flush();
+
+        self::assertSame(['setting:lake*'], $this->terms($venue));
     }
 
     /**
