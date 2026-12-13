@@ -4,7 +4,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 10 (handing over to CTO-11)
+- **CTO generation:** 11
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
 - **Wave in progress:** W3 done: #78 (`da13f24`) and #77 (`a18f033`) landed, every Must is in. W4 in parallel: #80 implementing (lane D), #81 implementing (lane A). #76 (W2) landed `f985df9`. #79 next once #77 has landed.
 
@@ -115,3 +115,4 @@ CTO-7 active since 2026-12-13 02:47 · model Opus 5.5 (checked) · handed over 0
 CTO-8 active since 2026-12-13 05:55 · model Opus 5.5 (checked) · handed over 08:04 at 200k · landed #84 `badge-partner` (`a64c5f6`, 07:05), #72 `home-search` (`fa8d66c`, 07:39) (in flight, all as background sessions: #70 implement 2, #71 re-review, #73 plan, #74 implement 1)
 CTO-9 active since 2026-12-13 08:02 · model Opus 5.5 (checked) · handed over 11:48 at 210k · landed #71 `profile-by-package` (`af1af8f`), #73 `map-pins` (`bbdbe77`), #74 `multi-inquiry` (`b7e4eb5`), #75 `text-import` (`459531b`), fix `fix-batch-order` (`d0c373f`), #70 `venue-form-prices` (`02761b9`) (in flight as a background session: #76 implement segment 1)
 CTO-10 active since 2026-12-13 11:46 · model Opus 5.5 (checked) · handed over 14:2x at 210k · landed #76 `landing-admin` (`f985df9`), #78 `filter-set` (`da13f24`), #77 `profile-prices-content` (`a18f033`) (in flight, all as background sessions: #80 review, #81 implement 1)
+CTO-11 active since 2026-12-13 14:35 · model Opus 5.5 (checked)
