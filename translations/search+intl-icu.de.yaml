@@ -100,13 +100,17 @@ home:
         heading: 'Hochzeit feiern in den schönsten Locations der Schweiz'
     search:
         label: 'Location suchen'
-        canton: Kanton
-        canton_all: 'Alle Kantone'
+        where: 'Wo?'
+        where_placeholder: 'Region, See, Ort oder PLZ'
         type: Location-Art
         type_all: 'Alle Arten'
         guests: 'Anzahl Gäste'
         guests_all: 'Alle Gästezahlen'
         submit: Suche
+        hint:
+            region: Region
+            lake: See
+            town: Ort
     category:
         castle: 'Burg & Schloss'
         hall: 'Eventhalle & Saal'

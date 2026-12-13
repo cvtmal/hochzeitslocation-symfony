@@ -85,6 +85,8 @@ final class SecurityHeadersTest extends WebTestCase
             [$detail.'/telefon', 200, false, 'application/json'],
             ['/_search/count', 200, false, null],
             ['/_search/places?q=zu', 200, false, null],
+            ['/_search/wo?q=zu', 200, false, null],
+            ['/_search/suche?wo=zu', 302, true, null],
             ['/health', 200, false, null],
             ['/', 200, true, null],
             ['/location/alter-name', 301, true, null],

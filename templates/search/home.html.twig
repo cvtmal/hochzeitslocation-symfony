@@ -1,8 +1,8 @@
 {% extends 'base.html.twig' %}
 
 {#-
-    The home page (#36), boards Main (1440) and Home-390. It adds no script: no `scripts` block here, and one photo per
-    Spotlight card keeps the carousel's controls hidden, so carousel.js is not needed. `index` is never passed to
+    The home page (#36), boards Main (1440) and Home-390. Its one script is home-search.js (#72), the "Wo?" combobox, which
+    no other page loads; one photo per Spotlight card keeps the carousel's controls hidden, so carousel.js is not needed. `index` is never passed to
     search/_card: its default keeps the cards lazy, and the hero is the page's one LCP image.
 -#}
 {% set seo = home_seo() %}
@@ -17,11 +17,15 @@
 {#- The page type for stats.js (#47), set as a variable so the raw-text scanner does not read it as copy. -#}
 {% block stats_page %}{% set page_type = 'home' %}{{ page_type }}{% endblock %}
 
+{% block scripts %}
+    <script type="module" src="{{ asset('js/home-search.js') }}"></script>
+{% endblock %}
+
 {% block main %}
     <section class="home-hero">
         <div class="home-hero__intro">
             <h1 class="home-hero__title">{{ 'home.hero.heading'|trans({}, 'search') }}</h1>
-            {{ include('search/_home_search.html.twig', {cantons: cantons, categories: categories, guest_bands: guest_bands}, with_context = false) }}
+            {{ include('search/_home_search.html.twig', {search_kinds: search_kinds, guest_bands: guest_bands}, with_context = false) }}
         </div>
         <div class="home-hero__media">
             {%- if hero_picture %}

@@ -113,15 +113,16 @@ final class HomePageTest extends WebTestCase
         );
     }
 
-    /** Demand 3: the page adds no script, so carousel.js stays off it. */
-    public function test_the_page_loads_only_the_three_scripts_of_the_layout(): void
+    /** Demand 3: carousel.js stays off the page; #72 adds the search module, its one own script. */
+    public function test_the_page_loads_the_layout_scripts_and_the_search_module(): void
     {
         $this->inCanton(Canton::ZH, 3);
 
         $crawler = $this->get('/');
 
         $scripts = $crawler->filter('script[src]')->each(static fn (Crawler $script): string => (string) $script->attr('src'));
-        self::assertCount(3, $scripts);
+        self::assertCount(4, $scripts);
+        self::assertCount(1, array_filter($scripts, static fn (string $src): bool => str_contains($src, 'home-search')));
         self::assertCount(1, array_filter($scripts, static fn (string $src): bool => str_contains($src, 'overlay')));
         self::assertCount(1, array_filter($scripts, static fn (string $src): bool => str_contains($src, 'merkliste')));
         self::assertCount(1, array_filter($scripts, static fn (string $src): bool => str_contains($src, 'stats')));
@@ -140,25 +141,34 @@ final class HomePageTest extends WebTestCase
         self::assertNotContains('Cookie', $response->getVary());
     }
 
-    public function test_the_form_submits_to_the_listing_and_all_three_fields_reach_the_criteria(): void
+    public function test_the_form_submits_to_the_resolver_and_a_region_opens_its_landing_page(): void
+    {
+        $crawler = $this->get('/');
+        $form = $crawler->filter('form.home-search');
+        self::assertSame('/_search/suche', $form->attr('action'));
+        self::assertSame('get', $form->attr('method'));
+
+        $this->client->followRedirects();
+        $this->client->submit($form->form(), ['wo' => 'Vierwald']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('/vierwaldstaettersee', $this->client->getRequest()->getPathInfo());
+    }
+
+    public function test_a_kind_and_guests_reach_the_listing_criteria(): void
     {
         foreach ($this->inCanton(Canton::ZH, 5) as $venue) {
             VenueTermFactory::new()->term(TermGroup::Kind, 'castle')->create(['venue' => $venue]);
         }
 
-        $crawler = $this->get('/');
-        $form = $crawler->filter('form.home-search');
-        self::assertSame('/locations', $form->attr('action'));
-        self::assertSame('get', $form->attr('method'));
-
-        $this->client->submit($form->form(), ['canton' => 'zh', 'kind[0]' => 'castle', 'guests' => '100']);
+        $this->client->followRedirects();
+        $this->client->submit($this->get('/')->filter('form.home-search')->form(), ['wo' => '', 'kind' => 'castle', 'guests' => '100']);
 
         self::assertResponseIsSuccessful();
         self::assertSame('/locations', $this->client->getRequest()->getPathInfo());
         $terms = self::getContainer()->get(KnownTermsQuery::class);
         self::assertInstanceOf(KnownTermsQuery::class, $terms);
         $criteria = SearchCriteria::fromQuery($this->client->getRequest()->query, $terms->all());
-        self::assertSame(Canton::ZH, $criteria->canton);
         self::assertSame(GuestBand::UpTo100, $criteria->guests);
         self::assertSame(['kind' => ['castle']], $criteria->terms);
     }
@@ -167,40 +177,39 @@ final class HomePageTest extends WebTestCase
     {
         $this->inCanton(Canton::ZH, 5);
 
-        $crawler = $this->client->submit($this->get('/')->filter('form.home-search')->form());
+        $form = $this->get('/')->filter('form.home-search')->form();
+        $this->client->followRedirects();
+        $crawler = $this->client->submit($form);
 
         self::assertResponseIsSuccessful();
+        self::assertSame('/locations', $this->client->getRequest()->getPathInfo());
         $terms = self::getContainer()->get(KnownTermsQuery::class);
         self::assertInstanceOf(KnownTermsQuery::class, $terms);
         self::assertEquals(SearchCriteria::none(), SearchCriteria::fromQuery($this->client->getRequest()->query, $terms->all()));
         self::assertCount(0, $crawler->filter('meta[name="robots"]'));
     }
 
-    public function test_the_selects_hold_the_cantons_with_a_published_venue_by_name_and_the_five_kinds(): void
+    public function test_the_where_field_is_a_plain_text_input_and_the_kind_select_holds_the_ten_kinds(): void
     {
-        $this->inCanton(Canton::TI, 5);
-        $this->inCanton(Canton::TG, 5);
-        $this->inCanton(Canton::ZH, 5);
-        $this->inCanton(Canton::BE, 1);
-        $this->inCanton(Canton::AG, 1, VenueStatus::Unpublished);
-
         $crawler = $this->get('/');
 
-        // One published venue is enough (#66); Tessin before Thurgau is the name's order, the codes run the other way.
+        self::assertCount(0, $crawler->filter('#home-canton'));
+        $where = $crawler->filter('input#home-where[name="wo"][type="text"]');
+        self::assertCount(1, $where);
+        self::assertSame('/_search/wo', $where->attr('data-suggest-url'));
+        self::assertSame('Wo?', $crawler->filter('label[for="home-where"]')->text());
+        self::assertCount(1, $crawler->filter('input#home-where-value[type="hidden"][name="ort"]'));
+        self::assertCount(1, $crawler->filter('ul#home-where-list[role="listbox"][hidden]'));
+        self::assertCount(0, $crawler->filter('#home-where-list li'));
+
+        $kinds = $crawler->filter('select#home-type[name="kind"] option');
         self::assertSame(
-            ['Alle Kantone', 'Bern', 'Tessin', 'Thurgau', 'Zürich'],
-            $crawler->filter('#home-canton option')->each(static fn (Crawler $option): string => $option->text()),
-        );
-        self::assertSame(
-            ['', 'be', 'ti', 'tg', 'zh'],
-            $crawler->filter('#home-canton option')->each(static fn (Crawler $option): string => (string) $option->attr('value')),
-        );
-        $kinds = $crawler->filter('select#home-type[name="kind[]"] option');
-        self::assertCount(6, $kinds);
-        self::assertSame('Alle Arten', $kinds->first()->text());
-        self::assertSame(
-            ['', 'castle', 'hall', 'restaurant', 'winery', 'hotel'],
+            ['', 'hall', 'restaurant', 'hotel', 'castle', 'farm_barn', 'winery', 'villa', 'ship', 'garden_pavilion', 'mountain_lodge'],
             $kinds->each(static fn (Crawler $option): string => (string) $option->attr('value')),
+        );
+        self::assertSame(
+            ['Alle Arten', 'Hochzeitssaal & Eventlokal', 'Restaurant & Gasthof', 'Hotel', 'Schloss & Burg', 'Bauernhof & Scheune', 'Weingut', 'Villa & Herrenhaus', 'Schiff', 'Garten & Pavillon', 'Berghaus & Alp'],
+            $kinds->each(static fn (Crawler $option): string => $option->text()),
         );
     }
 
@@ -334,14 +343,14 @@ final class HomePageTest extends WebTestCase
         self::assertCount(2, $crawler->filter('.home-about__text p'));
     }
 
-    public function test_with_no_published_venue_the_select_keeps_its_first_option_and_the_hubs_stay(): void
+    public function test_with_no_published_venue_the_kind_select_keeps_its_ten_kinds_and_the_hubs_stay(): void
     {
         $this->inCanton(Canton::ZH, 4, VenueStatus::Unpublished);
 
         $crawler = $this->get('/');
 
         self::assertCount(10, $crawler->filter('#regionen a'));
-        self::assertCount(1, $crawler->filter('#home-canton option'));
+        self::assertCount(11, $crawler->filter('#home-type option'));
     }
 
     public function test_fewer_than_three_venues_fill_what_they_can(): void
@@ -371,7 +380,7 @@ final class HomePageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('meta[name="robots"]'));
     }
 
-    public function test_the_page_runs_five_queries_warm_and_nine_cold(): void
+    public function test_the_page_runs_four_queries_warm_and_eight_cold(): void
     {
         foreach ($this->inCanton(Canton::ZH, 5) as $venue) {
             $this->photos($venue, 1);
@@ -383,16 +392,16 @@ final class HomePageTest extends WebTestCase
         // #26: on an empty pool the first hit adds four statements: begin, try-lock, the SELECT, commit.
         $holder->reset();
         $this->get('/');
-        self::assertCount(9, $holder->getData()['default'] ?? []);
+        self::assertCount(8, $holder->getData()['default'] ?? []);
 
         $blocks = self::getContainer()->get(ContentBlocks::class);
         self::assertInstanceOf(ContentBlocks::class, $blocks);
         $blocks->refresh();
 
-        // Cards, their photos, the hero's hash, the hub landing pages and the cantons with a venue.
+        // Cards, their photos, the hero's hash and the hub landing pages (#72 dropped the cantons with a venue).
         $holder->reset();
         $this->get('/');
-        self::assertCount(5, $holder->getData()['default'] ?? []);
+        self::assertCount(4, $holder->getData()['default'] ?? []);
     }
 
     private function assertOneHeroImage(Crawler $crawler): void

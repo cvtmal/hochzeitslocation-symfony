@@ -105,6 +105,8 @@ final class PublicCacheHeadersTest extends WebTestCase
         yield 'venue markdown, unpublished' => ['venue_markdown', 'GET', '/location/{gone}.md', 410, self::MISSING, null];
         yield 'count' => ['_search_count', 'GET', '/_search/count', 200, self::COUNT, null];
         yield 'places' => ['_search_places', 'GET', '/_search/places?q=Zue', 200, self::PLACES, null];
+        yield 'where suggestions' => ['_search_where', 'GET', '/_search/wo?q=Zue', 200, self::PLACES, null];
+        yield 'home search' => ['home_search', 'GET', '/_search/suche?wo=Zue', 302, self::PLACES, null];
         yield 'phone' => ['venue_phone', 'GET', self::DETAIL.'/telefon', 200, self::PRIVATE, 'Accept'];
         yield 'phone, history slug' => ['venue_phone', 'GET', '/location/'.self::HISTORY_SLUG.'/telefon', 301, self::PRIVATE, 'Accept'];
         yield 'merkliste' => ['merkliste', 'GET', '/merkliste', 200, self::PRIVATE, null];

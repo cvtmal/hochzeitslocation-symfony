@@ -25,8 +25,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * S11: the home page's HTML stays ≤ 60 KB gzip in the worst case: the 10 hub region chips (#66), all 27
- * cantons in the search form's select (one published venue each), three
+ * S11: the home page's HTML stays ≤ 60 KB gzip in the worst case: the 10 hub region chips (#66), the ten
+ * kinds of the search form's select (#72; a published venue in each of the 27 cantons), three
  * Spotlight cards with a 200-character summary and both tags with a 60-character ambience, the `home.text` block at 1500 characters and the footer note at 300.
  * SEARCH_PERF_REPORT=1 prints the size.
  */
@@ -73,7 +73,7 @@ final class HomeHtmlBudgetTest extends WebTestCase
             self::assertCount(3, $crawler->filter('.home-spotlight .card'));
             self::assertCount(6, $crawler->filter('.home-spotlight .card__tags .tag'));
             self::assertCount(10, $crawler->filter('#regionen a'));
-            self::assertCount(28, $crawler->filter('#home-canton option'));
+            self::assertCount(11, $crawler->filter('#home-type option'));
             self::assertCount(1, $crawler->filter('.home-about__staff strong'), 'The staff text renders.');
 
             $html = (string) $client->getResponse()->getContent();

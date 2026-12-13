@@ -151,6 +151,56 @@
     }
 }
 
+// "Wo?" (#72) keeps the canton select's place: the full row above kind and guests, as both boards draw it. Its
+// suggestions open under the field (`.text-input__control` is the containing block); home-search.js fills them.
+// Own rules on the region list's tokens, because `.region-filter__list` belongs to the overlay.
+.home-search__options {
+    position: absolute;
+    z-index: 2;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin: var(--space-8) 0 0;
+    padding: 0;
+    overflow: hidden;
+    border-radius: var(--radius-small);
+    background: var(--c-surface-raised);
+    box-shadow: var(--shadow-float);
+    list-style: none;
+
+    [role='option'] {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-8);
+        min-height: 2.75rem;
+        padding-inline: var(--space-16);
+        font-size: var(--fs-body);
+        line-height: var(--lh-body);
+        cursor: pointer;
+
+        &[hidden] {
+            display: none;
+        }
+
+        // Only `--c-ink` on the accent-soft row: the muted hint reads 4.4:1 there.
+        &[aria-selected='true'] {
+            background: var(--c-accent-soft);
+
+            .home-search__hint {
+                color: var(--c-ink);
+            }
+        }
+    }
+}
+
+.home-search__hint {
+    flex: none;
+    color: var(--c-ink-muted);
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+}
+
 .home-categories {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

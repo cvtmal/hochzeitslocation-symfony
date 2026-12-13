@@ -37,7 +37,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     public const DEV_ONLY = ['_styleguide'];
 
     /** The `/_` routes that are public on purpose. */
-    private const INTERNAL_ROUTES = ['_search_count', '_search_places', '_stats_collect'];
+    private const INTERNAL_ROUTES = ['_search_count', '_search_places', '_search_where', 'home_search', '_stats_collect'];
 
     /** The only routes that may answer with a cookie; each answers `private, no-store`. */
     private const COOKIE_ROUTES = ['merkliste', 'merkliste_toggle', 'merkliste_sync'];

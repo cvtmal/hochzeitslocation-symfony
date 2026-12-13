@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Search\Controller;
 
-use App\Search\ReadModel\FilterDataQuery;
 use App\Search\ReadModel\HomeHero;
 use App\Search\ReadModel\HomeHeroQuery;
 use App\Search\ReadModel\LandingPageQuery;
@@ -13,17 +12,18 @@ use App\Search\ReadModel\ListingQuery;
 use App\Search\ValueObject\GuestBand;
 use App\Search\ValueObject\HomeCategory;
 use App\Shared\Http\PublicCache;
+use App\Venues\ValueObject\VenueKind;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The home page `/` (#36): hero with a plain GET search, category tiles, Spotlight and the live
- * hub regions' landing pages (#66). No session, publicly cacheable (S10). Its lifetime is `PublicCache::listing()`, not
+ * The home page `/` (#36): hero with the search ("Wo?", kind, guests; a GET form to the resolver
+ * `home_search`, #72, so it works without JS), category tiles, Spotlight and the live hub regions'
+ * landing pages (#66). No session, publicly cacheable (S10). Its lifetime is `PublicCache::listing()`, not
  * `page()`: Spotlight is the head of the listing in LP-4's order, so it ends with the day's order
  * seed at the next Zurich midnight. There is no `#[Cache]`, because nothing here throws.
  */
@@ -45,13 +45,25 @@ final class HomeController extends AbstractController
         'hotel' => 'mit-uebernachtung',
     ];
 
+    /** The search form's kind select (#72, R-28): these ten, in this order. */
+    private const array SEARCH_KINDS = [
+        VenueKind::Hall,
+        VenueKind::Restaurant,
+        VenueKind::Hotel,
+        VenueKind::Castle,
+        VenueKind::FarmBarn,
+        VenueKind::Winery,
+        VenueKind::Villa,
+        VenueKind::Ship,
+        VenueKind::GardenPavilion,
+        VenueKind::MountainLodge,
+    ];
+
     public function __construct(
         private readonly ListingQuery $listing,
         private readonly HomeHeroQuery $hero,
         private readonly LandingPageQuery $landingPages,
-        private readonly FilterDataQuery $filterData,
         private readonly ClockInterface $clock,
-        private readonly TranslatorInterface $translator,
         #[Autowire('%home.hero_photo%')]
         private readonly string $heroPhoto,
     ) {
@@ -71,7 +83,7 @@ final class HomeController extends AbstractController
             'hero' => $this->hero->photo($this->heroPhoto, $locale) ?? HomeHero::fromCards($cards),
             'categories' => $this->categories(),
             'regions' => $this->regions(),
-            'cantons' => $this->cantons($locale),
+            'search_kinds' => self::SEARCH_KINDS,
             'guest_bands' => GuestBand::cases(),
         ]);
 
@@ -106,23 +118,5 @@ final class HomeController extends AbstractController
             ],
             $this->landingPages->hubs(),
         );
-    }
-
-    /**
-     * The cantons with a published venue, by name, for the search form's canton select.
-     *
-     * @return list<array{code: string, label: string}>
-     */
-    private function cantons(string $locale): array
-    {
-        $cantons = [];
-        foreach ($this->filterData->cantonsWithVenues() as $canton) {
-            $cantons[] = ['code' => $canton->value, 'label' => $canton->trans($this->translator)];
-        }
-
-        $collator = new \Collator($locale);
-        usort($cantons, static fn (array $a, array $b): int => (int) $collator->compare($a['label'], $b['label']));
-
-        return $cantons;
     }
 }
