@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #79 `form-ausstattung` | implement segment 2 (Phases 5–7) **as a background session** | `c79-impl-2` (16:1x; id `9bfab9e6`) | B · 8002 | 12-13 14:5x | W4 Should, L. Segment 1 done (make test green at 8a20bcb, 132k). Then `c79-review` |
+| #79 `form-ausstattung` | review, lands if Complete **as a background session** | `c79-review` (16:4x; id `5347c93b`) | B · 8002 | 12-13 14:5x | W4 Should, L. Implement done (make test green, outcome written). Then #83 `form-cleanup` (W5) |
 | (lane C free) | free | — | C · 8003 | — | — |
 | (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
 | (lane A free) | free | — | A · 8001 | — | #81 landed `8e2c999` 15:5x |
