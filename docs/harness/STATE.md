@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 12
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
-- **Wave in progress:** W5 done (#83 `5689f65`). W6: #85 `geo-auto` plan. Then #86 `konto-form` (W7; deps 83, 85).
+- **Wave in progress:** W6 done (#85 `3e774ca`). W7: #86 `konto-form` plan, the last cycle of the plan.
 
 ## Mechanics
 
@@ -35,18 +35,17 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #85 `geo-auto` | review + land **as a background session** | `c85-review` (id `22b3c432`) | B · 8002 | 12-13 20:2x | W6 L. Implement done (make test green at `8597137`) |
+| (lane B free) | free | — | B · 8002 | — | #85 landed `3e774ca` (12-14); CI run 49178659697 pending |
 | (lane C free) | free | — | C · 8003 | — | — |
 | (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
-| #86 `konto-form` | research done (D-042); plan waits for #85's landing + `harness lane sync konto-form` | — | A · 8001 | 12-13 21:3x | W7 M. Plan prompt: re-check the artifact's 9 #85 points against synced code |
+| #86 `konto-form` | plan **as a background session** | `c86-plan` (id `2edec620`) | A · 8001 | 12-13 21:3x | W7 M, last cycle of v2. Lane synced to `3e774ca`. Research D-042 |
 
 ## Next actions
 
 Written by CTO-12 at 21:2x. Every teammate is a background session on Opus 5.5 (report file = `<lane>/.rpi-tracking/reports/<name>.md`). Rebuild one watcher per running session (`bash .rpi-tracking/cto/w.sh <name> <slug> 200` as a background Bash command from the main checkout) and the watchdog cron (every 10 minutes). Prompts in `.rpi-tracking/cto/`: `p-c85-plan.txt`, `p-c85-research.txt`, `p-c83-impl-3.txt` (implement), `p-c83-review.txt` (review); copy with python.
 
-1. **#85 `geo-auto`** (lane B, 8002): `c85-review` (id `22b3c432`) reviews and lands. On landing: pull, close lane, ✅, «Mentor» (T-n of R-45–R-47), CI, then `harness lane sync konto-form` and `c86-plan` (re-check the research's 9 #85 points).
-2. **#86 `konto-form`** (lane A, 8001): research done (D-042). Plan only after #85 lands and `harness lane sync konto-form`.
-3. CI of `5689f65` (#83) green (run 49158981316).
+1. #85 landed `3e774ca`; «Mentor» T-37, T-38, T-39 erledigt. CI run 49178659697: check it.
+2. **#86 `konto-form`** (lane A, 8001): `c86-plan` (id `2edec620`) runs (lane synced to `3e774ca`). Then `c86-impl` (copy `p-c85-impl.txt`, lane A ports), `c86-review` (copy `p-c85-review.txt`). After it lands: the final release report the plan asks for (CTO playbook §11).
 4. Spawn line: `( cd .claude/worktrees/<slug> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`; after a report: `claude stop <id>`, `claude rm <id>`.
 
 ## Mentor updates waiting
