@@ -32,9 +32,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * One declared text block's Markdown per locale (#26), the same shape as `LandingPageEditController`: PRG
- * with a 303, no command for unchanged input (P9), 409 for a stale version, 422 over the block's limit. Only
- * a declared block is editable; any other key is a 404.
+ * One declared text block's Markdown per locale (#26): PRG with a 303, no command for unchanged input (P9),
+ * 409 for a stale version, 422 over the block's limit. Only a declared block is editable; any other key is a
+ * 404.
  */
 #[IsGranted('ROLE_EDITOR')]
 final class TextBlockEditController extends AbstractController

@@ -8,34 +8,12 @@ listing:
 home:
     title: 'Hochzeitslocations in der Schweiz finden | {site}'
     description: 'Finde die passende Hochzeitslocation in der Schweiz: nach Region, Location-Art und Gästezahl suchen und direkt bei der Location anfragen.'
-# Landing pages (#17), first fit wins (TitleChain), the h1 cut as the last resort:
-# canton and town title_count, title, title_short, title_name, numbered title_page, title_page_short, title_page_bare;
-# kind title_count, title, numbered title_page, title_page_bare. A bare title drops {site}, so a numbered page keeps its number. {heading} is the kind page's h1 (search catalogue).
+# Landing pages (#66), see Seo\LandingPageMeta.
 landing:
-    canton:
-        title_count: '{count, plural, one {# Hochzeitslocation} other {# Hochzeitslocations}} {canton_code, select, li {in} other {im Kanton}} {canton} | {site}'
-        title: 'Hochzeitslocations {canton_code, select, li {in} other {im Kanton}} {canton} | {site}'
-        title_short: 'Hochzeitslocations {canton_code, select, li {} other {Kanton }}{canton} | {site}'
-        title_name: 'Hochzeitslocations {canton} | {site}'
-        title_page: 'Hochzeitslocations {canton_code, select, li {in} other {im Kanton}} {canton} – Seite {page} | {site}'
-        title_page_short: 'Hochzeitslocations {canton} – Seite {page} | {site}'
-        title_page_bare: 'Hochzeitslocations {canton} – Seite {page}'
-        description: 'Hochzeitslocations {canton_code, select, li {in} other {im Kanton}} {canton}: {count, plural, one {# Location} other {# Locations}} mit Fotos, Platz für Gäste und Lage im Vergleich.'
-    town:
-        title_count: '{count, plural, one {# Hochzeitslocation} other {# Hochzeitslocations}} in {town} | {site}'
-        title: 'Hochzeitslocations in {town} | {site}'
-        title_short: 'Hochzeitslocations {town} | {site}'
-        title_name: 'Hochzeit {town} | {site}'
-        title_page: 'Hochzeitslocations in {town} – Seite {page} | {site}'
-        title_page_short: 'Hochzeitslocations {town} – Seite {page} | {site}'
-        title_page_bare: 'Hochzeit {town} – Seite {page}'
-        description: 'Hochzeitslocations in {town}: {count, plural, one {# Location} other {# Locations}} mit Fotos, Platz für Gäste und Lage im Vergleich.'
-    kind:
-        title_count: '{heading}: {count, plural, one {# Location} other {# Locations}} | {site}'
-        title: '{heading} | {site}'
-        title_page: '{heading} – Seite {page} | {site}'
-        title_page_bare: '{heading} – Seite {page}'
-        description: '{heading}: {count, plural, one {# Location} other {# Locations}} in der Schweiz mit Fotos, Platz für Gäste und Lage im Vergleich.'
+    # #66 (R-23): a landing page without staff title or description. {count} raw, {formatted} with swiss_number.
+    title: 'Hochzeitslocations {name}: {count, plural, one {# Location} other {{formatted} Locations}} | {site}'
+    title_short: 'Hochzeitslocations {name} | {site}'
+    description: 'Hochzeitslocations {name}: {count, plural, one {# Location} other {{formatted} Locations}} mit Fotos, Platz für Gäste und Lage im Vergleich.'
 # /llms.txt and the venues' Markdown views (seo-llms-txt). Numbers arrive pre-formatted ({formatted}, {count} in capacity).
 llms:
     summary: 'Hochzeitslocations in der ganzen Schweiz: Schlösser, Scheunen, Restaurants und Locations am See mit Platz für Gäste, Lage und Ausstattung.'
@@ -43,9 +21,9 @@ llms:
     filters: 'Die Übersicht lässt sich über Parameter filtern, zum Beispiel nach der Zahl der Gäste:'
     section:
         search: Suche
-        cantons: Kantone
-        towns: Orte
+        regions: Regionen
         kinds: Location-Arten
+        modifiers: Weitere Themen
         venues: Locations
         optional: Optional
     home: Startseite
@@ -56,6 +34,8 @@ llms:
     capacity: 'bis {count} Personen'
     sitemap: Sitemap
     sitemap_note: Alle Seiten als XML-Sitemap
+    offer: Für Locations
+    offer_note: 'Pakete und Preise für Locations, die sich auf der Seite eintragen möchten'
     inquiry: Anfrage über das Formular
     source: 'Seite der Location:'
 # TitleChain's default last resort (home, landing pages): the name, cut at a word when it does not fit.
@@ -73,9 +53,8 @@ venue:
 breadcrumb:
     home: Startseite
     listing: Hochzeitslocations
-    canton: '{canton_code, select, li {} other {Kanton }}{canton}'
 footer:
-    cantons_title: Hochzeitslocations nach Kanton
+    cantons_title: Hochzeitslocations nach Region
 error:
     not_found:
         title: Seite nicht gefunden

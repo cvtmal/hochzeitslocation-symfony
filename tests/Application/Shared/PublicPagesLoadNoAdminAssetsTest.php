@@ -29,7 +29,7 @@ final class PublicPagesLoadNoAdminAssetsTest extends WebTestCase
      */
     public static function publicPaths(): iterable
     {
-        yield 'listing' => ['/hochzeitslocations'];
+        yield 'listing' => ['/locations'];
         yield 'detail' => ['/location/'.DetailVenues::FULL_SLUG];
     }
 

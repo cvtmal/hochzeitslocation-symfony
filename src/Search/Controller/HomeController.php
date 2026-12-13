@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Search\Controller;
 
-use App\Search\LandingPaths;
+use App\Search\ReadModel\FilterDataQuery;
 use App\Search\ReadModel\HomeHero;
 use App\Search\ReadModel\HomeHeroQuery;
-use App\Search\ReadModel\LandingPages;
+use App\Search\ReadModel\LandingPageQuery;
+use App\Search\ReadModel\LandingPageView;
 use App\Search\ReadModel\ListingQuery;
 use App\Search\ValueObject\GuestBand;
 use App\Search\ValueObject\HomeCategory;
@@ -22,7 +23,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The home page `/` (#36): hero with a plain GET search, category tiles, Spotlight and the live
- * regions. No session, publicly cacheable (S10). Its lifetime is `PublicCache::listing()`, not
+ * hub regions' landing pages (#66). No session, publicly cacheable (S10). Its lifetime is `PublicCache::listing()`, not
  * `page()`: Spotlight is the head of the listing in LP-4's order, so it ends with the day's order
  * seed at the next Zurich midnight. There is no `#[Cache]`, because nothing here throws.
  */
@@ -31,11 +32,24 @@ final class HomeController extends AbstractController
     private const int SPOTLIGHT = 3;
     private const int SPOTLIGHT_PHOTOS = 1;
 
+    /**
+     * The landing page of each tile (#66, seeded slugs; `hotel` goes to the page "mit
+     * Übernachtung"). Every HomeCategory has one; a new case without a page fails PHPStan
+     * here and links `listing` with `kind[]` instead (D19).
+     */
+    private const array CATEGORY_PAGES = [
+        'castle' => 'schloss',
+        'hall' => 'hochzeitssaal',
+        'restaurant' => 'restaurant',
+        'winery' => 'weingut',
+        'hotel' => 'mit-uebernachtung',
+    ];
+
     public function __construct(
         private readonly ListingQuery $listing,
         private readonly HomeHeroQuery $hero,
-        private readonly LandingPages $landings,
-        private readonly LandingPaths $paths,
+        private readonly LandingPageQuery $landingPages,
+        private readonly FilterDataQuery $filterData,
         private readonly ClockInterface $clock,
         private readonly TranslatorInterface $translator,
         #[Autowire('%home.hero_photo%')]
@@ -56,7 +70,8 @@ final class HomeController extends AbstractController
             'cards' => $cards,
             'hero' => $this->hero->photo($this->heroPhoto, $locale) ?? HomeHero::fromCards($cards),
             'categories' => $this->categories(),
-            'regions' => $this->regions($locale),
+            'regions' => $this->regions(),
+            'cantons' => $this->cantons($locale),
             'guest_bands' => GuestBand::cases(),
         ]);
 
@@ -71,33 +86,43 @@ final class HomeController extends AbstractController
         return array_map(
             fn (HomeCategory $category): array => [
                 'category' => $category,
-                'href' => $this->paths->url(['kind' => [$category->value]]),
+                'href' => $this->generateUrl('listing_landing', ['slug' => self::CATEGORY_PAGES[$category->value]]),
             ],
             HomeCategory::cases(),
         );
     }
 
     /**
-     * The live canton pages, by name, for the region chips and the form's canton select.
+     * The hub regions' landing pages, by name, for the region chips.
      *
-     * @return list<array{code: string, label: string, href: string}>
+     * @return list<array{label: string, href: string}>
      */
-    private function regions(string $locale): array
+    private function regions(): array
     {
-        $regions = [];
-        foreach ($this->landings->cantons() as $page) {
-            if (null !== $page->canton) {
-                $regions[] = [
-                    'code' => $page->canton->value,
-                    'label' => $page->canton->trans($this->translator),
-                    'href' => $this->paths->path($page),
-                ];
-            }
+        return array_map(
+            fn (LandingPageView $page): array => [
+                'label' => $page->name,
+                'href' => $this->generateUrl('listing_landing', ['slug' => $page->slug]),
+            ],
+            $this->landingPages->hubs(),
+        );
+    }
+
+    /**
+     * The cantons with a published venue, by name, for the search form's canton select.
+     *
+     * @return list<array{code: string, label: string}>
+     */
+    private function cantons(string $locale): array
+    {
+        $cantons = [];
+        foreach ($this->filterData->cantonsWithVenues() as $canton) {
+            $cantons[] = ['code' => $canton->value, 'label' => $canton->trans($this->translator)];
         }
 
         $collator = new \Collator($locale);
-        usort($regions, static fn (array $a, array $b): int => (int) $collator->compare($a['label'], $b['label']));
+        usort($cantons, static fn (array $a, array $b): int => (int) $collator->compare($a['label'], $b['label']));
 
-        return $regions;
+        return $cantons;
     }
 }

@@ -1,0 +1,78 @@
+@use '../abstracts/breakpoints' as bp;
+@use '../abstracts/staff-text';
+
+// A landing page (#66, R-17): the listing's hero band without the filter bar, the lean cards, then sections, FAQ and
+// "Verwandte Seiten". Tokens and the listing's own classes only.
+
+// No filter bar straddles the band's lower edge, so the band keeps its padding below at every width.
+.landing-hero {
+    // ... and the band's ground runs to its lower edge: the listing's last 2.25rem in page ground are for the bar.
+    @include bp.up(md) {
+        padding-bottom: var(--space-32);
+        background-image:
+            radial-gradient(circle at 76% 44%, var(--c-overlay-circle) 0 15rem, transparent 15.0625rem),
+            radial-gradient(circle at 12% 6%, var(--c-overlay-circle) 0 7.5rem, transparent 7.5625rem);
+    }
+}
+
+.landing-hero__adjust {
+    margin: 0;
+
+    // --c-ink: the band's ground is --c-surface-alt with --c-overlay-circle, where no accent text is paired.
+    a {
+        color: var(--c-ink);
+        font-weight: var(--fw-semibold);
+    }
+}
+
+// The lean card's one photo fills the frame in place of the carousel; its corners are the frame's.
+.landing .card__photo-link {
+    overflow: hidden;
+}
+
+.landing__sections,
+.landing__faq,
+.landing__related {
+    max-width: 48rem;
+}
+
+.landing__section + .landing__section {
+    margin-top: var(--space-32);
+}
+
+.landing__heading {
+    margin: 0 0 var(--space-16);
+    font-size: var(--fs-h2);
+    line-height: var(--lh-h2);
+}
+
+.landing__text {
+    @include staff-text.flow;
+}
+
+.landing__question {
+    padding: var(--space-16) 0;
+    border-bottom: 1px solid var(--c-line);
+
+    summary {
+        cursor: pointer;
+        font-weight: var(--fw-semibold);
+    }
+
+    .landing__text {
+        margin-top: var(--space-8);
+    }
+}
+
+.landing__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8) var(--space-24);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    a {
+        color: var(--c-accent-strong);
+    }
+}

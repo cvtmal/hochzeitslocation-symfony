@@ -37,8 +37,8 @@ final class HomeMetaTest extends KernelTestCase
     {
         $meta = $this->meta();
 
-        // No request here, so the host is DEFAULT_URI's (LandingPathsTest does the same).
-        self::assertMatchesRegularExpression('~^http://localhost(:\d+)?/$~', $meta->canonical);
+        // No request here, so the host is DEFAULT_URI's.
+        self::assertMatchesRegularExpression('~^http://localhost(:\d+)?/$~', (string) $meta->canonical);
         self::assertSame('website', $meta->ogType);
         self::assertFalse($meta->noindex);
     }

@@ -101,7 +101,7 @@ final class VenueDetailControllerTest extends WebTestCase
         $trail[] = ['name' => $crawler->filter('.venue-head .breadcrumb [aria-current="page"]')->text()];
         self::assertSame([
             ['name' => 'Startseite', 'item' => 'http://localhost/'],
-            ['name' => 'Hochzeitslocations', 'item' => 'http://localhost/hochzeitslocations'],
+            ['name' => 'Hochzeitslocations', 'item' => 'http://localhost/locations'],
             ['name' => 'Schloss Seeblick'],
         ], $trail);
         self::assertSame($trail, $this->breadcrumbListItems($crawler));
@@ -198,7 +198,7 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertCount(12, $crawler->filter('.similar-venues .similar-card'));
         self::assertSelectorExists('.similar-venues .similar-card a[href^="/location/andere-location-"]');
         self::assertSelectorTextContains('.similar-venues__all', 'Alle Locations');
-        self::assertSame('/hochzeitslocations', $crawler->filter('.similar-venues__all')->attr('href'));
+        self::assertSame('/locations', $crawler->filter('.similar-venues__all')->attr('href'));
         self::assertCount(12, $crawler->filter('.similar-venues .similar-card .card-facts'));
 
         // No empty headings, no inline styles or scripts.

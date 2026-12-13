@@ -100,7 +100,7 @@ final class SimilarVenuesTest extends WebTestCase
         $crawler = $this->detailPage();
 
         self::assertSelectorTextContains('.similar-venues__all', 'Alle Locations');
-        self::assertSame('/hochzeitslocations', $crawler->filter('.similar-venues__all')->attr('href'));
+        self::assertSame('/locations', $crawler->filter('.similar-venues__all')->attr('href'));
         self::assertCount(1, $crawler->filter('.similar-venues__all .icon'));
     }
 

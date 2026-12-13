@@ -9,8 +9,8 @@ namespace App\Venues;
  * for #19 (the implementation) and for the write side (#9's import, #24–#26's CMS):
  *
  * - purgeVenue(): every public URL of that venue: its detail page under the current and
- *   every history slug, per enabled locale, and the canton/landing pages it appears on.
- * - purgeListings(): the listing, the landing pages and the sitemap.
+ *   every history slug, per enabled locale, and the landing pages it appears on.
+ * - purgeListings(): the listing, the landing pages and the sitemaps.
  *
  * Callers never call it directly: a Venues handler dispatches PurgeVenueCache or
  * PurgeListingsCache with DispatchAfterCurrentBusStamp, so a purge runs only after the

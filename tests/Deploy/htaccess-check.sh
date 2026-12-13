@@ -169,10 +169,10 @@ redirects() {
     expect_redirect "www redirects behind a TLS proxy too" "https://$SITE/x"
     request "$SITE" /x
     expect_redirect "plain http goes to https" "https://$SITE/x"
-    request "$SITE" '/hochzeitslocations?canton=zh&page=2'
-    expect_redirect "the scheme redirect keeps the query" "https://$SITE/hochzeitslocations?canton=zh&page=2"
-    request "$WWW" '/hochzeitslocations?canton=zh'
-    expect_redirect "the host redirect keeps the query" "https://$SITE/hochzeitslocations?canton=zh"
+    request "$SITE" '/locations?canton=zh&page=2'
+    expect_redirect "the scheme redirect keeps the query" "https://$SITE/locations?canton=zh&page=2"
+    request "$WWW" '/locations?canton=zh'
+    expect_redirect "the host redirect keeps the query" "https://$SITE/locations?canton=zh"
     request "$SITE" '/a%20b'
     expect_redirect "a redirect keeps an encoded space" "https://$SITE/a%20b"
     # %{REQUEST_URI} is the decoded path, so these two reach the rule as a real ? and a line break.
@@ -196,12 +196,12 @@ redirects() {
 }
 
 front_controller() {
-    for path in /robots.txt /sitemap.xml /hochzeitslocations /location/seehaus-mittelwil /; do
+    for path in /robots.txt /sitemap.xml /locations /zuerich /zuerich/hochzeitssaal /location/seehaus-mittelwil /; do
         request "$SITE" "$path" -H "$TLS"
         expect_front_controller "$path reaches index.php"
     done
-    # The paths #64 moved: .htaccess knows no path, so the old ones reach Symfony, which answers their 301.
-    for path in /hochzeitslocation/seehaus-mittelwil /hochzeitslocation-in-meiner-naehe; do
+    # The paths #64 and #66 moved: .htaccess knows no path, so the old ones reach Symfony, which answers their 301.
+    for path in /hochzeitslocation/seehaus-mittelwil /hochzeitslocation-in-meiner-naehe /hochzeitslocations; do
         request "$SITE" "$path" -H "$TLS"
         expect_front_controller "the old path $path reaches index.php"
     done

@@ -53,7 +53,7 @@ final class MerklisteCookieDoesNotVaryTest extends WebTestCase
      */
     public static function cachedPages(): iterable
     {
-        yield 'listing' => ['/hochzeitslocations'];
+        yield 'listing' => ['/locations'];
         yield 'detail page with its similar venues' => ['/location/'.DetailVenues::MINIMAL_SLUG];
         yield 'count endpoint' => ['/_search/count'];
     }
@@ -87,7 +87,7 @@ final class MerklisteCookieDoesNotVaryTest extends WebTestCase
      */
     public static function cachedHtmlPages(): iterable
     {
-        yield 'listing' => ['/hochzeitslocations'];
+        yield 'listing' => ['/locations'];
         yield 'detail page' => ['/location/'.DetailVenues::MINIMAL_SLUG];
     }
 

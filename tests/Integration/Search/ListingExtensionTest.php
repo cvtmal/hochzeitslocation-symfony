@@ -5,23 +5,16 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Search;
 
 use App\Geo\ReadModel\PlaceResolver;
-use App\Geo\ValueObject\Canton;
 use App\Media\ValueObject\ImageFormat;
-use App\Search\LandingPaths;
 use App\Search\ReadModel\CardPhoto;
 use App\Search\ReadModel\FilterDataQuery;
 use App\Search\ReadModel\KnownTerms;
-use App\Search\ReadModel\LandingFooter;
-use App\Search\ReadModel\LandingPages;
 use App\Search\ReadModel\SearchCriteria;
 use App\Search\Twig\ListingExtension;
 use App\Tests\Integration\Geo\ImportsTownDataset;
-use App\Tests\Support\Search\LandingFixtures;
 use App\Venues\ValueObject\TermGroup;
 use Doctrine\DBAL\Connection;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,7 +31,6 @@ final class ListingExtensionTest extends KernelTestCase
 {
     use Factories;
     use ImportsTownDataset;
-    use LandingFixtures;
 
     private const PHOTO_ID = '0198a3c4-6b1e-7f3a-9c2d-1e4f5a6b7c8d';
 
@@ -50,8 +42,7 @@ final class ListingExtensionTest extends KernelTestCase
     }
 
     /**
-     * By hand, not from the container: a private service used once may be inlined there. Built
-     * after a test's fixtures, because LandingPages memoizes the live pages.
+     * By hand, not from the container: a private service used once may be inlined there.
      */
     private function extension(): ListingExtension
     {
@@ -61,41 +52,18 @@ final class ListingExtensionTest extends KernelTestCase
         self::assertInstanceOf(TranslatorInterface::class, $translator);
         $connection = self::getContainer()->get(Connection::class);
         self::assertInstanceOf(Connection::class, $connection);
-        $landings = new LandingPages($connection, ListingQueryTest::enabledLocale(), $translator, new LandingFooter(new ArrayAdapter()), 5);
 
-        return new ListingExtension($urls, $translator, new PlaceResolver($connection), new FilterDataQuery($connection, ListingQueryTest::enabledLocale()), $landings, new LandingPaths($landings, $urls));
-    }
-
-    public function test_listing_paths_take_the_landing_path_of_a_live_canton(): void
-    {
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        self::assertInstanceOf(EntityManagerInterface::class, $em);
-        $em->getConnection()->beginTransaction();
-        try {
-            $this->inCanton(Canton::ZH, 5);
-            $extension = $this->extension();
-            $criteria = $this->criteria(['canton' => 'zh', 'guests' => '100']);
-
-            self::assertSame('/hochzeitslocations/zuerich?guests=100', $extension->listingPath($criteria));
-            self::assertSame('/hochzeitslocations/zuerich?guests=100&page=2', $extension->listingPath($criteria, 2), 'Pagination keeps the path.');
-            self::assertSame('/hochzeitslocations?guests=100', $extension->listingPathWithout($criteria, 'canton'));
-            self::assertSame('/hochzeitslocations/zuerich', $extension->listingPathWithout($criteria, 'guests'));
-            self::assertSame('/hochzeitslocations?canton=be', $extension->listingPath($this->criteria(['canton' => 'be'])), 'A thin canton stays in the query.');
-            self::assertSame(['zh' => '/hochzeitslocations/zuerich'], $extension->landingCantonPaths());
-        } finally {
-            $em->clear();
-            $em->getConnection()->rollBack();
-        }
+        return new ListingExtension($urls, $translator, new PlaceResolver($connection), new FilterDataQuery($connection, ListingQueryTest::enabledLocale()));
     }
 
     public function test_listing_path_with_and_without_a_page(): void
     {
         $criteria = $this->criteria(['guests' => '120', 'canton' => 'ZH', 'page' => '3']);
 
-        self::assertSame('/hochzeitslocations?canton=zh&guests=150&page=3', $this->extension->listingPath($criteria));
-        self::assertSame('/hochzeitslocations?canton=zh&guests=150&page=2', $this->extension->listingPath($criteria, 2));
-        self::assertSame('/hochzeitslocations?canton=zh&guests=150', $this->extension->listingPath($criteria, 1));
-        self::assertSame('/hochzeitslocations', $this->extension->listingPath(SearchCriteria::none()));
+        self::assertSame('/locations?canton=zh&guests=150&page=3', $this->extension->listingPath($criteria));
+        self::assertSame('/locations?canton=zh&guests=150&page=2', $this->extension->listingPath($criteria, 2));
+        self::assertSame('/locations?canton=zh&guests=150', $this->extension->listingPath($criteria, 1));
+        self::assertSame('/locations', $this->extension->listingPath(SearchCriteria::none()));
     }
 
     public function test_list_params_round_trip_through_the_codec(): void
@@ -103,7 +71,7 @@ final class ListingExtensionTest extends KernelTestCase
         $criteria = $this->criteria(['setting' => ['river', 'lake'], 'access' => 'station']);
         $path = $this->extension->listingPath($criteria);
 
-        self::assertSame('/hochzeitslocations?setting%5B0%5D=lake&setting%5B1%5D=river&access%5B0%5D=station', $path);
+        self::assertSame('/locations?setting%5B0%5D=lake&setting%5B1%5D=river&access%5B0%5D=station', $path);
 
         self::assertSame($criteria->toQuery(), $this->criteria(Request::create($path)->query->all())->toQuery());
     }
@@ -129,36 +97,36 @@ final class ListingExtensionTest extends KernelTestCase
         ]);
 
         self::assertSame(
-            '/hochzeitslocations?place=8001&radius=10&guests=100&setting%5B0%5D=lake&setting%5B1%5D=river',
+            '/locations?place=8001&radius=10&guests=100&setting%5B0%5D=lake&setting%5B1%5D=river',
             $this->extension->listingPathWithout($criteria, 'canton'),
         );
         self::assertSame(
-            '/hochzeitslocations?canton=zh&place=8001&radius=10&guests=100&setting%5B0%5D=river',
+            '/locations?canton=zh&place=8001&radius=10&guests=100&setting%5B0%5D=river',
             $this->extension->listingPathWithout($criteria, 'setting', 'lake'),
         );
         self::assertSame(
-            '/hochzeitslocations?canton=zh&guests=100&setting%5B0%5D=lake&setting%5B1%5D=river',
+            '/locations?canton=zh&guests=100&setting%5B0%5D=lake&setting%5B1%5D=river',
             $this->extension->listingPathWithout($criteria, ['place', 'radius']),
         );
         self::assertSame(
-            '/hochzeitslocations?canton=zh&place=8001&radius=10&guests=100',
+            '/locations?canton=zh&place=8001&radius=10&guests=100',
             $this->extension->listingPathWithout($this->criteria([
                 'canton' => 'zh', 'place' => '8001', 'radius' => '10', 'guests' => '100', 'setting' => ['river'],
             ]), 'setting', 'river'),
             'Removing the last value drops the key.',
         );
         self::assertSame(
-            '/hochzeitslocations?canton=zh&place=8001&radius=10&guests=100&setting%5B0%5D=lake&setting%5B1%5D=river',
+            '/locations?canton=zh&place=8001&radius=10&guests=100&setting%5B0%5D=lake&setting%5B1%5D=river',
             $this->extension->listingPathWithout($criteria, 'rooms'),
             'An absent param changes nothing but page.',
         );
         self::assertSame(
-            '/hochzeitslocations?place=8001&radius=10&guests=100&setting%5B0%5D=lake&setting%5B1%5D=river',
+            '/locations?place=8001&radius=10&guests=100&setting%5B0%5D=lake&setting%5B1%5D=river',
             $this->extension->listingPathWithout($criteria, 'canton', 'zh'),
             'A scalar equal to the value is dropped.',
         );
         self::assertSame(
-            '/hochzeitslocations?canton=zh&place=8001&radius=10&guests=100&setting%5B0%5D=lake&setting%5B1%5D=river',
+            '/locations?canton=zh&place=8001&radius=10&guests=100&setting%5B0%5D=lake&setting%5B1%5D=river',
             $this->extension->listingPathWithout($criteria, 'canton', 'be'),
         );
     }

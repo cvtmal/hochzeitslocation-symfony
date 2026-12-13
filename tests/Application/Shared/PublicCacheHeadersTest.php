@@ -59,19 +59,27 @@ final class PublicCacheHeadersTest extends WebTestCase
     }
 
     /**
-     * The URLs may hold {number}, {gone}, {town} and {kind}. The route is null outside the public table.
+     * The URLs may hold {number}, {gone} and {kind}. The route is null outside the public table.
      *
      * @return iterable<string, array{?string, string, string, int, string, ?string}> route, method, URL, status, Cache-Control, Vary
      */
     public static function headers(): iterable
     {
-        yield 'listing' => ['listing', 'GET', '/hochzeitslocations', 200, self::LISTING, null];
-        yield 'listing past the last page' => ['listing', 'GET', '/hochzeitslocations?page=2', 404, self::MISSING, null];
-        yield 'canton page' => ['listing_landing', 'GET', '/hochzeitslocations/zuerich', 200, self::LISTING, null];
-        yield 'kind page' => ['listing_landing', 'GET', '/hochzeitslocations/{kind}', 200, self::LISTING, null];
-        yield 'unknown landing page' => ['listing_landing', 'GET', '/hochzeitslocations/unbekannt', 404, self::MISSING, null];
-        yield 'town page' => ['listing_town', 'GET', '/hochzeitslocations/zuerich/{town}', 200, self::LISTING, null];
-        yield 'unknown town page' => ['listing_town', 'GET', '/hochzeitslocations/zuerich/unbekannt', 404, self::MISSING, null];
+        yield 'listing' => ['listing', 'GET', '/locations', 200, self::LISTING, null];
+        yield 'listing past the last page' => ['listing', 'GET', '/locations?page=2', 404, self::MISSING, null];
+        yield 'old listing path' => ['legacy_listing', 'GET', '/hochzeitslocations', 301, self::PAGE, null];
+        yield 'old listing path with a filter' => ['legacy_listing', 'GET', '/hochzeitslocations?canton=zh', 301, self::PAGE, null];
+        yield 'old canton page' => ['legacy_listing_landing', 'GET', '/hochzeitslocations/zuerich', 301, self::PAGE, null];
+        yield 'old kind page without a page' => ['legacy_listing_landing', 'GET', '/hochzeitslocations/besondere', 301, self::PAGE, null];
+        yield 'old landing page, unknown' => ['legacy_listing_landing', 'GET', '/hochzeitslocations/unbekannt', 404, self::MISSING, null];
+        yield 'old town page' => ['legacy_listing_town', 'GET', '/hochzeitslocations/zuerich/zuerich', 301, self::PAGE, null];
+        yield 'old town page, unknown' => ['legacy_listing_town', 'GET', '/hochzeitslocations/zuerich/unbekannt', 404, self::MISSING, null];
+        yield 'region page' => ['listing_landing', 'GET', '/zuerich', 200, self::LISTING, null];
+        yield 'kind page' => ['listing_landing', 'GET', '/{kind}', 200, self::LISTING, null];
+        yield 'landing page with a query' => ['listing_landing', 'GET', '/zuerich?guests=100', 200, self::LISTING, null];
+        yield 'unknown landing page' => ['listing_landing', 'GET', '/unbekannt', 404, self::NEVER_STORED, null];
+        yield 'combo page' => ['listing_landing_combo', 'GET', '/zuerich/hochzeitssaal', 200, self::LISTING, null];
+        yield 'unknown combo page' => ['listing_landing_combo', 'GET', '/unbekannt/hochzeitssaal', 404, self::NEVER_STORED, null];
         yield 'detail' => ['venue_show', 'GET', self::DETAIL, 200, self::PAGE, null];
         yield 'detail, history slug' => ['venue_show', 'GET', '/location/'.self::HISTORY_SLUG, 301, self::PAGE, null];
         yield 'detail, unknown' => ['venue_show', 'GET', '/location/unbekannt', 404, self::MISSING, null];
@@ -132,7 +140,7 @@ final class PublicCacheHeadersTest extends WebTestCase
 
         $this->client->request(
             $method,
-            strtr($url, ['{number}' => (string) $data['number'], '{gone}' => $data['gone'], '{town}' => $data['town'], '{kind}' => $data['kind']]),
+            strtr($url, ['{number}' => (string) $data['number'], '{gone}' => $data['gone'], '{kind}' => $data['kind']]),
             'POST' === $method ? $posted : [],
             [],
             ['HTTP_SEC_FETCH_SITE' => 'same-origin'],

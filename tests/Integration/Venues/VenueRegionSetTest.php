@@ -205,6 +205,17 @@ final class VenueRegionSetTest extends KernelTestCase
         $this->assertOnePrimaryPerVenue();
     }
 
+    public function test_a_card_save_that_changes_the_set_purges_the_listings_without_a_lake(): void
+    {
+        $number = DetailVenues::inCantonOnly(cantonCode: 'zh')->number();
+
+        $this->state($number, ['emmental']);
+
+        // The landing pages select venues by region (#66).
+        self::assertSame(1, $this->purger()->listings);
+        self::assertSame(['emmental', 'zuerich'], array_keys($this->rows($number)));
+    }
+
     /**
      * The card's save with these regions stated and the proposed primary.
      *

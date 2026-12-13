@@ -9,9 +9,9 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * One staff-edited text in one locale (#26): a module's block (listing.intro, footer.note) or a
- * landing page's field (landing.canton.zh.title). The natural key (key, locale) is the primary
- * key, a documented exception to EntityId like cantons. A block without text has no row.
+ * One staff-edited text in one locale (#26): a module's block (listing.intro, footer.note). The natural
+ * key (key, locale) is the primary key, a documented exception to EntityId like cantons. A block without
+ * text has no row.
  */
 #[ORM\Entity(repositoryClass: ContentBlockRepository::class)]
 #[ORM\Table(name: 'content_blocks')]

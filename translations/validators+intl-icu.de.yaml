@@ -58,10 +58,6 @@ cms:
             place_id_format: 'Bitte eine gültige Place ID eingeben: nur Buchstaben, Ziffern, «-» und «_», mindestens 10 Zeichen.'
         regions:
             lock_needs_primary: 'Zum Sperren bitte eine Hauptregion wählen.'
-    landing:
-        too_long: Bitte höchstens {limit} Zeichen eingeben.
-        version:
-            invalid: Das Formular ist veraltet. Bitte die Seite neu laden.
     block:
         too_long: Bitte höchstens {limit} Zeichen eingeben.
         version:

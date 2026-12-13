@@ -10,15 +10,17 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Inquiries\InquiryFormFields;
 use App\Tests\Support\Search\LandingFixtures;
 use App\Tests\Support\Venues\DetailVenues;
+use App\Venues\Command\RecomputeVenueRegions;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * The data every public route answers from: a rich venue with a history slug, an unpublished one,
- * and live canton, town and building pages. Run it inside the test's rolled-back transaction.
+ * and venues enough for the landing pages `zuerich` (region) and `schloss` (kind, #66), their
+ * regions assigned through the bus. Run it inside the test's rolled-back transaction.
  * The clock freezes two hours before a Zurich midnight, so a listing's lifetime is known.
  */
 trait PublicRouteFixtures
@@ -31,7 +33,7 @@ trait PublicRouteFixtures
     private const HISTORY_SLUG = 'altes-schloss-seeblick';
 
     /**
-     * @return array{number: int, gone: string, town: string, kind: string, started: string}
+     * @return array{number: int, gone: string, kind: string, started: string}
      */
     private function seedPublicRoutes(): array
     {
@@ -50,14 +52,14 @@ trait PublicRouteFixtures
             $pool->clear();
         }
 
-        $translator = self::getContainer()->get(TranslatorInterface::class);
-        self::assertInstanceOf(TranslatorInterface::class, $translator);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        self::assertInstanceOf(MessageBusInterface::class, $bus);
+        $bus->dispatch(new RecomputeVenueRegions());
 
         return [
             'number' => $venue->number(),
             'gone' => (string) $em->getConnection()->fetchOne('SELECT slug FROM venue_translations WHERE venue_id = ?', [$gone->id()]),
-            'town' => $this->town('Stäfa')->slug(),
-            'kind' => $translator->trans('landing.kind.castle.slug', [], 'search'),
+            'kind' => 'schloss',
             'started' => InquiryFormFields::tokenFrom(self::FILL_STARTED),
         ];
     }

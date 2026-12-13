@@ -14,11 +14,9 @@ use App\Geo\Entity\Town;
 use App\Geo\ValueObject\Canton;
 use App\Search\ReadModel\KnownTerms;
 use App\Search\ReadModel\KnownTermsQuery;
-use App\Search\ReadModel\LandingPage;
 use App\Search\ReadModel\ListingCard;
 use App\Search\ReadModel\ListingQuery;
 use App\Search\ReadModel\SearchCriteria;
-use App\Search\ValueObject\LandingType;
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\TranslationJoin;
 use App\Tests\Integration\Geo\ImportsTownDataset;
@@ -32,6 +30,7 @@ use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenuePlace;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -197,6 +196,54 @@ final class ListingQueryTest extends KernelTestCase
         $this->assertMatches(['Gross'], 'guests=200');
     }
 
+    public function test_a_region_matches_the_venues_with_a_row_of_exactly_that_region(): void
+    {
+        // Kriens' two rows by rule (module-geo): luzern and its parent vierwaldstaettersee.
+        $this->inRegions($this->venue('Kriens'), ['luzern', 'vierwaldstaettersee']);
+        $this->inRegions($this->venue('Zürich'), ['zuerich']);
+        $this->venue('Ohne Region');
+
+        $this->assertMatches(['Kriens'], 'region=luzern');
+        $this->assertMatches(['Kriens'], 'region=vierwaldstaettersee');
+        $this->assertMatches(['Zürich'], 'region=zuerich');
+        $this->assertMatches([], 'region=gibt-es-nicht');
+        $this->assertMatches(['Kriens', 'Ohne Region', 'Zürich'], 'region=Luzern');
+    }
+
+    public function test_a_region_does_not_walk_over_its_children(): void
+    {
+        self::assertSame('aargau', $this->connection->fetchOne("SELECT p.slug FROM regions r JOIN regions p ON p.id = r.parent_id WHERE r.slug = 'aarau'"));
+        $this->inRegions($this->venue('Nur Aarau'), ['aarau']);
+
+        $this->assertMatches(['Nur Aarau'], 'region=aarau');
+        $this->assertMatches([], 'region=aargau');
+    }
+
+    public function test_capacity_min_matches_capacity_max_from_that_number_up(): void
+    {
+        foreach ([79, 80, 140] as $max) {
+            $this->venue(\sprintf('Max %03d', $max), ['capacityMax' => $max, 'capacityMin' => null]);
+        }
+
+        $this->assertMatches(['Max 080', 'Max 140'], 'capacity_min=80');
+        $this->assertMatches(['Max 079', 'Max 080', 'Max 140'], 'capacity_min=79');
+        $this->assertMatches(['Max 080'], 'capacity_min=80&guests=100');
+    }
+
+    public function test_kind_capacity_min_and_region_combine_with_and(): void
+    {
+        $hall = static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Hall);
+        $this->inRegions($this->venue('Saal Zürich', ['capacityMax' => 120], change: $hall), ['zuerich']);
+        $this->inRegions($this->venue('Kleiner Saal Zürich', ['capacityMax' => 79], change: $hall), ['zuerich']);
+        $this->inRegions($this->venue('Saal Luzern', ['capacityMax' => 120], change: $hall), ['luzern', 'vierwaldstaettersee']);
+        $this->inRegions($this->venue('Schloss Zürich', ['capacityMax' => 120], change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Castle)), ['zuerich']);
+        $this->venue('Saal ohne Region', ['capacityMax' => 120], change: $hall);
+
+        $this->assertMatches(['Saal Zürich'], 'kind[]=hall&capacity_min=80&region=zuerich');
+        $this->assertMatches(['Kleiner Saal Zürich', 'Saal Zürich'], 'kind[]=hall&region=zuerich');
+        $this->assertMatches(['Saal Luzern', 'Saal Zürich', 'Saal ohne Region'], 'kind[]=hall&capacity_min=80');
+    }
+
     #[DataProvider('nameQueries')]
     public function test_name_search_folds_umlauts_and_case(string $q): void
     {
@@ -285,14 +332,14 @@ final class ListingQueryTest extends KernelTestCase
         self::assertSame([], $this->criteria('building[]=castle')->toQuery());
     }
 
-    public function test_a_kind_landing_path_filters_by_main_and_further_kind(): void
+    public function test_a_kind_selection_filters_by_main_and_further_kind(): void
     {
         $this->venue('Schloss', change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Castle));
         $this->venue('Scheune', terms: [[TermGroup::Kind, 'castle']], change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::FarmBarn));
         $this->venue('Hotel', change: static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Hotel));
-        // As ListingController::page() does: the page's facets over the request's query string.
+        // As LandingPageController does with the seeded page `schloss` (#66): its stored selection.
         /** @var InputBag<string> $bag */
-        $bag = new InputBag(new LandingPage(LandingType::Kind, 'schloss', 5, kind: 'castle')->facetQuery() + ['kind' => ['hotel']]);
+        $bag = new InputBag(['kind' => ['castle']]);
 
         $criteria = SearchCriteria::fromQuery($bag, $this->known);
 
@@ -658,6 +705,61 @@ final class ListingQueryTest extends KernelTestCase
         self::assertCount(2, $holder->getData()['default'] ?? []);
     }
 
+    public function test_all_is_every_match_in_the_order_of_the_pages_joined(): void
+    {
+        for ($i = 0; $i < 60; ++$i) {
+            $venue = $this->venue('Venue '.$i, ['tier' => Tier::cases()[$i % \count(Tier::cases())], 'capacityMax' => 100]);
+            if ($i < 3) {
+                VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
+                VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 2]);
+            }
+        }
+        $this->venue('Zu klein', ['capacityMax' => 20]);
+        $criteria = $this->criteria('capacity_min=80');
+
+        $query = $this->query();
+        $ids = static fn (array $cards): array => array_map(static fn (ListingCard $card): string => $card->id, $cards);
+        $paged = [...$ids($query->results($criteria, 'de')->cards), ...$ids($query->results($criteria->withPage(2), 'de')->cards)];
+        $all = $query->all($criteria, 'de');
+
+        self::assertCount(60, $all->cards);
+        self::assertSame($paged, $ids($all->cards));
+        self::assertSame(60, $all->total);
+        self::assertSame(1, $all->page);
+        self::assertSame(60, $all->perPage);
+        self::assertSame(1, $all->lastPage);
+        self::assertSame($ids($all->cards), $ids($query->all($criteria->withPage(2), 'de')->cards));
+
+        $withPhotos = array_values(array_filter($all->cards, static fn (ListingCard $card): bool => [] !== $card->photos));
+        self::assertCount(3, $withPhotos);
+        foreach ($withPhotos as $card) {
+            self::assertCount(1, $card->photos);
+            self::assertSame(1, $card->photos[0]->position);
+        }
+        self::assertCount(2, $this->byName($query->all($criteria, 'de', 2)->cards)['Venue 0']->photos);
+    }
+
+    public function test_all_takes_two_queries_and_one_for_an_empty_set(): void
+    {
+        $this->venue('Eins');
+        $this->venue('Zwei');
+        $query = $this->query();
+        $holder = self::getContainer()->get('doctrine.debug_data_holder');
+        self::assertInstanceOf(BacktraceDebugDataHolder::class, $holder);
+
+        $holder->reset();
+        self::assertCount(2, $query->all(SearchCriteria::none(), 'de')->cards);
+        self::assertCount(2, $holder->getData()['default'] ?? []);
+
+        $holder->reset();
+        $empty = $query->all($this->criteria('region=gibt-es-nicht'), 'de');
+        self::assertSame([], $empty->cards);
+        self::assertSame(0, $empty->total);
+        self::assertSame(1, $empty->page);
+        self::assertSame(1, $empty->lastPage);
+        self::assertCount(1, $holder->getData()['default'] ?? []);
+    }
+
     public function test_cards_by_numbers_keep_the_given_order(): void
     {
         $first = $this->venue('Erste');
@@ -812,6 +914,21 @@ final class ListingQueryTest extends KernelTestCase
     private function distances(int $slot, string $km): array
     {
         return [0 === $slot ? $km : null, 1 === $slot ? $km : null, 2 === $slot ? $km : null];
+    }
+
+    /**
+     * The venue_regions rows a rule would give, written by SQL: a factory venue has none.
+     *
+     * @param non-empty-list<string> $slugs the first is the primary region
+     */
+    private function inRegions(Venue $venue, array $slugs): void
+    {
+        $rows = $this->connection->executeStatement(
+            "INSERT INTO venue_regions (venue_id, region_id, source, is_primary) SELECT :venue, id, 'rule', slug = :primary FROM regions WHERE slug IN (:slugs)",
+            ['venue' => $venue->id(), 'primary' => $slugs[0], 'slugs' => $slugs],
+            ['slugs' => ArrayParameterType::STRING],
+        );
+        self::assertSame(\count($slugs), $rows);
     }
 
     private function town(string $name): Town

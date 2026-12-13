@@ -12,9 +12,9 @@ use App\Venues\VenueRegionSet;
 /**
  * Saves the CMS card "Regionen" (#60). It closes without stamping `cms_edited_at`, as the
  * Google place card does (see VenueEditing): regions are outside the content format, so no
- * import can overwrite them. No listing shows them, so the listings keep their cache, unless
- * the lake rule added `setting.lake` (#68, D3): the listings filter by it. That addition is a
- * change too, so a save that leaves the rows alone still closes then.
+ * import can overwrite them. It purges the listings: the landing pages select venues by region
+ * (#66), and the listings filter by the `setting.lake` the lake rule may add (#68, D3). That
+ * addition is a change too, so a save that leaves the rows alone still closes then.
  */
 final class ChangeVenueRegionsHandler implements CommandHandlerInterface
 {
@@ -33,6 +33,6 @@ final class ChangeVenueRegionsHandler implements CommandHandlerInterface
             return;
         }
 
-        $this->editing->close($venue, purgeListings: $change->lakeAdded, markCmsEdited: false);
+        $this->editing->close($venue, markCmsEdited: false);
     }
 }

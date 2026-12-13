@@ -54,7 +54,7 @@ final class GuestsFilterTest extends WebTestCase
         $this->venue('Saal Hundertzwanzig', null, 120);
         $this->venue('Halle Vierhundert', null, 400);
 
-        self::assertSame(['Saal Hundertzwanzig'], $this->names($this->get('/hochzeitslocations?guests=150')));
+        self::assertSame(['Saal Hundertzwanzig'], $this->names($this->get('/locations?guests=150')));
     }
 
     public function test_a_large_venue_is_not_in_bis_50(): void
@@ -62,7 +62,7 @@ final class GuestsFilterTest extends WebTestCase
         $this->venue('Stube Vierzig', null, 40);
         $this->venue('Halle Vierhundert', 10, 400);
 
-        self::assertSame(['Stube Vierzig'], $this->names($this->get('/hochzeitslocations?guests=50')));
+        self::assertSame(['Stube Vierzig'], $this->names($this->get('/locations?guests=50')));
     }
 
     public function test_capacity_min_is_ignored(): void
@@ -70,8 +70,8 @@ final class GuestsFilterTest extends WebTestCase
         $this->venue('Halle Gross', 150, 200);
         $this->venue('Scheune Klein', 120, 140);
 
-        self::assertSame(['Halle Gross'], $this->names($this->get('/hochzeitslocations?guests=151')));
-        self::assertSame(['Scheune Klein'], $this->names($this->get('/hochzeitslocations?guests=110')));
+        self::assertSame(['Halle Gross'], $this->names($this->get('/locations?guests=151')));
+        self::assertSame(['Scheune Klein'], $this->names($this->get('/locations?guests=110')));
     }
 
     public function test_the_count_endpoint_agrees_with_the_listing(): void
@@ -80,7 +80,7 @@ final class GuestsFilterTest extends WebTestCase
         $this->venue('Halle Hundertzwanzig', 110, 120);
         $this->venue('Gut Dreihundert', null, 300);
 
-        $total = $this->get('/hochzeitslocations?guests=150')->filter('.card')->count();
+        $total = $this->get('/locations?guests=150')->filter('.card')->count();
         $this->client->request('GET', '/_search/count?guests=150');
 
         self::assertSame(1, $total);
@@ -103,11 +103,11 @@ final class GuestsFilterTest extends WebTestCase
     #[DataProvider('chipLabels')]
     public function test_chip_label(string $guests, string $label): void
     {
-        $crawler = $this->get('/hochzeitslocations?canton=zh&guests='.$guests);
+        $crawler = $this->get('/locations?canton=zh&guests='.$guests);
 
         $chip = $crawler->filter('.filter-bar .chip')->reduce(static fn (Crawler $chip): bool => $chip->text() === $label);
         self::assertCount(1, $chip);
-        self::assertSame('/hochzeitslocations?canton=zh', $chip->attr('href') ?? $chip->filter('a')->attr('href'));
+        self::assertSame('/locations?canton=zh', $chip->attr('href') ?? $chip->filter('a')->attr('href'));
     }
 
     /**
@@ -125,7 +125,7 @@ final class GuestsFilterTest extends WebTestCase
     #[DataProvider('invalidGuests')]
     public function test_invalid_guests_are_dropped(string $guests): void
     {
-        $crawler = $this->get('/hochzeitslocations?guests='.$guests);
+        $crawler = $this->get('/locations?guests='.$guests);
 
         self::assertCount(0, $crawler->filter('.filter-bar .chip'));
         self::assertCount(0, $crawler->filter('#filter-guests-form input[name="guests"][checked]'));
@@ -133,7 +133,7 @@ final class GuestsFilterTest extends WebTestCase
 
     public function test_overlay_is_one_get_form_with_the_live_count_contract(): void
     {
-        $crawler = $this->get('/hochzeitslocations?canton=zh&guests=120');
+        $crawler = $this->get('/locations?canton=zh&guests=120');
 
         $overlay = $crawler->filter('#filter-guests');
         self::assertSame('Wie viele Gäste erwartest du?', $overlay->filter('h2')->text());
@@ -141,7 +141,7 @@ final class GuestsFilterTest extends WebTestCase
 
         $form = $crawler->filter('#filter-guests-form');
         self::assertSame('get', $form->attr('method'));
-        self::assertSame('/hochzeitslocations', $form->attr('action'));
+        self::assertSame('/locations', $form->attr('action'));
         self::assertSame('/_search/count?', $form->attr('data-live-count-url'));
         self::assertNotNull($form->attr('data-live-count'));
         self::assertNotNull($form->attr('data-overlay-form'));
@@ -159,12 +159,12 @@ final class GuestsFilterTest extends WebTestCase
         }
         self::assertStringContainsString('%n', (string) $submit->attr('data-count-other'));
 
-        self::assertSame('/hochzeitslocations?canton=zh', $overlay->filter('.overlay__footer a[data-overlay-clear]')->attr('href'));
+        self::assertSame('/locations?canton=zh', $overlay->filter('.overlay__footer a[data-overlay-clear]')->attr('href'));
     }
 
     public function test_four_radios_in_ascending_order_with_their_labels(): void
     {
-        $bubbles = $this->get('/hochzeitslocations')->filter('#filter-guests-form label.guests-bubble');
+        $bubbles = $this->get('/locations')->filter('#filter-guests-form label.guests-bubble');
 
         self::assertSame(self::LABELS, $bubbles->each(static fn (Crawler $bubble): string => $bubble->text()));
         self::assertSame(
@@ -195,14 +195,14 @@ final class GuestsFilterTest extends WebTestCase
     #[DataProvider('checkedRadios')]
     public function test_only_the_matching_radio_is_checked(string $query, array $expected): void
     {
-        $checked = $this->get('/hochzeitslocations?'.$query)->filter('#filter-guests-form input[name="guests"][checked]');
+        $checked = $this->get('/locations?'.$query)->filter('#filter-guests-form input[name="guests"][checked]');
 
         self::assertSame($expected, $checked->each(static fn (Crawler $radio): string => (string) $radio->attr('value')));
     }
 
     public function test_enter_reaches_only_the_footer_submit(): void
     {
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertCount(0, $crawler->filter('#filter-guests-form button, #filter-guests-form input[type="submit"]'));
         self::assertCount(1, $crawler->filter('[type="submit"][form="filter-guests-form"]'));
@@ -211,14 +211,14 @@ final class GuestsFilterTest extends WebTestCase
 
     public function test_the_form_keeps_the_other_filters(): void
     {
-        $crawler = $this->get('/hochzeitslocations?canton=zh&guests=150&setting[]=lake&page=1');
+        $crawler = $this->get('/locations?canton=zh&guests=150&setting[]=lake&page=1');
 
         self::assertSame(['canton=zh', 'setting[]=lake'], $this->hiddenState($crawler, '#filter-guests-form'));
     }
 
     public function test_the_form_carries_the_wedding_filters(): void
     {
-        $crawler = $this->get('/hochzeitslocations?price[]=medium&curfew=none&ceremony[]=chapel&amenity[]=overnight&usage[]=exclusive&guests=100');
+        $crawler = $this->get('/locations?price[]=medium&curfew=none&ceremony[]=chapel&amenity[]=overnight&usage[]=exclusive&guests=100');
 
         self::assertSame(
             ['ceremony[]=chapel', 'amenity[]=overnight', 'usage[]=exclusive', 'price[]=medium', 'curfew=none'],
@@ -231,7 +231,7 @@ final class GuestsFilterTest extends WebTestCase
         $this->venue('Saal Achtzig', null, 80);
         $this->venue('Halle Vierhundert', null, 400);
 
-        $crawler = $this->get('/hochzeitslocations?setting[]=lake&guests=150');
+        $crawler = $this->get('/locations?setting[]=lake&guests=150');
         $form = $crawler->filter('#filter-guests-form')->form();
         $radios = $form['guests'];
         self::assertInstanceOf(ChoiceFormField::class, $radios);
@@ -245,16 +245,15 @@ final class GuestsFilterTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.filter-bar .chip')->reduce(static fn (Crawler $chip): bool => 'bis 100 Gäste' === $chip->text()));
     }
 
-    public function test_the_form_keeps_a_canton_landing_path(): void
+    public function test_the_form_keeps_the_canton_of_the_listing(): void
     {
         $this->inCanton(Canton::ZH, 5);
 
-        $crawler = $this->get('/hochzeitslocations/zuerich?guests=100&setting[]=lake');
+        $crawler = $this->get('/locations?canton=zh&guests=100&setting[]=lake');
 
-        // listing_form() (#17): the path facet stays in the action and out of the hidden state and the count query.
-        self::assertSame('/hochzeitslocations/zuerich', $crawler->filter('#filter-guests-form')->attr('action'));
-        self::assertSame(['setting[]=lake'], $this->hiddenState($crawler, '#filter-guests-form'));
-        self::assertSame('/_search/count?canton=zh&', $crawler->filter('#filter-guests-form')->attr('data-live-count-url'));
+        // The canton is a plain parameter now (#66): it travels in the hidden state, the action is the listing.
+        self::assertSame('/locations', $crawler->filter('#filter-guests-form')->attr('action'));
+        self::assertEqualsCanonicalizing(['canton=zh', 'setting[]=lake'], $this->hiddenState($crawler, '#filter-guests-form'));
 
         $form = $crawler->filter('#filter-guests-form')->form();
         $radios = $form['guests'];
@@ -265,13 +264,13 @@ final class GuestsFilterTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $uri = (string) $this->client->getRequest()->getUri();
         parse_str((string) parse_url($uri, \PHP_URL_QUERY), $query);
-        self::assertSame('/hochzeitslocations/zuerich', parse_url($uri, \PHP_URL_PATH));
-        self::assertEqualsCanonicalizing(['setting' => ['lake'], 'guests' => '150'], $query);
+        self::assertSame('/locations', parse_url($uri, \PHP_URL_PATH));
+        self::assertEqualsCanonicalizing(['canton' => 'zh', 'setting' => ['lake'], 'guests' => '150'], $query);
     }
 
     public function test_the_listing_loads_no_guests_script(): void
     {
-        self::assertCount(0, $this->get('/hochzeitslocations')->filter('script[src*="guests-filter"]'));
+        self::assertCount(0, $this->get('/locations')->filter('script[src*="guests-filter"]'));
     }
 
     private function get(string $uri): Crawler

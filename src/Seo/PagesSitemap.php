@@ -4,33 +4,32 @@ declare(strict_types=1);
 
 namespace App\Seo;
 
-use App\Search\LandingPaths;
-use App\Search\ReadModel\LandingPage;
-use App\Search\ReadModel\LandingPages;
-use App\Search\ValueObject\LandingType;
-use App\Seo\ValueObject\SitemapUrl;
-use App\Venues\ReadModel\SitemapChanges;
+use App\Shared\Extension\SitemapSource;
+use App\Shared\ValueObject\SitemapUrl;
 use App\Venues\ReadModel\VenueSitemapQuery;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Every URL of the sitemap that is not a venue. The one place #17 and #18 add their pages to.
- * The home page (#36) comes first, so `bin/warm-cache` reaches it right after the listing; it
- * shows venues, so it shares the listing's `lastmod`.
- * Landing pages (#17) follow the listing: every live one, page 1, unfiltered, with the newest
- * change among its venues. The near-me page (#52) follows the landing pages with the listing's
- * `lastmod`, since it shows venues. The legal pages (#18) come last, without `lastmod`: their text changes
- * only with a deploy, and no date of it is stored.
+ * Every URL of the sitemap that is not a venue. The home page (#36) comes first, so
+ * `bin/warm-cache` reaches it right after the listing; it shows venues, so it shares the
+ * listing's `lastmod`. Then every tagged SitemapSource by priority (#66: the landing pages; then
+ * Portal's `/fuer-locations`, priority -10), the near-me
+ * page (#52) with the listing's `lastmod`, since it shows venues, and the legal pages (#18)
+ * last, without `lastmod`: their text changes only with a deploy, and no date of it is stored.
  */
 final class PagesSitemap
 {
     private const array LEGAL_ROUTES = ['impressum', 'datenschutz'];
 
+    /**
+     * @param iterable<SitemapSource> $sources
+     */
     public function __construct(
         private readonly UrlGeneratorInterface $urls,
         private readonly VenueSitemapQuery $venues,
-        private readonly LandingPages $landingPages,
-        private readonly LandingPaths $landingPaths,
+        #[AutowireIterator('seo.sitemap_source')]
+        private readonly iterable $sources,
     ) {
     }
 
@@ -45,14 +44,9 @@ final class PagesSitemap
             new SitemapUrl($this->urls->generate('listing', [], UrlGeneratorInterface::ABSOLUTE_URL), $newest),
         ];
 
-        $landings = $this->landingPages->all();
-        if ([] !== $landings) {
-            $changes = $this->venues->newestChangeByGroup();
-            foreach ($landings as $page) {
-                $urls[] = new SitemapUrl(
-                    $this->landingPaths->path($page, [], UrlGeneratorInterface::ABSOLUTE_URL),
-                    $this->lastmod($page, $changes),
-                );
+        foreach ($this->sources as $source) {
+            foreach ($source->urls() as $url) {
+                $urls[] = $url;
             }
         }
 
@@ -63,14 +57,5 @@ final class PagesSitemap
         }
 
         return $urls;
-    }
-
-    private function lastmod(LandingPage $page, SitemapChanges $changes): ?\DateTimeImmutable
-    {
-        return match ($page->type) {
-            LandingType::Canton => $changes->cantons[$page->canton->value ?? ''] ?? null,
-            LandingType::Town => $changes->towns[$page->townId ?? ''] ?? null,
-            LandingType::Kind => $changes->kinds[$page->kind ?? ''] ?? null,
-        };
     }
 }

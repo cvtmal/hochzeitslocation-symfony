@@ -23,6 +23,10 @@ use Symfony\Component\Uid\Uuid;
  *   with a place (0 = the town or ZIP itself).
  * - `guests`: a guest count 1–50000, bucketed into a GuestBand (≤ 50, ≤ 100, ≤ 150, more);
  *   canonical 50|100|150|151, so a legacy count keeps working.
+ * - `region`: one region slug (`zuerich`, shape REGION_PATTERN, at most 64 characters); whether
+ *   a region has that slug is the SQL's question, an unknown one matches nothing (#66).
+ * - `capacity_min`: 1–5000, "room for at least N guests" (capacity_max >= N), which no band of
+ *   `guests` can say (#66). Neither has a control or a chip: a landing page's link sets them.
  * - `q`: name search, trimmed, whitespace collapsed, at most 100 characters, needs a letter
  *   or digit.
  * - `setting[]`, `kind[]`, `style[]` (OR inside the group), `infra[]`, `furniture[]`, `tech[]`,
@@ -71,6 +75,9 @@ final readonly class SearchCriteria
     public const MAX_PAGE = 1000;
     public const MAX_GUESTS = 50000;
     public const MAX_ROOMS = 6;
+    public const MAX_CAPACITY_MIN = 5000;
+    private const REGION_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/D';
+    private const MAX_REGION = 64;
     private const MAX_Q = 100;
     private const MAX_DIGITS = 5;
 
@@ -84,6 +91,8 @@ final readonly class SearchCriteria
         public ?string $place,
         public ?int $radius,
         public ?GuestBand $guests,
+        public ?string $region,
+        public ?int $capacityMin,
         public ?string $q,
         public array $terms,
         public array $access,
@@ -98,7 +107,7 @@ final readonly class SearchCriteria
 
     public static function none(): self
     {
-        return new self(null, null, null, null, null, [], [], [], false, null, null, null, 1);
+        return new self(null, null, null, null, null, null, null, [], [], [], false, null, null, null, 1);
     }
 
     /**
@@ -162,6 +171,8 @@ final readonly class SearchCriteria
             $place,
             $radius,
             null === $guests ? null : GuestBand::fromGuests($guests),
+            self::region($raw['region'] ?? null),
+            self::int($raw['capacity_min'] ?? null, 1, self::MAX_CAPACITY_MIN),
             self::q($raw['q'] ?? null),
             $terms,
             array_values($access),
@@ -177,16 +188,18 @@ final readonly class SearchCriteria
     public function withPage(int $page): self
     {
         return new self(
-            $this->canton, $this->place, $this->radius, $this->guests, $this->q, $this->terms, $this->access,
-            $this->prices, $this->noCurfew, $this->rooms, $this->area, $this->height, max(1, min(self::MAX_PAGE, $page)),
+            $this->canton, $this->place, $this->radius, $this->guests, $this->region, $this->capacityMin, $this->q,
+            $this->terms, $this->access, $this->prices, $this->noCurfew, $this->rooms, $this->area, $this->height,
+            max(1, min(self::MAX_PAGE, $page)),
         );
     }
 
     public function withCanton(?Canton $canton): self
     {
         return new self(
-            $canton, $this->place, $this->radius, $this->guests, $this->q, $this->terms, $this->access,
-            $this->prices, $this->noCurfew, $this->rooms, $this->area, $this->height, $this->page,
+            $canton, $this->place, $this->radius, $this->guests, $this->region, $this->capacityMin, $this->q,
+            $this->terms, $this->access, $this->prices, $this->noCurfew, $this->rooms, $this->area, $this->height,
+            $this->page,
         );
     }
 
@@ -220,6 +233,12 @@ final readonly class SearchCriteria
         }
         if (null !== $this->guests) {
             $query['guests'] = (string) $this->guests->value;
+        }
+        if (null !== $this->region) {
+            $query['region'] = $this->region;
+        }
+        if (null !== $this->capacityMin) {
+            $query['capacity_min'] = (string) $this->capacityMin;
         }
         if (null !== $this->q) {
             $query['q'] = $this->q;
@@ -274,6 +293,15 @@ final readonly class SearchCriteria
         }
 
         return Uuid::isValid($value) ? strtolower($value) : null;
+    }
+
+    private static function region(mixed $value): ?string
+    {
+        if (!\is_string($value) || \strlen($value) > self::MAX_REGION) {
+            return null;
+        }
+
+        return 1 === preg_match(self::REGION_PATTERN, $value) ? $value : null;
     }
 
     private static function q(mixed $value): ?string

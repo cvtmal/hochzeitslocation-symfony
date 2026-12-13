@@ -20,13 +20,14 @@ use function Zenstruck\Foundry\Persistence\repository;
 use function Zenstruck\Foundry\Persistence\save;
 
 /**
- * Published venues in the shapes that switch landing pages on (#17): in a canton without a
- * town, in a town, with a kind (#59). Needs the imported towns for inTown().
+ * Published venues in common shapes: in a canton without a town, in a town, with a kind (#59).
+ * Needs the imported towns for inTown(). Born with #17's landing pages; since #66 a plain fixture
+ * (a region page also needs the venue's regions, AssignVenueRegions through the bus).
  */
 trait LandingFixtures
 {
     /**
-     * Venues in the canton without a town, so no town page comes with them.
+     * Venues in the canton without a town.
      *
      * @return list<Venue>
      */

@@ -1,0 +1,40 @@
+{#
+    The lean landing card (#66, P7): `search/_card`'s classes and order, cut for a page that lists every match (250
+    cards ≤ 60 KB gzip). One photo without the carousel embed, no summary, no Stil tags and no ambience; the Haupt-Art
+    and the price level stay as tags. Include with `only`: card (a ListingCard), index (0-based; 0 = the LCP image,
+    1 = eager, default 99 = lazy). The photo link is aria-hidden (the title link is the card's one link), so the
+    image is decorative and does not repeat the name. The tier badge call stays on a line of its own (#65 rewrites it).
+#}
+{%- set index = index|default(99) -%}
+{%- set photo = card.photos[0] ?? null -%}
+{%- set picture = photo ? card_picture(photo, card.name) : null -%}
+{%- set href = venue_path(card.slug) -%}
+<article class="card" data-stats-venue="{{ card.number }}">
+    <div class="card__media">
+        <a class="card__photo-link card__placeholder" href="{{ href }}" tabindex="-1" aria-hidden="true">
+            {%- if picture %}{{ venue_picture(picture, sizes='(min-width: 1024px) 400px, (min-width: 768px) 320px, calc(100vw - 80px)', loading=(index == 1 ? 'eager' : 'lazy'), priority=(index == 0), widths=[360, 640, 960], class='card__picture', decorative=true) }}{% endif -%}
+        </a>
+    </div>
+    <div class="card__body">
+        <div class="card__top">
+            {{ include('search/_card_facts.html.twig', {capacity_min: card.capacityMin, capacity_max: card.capacityMax, place: card.place}, with_context = false) }}
+            {{ include('favorites/_merken_button.html.twig', {number: card.number, name: card.name, variant: 'card'}, with_context = false) }}
+        </div>
+        <h2 class="card__title">
+            {%- if card.tier != enum('App\\Venues\\ValueObject\\Tier').Basic -%}
+                {{ include('components/_badge.html.twig', {label: card.tier|trans}, with_context = false) }}
+            {%- endif -%}
+            <a class="card__link" href="{{ href }}">{{ card.name }}</a>
+        </h2>
+        {%- if card.mainKind is not null or card.priceLevel is not null %}
+        <ul class="card__tags">
+            {%- if card.mainKind is not null %}
+            <li><span class="tag">{{ ('term.kind.' ~ card.mainKind)|trans({}, 'venues') }}</span></li>
+            {%- endif %}
+            {%- if card.priceLevel is not null %}
+            <li><span class="visually-hidden">{{ 'card.price_level'|trans({}, 'search') }} </span><span class="tag">{{ card.priceLevel|trans }}</span></li>
+            {%- endif %}
+        </ul>
+        {%- endif %}
+    </div>
+</article>

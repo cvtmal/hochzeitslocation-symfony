@@ -9,6 +9,7 @@ use App\Geo\ValueObject\RegionRule;
 use App\Geo\ValueObject\RegionType;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Tests\Support\Venues\DetailVenues;
+use App\Venues\Command\AssignVenueRegions;
 use App\Venues\Command\RecomputeVenueRegions;
 use App\Venues\ValueObject\RecomputeRegionsResult;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -17,7 +18,8 @@ use Zenstruck\Foundry\Test\Factories;
 /**
  * RecomputeVenueRegions (#60) through command.bus against app_test in a rolled-back transaction: every
  * venue is recomputed and counted, a second run and a dry run write nothing, and a changed rule moves
- * the venues. Results are read by SQL, because the handler clears the entity manager.
+ * the venues. Results are read by SQL, because the handler clears the entity manager. A changed set
+ * purges the listings once after the commit (#66: the landing pages select by region).
  */
 final class RecomputeVenueRegionsTest extends KernelTestCase
 {
@@ -82,6 +84,45 @@ final class RecomputeVenueRegionsTest extends KernelTestCase
         self::assertSame(1, $result->changed);
         self::assertSame(['aargau'], $this->primaries($number));
         self::assertSame(1, $this->rowCount($number));
+    }
+
+    public function test_a_run_that_changes_a_set_purges_the_listings_once(): void
+    {
+        DetailVenues::inCantonOnly(cantonCode: 'zh');
+        DetailVenues::inCantonOnly(slug: 'zweite-location', cantonCode: 'ag');
+        $before = $this->purger()->listings;
+
+        $result = $this->recompute();
+
+        self::assertSame(2, $result->changed);
+        self::assertSame($before + 1, $this->purger()->listings);
+    }
+
+    public function test_an_unchanged_run_and_a_dry_run_purge_nothing(): void
+    {
+        DetailVenues::inCantonOnly(cantonCode: 'zh');
+        $this->recompute();
+        $before = $this->purger()->listings;
+
+        self::assertSame(0, $this->recompute()->changed);
+        self::assertSame($before, $this->purger()->listings);
+
+        $this->connection->executeStatement('DELETE FROM venue_regions');
+        self::assertSame(1, $this->recompute(dryRun: true)->changed);
+        self::assertSame($before, $this->purger()->listings);
+    }
+
+    public function test_assigning_one_venue_purges_the_listings_only_when_its_set_changed(): void
+    {
+        $number = DetailVenues::inCantonOnly(cantonCode: 'zh')->number();
+        $before = $this->purger()->listings;
+
+        $this->dispatch(new AssignVenueRegions($number));
+        $afterTheChange = $this->purger()->listings;
+        $this->dispatch(new AssignVenueRegions($number));
+
+        self::assertSame(['zuerich'], $this->primaries($number));
+        self::assertSame([$before + 1, $before + 1], [$afterTheChange, $this->purger()->listings]);
     }
 
     private function recompute(bool $dryRun = false): RecomputeRegionsResult

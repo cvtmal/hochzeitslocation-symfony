@@ -3,7 +3,6 @@
 @use 'card';
 @use 'filter-bar';
 @use 'pagination';
-@use 'related';
 
 // The listing page (#7, LP-1; drawn by #37 from the `Listing` and `Canton` boards): hero band with h1, count and
 // filter bar, then the result cards. `.listing` also frames /merkliste.

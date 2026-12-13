@@ -10,20 +10,25 @@ use App\Factory\VenueTranslationFactory;
 use App\Geo\Entity\Town;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Search\LandingFixtures;
+use App\Venues\Command\RecomputeVenueRegions;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\repository;
 
 /**
- * SEO-1, SEO-2 and SEO-4 on the listing and its landing pages (#17): one rule from the parsed
- * criteria for every URL shape. The 49 venues in the town Zürich make the canton page ZH and the
- * town page Zürich live (threshold 5), so a ZH filter state canonicalises to its landing page.
+ * SEO-1, SEO-2 and SEO-4 on the listing and the landing pages (#66, research D10): `/locations`
+ * with no criteria is indexable with its own canonical; any criterion, `page` included, gives
+ * `noindex, follow` and no canonical (an unknown parameter is dropped like before). A landing page
+ * is indexable with its own canonical at `landing.min_venues` or more; any query string gives
+ * `noindex, follow` without a canonical. The 49 venues in the town Zürich fill the region page
+ * `zuerich` once their regions are computed.
  */
 final class ListingSeoTest extends WebTestCase
 {
@@ -31,15 +36,15 @@ final class ListingSeoTest extends WebTestCase
     use ImportsTownDataset;
     use LandingFixtures;
 
-    private const string CLEAN = 'http://localhost/hochzeitslocations';
+    private const string CLEAN = 'http://localhost/locations';
     private const string TITLE = 'Hochzeitslocations in der Schweiz | Hochzeitslocation';
     private const string PAGE_2_TITLE = 'Hochzeitslocations Schweiz – Seite 2 | Hochzeitslocation';
-    private const string ZURICH = 'http://localhost/hochzeitslocations/zuerich';
-    private const string ZURICH_TITLE = '49 Hochzeitslocations im Kanton Zürich | Hochzeitslocation';
-    private const string TOWN = 'http://localhost/hochzeitslocations/zuerich/zuerich';
-    private const string TOWN_TITLE = '49 Hochzeitslocations in Zürich | Hochzeitslocation';
-    private const string CASTLE = 'http://localhost/hochzeitslocations/schloss';
-    private const string CASTLE_TITLE = 'Hochzeit in Schloss & Burg: 49 Locations | Hochzeitslocation';
+    private const string ZURICH = 'http://localhost/zuerich';
+    private const string ZURICH_TITLE = 'Hochzeitslocations Zürich: 49 Locations | Hochzeitslocation';
+    private const string CASTLE = 'http://localhost/schloss';
+    private const string CASTLE_TITLE = 'Hochzeitslocations Schloss & Burg | Hochzeitslocation';
+    private const string HALLS = 'http://localhost/zuerich/hochzeitssaal';
+    private const string HALLS_TITLE = 'Hochzeitslocations Hochzeitssaal Zürich | Hochzeitslocation';
 
     private KernelBrowser $client;
     private Connection $connection;
@@ -67,60 +72,51 @@ final class ListingSeoTest extends WebTestCase
 
         // [url, canonical, noindex, hreflang links, title]
         $shapes = [
-            ['/hochzeitslocations', self::CLEAN, false, 2, self::TITLE],
-            ['/hochzeitslocations?', self::CLEAN, false, 2, self::TITLE],
-            ['/hochzeitslocations?canton=&place=&radius=5', self::CLEAN, false, 2, self::TITLE],
-            ['/hochzeitslocations?page=1', self::CLEAN, false, 2, self::TITLE],
-            ['/hochzeitslocations?page=abc', self::CLEAN, false, 2, self::TITLE],
-            ['/hochzeitslocations?utm_source=x', self::CLEAN, false, 2, self::TITLE],
-            ['/hochzeitslocations?page=2', self::CLEAN.'?page=2', false, 2, self::PAGE_2_TITLE],
-            // A radius other than 0 is no town page, and no canton is named: the plain listing.
-            ['/hochzeitslocations?place='.$town.'&radius=5', self::CLEAN, true, 0, self::TITLE],
-            // A live canton in the query belongs on its landing page (P5): noindex, canonical there.
-            ['/hochzeitslocations?guests=100&canton=zh', self::ZURICH, true, 0, self::ZURICH_TITLE],
-            ['/hochzeitslocations?setting[]=lake', self::CLEAN, true, 0, self::TITLE],
-            ['/hochzeitslocations?canton=zh&page=2', self::ZURICH, true, 0, self::ZURICH_TITLE],
+            ['/locations', self::CLEAN, false, 2, self::TITLE],
+            ['/locations?', self::CLEAN, false, 2, self::TITLE],
+            ['/locations?canton=&place=&radius=5', self::CLEAN, false, 2, self::TITLE],
+            // Decided on the parsed criteria: a dropped parameter leaves the clean page.
+            ['/locations?page=1', self::CLEAN, false, 2, self::TITLE],
+            ['/locations?page=abc', self::CLEAN, false, 2, self::TITLE],
+            ['/locations?utm_source=x', self::CLEAN, false, 2, self::TITLE],
+            ['/locations?page=2', null, true, 0, self::PAGE_2_TITLE],
+            ['/locations?place='.$town.'&radius=5', null, true, 0, self::TITLE],
+            ['/locations?place='.$town.'&radius=0', null, true, 0, self::TITLE],
+            ['/locations?guests=100&canton=zh', null, true, 0, self::TITLE],
+            ['/locations?setting[]=lake', null, true, 0, self::TITLE],
+            ['/locations?kind[]=castle', null, true, 0, self::TITLE],
+            ['/locations?canton=zh&page=2', null, true, 0, self::PAGE_2_TITLE],
         ];
 
         foreach ($shapes as [$url, $canonical, $noindex, $hreflang, $title]) {
             $this->assertShape($url, $canonical, $noindex, $hreflang, $title);
         }
 
-        $this->client->request('GET', '/hochzeitslocations?page=99');
+        $this->client->request('GET', '/locations?page=99');
         self::assertResponseStatusCodeSame(404);
     }
 
     public function test_every_landing_url_shape_has_its_canonical_robots_hreflang_and_title(): void
     {
         $this->withKind($this->venues(49), VenueKind::Castle);
-        $town = $this->town('Zürich')->id();
+        $this->computeRegions();
 
         // [url, canonical, noindex, hreflang links, title]
         $shapes = [
-            ['/hochzeitslocations/zuerich', self::ZURICH, false, 2, self::ZURICH_TITLE],
-            ['/hochzeitslocations/zuerich?page=1', self::ZURICH, false, 2, self::ZURICH_TITLE],
-            ['/hochzeitslocations/zuerich?utm_source=x', self::ZURICH, false, 2, self::ZURICH_TITLE],
-            ['/hochzeitslocations/zuerich?page=2', self::ZURICH.'?page=2', false, 2, 'Hochzeitslocations Zürich – Seite 2 | Hochzeitslocation'],
-            ['/hochzeitslocations/zuerich?guests=100', self::ZURICH, true, 0, self::ZURICH_TITLE],
-            ['/hochzeitslocations/zuerich?kind[]=castle', self::ZURICH, true, 0, self::ZURICH_TITLE],
-            // `building[]` went with #59: dropped like any unknown parameter, so this is the clean canton page.
-            ['/hochzeitslocations/zuerich?building[]=castle', self::ZURICH, false, 2, self::ZURICH_TITLE],
-            // The path wins over the query (P3), so this is the clean canton page.
-            ['/hochzeitslocations/zuerich?canton=be', self::ZURICH, false, 2, self::ZURICH_TITLE],
-            ['/hochzeitslocations?canton=zh', self::ZURICH, true, 0, self::ZURICH_TITLE],
+            ['/zuerich', self::ZURICH, false, 2, self::ZURICH_TITLE],
+            // Any query string, a dropped one included, takes the landing page out of the index.
+            ['/zuerich?page=1', null, true, 0, self::ZURICH_TITLE],
+            ['/zuerich?utm_source=x', null, true, 0, self::ZURICH_TITLE],
+            ['/zuerich?guests=100', null, true, 0, self::ZURICH_TITLE],
+            ['/zuerich?kind[]=castle', null, true, 0, self::ZURICH_TITLE],
 
-            ['/hochzeitslocations/zuerich/zuerich', self::TOWN, false, 2, self::TOWN_TITLE],
-            ['/hochzeitslocations/zuerich/zuerich?page=2', self::TOWN.'?page=2', false, 2, 'Hochzeitslocations in Zürich – Seite 2 | Hochzeitslocation'],
-            ['/hochzeitslocations/zuerich/zuerich?guests=100', self::TOWN, true, 0, self::TOWN_TITLE],
-            ['/hochzeitslocations?place='.$town.'&radius=0', self::TOWN, true, 0, self::TOWN_TITLE],
-            ['/hochzeitslocations/zuerich?place='.$town.'&radius=0', self::TOWN, true, 0, self::TOWN_TITLE],
+            ['/schloss', self::CASTLE, false, 2, self::CASTLE_TITLE],
+            ['/schloss?guests=100', null, true, 0, self::CASTLE_TITLE],
+            ['/schloss?canton=zh', null, true, 0, self::CASTLE_TITLE],
 
-            ['/hochzeitslocations/schloss', self::CASTLE, false, 2, self::CASTLE_TITLE],
-            ['/hochzeitslocations/schloss?page=2', self::CASTLE.'?page=2', false, 2, 'Hochzeit in Schloss & Burg – Seite 2 | Hochzeitslocation'],
-            ['/hochzeitslocations/schloss?guests=100', self::CASTLE, true, 0, self::CASTLE_TITLE],
-            ['/hochzeitslocations?kind[]=castle', self::CASTLE, true, 0, self::CASTLE_TITLE],
-            // A canton outranks a kind: the facet the canton page cannot hold stays in the query.
-            ['/hochzeitslocations/schloss?canton=zh', self::ZURICH, true, 0, self::ZURICH_TITLE],
+            // No venue is a hall: under `landing.min_venues`, noindex with its own canonical.
+            ['/zuerich/hochzeitssaal', self::HALLS, true, 0, self::HALLS_TITLE],
+            ['/zuerich/hochzeitssaal?x=1', null, true, 0, self::HALLS_TITLE],
         ];
 
         foreach ($shapes as [$url, $canonical, $noindex, $hreflang, $title]) {
@@ -131,35 +127,30 @@ final class ListingSeoTest extends WebTestCase
     public function test_an_indexable_landing_page_lists_its_venues_and_a_filtered_one_does_not(): void
     {
         $this->withKind($this->venues(49), VenueKind::Castle);
+        $this->computeRegions();
 
-        foreach (['/hochzeitslocations/zuerich', '/hochzeitslocations/zuerich/zuerich', '/hochzeitslocations/schloss'] as $url) {
+        foreach (['/zuerich', '/schloss'] as $url) {
             $items = $this->itemList($this->get($url));
-            self::assertCount(48, $items, $url);
-            self::assertSame(range(1, 48), array_column($items, 'position'), $url);
-            self::assertSame([49], array_column($this->itemList($this->get($url.'?page=2')), 'position'), $url);
+            self::assertSame(range(1, 49), array_column($items, 'position'), $url);
         }
 
-        foreach (['/hochzeitslocations/zuerich?guests=100', '/hochzeitslocations?canton=zh', '/hochzeitslocations/zuerich/zuerich?guests=100', '/hochzeitslocations/schloss?guests=100'] as $url) {
+        foreach (['/zuerich?guests=100', '/locations?canton=zh', '/schloss?guests=100', '/zuerich/hochzeitssaal'] as $url) {
             self::assertSame([], $this->blocks($this->get($url), 'ItemList'), $url);
         }
     }
 
-    public function test_landing_titles_and_descriptions_fit_and_differ_by_page(): void
+    public function test_landing_titles_and_descriptions_fit(): void
     {
         $this->withKind($this->venues(49), VenueKind::Castle);
+        $this->computeRegions();
 
-        foreach (['/hochzeitslocations/zuerich', '/hochzeitslocations/zuerich/zuerich', '/hochzeitslocations/schloss'] as $url) {
-            $first = $this->get($url);
-            $second = $this->get($url.'?page=2');
-
-            self::assertNotSame($first->filter('title')->text(), $second->filter('title')->text(), $url);
-            foreach ([$first, $second] as $crawler) {
-                self::assertLessThanOrEqual(60, mb_strlen($crawler->filter('title')->text()), $url);
-                $description = (string) $crawler->filter('meta[name="description"]')->attr('content');
-                self::assertNotSame('', $description, $url);
-                self::assertLessThanOrEqual(155, mb_strlen($description), $url);
-                self::assertCount(1, $crawler->filter('h1'), $url);
-            }
+        foreach (['/zuerich', '/schloss', '/zuerich/hochzeitssaal'] as $url) {
+            $crawler = $this->get($url);
+            self::assertLessThanOrEqual(60, mb_strlen($crawler->filter('title')->text()), $url);
+            $description = (string) $crawler->filter('meta[name="description"]')->attr('content');
+            self::assertNotSame('', $description, $url);
+            self::assertLessThanOrEqual(155, mb_strlen($description), $url);
+            self::assertCount(1, $crawler->filter('h1'), $url);
         }
     }
 
@@ -167,8 +158,8 @@ final class ListingSeoTest extends WebTestCase
     {
         $this->venues(49);
 
-        $first = $this->get('/hochzeitslocations');
-        $second = $this->get('/hochzeitslocations?page=2');
+        $first = $this->get('/locations');
+        $second = $this->get('/locations?page=2');
 
         self::assertNotSame($first->filter('title')->text(), $second->filter('title')->text());
         self::assertNotSame(
@@ -187,7 +178,7 @@ final class ListingSeoTest extends WebTestCase
         $venue = $this->venues(1)[0];
         VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertSame('website', $crawler->filter('meta[property="og:type"]')->attr('content'));
         self::assertMatchesRegularExpression('#^http://localhost/media/\d+/[0-9a-f-]+-1280\.jpg$#', (string) $crawler->filter('meta[property="og:image"]')->attr('content'));
@@ -205,44 +196,43 @@ final class ListingSeoTest extends WebTestCase
     {
         $this->venues(1);
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertCount(0, $crawler->filter('meta[property="og:image"]'));
         self::assertCount(0, $crawler->filter('meta[name="twitter:image"]'));
         self::assertSame('summary', $crawler->filter('meta[name="twitter:card"]')->attr('content'));
     }
 
-    public function test_an_indexable_page_lists_its_venues_with_running_positions(): void
+    public function test_the_clean_listing_lists_its_venues_with_running_positions(): void
     {
         $this->venues(49);
 
-        $first = $this->itemList($this->get('/hochzeitslocations'));
-        $second = $this->itemList($this->get('/hochzeitslocations?page=2'));
+        $first = $this->itemList($this->get('/locations'));
 
         self::assertCount(48, $first);
         self::assertSame(range(1, 48), array_column($first, 'position'));
         self::assertStringStartsWith('http://localhost/location/', $first[0]['url']);
         self::assertNotSame('', $first[0]['name']);
-        self::assertSame([49], array_column($second, 'position'));
+        self::assertSame([], $this->blocks($this->get('/locations?page=2'), 'ItemList'), 'Page 2 is noindex (#66).');
     }
 
     public function test_a_filter_page_has_no_item_list(): void
     {
         $this->venues(1);
 
-        self::assertSame([], $this->blocks($this->get('/hochzeitslocations?canton=zh'), 'ItemList'));
+        self::assertSame([], $this->blocks($this->get('/locations?canton=zh'), 'ItemList'));
     }
 
     public function test_an_empty_listing_has_no_item_list(): void
     {
-        self::assertSame([], $this->blocks($this->get('/hochzeitslocations'), 'ItemList'));
+        self::assertSame([], $this->blocks($this->get('/locations'), 'ItemList'));
     }
 
     public function test_every_page_has_one_site_graph(): void
     {
         $this->venues(1);
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         $graphs = array_values(array_filter(
             $this->jsonLd($crawler),
@@ -256,16 +246,23 @@ final class ListingSeoTest extends WebTestCase
         self::assertSame('8006', $graphs[0]['@graph'][1]['address']['postalCode']);
     }
 
-    private function assertShape(string $url, string $canonical, bool $noindex, int $hreflang, string $title): void
+    private function assertShape(string $url, ?string $canonical, bool $noindex, int $hreflang, string $title): void
     {
         $crawler = $this->get($url);
 
-        self::assertSame($canonical, $crawler->filter('link[rel="canonical"]')->attr('href'), $url);
+        self::assertSame($canonical, $this->attribute($crawler, 'link[rel="canonical"]', 'href'), $url);
         self::assertSame($noindex ? ['noindex, follow'] : [], $crawler->filter('meta[name="robots"]')->each(static fn (Crawler $meta): ?string => $meta->attr('content')), $url);
         self::assertCount($hreflang, $crawler->filter('link[hreflang]'), $url);
         self::assertSame($title, $crawler->filter('title')->text(), $url);
-        self::assertSame($canonical, $crawler->filter('meta[property="og:url"]')->attr('content'), $url);
+        self::assertSame($canonical, $this->attribute($crawler, 'meta[property="og:url"]', 'content'), $url);
         self::assertSame('website', $crawler->filter('meta[property="og:type"]')->attr('content'), $url);
+    }
+
+    private function attribute(Crawler $crawler, string $selector, string $name): ?string
+    {
+        $nodes = $crawler->filter($selector);
+
+        return 0 === $nodes->count() ? null : $nodes->attr($name);
     }
 
     /**
@@ -325,6 +322,13 @@ final class ListingSeoTest extends WebTestCase
         }
 
         return $venues;
+    }
+
+    private function computeRegions(): void
+    {
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        self::assertInstanceOf(MessageBusInterface::class, $bus);
+        $bus->dispatch(new RecomputeVenueRegions());
     }
 
     private function town(string $name): Town

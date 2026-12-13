@@ -52,19 +52,32 @@ final class LlmsTxtTest extends WebTestCase
         self::assertStringStartsWith("# Hochzeitslocation\n\n> Hochzeitslocations in der ganzen Schweiz", $body);
         self::assertStringEndsWith("](http://localhost/datenschutz)\n", $body);
         self::assertSame(
-            ['## Suche', '## Kantone', '## Orte', '## Location-Arten', '## Locations', '## Optional'],
+            ['## Suche', '## Regionen', '## Location-Arten', '## Locations', '## Optional'],
             array_values(preg_grep('/^## /', explode("\n", $body)) ?: []),
         );
         self::assertStringContainsString("\n- [Startseite](http://localhost/): ", $body);
-        self::assertStringContainsString("\n- [Alle Hochzeitslocations](http://localhost/hochzeitslocations): ", $body);
-        self::assertStringContainsString("\n- [Hochzeitslocations im Kanton Zürich](http://localhost/hochzeitslocations/zuerich): 11 Locations\n", $body);
-        self::assertStringContainsString('](http://localhost/hochzeitslocations/zuerich/'.$data['town'].'): 5 Locations', $body);
-        self::assertStringContainsString('](http://localhost/hochzeitslocations/'.$data['kind'].'): 6 Locations', $body);
+        self::assertStringContainsString("\n- [Alle Hochzeitslocations](http://localhost/locations): ", $body);
+        self::assertStringContainsString("\n- [Rapperswil](http://localhost/rapperswil): 5 Locations\n- [Zürich](http://localhost/zuerich): 11 Locations\n- [Zürichsee](http://localhost/zuerichsee): 6 Locations\n", $body);
+        self::assertStringContainsString('](http://localhost/'.$data['kind'].'): 6 Locations', $body);
+        self::assertStringNotContainsString('hochzeitslocations', $body);
         self::assertMatchesRegularExpression(
             '~\n- \[Schloss Seeblick\]\(http://localhost/location/'.DetailVenues::FULL_SLUG.'\.md\): \d{4} Zürich, Kanton Zürich, bis 300 Personen\n~',
             $body,
         );
+        self::assertStringContainsString("\n## Optional\n\n- [Für Locations](http://localhost/fuer-locations): ", $body);
         self::assertStringContainsString("\n- [Sitemap](http://localhost/sitemap.xml): ", $body);
+    }
+
+    public function test_only_indexable_landing_pages_with_enough_venues_are_listed(): void
+    {
+        $this->seedPublicRoutes();
+        $this->connection->executeStatement("UPDATE landing_pages SET indexable = FALSE WHERE slug = 'zuerich'");
+
+        $body = $this->llmsTxt();
+
+        self::assertStringNotContainsString('](http://localhost/zuerich)', $body);
+        self::assertStringContainsString('](http://localhost/schloss): ', $body);
+        self::assertStringNotContainsString('](http://localhost/bern)', $body, 'Bern has one unpublished venue.');
     }
 
     public function test_a_liechtenstein_venue_is_noted_without_kanton(): void
@@ -85,8 +98,10 @@ final class LlmsTxtTest extends WebTestCase
 
         preg_match_all('~\]\((http://localhost[^)]*)\)~', $body, $links);
         self::assertCount(\count(array_unique($links[1])), $links[1], 'no link twice');
-        // Home, listing, sitemap and the two legal pages; Zürich, Stäfa and the castle page (Bern's one venue is unpublished); 11 venues.
-        self::assertCount(19, $links[1]);
+        // Home, listing, the price page, sitemap and the two legal pages; the region pages Zürich (11), Zürichsee (Stäfa's 5 and the
+        // city venue) and Rapperswil (Stäfa's 5), the castle page (Bern's one venue is unpublished) and `am-see` (the same 6, whose
+        // `setting.lake` the lake rule adds, #68); 11 venues.
+        self::assertCount(22, $links[1], implode("\n", $links[1]));
         foreach ($links[1] as $link) {
             $this->client->request('GET', $link);
             self::assertSame(200, $this->client->getResponse()->getStatusCode(), $link);

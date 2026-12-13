@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Search\ReadModel;
 
-use App\Geo\ValueObject\Canton;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * The footer's canton links, kept in `cache.landing_pages` so every page, the error pages
- * included, renders them without a query (#16's ErrorPagesQueryFreeTest). LandingPages writes
- * the item when its canton pages change; it never expires. A cold pool renders nothing.
+ * The footer's hub region links (#66), kept in `cache.landing_pages` so every page, the error
+ * pages included, renders them without a query (#16's ErrorPagesQueryFreeTest).
+ * LandingPageQuery::hubs() writes the item when the list changed; it never expires. A cold
+ * pool renders nothing.
  */
 final class LandingFooter
 {
-    public const KEY = 'footer_cantons';
+    public const KEY = 'footer_hubs';
 
     public function __construct(
         #[Autowire(service: 'cache.landing_pages')]
@@ -24,13 +24,13 @@ final class LandingFooter
     }
 
     /**
-     * @param list<LandingPage> $cantons
+     * @param list<LandingPageView> $hubs
      */
-    public function store(array $cantons): void
+    public function store(array $hubs): void
     {
         $value = array_map(
-            static fn (LandingPage $page): array => ['canton' => $page->canton?->value, 'slug' => $page->slug],
-            $cantons,
+            static fn (LandingPageView $page): array => ['name' => $page->name, 'slug' => $page->slug],
+            $hubs,
         );
 
         try {
@@ -40,14 +40,14 @@ final class LandingFooter
             }
             $this->pool->save($item->set($value));
         } catch (\Throwable) {
-            // A cache failure must never fail a listing page; the footer shows the old list or none.
+            // A cache failure must never fail a page; the footer shows the old list or none.
         }
     }
 
     /**
-     * @return list<array{canton: Canton, slug: string}>
+     * @return list<array{name: string, slug: string}> in stored order (by name)
      */
-    public function cantons(): array
+    public function hubs(): array
     {
         try {
             $item = $this->pool->getItem(self::KEY);
@@ -56,14 +56,13 @@ final class LandingFooter
             return [];
         }
 
-        $cantons = [];
+        $hubs = [];
         foreach (\is_array($stored) ? $stored : [] as $entry) {
-            $canton = \is_array($entry) && \is_string($entry['canton'] ?? null) ? Canton::tryFrom($entry['canton']) : null;
-            if (null !== $canton && \is_string($entry['slug'] ?? null)) {
-                $cantons[] = ['canton' => $canton, 'slug' => $entry['slug']];
+            if (\is_array($entry) && \is_string($entry['name'] ?? null) && \is_string($entry['slug'] ?? null)) {
+                $hubs[] = ['name' => $entry['name'], 'slug' => $entry['slug']];
             }
         }
 
-        return $cantons;
+        return $hubs;
     }
 }

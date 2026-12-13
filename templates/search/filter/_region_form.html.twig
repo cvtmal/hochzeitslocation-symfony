@@ -10,9 +10,8 @@
     js/region-filter.js reads these elements unguarded. A bookmarked ?place= keeps the full form for that request.
     While no published venue has a town (filter_has_data('town')) the Umkreis starts at 1 km, because 0 means "only
     that town or ZIP" and would match nothing; a bookmarked ?radius=0 still parses and the slider shows 1.
-    Landing pages (#17): the action stays the plain listing and the hidden state keeps every other filter, a kind
-    page's `kind` included. `data-landing` maps each canton with a page to its path; region-filter.js submits a
-    canton choice there (S5: no redirect). Without JS a canton is ?canton=…, noindexed and canonical to its path.
+    A canton choice is ?canton=… on the listing, with or without JS; the hidden state keeps every other filter (#66:
+    no filter state moves onto a landing page's path).
 #}
 {%- set cantons = enum_cases('App\\Geo\\ValueObject\\Canton')|map(c => {code: c.value, label: c|trans})|sort((a, b) => a.label <=> b.label) -%}
 {%- set selected_canton = criteria.canton ? criteria.canton.value : '' -%}
@@ -20,7 +19,7 @@
 {%- set canton_only = criteria.place is null and not filter_has_data('place') -%}
 <form id="filter-region-form" class="region-filter{% if canton_only %} region-filter--canton-only{% endif %}" method="get" action="{{ path('listing') }}" autocomplete="off"
       data-live-count data-live-count-url="{{ path('_search_count') }}?"
-      data-region-filter data-places-url="{{ path('_search_places') }}" data-landing="{{ landing_canton_paths()|json_encode }}"
+      data-region-filter data-places-url="{{ path('_search_places') }}"
       data-no-places="{{ 'filter.no_places'|trans({}, 'search') }}"
       data-radius-zero="{{ 'filter.radius_value'|trans({radius: 0, formatted: '0'}, 'search') }}"
       data-radius-other="{{ 'filter.radius_value'|trans({radius: 2, formatted: '%n'}, 'search') }}">

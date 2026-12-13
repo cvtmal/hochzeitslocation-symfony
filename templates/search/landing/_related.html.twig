@@ -1,0 +1,16 @@
+{#
+    "Verwandte Seiten" of a landing page (#66, D13): plain links, no counts. Include with `only`:
+      related (LandingPageQuery::related(): children, parent, siblings, kinds). Order: the page's areas, its parent
+      and siblings, then the kind pages (a region page) or the hubs (a kind or modifier page). Nothing without a link.
+#}
+{%- set pages = related.children|merge(related.parent ? [related.parent] : [])|merge(related.siblings)|merge(related.kinds) -%}
+{%- if pages is not empty %}
+<nav class="landing__related" aria-labelledby="landing-related-title">
+    <h2 class="landing__heading" id="landing-related-title">{{ 'landing.related_title'|trans({}, 'search') }}</h2>
+    <ul class="landing__links">
+        {%- for linked in pages %}
+        <li><a href="{{ landing_page_path(linked.slug) }}">{{ linked.name }}</a></li>
+        {%- endfor %}
+    </ul>
+</nav>
+{%- endif %}

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Seo\Controller;
 
 use App\Seo\PagesSitemap;
-use App\Seo\ValueObject\SitemapUrl;
 use App\Shared\Http\PublicCache;
 use App\Shared\Translation\LocalizedRoutes;
+use App\Shared\ValueObject\SitemapUrl;
 use App\Venues\ReadModel\SitemapVenue;
 use App\Venues\ReadModel\VenueSitemapQuery;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;

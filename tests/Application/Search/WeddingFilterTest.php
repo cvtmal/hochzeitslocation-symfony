@@ -69,7 +69,7 @@ final class WeddingFilterTest extends WebTestCase
             $venue->describePartyRules(null, true, null);
         });
 
-        $crawler = $this->get('/hochzeitslocations?'.$query);
+        $crawler = $this->get('/locations?'.$query);
 
         self::assertSame(['Schloss Seeblick'], $this->names($crawler));
         self::assertCount(1, $crawler->filter($control));
@@ -81,7 +81,7 @@ final class WeddingFilterTest extends WebTestCase
         $venue = $this->venue([], static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Medium));
         $this->terms($venue, [[TermGroup::Ceremony, 'chapel'], [TermGroup::Amenity, 'overnight']]);
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertSame(['medium'], $this->values($crawler, 'price[]'));
         self::assertSame(['chapel'], $this->values($crawler, 'ceremony[]'));
@@ -95,10 +95,10 @@ final class WeddingFilterTest extends WebTestCase
     {
         $this->venue([], static fn (Venue $venue) => $venue->describePartyRules(null, true, null));
         $this->venue();
-        self::assertCount(0, $this->get('/hochzeitslocations')->filter('#filter-more-curfew-none'));
+        self::assertCount(0, $this->get('/locations')->filter('#filter-more-curfew-none'));
 
         $this->venue([], static fn (Venue $venue) => $venue->describePartyRules(null, false, null));
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertCount(1, $crawler->filter('#filter-more-curfew-none'));
         self::assertSame('Keine Sperrstunde', $crawler->filter('label[for="filter-more-curfew-none"]')->text());
@@ -110,7 +110,7 @@ final class WeddingFilterTest extends WebTestCase
         $venue = $this->venue();
         $this->terms($venue, [[TermGroup::Amenity, 'tent'], [TermGroup::Usage, 'multiple_weddings'], [TermGroup::Dining, 'vegan']]);
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertCount(0, $crawler->filter('#filter-more fieldset'));
         self::assertCount(1, $crawler->filter('.filter-more__group'), 'No empty group renders.');
@@ -121,7 +121,7 @@ final class WeddingFilterTest extends WebTestCase
     {
         $this->venue();
 
-        $crawler = $this->get('/hochzeitslocations?price[]=medium&curfew=none&ceremony[]=chapel&amenity[]=overnight');
+        $crawler = $this->get('/locations?price[]=medium&curfew=none&ceremony[]=chapel&amenity[]=overnight');
 
         foreach (['price-medium', 'curfew-none', 'ceremony-chapel', 'amenity-overnight'] as $id) {
             self::assertCount(1, $crawler->filter('#filter-more-'.$id.'[checked]'), $id);
@@ -137,12 +137,12 @@ final class WeddingFilterTest extends WebTestCase
         $this->terms($venue, [[TermGroup::Amenity, 'tent'], [TermGroup::Usage, 'multiple_weddings']]);
         $this->venue(['name' => 'Remise Anderswo']);
 
-        $crawler = $this->get('/hochzeitslocations?amenity[]=tent&usage[]=multiple_weddings');
+        $crawler = $this->get('/locations?amenity[]=tent&usage[]=multiple_weddings');
 
         self::assertCount(2, $crawler->filter('.card'));
         self::assertSame([], $this->chips($crawler));
         self::assertCount(0, $crawler->filter('#filter-more-amenity-tent, #filter-more-usage-multiple_weddings'));
-        self::assertSame('/hochzeitslocations', $crawler->filter('#filter-more a[data-overlay-clear]')->attr('href'));
+        self::assertSame('/locations', $crawler->filter('#filter-more a[data-overlay-clear]')->attr('href'));
     }
 
     public function test_the_group_comes_first_after_the_name(): void
@@ -150,7 +150,7 @@ final class WeddingFilterTest extends WebTestCase
         $venue = $this->weddingVenue('Schloss Seeblick');
         $this->terms($venue, [[TermGroup::Setting, 'lake'], [TermGroup::Infrastructure, 'wifi']]);
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         $groups = $crawler->filter('.filter-more__group');
         self::assertCount(4, $groups);
@@ -167,7 +167,7 @@ final class WeddingFilterTest extends WebTestCase
         $this->venue([], static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Exclusive));
         $this->venue([], static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Moderate));
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertSame(
             ['curfew=none', 'usage[]=exclusive', 'amenity[]=overnight', 'amenity[]=dance_floor', 'amenity[]=wheelchair_access'],
@@ -185,20 +185,20 @@ final class WeddingFilterTest extends WebTestCase
     {
         $this->venue();
 
-        $crawler = $this->get('/hochzeitslocations?canton=zh&price[]=medium&price[]=moderate&curfew=none');
+        $crawler = $this->get('/locations?canton=zh&price[]=medium&price[]=moderate&curfew=none');
         self::assertSame(['Zürich', 'weitere Filter (2)'], $this->chips($crawler));
 
-        $crawler = $this->get('/hochzeitslocations?canton=zh&price[]=medium&curfew=none&ceremony[]=chapel&amenity[]=overnight&usage[]=exclusive');
+        $crawler = $this->get('/locations?canton=zh&price[]=medium&curfew=none&ceremony[]=chapel&amenity[]=overnight&usage[]=exclusive');
         self::assertSame(['Zürich', 'weitere Filter (5)'], $this->chips($crawler));
-        self::assertSame('/hochzeitslocations?canton=zh', $crawler->filter('.chip--more a')->attr('href'));
-        self::assertSame('/hochzeitslocations?canton=zh', $crawler->filter('#filter-more a[data-overlay-clear]')->attr('href'));
+        self::assertSame('/locations?canton=zh', $crawler->filter('.chip--more a')->attr('href'));
+        self::assertSame('/locations?canton=zh', $crawler->filter('#filter-more a[data-overlay-clear]')->attr('href'));
     }
 
     public function test_the_region_form_carries_them_as_hidden_state(): void
     {
         $this->venue();
 
-        $crawler = $this->get('/hochzeitslocations?price[]=medium&curfew=none&ceremony[]=chapel&amenity[]=overnight&usage[]=exclusive');
+        $crawler = $this->get('/locations?price[]=medium&curfew=none&ceremony[]=chapel&amenity[]=overnight&usage[]=exclusive');
 
         self::assertSame(
             ['ceremony[]=chapel', 'amenity[]=overnight', 'usage[]=exclusive', 'price[]=medium', 'curfew=none'],
@@ -215,7 +215,7 @@ final class WeddingFilterTest extends WebTestCase
         $this->venue(['name' => 'Remise Anderswo']);
         $query = 'price[]=medium&price[]=exclusive&curfew=none&amenity[]=overnight&usage[]=exclusive&ceremony[]=chapel';
 
-        $total = $this->get('/hochzeitslocations?'.$query)->filter('.card')->count();
+        $total = $this->get('/locations?'.$query)->filter('.card')->count();
         $this->client->request('GET', '/_search/count?'.$query);
 
         self::assertSame(2, $total);
@@ -236,7 +236,7 @@ final class WeddingFilterTest extends WebTestCase
         $this->venue(['name' => 'Scheune Ohne']);
 
         $cards = [];
-        foreach ($this->get('/hochzeitslocations')->filter('.card') as $node) {
+        foreach ($this->get('/locations')->filter('.card') as $node) {
             $card = new Crawler($node);
             $cards[$card->filter('.card__link')->text()] = $card;
         }

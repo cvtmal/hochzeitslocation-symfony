@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Seo\Controller;
 
-use App\Search\ValueObject\LandingType;
+use App\Search\ReadModel\LandingPageView;
 use App\Seo\Extension\LandingPageCatalogue;
 use App\Seo\MarkdownText;
 use App\Shared\Http\PublicCache;
 use App\Shared\Translation\LocalizedRoutes;
-use App\Shared\ValueObject\LandingPageEntry;
+use App\Shared\ValueObject\LandingPageType;
 use App\Venues\ReadModel\VenueSitemapQuery;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -20,7 +20,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * `/llms.txt` (llmstxt.org): the site's summary and every page a language model should read,
  * each venue as its Markdown view. Venues are the sitemap's published venues and landing pages
- * the live ones (above `%landing.min_venues%`), so every link answers 200. Cached like the
+ * the sitemap's ones (`indexable`, at least `%landing.min_venues%` venues), so every link
+ * answers 200: regions (the combination page with them), kinds, modifiers (#66). Cached like the
  * sitemaps; every purge empties the whole store, so it needs no purge of its own.
  */
 final class LlmsTxtController extends AbstractController
@@ -37,16 +38,13 @@ final class LlmsTxtController extends AbstractController
     #[Cache(public: true, smaxage: PublicCache::PAGE_TTL, staleWhileRevalidate: PublicCache::STALE_TTL, staleIfError: PublicCache::STALE_TTL)]
     public function __invoke(): Response
     {
-        $live = array_values(array_filter(
-            $this->landingPages->pages(),
-            static fn (LandingPageEntry $entry): bool => $entry->passesThreshold && null !== $entry->url,
-        ));
+        $pages = $this->landingPages->pages();
 
         $body = $this->renderView('seo/llms.txt.twig', [
             'site_name' => $this->siteName,
-            'cantons' => self::ofType($live, LandingType::Canton),
-            'towns' => self::ofType($live, LandingType::Town),
-            'kinds' => self::ofType($live, LandingType::Kind),
+            'regions' => self::ofType($pages, LandingPageType::Region, LandingPageType::Combo),
+            'kinds' => self::ofType($pages, LandingPageType::Kind),
+            'modifiers' => self::ofType($pages, LandingPageType::Modifier),
             'venues' => $this->venues->index(),
         ]);
 
@@ -54,12 +52,12 @@ final class LlmsTxtController extends AbstractController
     }
 
     /**
-     * @param list<LandingPageEntry> $entries
+     * @param list<array{page: LandingPageView, count: int, url: string, lastmod: \DateTimeImmutable}> $pages
      *
-     * @return list<LandingPageEntry>
+     * @return list<array{page: LandingPageView, count: int, url: string, lastmod: \DateTimeImmutable}>
      */
-    private static function ofType(array $entries, LandingType $type): array
+    private static function ofType(array $pages, LandingPageType ...$types): array
     {
-        return array_values(array_filter($entries, static fn (LandingPageEntry $entry): bool => $type->value === $entry->type));
+        return array_values(array_filter($pages, static fn (array $entry): bool => \in_array($entry['page']->type, $types, true)));
     }
 }

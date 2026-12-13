@@ -8,7 +8,7 @@
 <meta property="og:type" content="{{ seo.ogType }}">
 <meta property="og:title" content="{{ seo.title }}">
 {% if seo.description is not empty %}<meta property="og:description" content="{{ seo.description }}">{% endif %}
-<meta property="og:url" content="{{ seo.canonical }}">
+{% if seo.canonical is not null %}<meta property="og:url" content="{{ seo.canonical }}">{% endif %}
 <meta property="og:site_name" content="{{ 'layout.site_name'|trans }}">
 <meta property="og:locale" content="{{ app.request.locale ~ '_CH' }}">
 {% if seo.latitude is not null %}

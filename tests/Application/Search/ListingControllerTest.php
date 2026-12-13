@@ -25,7 +25,7 @@ use Zenstruck\Foundry\Test\Factories;
 use function Zenstruck\Foundry\Persistence\repository;
 
 /**
- * The public listing /hochzeitslocations (#7). The client shares the test's connection (no
+ * The public listing /locations (#7). The client shares the test's connection (no
  * reboot), so the venues created here are visible to the request and rolled back afterwards.
  */
 final class ListingControllerTest extends WebTestCase
@@ -61,7 +61,7 @@ final class ListingControllerTest extends WebTestCase
         $this->venue(['name' => 'Gasthof Linde'], ['slug' => 'gasthof-linde']);
         $this->venue(['name' => 'Remise Au']);
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertSelectorTextSame('h1', 'Hochzeitslocations in der Schweiz');
         self::assertSelectorExists('section.listing-hero[aria-labelledby="listing-title"] h1#listing-title', 'The hero renders before <main>, so its name makes it the landmark that holds the h1 (axe region).');
@@ -78,7 +78,7 @@ final class ListingControllerTest extends WebTestCase
         self::assertSame('/location/gasthof-linde', $basic->filter('.card__link')->attr('href'));
         self::assertCount(0, $basic->filter('.badge'));
 
-        $this->get('/hochzeitslocations?q=Linde');
+        $this->get('/locations?q=Linde');
         self::assertSelectorTextSame('.listing-hero__count', '1 Resultat');
     }
 
@@ -89,7 +89,7 @@ final class ListingControllerTest extends WebTestCase
             ->create(['name' => 'Schloss Seeburg', 'tier' => Tier::Premium]);
         VenueTranslationFactory::createOne(['venue' => $venue]);
 
-        $card = $this->card($this->get('/hochzeitslocations'), 'Schloss Seeburg');
+        $card = $this->card($this->get('/locations'), 'Schloss Seeburg');
 
         self::assertCount(1, $card->filter('.card__tags .tag'));
         self::assertCount(0, $card->filter('.card__tags .badge'));
@@ -105,7 +105,7 @@ final class ListingControllerTest extends WebTestCase
         }
         $this->venue(['name' => 'Ohne Bilder']); // basic: always last
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertCount(3, $crawler->filter('[data-carousel]'));
         self::assertCount(3, $crawler->filter('[data-carousel] [data-carousel-counter]'));
@@ -159,7 +159,7 @@ final class ListingControllerTest extends WebTestCase
         $venue = $this->venue(['name' => 'Schloss Seeburg']);
         $number = $venue->number();
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         $button = $crawler->filter(\sprintf(
             'form.merken.merken--card[method="post"][action="/merkliste/%d"] button[type="submit"][aria-pressed="false"][data-merken="%d"]',
@@ -178,21 +178,23 @@ final class ListingControllerTest extends WebTestCase
             $this->venue([]);
         }
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
         self::assertCount(48, $crawler->filter('.card'));
         self::assertSelectorTextSame('.pagination__count', '1 - 48 von 49 Resultaten');
         self::assertSame('1', $crawler->filter('.pagination [aria-current="page"]')->text());
-        self::assertCount(1, $crawler->filter('.pagination__page[href="/hochzeitslocations?page=2"]'));
-        self::assertCount(1, $crawler->filter('.pagination__arrow[href="/hochzeitslocations?page=2"][aria-label="Nächste Seite"]'));
-        self::assertSame('http://localhost/hochzeitslocations', $crawler->filter('link[rel="canonical"]')->attr('href'));
+        self::assertCount(1, $crawler->filter('.pagination__page[href="/locations?page=2"]'));
+        self::assertCount(1, $crawler->filter('.pagination__arrow[href="/locations?page=2"][aria-label="Nächste Seite"]'));
+        self::assertSame('http://localhost/locations', $crawler->filter('link[rel="canonical"]')->attr('href'));
 
-        $crawler = $this->get('/hochzeitslocations?page=2');
+        $crawler = $this->get('/locations?page=2');
         self::assertCount(1, $crawler->filter('.card'));
         self::assertSelectorTextSame('.pagination__count', '49 - 49 von 49 Resultaten');
         self::assertSame('2', $crawler->filter('.pagination [aria-current="page"]')->text());
-        self::assertCount(1, $crawler->filter('.pagination__arrow[href="/hochzeitslocations"][aria-label="Vorherige Seite"]'));
-        self::assertSame('http://localhost/hochzeitslocations?page=2', $crawler->filter('link[rel="canonical"]')->attr('href'));
-        self::assertSame('http://localhost/hochzeitslocations?page=2', $crawler->filter('link[hreflang="de-CH"]')->attr('href'));
+        self::assertCount(1, $crawler->filter('.pagination__arrow[href="/locations"][aria-label="Vorherige Seite"]'));
+        // Page 2 is a parameter like any filter (#66, research D10): noindex, no canonical, no hreflang.
+        self::assertCount(0, $crawler->filter('link[rel="canonical"]'));
+        self::assertCount(0, $crawler->filter('link[hreflang]'));
+        self::assertSame('noindex, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
     }
 
     public function test_query_string_filters_narrow_results_and_render_chips(): void
@@ -203,34 +205,34 @@ final class ListingControllerTest extends WebTestCase
         VenueTermFactory::new()->term(TermGroup::Setting, 'river')->create(['venue' => $river]);
         $this->venue(['name' => 'Landgut Bern', 'town' => $this->town('Bern')]);
 
-        $crawler = $this->get('/hochzeitslocations?canton=zh');
+        $crawler = $this->get('/locations?canton=zh');
         self::assertSame(['Remise Zürich', 'Seehaus Zürich'], $this->names($crawler));
         $chip = $crawler->filter('.filter-bar .chip');
         self::assertCount(1, $chip);
         self::assertSame('Zürich', $chip->text());
-        self::assertSame('/hochzeitslocations', $chip->attr('href'));
+        self::assertSame('/locations', $chip->attr('href'));
         self::assertSame('Filter Zürich entfernen', $chip->attr('aria-label'));
 
-        $crawler = $this->get('/hochzeitslocations?guests=120');
+        $crawler = $this->get('/locations?guests=120');
         self::assertSame(['bis 150 Gäste'], $crawler->filter('.filter-bar .chip')->each(static fn (Crawler $c): string => $c->text()));
 
-        $crawler = $this->get('/hochzeitslocations?setting[]=lake&setting[]=river');
+        $crawler = $this->get('/locations?setting[]=lake&setting[]=river');
         self::assertSame(['Remise Zürich', 'Seehaus Zürich'], $this->names($crawler));
         self::assertSame(['weitere Filter (1)'], $crawler->filter('.filter-bar .chip')->each(static fn (Crawler $c): string => $c->text()));
-        self::assertSame('/hochzeitslocations', $crawler->filter('.filter-bar .chip a')->attr('href'));
+        self::assertSame('/locations', $crawler->filter('.filter-bar .chip a')->attr('href'));
         self::assertCount(1, $crawler->filter('#filter-more input[name="setting[]"][value="lake"][checked]'));
 
-        $crawler = $this->get('/hochzeitslocations?canton=zh&guests=150&setting[]=lake&page=1');
-        self::assertSame('/hochzeitslocations?guests=150&setting%5B0%5D=lake', $crawler->filter('#filter-region .overlay__footer a')->attr('href'));
-        self::assertSame('/hochzeitslocations?canton=zh&setting%5B0%5D=lake', $crawler->filter('#filter-guests .overlay__footer a')->attr('href'));
-        self::assertSame('/hochzeitslocations?canton=zh&guests=150', $crawler->filter('#filter-more .overlay__footer a')->attr('href'));
+        $crawler = $this->get('/locations?canton=zh&guests=150&setting[]=lake&page=1');
+        self::assertSame('/locations?guests=150&setting%5B0%5D=lake', $crawler->filter('#filter-region .overlay__footer a')->attr('href'));
+        self::assertSame('/locations?canton=zh&setting%5B0%5D=lake', $crawler->filter('#filter-guests .overlay__footer a')->attr('href'));
+        self::assertSame('/locations?canton=zh&guests=150', $crawler->filter('#filter-more .overlay__footer a')->attr('href'));
     }
 
     public function test_filter_bar_has_three_triggers_and_overlays(): void
     {
         $this->venue([]);
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         foreach (['filter-region' => 'Region', 'filter-guests' => 'Anzahl Gäste', 'filter-more' => 'weitere Filter +'] as $id => $label) {
             self::assertSame($label, $crawler->filter(\sprintf('.filter-bar [popovertarget="%s"]:not([popovertargetaction])', $id))->text());
@@ -243,6 +245,51 @@ final class ListingControllerTest extends WebTestCase
         self::assertSame('Merkliste', $crawler->filter('.filter-bar__aside a.btn--round')->text());
     }
 
+    /**
+     * #66: `region` and `capacity_min` filter like any parameter but have no chip, no pill and no
+     * control (P5). Every overlay still offers "Filter löschen", and every overlay form carries
+     * both as hidden state, so applying another filter keeps them.
+     */
+    public function test_region_and_capacity_min_filter_without_a_chip_and_travel_through_every_overlay(): void
+    {
+        $inZurich = $this->venue(['name' => 'Saal Zürich', 'capacityMax' => 120]);
+        $small = $this->venue(['name' => 'Stübli Zürich', 'capacityMax' => 40]);
+        $this->venue(['name' => 'Saal ohne Region', 'capacityMax' => 120]);
+        foreach ([$inZurich, $small] as $venue) {
+            $this->connection->executeStatement(
+                "INSERT INTO venue_regions (venue_id, region_id, source, is_primary) SELECT :venue, id, 'rule', TRUE FROM regions WHERE slug = 'zuerich'",
+                ['venue' => $venue->id()],
+            );
+        }
+        $forms = ['filter-region' => '#filter-region-form', 'filter-guests' => '#filter-guests-form', 'filter-more' => '#filter-more-form'];
+
+        $crawler = $this->get('/locations?region=zuerich');
+        self::assertSame(['Saal Zürich', 'Stübli Zürich'], $this->names($crawler));
+        self::assertSame([], $this->chips($crawler));
+        foreach ($forms as $overlay => $form) {
+            self::assertSame('Filter löschen', $crawler->filter(\sprintf('#%s .overlay__footer a', $overlay))->text());
+            self::assertSame('zuerich', $crawler->filter($form.' input[type="hidden"][name="region"]')->attr('value'), $form);
+            self::assertCount(0, $crawler->filter($form.' input[name="capacity_min"]'), $form);
+        }
+
+        $crawler = $this->get('/locations?capacity_min=80');
+        self::assertSame(['Saal Zürich', 'Saal ohne Region'], $this->names($crawler));
+        self::assertSame([], $this->chips($crawler));
+        foreach ($forms as $overlay => $form) {
+            self::assertSame('Filter löschen', $crawler->filter(\sprintf('#%s .overlay__footer a', $overlay))->text());
+            self::assertSame('80', $crawler->filter($form.' input[type="hidden"][name="capacity_min"]')->attr('value'), $form);
+            self::assertCount(0, $crawler->filter($form.' input[name="region"]'), $form);
+        }
+
+        $crawler = $this->get('/locations?region=zuerich&capacity_min=80&guests=150&page=1');
+        self::assertSame(['Saal Zürich'], $this->names($crawler));
+        self::assertSame(['bis 150 Gäste'], $this->chips($crawler));
+        self::assertSame('/locations?region=zuerich&capacity_min=80', $crawler->filter('.filter-bar .chip')->attr('href'));
+        // A slot's reset link drops its own parameters only, so the two stay, as any other slot's filter does.
+        self::assertSame('/locations?region=zuerich&capacity_min=80', $crawler->filter('#filter-guests .overlay__footer a')->attr('href'));
+        self::assertSame('/locations?guests=150&region=zuerich&capacity_min=80', $crawler->filter('#filter-more .overlay__footer a')->attr('href'));
+    }
+
     public function test_region_filters_narrow_results_through_the_query_string(): void
     {
         $zurich = $this->town('Zürich');
@@ -252,20 +299,20 @@ final class ListingControllerTest extends WebTestCase
         $this->venue(['name' => 'Seehaus Stäfa', 'town' => $stafa, 'zip' => '8712', 'lat' => $stafa->lat(), 'lng' => $stafa->lng()]);
         $this->venue(['name' => 'Landgut Bern', 'town' => $bern, 'lat' => $bern->lat(), 'lng' => $bern->lng()]);
 
-        $crawler = $this->get('/hochzeitslocations?canton=zh');
+        $crawler = $this->get('/locations?canton=zh');
         self::assertSame(['Remise Zürich', 'Seehaus Stäfa'], $this->names($crawler));
         self::assertSame(['Zürich'], $this->chips($crawler));
 
-        $crawler = $this->get('/hochzeitslocations?place='.$stafa->id().'&radius=0');
+        $crawler = $this->get('/locations?place='.$stafa->id().'&radius=0');
         self::assertSame(['Seehaus Stäfa'], $this->names($crawler));
         self::assertSame(['Stäfa'], $this->chips($crawler));
 
-        $crawler = $this->get('/hochzeitslocations?place='.$stafa->id().'&radius=25');
+        $crawler = $this->get('/locations?place='.$stafa->id().'&radius=25');
         self::assertSame(['Remise Zürich', 'Seehaus Stäfa'], $this->names($crawler));
         self::assertSame(['Stäfa + 25 km'], $this->chips($crawler));
-        self::assertSame('/hochzeitslocations', $crawler->filter('.filter-bar .chip')->attr('href'));
+        self::assertSame('/locations', $crawler->filter('.filter-bar .chip')->attr('href'));
 
-        $crawler = $this->get('/hochzeitslocations?place=8712');
+        $crawler = $this->get('/locations?place=8712');
         self::assertSame(['Seehaus Stäfa'], $this->names($crawler));
         self::assertSame(['8712 Stäfa + 5 km'], $this->chips($crawler));
         $place = $crawler->filter('#filter-region-form input[type="hidden"][name="place"]');
@@ -274,20 +321,20 @@ final class ListingControllerTest extends WebTestCase
         self::assertEqualsWithDelta($stafa->lng(), (float) $place->attr('data-lng'), 0.0001);
         self::assertSame('8712 Stäfa', $crawler->filter('#filter-region-place')->attr('data-display'));
 
-        self::assertSame(['9999 + 5 km'], $this->chips($this->get('/hochzeitslocations?place=9999')));
-        self::assertSame(['Ort + 5 km'], $this->chips($this->get('/hochzeitslocations?place=0198a3c4-6b1e-7f3a-9c2d-1e4f5a6b7c8d')));
+        self::assertSame(['9999 + 5 km'], $this->chips($this->get('/locations?place=9999')));
+        self::assertSame(['Ort + 5 km'], $this->chips($this->get('/locations?place=0198a3c4-6b1e-7f3a-9c2d-1e4f5a6b7c8d')));
     }
 
     public function test_region_overlay_is_a_get_form_that_keeps_other_filters(): void
     {
         $this->venue(['town' => $this->town('Zürich')]);
 
-        $crawler = $this->get('/hochzeitslocations?canton=zh&guests=100&setting[]=lake');
+        $crawler = $this->get('/locations?canton=zh&guests=100&setting[]=lake');
         $form = $crawler->filter('#filter-region form#filter-region-form');
 
         self::assertCount(1, $form);
         self::assertSame('get', $form->attr('method'));
-        self::assertSame('/hochzeitslocations', $form->attr('action'));
+        self::assertSame('/locations', $form->attr('action'));
         self::assertSame('/_search/count?', $form->attr('data-live-count-url'));
         self::assertSame('Wo soll deine Hochzeit stattfinden?', $crawler->filter('#filter-region-title')->text());
 
@@ -337,7 +384,7 @@ final class ListingControllerTest extends WebTestCase
         DetailVenues::inRegionOnly($this->em(), 'Schweizweit');
         DetailVenues::withoutPlace();
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertSelectorTextSame('.listing-hero__count', '4 Resultate');
         self::assertSame(['Gasthof Linde', 'Remise Nur Region', 'Scheune Nur Kanton', 'Wiesenhof Ohne Ort'], $this->names($crawler));
@@ -349,7 +396,7 @@ final class ListingControllerTest extends WebTestCase
         DetailVenues::inRegionOnly($this->em(), 'Schweizweit');
         DetailVenues::withoutPlace();
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertSame(['Kanton Zürich'], $this->cardPlace($crawler, 'Scheune Nur Kanton'));
         self::assertSame(['Schweizweit'], $this->cardPlace($crawler, 'Remise Nur Region'));
@@ -361,7 +408,7 @@ final class ListingControllerTest extends WebTestCase
         DetailVenues::inCantonOnly();
         DetailVenues::inRegionOnly($this->em(), 'Schweizweit');
 
-        $crawler = $this->get('/hochzeitslocations?canton=zh');
+        $crawler = $this->get('/locations?canton=zh');
 
         self::assertSame(['Scheune Nur Kanton'], $this->names($crawler));
     }
@@ -371,7 +418,7 @@ final class ListingControllerTest extends WebTestCase
         DetailVenues::inCantonOnly('remise-vaduz', 'Remise Vaduz', 'li');
         DetailVenues::inCantonOnly('scheune-sankt-gallen', 'Scheune Sankt Gallen', 'sg');
 
-        $crawler = $this->get('/hochzeitslocations?canton=li');
+        $crawler = $this->get('/locations?canton=li');
 
         self::assertSame(['Remise Vaduz'], $this->names($crawler));
         self::assertSame(['Liechtenstein'], $this->cardPlace($crawler, 'Remise Vaduz'), 'no "Kanton" before Liechtenstein (#46)');
@@ -383,7 +430,7 @@ final class ListingControllerTest extends WebTestCase
         DetailVenues::inCantonOnly();
         DetailVenues::withoutPlace();
 
-        $crawler = $this->get('/hochzeitslocations?place='.$this->town('Zürich')->id().'&radius=10');
+        $crawler = $this->get('/locations?place='.$this->town('Zürich')->id().'&radius=10');
 
         self::assertSame(['Gasthof Linde'], $this->names($crawler));
     }
@@ -393,7 +440,7 @@ final class ListingControllerTest extends WebTestCase
         DetailVenues::inCantonOnly();
         DetailVenues::withoutPlace();
 
-        $form = $this->get('/hochzeitslocations')->filter('#filter-region-form');
+        $form = $this->get('/locations')->filter('#filter-region-form');
 
         self::assertStringContainsString('region-filter--canton-only', (string) $form->attr('class'));
         self::assertNotNull($form->filter('#filter-region-place')->attr('disabled'));
@@ -410,7 +457,7 @@ final class ListingControllerTest extends WebTestCase
         DetailVenues::inCantonOnly();
         DetailVenues::inCantonWithPin('47.3769', '8.5417');
 
-        $form = $this->get('/hochzeitslocations')->filter('#filter-region-form');
+        $form = $this->get('/locations')->filter('#filter-region-form');
 
         self::assertStringNotContainsString('region-filter--canton-only', (string) $form->attr('class'));
         self::assertNull($form->filter('#filter-region-place')->attr('disabled'));
@@ -418,14 +465,14 @@ final class ListingControllerTest extends WebTestCase
         // 0 km means "only that town or ZIP", which no town-less venue matches.
         self::assertSame('1', $form->filter('#filter-region-radius')->attr('min'));
 
-        self::assertSame(['Scheune Mit Pin'], $this->names($this->get('/hochzeitslocations?place=8001&radius=5')));
+        self::assertSame(['Scheune Mit Pin'], $this->names($this->get('/locations?place=8001&radius=5')));
     }
 
     public function test_a_bookmarked_radius_zero_without_towns_still_renders(): void
     {
         DetailVenues::inCantonWithPin('47.3769', '8.5417');
 
-        $crawler = $this->get('/hochzeitslocations?place=8001&radius=0');
+        $crawler = $this->get('/locations?place=8001&radius=0');
 
         self::assertSame([], $this->names($crawler));
         self::assertSame('0', $crawler->filter('#filter-region-radius')->attr('value'));
@@ -437,7 +484,7 @@ final class ListingControllerTest extends WebTestCase
         DetailVenues::inCantonOnly();
         $this->venue(['name' => 'Gasthof Linde', 'town' => $this->town('Stäfa')]);
 
-        $form = $this->get('/hochzeitslocations')->filter('#filter-region-form');
+        $form = $this->get('/locations')->filter('#filter-region-form');
 
         self::assertStringNotContainsString('region-filter--canton-only', (string) $form->attr('class'));
         self::assertNull($form->filter('#filter-region-place')->attr('disabled'));
@@ -449,7 +496,7 @@ final class ListingControllerTest extends WebTestCase
     {
         DetailVenues::inCantonOnly();
 
-        $crawler = $this->get('/hochzeitslocations?place=8001');
+        $crawler = $this->get('/locations?place=8001');
 
         $form = $crawler->filter('#filter-region-form');
         self::assertStringNotContainsString('region-filter--canton-only', (string) $form->attr('class'));
@@ -462,7 +509,7 @@ final class ListingControllerTest extends WebTestCase
     {
         DetailVenues::inCantonOnly();
 
-        $this->get('/hochzeitslocations');
+        $this->get('/locations');
 
         $response = $this->client->getResponse();
         self::assertTrue($response->headers->hasCacheControlDirective('public'));
@@ -473,11 +520,11 @@ final class ListingControllerTest extends WebTestCase
     {
         $this->venue([]);
 
-        $crawler = $this->get('/hochzeitslocations?q=zzzzzz');
+        $crawler = $this->get('/locations?q=zzzzzz');
 
         self::assertSelectorTextSame('.listing-hero__count', '0 Resultate');
         self::assertSelectorTextSame('.listing-empty__title', 'Keine Location passt zu deinen Filtern');
-        self::assertSame('/hochzeitslocations', $crawler->filter('.listing-empty a')->attr('href'));
+        self::assertSame('/locations', $crawler->filter('.listing-empty a')->attr('href'));
         self::assertSame('Filter löschen', $crawler->filter('.listing-empty a')->text());
         self::assertCount(0, $crawler->filter('.card'));
         self::assertCount(0, $crawler->filter('.pagination'));
@@ -485,17 +532,17 @@ final class ListingControllerTest extends WebTestCase
 
     public function test_page_beyond_last_is_404(): void
     {
-        $this->client->request('GET', '/hochzeitslocations?page=2');
+        $this->client->request('GET', '/locations?page=2');
         self::assertResponseStatusCodeSame(404);
-        $this->get('/hochzeitslocations');
+        $this->get('/locations');
 
         for ($i = 0; $i < 3; ++$i) {
             $this->venue([]);
         }
-        $this->client->request('GET', '/hochzeitslocations?page=2');
+        $this->client->request('GET', '/locations?page=2');
         self::assertResponseStatusCodeSame(404);
 
-        $crawler = $this->get('/hochzeitslocations?page=abc');
+        $crawler = $this->get('/locations?page=abc');
         self::assertCount(3, $crawler->filter('.card'));
     }
 
@@ -503,7 +550,7 @@ final class ListingControllerTest extends WebTestCase
     {
         $this->venue([]);
 
-        $this->get('/hochzeitslocations?canton=zh');
+        $this->get('/locations?canton=zh');
         $response = $this->client->getResponse();
 
         $cacheControl = (string) $response->headers->get('Cache-Control');
@@ -519,36 +566,11 @@ final class ListingControllerTest extends WebTestCase
         self::assertSame(self::getContainer()->getParameter('kernel.debug') ? 'noindex' : null, $response->headers->get('X-Robots-Tag'));
     }
 
-    public function test_related_searches_link_the_live_canton_pages(): void
-    {
-        foreach (['Zürich' => 3, 'Stäfa' => 3, 'Bern' => 5, 'Luzern' => 4] as $town => $count) {
-            for ($i = 0; $i < $count; ++$i) {
-                $this->venue(['town' => $this->town($town)]);
-            }
-        }
-
-        $crawler = $this->get('/hochzeitslocations');
-
-        self::assertSelectorTextSame('.related__title', 'Andere suchten auch nach');
-        $links = $crawler->filter('.related__list a');
-        self::assertSame(['Hochzeit Zürich', 'Hochzeit Bern'], $links->each(static fn (Crawler $a): string => $a->text()), 'Most venues first; Luzern is under the threshold of 5.');
-        self::assertSame('/hochzeitslocations/zuerich', $links->first()->attr('href'));
-    }
-
-    public function test_no_related_searches_without_a_landing_page(): void
-    {
-        $this->venue(['town' => $this->town('Zürich')]);
-
-        $this->get('/hochzeitslocations');
-
-        self::assertSelectorNotExists('.related');
-    }
-
     public function test_meta_title_description_and_single_h1(): void
     {
         $this->venue([]);
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertSame('Hochzeitslocations in der Schweiz | Hochzeitslocation', $crawler->filter('title')->text());
         $description = (string) $crawler->filter('meta[name="description"]')->attr('content');

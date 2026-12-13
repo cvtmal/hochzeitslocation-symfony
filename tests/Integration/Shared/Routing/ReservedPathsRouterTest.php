@@ -16,7 +16,7 @@ final class ReservedPathsRouterTest extends KernelTestCase
     {
         $reserved = $this->reservedPaths();
 
-        foreach (['admin', 'konto', 'merkliste', 'impressum', 'datenschutz', 'health', 'hochzeitslocation', 'hochzeitslocations'] as $segment) {
+        foreach (['admin', 'konto', 'merkliste', 'impressum', 'datenschutz', 'health', 'locations', 'in-meiner-naehe', 'hochzeitslocation', 'hochzeitslocations'] as $segment) {
             self::assertTrue($reserved->isReserved($segment), $segment);
         }
     }

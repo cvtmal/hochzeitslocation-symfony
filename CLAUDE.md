@@ -125,7 +125,7 @@ Each module's notes live in `.claude/rules/module-<name>.md`, which load by them
 | Seo | `.claude/rules/module-seo.md` | Meta, JSON-LD, sitemap, robots, error pages | any page's `title`, `meta` or `canonical` block |
 | Stats | `.claude/rules/module-stats.md` | Beacon, day-file spool, ingest and rollup, statistics read models | any `data-stats-*` attribute or `stats_page` block |
 | Admin | `.claude/rules/module-admin.md` | Staff login, shell, extension points, audit, UI kit, Vue islands | any back-office work, Cms and Crm included |
-| Cms | `.claude/rules/module-cms.md` | Back-office screens for venues, media, landing pages, text blocks |  |
+| Cms | `.claude/rules/module-cms.md` | Back-office screens for venues, media, text blocks; the `landing_pages` table and `SaveLandingPage` |  |
 | Crm | `.claude/rules/module-crm.md` | Companies, contacts, deals, tasks, activities |  |
 | Portal | `.claude/rules/module-portal.md` | Manager accounts, `/konto` firewall and session cookie, signed links, venue access, staff account list | any `/konto` route or `security.yaml` edit |
 

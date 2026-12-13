@@ -46,7 +46,7 @@ final class LocationsNavigationItem implements NavigationItem
     }
 
     /**
-     * First in the CMS section, above #26's Landingpages (200) and Textbausteine (100).
+     * First in the CMS section, above #26's Textbausteine (100).
      */
     public function priority(): int
     {

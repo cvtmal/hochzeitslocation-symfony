@@ -11,17 +11,20 @@ use App\Geo\ValueObject\Canton;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Search\LandingFixtures;
 use App\Tests\Support\Venues\DetailVenues;
-use App\Venues\ValueObject\VenueKind;
+use App\Venues\Command\AssignVenueRegions;
+use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
  * SEO-3. The schemas are local copies, so the test needs no network. Paging past 1,000 venues is
- * proven at query level (VenueSitemapQueryTest), as is `lastmod` per landing group.
+ * proven at query level (VenueSitemapQueryTest). Landing pages (#66): indexable, at least
+ * `%landing.min_venues%` venues, `lastmod` the later of the page's and its venues' newest change (P8).
  */
 final class SitemapTest extends WebTestCase
 {
@@ -101,65 +104,62 @@ final class SitemapTest extends WebTestCase
 
         $xml = $this->fetch('/sitemap-pages.xml');
 
-        self::assertSame(['http://localhost/', 'http://localhost/hochzeitslocations', 'http://localhost/in-meiner-naehe', 'http://localhost/impressum', 'http://localhost/datenschutz'], $this->values($xml, 'loc', self::SITEMAP_NS));
+        self::assertSame(['http://localhost/', 'http://localhost/locations', 'http://localhost/fuer-locations', 'http://localhost/in-meiner-naehe', 'http://localhost/impressum', 'http://localhost/datenschutz'], $this->values($xml, 'loc', self::SITEMAP_NS));
         self::assertCount(3, $xml->getElementsByTagNameNS(self::SITEMAP_NS, 'lastmod'));
         $this->assertValid($xml, 'sitemap-with-images.xsd');
     }
 
-    public function test_the_pages_file_lists_every_live_landing_page_once_with_its_newest_change(): void
+    public function test_the_pages_file_lists_every_indexable_landing_page_with_three_venues_once_with_its_newest_change(): void
     {
-        $staefa = $this->inTown('Stäfa', 5);
-        $this->withKind(\array_slice($staefa, 0, 4), VenueKind::Hotel);
-        $bern = $this->withKind($this->inCanton(Canton::BE, 5), VenueKind::Castle);
-        $luzern = $this->inCanton(Canton::LU, 4);
-        VenuePhotoFactory::createOne(['venue' => $bern[4], 'position' => 1]);
+        $zurich = $this->inRegions(Canton::ZH, 3);
+        $this->inRegions(Canton::AG, 2);
+        $this->inRegions(Canton::TI, 3);
+        VenuePhotoFactory::createOne(['venue' => $zurich[2], 'position' => 1]);
         $this->em->flush();
+        $this->connection->executeStatement("UPDATE landing_pages SET indexable = FALSE WHERE slug = 'tessin'");
+        $this->connection->executeStatement("UPDATE landing_pages SET updated_at = '2025-06-01 10:00:00+00'");
         foreach (['venues', 'venue_translations', 'venue_photos'] as $table) {
             $this->connection->executeStatement(\sprintf('UPDATE %s SET updated_at = :at', $table), ['at' => '2026-01-01 10:00:00+00']);
         }
-        $this->setUpdatedAt('venue_translations', 'venue_id', $staefa[2]->id(), '2026-03-01 10:00:00+00');
-        $this->setUpdatedAt('venue_photos', 'venue_id', $bern[4]->id(), '2026-02-01 10:00:00+00');
-        $this->setUpdatedAt('venues', 'id', $luzern[0]->id(), '2026-09-01 10:00:00+00');
+        $this->setUpdatedAt('venue_translations', 'venue_id', $zurich[1]->id(), '2026-03-01 10:00:00+00');
+        $this->setUpdatedAt('venue_photos', 'venue_id', $zurich[2]->id(), '2026-02-01 10:00:00+00');
 
         $xml = $this->fetch('/sitemap-pages.xml');
 
-        $lastmods = [];
-        foreach ($xml->getElementsByTagNameNS(self::SITEMAP_NS, 'url') as $url) {
-            $loc = $url->getElementsByTagNameNS(self::SITEMAP_NS, 'loc')->item(0)?->textContent;
-            self::assertIsString($loc);
-            self::assertArrayNotHasKey($loc, $lastmods, $loc.' is listed twice');
-            $lastmods[$loc] = $url->getElementsByTagNameNS(self::SITEMAP_NS, 'lastmod')->item(0)?->textContent;
-        }
+        $lastmods = $this->lastmods($xml);
         self::assertSame('http://localhost/', array_key_first($lastmods));
         ksort($lastmods);
-        // Luzern (4 venues) and the hotels (4) are under the threshold; Luzern still moves the listing.
+        // Aargau (2 venues) is under the threshold, Tessin (3) is marked not indexable: neither is listed.
         self::assertSame([
-            'http://localhost/' => '2026-09-01T10:00:00+00:00',
+            'http://localhost/' => '2026-03-01T10:00:00+00:00',
             'http://localhost/datenschutz' => null,
-            'http://localhost/hochzeitslocations' => '2026-09-01T10:00:00+00:00',
-            'http://localhost/hochzeitslocations/bern' => '2026-02-01T10:00:00+00:00',
-            'http://localhost/hochzeitslocations/schloss' => '2026-02-01T10:00:00+00:00',
-            'http://localhost/hochzeitslocations/zuerich' => '2026-03-01T10:00:00+00:00',
-            'http://localhost/hochzeitslocations/zuerich/staefa' => '2026-03-01T10:00:00+00:00',
+            'http://localhost/fuer-locations' => null,
             'http://localhost/impressum' => null,
-            'http://localhost/in-meiner-naehe' => '2026-09-01T10:00:00+00:00',
+            'http://localhost/in-meiner-naehe' => '2026-03-01T10:00:00+00:00',
+            'http://localhost/locations' => '2026-03-01T10:00:00+00:00',
+            'http://localhost/zuerich' => '2026-03-01T10:00:00+00:00',
         ], $lastmods);
         $this->assertValid($xml, 'sitemap-with-images.xsd');
 
         foreach (array_keys($lastmods) as $loc) {
+            self::assertStringNotContainsString('hochzeitslocations', $loc);
             $this->client->request('GET', $loc);
             self::assertResponseIsSuccessful($loc);
         }
     }
 
-    public function test_four_liechtenstein_venues_give_no_landing_page_entry(): void
+    public function test_a_landing_page_edited_after_its_venues_takes_its_own_date(): void
     {
-        $this->inCanton(Canton::LI, 4);
+        $this->inRegions(Canton::ZH, 3);
+        $this->em->flush();
+        $this->connection->executeStatement(\sprintf('UPDATE %s SET updated_at = :at', 'venues'), ['at' => '2026-01-01 10:00:00+00']);
+        $this->connection->executeStatement(\sprintf('UPDATE %s SET updated_at = :at', 'venue_translations'), ['at' => '2026-01-01 10:00:00+00']);
+        $this->connection->executeStatement("UPDATE landing_pages SET updated_at = '2026-05-01 10:00:00+00' WHERE slug = 'zuerich'");
 
-        $locations = $this->values($this->fetch('/sitemap-pages.xml'), 'loc', self::SITEMAP_NS);
+        $lastmods = $this->lastmods($this->fetch('/sitemap-pages.xml'));
 
-        self::assertNotContains('http://localhost/hochzeitslocations/liechtenstein', $locations, 'Under the threshold (#46, owner answer C).');
-        self::assertContains('http://localhost/hochzeitslocations', $locations);
+        self::assertSame('2026-05-01T10:00:00+00:00', $lastmods['http://localhost/zuerich'] ?? null);
+        self::assertSame('2026-01-01T10:00:00+00:00', $lastmods['http://localhost/locations'] ?? null);
     }
 
     public function test_without_venues_the_listing_has_no_lastmod(): void
@@ -207,6 +207,39 @@ final class SitemapTest extends WebTestCase
         $lastmod->textContent = 'gestern';
 
         self::assertFalse($this->isValid($xml, 'sitemap-with-images.xsd'));
+    }
+
+    /**
+     * Published venues in the canton, without a town, their regions assigned through the bus.
+     *
+     * @return list<Venue>
+     */
+    private function inRegions(Canton $canton, int $count): array
+    {
+        $venues = $this->inCanton($canton, $count);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        self::assertInstanceOf(MessageBusInterface::class, $bus);
+        foreach ($venues as $venue) {
+            $bus->dispatch(new AssignVenueRegions($venue->number()));
+        }
+
+        return $venues;
+    }
+
+    /**
+     * @return array<string, string|null> loc => lastmod, in document order
+     */
+    private function lastmods(\DOMDocument $xml): array
+    {
+        $lastmods = [];
+        foreach ($xml->getElementsByTagNameNS(self::SITEMAP_NS, 'url') as $url) {
+            $loc = $url->getElementsByTagNameNS(self::SITEMAP_NS, 'loc')->item(0)?->textContent;
+            self::assertIsString($loc);
+            self::assertArrayNotHasKey($loc, $lastmods, $loc.' is listed twice');
+            $lastmods[$loc] = $url->getElementsByTagNameNS(self::SITEMAP_NS, 'lastmod')->item(0)?->textContent;
+        }
+
+        return $lastmods;
     }
 
     private function setUpdatedAt(string $table, string $column, string $id, string $at): void

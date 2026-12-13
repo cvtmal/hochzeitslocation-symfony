@@ -1,29 +1,14 @@
 {% extends 'base.html.twig' %}
 
-{% set seo = listing_seo(criteria, page, landing) %}
-{#- #17: a landing page has its own h1, intro and breadcrumb; the plain listing keeps listing.heading. -#}
-{% set count = {count: landing.venues ?? 0} %}
-{% if landing is null %}
-    {% set heading = 'listing.heading'|trans({}, 'search') %}
-    {% set intro = null %}
-{% elseif landing.type.value == 'kind' %}
-    {% set heading = ('landing.kind.' ~ landing.kind ~ '.heading')|trans({}, 'search') %}
-    {% set intro = ('landing.kind.' ~ landing.kind ~ '.intro')|trans(count, 'search') %}
-{% else %}
-    {% set place = {canton: landing.canton ? landing.canton|trans : '', canton_code: landing.canton.value ?? '', town: landing.townName ?? ''} %}
-    {% set heading = ('landing.' ~ landing.type.value ~ '.heading')|trans(place, 'search') %}
-    {% set intro = ('landing.' ~ landing.type.value ~ '.intro')|trans(place|merge(count), 'search') %}
-{% endif %}
-{#- #26: staff text replaces the intro (Markdown); without one #17's sentence stays. The plain listing's own block shows on its clean page 1 only (P12). -#}
-{#- A captured set is Markup when it is not empty, so the safe HTML survives the include unescaped; empty it is ''. -#}
+{#- #66: the full list `/locations`. Only the clean URL is indexable (D10): every query, `page` included, is `noindex, follow` without canonical and hreflang. -#}
+{% set seo = listing_seo(criteria, page) %}
+{% set heading = 'listing.heading'|trans({}, 'search') %}
+{#- #26: the staff text shows on the clean page 1 only (P12). A captured set is Markup when it is not empty, so the safe HTML survives the include unescaped; empty it is ''. -#}
 {% set intro_html -%}
-    {%- if landing is not null -%}
-        {{- content_block(landing.blockKey('intro'), intro) -}}
-    {%- elseif not seo.noindex and page.page == 1 -%}
+    {%- if not seo.noindex and page.page == 1 -%}
         {{- content_block('listing.intro') -}}
     {%- endif -%}
 {%- endset %}
-{% set breadcrumb = landing_breadcrumb(landing) %}
 {% set share_photo = page.cards[0].photos[0] ?? null %}
 {% set share_picture = share_photo ? card_picture(share_photo, page.cards[0].name) : null %}
 
@@ -31,16 +16,17 @@
 
 {% block meta %}{{ include('seo/_meta.html.twig', {seo: seo, picture: share_picture}, with_context = false) }}{% endblock %}
 
-{% block canonical %}<link rel="canonical" href="{{ seo.canonical }}">{% endblock %}
+{% block canonical %}{% if seo.canonical is not null %}<link rel="canonical" href="{{ seo.canonical }}">{% endif %}{% endblock %}
 
-{% block stats_page %}{{ landing ? 'landing' : 'listing' }}{% endblock %}
+{#- The page type for stats.js (#47), set as a variable so the raw-text scanner does not read it as copy. -#}
+{% block stats_page %}{% set page_type = 'listing' %}{{ page_type }}{% endblock %}
 
-{% block hreflang %}{% if not seo.noindex %}{{ include('shared/_hreflang.html.twig', {query: page.page > 1 ? {page: page.page} : {}}, with_context = false) }}{% endif %}{% endblock %}
+{% block hreflang %}{% if not seo.noindex %}{{ include('shared/_hreflang.html.twig', {query: {}}, with_context = false) }}{% endif %}{% endblock %}
 
-{% block jsonld %}{{ parent() }}{% if not seo.noindex %}{{ listing_jsonld(page) }}{% endif %}{% if breadcrumb %}{{ breadcrumb_jsonld(breadcrumb) }}{% endif %}{% endblock %}
+{% block jsonld %}{{ parent() }}{% if not seo.noindex %}{{ listing_jsonld(page) }}{% endif %}{% endblock %}
 
 {% block hero %}
-    {{ include('search/_hero.html.twig', {heading: heading, intro_html: intro_html, breadcrumb: breadcrumb, total: page.total, criteria: criteria}, with_context = false) }}
+    {{ include('search/_hero.html.twig', {heading: heading, intro_html: intro_html, total: page.total, criteria: criteria}, with_context = false) }}
 {% endblock %}
 
 {% block main %}
@@ -55,7 +41,6 @@
         {%- else %}
         {{ include('search/_empty.html.twig', with_context = false) }}
         {%- endif %}
-        {{ include('search/_related_searches.html.twig', {links: landing_links(landing)}, with_context = false) }}
     </div>
 {% endblock %}
 

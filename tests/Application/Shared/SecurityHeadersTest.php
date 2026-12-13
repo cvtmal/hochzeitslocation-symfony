@@ -75,7 +75,11 @@ final class SecurityHeadersTest extends WebTestCase
 
         // [url, status, a text/html response, Accept]
         $rows = [
-            ['/hochzeitslocations', 200, true, null],
+            ['/locations', 200, true, null],
+            ['/zuerich', 200, true, null],
+            ['/zuerich/hochzeitssaal', 200, true, null],
+            ['/gibt-es-nicht', 404, true, null],
+            ['/hochzeitslocations', 301, true, null],
             [$detail, 200, true, null],
             [$detail.'/telefon', 200, true, null],
             [$detail.'/telefon', 200, false, 'application/json'],
@@ -111,7 +115,7 @@ final class SecurityHeadersTest extends WebTestCase
             }
         });
 
-        $this->client->request('GET', '/hochzeitslocations');
+        $this->client->request('GET', '/locations');
 
         $response = $this->client->getResponse();
         self::assertSame(500, $response->getStatusCode());
@@ -123,7 +127,7 @@ final class SecurityHeadersTest extends WebTestCase
     {
         DetailVenues::full($this->em);
 
-        foreach (['/hochzeitslocations', '/location/'.DetailVenues::FULL_SLUG] as $url) {
+        foreach (['/locations', '/location/'.DetailVenues::FULL_SLUG] as $url) {
             $this->client->request('GET', $url);
 
             self::assertSame(self::POLICY, $this->client->getResponse()->headers->get('Content-Security-Policy'), $url);

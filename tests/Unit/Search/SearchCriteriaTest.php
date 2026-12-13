@@ -41,7 +41,7 @@ final class SearchCriteriaTest extends TestCase
     public function test_a_full_state_survives_the_url_round_trip(): void
     {
         $criteria = $this->fromUrl(
-            'canton=zh&place='.self::TOWN.'&radius=12&guests=100&q=Gasthof%20M%C3%BCller'
+            'canton=zh&place='.self::TOWN.'&radius=12&guests=100&region=zuerich&capacity_min=80&q=Gasthof%20M%C3%BCller'
             .'&setting[]=lake&setting[]=countryside&access[]=station&access[]=airport&kind[]=farm_barn&kind[]=castle&style[]=rustic'
             .'&infra[]=wifi&infra[]=air_conditioning&furniture[]=chairs&tech[]=projector_screen&surroundings[]=garden'
             .'&rooms=2&area=100&height=3.5&page=3',
@@ -51,6 +51,8 @@ final class SearchCriteriaTest extends TestCase
         self::assertSame(self::TOWN, $criteria->place);
         self::assertSame(12, $criteria->radius);
         self::assertSame(GuestBand::UpTo100, $criteria->guests);
+        self::assertSame('zuerich', $criteria->region);
+        self::assertSame(80, $criteria->capacityMin);
         self::assertSame('Gasthof Müller', $criteria->q);
         self::assertSame(['countryside', 'lake'], $criteria->termCodes(TermGroup::Setting));
         self::assertSame([Access::Airport, Access::Station], $criteria->access);
@@ -65,7 +67,7 @@ final class SearchCriteriaTest extends TestCase
         self::assertEquals($criteria, $again);
         self::assertSame($criteria->toQuery(), $again->toQuery());
         self::assertSame(
-            ['canton', 'place', 'radius', 'guests', 'q', 'setting', 'access', 'kind', 'style', 'infra', 'furniture', 'tech', 'surroundings', 'rooms', 'area', 'height', 'page'],
+            ['canton', 'place', 'radius', 'guests', 'region', 'capacity_min', 'q', 'setting', 'access', 'kind', 'style', 'infra', 'furniture', 'tech', 'surroundings', 'rooms', 'area', 'height', 'page'],
             array_keys($criteria->toQuery()),
         );
     }
@@ -132,6 +134,50 @@ final class SearchCriteriaTest extends TestCase
 
         self::assertSame($expected + ['page' => '2'], $criteria->withPage(2)->toQuery());
         self::assertSame(['canton' => 'zh'] + $expected, $criteria->withCanton(Canton::ZH)->toQuery());
+    }
+
+    public function test_region_and_capacity_min_are_read_and_written_right_after_guests(): void
+    {
+        $criteria = $this->fromUrl('q=See&capacity_min=80&region=zuerich&guests=100&canton=zh');
+
+        self::assertSame('zuerich', $criteria->region);
+        self::assertSame(80, $criteria->capacityMin);
+        self::assertSame(
+            ['canton' => 'zh', 'guests' => '100', 'region' => 'zuerich', 'capacity_min' => '80', 'q' => 'See'],
+            $criteria->toQuery(),
+        );
+        self::assertSame(['region' => 'zuerich', 'capacity_min' => '80'], $this->fromUrl('region=zuerich&capacity_min=80')->toQuery());
+        self::assertSame(['region' => 'am-rhein'], $this->fromUrl('region=am-rhein')->toQuery());
+        self::assertSame(['region' => str_repeat('a', 64)], $this->fromUrl('region='.str_repeat('a', 64))->toQuery());
+        self::assertSame(['capacity_min' => '1'], $this->fromUrl('capacity_min=1')->toQuery());
+        self::assertSame(['capacity_min' => '5000'], $this->fromUrl('capacity_min=5000')->toQuery());
+        self::assertNull(SearchCriteria::none()->region);
+        self::assertNull(SearchCriteria::none()->capacityMin);
+    }
+
+    public function test_region_and_capacity_min_survive_the_query_bag_round_trip(): void
+    {
+        $criteria = $this->fromUrl('region=zuerich&capacity_min=80&kind[]=castle');
+
+        /** @var InputBag<string> $bag the shape Request::$query has */
+        $bag = new InputBag($criteria->toQuery());
+
+        self::assertEquals($criteria, SearchCriteria::fromQuery($bag, $this->known));
+    }
+
+    public function test_with_page_and_with_canton_keep_region_and_capacity_min(): void
+    {
+        $criteria = $this->fromUrl('region=zuerich&capacity_min=80');
+        $expected = ['region' => 'zuerich', 'capacity_min' => '80'];
+
+        self::assertSame($expected + ['page' => '2'], $criteria->withPage(2)->toQuery());
+        self::assertSame(['canton' => 'zh'] + $expected, $criteria->withCanton(Canton::ZH)->toQuery());
+    }
+
+    public function test_an_invalid_region_or_capacity_min_is_dropped_and_the_other_kept(): void
+    {
+        self::assertSame(['capacity_min' => '80'], $this->fromUrl('region=Z%C3%BCrich&capacity_min=80')->toQuery());
+        self::assertSame(['region' => 'zuerich'], $this->fromUrl('region=zuerich&capacity_min=5001')->toQuery());
     }
 
     public function test_prices_are_deduplicated_and_sorted(): void
@@ -244,6 +290,14 @@ final class SearchCriteriaTest extends TestCase
             yield 'place='.$place => ['place='.$place.'&radius=10'];
         }
         yield 'place[]' => ['place[]=8712'];
+        foreach (['', 'Zuerich', 'z%C3%BCrich', '-zuerich', 'zuerich-', 'am--rhein', 'am_rhein', 'am%20rhein', 'zuerich%0A', str_repeat('a', 65)] as $region) {
+            yield 'region='.$region => ['region='.$region];
+        }
+        yield 'region[]' => ['region[]=zuerich'];
+        foreach (['', '0', '5001', '-5', 'abc', '80.5', '1e3', '50000'] as $capacity) {
+            yield 'capacity_min='.$capacity => ['capacity_min='.$capacity];
+        }
+        yield 'capacity_min[]' => ['capacity_min[]=80'];
         yield 'q empty' => ['q='];
         yield 'q punctuation' => ['q=%25%25%25'];
         yield 'q blank' => ['q=%20%20'];

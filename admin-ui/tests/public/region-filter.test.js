@@ -2,16 +2,16 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 // A public-site script, not an admin island: it has no exports and runs once per page, so each test
-// runs it as a script over a hand-built region form. Only the #17 submit handler is under test here;
-// the overlay itself (#10) is checked in a browser.
+// runs it as a script over a hand-built region form. Only what a submit sends is under test here (#66:
+// a canton stays a parameter of /locations, no landing path); the overlay itself (#10) is checked in a browser.
 const SCRIPT = readFileSync(`${import.meta.dirname}/../../../assets/js/region-filter.js`, 'utf8');
 const ORIGIN = location.origin;
-const BASE = `${ORIGIN}/hochzeitslocations`;
+const BASE = `${ORIGIN}/locations`;
 
-function page(landing = { zh: '/hochzeitslocations/zuerich' }) {
+function page() {
     document.body.innerHTML = `
         <div popover>
-            <form data-region-filter action="/hochzeitslocations" method="get" ${landing ? `data-landing='${JSON.stringify(landing)}'` : ''}
+            <form data-region-filter action="/locations" method="get"
                 data-places-url="/_search/places" data-no-places="—" data-radius-zero="nur" data-radius-other="%n km">
                 <div data-region-tabs hidden>
                     <button type="button" role="tab" data-tab="canton"></button>
@@ -51,28 +51,19 @@ const pick = (code) => document.querySelector(`#ch-${code}`).dispatchEvent(new M
 const tab = (name) => document.querySelector(`[data-tab="${name}"]`).click();
 const submit = (form) => form.dispatchEvent(new Event('submit', { cancelable: true }));
 
-describe('region filter submit (#17)', () => {
+describe('region filter submit (#66)', () => {
     beforeEach(() => {
         window.matchMedia ??= () => ({ matches: false });
     });
 
-    it('sends a canton with a landing page to its path, without the canton parameter', () => {
+    it('keeps the listing and the canton parameter', () => {
         const form = page();
         pick('zh');
         submit(form);
 
-        expect(form.action).toBe(`${ORIGIN}/hochzeitslocations/zuerich`);
-        expect(canton().disabled).toBe(true);
-    });
-
-    it('keeps the listing and the parameter for a canton without a landing page', () => {
-        const form = page();
-        pick('be');
-        submit(form);
-
         expect(form.action).toBe(BASE);
         expect(canton().disabled).toBe(false);
-        expect(canton().value).toBe('be');
+        expect(canton().value).toBe('zh');
     });
 
     it('keeps the listing and disables the canton on the Ort tab', () => {
@@ -85,37 +76,15 @@ describe('region filter submit (#17)', () => {
         expect(canton().disabled).toBe(true);
     });
 
-    it('re-enables the canton on a later submit to a canton without a landing page', () => {
+    it('sends the canton again after a switch back from the Ort tab', () => {
         const form = page();
-        pick('zh');
-        submit(form);
         pick('be');
-        submit(form);
-
-        expect(form.action).toBe(BASE);
-        expect(canton().disabled).toBe(false);
-    });
-
-    it('re-enables the canton when the page comes back from the bfcache', () => {
-        const form = page();
-        pick('zh');
-        submit(form);
-        window.dispatchEvent(new Event('pageshow'));
-
-        expect(canton().disabled).toBe(false);
-
         tab('place');
-        window.dispatchEvent(new Event('pageshow'));
-
-        expect(canton().disabled).toBe(true);
-    });
-
-    it('works without a landing map', () => {
-        const form = page(null);
-        pick('zh');
+        tab('canton');
         submit(form);
 
         expect(form.action).toBe(BASE);
         expect(canton().disabled).toBe(false);
+        expect(canton().value).toBe('be');
     });
 });

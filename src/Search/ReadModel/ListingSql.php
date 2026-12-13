@@ -19,8 +19,12 @@ use Doctrine\DBAL\ParameterType;
  * - Groups combine with AND; inside a group setting, kind, style and price are OR, the other
  *   term groups and access AND. A kind matches the venue's Haupt-Art (venues.main_kind) or one
  *   of its weitere Arten (terms of the group kind). Guests pick a GuestBand on capacity_max alone (#51);
- *   capacity_min is not read. No curfew means the venue stated it: has_curfew NULL is unknown
+ *   the column capacity_min is not read. The parameter `capacity_min` is "room for at least N":
+ *   capacity_max >= N (#66). No curfew means the venue stated it: has_curfew NULL is unknown
  *   and never matches.
+ * - A region matches the venues with a venue_regions row of exactly that region; a parent
+ *   region's children are not walked, because the region rules already give a venue both rows
+ *   (#66). An unknown slug matches nothing, as an unknown place does.
  * - The radius centre is a joined MATERIALIZED CTE (`centre c`): only that shape lets the
  *   planner use idx_venues_earth. An unknown town or ZIP leaves the CTE empty, so 0 rows.
  *
@@ -87,6 +91,16 @@ final readonly class ListingSql
                 $params['guests_max'] = $max;
                 $types['guests_max'] = ParameterType::INTEGER;
             }
+        }
+
+        if (null !== $criteria->region) {
+            $where[] = 'EXISTS (SELECT 1 FROM venue_regions vr JOIN regions r ON r.id = vr.region_id WHERE vr.venue_id = v.id AND r.slug = :region)';
+            $params['region'] = $criteria->region;
+        }
+        if (null !== $criteria->capacityMin) {
+            $where[] = 'v.capacity_max >= :capacity_min';
+            $params['capacity_min'] = $criteria->capacityMin;
+            $types['capacity_min'] = ParameterType::INTEGER;
         }
 
         foreach (SearchCriteria::PARAMS as $group) {

@@ -10,7 +10,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * The text block editor (#26): one body per enabled locale and the version token of the block's rows when
- * the form was loaded (P8), checked like `LandingTextsData`'s.
+ * the form was loaded (P8).
  */
 final class TextBlockData
 {

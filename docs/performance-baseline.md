@@ -331,7 +331,7 @@ The same photos measured 1,879, 1,953 and 2,329 ms in F6's re-measure and 1,878,
 ```sh
 make perf-up                           # start and prepare; rerun after every code change
 make perf-seed                         # demo ×1, for Lighthouse
-make perf-lighthouse URL=/hochzeitslocations NAME=listing
+make perf-lighthouse URL=/locations NAME=listing
 make perf-seed TIMES=10                # demo ×10, for k6
 make perf-run MODE=all                 # uncached and cached; MODE=uncached skips the cached half
 make perf-down                         # stop and delete the volumes
@@ -350,3 +350,7 @@ FILTERS='canton=zh&guests=80&price[]=medium' CANTON=zuerich make perf-run MODE=u
 Run all five real pages in one session, because the day seed moves the first card at midnight Zurich. k6 budgets stay on demo ×10; real ×1 is recorded beside them, and a k6 miss counts only at load average under 4. `make perf-up` can leave nginx stopped under load: its `restart php nginx` races, and nginx exits on `host not found in upstream "php"`. Run it again.
 
 The lane must be freshly seeded (`make db-fresh && make seed`), because `perf-seed` copies its database. Results land in `var/perf/` and `var/lighthouse/`. To test a clear under load, run `app:http-cache:clear` in a loop in the perf `php` container as `www-data` during `make perf-run MODE=all`. Expect k6 to exit 2 then, from the cached p95 thresholds and from `server_errors` when a clear hits a body read (§5). `make perf-up` and `make perf-seed` empty the store, so a re-run never serves the previous code's or dataset's pages; `make perf-lighthouse` warms with Lighthouse's `Host`, so every run is a hit.
+
+## 11. Paths after #66
+
+#66 moved the full list from `/hochzeitslocations` to `/locations` and the canton page `/hochzeitslocations/zuerich` to the region page `/zuerich`; the old paths answer one 301. The tables above keep the paths they were measured on. #66's own figures, from its tests and its curl checks, not from the perf stack: `/zuerich` with 250 lean cards and full staff texts 54,736–54,802 B gzip of 61,440 (`LandingHtmlBudgetTest`); warm queries: a landing page 5, `/locations` 6 (10 cold), home 5 (9 cold).

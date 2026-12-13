@@ -32,23 +32,19 @@ final class ContentBlockStatusQueryTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function test_a_landing_page_is_one_subject_with_its_newest_change(): void
+    public function test_each_key_is_one_subject_with_its_newest_change(): void
     {
-        $this->insert('landing.canton.zh.intro', '2026-10-01 08:00:00+00');
-        $this->insert('landing.canton.zh.title', '2026-10-03 08:00:00+00');
-        $this->insert('landing.town.0199f0d0-0000-7000-8000-000000000001.title', '2026-10-02 08:00:00+00');
-        $this->insert('landing.building.brewery_winery.description', '2026-10-04 08:00:00+00');
         $this->insert('listing.intro', '2026-10-05 08:00:00+00');
+        $this->insert('footer.note', '2026-10-03 08:00:00+00');
 
-        $changes = $this->query->byPrefix('landing.');
+        $changes = $this->query->byPrefix('');
 
-        self::assertSame('2026-10-04 08:00', $this->utc($changes->of('landing.building.brewery_winery')));
-        self::assertSame('2026-10-03 08:00', $this->utc($changes->of('landing.canton.zh')));
-        self::assertSame('2026-10-02 08:00', $this->utc($changes->of('landing.town.0199f0d0-0000-7000-8000-000000000001')));
-        self::assertNull($changes->of('landing.canton.zh.title'), 'A landing page is one subject, not three.');
-        self::assertNull($changes->of('listing.intro'), 'The prefix limits the subjects.');
+        self::assertSame('2026-10-05 08:00', $this->utc($changes->of('listing.intro')));
+        self::assertSame('2026-10-03 08:00', $this->utc($changes->of('footer.note')));
+        self::assertNull($changes->of('home.text'), 'A block without a row has no change.');
+        self::assertNull($this->query->byPrefix('listing.')->of('footer.note'), 'The prefix limits the subjects.');
         self::assertSame('2026-10-05 08:00', $this->utc($this->query->byPrefix('listing.')->of('listing.intro')));
-        self::assertNull($this->query->byPrefix('landing.canton.z_')->of('landing.canton.zh'), 'The prefix is text, no LIKE pattern.');
+        self::assertNull($this->query->byPrefix('l_sting.')->of('listing.intro'), 'The prefix is text, no LIKE pattern.');
     }
 
     public function test_bodies_and_version_cover_only_the_given_keys(): void
@@ -66,7 +62,7 @@ final class ContentBlockStatusQueryTest extends KernelTestCase
             ContentVersion::of([['key' => 'listing.intro', 'locale' => 'de', 'updated_at' => '2026-10-05 08:00:00+00', 'body_markdown' => 'Willkommen.']]),
             $this->query->versionOf(['listing.intro', 'listing.missing']),
         );
-        self::assertSame(ContentVersion::of([]), $this->query->versionOf(['landing.canton.zh.title']));
+        self::assertSame(ContentVersion::of([]), $this->query->versionOf(['home.text']));
         self::assertSame(ContentVersion::of([]), $this->query->versionOf([]));
     }
 

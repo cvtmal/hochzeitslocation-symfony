@@ -39,10 +39,9 @@ use function Zenstruck\Foundry\Persistence\repository;
  * overlay full: one venue carries every value, so 74 checkboxes (67 terms since #59, with the 13
  * kinds in the 39 buildings' place and the nine Stil chips, 3 access, 3 price, 1 curfew) and 21
  * options render. All 48 venues sit in
- * different towns of one canton, so the same page also renders as that canton's landing page
- * (#17: breadcrumb, intro, canton chip, its JSON-LD), which must fit the same budget. Staff
- * texts (#26) are at their maximum: a 600-character listing intro and canton intro, the
- * canton's 60-character title and 155-character description, and a 300-character footer note.
+ * different towns of one canton. Staff texts (#26) are at their maximum: a 600-character
+ * listing intro and a 300-character footer note. The landing pages have their own budget
+ * (LandingHtmlBudgetTest, #66).
  * SEARCH_PERF_REPORT=1 prints both sizes.
  */
 #[Group('budget')]
@@ -114,13 +113,8 @@ final class ListingHtmlBudgetTest extends WebTestCase
 
             $this->storeMaximalBlocks($connection);
 
-            $crawler = $this->assertWithinBudget($client, '/hochzeitslocations', 'Listing');
+            $crawler = $this->assertWithinBudget($client, '/locations', 'Listing');
             self::assertCount(1, $crawler->filter('.listing-hero__intro strong'), 'The listing intro renders.');
-
-            $crawler = $this->assertWithinBudget($client, '/hochzeitslocations/zuerich', 'Canton page');
-            self::assertSelectorTextSame('.listing-hero__title', 'Hochzeitslocations im Kanton Zürich');
-            self::assertCount(1, $crawler->filter('nav.breadcrumb'));
-            self::assertCount(1, $crawler->filter('.listing-hero__intro strong'), 'The canton intro renders.');
         } finally {
             $connection->rollBack();
             $this->resetContentBlocks();
@@ -152,9 +146,6 @@ final class ListingHtmlBudgetTest extends WebTestCase
     {
         $bodies = [
             ListingIntroBlock::KEY => $this->markdown(600, 1),
-            'landing.canton.zh.intro' => $this->markdown(600, 2),
-            'landing.canton.zh.title' => $this->text(60, 3),
-            'landing.canton.zh.description' => $this->text(155, 4),
             FooterNoteBlock::KEY => $this->markdown(300, 5),
         ];
         foreach ($bodies as $key => $body) {
@@ -169,7 +160,7 @@ final class ListingHtmlBudgetTest extends WebTestCase
     /** Two paragraphs with bold text and a link, at most $length code points. */
     private function markdown(int $length, int $seed): string
     {
-        $head = '**'.$this->text(30, $seed).'** [Mehr](/hochzeitslocations) ';
+        $head = '**'.$this->text(30, $seed).'** [Mehr](/locations) ';
         $tail = "\n\n".$this->text(40, $seed + 10);
 
         return $head.$this->text($length - mb_strlen($head) - mb_strlen($tail), $seed + 20).$tail;

@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{#-
+    A landing page of `landing_pages` (#66, S21, R-17): breadcrumb, h1, introduction, count line, "Filter anpassen",
+    every card (the lean card of P7, no pagination), sections, FAQ, "Verwandte Seiten". No filter bar, no overlay and
+    no script of its own: one photo per card needs no carousel.js, and merkliste.js comes with base.html.twig.
+    Staff texts are Markdown (`staff_markdown`); without them the fallbacks of R-24 and P10 show.
+-#}
+{% set count = listing.total %}
+{% set seo = landing_seo(page, count, has_query) %}
+{% set breadcrumb = landing_page_breadcrumb(page, related.breadcrumb) %}
+{% set heading = page.h1 ?? (page.type.value == 'region' ? 'landing.h1.region' : 'landing.h1.other')|trans({name: page.name}, 'search') %}
+{% set share_photo = listing.cards[0].photos[0] ?? null %}
+{% set share_picture = share_photo ? card_picture(share_photo, listing.cards[0].name) : null %}
+
+{% block title %}{{ seo.title }}{% endblock %}
+
+{% block meta %}{{ include('seo/_meta.html.twig', {seo: seo, picture: share_picture}, with_context = false) }}{% endblock %}
+
+{% block canonical %}{% if seo.canonical is not null %}<link rel="canonical" href="{{ seo.canonical }}">{% endif %}{% endblock %}
+
+{#- The page type for stats.js (#47), set as a variable so the raw-text scanner does not read it as copy. -#}
+{% block stats_page %}{% set page_type = 'landing' %}{{ page_type }}{% endblock %}
+
+{% block hreflang %}{% if not seo.noindex %}{{ include('shared/_hreflang.html.twig', {query: {}}, with_context = false) }}{% endif %}{% endblock %}
+
+{% block jsonld %}{{ parent() }}{{ breadcrumb_jsonld(breadcrumb) }}{% if not seo.noindex %}{{ listing_jsonld(listing) }}{% endif %}{{ faq_jsonld(page.faq, true) }}{% endblock %}
+
+{% block hero %}
+    <section class="listing-hero landing-hero" aria-labelledby="listing-title">
+        <div class="container">
+            {{ include('components/_breadcrumb.html.twig', {items: breadcrumb, label: 'landing.breadcrumb_label'|trans({}, 'search')}, with_context = false) }}
+            <h1 class="listing-hero__title" id="listing-title">{{ heading }}</h1>
+            <div class="listing-hero__intro">
+                {%- if page.intro is not null and page.intro|trim is not empty -%}
+                    {{ page.intro|staff_markdown }}
+                {%- elseif capacity is not null -%}
+                    <p>{{ 'landing.placeholder'|trans({count: count, formatted: count|swiss_number, name: page.name, min: capacity.min|swiss_number, max: capacity.max|swiss_number}, 'search') }}</p>
+                {%- else -%}
+                    <p>{{ 'landing.placeholder_empty'|trans({name: page.name}, 'search') }} <a href="{{ path('listing') }}">{{ 'landing.placeholder_empty_link'|trans({}, 'search') }}</a></p>
+                {%- endif -%}
+            </div>
+            <p class="listing-hero__count">{{ 'landing.count'|trans({count: count, formatted: count|swiss_number}, 'search') }}</p>
+            <p class="landing-hero__adjust"><a href="{{ path('listing', page.selection) }}">{{ 'landing.adjust'|trans({}, 'search') }}</a></p>
+        </div>
+    </section>
+{% endblock %}
+
+{% block main %}
+    <div class="listing landing container">
+        {%- if count > 0 %}
+        <ol class="listing__results" aria-label="{{ 'listing.results_label'|trans({}, 'search') }}">
+            {%- for card in listing.cards %}
+            <li class="listing__item">{{ include('search/landing/_card.html.twig', {card: card, index: loop.index0}, with_context = false) }}</li>
+            {%- endfor %}
+        </ol>
+        {%- endif %}
+        {{ include('search/landing/_sections.html.twig', {sections: page.sections}, with_context = false) }}
+        {{ include('search/landing/_faq.html.twig', {faq: page.faq}, with_context = false) }}
+        {{ include('search/landing/_related.html.twig', {related: related}, with_context = false) }}
+    </div>
+{% endblock %}

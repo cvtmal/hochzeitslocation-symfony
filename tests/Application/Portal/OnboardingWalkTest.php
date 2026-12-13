@@ -13,11 +13,13 @@ use App\Tests\Support\Admin\AdminSession;
 use App\Tests\Support\Http\RecordingHttpCachePurger;
 use App\Tests\Support\Portal\PortalSession;
 use App\Tests\Support\Search\LandingFixtures;
+use App\Venues\Command\RecomputeVenueRegions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Mime\Email;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -44,8 +46,8 @@ final class OnboardingWalkTest extends WebTestCase
     private const string TOWN = '8706 Meilen';
     private const string SUMMARY = 'Ein Haus direkt am See.';
     private const string QUEUE = '/admin/pruefung?tab=neu';
-    private const string CANTON_PAGE = '/hochzeitslocations/zuerich';
-    private const string LISTING = '/hochzeitslocations';
+    private const string CANTON_PAGE = '/zuerich';
+    private const string LISTING = '/locations';
     private const string SITEMAP = '/sitemap-venues-1.xml';
     private const string SITEMAP_NS = 'http://www.sitemaps.org/schemas/sitemap/0.9';
 
@@ -110,6 +112,9 @@ final class OnboardingWalkTest extends WebTestCase
     public function test_the_accepted_location_appears_in_listing_sitemap_and_canton_page(): void
     {
         $this->inCanton(Canton::ZH, 5);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        self::assertInstanceOf(MessageBusInterface::class, $bus);
+        $bus->dispatch(new RecomputeVenueRegions());
         $number = $this->walkToTheCheck();
         $this->pressPublish($number, 'Veröffentlichen');
         $path = '/location/'.$this->slug($number);

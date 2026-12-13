@@ -685,7 +685,7 @@ PostgreSQL 18 function a deployed migration calls. On an older server the migrat
   not retry. Concurrent traffic cannot cause it: before its first count the migration locks every
   table it counts against writers (`LOCKED`, SHARE ROW EXCLUSIVE mode), so a guest inquiry or a staff or
   `/konto` action sent meanwhile waits the second the migration takes.
-- **`canceling statement due to lock timeout`:** a writer held one of those tables for 15 s, so
+- **`canceling statement due to lock timeout`:** a query held one of those tables for 15 s, so
   the migration gave up before changing anything. Same state as above; deploy again at a quieter
   moment.
 
@@ -931,8 +931,8 @@ correct `.env.local` (§`.env.local`), run `sh bin/deploy check`, then run the `
 #60 adds the 37 regions of the site (10 hubs, 27 areas) and the regions of each venue. A region
 has a rule: cantons, municipalities by their BFS number, circles around a point. A venue is in
 every region whose rule matches its canton, its town or its coordinates, and in the regions staff
-state for it in the CMS card "Regionen". No public page shows a venue's regions yet. One
-migration, `Version20261212171808`:
+state for it in the CMS card "Regionen". The venue page shows them since #69 and the region
+landing pages list them since #66. One migration, `Version20261212171808`:
 
 - creates `regions` and fills it with the 37 regions and their rules;
 - creates `venue_regions` and leaves it empty.
@@ -1044,7 +1044,8 @@ after a rule was changed in any other way or when the dry run of step 3 says so:
 /usr/local/php85/bin/php bin/console app:venues:recompute-regions
 ```
 
-Its output is that of step 1. It needs no `purge`: no cached page shows a venue's regions yet.
+Its output is that of step 1. It needs no `purge` action: since #66 a run that changed a set or
+added "Am See" purges the listings itself, which empties the whole HTTP cache.
 The regions staff stated for a venue stay; a primary region staff fixed stays as long as the venue
 is still in it.
 
@@ -1260,12 +1261,11 @@ UNION ALL SELECT 'content_blocks rows under landing.building.%', (SELECT count(*
 | venues with the main kind special | R3 of the deploy log | Lower later, as staff or #68 give these venues their real Haupt-Art |
 | content_blocks rows under landing.building.% | R5 of the deploy log | See below |
 
-- **The rows under `landing.building.%`** are left in place and never read. A kind's landing page
-  reads `landing.kind.<kind>.…` and shows its catalogue text until staff write one. Do not delete
-  the old rows: cycle #66 decides what happens to them.
-- **The old landing pages:** `/hochzeitslocations/<old-slug>` answers 404 until cycle #66 writes
-  the redirects. An old slug that is also a kind's slug is that kind's page, when the kind has
-  one. The deploy cleared the HTTP cache, so no `purge` is needed.
+- **The rows under `landing.building.%`** are left in place and never read. Do not delete them by
+  hand: #66's second migration deletes every `landing.%` row (§Landing pages (#66)).
+- **The old landing pages:** since #66 `/hochzeitslocations/<old-slug>` answers one 301, to the
+  kind's page or to `/locations?kind[0]=<kind>`. The deploy cleared the HTTP cache, so no `purge`
+  is needed.
 - **The R3 list** of step 1 is the work list: each of those venues shows `special` as its
   Haupt-Art until staff choose another in the CMS.
 
@@ -1300,6 +1300,220 @@ of the revert the new code runs on rows of the old group, which it does not know
 window in reverse). And M1 stays applied: a Stil saved since the deploy stays in `venue_terms`,
 and the reverted code does not know the group `style`. M1's `down()` (`Version20261212161438`, the
 same command) deletes those terms and drops `main_kind` and `apero_location`; it runs after M2's.
+
+### Landing pages (#66)
+
+#66 puts every landing page into one table, `landing_pages`: the 52 pages of «Seitenstruktur» at
+their short URLs (`/zuerich`, `/schloss`, `/zuerich/hochzeitssaal`). The texts staff wrote for
+v1's canton, town and kind pages lived in `content_blocks` under `landing.%`; they move into the
+pages where a page takes them, and every row under `landing.%` is deleted. Two migrations, in this
+order:
+
+- M1 `Version20261212234056` is additive: it creates `landing_pages` and seeds the 52 pages, their
+  texts empty. The old code does not read the table.
+- M2 `Version20261213024154` carries the old texts over, then deletes every `content_blocks` row
+  under `landing.%`.
+
+M2's rule: only German rows (`de`) are carried. `landing.canton.<code>.<field>` goes to the region
+page whose region's rule is exactly that one canton, with no municipalities and no circles: twelve
+cantons have such a page (ag, bl, gr, li, lu, sh, so, sz, tg, ti, zg, zh). A canton inside a larger
+rule (sg, for example, is part of Ostschweiz) has none. `landing.kind.<kind>.<field>` goes to the
+kind's page for the eight kinds that have one (hall → `hochzeitssaal`, farm_barn →
+`bauernhof-scheune`, castle → `schloss`, restaurant, winery → `weingut`, villa, ship → `schiff`,
+special → `besondere-locations`); hotel, industrial_loft, garden_pavilion, mountain_lodge and
+monastery_chapel have no page and carry nothing. The fields `intro`, `title` and `description`
+become the page's `intro`, `title` and `meta_description`, trimmed, and only into a field that is
+still empty; a blank text is skipped.
+Town texts, `landing.building.%` (left by #59) and every other row are deleted without a copy.
+
+M2 guards itself, in one transaction: a failed precondition or postcondition rolls it back. A
+deploy runs each migration in its own transaction, so M1 stays applied when M2 stops. M1 is
+additive, so the old code goes on serving.
+
+**1. Before the deploy (read-only).** In the main checkout, with `make up` running, as in §CRM
+one Eintrag per Location (#56) step 1. The query writes nothing. Its labels are those of M2's
+`#66 pre:` lines in the deploy log, in the same order; it lists, per label, the rows carried and
+the rows not carried, with the reason.
+
+The query is not M2's own, word for word: M2 finds a canton's page through `landing_pages` and
+`regions`, and production gets `landing_pages` only with M1 in the same deploy. This query names
+the twelve cantons and the eight kinds instead, as M1's seed and #60's region rules give them. If
+staff changed a region's cantons in the CMS since #60, M2 follows the live rule and its `carried`
+figure can differ from this one. Before the deploy every page field is empty, so "only into an
+empty field" removes nothing here. On a database with test rows its figures were M2's, label for
+label.
+
+```sh
+read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+SELECT label, outcome, rows FROM (
+    WITH canton (code, page) AS (VALUES
+        ('ag', 'aargau'), ('bl', 'baselland'), ('gr', 'graubuenden'), ('li', 'liechtenstein'), ('lu', 'luzern'),
+        ('sh', 'schaffhausen'), ('so', 'solothurn'), ('sz', 'schwyz'), ('tg', 'thurgau'), ('ti', 'tessin'),
+        ('zg', 'zug'), ('zh', 'zuerich')
+    ), kind (code, page) AS (VALUES
+        ('hall', 'hochzeitssaal'), ('farm_barn', 'bauernhof-scheune'), ('castle', 'schloss'), ('restaurant', 'restaurant'),
+        ('winery', 'weingut'), ('villa', 'villa'), ('ship', 'schiff'), ('special', 'besondere-locations')
+    ), field (name, max) AS (VALUES ('intro', NULL::int), ('title', 120), ('description', 320)
+    ), label (ord, label, pattern) AS (VALUES
+        (1, 'R1 landing.canton.%', 'landing.canton.%'), (2, 'R2 landing.kind.%', 'landing.kind.%'),
+        (3, 'R3 landing.town.%', 'landing.town.%'), (4, 'R4 landing.building.%', 'landing.building.%')
+    ), b AS (
+        SELECT key, locale, btrim(body_markdown, E' \t\r\n') AS body, split_part(key, '.', 2) AS type,
+            split_part(key, '.', 3) AS code, split_part(key, '.', 4) AS field, split_part(key, '.', 5) AS rest
+        FROM content_blocks WHERE key LIKE 'landing.%'
+    ), o AS (
+        SELECT COALESCE(l.ord, 5) AS ord, COALESCE(l.label, 'R5 other rows under landing.%') AS label, b.body, f.max,
+            CASE
+                WHEN b.type NOT IN ('canton', 'kind') THEN 'not carried: no page reads it'
+                WHEN b.type = 'canton' AND b.code NOT IN (SELECT code FROM canton) THEN 'not carried: no page of exactly this canton'
+                WHEN b.type = 'kind' AND b.code NOT IN (SELECT code FROM kind) THEN 'not carried: the kind has no page'
+                WHEN f.name IS NULL OR b.rest <> '' THEN 'not carried: not intro, title or description'
+                WHEN b.locale <> 'de' THEN 'not carried: not German'
+                WHEN b.body = '' THEN 'not carried: blank'
+                ELSE 'carried'
+            END AS outcome
+        FROM b
+        LEFT JOIN label l ON b.key LIKE l.pattern
+        LEFT JOIN field f ON f.name = b.field
+    )
+    SELECT 0 AS ord, 'G1 carried texts longer than their column' AS label, '' AS outcome,
+        (SELECT count(*) FROM o WHERE outcome = 'carried' AND char_length(body) > max) AS rows
+    UNION ALL SELECT ord, label, outcome, count(*) FROM o GROUP BY ord, label, outcome
+) x
+ORDER BY ord, outcome;
+SQL
+```
+
+No expected figure is written here: production's counts are known only when the owner has run the
+query. The first row is the guard. It must be 0; above 0 it aborts M2 in the deploy, with nothing
+changed. A label with no row has no rows in production.
+
+| Row | Must be | Meaning, and what to do |
+|---|---|---|
+| G1 carried texts longer than their column | 0 | Above 0: a canton or kind title longer than 120 characters, or a description longer than 320. v1's forms allowed 60 and 155, so the row was written by hand. M2 cuts nothing. Do not deploy; shorten the text in the old CMS screen or tell the lead |
+| R1 landing.canton.% · carried | any | Texts that land on a region page. Informational |
+| R1 landing.canton.% · not carried: no page of exactly this canton | any | Texts of one of the other 15 cantons (ai, ar, be, bs, fr, ge, gl, ju, ne, nw, ow, sg, ur, vd, vs): each is part of a larger region or has no region of its own. They are deleted. If one of them should live on, copy it with the list query below before the deploy and paste it into the region page in the CMS afterwards |
+| R1 / R2 · not carried: not German | any | Texts in another language. The site speaks German only; they are deleted |
+| R1 / R2 · not carried: not intro, title or description | any | A key no page field takes. Deleted |
+| R1 / R2 · not carried: blank | any | Only spaces or line breaks. Deleted |
+| R2 landing.kind.% · carried | any | Texts that land on a kind page. Informational |
+| R2 landing.kind.% · not carried: the kind has no page | any | hotel, industrial_loft, garden_pavilion, mountain_lodge, monastery_chapel. Deleted; as for R1, copy one first if it should live on (`hotel` fits `/mit-uebernachtung`) |
+| R3 landing.town.% · not carried | any | Town pages are gone (their URLs redirect to `/locations?place=…`). Deleted |
+| R4 landing.building.% · not carried | any | #59's old group; nothing has read them since #59. Deleted |
+| R5 other rows under landing.% · not carried | any | Should be none. Deleted |
+
+```sql
+-- Every row M2 deletes, with its text: run before the deploy to keep a copy of what is not carried.
+SELECT key, locale, body_markdown FROM content_blocks WHERE key LIKE 'landing.%' ORDER BY key, locale;
+```
+
+**2. What the deploy prints.**
+
+- **The guard 0:** the deploy goes on. Its log shows these lines in this order, each after
+  Doctrine's `[notice]`:
+
+  ```text
+  #66 pre: G1 carried texts longer than their column = <n>
+  #66 pre: R1 landing.canton.% = <n> rows, <n> carried
+  #66 pre: R2 landing.kind.% = <n> rows, <n> carried
+  #66 pre: R3 landing.town.% = <n> rows, 0 carried
+  #66 pre: R4 landing.building.% = <n> rows, 0 carried
+  #66 pre: R5 other rows under landing.% = <n> rows, 0 carried
+  ```
+
+  `rows` is the sum of the label's rows in step 1, `carried` its `carried` row. The numbers are
+  those of step 1, unless staff saved a landing text in between.
+- **The guard above 0:** M2 aborts with
+  `#66 precondition failed: G1 = <n> (carried texts longer than their column). Nothing was changed. See docs/operations.md "Landing pages (#66)".`,
+  then `bin/deploy` says `the migration failed, the app is unchanged`. "Nothing was changed" is
+  M2's: M1 is applied and stays, and the old code serves. Do what the table says, then deploy
+  again.
+- **A postcondition fails:** `#66 postcondition failed: <check>: expected <n>, got <m>[; <check>: …]. Nothing was changed. See docs/operations.md "Landing pages (#66)".`
+  The checks are `P-left` (0 rows under `landing.%`), `P-kept` (the other rows of
+  `content_blocks`, as many as before) and `P-texts` (the filled text fields of `landing_pages` =
+  those before plus the carried rows). Same state as above; tell the lead, do not retry.
+  Concurrent traffic cannot cause it: before its first count M2 locks `content_blocks` and
+  `landing_pages` against writers (SHARE ROW EXCLUSIVE mode), so a staff save sent meanwhile waits
+  the second the migration takes.
+- **`canceling statement due to lock timeout`:** a query held one of those tables for 15 s, so M2
+  gave up before changing anything. Same state as above; deploy again at a quieter moment.
+
+A note on the deploy window: M2 is not additive (§Deploy and purge, step 3, names #55 and #56
+only). For the seconds between M2 and the sync the old code runs without its landing texts: a v1
+canton, town or kind page that is not in the HTTP cache shows its catalogue text instead of the
+staff text. The old code reads the texts through the `cache.content_blocks` snapshot, which can
+still hold them, so it may show them all the same. No error is expected. This is read from the
+code, not rehearsed.
+
+**3. After the deploy (read-only).** From the main checkout, as in step 1:
+
+```sql
+SELECT 'M1 applied' AS metric, (SELECT count(*) FROM doctrine_migration_versions WHERE version = 'DoctrineMigrations\Version20261212234056') AS n
+UNION ALL SELECT 'M2 applied', (SELECT count(*) FROM doctrine_migration_versions WHERE version = 'DoctrineMigrations\Version20261213024154')
+UNION ALL SELECT 'landing pages', (SELECT count(*) FROM landing_pages)
+UNION ALL SELECT 'content_blocks rows under landing.%', (SELECT count(*) FROM content_blocks WHERE key LIKE 'landing.%')
+UNION ALL SELECT 'filled text fields', (SELECT count(intro) + count(title) + count(meta_description) FROM landing_pages);
+```
+
+| Row | Expected | Otherwise |
+|---|---|---|
+| M1 applied | 1 | 0: M1 did not run. Read the migration step of the deploy log (step 2) |
+| M2 applied | 1 | 0: M2 did not run or stopped (step 2) |
+| landing pages | 52 right after the deploy | Another number right after the deploy: tell the lead. Later, staff may have added pages |
+| content_blocks rows under landing.% | 0 | Tell the lead: no code writes such a row any more |
+| filled text fields | the sum of R1's and R2's `carried` in the deploy log, right after the deploy | Higher later, as staff write texts in the CMS |
+
+Then the venues of each page, read-only, counted as the page counts them: published venues with a
+German text, in the page's region and matching its stored search. A page below 3 venues
+(`landing.min_venues`) answers `noindex, follow` and is left out of the sitemap and `/llms.txt`;
+it is no error. The list shows which pages need more venues before they can rank.
+`unknown_keys` names a search parameter this query does not count; if it is not empty, that page's
+figure is too high, and the page itself shows the right one.
+
+```sql
+SELECT p.slug, p.type, count(v.id) AS venues,
+    (SELECT string_agg(k, ', ') FROM jsonb_object_keys(p.criteria) k WHERE k NOT IN ('kind', 'setting', 'amenity', 'price', 'guests', 'capacity_min')) AS unknown_keys
+FROM landing_pages p
+LEFT JOIN venues v ON v.status = 'published'
+    AND EXISTS (SELECT 1 FROM venue_translations t WHERE t.venue_id = v.id AND t.locale = 'de')
+    AND (p.region_id IS NULL OR EXISTS (SELECT 1 FROM venue_regions vr WHERE vr.venue_id = v.id AND vr.region_id = p.region_id))
+    AND (p.criteria -> 'kind' IS NULL OR v.main_kind IN (SELECT jsonb_array_elements_text(p.criteria -> 'kind'))
+        OR EXISTS (SELECT 1 FROM venue_terms x WHERE x.venue_id = v.id AND x.term_group = 'kind' AND x.term_code IN (SELECT jsonb_array_elements_text(p.criteria -> 'kind'))))
+    AND (p.criteria -> 'setting' IS NULL OR EXISTS (SELECT 1 FROM venue_terms x WHERE x.venue_id = v.id AND x.term_group = 'setting' AND x.term_code IN (SELECT jsonb_array_elements_text(p.criteria -> 'setting'))))
+    AND (p.criteria -> 'amenity' IS NULL OR (SELECT count(*) FROM venue_terms x WHERE x.venue_id = v.id AND x.term_group = 'amenity' AND x.term_code IN (SELECT jsonb_array_elements_text(p.criteria -> 'amenity'))) = jsonb_array_length(p.criteria -> 'amenity'))
+    AND (p.criteria -> 'price' IS NULL OR v.price_level IN (SELECT jsonb_array_elements_text(p.criteria -> 'price')))
+    AND (p.criteria -> 'capacity_min' IS NULL OR v.capacity_max >= (p.criteria ->> 'capacity_min')::int)
+    AND (p.criteria -> 'guests' IS NULL OR v.capacity_max BETWEEN
+        CASE WHEN (p.criteria ->> 'guests')::int <= 50 THEN 1 WHEN (p.criteria ->> 'guests')::int <= 100 THEN 51 WHEN (p.criteria ->> 'guests')::int <= 150 THEN 101 ELSE 151 END
+        AND CASE WHEN (p.criteria ->> 'guests')::int <= 50 THEN 50 WHEN (p.criteria ->> 'guests')::int <= 100 THEN 100 WHEN (p.criteria ->> 'guests')::int <= 150 THEN 150 ELSE 2147483647 END)
+GROUP BY p.slug, p.type, p.criteria
+ORDER BY venues, p.slug;
+```
+
+Nothing more is needed: the deploy cleared the HTTP cache, so no `purge`.
+
+**Undo.** Revert the #66 commits on `main` and wait for CI. Then restore Neon to just before the
+deploy (§Restore production) and deploy at once. Only the restore brings back the deleted
+`landing.%` rows; the writes made since the deploy are lost with it. Without the restore the
+reverted code works, but its canton, town and kind pages show their catalogue texts.
+
+M2's `down()` changes nothing: it cannot restore the deleted rows, and the carried texts stay in
+`landing_pages`. M1's `down()` drops `landing_pages`, carried texts included. So without the
+restore, keep a copy of the carried texts first:
+
+```sql
+SELECT slug, title, meta_description, intro FROM landing_pages WHERE title IS NOT NULL OR meta_description IS NOT NULL OR intro IS NOT NULL ORDER BY slug;
+```
+
+In the app directory, before deploying the revert, M2 first, then M1:
+
+```sh
+/usr/local/php85/bin/php bin/console doctrine:migrations:execute 'DoctrineMigrations\Version20261213024154' --down --no-interaction
+/usr/local/php85/bin/php bin/console doctrine:migrations:execute 'DoctrineMigrations\Version20261212234056' --down --no-interaction
+```
+
+This path is not rehearsed.
 
 ## Content import
 
@@ -1408,7 +1622,7 @@ unaffected.
   pages keep the old map for up to a day.
 
 1. **Deploy.** `bin/deploy` runs the migration, then `app:geo:import-towns`: expect 13 new towns.
-   Check that `/hochzeitslocations?canton=li` answers 200 with 0 results and that the place search
+   Check that `/locations?canton=li` answers 200 with 0 results and that the place search
    suggests "Vaduz".
 2. **Save what is there.** Every geocode run replaces the report and lists only the folders it
    asked, so a rerun would lose the 242 results of 2026-11-02. The tarball takes the venue files as
@@ -1526,11 +1740,11 @@ unaffected.
       shows the map box with "Karte laden"; nothing loads from Google before the click. The click
       shows Google's map with the pin on the venue. A box with only "Auf Google Maps öffnen" means
       the server has no embed key: see "Before you start".
-    - **Distance search.** `/hochzeitslocations?place=8001&radius=20` now lists venues around
+    - **Distance search.** `/locations?place=8001&radius=20` now lists venues around
       Zürich.
     - **Liechtenstein.** The 4 detail pages answer 200 and read "Liechtenstein", and `?canton=li`
-      lists 4. They are in `sitemap-venues-*.xml`. `/hochzeitslocations/liechtenstein` is a 404
-      until a fifth Liechtenstein venue exists.
+      lists 4. They are in `sitemap-venues-*.xml`. `/liechtenstein` is its region
+      page since #66 (`noindex` below three venues).
     - **Keep:** `geocode-report-2026-11-02.csv`, `venue-yaml-before-q3.tgz` and `q3-pin-check.md`
       stay in the main checkout's `content/owner/`. Git ignores them.
 
@@ -1703,7 +1917,7 @@ docker compose restart php
 make sf c="cache:pool:clear cache.content_blocks"
 ```
 
-Open `/hochzeitslocations`. Photos need the media backup on top. To go back to demo data, run
+Open `/locations`. Photos need the media backup on top. To go back to demo data, run
 `make db-fresh && make seed`.
 
 ### Restore production

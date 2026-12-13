@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Seo;
 
-use App\Geo\ValueObject\Canton;
 use App\Search\ReadModel\LandingFooter;
-use App\Search\ReadModel\LandingPage;
-use App\Search\ValueObject\LandingType;
+use App\Search\ReadModel\LandingPageView;
 use App\Shared\Extension\FooterNoteBlock;
 use App\Shared\ReadModel\ContentBlocks;
+use App\Shared\ValueObject\LandingPageType;
 use App\Tests\Support\Cms\ResetsContentBlocks;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -85,16 +84,13 @@ final class ErrorPagesQueryFreeTest extends KernelTestCase
         $this->pool()->clear();
         $footer = self::getContainer()->get(LandingFooter::class);
         self::assertInstanceOf(LandingFooter::class, $footer);
-        $footer->store([
-            new LandingPage(LandingType::Canton, 'zuerich', 12, Canton::ZH, 'zuerich'),
-            new LandingPage(LandingType::Canton, 'bern', 7, Canton::BE, 'bern'),
-        ]);
+        $footer->store([self::hub('zuerich', 'Zürich'), self::hub('bern', 'Bern')]);
 
         $html = $this->renderWithoutQuery($template, $status);
 
         self::assertStringContainsString($heading, $html);
-        self::assertStringContainsString('Hochzeitslocations nach Kanton', $html);
-        self::assertMatchesRegularExpression('#href="/hochzeitslocations/bern">Bern</a>.*href="/hochzeitslocations/zuerich">Zürich</a>#s', $html);
+        self::assertStringContainsString('Hochzeitslocations nach Region', $html);
+        self::assertMatchesRegularExpression('#href="/bern">Bern</a>.*href="/zuerich">Zürich</a>#s', $html);
         $this->pool()->clear();
     }
 
@@ -128,5 +124,14 @@ final class ErrorPagesQueryFreeTest extends KernelTestCase
         self::assertInstanceOf(CacheItemPoolInterface::class, $pool);
 
         return $pool;
+    }
+
+    private static function hub(string $slug, string $name): LandingPageView
+    {
+        return new LandingPageView(
+            '0198a3c4-6b1e-7f3a-9c2d-'.str_pad(dechex(crc32($slug)), 12, '0', \STR_PAD_LEFT),
+            $slug, $name, LandingPageType::Region, $slug, [], null, true,
+            null, null, null, null, [], [], new \DateTimeImmutable('2026-12-01 10:00:00+00:00'),
+        );
     }
 }

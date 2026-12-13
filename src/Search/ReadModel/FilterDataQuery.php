@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Search\ReadModel;
 
+use App\Geo\ValueObject\Canton;
 use App\Shared\Translation\EnabledLocale;
 use App\Venues\ValueObject\Access;
 use App\Venues\ValueObject\PriceLevel;
@@ -78,6 +79,31 @@ final class FilterDataQuery implements ResetInterface
         }
 
         return $codes;
+    }
+
+    /**
+     * The cantons with at least one published venue, by code: the home search's options (#66).
+     * One statement, not memoized (one caller, once per request).
+     *
+     * @return list<Canton>
+     */
+    public function cantonsWithVenues(): array
+    {
+        $published = new ListingSql(SearchCriteria::none(), $this->enabledLocale->default());
+        $codes = $this->connection->fetchFirstColumn(
+            "SELECT DISTINCT v.canton_code FROM {$published->from} WHERE {$published->where} AND v.canton_code IS NOT NULL ORDER BY v.canton_code",
+            $published->params,
+            $published->types,
+        );
+
+        $cantons = [];
+        foreach ($codes as $code) {
+            if (\is_string($code) && null !== $canton = Canton::tryFrom($code)) {
+                $cantons[] = $canton;
+            }
+        }
+
+        return $cantons;
     }
 
     public function flagsStatement(): SqlStatement

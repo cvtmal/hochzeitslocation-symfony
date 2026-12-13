@@ -70,10 +70,6 @@ pagination:
     previous: Vorherige Seite
     next: Nächste Seite
     page: 'Seite {page}'
-related:
-    title: Andere suchten auch nach
-    canton: 'Hochzeit {canton}'
-    town: 'Hochzeit {town}'
 # "Ähnliche Locations" on the detail page (#8, SimilarVenuesController fragment).
 similar:
     heading: Ähnliche Locations
@@ -81,72 +77,22 @@ similar:
     label: Ähnliche Locations
     facts: '{place} · {capacity} Personen'
     facts_no_place: '{capacity} Personen'
-# Landing pages (#17): headings and intros of /hochzeitslocations/{canton}, …/{canton}/{town}
-# and …/{kind}, one per VenueKind since #59. Kind slugs are path segments: unique, disjoint from
-# cantons.slug, pinned with the headings (≤ 36 characters) by LandingCatalogueTest for all 13 kinds.
-# Heading and intro follow the kind's S18 label (`term.kind.<kind>` in the venues catalogue), in "du"
+# Landing pages (#66): the public page of a `landing_pages` row (`listing_landing`), in "du"
 # (#61, PublicCopyAddressTest).
 landing:
     breadcrumb_label: Navigationspfad
-    canton:
-        heading: 'Hochzeitslocations {canton_code, select, li {in} other {im Kanton}} {canton}'
-        intro: '{count, plural, one {# Hochzeitslocation} other {# Hochzeitslocations}} {canton_code, select, li {in} other {im Kanton}} {canton}: Vergleiche Fotos und Platz für Gäste und frage direkt bei der Location an.'
-    town:
-        heading: 'Hochzeitslocations in {town}'
-        intro: '{count, plural, one {# Hochzeitslocation} other {# Hochzeitslocations}} in {town}: Vergleiche Fotos und Platz für Gäste und frage direkt bei der Location an.'
-    kind:
-        hall:
-            slug: hochzeitssaal
-            heading: 'Hochzeitssäle & Eventlokale'
-            intro: '{count, plural, one {# Location} other {# Locations}} für deine Hochzeit im Saal oder Eventlokal: Vergleiche Fotos und Platz für Gäste und frage direkt an.'
-        restaurant:
-            slug: restaurant
-            heading: 'Hochzeit im Restaurant oder Gasthof'
-            intro: '{count, plural, one {# Location} other {# Locations}} für deine Hochzeit im Restaurant oder Gasthof: Vergleiche Fotos und Platz für Gäste und frage direkt an.'
-        hotel:
-            slug: hotel
-            heading: 'Hochzeit im Hotel'
-            intro: '{count, plural, one {# Location} other {# Locations}} für deine Hochzeit im Hotel: Vergleiche Fotos und Platz für Gäste und frage direkt an.'
-        castle:
-            slug: schloss
-            heading: 'Hochzeit in Schloss & Burg'
-            intro: '{count, plural, one {# Location} other {# Locations}} für deine Hochzeit in Schloss oder Burg: Vergleiche Fotos und Platz für Gäste und frage direkt an.'
-        farm_barn:
-            slug: bauernhof-scheune
-            heading: 'Bauernhof & Scheune für die Hochzeit'
-            intro: '{count, plural, one {# Location} other {# Locations}} für deine Hochzeit auf dem Bauernhof oder in der Scheune: Vergleiche Fotos und Platz für Gäste und frage direkt an.'
-        winery:
-            slug: weingut
-            heading: 'Hochzeit auf dem Weingut'
-            intro: '{count, plural, one {# Location} other {# Locations}} für deine Hochzeit auf dem Weingut: Vergleiche Fotos und Platz für Gäste und frage direkt an.'
-        villa:
-            slug: villa
-            heading: 'Hochzeit in Villa oder Herrenhaus'
-            intro: '{count, plural, one {# Location} other {# Locations}} für deine Hochzeit in Villa oder Herrenhaus: Vergleiche Fotos und Platz für Gäste und frage direkt an.'
-        ship:
-            slug: schiff
-            heading: 'Hochzeit auf dem Schiff'
-            intro: '{count, plural, one {# Location} other {# Locations}} für deine Hochzeit auf dem Schiff: Vergleiche Fotos und Platz für Gäste und frage direkt an.'
-        industrial_loft:
-            slug: industrie-loft
-            heading: 'Hochzeit in Industriehalle oder Loft'
-            intro: '{count, plural, one {# Location} other {# Locations}} für deine Hochzeit in Industriehalle oder Loft: Vergleiche Fotos und Platz für Gäste und frage direkt an.'
-        garden_pavilion:
-            slug: garten-pavillon
-            heading: 'Hochzeit in Garten oder Pavillon'
-            intro: '{count, plural, one {# Location} other {# Locations}} für deine Hochzeit in Garten oder Pavillon: Vergleiche Fotos und Platz für Gäste und frage direkt an.'
-        mountain_lodge:
-            slug: berghaus-alp
-            heading: 'Hochzeit im Berghaus und auf der Alp'
-            intro: '{count, plural, one {# Location} other {# Locations}} für deine Hochzeit im Berghaus oder auf der Alp: Vergleiche Fotos und Platz für Gäste und frage direkt an.'
-        monastery_chapel:
-            slug: kloster-kapelle
-            heading: 'Hochzeit in Kloster oder Kapelle'
-            intro: '{count, plural, one {# Location} other {# Locations}} für deine Hochzeit in Kloster oder Kapelle: Vergleiche Fotos und Platz für Gäste und frage direkt an.'
-        special:
-            slug: besondere
-            heading: 'Besondere Hochzeitslocations'
-            intro: '{count, plural, one {# besondere Location} other {# besondere Locations}} für deine Hochzeit: Vergleiche Fotos und Platz für Gäste und frage direkt an.'
+    # #66 (S21, R-24, P10): fallbacks of a landing page without staff text; never a preposition before {name}.
+    breadcrumb_home: Startseite
+    h1:
+        region: 'Hochzeitslocations {name}'
+        other: '{name}: Hochzeitslocations'
+    placeholder: '{count, plural, one {# Hochzeitslocation} other {{formatted} Hochzeitslocations}} {name} – von {min} bis {max} Gäste.'
+    placeholder_empty: '{name}: Hier ist noch keine Hochzeitslocation eingetragen.'
+    placeholder_empty_link: Alle Hochzeitslocations ansehen
+    count: '{count, plural, =0 {Keine Locations} one {# Location} other {{formatted} Locations}}'
+    adjust: Filter anpassen
+    faq_title: Häufige Fragen
+    related_title: Verwandte Seiten
 # #36: the home page, in "du". The category tiles' labels are HomeCategory's, keyed by its case value,
 # a kind of the listing filter since #59.
 home:

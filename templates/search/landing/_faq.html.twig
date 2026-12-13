@@ -1,0 +1,15 @@
+{#
+    A landing page's FAQ (#66, D14): one `<details>` per question, the answer Markdown. Include with `only`:
+      faq (list<{question, answer}>). Renders nothing without a question (and the page prints no FAQPage then).
+#}
+{%- if faq is not empty %}
+<section class="landing__faq" aria-labelledby="landing-faq-title">
+    <h2 class="landing__heading" id="landing-faq-title">{{ 'landing.faq_title'|trans({}, 'search') }}</h2>
+    {%- for item in faq %}
+    <details class="landing__question">
+        <summary>{{ item.question }}</summary>
+        <div class="landing__text">{{ item.answer|staff_markdown }}</div>
+    </details>
+    {%- endfor %}
+</section>
+{%- endif %}

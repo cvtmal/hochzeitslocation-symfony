@@ -1,9 +1,9 @@
 // k6 server-time test for PERF-1 (S11, #19; docs/performance-baseline.md) on the five measured pages.
 //
 //   home      /
-//   listing   /hochzeitslocations
-//   filtered  /hochzeitslocations?<FILTERS>      three filters
-//   canton    /hochzeitslocations/<CANTON>       a canton landing page
+//   listing   /locations
+//   filtered  /locations?<FILTERS>      three filters
+//   canton    /<CANTON>                 a region landing page (#66; CANTON is its slug)
 //   detail    /location/<DETAIL_SLUG>   the richest venue (run.sh picks it)
 //
 // MODE=uncached: per page a 10 s warm-up, then 60 s at 5 requests/s, pages one after the other. Each
@@ -38,9 +38,9 @@ if ('uncached' !== MODE && 'all' !== MODE) {
 
 const PAGES = {
     home: { path: '/', p95: 200 },
-    listing: { path: '/hochzeitslocations', p95: 200 },
-    filtered: { path: `/hochzeitslocations?${FILTERS}`, p95: 200 },
-    canton: { path: `/hochzeitslocations/${CANTON}`, p95: 200 },
+    listing: { path: '/locations', p95: 200 },
+    filtered: { path: `/locations?${FILTERS}`, p95: 200 },
+    canton: { path: `/${CANTON}`, p95: 200 },
     detail: { path: `/location/${DETAIL_SLUG}`, p95: 120 },
 };
 const WARMUP_S = 10;

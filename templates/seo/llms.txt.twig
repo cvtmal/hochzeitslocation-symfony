@@ -2,14 +2,16 @@
     /llms.txt (llmstxt.org): the site in one Markdown file for language models. H1, summary quote, a short note,
     then H2 sections of `- [name](url): note`; "Optional" last, as the format reserves it for links a reader may skip.
     Autoescape is off (Markdown, not HTML): every text value goes through `md`; URLs come from the router.
-    Params: site_name, cantons, towns, kinds (list<LandingPageEntry>, live pages only), venues (list<IndexedVenue>).
+    Params: site_name; regions (region and combination pages), kinds, modifiers: the indexable landing pages of
+    Seo\Extension\LandingPageCatalogue (#66), each {page: LandingPageView, count, url}; venues (list<IndexedVenue>).
+    `portal_offer` is a route name only, so Seo takes no class of Portal (CLAUDE.md module table).
 #}
 {% macro landings(heading, entries) %}
 {% if entries is not empty %}
 ## {{ heading|md }}
 
 {% for entry in entries %}
-- [{{ entry.name|md }}]({{ entry.url }}): {{ 'llms.landing_note'|trans({count: entry.venueCount, formatted: entry.venueCount|swiss_number}, 'seo')|md }}
+- [{{ entry.page.name|md }}]({{ entry.url }}): {{ 'llms.landing_note'|trans({count: entry.count, formatted: entry.count|swiss_number}, 'seo')|md }}
 {% endfor %}
 
 {% endif %}
@@ -27,9 +29,9 @@
 - [{{ 'llms.home'|trans({}, 'seo')|md }}]({{ url('home') }}): {{ 'llms.home_note'|trans({}, 'seo')|md }}
 - [{{ 'llms.listing'|trans({}, 'seo')|md }}]({{ url('listing') }}): {{ 'llms.listing_note'|trans({}, 'seo')|md }}
 
-{{ _self.landings('llms.section.cantons'|trans({}, 'seo'), cantons) }}
-{{ _self.landings('llms.section.towns'|trans({}, 'seo'), towns) }}
+{{ _self.landings('llms.section.regions'|trans({}, 'seo'), regions) }}
 {{ _self.landings('llms.section.kinds'|trans({}, 'seo'), kinds) }}
+{{ _self.landings('llms.section.modifiers'|trans({}, 'seo'), modifiers) }}
 {% if venues is not empty %}
 ## {{ 'llms.section.venues'|trans({}, 'seo')|md }}
 
@@ -45,6 +47,7 @@
 {% endif %}
 ## {{ 'llms.section.optional'|trans({}, 'seo')|md }}
 
+- [{{ 'llms.offer'|trans({}, 'seo')|md }}]({{ url('portal_offer') }}): {{ 'llms.offer_note'|trans({}, 'seo')|md }}
 - [{{ 'llms.sitemap'|trans({}, 'seo')|md }}]({{ url('sitemap') }}): {{ 'llms.sitemap_note'|trans({}, 'seo')|md }}
 - [{{ 'legal.imprint.link'|trans({}, 'shared')|md }}]({{ url('impressum') }})
 - [{{ 'legal.privacy.link'|trans({}, 'shared')|md }}]({{ url('datenschutz') }})

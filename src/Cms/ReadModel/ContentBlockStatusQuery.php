@@ -20,21 +20,17 @@ final class ContentBlockStatusQuery
     }
 
     /**
-     * The newest `updated_at` per subject among the keys starting with $prefix: a landing page's three keys
-     * (`landing.<type>.<id>.<field>`) count as one subject `landing.<type>.<id>`, a block's key is its own.
+     * The newest `updated_at` per key among the keys starting with $prefix; a block's key is its subject.
      * One query.
      */
     public function byPrefix(string $prefix): ContentBlockChanges
     {
         $rows = $this->connection->fetchAllKeyValue(
             <<<'SQL'
-                SELECT CASE WHEN starts_with(key, 'landing.')
-                            THEN split_part(key, '.', 1) || '.' || split_part(key, '.', 2) || '.' || split_part(key, '.', 3)
-                            ELSE key END AS subject,
-                       MAX(updated_at) AS updated_at
+                SELECT key AS subject, MAX(updated_at) AS updated_at
                 FROM content_blocks
                 WHERE starts_with(key, :prefix)
-                GROUP BY subject
+                GROUP BY key
                 SQL,
             ['prefix' => $prefix],
         );

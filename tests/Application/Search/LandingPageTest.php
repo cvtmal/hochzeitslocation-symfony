@@ -8,36 +8,36 @@ use App\Factory\VenueFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Geo\Entity\Canton as CantonRow;
 use App\Geo\ValueObject\Canton;
-use App\Search\ReadModel\LandingPages;
+use App\Shared\ReadModel\ContentBlocks;
 use App\Tests\Integration\Geo\ImportsTownDataset;
+use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Tests\Support\Search\LandingFixtures;
+use App\Venues\Command\AssignVenueRegions;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\VenueKind;
+use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Routing\RouterInterface;
 use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\repository;
 
 /**
- * The landing pages (#17): `/hochzeitslocations/{canton}`, `…/{canton}/{town}` and `…/{kind}`,
- * switched on by data at `%landing.min_venues%` (5 in test). The client shares the test's
- * connection (no reboot), so the venues created here are visible to the request and rolled
- * back afterwards; the kernel resets LandingPages' memo between requests.
+ * The landing pages of `landing_pages` (#66, S21): `/{slug}` and `/{region}/hochzeitssaal`, the last public routes.
+ * Region membership comes from AssignVenueRegions, as the write side sets it. The client shares the test's
+ * connection (no reboot), so the venues and page texts written here are visible to the request and rolled back.
  */
 final class LandingPageTest extends WebTestCase
 {
     use Factories;
     use ImportsTownDataset;
     use LandingFixtures;
-
-    /** D3: the cantons with at least five venues at launch. */
-    private const LAUNCH_CANTONS = [
-        Canton::ZH, Canton::BE, Canton::LU, Canton::SG, Canton::TG, Canton::AG, Canton::SZ,
-        Canton::VS, Canton::SO, Canton::GR, Canton::OW, Canton::NW, Canton::SH,
-    ];
+    use ResetsContentBlocks;
 
     private KernelBrowser $client;
     private Connection $connection;
@@ -50,232 +50,255 @@ final class LandingPageTest extends WebTestCase
         self::assertInstanceOf(Connection::class, $connection);
         $this->connection = $connection;
         $this->connection->beginTransaction();
+        $this->resetContentBlocks();
     }
 
     protected function tearDown(): void
     {
         $this->connection->rollBack();
+        $this->resetContentBlocks();
         parent::tearDown();
     }
 
-    public function test_a_canton_page_renders_its_heading_intro_breadcrumb_and_cards(): void
+    public function test_a_region_page_renders_its_parts_in_r17_order(): void
     {
-        $zurich = $this->names($this->inCanton(Canton::ZH, 5));
-        $this->inCanton(Canton::BE, 5);
+        $zurich = $this->names($this->inRegions($this->inCanton(Canton::ZH, 3)));
+        $this->inRegions($this->inCanton(Canton::BE, 2));
+        $this->write('zuerich', [
+            'intro' => 'Alle Locations stehen in [der Übersicht](/locations).',
+            'sections' => [['heading' => 'Heiraten in Zürich', 'body' => 'Ein **Abschnitt**.']],
+            'faq' => [['question' => 'Wie viele Gäste?', 'answer' => 'Bis *500*.']],
+        ]);
 
-        $crawler = $this->get('/hochzeitslocations/zuerich');
+        $crawler = $this->get('/zuerich');
 
-        self::assertSelectorTextSame('.listing-hero__title', 'Hochzeitslocations im Kanton Zürich');
+        self::assertSame($zurich, $this->cardNames($crawler));
+        $html = (string) $this->client->getResponse()->getContent();
+        $positions = array_map(static function (string $marker) use ($html): int {
+            $position = strpos($html, $marker);
+            self::assertNotFalse($position, $marker);
+
+            return $position;
+        }, ['<nav class="breadcrumb"', '<h1', 'class="listing-hero__intro"', 'class="listing-hero__count"', 'class="landing-hero__adjust"', 'class="listing__results"', 'class="landing__sections"', 'class="landing__faq"', 'class="landing__related"']);
+        $sorted = $positions;
+        sort($sorted);
+        self::assertSame($sorted, $positions, 'Breadcrumb, h1, intro, count, link, cards, sections, FAQ, related.');
+
         self::assertCount(1, $crawler->filter('h1'));
-        self::assertSame(
-            '5 Hochzeitslocations im Kanton Zürich: Vergleiche Fotos und Platz für Gäste und frage direkt bei der Location an.',
-            $crawler->filter('.listing-hero__intro > p')->text(),
-        );
-        self::assertSame($zurich, $this->cardNames($crawler));
+        self::assertSelectorTextSame('h1', 'Hochzeitslocations Zürich');
+        self::assertSame('/locations', $crawler->filter('.listing-hero__intro a')->attr('href'));
+        self::assertSelectorTextSame('.listing-hero__count', '3 Locations');
+        self::assertSame('/locations?region=zuerich', $crawler->filter('.landing-hero__adjust a')->attr('href'));
+        self::assertSelectorTextSame('.landing__section h2', 'Heiraten in Zürich');
+        self::assertSame('Abschnitt', $crawler->filter('.landing__section strong')->text());
+        self::assertSelectorTextSame('.landing__faq details summary', 'Wie viele Gäste?');
+        self::assertSame('500', $crawler->filter('.landing__faq details em')->text());
+        self::assertCount(0, $crawler->filter('.filter-bar, main [popover], .listing-hero [popover], .pagination'), 'No filter bar, no overlay, no pagination.');
+        self::assertSame('landing', $crawler->filter('script[data-stats-page]')->attr('data-stats-page'));
+
+        $faq = $this->jsonLd($crawler, 'FAQPage');
+        self::assertSame('Wie viele Gäste?', $faq['mainEntity'][0]['name']);
+        self::assertSame('<p>Bis <em>500</em>.</p>', $faq['mainEntity'][0]['acceptedAnswer']['text']);
+        $this->assertPublicAndCookieFree();
+    }
+
+    public function test_the_lean_card_has_one_photo_no_summary_and_the_merken_button(): void
+    {
+        $venue = $this->inRegions($this->inCanton(Canton::ZH, 1))[0];
+
+        $crawler = $this->get('/zuerich');
+
+        $card = $crawler->filter('.listing__results > .listing__item > article.card');
+        self::assertCount(1, $card);
+        self::assertSame((string) $venue->number(), $card->attr('data-stats-venue'));
+        self::assertCount(0, $card->filter('.carousel, .card__summary'));
+        self::assertCount(1, $card->filter('.card__media > a.card__photo-link[aria-hidden="true"][tabindex="-1"]'));
+        self::assertSame($venue->name(), $card->filter('h2.card__title .card__link')->text());
+        self::assertCount(1, $card->filter('form.merken'));
+    }
+
+    public function test_an_empty_faq_prints_no_faq_block_and_no_faq_page(): void
+    {
+        $this->inRegions($this->inCanton(Canton::ZH, 3));
+
+        $crawler = $this->get('/zuerich');
+
+        self::assertCount(0, $crawler->filter('.landing__faq, details'));
+        self::assertStringNotContainsString('FAQPage', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function test_the_breadcrumb_runs_home_parent_page_with_its_json_ld(): void
+    {
+        $crawler = $this->get('/luzern');
 
         $items = $crawler->filter('nav.breadcrumb li.breadcrumb__item');
-        self::assertSame(['Hochzeitslocations', 'Kanton Zürich'], $items->each(static fn (Crawler $item): string => $item->text()));
-        self::assertSame('http://localhost/hochzeitslocations', $items->eq(0)->filter('a')->attr('href'));
-        self::assertCount(0, $items->eq(1)->filter('a'));
-        self::assertSame('page', $items->eq(1)->filter('[aria-current]')->attr('aria-current'));
-        self::assertSame('Navigationspfad', $crawler->filter('nav.breadcrumb')->attr('aria-label'));
-
+        self::assertSame(['Startseite', 'Vierwaldstättersee', 'Luzern'], $items->each(static fn (Crawler $item): string => $item->text()));
+        self::assertSame('http://localhost/', $items->eq(0)->filter('a')->attr('href'));
+        self::assertSame('http://localhost/vierwaldstaettersee', $items->eq(1)->filter('a')->attr('href'));
+        self::assertCount(0, $items->eq(2)->filter('a'));
         self::assertSame([
-            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Hochzeitslocations', 'item' => 'http://localhost/hochzeitslocations'],
-            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Kanton Zürich'],
-        ], $this->breadcrumbJsonLd($crawler));
-
-        $this->assertPublicAndCookieFree();
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Startseite', 'item' => 'http://localhost/'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Vierwaldstättersee', 'item' => 'http://localhost/vierwaldstaettersee'],
+            ['@type' => 'ListItem', 'position' => 3, 'name' => 'Luzern'],
+        ], $this->jsonLd($crawler, 'BreadcrumbList')['itemListElement']);
     }
 
-    public function test_a_canton_under_the_threshold_an_unknown_slug_and_a_page_past_the_last_are_404(): void
+    public function test_a_kriens_venue_is_on_the_lake_page_and_on_luzern(): void
     {
-        $this->inCanton(Canton::ZH, 5);
-        $this->inCanton(Canton::TI, 4);
+        $kriens = $this->inRegions($this->inTown('Kriens', 1));
+        $this->inRegions($this->inCanton(Canton::ZH, 1));
 
-        foreach (['/hochzeitslocations/tessin', '/hochzeitslocations/atlantis', '/hochzeitslocations/zuerich?page=2'] as $uri) {
+        self::assertSame($this->names($kriens), $this->cardNames($this->get('/vierwaldstaettersee')));
+        self::assertSame($this->names($kriens), $this->cardNames($this->get('/luzern')));
+        self::assertSame([], $this->cardNames($this->get('/bern')));
+    }
+
+    public function test_the_hall_page_lists_halls_from_eighty_guests_only(): void
+    {
+        $hall80 = $this->venue(Canton::BE, VenueKind::Hall, 80);
+        $this->venue(Canton::BE, VenueKind::Hall, 79);
+        $this->venue(Canton::BE, VenueKind::Castle, 200);
+
+        self::assertSame([$hall80->name()], $this->cardNames($this->get('/hochzeitssaal')));
+        self::assertSame([$hall80->name()], $this->cardNames($this->get('/hochzeitssaal?kind[]=castle&capacity_min=1')), 'The query string never changes the list.');
+    }
+
+    public function test_the_combination_needs_the_region_the_kind_and_eighty_guests(): void
+    {
+        $match = $this->venue(Canton::ZH, VenueKind::Hall, 120);
+        $this->venue(Canton::BE, VenueKind::Hall, 120);
+        $this->venue(Canton::ZH, VenueKind::Hall, 79);
+        $this->venue(Canton::ZH, VenueKind::Castle, 200);
+
+        $crawler = $this->get('/zuerich/hochzeitssaal');
+
+        self::assertSame([$match->name()], $this->cardNames($crawler));
+        self::assertSame('http://localhost/zuerich/hochzeitssaal', $crawler->filter('link[rel="canonical"]')->attr('href'));
+        self::assertSame(['Startseite', 'Zürich', 'Hochzeitssaal Zürich'], $crawler->filter('nav.breadcrumb li')->each(static fn (Crawler $item): string => $item->text()));
+    }
+
+    public function test_a_page_without_venues_still_renders_heading_placeholder_and_related_links(): void
+    {
+        $crawler = $this->get('/zuerich/hochzeitssaal');
+
+        self::assertSelectorTextSame('h1', 'Hochzeitssaal Zürich: Hochzeitslocations');
+        self::assertSelectorTextContains('.listing-hero__intro', 'Hochzeitssaal Zürich: Hier ist noch keine Hochzeitslocation eingetragen.');
+        self::assertSame('/locations', $crawler->filter('.listing-hero__intro a')->attr('href'));
+        self::assertCount(0, $crawler->filter('.listing__results'));
+        $related = $crawler->filter('.landing__related a')->each(static fn (Crawler $link): string => (string) $link->attr('href'));
+        self::assertContains('/zuerich', $related);
+        self::assertContains('/hochzeitssaal', $related);
+    }
+
+    public function test_unknown_paths_are_404_without_a_shared_cache(): void
+    {
+        foreach (['/gibt-es-nicht', '/gibt-es-nicht/hochzeitssaal'] as $uri) {
             $this->client->request('GET', $uri);
             self::assertResponseStatusCodeSame(404, $uri);
-            $this->assertPublicAndCookieFree();
+            self::assertSame('no-cache, private', $this->client->getResponse()->headers->get('Cache-Control'), $uri);
         }
     }
 
-    public function test_the_launch_data_switches_on_exactly_the_thirteen_canton_pages(): void
+    public function test_other_root_paths_reach_their_own_controllers(): void
     {
-        foreach (self::LAUNCH_CANTONS as $canton) {
-            $this->inCanton($canton, 5);
-        }
-        foreach ([[Canton::TI, 3], [Canton::GL, 2], [Canton::ZG, 2], [Canton::FR, 2], [Canton::UR, 1]] as [$canton, $count]) {
-            $this->inCanton($canton, $count);
-        }
-
-        $live = array_map(static fn (Canton $canton): string => $canton->value, self::LAUNCH_CANTONS);
-        $answered = [];
-        foreach ($this->connection->fetchAllKeyValue('SELECT code, slug FROM cantons ORDER BY code') as $code => $slug) {
-            $this->client->request('GET', '/hochzeitslocations/'.$slug);
-            $answered[$code] = $this->client->getResponse()->getStatusCode();
-        }
-        self::assertCount(27, $answered);
-        foreach ($answered as $code => $status) {
-            self::assertSame(\in_array($code, $live, true) ? 200 : 404, $status, (string) $code);
-        }
-
-        $pages = $this->landingPages();
-        self::assertCount(13, $pages->cantons());
-        self::assertSame([], $pages->towns());
-        self::assertSame([], $pages->kinds());
-        foreach (['/hochzeitslocations/schloss', '/hochzeitslocations/hotel', '/hochzeitslocations/zuerich/zuerich', '/hochzeitslocations/bern/bern'] as $uri) {
+        foreach (['/merkliste' => 'merkliste', '/impressum' => 'impressum', '/health' => 'health', '/in-meiner-naehe' => 'nearby', '/location/x' => 'venue_show'] as $uri => $route) {
             $this->client->request('GET', $uri);
-            self::assertResponseStatusCodeSame(404, $uri);
+            self::assertSame($route, $this->client->getRequest()->attributes->get('_route'), $uri);
         }
     }
 
-    public function test_a_fifth_venue_switches_a_canton_page_on(): void
+    public function test_the_two_landing_routes_are_the_last_routes(): void
     {
-        $this->inCanton(Canton::TI, 4);
-        $this->client->request('GET', '/hochzeitslocations/tessin');
-        self::assertResponseStatusCodeSame(404);
+        $router = self::getContainer()->get('router');
+        self::assertInstanceOf(RouterInterface::class, $router);
+        $names = array_keys($router->getRouteCollection()->all());
 
-        $this->inCanton(Canton::TI, 1);
-
-        $this->get('/hochzeitslocations/tessin');
-        self::assertSelectorTextSame('.listing-hero__title', 'Hochzeitslocations im Kanton Tessin');
+        self::assertSame(['listing_landing.de', 'listing_landing_combo.de'], \array_slice($names, -2));
     }
 
-    public function test_liechtenstein_gets_its_page_at_five_venues_and_no_kanton(): void
+    public function test_the_page_runs_at_most_five_queries(): void
     {
-        $this->inCanton(Canton::LI, 4);
-        $this->client->request('GET', '/hochzeitslocations/liechtenstein');
-        self::assertResponseStatusCodeSame(404, 'Four venues stay under the threshold (#46, owner answer C).');
+        $this->inRegions($this->inCanton(Canton::ZH, 3));
+        $this->get('/zuerich');
+        $blocks = self::getContainer()->get(ContentBlocks::class);
+        self::assertInstanceOf(ContentBlocks::class, $blocks);
+        $blocks->refresh();
+        $holder = self::getContainer()->get('doctrine.debug_data_holder');
+        self::assertInstanceOf(BacktraceDebugDataHolder::class, $holder);
 
-        $this->inCanton(Canton::LI, 1);
+        $holder->reset();
+        $this->get('/zuerich');
 
-        $crawler = $this->get('/hochzeitslocations/liechtenstein');
-        self::assertSelectorTextSame('.listing-hero__title', 'Hochzeitslocations in Liechtenstein');
-        self::assertStringStartsWith('5 Hochzeitslocations in Liechtenstein: ', $crawler->filter('.listing-hero__intro > p')->text());
-        $title = $crawler->filter('title')->text();
-        self::assertStringContainsString('in Liechtenstein', $title);
-        self::assertStringNotContainsString('Kanton', $title);
-        self::assertStringStartsWith('Hochzeitslocations in Liechtenstein: ', (string) $crawler->filter('meta[name="description"]')->attr('content'));
-        self::assertSame(['Hochzeitslocations', 'Liechtenstein'], $crawler->filter('nav.breadcrumb li.breadcrumb__item')->each(static fn (Crawler $item): string => $item->text()));
-        self::assertSame(['Hochzeitslocations', 'Liechtenstein'], array_column($this->breadcrumbJsonLd($crawler), 'name'));
+        // Lookup, known terms, cards, photos, related.
+        $queries = \count($holder->getData()['default'] ?? []);
+        if ('1' === getenv('SEARCH_PERF_REPORT')) {
+            fwrite(\STDERR, \sprintf("[queries] landing page %d\n", $queries));
+        }
+        self::assertLessThanOrEqual(5, $queries);
     }
 
-    public function test_five_venues_in_one_town_switch_a_town_page_on(): void
+    #[DataProvider('seededSlugs')]
+    public function test_every_seeded_page_answers_with_a_title_and_one_h1(string $slug): void
     {
-        $this->inTown('Stäfa', 4);
-        $this->client->request('GET', '/hochzeitslocations/zuerich/staefa');
-        self::assertResponseStatusCodeSame(404);
+        $crawler = $this->get('/'.$slug);
 
-        $staefa = $this->names($this->inTown('Stäfa', 1));
-        $this->inTown('Meilen', 1);
-
-        $crawler = $this->get('/hochzeitslocations/zuerich/staefa');
-
-        self::assertSelectorTextSame('.listing-hero__title', 'Hochzeitslocations in Stäfa');
-        self::assertStringStartsWith('5 Hochzeitslocations in Stäfa:', $crawler->filter('.listing-hero__intro > p')->text());
-        self::assertCount(5, $crawler->filter('article.card'));
-        self::assertContains($staefa[0], $this->cardNames($crawler));
-
-        // Stäfa's five venues make Zürich a canton page too, so the breadcrumb has its step.
-        $items = $crawler->filter('nav.breadcrumb li.breadcrumb__item');
-        self::assertSame(['Hochzeitslocations', 'Kanton Zürich', 'Stäfa'], $items->each(static fn (Crawler $item): string => $item->text()));
-        self::assertSame('http://localhost/hochzeitslocations/zuerich', $items->eq(1)->filter('a')->attr('href'));
-        self::assertSame('page', $items->eq(2)->filter('[aria-current]')->attr('aria-current'));
-        self::assertSame(['Hochzeitslocations', 'Kanton Zürich', 'Stäfa'], array_column($this->breadcrumbJsonLd($crawler), 'name'));
-
-        $this->assertPublicAndCookieFree();
+        self::assertNotSame('', trim($crawler->filter('title')->text()));
+        self::assertCount(1, $crawler->filter('h1'));
     }
 
-    public function test_locations_is_the_current_page_on_a_canton_and_a_town_page(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function seededSlugs(): iterable
     {
-        $this->inTown('Stäfa', 5);
-
-        foreach (['/hochzeitslocations/zuerich', '/hochzeitslocations/zuerich/staefa'] as $uri) {
-            $crawler = $this->get($uri);
-            self::assertSame('/hochzeitslocations', $crawler->filter('.site-header__link[aria-current="page"]')->attr('href'), $uri);
+        $seed = json_decode((string) file_get_contents(\dirname(__DIR__, 3).'/data/landing/seed.json'), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($seed);
+        self::assertIsArray($seed['pages']);
+        foreach ($seed['pages'] as $page) {
+            self::assertIsArray($page);
+            self::assertIsString($page['slug']);
+            yield $page['slug'] => [$page['slug']];
         }
     }
 
-    public function test_a_town_under_another_cantons_slug_is_404(): void
+    /**
+     * @param array{intro?: string, sections?: list<array{heading: string, body: string}>, faq?: list<array{question: string, answer: string}>} $texts
+     */
+    private function write(string $slug, array $texts): void
     {
-        $this->inTown('Stäfa', 5);
-        $this->inCanton(Canton::BE, 5);
-
-        $this->client->request('GET', '/hochzeitslocations/bern/staefa');
-        self::assertResponseStatusCodeSame(404);
-        $this->client->request('GET', '/hochzeitslocations/staefa');
-        self::assertResponseStatusCodeSame(404, 'A town has no single-segment path.');
-    }
-
-    public function test_five_castles_switch_the_kind_page_on(): void
-    {
-        $this->withKind($this->inCanton(Canton::ZH, 4), VenueKind::Castle);
-        $this->client->request('GET', '/hochzeitslocations/schloss');
-        self::assertResponseStatusCodeSame(404);
-
-        // The fifth is a hotel that is also a castle: a weitere Art counts like the Haupt-Art.
-        $this->withKind($this->withKind($this->inCanton(Canton::BE, 1), VenueKind::Hotel), VenueKind::Castle);
-        $this->inCanton(Canton::BE, 1);
-
-        $crawler = $this->get('/hochzeitslocations/schloss');
-
-        self::assertSelectorTextSame('.listing-hero__title', 'Hochzeit in Schloss & Burg');
-        self::assertSame(
-            '5 Locations für deine Hochzeit in Schloss oder Burg: Vergleiche Fotos und Platz für Gäste und frage direkt an.',
-            $crawler->filter('.listing-hero__intro > p')->text(),
+        $this->connection->executeStatement(
+            'UPDATE landing_pages SET intro = COALESCE(:intro, intro), sections = COALESCE(CAST(:sections AS jsonb), sections), faq = COALESCE(CAST(:faq AS jsonb), faq) WHERE slug = :slug',
+            [
+                'slug' => $slug,
+                'intro' => $texts['intro'] ?? null,
+                'sections' => isset($texts['sections']) ? json_encode($texts['sections'], \JSON_THROW_ON_ERROR) : null,
+                'faq' => isset($texts['faq']) ? json_encode($texts['faq'], \JSON_THROW_ON_ERROR) : null,
+            ],
         );
-        self::assertCount(5, $crawler->filter('article.card'));
-        self::assertSame(['Hochzeitslocations', 'Hochzeit in Schloss & Burg'], $crawler->filter('nav.breadcrumb li.breadcrumb__item')->each(static fn (Crawler $item): string => $item->text()));
-        $this->assertPublicAndCookieFree();
     }
 
-    public function test_an_old_building_slug_answers_404_like_any_unknown_slug(): void
+    /**
+     * @param list<Venue> $venues
+     *
+     * @return list<Venue>
+     */
+    private function inRegions(array $venues): array
     {
-        // Five venues that were event halls: the kind page is live under the kind's slug, the
-        // building slug of before #59 is gone without a redirect (#66 writes the redirects).
-        $this->withKind($this->inCanton(Canton::ZH, 5), VenueKind::Hall);
-
-        $this->get('/hochzeitslocations/hochzeitssaal');
-        self::assertSelectorTextSame('.listing-hero__title', 'Hochzeitssäle & Eventlokale');
-
-        foreach (['eventhalle', 'brauerei-weingut', 'gibt-es-nicht'] as $slug) {
-            $this->client->request('GET', '/hochzeitslocations/'.$slug);
-            self::assertResponseStatusCodeSame(404, $slug);
-            self::assertFalse($this->client->getResponse()->headers->has('Location'), $slug);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        self::assertInstanceOf(MessageBusInterface::class, $bus);
+        foreach ($venues as $venue) {
+            $bus->dispatch(new AssignVenueRegions($venue->number()));
         }
+
+        return $venues;
     }
 
-    public function test_the_path_wins_over_the_same_parameter_in_the_query(): void
+    private function venue(Canton $canton, VenueKind $kind, int $capacityMax): Venue
     {
-        $zurich = $this->names($this->inCanton(Canton::ZH, 5));
-        $this->inCanton(Canton::BE, 5);
+        $venue = VenueFactory::new()->withoutLocation(repository(CantonRow::class)->find($canton->value))->mainKind($kind)->create(['capacityMax' => $capacityMax, 'capacityMin' => null]);
+        VenueTranslationFactory::createOne(['venue' => $venue]);
 
-        $crawler = $this->get('/hochzeitslocations/zuerich?canton=be');
-
-        self::assertSelectorTextSame('.listing-hero__title', 'Hochzeitslocations im Kanton Zürich');
-        self::assertSame($zurich, $this->cardNames($crawler));
-    }
-
-    public function test_query_filters_narrow_a_canton_page_and_pagination_keeps_its_path(): void
-    {
-        // 49 in band 101–150 (the factory's 120), so the filtered page still has a second page (#51).
-        $this->inCanton(Canton::ZH, 49);
-        $big = $this->zurichVenue(400);
-        $this->inCanton(Canton::BE, 5);
-
-        $crawler = $this->get('/hochzeitslocations/zuerich?guests=300');
-        self::assertSame([$big->name()], $this->cardNames($crawler));
-        self::assertSelectorTextSame('.listing-hero__title', 'Hochzeitslocations im Kanton Zürich');
-
-        $crawler = $this->get('/hochzeitslocations/zuerich?guests=150');
-        self::assertCount(48, $crawler->filter('article.card'));
-        $pages = $crawler->filter('.pagination a.pagination__page')->each(static fn (Crawler $a): string => (string) $a->attr('href'));
-        self::assertSame(['/hochzeitslocations/zuerich?guests=150', '/hochzeitslocations/zuerich?guests=150&page=2'], $pages);
-
-        $crawler = $this->get('/hochzeitslocations/zuerich?page=2');
-        self::assertCount(2, $crawler->filter('article.card'));
-        self::assertSame('/hochzeitslocations/zuerich', $crawler->filter('.pagination a.pagination__arrow')->first()->attr('href'));
+        return $this->inRegions([$venue])[0];
     }
 
     private function get(string $uri): Crawler
@@ -286,40 +309,28 @@ final class LandingPageTest extends WebTestCase
         return $crawler;
     }
 
-    /**
-     * A page until the next Zurich midnight (exact values: PublicCacheHeadersTest), a 404 for an hour.
-     */
     private function assertPublicAndCookieFree(): void
     {
         $response = $this->client->getResponse();
         $cacheControl = (string) $response->headers->get('Cache-Control');
         self::assertStringContainsString('public', $cacheControl);
-        if (404 === $response->getStatusCode()) {
-            self::assertStringContainsString('s-maxage=3600', $cacheControl);
-        } else {
-            self::assertMatchesRegularExpression('/\bs-maxage=\d+\b/', $cacheControl);
-            self::assertStringContainsString('stale-while-revalidate=86400', $cacheControl);
-            self::assertStringContainsString('stale-if-error=86400', $cacheControl);
-        }
+        self::assertMatchesRegularExpression('/\bs-maxage=\d+\b/', $cacheControl);
         self::assertFalse($response->headers->has('Set-Cookie'));
         self::assertSame([], $this->client->getCookieJar()->all());
-        self::assertFalse($this->client->getRequest()->hasPreviousSession());
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * @return array<string, mixed>
      */
-    private function breadcrumbJsonLd(Crawler $crawler): array
+    private function jsonLd(Crawler $crawler, string $type): array
     {
         foreach ($crawler->filter('script[type="application/ld+json"]') as $script) {
             $data = json_decode((string) $script->textContent, true, flags: \JSON_THROW_ON_ERROR);
-            if (\is_array($data) && 'BreadcrumbList' === ($data['@type'] ?? null)) {
-                self::assertIsList($data['itemListElement']);
-
-                return $data['itemListElement'];
+            if (\is_array($data) && $type === ($data['@type'] ?? null)) {
+                return $data;
             }
         }
-        self::fail('No BreadcrumbList JSON-LD.');
+        self::fail('No '.$type.' JSON-LD.');
     }
 
     /**
@@ -344,25 +355,5 @@ final class LandingPageTest extends WebTestCase
         sort($names);
 
         return $names;
-    }
-
-    private function zurichVenue(int $capacityMax): Venue
-    {
-        $venue = VenueFactory::new()->withoutLocation(repository(CantonRow::class)->find('zh'))->create(['capacityMax' => $capacityMax]);
-        VenueTranslationFactory::createOne(['venue' => $venue]);
-
-        return $venue;
-    }
-
-    /**
-     * The container's LandingPages, cleared, so it reads the data as the next request will.
-     */
-    private function landingPages(): LandingPages
-    {
-        $pages = self::getContainer()->get(LandingPages::class);
-        self::assertInstanceOf(LandingPages::class, $pages);
-        $pages->reset();
-
-        return $pages;
     }
 }

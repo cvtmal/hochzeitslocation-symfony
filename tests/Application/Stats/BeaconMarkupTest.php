@@ -56,8 +56,8 @@ final class BeaconMarkupTest extends WebTestCase
 
         $pages = [
             '/' => ['home', ''],
-            '/hochzeitslocations' => ['listing', ''],
-            '/hochzeitslocations/zuerich' => ['landing', ''],
+            '/locations' => ['listing', ''],
+            '/zuerich' => ['landing', ''],
             '/location/'.DetailVenues::FULL_SLUG => ['detail', (string) $venue->number()],
             '/merkliste' => ['merkliste', ''],
             '/datenschutz' => ['other', ''],
@@ -78,7 +78,7 @@ final class BeaconMarkupTest extends WebTestCase
         $numbers = array_map(static fn (Venue $venue): string => (string) $venue->number(), $this->inCanton(Canton::ZH, 5));
         sort($numbers);
 
-        $cards = $this->get('/hochzeitslocations')->filter('article.card');
+        $cards = $this->get('/locations')->filter('article.card');
         $carried = $cards->each(static fn (Crawler $card): string => (string) $card->attr('data-stats-venue'));
         sort($carried);
 

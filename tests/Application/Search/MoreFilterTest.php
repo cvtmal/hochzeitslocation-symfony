@@ -82,7 +82,7 @@ final class MoreFilterTest extends WebTestCase
         $this->everyFilterVenue('Schloss Seeblick');
         $this->venue(['name' => 'Remise Anderswo']);
 
-        $crawler = $this->get('/hochzeitslocations?'.$query);
+        $crawler = $this->get('/locations?'.$query);
 
         self::assertSame(['Schloss Seeblick'], $this->names($crawler));
         self::assertCount(1, $crawler->filter($control));
@@ -93,7 +93,7 @@ final class MoreFilterTest extends WebTestCase
     {
         $this->terms($this->venue(), [[TermGroup::Setting, 'lake'], [TermGroup::Infrastructure, 'wifi']]);
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertCount(1, $crawler->filter('#filter-more-setting-lake'));
         self::assertCount(0, $crawler->filter('#filter-more-setting-river'));
@@ -104,24 +104,24 @@ final class MoreFilterTest extends WebTestCase
     public function test_access_needs_a_venue_within_the_threshold(): void
     {
         $this->venue([], static fn (Venue $venue) => $venue->changeDistances('1.5', 'Bahnhof', null, null, null, null));
-        self::assertCount(0, $this->get('/hochzeitslocations')->filter('#filter-more-access-station'));
+        self::assertCount(0, $this->get('/locations')->filter('#filter-more-access-station'));
 
         $this->venue([], static fn (Venue $venue) => $venue->changeDistances('0.9', 'Bahnhof', null, null, null, null));
-        self::assertCount(1, $this->get('/hochzeitslocations')->filter('#filter-more-access-station'));
+        self::assertCount(1, $this->get('/locations')->filter('#filter-more-access-station'));
     }
 
     public function test_a_venue_without_rooms_shows_no_room_filter(): void
     {
         $this->venue([], static fn (Venue $venue) => $venue->summariseRooms(0, null, null));
 
-        self::assertCount(0, $this->get('/hochzeitslocations')->filter('#filter-more-rooms'));
+        self::assertCount(0, $this->get('/locations')->filter('#filter-more-rooms'));
     }
 
     public function test_room_controls_show_one_by_one(): void
     {
         $this->venue([], static fn (Venue $venue) => $venue->summariseRooms(2, null, null));
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertCount(1, $crawler->filter('#filter-more-rooms'));
         self::assertCount(0, $crawler->filter('#filter-more-area'));
@@ -136,7 +136,7 @@ final class MoreFilterTest extends WebTestCase
     {
         $this->venue([], static fn (Venue $venue) => $venue->summariseRooms(2, 120, '3.5'));
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertSame(
             ['', '50', '100', '150', '200', '250', '300'],
@@ -154,7 +154,7 @@ final class MoreFilterTest extends WebTestCase
     {
         $this->terms($this->venue(), [[TermGroup::Infrastructure, 'wifi']]);
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertSame(['Infrastruktur'], $crawler->filter('#filter-more legend')->each(static fn (Crawler $legend): string => $legend->text()));
         self::assertCount(2, $crawler->filter('.filter-more__group'), 'A rule never stands alone: Name and one group.');
@@ -164,7 +164,7 @@ final class MoreFilterTest extends WebTestCase
     {
         $this->venue();
 
-        $crawler = $this->get('/hochzeitslocations?infra[]=shower');
+        $crawler = $this->get('/locations?infra[]=shower');
 
         self::assertCount(1, $crawler->filter('#filter-more-infra-shower[checked]'));
         self::assertSame(['weitere Filter (1)'], $this->chips($crawler));
@@ -175,7 +175,7 @@ final class MoreFilterTest extends WebTestCase
     {
         $this->venue();
 
-        $crawler = $this->get('/hochzeitslocations?rooms=2&access[]=airport');
+        $crawler = $this->get('/locations?rooms=2&access[]=airport');
 
         self::assertCount(1, $crawler->filter('#filter-more-rooms option[value="2"][selected]'));
         self::assertCount(0, $crawler->filter('#filter-more-area'));
@@ -186,22 +186,22 @@ final class MoreFilterTest extends WebTestCase
     {
         $this->venue();
 
-        $this->assertOnlyTheNameField($this->get('/hochzeitslocations'));
+        $this->assertOnlyTheNameField($this->get('/locations'));
     }
 
     public function test_with_no_venues_at_all_only_the_name_field_shows(): void
     {
-        $this->assertOnlyTheNameField($this->get('/hochzeitslocations'));
+        $this->assertOnlyTheNameField($this->get('/locations'));
     }
 
     public function test_a_value_comes_back_when_a_venue_has_it(): void
     {
         $venue = $this->venue();
-        self::assertCount(0, $this->get('/hochzeitslocations')->filter('#filter-more-setting-lake'));
+        self::assertCount(0, $this->get('/locations')->filter('#filter-more-setting-lake'));
 
         $this->terms($venue, [[TermGroup::Setting, 'lake']]);
 
-        self::assertCount(1, $this->get('/hochzeitslocations')->filter('#filter-more-setting-lake'));
+        self::assertCount(1, $this->get('/locations')->filter('#filter-more-setting-lake'));
     }
 
     public function test_all_thirteen_kinds_are_flat_chips_in_vocabulary_order(): void
@@ -211,7 +211,7 @@ final class MoreFilterTest extends WebTestCase
             $this->venue([], static fn (Venue $venue) => $venue->changeMainKind($kind));
         }
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertSame(
             array_map(static fn (VenueKind $kind): string => $kind->value, VenueKind::cases()),
@@ -228,7 +228,7 @@ final class MoreFilterTest extends WebTestCase
         $venue = $this->venue([], static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Hotel));
         $this->terms($venue, [[TermGroup::Kind, 'winery']]);
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertSame(
             ['hotel', 'winery'],
@@ -243,7 +243,7 @@ final class MoreFilterTest extends WebTestCase
         $this->terms($further, [[TermGroup::Kind, 'castle']]);
         $this->venue(['name' => 'Remise Anderswo'], static fn (Venue $venue) => $venue->changeMainKind(VenueKind::FarmBarn));
 
-        $crawler = $this->get('/hochzeitslocations?kind[]=castle');
+        $crawler = $this->get('/locations?kind[]=castle');
 
         $names = $this->names($crawler);
         sort($names);
@@ -257,7 +257,7 @@ final class MoreFilterTest extends WebTestCase
         $venue = $this->venue([], static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Villa));
         $this->terms($venue, [[TermGroup::Style, 'vintage'], [TermGroup::Style, 'romantic']]);
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertSame(['Art', 'Stil'], $crawler->filter('.filter-more__group--kinds legend')->each(static fn (Crawler $legend): string => $legend->text()));
         self::assertSame(
@@ -276,9 +276,9 @@ final class MoreFilterTest extends WebTestCase
         $this->terms($modern, [[TermGroup::Style, 'modern']]);
         $this->venue(['name' => 'Remise Anderswo']);
 
-        self::assertSame(['Scheune Rustikal'], $this->names($this->get('/hochzeitslocations?style[]=rustic')));
+        self::assertSame(['Scheune Rustikal'], $this->names($this->get('/locations?style[]=rustic')));
 
-        $crawler = $this->get('/hochzeitslocations?style[]=rustic&style[]=modern');
+        $crawler = $this->get('/locations?style[]=rustic&style[]=modern');
 
         $names = $this->names($crawler);
         sort($names);
@@ -291,12 +291,12 @@ final class MoreFilterTest extends WebTestCase
     {
         $this->venue();
 
-        $crawler = $this->get('/hochzeitslocations?style[]=boho&kind[]=ship');
+        $crawler = $this->get('/locations?style[]=boho&kind[]=ship');
 
         self::assertCount(1, $crawler->filter('#filter-more-style-boho[checked]'));
         self::assertCount(1, $crawler->filter('#filter-more-kind-ship[checked]'));
         self::assertSame(['weitere Filter (2)'], $this->chips($crawler));
-        self::assertSame('/hochzeitslocations', $crawler->filter('.chip--more a')->attr('href'));
+        self::assertSame('/locations', $crawler->filter('.chip--more a')->attr('href'));
         self::assertCount(0, $crawler->filter('#filter-more input[type="hidden"]'));
     }
 
@@ -305,7 +305,7 @@ final class MoreFilterTest extends WebTestCase
         $this->venue(['name' => 'Schloss Seeblick'], static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Castle));
         $this->venue(['name' => 'Remise Anderswo'], static fn (Venue $venue) => $venue->changeMainKind(VenueKind::FarmBarn));
 
-        $crawler = $this->get('/hochzeitslocations?building[]=castle');
+        $crawler = $this->get('/locations?building[]=castle');
 
         self::assertCount(2, $this->names($crawler));
         self::assertSame([], $this->chips($crawler));
@@ -320,7 +320,7 @@ final class MoreFilterTest extends WebTestCase
             ['river', 'lake', 'countryside', 'mountains', 'city', 'forest'],
         ));
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertCount(6, $crawler->filter('.filter-more__group--location input[name="setting[]"]'));
         self::assertSame('Im Wald', $crawler->filter('label[for="filter-more-setting-forest"]')->text());
@@ -331,7 +331,7 @@ final class MoreFilterTest extends WebTestCase
     {
         $this->everyFilterVenue('Seehaus');
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertCount(2, $crawler->filter('.filter-more__group--location .filter-more__tiles'));
         self::assertCount(2, $crawler->filter('.filter-more__group--kinds .filter-more__chips'));
@@ -342,12 +342,12 @@ final class MoreFilterTest extends WebTestCase
     {
         $this->venue();
 
-        $crawler = $this->get('/hochzeitslocations?setting[]=lake&setting[]=river&rooms=2');
+        $crawler = $this->get('/locations?setting[]=lake&setting[]=river&rooms=2');
 
         self::assertSame(['weitere Filter (2)'], $this->chips($crawler));
         self::assertSame('weitere Filter (2)', $crawler->filter('.filter-bar .chip button[popovertarget="filter-more"]')->text());
         self::assertCount(1, $crawler->filter('.filter-bar [popovertarget="filter-more"]:not([popovertargetaction])'));
-        self::assertSame('/hochzeitslocations', $crawler->filter('.chip--more a')->attr('href'));
+        self::assertSame('/locations', $crawler->filter('.chip--more a')->attr('href'));
         self::assertSame('Weitere Filter entfernen', $crawler->filter('.chip--more a')->attr('aria-label'));
     }
 
@@ -355,10 +355,10 @@ final class MoreFilterTest extends WebTestCase
     {
         $this->venue();
 
-        $crawler = $this->get('/hochzeitslocations?canton=zh&guests=100&setting[]=lake');
+        $crawler = $this->get('/locations?canton=zh&guests=100&setting[]=lake');
 
         self::assertSame(['Zürich', 'bis 100 Gäste', 'weitere Filter (1)'], $this->chips($crawler));
-        self::assertSame('/hochzeitslocations?canton=zh&guests=100', $crawler->filter('.chip--more a')->attr('href'));
+        self::assertSame('/locations?canton=zh&guests=100', $crawler->filter('.chip--more a')->attr('href'));
     }
 
     public function test_the_form_carries_the_other_slots_and_never_the_page(): void
@@ -368,10 +368,10 @@ final class MoreFilterTest extends WebTestCase
             $this->venue(['capacityMax' => 100]);
         }
 
-        $crawler = $this->get('/hochzeitslocations?guests=100&setting[]=lake&page=1');
+        $crawler = $this->get('/locations?guests=100&setting[]=lake&page=1');
         self::assertSame(['guests' => '100'], $this->hiddenState($crawler));
 
-        $crawler = $this->get('/hochzeitslocations?guests=100&page=2');
+        $crawler = $this->get('/locations?guests=100&page=2');
         self::assertSame(['guests' => '100'], $this->hiddenState($crawler));
     }
 
@@ -379,12 +379,12 @@ final class MoreFilterTest extends WebTestCase
     {
         $this->venue();
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         $form = $crawler->filter('form#filter-more-form[data-live-count][data-overlay-form]');
         self::assertCount(1, $form);
         self::assertSame('/_search/count?', $form->attr('data-live-count-url'));
-        self::assertSame('/hochzeitslocations', $form->attr('action'));
+        self::assertSame('/locations', $form->attr('action'));
         self::assertSame('off', $form->attr('autocomplete'));
         $button = $crawler->filter('#filter-more .overlay__footer button[form="filter-more-form"][data-live-count-label]');
         self::assertSame('Keine Resultate', $button->attr('data-count-zero'));
@@ -398,7 +398,7 @@ final class MoreFilterTest extends WebTestCase
     {
         $this->everyFilterVenue('Schloss Seeblick');
 
-        $crawler = $this->get('/hochzeitslocations');
+        $crawler = $this->get('/locations');
 
         self::assertSame(
             ['Lage', 'Erreichbarkeit', 'Art', 'Stil', 'Infrastruktur', 'Mobiliar', 'Technik', 'Umgebung', 'Raumangebot'],
@@ -412,12 +412,12 @@ final class MoreFilterTest extends WebTestCase
         self::assertSame([], $response->headers->getCookies());
     }
 
-    public function test_the_listing_page_runs_seven_queries(): void
+    public function test_the_listing_page_runs_six_queries(): void
     {
         $this->venue();
 
-        // Cards, photos, count, known terms, landing pages, filter flags, filter terms.
-        self::assertSame(7, $this->queriesOf('/hochzeitslocations'));
+        // Cards, photos, count, known terms, filter flags, filter terms (#66 dropped the landing pages' lookup).
+        self::assertSame(6, $this->queriesOf('/locations'));
     }
 
     public function test_a_cold_content_block_snapshot_adds_its_fill(): void
@@ -426,37 +426,36 @@ final class MoreFilterTest extends WebTestCase
         $holder = self::getContainer()->get('doctrine.debug_data_holder');
         self::assertInstanceOf(BacktraceDebugDataHolder::class, $holder);
 
-        // #26: on an empty pool the first listing or landing hit adds four statements to the seven: begin, try-lock, the SELECT, commit.
+        // #26: on an empty pool the first listing hit adds four statements to the six: begin, try-lock, the SELECT, commit.
         $holder->reset();
-        $this->get('/hochzeitslocations');
-        self::assertCount(11, $holder->getData()['default'] ?? []);
+        $this->get('/locations');
+        self::assertCount(10, $holder->getData()['default'] ?? []);
 
         $holder->reset();
-        $this->get('/hochzeitslocations');
-        self::assertCount(7, $holder->getData()['default'] ?? [], 'The next hit reads the stored snapshot.');
+        $this->get('/locations');
+        self::assertCount(6, $holder->getData()['default'] ?? [], 'The next hit reads the stored snapshot.');
     }
 
-    public function test_a_canton_page_runs_seven_queries(): void
+    public function test_a_canton_filter_runs_six_queries(): void
     {
         $this->inCanton(Canton::ZH, 5);
 
-        // The same seven: the landing pages' one statement also resolves the route.
-        self::assertSame(7, $this->queriesOf('/hochzeitslocations/zuerich'));
+        self::assertSame(6, $this->queriesOf('/locations?canton=zh'));
     }
 
-    public function test_a_kind_page_runs_seven_queries(): void
+    public function test_a_kind_filter_runs_six_queries(): void
     {
         $this->withKind($this->inCanton(Canton::ZH, 5), VenueKind::Castle);
 
-        self::assertSame(7, $this->queriesOf('/hochzeitslocations/schloss'));
+        self::assertSame(6, $this->queriesOf('/locations?kind[]=castle'));
     }
 
-    public function test_a_town_page_runs_eight_queries(): void
+    public function test_a_town_filter_runs_seven_queries(): void
     {
         $this->inTown('Stäfa', 5);
 
-        // The seven, plus selected_place() for the town's `place` (#10's chip and form).
-        self::assertSame(8, $this->queriesOf('/hochzeitslocations/zuerich/staefa'));
+        // The six, plus selected_place() for the town's `place` (#10's chip and form).
+        self::assertSame(7, $this->queriesOf('/locations?place='.$this->town('Stäfa')->id().'&radius=0'));
     }
 
     private function assertOnlyTheNameField(Crawler $crawler): void

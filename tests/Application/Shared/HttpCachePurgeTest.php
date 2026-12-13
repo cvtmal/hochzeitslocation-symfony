@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Application\Shared;
 
-use App\Cms\Command\SaveLandingTexts;
+use App\Cms\Command\SaveLandingPage;
 use App\Cms\Command\SaveTextBlock;
 use App\Cms\ValueObject\ContentVersion;
+use App\Shared\ValueObject\LandingPageType;
 use App\Tests\Integration\Venues\DispatchesVenueCommands;
 use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Tests\Support\Http\PublicRouteFixtures;
@@ -40,8 +41,8 @@ final class HttpCachePurgeTest extends WebTestCase
     use ThroughHttpCache;
 
     private const DETAIL = '/location/'.DetailVenues::FULL_SLUG;
-    private const LISTING = '/hochzeitslocations';
-    private const CANTON = '/hochzeitslocations/zuerich';
+    private const LISTING = '/locations';
+    private const CANTON = '/zuerich';
     private const HOME = '/';
     private const SUMMARY = 'Ein frischer Satz, den noch kein Cache gesehen hat.';
     private const STAFF_TEXT = 'Ein Text aus dem CMS, den noch kein Cache gesehen hat.';
@@ -85,11 +86,13 @@ final class HttpCachePurgeTest extends WebTestCase
             'de' => ['summary' => self::SUMMARY, 'description' => null, 'metaDescription' => null, 'parkingText' => null],
         ]));
 
-        foreach ([self::DETAIL, self::LISTING, self::CANTON] as $page) {
+        foreach ([self::DETAIL, self::LISTING] as $page) {
             $response = $this->get($page);
             $this->assertTrace('miss/store', $response, $page);
             self::assertStringContainsString(self::SUMMARY, (string) $response->getContent(), $page);
         }
+        // The landing page's lean card shows no summary (#66); the miss is the proof.
+        $this->assertTrace('miss/store', $this->get(self::CANTON), self::CANTON);
     }
 
     /**
@@ -112,20 +115,22 @@ final class HttpCachePurgeTest extends WebTestCase
         }
     }
 
-    public function test_a_landing_text_save_replaces_the_cached_pages(): void
+    /** A landing page save (#66) purges through PurgeListingsCache, so the page itself misses. */
+    public function test_a_landing_page_save_replaces_the_cached_landing_page(): void
     {
-        foreach ([self::CANTON, self::DETAIL] as $page) {
-            $this->get($page);
-            $this->assertTrace('fresh', $this->get($page), $page);
-        }
+        $this->assertTrace('miss/store', $this->get(self::CANTON), self::CANTON);
+        $this->assertTrace('fresh', $this->get(self::CANTON), self::CANTON);
 
-        $keys = ['landing.canton.zh.intro', 'landing.canton.zh.title', 'landing.canton.zh.description'];
-        $this->dispatch(new SaveLandingTexts('canton.zh', ['de' => ['intro' => self::STAFF_TEXT]], $this->contentVersion($keys), ['intro'], ['de']));
+        $id = $this->connection->fetchOne('SELECT id FROM landing_pages WHERE slug = ?', ['zuerich']);
+        self::assertIsString($id);
+        $this->dispatch(new SaveLandingPage(
+            $id, 'zuerich', 'Zürich', LandingPageType::Region, 'zuerich', [], null,
+            'hochzeitslocation zürich', true, null, null, null, self::STAFF_TEXT, [], [],
+        ));
 
         $response = $this->get(self::CANTON);
         $this->assertTrace('miss/store', $response, self::CANTON);
         self::assertStringContainsString(self::STAFF_TEXT, (string) $response->getContent());
-        $this->assertTrace('miss/store', $this->get(self::DETAIL), self::DETAIL);
     }
 
     /** The first `fresh` is the automated half of "answers from the cache on a second request". */

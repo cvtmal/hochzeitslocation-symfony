@@ -9,6 +9,7 @@ use App\Admin\ValueObject\AuditActorType;
 use App\Geo\ValueObject\RegionType;
 use App\Portal\ValueObject\PortalVenueAccessStatus;
 use App\Portal\ValueObject\SubmissionStatus;
+use App\Shared\ValueObject\LandingPageType;
 use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\PartyAllowed;
@@ -51,6 +52,7 @@ final class VocabularyChecksTest extends KernelTestCase
         yield 'portal submission status' => ['chk_portal_submissions_status', SubmissionStatus::class];
         yield 'region type' => ['chk_regions_type', RegionType::class];
         yield 'venue region source' => ['chk_venue_regions_source', VenueRegionSource::class];
+        yield 'landing page type' => ['chk_landing_pages_type', LandingPageType::class];
     }
 
     /**

@@ -24,7 +24,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * S11: the home page's HTML stays ≤ 60 KB gzip in the worst case: all 27 regions live, three
+ * S11: the home page's HTML stays ≤ 60 KB gzip in the worst case: the 10 hub region chips (#66), all 27
+ * cantons in the search form's select (one published venue each), three
  * Spotlight cards with a 200-character summary and both tags with a 60-character ambience, the `home.text` block at 1500 characters and the footer note at 300.
  * SEARCH_PERF_REPORT=1 prints the size.
  */
@@ -37,7 +38,7 @@ final class HomeHtmlBudgetTest extends WebTestCase
     use ResetsContentBlocks;
 
     private const BUDGET_BYTES = 60 * 1024;
-    private const LIVE_CANTON_VENUES = 5;
+    private const VENUES_PER_CANTON = 1;
 
     /** Words for staff texts that do not compress better than real copy would. */
     private const WORDS = [
@@ -58,7 +59,7 @@ final class HomeHtmlBudgetTest extends WebTestCase
 
         try {
             foreach (Canton::cases() as $canton) {
-                $this->inCanton($canton, self::LIVE_CANTON_VENUES);
+                $this->inCanton($canton, self::VENUES_PER_CANTON);
             }
             for ($i = 1; $i <= 3; ++$i) {
                 $this->spotlightVenue($i);
@@ -70,7 +71,8 @@ final class HomeHtmlBudgetTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertCount(3, $crawler->filter('.home-spotlight .card'));
             self::assertCount(6, $crawler->filter('.home-spotlight .card__tags .tag'));
-            self::assertCount(27, $crawler->filter('#regionen a'));
+            self::assertCount(10, $crawler->filter('#regionen a'));
+            self::assertCount(28, $crawler->filter('#home-canton option'));
             self::assertCount(1, $crawler->filter('.home-about__staff strong'), 'The staff text renders.');
 
             $html = (string) $client->getResponse()->getContent();
@@ -118,7 +120,7 @@ final class HomeHtmlBudgetTest extends WebTestCase
     /** Two paragraphs with bold text and a link, at most $length code points. */
     private function markdown(int $length, int $seed): string
     {
-        $head = '**'.$this->text(30, $seed).'** [Mehr](/hochzeitslocations) ';
+        $head = '**'.$this->text(30, $seed).'** [Mehr](/locations) ';
         $tail = "\n\n".$this->text(40, $seed + 10);
 
         return $head.$this->text($length - mb_strlen($head) - mb_strlen($tail), $seed + 20).$tail;

@@ -1,0 +1,14 @@
+{#
+    A landing page's text sections (#66, D14): `<h2>` plus Markdown body each. Include with `only`:
+      sections (list<{heading, body}>, at most three). Renders nothing without one.
+#}
+{%- if sections is not empty %}
+<div class="landing__sections">
+    {%- for section in sections %}
+    <section class="landing__section">
+        <h2 class="landing__heading">{{ section.heading }}</h2>
+        <div class="landing__text">{{ section.body|staff_markdown }}</div>
+    </section>
+    {%- endfor %}
+</div>
+{%- endif %}

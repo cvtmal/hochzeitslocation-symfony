@@ -46,7 +46,7 @@ final class TextBlocksNavigationItem implements NavigationItem
     }
 
     /**
-     * Last in the CMS section, after Locations (300) and Landingpages (200).
+     * Last in the CMS section, after Locations (300).
      */
     public function priority(): int
     {

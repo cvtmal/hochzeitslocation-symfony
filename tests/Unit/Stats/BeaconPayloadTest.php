@@ -95,7 +95,7 @@ final class BeaconPayloadTest extends TestCase
     public function test_the_referrer_is_cut_to_its_host_and_our_own_host_is_none(): void
     {
         self::assertSame('www.google.com', self::parse(['r' => 'https://WWW.Google.com/search?q=hochzeit', 'e' => ['view']])[0]->referrerHost);
-        self::assertNull(self::parse(['r' => 'https://www.hochzeitslocation.ch/hochzeitslocations', 'e' => ['view']])[0]->referrerHost);
+        self::assertNull(self::parse(['r' => 'https://www.hochzeitslocation.ch/locations', 'e' => ['view']])[0]->referrerHost);
         self::assertNull(self::parse(['r' => 'not a url', 'e' => ['view']])[0]->referrerHost);
         self::assertNull(self::parse(['e' => ['view']])[0]->referrerHost);
     }

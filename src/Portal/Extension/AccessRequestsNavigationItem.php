@@ -53,7 +53,7 @@ final readonly class AccessRequestsNavigationItem implements NavigationItem
     }
 
     /**
-     * Below Locations (300), above Landingpages (200).
+     * Below Locations (300), above Textbausteine (100).
      */
     public function priority(): int
     {

@@ -18,7 +18,8 @@ interface ContentBlockDefinition
 {
     /**
      * Dotted and lower-case (`listing.intro`), as chk_content_blocks_key allows. Never starts
-     * with `landing.`, which landing pages use.
+     * with `landing.`, the prefix of #17's landing texts, which #66 removed (its pages keep their
+     * texts in `landing_pages`).
      */
     public function key(): string;
 

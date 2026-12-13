@@ -90,7 +90,8 @@ final class RelocateVenueHandler implements CommandHandlerInterface
                 $row->changeRegion($regions[$locale]);
             }
         }
-        $this->commandBus->dispatch(new AssignVenueRegions($venue->number()));
+        // close() purges the listings, the new regions' landing pages included.
+        $this->commandBus->dispatch(new AssignVenueRegions($venue->number(), purgeListings: false));
 
         $this->editing->close($venue);
     }

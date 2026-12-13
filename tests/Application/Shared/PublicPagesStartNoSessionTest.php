@@ -62,7 +62,10 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
             'legacy_venue_phone' => [['slug' => DetailVenues::FULL_SLUG], ['slug' => self::HISTORY_SLUG]],
             'legacy_inquiry_submit' => [['slug' => DetailVenues::FULL_SLUG]],
             'listing_landing' => [['slug' => 'zuerich'], ['slug' => $data['kind']]],
-            'listing_town' => [['canton' => 'zuerich', 'town' => $data['town']]],
+            'listing_landing_combo' => [['region' => 'zuerich']],
+            // #66: v1's landing paths: a canton, a kind without a page, a town of the dataset.
+            'legacy_listing_landing' => [['slug' => 'zuerich'], ['slug' => 'besondere']],
+            'legacy_listing_town' => [['canton' => 'zuerich', 'town' => 'zuerich']],
             'sitemap_venues' => [['n' => 1]],
             'merkliste_toggle' => [['number' => $data['number']]],
         ];

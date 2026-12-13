@@ -19,6 +19,7 @@ use Psr\Clock\ClockInterface;
  *
  * Order (S6): tier first, then a shuffle that is stable for a day and changes with the date
  * (md5 of the venue id and today's date in Europe/Zurich), then the id so the order is total.
+ * The ORDER BY is written once, in statementFor(): results(), first() and all() share it.
  */
 final class ListingQuery
 {
@@ -56,6 +57,20 @@ final class ListingQuery
         $rows = $this->connection->fetchAllAssociative($statement->sql, $statement->params, $statement->types);
 
         return ListingPage::of($this->cards($rows, $locale), $this->count($criteria), $criteria->page, self::PER_PAGE);
+    }
+
+    /**
+     * Every match on one page, in results()'s order, for a landing page (S21: no pagination).
+     * `$criteria->page` is not read. Two queries (cards, their photos), one for an empty set:
+     * the total is the number of cards, so there is no count query.
+     */
+    public function all(SearchCriteria $criteria, string $locale, int $photosPerCard = 1): ListingPage
+    {
+        $statement = $this->statementFor($criteria, $locale, null);
+        $rows = $this->connection->fetchAllAssociative($statement->sql, $statement->params, $statement->types);
+        $cards = $this->cards($rows, $locale, $photosPerCard);
+
+        return ListingPage::of($cards, \count($cards), 1, max(1, \count($cards)));
     }
 
     /**
@@ -128,12 +143,18 @@ final class ListingQuery
         return $this->statementFor($criteria, $locale, self::PER_PAGE);
     }
 
-    private function statementFor(SearchCriteria $criteria, string $locale, int $limit): SqlStatement
+    /**
+     * The card statement of every caller, so the order has one place. A null limit means every
+     * match: no LIMIT, no OFFSET, and the criteria's page is not read.
+     */
+    private function statementFor(SearchCriteria $criteria, string $locale, ?int $limit): SqlStatement
     {
         $filter = new ListingSql($criteria, $this->enabledLocale->default());
         $translation = $this->translationJoin->localized('venue_translations', 'venue_id', 'v.id', 't');
         $columns = self::CARD_COLUMNS;
         $townJoin = self::CARD_TOWN_JOIN;
+        $window = null === $limit ? '' : 'LIMIT :limit OFFSET :offset';
+        $paging = null === $limit ? [] : ['limit' => $limit, 'offset' => ($criteria->page - 1) * self::PER_PAGE];
 
         $sql = <<<SQL
             {$filter->with}
@@ -143,16 +164,12 @@ final class ListingQuery
             {$translation}
             WHERE {$filter->where}
             ORDER BY v.tier_rank, md5(v.id::text || :seed), v.id
-            LIMIT :limit OFFSET :offset
+            {$window}
             SQL;
 
         return new SqlStatement(
             $sql,
-            $filter->params + $this->translationJoin->parameters($locale) + [
-                'seed' => $this->seed(),
-                'limit' => $limit,
-                'offset' => ($criteria->page - 1) * self::PER_PAGE,
-            ],
+            $filter->params + $this->translationJoin->parameters($locale) + ['seed' => $this->seed()] + $paging,
             $filter->types,
         );
     }

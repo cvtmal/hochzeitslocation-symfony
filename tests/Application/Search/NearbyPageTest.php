@@ -144,7 +144,7 @@ final class NearbyPageTest extends WebTestCase
 
         self::assertSame('Keine Location im Umkreis von 30 km.', $crawler->filter('.listing-empty__title')->text());
         $link = $crawler->filter('.listing-empty a');
-        self::assertSame('/hochzeitslocations?place=3920&radius=50', $link->attr('href'));
+        self::assertSame('/locations?place=3920&radius=50', $link->attr('href'));
         self::assertSame('Locations im Umkreis von 50 km ansehen', $link->text());
     }
 
@@ -155,7 +155,7 @@ final class NearbyPageTest extends WebTestCase
 
         $crawler = $this->page(self::URL.'?lat=46.02&lng=7.75');
 
-        self::assertSame('/hochzeitslocations?place='.$this->town('Zermatt')->id().'&radius=50', $crawler->filter('.listing-empty a')->attr('href'));
+        self::assertSame('/locations?place='.$this->town('Zermatt')->id().'&radius=50', $crawler->filter('.listing-empty a')->attr('href'));
     }
 
     public function test_nothing_near_a_position_far_from_any_town_links_to_the_plain_listing(): void
@@ -165,7 +165,7 @@ final class NearbyPageTest extends WebTestCase
 
         $crawler = $this->page(self::URL.'?lat=45.60&lng=7.50');
 
-        self::assertSame('/hochzeitslocations', $crawler->filter('.listing-empty a')->attr('href'));
+        self::assertSame('/locations', $crawler->filter('.listing-empty a')->attr('href'));
     }
 
     #[DataProvider('keylessStates')]

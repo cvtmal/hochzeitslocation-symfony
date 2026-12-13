@@ -305,7 +305,8 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
                 $this->venues->forgetDeletedContentKey($content->key); // recreated by an overwrite
             }
             $this->em->flush();
-            $this->commandBus->dispatch(new AssignVenueRegions($number));
+            // RecordContentImport purges the listings once for a run that changed a venue.
+            $this->commandBus->dispatch(new AssignVenueRegions($number, purgeListings: false));
 
             foreach ($newPhotos as [$photo, $stagedPhoto]) {
                 $this->photos->publish($photo, $stagedPhoto, $published);

@@ -40,7 +40,7 @@ final class ContentBlockWriter
     }
 
     /**
-     * @param string                                $subject what the editor edits (`landing.canton.zh`, `listing.intro`), the lock's name
+     * @param string                                $subject what the editor edits (`listing.intro`), the lock's name
      * @param list<string>                          $keys    every key the editor covers; the version is over their rows in all locales
      * @param array<string, array<string, ?string>> $bodies  locale → key → text; a key left out stays as it is
      * @param string                                $version the token the form was loaded with

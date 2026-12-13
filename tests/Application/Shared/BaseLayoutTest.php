@@ -53,7 +53,7 @@ final class BaseLayoutTest extends WebTestCase
         self::assertSelectorExists('[popovertarget="main-menu"]');
         self::assertSelectorExists('#main-menu[popover]');
         self::assertSame(
-            ['/hochzeitslocations', '/#regionen', '/in-meiner-naehe', '/merkliste', '/fuer-locations'],
+            ['/locations', '/#regionen', '/in-meiner-naehe', '/merkliste', '/fuer-locations'],
             $crawler->filter('.site-header__actions a')->each(static fn (Crawler $a): ?string => $a->attr('href')),
         );
         self::assertCount(0, $crawler->filter('.site-header use[href$="#search"]'));
@@ -65,7 +65,7 @@ final class BaseLayoutTest extends WebTestCase
         $crawler = $this->home();
 
         self::assertSame(
-            ['/', '/hochzeitslocations', '/#regionen', '/merkliste', '/in-meiner-naehe'],
+            ['/', '/locations', '/#regionen', '/merkliste', '/in-meiner-naehe'],
             $crawler->filter('.main-menu__list a')->each(static fn (Crawler $a): ?string => $a->attr('href')),
         );
         self::assertSelectorExists('.main-menu__list [data-merkliste-count][hidden]');
@@ -114,8 +114,8 @@ final class BaseLayoutTest extends WebTestCase
     {
         $crawler = $this->home();
 
-        self::assertSame('/hochzeitslocations', $crawler->filter('.site-header__link[aria-current="page"]')->attr('href'));
-        self::assertSame('/hochzeitslocations', $crawler->filter('.main-menu__list a[aria-current="page"]')->attr('href'));
+        self::assertSame('/locations', $crawler->filter('.site-header__link[aria-current="page"]')->attr('href'));
+        self::assertSame('/locations', $crawler->filter('.main-menu__list a[aria-current="page"]')->attr('href'));
 
         foreach (['/merkliste', '/impressum'] as $uri) {
             $crawler = $this->client()->request('GET', $uri);
@@ -214,7 +214,7 @@ final class BaseLayoutTest extends WebTestCase
     private function home(): Crawler
     {
         $this->client = self::createClient();
-        $crawler = $this->client->request('GET', '/hochzeitslocations');
+        $crawler = $this->client->request('GET', '/locations');
         self::assertResponseIsSuccessful();
 
         return $crawler;

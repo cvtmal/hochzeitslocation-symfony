@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Seo\Twig;
 
-use App\Geo\ValueObject\Canton;
 use App\Search\ReadModel\LandingFooter;
-use App\Search\ReadModel\LandingPage;
+use App\Search\ReadModel\LandingPageView;
 use App\Search\ReadModel\ListingPage;
 use App\Search\ReadModel\SearchCriteria;
 use App\Seo\BreadcrumbJsonLd;
 use App\Seo\FaqPageJsonLd;
 use App\Seo\HomeMeta;
 use App\Seo\JsonLdScript;
+use App\Seo\LandingPageMeta;
 use App\Seo\ListingJsonLd;
 use App\Seo\ListingMeta;
 use App\Seo\SiteJsonLd;
@@ -20,7 +20,9 @@ use App\Seo\ValueObject\PageMeta;
 use App\Seo\ValueObject\VenueFacts;
 use App\Seo\VenueJsonLd;
 use App\Seo\VenueMeta;
+use App\Shared\Markdown\MarkdownRenderer;
 use App\Venues\ReadModel\VenueDetail;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\UrlHelper;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -30,8 +32,7 @@ use Twig\Attribute\AsTwigFunction;
  * The seam between pages and Seo. Search and Venues never depend on Seo in PHP: their templates
  * call these functions.
  *
- * - `listing_seo(criteria, page, landing = null)`, `venue_seo(venue)`: the PageMeta for
- *   `seo/_meta.html.twig`; `landing` is the LandingPage the route matched (#17).
+ * - `listing_seo(criteria, page)`, `venue_seo(venue)`: the PageMeta for `seo/_meta.html.twig`.
  * - `home_seo()`: the same for the home page (#36).
  * - `site_jsonld()`, `venue_jsonld(venue)`, `breadcrumb_jsonld(items)`, `listing_jsonld(page)`:
  *   a ready script block; `listing_jsonld` is empty for a page without cards.
@@ -39,7 +40,9 @@ use Twig\Attribute\AsTwigFunction;
  *   `{question, answer}` in page order (the detail page takes them from `venue_faq()`).
  * - `venue_breadcrumb(venue)`: the detail page's trail (#69), Startseite → primary region (else the
  *   full list) → venue; one list feeds the visible breadcrumb and `breadcrumb_jsonld()`.
- * - `footer_landing_cantons()`: the live canton pages for the footer (#17), by name, from the
+ * - `landing_seo(page, count, has_query)`: the PageMeta of a landing page (#66); `faq_jsonld(faq, true)`
+ *   takes its Markdown answers.
+ * - `footer_landing_cantons()`: the hub regions' landing pages for the footer (#66), by name, from the
  *   cache item only, never a query (error pages render it).
  */
 final class SeoExtension
@@ -53,6 +56,10 @@ final class SeoExtension
         private readonly SiteJsonLd $siteJsonLd,
         private readonly VenueJsonLd $venueJsonLd,
         private readonly ListingJsonLd $listingJsonLd,
+        private readonly LandingPageMeta $landingMeta,
+        private readonly MarkdownRenderer $markdown,
+        #[Autowire('%landing.min_venues%')]
+        private readonly int $minVenues,
         private readonly UrlGeneratorInterface $urls,
         private readonly UrlHelper $urlHelper,
         private readonly LandingFooter $landingFooter,
@@ -61,25 +68,22 @@ final class SeoExtension
     }
 
     /**
-     * @return list<array{canton: Canton, slug: string}>
+     * @return list<array{name: string, slug: string}>
      */
     #[AsTwigFunction('footer_landing_cantons')]
     public function footerLandingCantons(): array
     {
-        $cantons = $this->landingFooter->cantons();
+        $hubs = $this->landingFooter->hubs();
         $collator = new \Collator($this->translator->getLocale());
-        usort($cantons, fn (array $a, array $b): int => (int) $collator->compare(
-            $a['canton']->trans($this->translator),
-            $b['canton']->trans($this->translator),
-        ));
+        usort($hubs, static fn (array $a, array $b): int => (int) $collator->compare($a['name'], $b['name']));
 
-        return $cantons;
+        return $hubs;
     }
 
     #[AsTwigFunction('listing_seo')]
-    public function listingSeo(SearchCriteria $criteria, ListingPage $page, ?LandingPage $landing = null): PageMeta
+    public function listingSeo(SearchCriteria $criteria, ListingPage $page): PageMeta
     {
-        return $this->listingMeta->for($criteria, $page, $landing);
+        return $this->listingMeta->for($criteria, $page);
     }
 
     #[AsTwigFunction('home_seo')]
@@ -136,11 +140,22 @@ final class SeoExtension
 
     /**
      * @param list<array{question: string, answer: string}> $items
+     * @param bool                                          $markdown the answers are Markdown (a landing page, #66): render them to HTML, which the FAQ rich result accepts
      */
     #[AsTwigFunction('faq_jsonld', isSafe: ['html'])]
-    public function faqJsonLd(array $items): string
+    public function faqJsonLd(array $items, bool $markdown = false): string
     {
-        return [] === $items ? '' : JsonLdScript::render(FaqPageJsonLd::build($items));
+        if ([] === $items) {
+            return '';
+        }
+        if ($markdown) {
+            $items = array_map(
+                fn (array $item): array => ['question' => $item['question'], 'answer' => trim($this->markdown->render($item['answer']))],
+                $items,
+            );
+        }
+
+        return JsonLdScript::render(FaqPageJsonLd::build($items));
     }
 
     #[AsTwigFunction('listing_jsonld', isSafe: ['html'])]
@@ -149,6 +164,12 @@ final class SeoExtension
         $data = $this->listingJsonLd->build($page);
 
         return null === $data ? '' : JsonLdScript::render($data);
+    }
+
+    #[AsTwigFunction('landing_seo')]
+    public function landingSeo(LandingPageView $page, int $count, bool $hasQuery): PageMeta
+    {
+        return $this->landingMeta->for($page, $count, $hasQuery, $this->minVenues);
     }
 
     private function facts(VenueDetail $venue): VenueFacts

@@ -18,8 +18,9 @@ framework:
         #pools:
             #my.dedicated.cache: null
         pools:
-            # #17: the footer's canton links, written by LandingPages when they change, read by
-            # error pages that must not query. No expiry: a stale list is replaced on the next listing view.
+            # #17, #66: the footer's hub region links, written by LandingPageQuery::hubs() (LandingFooter) when
+            # they change, read by error pages that must not query. No expiry: a stale list is replaced on the
+            # next home page view.
             cache.landing_pages:
                 adapter: cache.app
                 default_lifetime: 0

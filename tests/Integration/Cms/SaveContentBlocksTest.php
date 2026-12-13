@@ -5,21 +5,17 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Cms;
 
 use App\Cms\Command\RefreshContentBlockSnapshot;
-use App\Cms\Command\SaveLandingTexts;
 use App\Cms\Command\SaveTextBlock;
 use App\Cms\CommandHandler\RefreshContentBlockSnapshotHandler;
 use App\Cms\Exception\ContentTooLong;
 use App\Cms\Exception\StaleContentBlocks;
 use App\Cms\Exception\UnknownContentBlock;
-use App\Cms\Exception\UnknownLandingPage;
 use App\Cms\Repository\ContentBlockRepository;
 use App\Cms\ValueObject\ContentVersion;
-use App\Geo\ValueObject\Canton;
 use App\Shared\ReadModel\ContentBlocks;
 use App\Tests\Support\Cms\HoldsAdvisoryLocks;
 use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Tests\Support\Http\RecordingHttpCachePurger;
-use App\Tests\Support\Search\LandingFixtures;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\DriverException;
@@ -45,10 +41,7 @@ final class SaveContentBlocksTest extends KernelTestCase
     use ClockSensitiveTrait;
     use Factories;
     use HoldsAdvisoryLocks;
-    use LandingFixtures;
     use ResetsContentBlocks;
-
-    private const array LANDING_KEYS = ['landing.canton.zh.intro', 'landing.canton.zh.title', 'landing.canton.zh.description'];
 
     private EntityManagerInterface $em;
     private Connection $connection;
@@ -61,7 +54,6 @@ final class SaveContentBlocksTest extends KernelTestCase
         $this->connection = $em->getConnection();
         $this->connection->beginTransaction();
         $this->resetContentBlocks();
-        $this->inCanton(Canton::ZH, 1);
     }
 
     protected function tearDown(): void
@@ -77,31 +69,21 @@ final class SaveContentBlocksTest extends KernelTestCase
 
     public function test_a_save_adds_revises_and_removes_rows(): void
     {
-        $this->dispatch(new SaveLandingTexts('canton.zh', ['de' => ['intro' => "  Hochzeiten am **See**.\n", 'title' => 'Zürich feiert', 'description' => null]], $this->version(self::LANDING_KEYS), ['intro', 'title'], ['de']));
-        self::assertSame(['landing.canton.zh.intro' => 'Hochzeiten am **See**.', 'landing.canton.zh.title' => 'Zürich feiert'], $this->bodies(self::LANDING_KEYS));
+        $this->dispatch(new SaveTextBlock('footer.note', ['de' => "  Bitte **beachten**.\n"], $this->version(['footer.note']), ['de']));
+        self::assertSame(['footer.note' => 'Bitte **beachten**.'], $this->bodies(['footer.note']));
 
-        $this->dispatch(new SaveLandingTexts('canton.zh', ['de' => ['intro' => 'Hochzeiten am **See**.', 'title' => 'Zürich heiratet', 'description' => 'Am See.']], $this->version(self::LANDING_KEYS), ['title', 'description'], ['de']));
-        self::assertSame(['landing.canton.zh.description' => 'Am See.', 'landing.canton.zh.intro' => 'Hochzeiten am **See**.', 'landing.canton.zh.title' => 'Zürich heiratet'], $this->bodies(self::LANDING_KEYS));
+        $this->dispatch(new SaveTextBlock('footer.note', ['de' => 'Bitte vormerken.'], $this->version(['footer.note']), ['de']));
+        self::assertSame(['footer.note' => 'Bitte vormerken.'], $this->bodies(['footer.note']));
 
-        $this->dispatch(new SaveLandingTexts('canton.zh', ['de' => ['intro' => null, 'title' => "  \n", 'description' => '']], $this->version(self::LANDING_KEYS), ['intro', 'title', 'description'], ['de']));
-        self::assertSame([], $this->bodies(self::LANDING_KEYS));
-    }
-
-    public function test_a_key_left_out_of_the_texts_stays_as_it_is(): void
-    {
-        $this->dispatch(new SaveLandingTexts('canton.zh', ['de' => ['intro' => 'Am See.', 'title' => 'Zürich feiert']], $this->version(self::LANDING_KEYS), ['intro', 'title'], ['de']));
-        $this->dispatch(new SaveLandingTexts('canton.zh', ['de' => ['title' => null]], $this->version(self::LANDING_KEYS), ['title'], ['de']));
-
-        self::assertSame(['landing.canton.zh.intro' => 'Am See.'], $this->bodies(self::LANDING_KEYS));
+        $this->dispatch(new SaveTextBlock('footer.note', ['de' => "  \n"], $this->version(['footer.note']), ['de']));
+        self::assertSame([], $this->bodies(['footer.note']));
     }
 
     public function test_the_audit_row_names_the_subject_locales_and_fields_only(): void
     {
-        $this->dispatch(new SaveLandingTexts('canton.zh', ['de' => ['intro' => 'Ein geheimer Text', 'title' => 'Zürich feiert', 'description' => null]], $this->version(self::LANDING_KEYS), ['intro', 'title'], ['de']));
         $this->dispatch(new SaveTextBlock('footer.note', ['de' => 'Ein geheimer Hinweis'], $this->version(['footer.note']), ['de']));
 
         self::assertSame([
-            ['command' => SaveLandingTexts::class, 'subject_type' => 'landing_page', 'subject_id' => 'canton.zh', 'changes' => ['fields' => ['intro', 'title'], 'locales' => ['de']]],
             ['command' => SaveTextBlock::class, 'subject_type' => 'content_block', 'subject_id' => 'footer.note', 'changes' => ['fields' => ['body'], 'locales' => ['de']]],
         ], $this->auditRows());
         self::assertStringNotContainsString('geheim', (string) $this->connection->fetchOne('SELECT string_agg(changes::text, \' \') FROM admin_audit_log'));
@@ -116,9 +98,9 @@ final class SaveContentBlocksTest extends KernelTestCase
         self::assertSame('Bitte beachten.', $this->contentBlocks()->peek('footer.note', 'de'));
         self::assertSame(['de' => ['footer.note' => 'Bitte beachten.']], $this->storedBlocks(), 'The pool holds the rebuilt snapshot, not a deleted item (P4).');
 
-        $this->dispatch(new SaveLandingTexts('canton.zh', ['de' => ['intro' => 'Am See.']], $this->version(self::LANDING_KEYS), ['intro'], ['de']));
+        $this->dispatch(new SaveTextBlock('listing.intro', ['de' => 'Am See.'], $this->version(['listing.intro']), ['de']));
         self::assertSame($purges + 2, $this->purger()->listings);
-        self::assertSame('Am See.', $this->contentBlocks()->text('landing.canton.zh.intro', 'de'));
+        self::assertSame('Am See.', $this->contentBlocks()->peek('listing.intro', 'de'));
 
         $this->dispatch(new SaveTextBlock('footer.note', ['de' => null], $this->version(['footer.note']), ['de']));
         self::assertSame($purges + 3, $this->purger()->listings);
@@ -197,16 +179,16 @@ final class SaveContentBlocksTest extends KernelTestCase
 
     public function test_a_stale_version_throws_and_writes_nothing(): void
     {
-        $loaded = $this->version(self::LANDING_KEYS);
-        $this->dispatch(new SaveLandingTexts('canton.zh', ['de' => ['title' => 'Zürich feiert']], $loaded, ['title'], ['de']));
+        $loaded = $this->version(['footer.note']);
+        $this->dispatch(new SaveTextBlock('footer.note', ['de' => 'Bitte beachten.'], $loaded, ['de']));
         $purges = $this->purger()->listings;
         $audits = \count($this->auditRows());
 
-        $failure = $this->failure(new SaveLandingTexts('canton.zh', ['de' => ['title' => 'Zürich heiratet', 'intro' => 'Am See.']], $loaded, ['title', 'intro'], ['de']));
+        $failure = $this->failure(new SaveTextBlock('footer.note', ['de' => 'Bitte vormerken.'], $loaded, ['de']));
 
         self::assertInstanceOf(StaleContentBlocks::class, $failure);
-        self::assertSame('landing.canton.zh', $failure->subject);
-        self::assertSame(['landing.canton.zh.title' => 'Zürich feiert'], $this->bodies(self::LANDING_KEYS));
+        self::assertSame('footer.note', $failure->subject);
+        self::assertSame(['footer.note' => 'Bitte beachten.'], $this->bodies(['footer.note']));
         self::assertSame($purges, $this->purger()->listings);
         self::assertCount($audits, $this->auditRows());
     }
@@ -246,27 +228,20 @@ final class SaveContentBlocksTest extends KernelTestCase
 
     public function test_the_token_of_database_rows_equals_the_token_of_the_entities(): void
     {
-        self::assertSame(hash('sha256', ''), $this->version(self::LANDING_KEYS), 'No rows give the token of the empty string.');
+        $keys = ['footer.note', 'listing.intro'];
+        self::assertSame(hash('sha256', ''), $this->version($keys), 'No rows give the token of the empty string.');
 
-        $this->dispatch(new SaveLandingTexts('canton.zh', ['de' => ['intro' => 'Am See.', 'title' => 'Zürich feiert']], $this->version(self::LANDING_KEYS), ['intro', 'title'], ['de']));
+        $this->dispatch(new SaveTextBlock('footer.note', ['de' => 'Bitte beachten.'], $this->version(['footer.note']), ['de']));
+        $this->dispatch(new SaveTextBlock('listing.intro', ['de' => 'Am See.'], $this->version(['listing.intro']), ['de']));
 
         $repository = self::getContainer()->get(ContentBlockRepository::class);
         self::assertInstanceOf(ContentBlockRepository::class, $repository);
-        $managed = $repository->byKeys(self::LANDING_KEYS);
+        $managed = $repository->byKeys($keys);
         self::assertCount(2, $managed);
-        self::assertSame($this->version(self::LANDING_KEYS), ContentVersion::of($managed), 'The entities still holding the clock\'s microseconds give the database rows\' token.');
+        self::assertSame($this->version($keys), ContentVersion::of($managed), 'The entities still holding the clock\'s microseconds give the database rows\' token.');
 
         $this->em->clear();
-        self::assertSame($this->version(self::LANDING_KEYS), ContentVersion::of($repository->byKeys(self::LANDING_KEYS)));
-    }
-
-    public function test_an_unknown_landing_page_throws(): void
-    {
-        foreach (['canton.be', 'canton.zh.title', 'kanton.zh', 'town.00000000-0000-0000-0000-000000000000'] as $keyPrefix) {
-            $failure = $this->failure(new SaveLandingTexts($keyPrefix, ['de' => ['title' => 'Titel']], hash('sha256', ''), ['title'], ['de']));
-            self::assertInstanceOf(UnknownLandingPage::class, $failure, $keyPrefix);
-        }
-        self::assertSame(0, (int) $this->connection->fetchOne('SELECT count(*) FROM content_blocks'));
+        self::assertSame($this->version($keys), ContentVersion::of($repository->byKeys($keys)));
     }
 
     public function test_an_unknown_text_block_throws(): void
@@ -280,20 +255,16 @@ final class SaveContentBlocksTest extends KernelTestCase
     public function test_a_text_over_its_limit_is_refused_and_nothing_is_written(): void
     {
         $purges = $this->purger()->listings;
-        $title = str_repeat('ä', 59).'😀';
+        $body = str_repeat('ä', 299).'😀';
 
-        $failure = $this->failure(new SaveLandingTexts('canton.zh', ['de' => ['intro' => 'Am See.', 'title' => $title.'x']], $this->version(self::LANDING_KEYS), ['intro', 'title'], ['de']));
-        self::assertInstanceOf(ContentTooLong::class, $failure);
-        self::assertSame(['title', 'de', 60], [$failure->field, $failure->locale, $failure->maxLength]);
-        self::assertSame([], $this->bodies(self::LANDING_KEYS));
-
-        $failure = $this->failure(new SaveTextBlock('footer.note', ['de' => str_repeat('a', 301)], $this->version(['footer.note']), ['de']));
+        $failure = $this->failure(new SaveTextBlock('footer.note', ['de' => $body.'x'], $this->version(['footer.note']), ['de']));
         self::assertInstanceOf(ContentTooLong::class, $failure);
         self::assertSame(['body', 'de', 300], [$failure->field, $failure->locale, $failure->maxLength]);
+        self::assertSame([], $this->bodies(['footer.note']));
         self::assertSame($purges, $this->purger()->listings);
 
-        $this->dispatch(new SaveLandingTexts('canton.zh', ['de' => ['title' => '  '.$title."\n"]], $this->version(self::LANDING_KEYS), ['title'], ['de']));
-        self::assertSame(['landing.canton.zh.title' => $title], $this->bodies(self::LANDING_KEYS), 'The limit counts code points of the trimmed text.');
+        $this->dispatch(new SaveTextBlock('footer.note', ['de' => '  '.$body."\n"], $this->version(['footer.note']), ['de']));
+        self::assertSame(['footer.note' => $body], $this->bodies(['footer.note']), 'The limit counts code points of the trimmed text.');
     }
 
     /** The refresh waits for the snapshot lock and gives up, as it would on a failing database. */
@@ -362,7 +333,7 @@ final class SaveContentBlocksTest extends KernelTestCase
      */
     private function auditRows(): array
     {
-        $rows = $this->connection->fetchAllAssociative("SELECT command, subject_type, subject_id, changes FROM admin_audit_log WHERE subject_type IN ('landing_page', 'content_block') ORDER BY created_at, id");
+        $rows = $this->connection->fetchAllAssociative("SELECT command, subject_type, subject_id, changes FROM admin_audit_log WHERE subject_type = 'content_block' ORDER BY created_at, id");
 
         return array_map(static fn (array $row): array => [
             'command' => (string) $row['command'],
