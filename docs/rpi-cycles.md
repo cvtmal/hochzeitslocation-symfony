@@ -101,7 +101,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 74 | `multi-inquiry` | W2 | R-34 | 62, 65, 66 | `inquiries` (batch) | — | Research | M | ✅ Done |
 | 75 | `text-import` | W2 | R-36 | 66 | — (data only) | G16 | Plan | S | ✅ Done |
 | 76 | `landing-admin` | W2 | R-4, R-5, R-20 | 60, 66 | creates `landing_page_slug_history` (D-033) | — | Research | M | ✅ Done |
-| 77 | `profile-prices-content` | W3 | R-8, R-12, R-13 | 70, 71 | — | — | Plan | M | Open |
+| 77 | `profile-prices-content` | W3 | R-8, R-12, R-13 | 70, 71 | — | — | Plan | M | ✅ Done |
 | 78 | `filter-set` | W3 | R-16 | 59, 66, 70 | — | — | Research | M | ✅ Done |
 | 79 | `form-ausstattung` | W4 | R-14, R-16 | 70, 77, 78 | `venues`, `taxonomy_terms`, `venue_terms`, `rooms` | — | Research | L | Open |
 | 80 | `guides` | W4 | R-38, R-39, R-19, R-25 | 66, 67 | creates `guides`, `authors` | — | Research | M | Open |
