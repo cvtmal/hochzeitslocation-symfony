@@ -14,6 +14,7 @@ use App\Cms\ValueObject\FormAreas;
 use App\Cms\ValueObject\VenueCard;
 use App\Cms\ValueObject\VenueCardSaveOutcome;
 use App\Cms\ValueObject\VenueNumber;
+use App\Shared\Security\ContentSecurityPolicy;
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\LocalizedRoutes;
 use App\Venues\ValueObject\GooglePlaceId;
@@ -32,9 +33,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * (D9, D24). A save redirects to `…/{number}#<anchor>`; a failed one re-renders the page with that card
  * bound (422, or 409 for a stale save) and the others fresh. Input equal to what was loaded dispatches
  * nothing, so an idle click leaves no audit row and no `cms_edited_at` (D11).
+ *
+ * Every route carries the CSP `pinmap` (#85): the page and every failed card save render the address card's
+ * swisstopo pin map.
  */
 #[IsGranted('ROLE_EDITOR')]
-#[Route('/admin/locations/{number}', requirements: ['number' => VenueNumber::REQUIREMENT], options: [LocalizedRoutes::UNLOCALIZED => true])]
+#[Route('/admin/locations/{number}', requirements: ['number' => VenueNumber::REQUIREMENT], defaults: [ContentSecurityPolicy::ROUTE_ATTRIBUTE => ContentSecurityPolicy::PIN_MAP], options: [LocalizedRoutes::UNLOCALIZED => true])]
 final class VenueEditController extends AbstractController
 {
     private const int HISTORY_LIMIT = 3;

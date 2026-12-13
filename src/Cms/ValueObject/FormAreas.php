@@ -45,6 +45,11 @@ final readonly class FormAreas
             ['Name', 'basics', 'name'],
             ['Firmenname (rechtlich)', 'billing', 'legalName'],
             ['Rechnungsadresse', 'billing', 'billingAddress'],
+            ['Adresse (Strasse, PLZ, Ort)', 'address', 'town'],
+            ['Adresse (Strasse, PLZ, Ort)', 'address', 'street'],
+            ['Adresse (Strasse, PLZ, Ort)', 'address', 'canton'],
+            ['Adresse (Strasse, PLZ, Ort)', 'address', 'lat'],
+            ['Adresse (Strasse, PLZ, Ort)', 'address', 'lng'],
             ['Haupt-Art', 'terms', 'mainKind'],
             ['Weitere Arten', 'terms', 'kind'],
             ['Lage', 'terms', 'setting'],
@@ -160,6 +165,13 @@ final readonly class FormAreas
             ['Parkplätze', 'wedding', 'amenity:parking'],
             ['Hinweis Parkieren / Anfahrt', 'texts', 'texts.de.parkingText'],
             ['Shuttle möglich', 'wedding', 'amenity:shuttle'],
+            ['Distanzen Bahnhof, Autobahn, Flughafen', 'address', 'stationKm'],
+            ['Distanzen Bahnhof, Autobahn, Flughafen', 'address', 'stationName'],
+            ['Distanzen Bahnhof, Autobahn, Flughafen', 'address', 'highwayKm'],
+            ['Distanzen Bahnhof, Autobahn, Flughafen', 'address', 'highwayName'],
+            ['Distanzen Bahnhof, Autobahn, Flughafen', 'address', 'airportKm'],
+            ['Distanzen Bahnhof, Autobahn, Flughafen', 'address', 'airportName'],
+            ['ÖV-Anbindung', 'address', 'stationKm'],
         ],
         13 => [
             ['Partner-Dienstleister', 'partners', 'rows'],
@@ -185,13 +197,12 @@ final readonly class FormAreas
 
     /**
      * Fields of the tab whose type or values the editor does not have yet → [cycle that brings them, reason].
-     * #85 (geo-auto) computes its rows; #83 (form-cleanup, R-15) gave its rows their shape, «Häufige Fragen» the card `faq`.
+     * Empty since #85 (geo-auto) registered the address, the distances and «ÖV-Anbindung» (the station distance);
+     * #83 (form-cleanup, R-15) gave its rows their shape, «Häufige Fragen» the card `faq`.
+     *
+     * @var array<string, array{int, string}>
      */
-    public const PENDING = [
-        'Adresse (Strasse, PLZ, Ort)' => [85, 'canton and coordinates come from swisstopo'],
-        'Distanzen Bahnhof, Autobahn, Flughafen' => [85, 'computed from the coordinates'],
-        'ÖV-Anbindung' => [85, 'computed from the station distance'],
-    ];
+    public const PENDING = [];
 
     /**
      * The index "Felder nach Bereich": the areas in tab order, each with its fields (once each) and the link

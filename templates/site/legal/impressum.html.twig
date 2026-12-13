@@ -1,5 +1,6 @@
 {#
     /impressum (#18, Q5). Variables: site (operator, street, postcode, city, uid, email) from the `site.*` parameters.
+    The last paragraph credits the geodata sources of #85 (swisstopo, BAV, ASTRA, BAZL).
 #}
 {% extends 'base.html.twig' %}
 
@@ -21,5 +22,8 @@
             <h2>{{ 'legal.imprint.contact'|trans({}, 'shared') }}</h2>
             <p><a href="mailto:{{ site.email }}">{{ site.email }}</a></p>
         </section>
+        <div class="legal__section">
+            <p>{{ 'legal.imprint.data_sources'|trans({}, 'shared') }}</p>
+        </div>
     </div>
 {% endblock %}

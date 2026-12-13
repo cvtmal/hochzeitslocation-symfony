@@ -32,6 +32,8 @@ final class LocationForms
         ];
         if (LocationCard::Address === $card) {
             $options['town_lookup_url'] = $this->urls->generate('portal_api_towns');
+            // #85 (R-45, R-47): no canton select, lat/lng hidden for the pin map.
+            $options['staff'] = false;
         }
 
         return $this->forms->createNamed($card->formName(), $card->formType(), $card->dataClass()::from($edit), $options);

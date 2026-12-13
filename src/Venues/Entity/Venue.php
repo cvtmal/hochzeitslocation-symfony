@@ -154,6 +154,16 @@ class Venue
     #[ORM\Column(type: Types::STRING, length: 150, nullable: true)]
     private ?string $airportName = null;
 
+    /** A pair set by hand (#85): the computation from the coordinates leaves it alone. */
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $distanceStationManual = false;
+
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $distanceHighwayManual = false;
+
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $distanceAirportManual = false;
+
     #[ORM\Column(type: Types::STRING, length: 16, nullable: true)]
     private ?string $phone = null;
 
@@ -407,6 +417,17 @@ class Venue
         $this->highwayName = $highwayName;
         $this->distanceAirportKm = $airportKm;
         $this->airportName = $airportName;
+        $this->touch();
+    }
+
+    /**
+     * Which distance pairs a person set by hand (#85); Venues\VenueDistances leaves those alone.
+     */
+    public function changeDistanceFlags(bool $station, bool $highway, bool $airport): void
+    {
+        $this->distanceStationManual = $station;
+        $this->distanceHighwayManual = $highway;
+        $this->distanceAirportManual = $airport;
         $this->touch();
     }
 
@@ -730,6 +751,21 @@ class Venue
     public function airportName(): ?string
     {
         return $this->airportName;
+    }
+
+    public function isDistanceStationManual(): bool
+    {
+        return $this->distanceStationManual;
+    }
+
+    public function isDistanceHighwayManual(): bool
+    {
+        return $this->distanceHighwayManual;
+    }
+
+    public function isDistanceAirportManual(): bool
+    {
+        return $this->distanceAirportManual;
     }
 
     public function phone(): ?string

@@ -60,7 +60,7 @@ unpack() {
 
 check_contents() {
     for file in .env public/.htaccess public/.user.ini public/index.php bin/deploy bin/cron-midnight \
-        bin/cron-cache-guard bin/cron-daily bin/cron-lock.sh data/geo/towns.csv \
+        bin/cron-cache-guard bin/cron-daily bin/cron-lock.sh data/geo/towns.csv data/geo/transport_points.csv \
         public/assets/manifest.json public/admin-build/.vite/manifest.json; do
         [ -e "$CHECK/$file" ] || fail "the tarball lacks $file"
     done
@@ -120,6 +120,8 @@ boot() {
     database_exists=1
     must "the migrations run" doctrine:migrations:migrate --allow-no-migration
     must "the towns import" app:geo:import-towns
+    must "the transport points import" app:geo:import-transport-points
+    must "the distance computation" app:venues:compute-distances
     must "the region recomputation" app:venues:recompute-regions
 }
 

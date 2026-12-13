@@ -6,6 +6,7 @@ namespace App\Venues\CommandHandler;
 
 use App\Geo\Entity\Canton;
 use App\Geo\Entity\Town;
+use App\Geo\SwisstopoGeocoder;
 use App\Shared\Messenger\CommandHandlerInterface;
 use App\Venues\Command\AssignVenueRegions;
 use App\Venues\Command\RelocateVenue;
@@ -16,6 +17,7 @@ use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\TownResolver;
 use App\Venues\ValueObject\TownText;
+use App\Venues\VenueDistances;
 use App\Venues\VenueEditing;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -34,6 +36,13 @@ use Symfony\Component\Messenger\MessageBusInterface;
  *    returns before close() and an idle click blocks no import.
  * 5. The canton follows the town, else stands alone; once either exists the region text,
  *    meant only for a venue without a canton, is cleared.
+ * 6. Distances (#85, P-5, P-6): a pair the form changed is set by hand (its `distance_*_manual`
+ *    flag), unless both its fields were emptied, which clears the flag. The pairs are computed
+ *    again (VenueDistances, never a manual pair) when the coordinates moved or a pair was emptied.
+ * 7. Geocoding (#85, R-45, P-2): a changed street, ZIP or town with a street and a town, and with
+ *    the pin left alone, asks swisstopo for the address. A hit becomes the coordinates; a miss
+ *    takes the town centre and flags it, so the card shows its town-centre hint. A moved pin
+ *    always wins and asks nothing; so does "Ortsmitte übernehmen".
  */
 final class RelocateVenueHandler implements CommandHandlerInterface
 {
@@ -43,6 +52,8 @@ final class RelocateVenueHandler implements CommandHandlerInterface
         private readonly TownResolver $towns,
         private readonly EntityManagerInterface $em,
         private readonly MessageBusInterface $commandBus,
+        private readonly VenueDistances $distances,
+        private readonly SwisstopoGeocoder $geocoder,
     ) {
     }
 
@@ -59,6 +70,10 @@ final class RelocateVenueHandler implements CommandHandlerInterface
         } else {
             [$lat, $lng] = [$command->lat, $command->lng];
             $fromTown = $venue->coordinatesFromTown() && null !== $lat && $lat === $venue->lat() && $lng === $venue->lng();
+            if (null !== $town && null !== $zip && self::asksGeocoder($command)) {
+                $point = $this->geocoder->locate(trim((string) $command->street), $zip, $town->name());
+                [$lat, $lng, $fromTown] = null === $point ? [$town->lat(), $town->lng(), true] : [$point->lat, $point->lng, false];
+            }
         }
         if (null !== $town && (null === $lat || null === $lng)) {
             throw VenueRuleViolation::coordinatesRequired();
@@ -72,10 +87,12 @@ final class RelocateVenueHandler implements CommandHandlerInterface
             $regions[$locale] = $hasCantonAfter ? null : self::blankToNull($command->regions[$locale] ?? null);
         }
 
-        if ($this->unchanged($venue, $command, $town, $zip, $canton, $lat, $lng, $fromTown, $rows, $regions)) {
+        [$manual, $emptied] = self::distanceFlags($venue, $command);
+        if ($this->unchanged($venue, $command, $town, $zip, $canton, $lat, $lng, $fromTown, $rows, $regions, $manual)) {
             return;
         }
 
+        $moved = $lat !== $venue->lat() || $lng !== $venue->lng();
         $venue->relocate($town, $zip, $command->street, $lat, $lng, $canton, $fromTown);
         $venue->changeDistances(
             $command->stationKm,
@@ -85,6 +102,10 @@ final class RelocateVenueHandler implements CommandHandlerInterface
             $command->airportKm,
             $command->airportName,
         );
+        $venue->changeDistanceFlags(...$manual);
+        if ($moved || $emptied) {
+            $this->distances->recompute($venue);
+        }
         foreach ($rows as $locale => $row) {
             if ($row->region() !== $regions[$locale]) {
                 $row->changeRegion($regions[$locale]);
@@ -127,8 +148,52 @@ final class RelocateVenueHandler implements CommandHandlerInterface
     }
 
     /**
+     * The address changed, the pin did not, and there is a street to look up.
+     */
+    private static function asksGeocoder(RelocateVenue $command): bool
+    {
+        $changed = $command->changedFields;
+
+        return [] !== array_intersect(['street', 'zip', 'town'], $changed)
+            && !\in_array('lat', $changed, true)
+            && !\in_array('lng', $changed, true)
+            && null !== self::blankToNull($command->street);
+    }
+
+    /**
+     * The manual flags after the save (station, motorway exit, airport) and whether a pair was emptied.
+     * A pair the form did not change keeps its flag.
+     *
+     * @return array{array{bool, bool, bool}, bool}
+     */
+    private static function distanceFlags(Venue $venue, RelocateVenue $command): array
+    {
+        $pairs = [
+            [$venue->isDistanceStationManual(), 'stationKm', 'stationName', $command->stationKm, $command->stationName],
+            [$venue->isDistanceHighwayManual(), 'highwayKm', 'highwayName', $command->highwayKm, $command->highwayName],
+            [$venue->isDistanceAirportManual(), 'airportKm', 'airportName', $command->airportKm, $command->airportName],
+        ];
+
+        $manual = [];
+        $emptied = false;
+        foreach ($pairs as [$current, $kmField, $nameField, $km, $name]) {
+            if (!\in_array($kmField, $command->changedFields, true) && !\in_array($nameField, $command->changedFields, true)) {
+                $manual[] = $current;
+            } elseif (null === self::blankToNull($km) && null === self::blankToNull($name)) {
+                $manual[] = false;
+                $emptied = true;
+            } else {
+                $manual[] = true;
+            }
+        }
+
+        return [[$manual[0], $manual[1], $manual[2]], $emptied];
+    }
+
+    /**
      * @param array<string, VenueTranslation> $rows
      * @param array<string, ?string>          $regions locale → the region after the save
+     * @param array{bool, bool, bool}         $manual  the distance flags after the save
      */
     private function unchanged(
         Venue $venue,
@@ -141,6 +206,7 @@ final class RelocateVenueHandler implements CommandHandlerInterface
         bool $fromTown,
         array $rows,
         array $regions,
+        array $manual,
     ): bool {
         $cantonAfter = $town?->canton()->code() ?? $canton?->code();
         foreach ($rows as $locale => $row) {
@@ -161,7 +227,8 @@ final class RelocateVenueHandler implements CommandHandlerInterface
             && $venue->distanceHighwayKm() === self::toFloat($command->highwayKm)
             && $venue->highwayName() === $command->highwayName
             && $venue->distanceAirportKm() === self::toFloat($command->airportKm)
-            && $venue->airportName() === $command->airportName;
+            && $venue->airportName() === $command->airportName
+            && [$venue->isDistanceStationManual(), $venue->isDistanceHighwayManual(), $venue->isDistanceAirportManual()] === $manual;
     }
 
     private static function toFloat(?string $decimal): ?float

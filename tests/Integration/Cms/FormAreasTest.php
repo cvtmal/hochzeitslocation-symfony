@@ -31,12 +31,8 @@ final class FormAreasTest extends KernelTestCase
 
     private const string FIXTURE = __DIR__.'/../../Fixtures/Cms/ausstattung.csv';
 
-    /** What #85 (geo-auto) still has to reshape; #83 emptied its rows, «Häufige Fragen» is the card `faq` (Phase 7). */
-    private const array PENDING = [
-        'Adresse (Strasse, PLZ, Ort)' => 85,
-        'Distanzen Bahnhof, Autobahn, Flughafen' => 85,
-        'ÖV-Anbindung' => 85,
-    ];
+    /** Nothing left: #83 and #85 (geo-auto) emptied their rows, «Häufige Fragen» is the card `faq` (Phase 7). */
+    private const array PENDING = [];
 
     /** A value of the tab → the label the editor shows instead, because .claude/rules/i18n.md says "du", never ihr/euch. */
     private const array WORDING = [
@@ -55,25 +51,11 @@ final class FormAreasTest extends KernelTestCase
             'texts.de.metaDescription' => 'SEO snippet of the profile page; no fact of the venue',
         ],
         'address' => [
-            'town' => 'PENDING #85 «Adresse (Strasse, PLZ, Ort)»',
-            'canton' => 'PENDING #85 «Adresse»: the canton comes from swisstopo',
-            'street' => 'PENDING #85 «Adresse (Strasse, PLZ, Ort)»',
-            'lat' => 'PENDING #85 «Adresse»: the coordinates come from swisstopo',
-            'lng' => 'PENDING #85 «Adresse»: the coordinates come from swisstopo',
-            'stationKm' => 'PENDING #85 «Distanzen Bahnhof, Autobahn, Flughafen»',
-            'stationName' => 'PENDING #85 «Distanzen Bahnhof, Autobahn, Flughafen»',
-            'highwayKm' => 'PENDING #85 «Distanzen Bahnhof, Autobahn, Flughafen»',
-            'highwayName' => 'PENDING #85 «Distanzen Bahnhof, Autobahn, Flughafen»',
-            'airportKm' => 'PENDING #85 «Distanzen Bahnhof, Autobahn, Flughafen»',
-            'airportName' => 'PENDING #85 «Distanzen Bahnhof, Autobahn, Flughafen»',
             'useTownCentre' => 'an action button (copy the town centre), stores nothing',
             'regions.de' => 'legacy free-text region, shown only without town and canton (#21); not in these views',
         ],
         'terms' => [
             'aperoLocation' => 'Mentor T-3/T-34 «Apéro-Location»; no form fact of «Ausstattung»',
-        ],
-        'wedding' => [
-            'amenity:public_transport' => 'PENDING #85 «ÖV-Anbindung», computed from the station distance',
         ],
         'google' => [
             'ratingHidden' => 'staff switch that hides the Google stars; no fact of the venue',
@@ -162,10 +144,9 @@ final class FormAreasTest extends KernelTestCase
         }
 
         self::assertSame([], array_values(array_intersect(array_keys(FormAreas::PENDING), $registered)));
-        self::assertSame(self::PENDING, array_map(static fn (array $pending): int => $pending[0], FormAreas::PENDING));
-        foreach (FormAreas::PENDING as $field => [, $reason]) {
-            self::assertNotSame('', $reason, $field);
-        }
+        // A row with a blank reason drops out of the filter and fails the comparison.
+        $withReason = array_filter(FormAreas::PENDING, static fn (array $pending): bool => '' !== $pending[1]);
+        self::assertSame(self::PENDING, array_map(static fn (array $pending): int => $pending[0], $withReason));
     }
 
     public function test_every_card_field_has_a_row_in_the_tab(): void

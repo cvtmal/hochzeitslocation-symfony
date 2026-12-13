@@ -1,0 +1,8 @@
+kind,ref,name,lat,lng
+airport,LSGG,Flughafen Genf,46.238064,6.108950
+airport,LSZH,Flughafen Zürich,47.458056,8.548056
+motorway_exit,26 Emmen-Süd,Emmen-Süd,47.064510,8.290630
+motorway_exit,28 Kriens,Kriens,47.036480,8.296710
+station,8505000,Luzern,47.050170,8.310230
+station,8505012,Kriens Mattenhof,47.032640,8.289750
+station,8505013,Horw,47.016990,8.309140

@@ -11,6 +11,7 @@ legal:
         operator: Betreiberin
         uid: 'UID-Nr.: {uid}'
         contact: Kontakt
+        data_sources: 'Datenquellen: © swisstopo, öV-Haltestellen Bundesamt für Verkehr BAV, Bundesamt für Strassen ASTRA, Bundesamt für Zivilluftfahrt BAZL'
     privacy:
         link: Datenschutz
         title: Datenschutz

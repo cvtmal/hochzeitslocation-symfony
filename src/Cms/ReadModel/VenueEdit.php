@@ -21,6 +21,8 @@ use App\Venues\ValueObject\VenueKind;
  *   which is the town's when there is a town.
  * - `coordinatesFromTown` (L1): the coordinates are the town centre ("Ortsmitte übernehmen"), so the public
  *   page shows no map; `townCentreHint()` names the town for the editor's hint.
+ * - `stationManual`, `highwayManual`, `airportManual` (#85): the distance pair was set by hand, so the
+ *   computation from the coordinates leaves it alone.
  * - `terms` has a key for every `TermGroup` (codes in `position` order, `[]` when none); `mainTerms` holds
  *   the main code of a group that has one (setting). `mainKind` is the
  *   Haupt-Art (`venues.main_kind`, #59), null while a draft has none; `aperoLocation` is `venues.apero_location`.
@@ -67,6 +69,9 @@ final readonly class VenueEdit
         public ?string $highwayName,
         public ?string $airportKm,
         public ?string $airportName,
+        public bool $stationManual,
+        public bool $highwayManual,
+        public bool $airportManual,
         public ?string $phone,
         public ?string $inquiryEmail,
         public ?string $website,

@@ -17,7 +17,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * debug branch here, and a page re-rendered at 422 keeps its CSP.
  *
  * One route (`nearby`, #52) opts in through its `_csp` default; the detail page's rating (#53) sets
- * `google_places` per response; everything else keeps `POLICY`.
+ * `google_places` per response; the venue editors (#85) opt into `pinmap`, which is `POLICY` with the
+ * swisstopo tile host in `img-src` and keeps the nonce; everything else keeps `POLICY`.
  */
 #[AsEventListener(event: KernelEvents::RESPONSE, priority: -10)]
 final class SecurityHeadersListener
@@ -52,17 +53,21 @@ final class SecurityHeadersListener
             $headers->set('Content-Security-Policy', match (true) {
                 $maps => ContentSecurityPolicy::GOOGLE_MAPS_POLICY,
                 ContentSecurityPolicy::GOOGLE_PLACES === $csp => ContentSecurityPolicy::GOOGLE_PLACES_POLICY,
-                default => $this->policy(),
+                default => $this->policy(ContentSecurityPolicy::PIN_MAP === $csp),
             });
         }
     }
 
-    private function policy(): string
+    private function policy(bool $pinMap): string
     {
+        $policy = $pinMap
+            ? str_replace("img-src 'self'", "img-src 'self' ".ContentSecurityPolicy::PIN_MAP_TILE_HOST, self::POLICY)
+            : self::POLICY;
+
         if (!$this->nonce->used()) {
-            return self::POLICY;
+            return $policy;
         }
 
-        return str_replace("script-src 'self'", \sprintf("script-src 'self' 'nonce-%s'", $this->nonce->value()), self::POLICY);
+        return str_replace("script-src 'self'", \sprintf("script-src 'self' 'nonce-%s'", $this->nonce->value()), $policy);
     }
 }

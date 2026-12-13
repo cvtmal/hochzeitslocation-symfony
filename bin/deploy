@@ -133,6 +133,8 @@ install_release() {
     drop_compiled_cache || die "files are live but var/cache/prod could not be emptied, run: $recover"
     console "$APP" cache:warmup || die "files are live but cache:warmup failed, run: $recover"
     console "$APP" app:geo:import-towns || die "files are live but the towns import failed"
+    console "$APP" app:geo:import-transport-points || die "files are live but the transport points import failed, run: cd $APP && $PHP bin/console app:geo:import-transport-points"
+    console "$APP" app:venues:compute-distances || die "files are live but the distance computation failed, run: cd $APP && $PHP bin/console app:venues:compute-distances"
     console "$APP" app:venues:recompute-regions || die "files are live but the region recomputation failed, run: cd $APP && $PHP bin/console app:venues:recompute-regions"
     purge_cache "$APP" || die "files are live but the HTTP cache could not be cleared, run bin/deploy purge"
 

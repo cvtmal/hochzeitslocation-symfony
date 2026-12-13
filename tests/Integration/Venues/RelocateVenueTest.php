@@ -36,7 +36,8 @@ final class RelocateVenueTest extends KernelTestCase
     {
         $venue = $this->venueWithoutAddress();
 
-        $this->relocate($venue, town: '8706 Meilen', street: 'Seestrasse 5', lat: 47.27, lng: 8.64);
+        // Typed coordinates win over the address (#85): the card changed them with the town and street.
+        $this->relocate($venue, changed: ['town', 'street', 'lat', 'lng'], town: '8706 Meilen', street: 'Seestrasse 5', lat: 47.27, lng: 8.64);
 
         $saved = $this->reload($venue);
         self::assertSame('Meilen', $saved->town()?->name());
@@ -48,7 +49,7 @@ final class RelocateVenueTest extends KernelTestCase
         self::assertFalse($saved->coordinatesFromTown());
         self::assertNotNull($saved->cmsEditedAt());
         self::assertSame([$venue->number()], $this->purger()->venues);
-        self::assertSame(['changed' => ['town']], $this->auditRows($venue->number())[0]['changes']);
+        self::assertSame(['changed' => ['town', 'street', 'lat', 'lng']], $this->auditRows($venue->number())[0]['changes']);
     }
 
     public function test_the_typed_zip_of_a_town_with_several_is_kept(): void

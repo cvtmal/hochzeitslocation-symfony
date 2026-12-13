@@ -11,6 +11,7 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  * The test environment's HTTP transport (framework.yaml, when@test: mock_response_factory),
  * under every client, so no test can reach Wix or anything else (#32 PD10). A test registers
  * the responses for a media id; a URL nobody registered throws, which fails the test loudly.
+ * swisstopo's SearchServer is answered by SwisstopoSearchResponses (#85), a miss by default.
  */
 final class WixImageResponses
 {
@@ -44,6 +45,9 @@ final class WixImageResponses
     public function __invoke(string $method, string $url, array $options = []): ResponseInterface
     {
         $this->requested[] = $url;
+        if (SwisstopoSearchResponses::handles($url)) {
+            return SwisstopoSearchResponses::respond($url);
+        }
         $queue = $this->responses[$url] ?? [];
         if ([] === $queue) {
             throw new \LogicException(\sprintf('No mock response for %s %s: tests never reach the network.', $method, $url));

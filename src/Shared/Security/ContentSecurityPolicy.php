@@ -22,6 +22,11 @@ namespace App\Shared\Security;
  * content-security-policy, allowlist variant, verified 2026-11-05). Same rule: no nonce, no hash.
  * It also carries the site policy's video hosts in `frame-src` (#77): the detail page loads a venue's
  * YouTube or Vimeo frame only after the visitor's click, and that page may carry this policy.
+ *
+ * `PIN_MAP` (#85) is a route default on the two venue editors (`/admin/locations/{number}` and
+ * `/konto/locations/{number}`, every route of each, because a failed card save re-renders the whole
+ * editor with the address card): the site policy with the swisstopo tile host added to `img-src`, so
+ * the `pin-map` island's `<img>` tiles load. It keeps the site policy's nonce.
  */
 final class ContentSecurityPolicy
 {
@@ -30,5 +35,7 @@ final class ContentSecurityPolicy
     public const string GOOGLE_MAPS_POLICY = "default-src 'none'; script-src 'self' 'unsafe-eval' blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' data: blob: https://*.googleapis.com https://*.google.com https://*.gstatic.com; worker-src blob:; form-action 'self'; base-uri 'none'; frame-src https://www.google.com; frame-ancestors 'none'";
     public const string GOOGLE_PLACES = 'google_places';
     public const string GOOGLE_PLACES_POLICY = "default-src 'none'; script-src 'self' 'unsafe-eval' blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' data: blob: https://*.googleapis.com https://*.google.com https://*.gstatic.com; worker-src blob:; form-action 'self'; base-uri 'none'; frame-src https://www.google.com https://*.google.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'";
+    public const string PIN_MAP = 'pinmap';
+    public const string PIN_MAP_TILE_HOST = 'https://wmts.geo.admin.ch';
     public const string GOOGLE_MAPS_PERMISSIONS = 'camera=(), microphone=(), geolocation=(self), payment=()';
 }

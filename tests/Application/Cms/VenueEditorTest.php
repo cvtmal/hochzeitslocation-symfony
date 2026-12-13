@@ -151,7 +151,7 @@ final class VenueEditorTest extends WebTestCase
 
         $crawler = $this->client->request('GET', $this->url($venue));
 
-        self::assertSame('Ortsmitte von Bern, auf der Website ohne Karte', $crawler->filter('#adresse .venue-card__hint')->text());
+        self::assertSame('Der Pin steht auf der Ortsmitte von Bern: Adresse nicht gefunden oder Ortsmitte übernommen. Bitte Pin prüfen, bis dahin zeigt die Website keine Karte.', $crawler->filter('#adresse .venue-card__hint')->text());
     }
 
     /**

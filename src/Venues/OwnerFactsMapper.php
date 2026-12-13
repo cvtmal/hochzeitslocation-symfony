@@ -131,7 +131,6 @@ final class OwnerFactsMapper
         'musikanlage' => 'technology.sound_system',
         'musik-technik' => 'technology.sound_system',
         'kinderraum' => 'amenity.kids_room',
-        'öv anbindung' => 'amenity.public_transport',
         'zapfengeld' => 'amenity.corkage',
         'catering möglich' => 'catering.in_house',
         'zelt' => 'amenity.tent',

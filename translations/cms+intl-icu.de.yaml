@@ -191,9 +191,19 @@ address:
         town_centre: Ortsmitte übernehmen
         default_submit: Speichern
     hint:
-        town_centre: 'Ortsmitte von {town}, auf der Website ohne Karte'
+        town_centre: 'Der Pin steht auf der Ortsmitte von {town}: Adresse nicht gefunden oder Ortsmitte übernommen. Bitte Pin prüfen, bis dahin zeigt die Website keine Karte.'
+    pin:
+        map: 'Karte: Pin auf den Eingang der Location setzen'
+        pin: Pin verschieben (Pfeiltasten)
+        zoom_in: Hineinzoomen
+        zoom_out: Herauszoomen
+        attribution: © swisstopo
     distances: Distanzen
     distances_help: in km; ohne Distanz zählt die Location nicht als «nahe».
+    distances_reset: Leere beide Felder, um wieder automatisch zu rechnen.
+    distance_source:
+        auto: automatisch
+        manual: von Hand
 
 terms:
     legend: Merkmale

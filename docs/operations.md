@@ -194,6 +194,7 @@ server has no Node and no Sass, and pipes it through the gate. On the server:
    Location (#56), §Venue kinds (#59), §Packages (#65) and §Form cleanup (#83).
 4. `rsync --delete` copies the stage over the app, keeping the four protected paths.
 5. In the app: the shell empties `var/cache/prod`, then `cache:warmup`, `app:geo:import-towns`,
+   `app:geo:import-transport-points`, `app:venues:compute-distances` (§Geo automation (#85)),
    `app:venues:recompute-regions` (§Regions (#60)) and `app:http-cache:clear`.
 
 The sync takes seconds. During those seconds the live tree is a mix of old and new files, and a
@@ -229,7 +230,9 @@ Hostpoint's preview host cannot stand in for this: production answers 400 to eve
 | `the migration failed, the app is unchanged` | Old code. Migrations that finished before the failing one stay applied. | Read the error, fix on `main`, deploy again |
 | `the sync failed, the live tree may be a mix of old and new files` | Mixed old and new files, and a request can fail. The migrations have run. | Fix what rsync's line above names, usually the disk quota (`sh bin/deploy check` shows the free disk), then deploy again. The deploy repeats the sync, and the migrations have nothing left to do |
 | `files are live but cache:warmup failed`, or `… var/cache/prod could not be emptied` | New files, no compiled cache. The site may answer 500. | Run the command the log prints, in full: `cd ~/www/hochzeitslocation.ch && rm -rf var/cache/prod var/cache/prod.old && /usr/local/php85/bin/php bin/console cache:warmup`. Never `cache:clear`: it boots on the old container and dies the same way. Then do the next three rows |
-| `files are live but the towns import failed` | New version live, old pages cached: the deploy stopped before the HTTP cache clear | Run `/usr/local/php85/bin/php bin/console app:geo:import-towns` in the app directory, then do the next two rows |
+| `files are live but the towns import failed` | New version live, old pages cached: the deploy stopped before the HTTP cache clear | Run `/usr/local/php85/bin/php bin/console app:geo:import-towns` in the app directory, then do the next four rows |
+| `files are live but the transport points import failed` | New version live, old pages cached: the deploy stopped before the HTTP cache clear, before the distance computation | Run the command the log prints: `cd ~/www/hochzeitslocation.ch && /usr/local/php85/bin/php bin/console app:geo:import-transport-points`, then do the next three rows |
+| `files are live but the distance computation failed` | New version live, old pages cached: the deploy stopped before the HTTP cache clear | Run the command the log prints: `cd ~/www/hochzeitslocation.ch && /usr/local/php85/bin/php bin/console app:venues:compute-distances`, then do the next two rows |
 | `files are live but the region recomputation failed` | New version live, old pages cached: the deploy stopped before the HTTP cache clear | Run the command the log prints: `cd ~/www/hochzeitslocation.ch && /usr/local/php85/bin/php bin/console app:venues:recompute-regions`, then do the next row |
 | `files are live but the HTTP cache could not be cleared` | New version live, old pages cached | Run the `purge` action |
 | `purge` ends with `the console in … does not boot` | Nothing was cleared, old pages stay cached | Same check over SSH as in the row on the env guard, then run the `purge` action again |
@@ -2978,3 +2981,155 @@ values. In the app directory, before deploying the revert:
 
 This path is not rehearsed; it is read from the code. Between `down()` and the sync of the revert the
 new code runs on the old columns, which its mapping does not know (the deploy window in reverse).
+
+## Geo automation (#85)
+
+#85 computes each venue's nearest station, motorway exit and airport from its coordinates, and the
+address card asks swisstopo for the coordinates of a typed address. Two migrations:
+
+- `Version20261213213514` creates `transport_points` (kinds `station`, `motorway_exit`, `airport`) and
+  leaves it empty. Additive.
+- `Version20261213215533` adds `venues.distance_station_manual`, `distance_highway_manual` and
+  `distance_airport_manual` (`BOOLEAN`, default false: every existing pair starts as computed), then
+  **deletes every `venue_terms` row of `amenity.public_transport`** («ÖV-Anbindung») and the term itself.
+  Its `down()` drops the three columns and puts the term back, **not the ticks**: those come back only
+  from a Neon branch. "ÖV-Anbindung" is now the filter `access=station` (computed station distance ≤ 1 km).
+
+The old code runs on the new schema in the deploy window: it reads none of the new columns, and the
+term is a row, not code.
+
+**What the deploy runs.** `bin/deploy` runs all of it by itself, in this order: migrations (from the
+stage), sync, `cache:warmup`, `app:geo:import-towns`, `app:geo:import-transport-points`,
+`app:venues:compute-distances`, `app:venues:recompute-regions`, `app:http-cache:clear`. Nothing is run
+by hand on a normal deploy. Their lines in the deploy log:
+
+```text
+station: <n> created, <n> updated, <n> unchanged, <n> deleted, <n> invalid.
+motorway_exit: …
+airport: …
+Venues: <n>. Changed: <n>, unchanged: <n>, without coordinates: <n>, with a pair set by hand: <n>.
+```
+
+The first deploy creates 1,714 stations, 450 exits and 3 airports (`data/geo/transport/SOURCE.md`).
+`app:venues:compute-distances` writes the three pairs of every venue with coordinates, except a pair
+whose `*_manual` flag is true; a venue without coordinates keeps its pairs; a kind with no row in
+`transport_points` leaves its pairs alone (so a failed transport import blanks nothing). A real run that
+changed a pair purges the listings once. A second run prints `Changed: 0`.
+
+**The first computation replaces typed and imported distances.** The content import (`app:venues:import`,
+`bin/prod-import`) writes a folder's distances and never sets a manual flag, and the migration starts
+every flag as false. So the deploy's run replaces **every** distance pair of a venue with coordinates,
+typed in the CMS or imported, with the computed nearest point (straight line, rounded to 0.1 km). Only a
+pair flagged manual survives, and no pair is flagged before the deploy (the columns come with it). Later
+imports do the same: the next deploy's run replaces what they wrote, unless the pair is manual.
+
+**0. Backup.** Make a Neon branch right before the deploy, named `pre-85-<date>` (§Restore production).
+It is the only copy of the `amenity.public_transport` ticks and of the distances the first run replaces.
+Keep it until the owner has checked the distances after the deploy.
+
+**1. Before the deploy (read-only).** In the main checkout, with `make up` running, as in §Regions (#60)
+step 3. The queries write nothing:
+
+```sh
+read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+SELECT count(*) AS venues,
+    count(*) FILTER (WHERE lat IS NOT NULL) AS with_coordinates,
+    count(*) FILTER (WHERE coordinates_from_town) AS on_town_centre,
+    count(*) FILTER (WHERE distance_station_km IS NOT NULL) AS station_set,
+    count(*) FILTER (WHERE distance_highway_km IS NOT NULL) AS highway_set,
+    count(*) FILTER (WHERE distance_airport_km IS NOT NULL) AS airport_set,
+    count(*) FILTER (WHERE lat IS NOT NULL AND num_nonnulls(distance_station_km, distance_highway_km, distance_airport_km) > 0) AS replaced_by_first_run
+FROM venues;
+SELECT count(*) AS public_transport_ticks FROM venue_terms WHERE term_group = 'amenity' AND term_code = 'public_transport';
+SQL
+```
+
+A name needs its km (`chk_venues_distance_names`), so counting the km counts the pairs.
+
+| Result | Meaning | What to do |
+|---|---|---|
+| `station_set`, `highway_set`, `airport_set` all 0 | No distance exists yet; nothing is lost | Nothing; the first run fills the pairs of the `with_coordinates` venues |
+| A `*_set` above 0, `replaced_by_first_run` 0 | Every venue with a distance has no coordinates; the run skips it, so its pairs stay | Nothing |
+| `replaced_by_first_run` above 0 | That many venues hold at least one pair the first run replaces with a computed one | By default let it: computed is #85's goal (R-46). A pair that must stay goes through step 2 |
+| `with_coordinates` below `venues` | Those venues get no computed distance | Staff give them an address or a pin; `app:venues:report-place-gaps` lists the published ones (§Regions (#60) step 3) |
+| `on_town_centre` above 0 | Their coordinates are the town centre, so their distances are measured from it | Step 4 lists them; a save of the street in the card asks swisstopo |
+| `public_transport_ticks` 0 | No venue has the tick; the migration deletes the term only | Nothing |
+| `public_transport_ticks` above 0 | The migration deletes that many ticks. A venue whose computed station is more than 1 km away leaves the «ÖV-Anbindung» filter | Accept it (P-3), or keep the list from the Neon branch of step 0 |
+
+**2. Keep chosen pairs (only when step 1 asks for it).** The deploy runs the migration and the
+computation in one go, so there is no moment to set a flag between them. Instead, before the deploy,
+print a restore file of the pairs that hold a value (read-only, the file lands in the checkout's
+git-ignored `var/`):
+
+```sh
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL" -At' > var/pre-85-distances.sql <<'SQL'
+SELECT format('UPDATE venues SET distance_station_km = %L, station_name = %L, distance_station_manual = TRUE WHERE number = %s;', distance_station_km, station_name, number)
+FROM venues WHERE lat IS NOT NULL AND distance_station_km IS NOT NULL
+UNION ALL
+SELECT format('UPDATE venues SET distance_highway_km = %L, highway_name = %L, distance_highway_manual = TRUE WHERE number = %s;', distance_highway_km, highway_name, number)
+FROM venues WHERE lat IS NOT NULL AND distance_highway_km IS NOT NULL
+UNION ALL
+SELECT format('UPDATE venues SET distance_airport_km = %L, airport_name = %L, distance_airport_manual = TRUE WHERE number = %s;', distance_airport_km, airport_name, number)
+FROM venues WHERE lat IS NOT NULL AND distance_airport_km IS NOT NULL
+ORDER BY 1;
+SQL
+```
+
+One line per pair, by venue number. Delete every line whose pair should be computed; keep the lines that
+must stay. After the deploy, first a dry run (each line prints `UPDATE 1`, then everything is rolled
+back), then the real run in one transaction:
+
+```sh
+( echo 'BEGIN;'; cat var/pre-85-distances.sql; echo 'ROLLBACK;' ) | docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1'
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -1' < var/pre-85-distances.sql
+```
+
+The kept pairs are manual from then on: no later computation touches them, and the card "Adresse &
+Lage" shows them as set by hand. Then run the `purge` action, and delete `var/pre-85-distances.sql`.
+Between the deploy and the restore the site shows the computed values (minutes). A single pair can also
+be typed back in the card afterwards: a typed pair is manual (P-5), and emptying both its fields makes it
+computed again.
+
+**3. After the deploy (read-only).** Over SSH in the app directory; neither command writes with
+`--dry-run`:
+
+```sh
+/usr/local/php85/bin/php bin/console app:geo:import-transport-points --dry-run
+/usr/local/php85/bin/php bin/console app:venues:compute-distances --dry-run
+```
+
+| Result | Meaning | What to do |
+|---|---|---|
+| Every kind `0 created, 0 updated, … 0 deleted` | `transport_points` matches the release's CSV | Nothing |
+| `created` above 0 | The deploy's import did not run or failed | Read the deploy log; run it without `--dry-run` (§When a deploy fails) |
+| `Dry run: … Changed: 0` | Every pair is up to date | Nothing. `with a pair set by hand` counts the venues with at least one manual pair (step 2 and later card edits) |
+| `Changed:` above 0 | The deploy's computation did not finish, or `transport_points` changed since | Run it without `--dry-run` |
+
+**4. Venues on their town centre (read-only).** swisstopo is asked only on an interactive save of the
+address card (staff in `/admin`, managers in `/konto`): when street, ZIP or town changed, a street is
+given and the pin was not moved. There is no bulk re-geocoding (swisstopo's SearchServer is for
+interactive use). A miss (no hit, a `fuzzy` answer, a timeout) takes the town centre and the card shows
+its town-centre hint. `app:venues:report-place-gaps` lists venues without coordinates, not those on a
+town centre; this lists them, for staff to open one by one:
+
+```sh
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+SELECT number, name FROM venues WHERE coordinates_from_town AND status = 'published' ORDER BY number;
+SQL
+```
+
+**5. Rebuild `data/geo/transport_points.csv`.** When BAV, ASTRA or BAZL publish a newer state, follow
+`data/geo/transport/SOURCE.md` §Rebuild (stdlib Python, `data/geo/transport/scripts/build.py` runs
+`stations.py`, `exits.py` and `airports.py`), update that note's counts and hashes, check the result
+locally with `make sf c="app:geo:import-transport-points --dry-run"` (or without, then
+`make sf c="app:venues:compute-distances --dry-run"`), commit and deploy. The import updates changed
+points, creates new ones and deletes those of a kind that left the file; a kind with no valid row in the
+file is left alone. The deploy's computation then moves every non-manual pair to the new nearest point.
+
+**Undo.** Revert the #85 commits on `main`, let CI pass, deploy. The migrations stay: the old code reads
+neither `transport_points` nor the flags, and its `bin/deploy` no longer imports or computes, so the
+distances stay as the last run left them. The replaced distances and the deleted ticks come back only
+from the Neon branch `pre-85-<date>` (§Restore production), with the loss of every write since the
+deploy. `Version20261213215533`'s `down()` restores the term (empty) and drops the flags; take it only
+together with the revert.

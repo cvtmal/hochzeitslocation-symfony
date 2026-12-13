@@ -7,6 +7,7 @@ namespace App\Tests\Integration\Venues;
 use App\Admin\ValueObject\AdminRole;
 use App\Admin\ValueObject\AuditActorType;
 use App\Geo\ValueObject\RegionType;
+use App\Geo\ValueObject\TransportKind;
 use App\Portal\ValueObject\PartnerCategory;
 use App\Portal\ValueObject\PartnerLinkState;
 use App\Portal\ValueObject\PartnerStatus;
@@ -64,6 +65,7 @@ final class VocabularyChecksTest extends KernelTestCase
         yield 'partner venue kind' => ['chk_partner_submissions_venue_kind', VenueKind::class];
         yield 'partner status' => ['chk_partner_submissions_status', PartnerStatus::class];
         yield 'partner link state' => ['chk_partner_submissions_link_state', PartnerLinkState::class];
+        yield 'transport kind' => ['chk_transport_points_kind', TransportKind::class];
     }
 
     /**

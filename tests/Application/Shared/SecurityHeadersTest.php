@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Application\Shared;
 
+use App\Cms\Controller\VenueEditController;
 use App\Factory\VenueFactory;
 use App\Factory\VenueSlugHistoryFactory;
 use App\Factory\VenueTranslationFactory;
+use App\Portal\Controller\LocationEditController;
 use App\Shared\Security\ContentSecurityPolicy;
 use App\Tests\Integration\Geo\ImportsTownDataset;
+use App\Tests\Support\Admin\AdminSession;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
@@ -29,12 +32,17 @@ use Zenstruck\Foundry\Test\Factories;
  */
 final class SecurityHeadersTest extends WebTestCase
 {
+    // Only its staff helpers: this class's own setUp() and tearDown() win over the trait's.
+    use AdminSession;
     use Factories;
     use ImportsTownDataset;
 
     private const string POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-src https://www.google.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'";
     /** #52's route-scoped policy, a literal copy so a change to the constant shows up here. */
     private const string MAPS_POLICY = "default-src 'none'; script-src 'self' 'unsafe-eval' blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' data: blob: https://*.googleapis.com https://*.google.com https://*.gstatic.com; worker-src blob:; form-action 'self'; base-uri 'none'; frame-src https://www.google.com; frame-ancestors 'none'";
+
+    /** #85: the site policy with the swisstopo tile host in `img-src`, a literal copy. */
+    private const string PIN_MAP_IMG_SRC = "img-src 'self' https://wmts.geo.admin.ch;";
 
     private KernelBrowser $client;
     private Connection $connection;
@@ -173,19 +181,63 @@ final class SecurityHeadersTest extends WebTestCase
         }
     }
 
-    public function test_only_the_near_me_route_opts_into_another_policy(): void
+    public function test_only_the_near_me_route_and_the_venue_editors_opt_into_another_policy(): void
     {
         $router = self::getContainer()->get(RouterInterface::class);
         self::assertInstanceOf(RouterInterface::class, $router);
 
         $opted = [];
+        $editorRoutes = [];
         foreach ($router->getRouteCollection()->all() as $name => $route) {
             if ($route->hasDefault(ContentSecurityPolicy::ROUTE_ATTRIBUTE)) {
-                $opted[] = $name;
+                $opted[$name] = $route->getDefault(ContentSecurityPolicy::ROUTE_ATTRIBUTE);
+            }
+            // #85: a failed card save re-renders the whole editor, address card and pin map included, so every
+            // route of the two editors renders `_card_address`.
+            $controller = (string) $route->getDefault('_controller');
+            if (str_starts_with($controller, VenueEditController::class.'::') || str_starts_with($controller, LocationEditController::class.'::')) {
+                $editorRoutes[$name] = ContentSecurityPolicy::PIN_MAP;
             }
         }
+        ksort($opted);
+        $expected = ['nearby.de' => ContentSecurityPolicy::GOOGLE_MAPS] + $editorRoutes;
+        ksort($expected);
 
-        self::assertSame(['nearby.de'], $opted);
+        self::assertSame($expected, $opted);
+        foreach (['admin_locations_edit', 'admin_locations_address', 'portal_location', 'portal_location_address'] as $name) {
+            self::assertSame(ContentSecurityPolicy::PIN_MAP, $opted[$name] ?? null, $name);
+        }
+    }
+
+    public function test_the_venue_editor_opens_the_tile_host_and_the_dashboard_does_not(): void
+    {
+        $this->logInAs();
+        $venue = DetailVenues::full($this->em);
+        $this->em->flush();
+        $editor = '/admin/locations/'.$venue->number();
+
+        $this->client->request('GET', $editor);
+        self::assertResponseIsSuccessful();
+        $policy = (string) $this->client->getResponse()->headers->get('Content-Security-Policy');
+        self::assertStringContainsString(self::PIN_MAP_IMG_SRC, $policy);
+        // The island's script keeps its nonce under the pin-map policy.
+        self::assertMatchesRegularExpression("/script-src 'self' 'nonce-[^']+'/", $policy);
+        self::assertSame(
+            preg_replace("/ 'nonce-[^']+'/", '', $policy),
+            str_replace("img-src 'self';", self::PIN_MAP_IMG_SRC, self::POLICY),
+        );
+
+        // An empty card POST is not submitted: the editor is re-rendered at 422 with the address card.
+        $this->client->request('POST', $editor.'/texte');
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $this->client->getCrawler()->filter('[data-island="pin-map"]'));
+        self::assertStringContainsString(self::PIN_MAP_IMG_SRC, (string) $this->client->getResponse()->headers->get('Content-Security-Policy'));
+
+        $this->client->request('GET', '/admin');
+        self::assertResponseIsSuccessful();
+        $policy = (string) $this->client->getResponse()->headers->get('Content-Security-Policy');
+        self::assertStringContainsString("img-src 'self';", $policy);
+        self::assertStringNotContainsString('wmts.geo.admin.ch', $policy);
     }
 
     public function test_hsts_only_over_https(): void

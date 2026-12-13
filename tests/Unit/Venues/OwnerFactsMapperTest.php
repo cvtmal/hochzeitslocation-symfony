@@ -221,7 +221,6 @@ final class OwnerFactsMapperTest extends TestCase
             'Musikanlage' => 'technology.sound_system',
             'Musik-Technik' => 'technology.sound_system',
             'Kinderraum' => 'amenity.kids_room',
-            'ÖV Anbindung' => 'amenity.public_transport',
             'Zapfengeld' => 'amenity.corkage',
             'Zelt' => 'amenity.tent',
             'Bühne' => 'infrastructure.stage',
@@ -653,7 +652,8 @@ final class OwnerFactsMapperTest extends TestCase
 
     /**
      * The newer form's fixed options must all map: the "zero unmapped" proof of `### 32.`. Since
-     * #83 the options of struck codes are the only unmapped answers.
+     * #83 the options of struck codes are the only unmapped answers, and since #85 «ÖV Anbindung»,
+     * which is the computed station distance now, not a tick.
      */
     public function test_every_newer_form_option_maps(): void
     {
@@ -674,6 +674,7 @@ final class OwnerFactsMapperTest extends TestCase
         ]);
 
         self::assertSame([
+            'infrastruktur' => ['ÖV Anbindung'],
             'essen' => ['Diabetiker', 'Bio', 'Alles möglich'],
             'zusammenarbeit dienstleister?' => ['Floristen', 'Fotograf', 'Musiker', 'Mobiliar', 'Trauredner', 'DJ'],
         ], $facts->unmapped);

@@ -3,18 +3,36 @@
     town_centre_hint (the town's name when the coordinates are its centre, L1; else null).
     The first submit button is a nameless, hidden "Speichern" (P4): Enter in any field submits through it, never through
     "Ortsmitte übernehmen", which would overwrite the coordinates.
+    #85: `form.vars.staff` (VenueAddressType's option) shows the canton and lat/lng as fields; a manager's card has
+    no canton and hidden lat/lng, which the `pin-map` island writes (without JS they round-trip, S3). The mount's props
+    are `form.vars.pin` (input ids, point, fromTown) plus the labels. Each distance pair says whether it is computed
+    or set by hand (`form.vars.distance_manual`).
 #}
 {% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, locales: locales, town_centre_hint: town_centre_hint} only %}
     {% block fields %}
         <button class="visually-hidden" type="submit" tabindex="-1" aria-hidden="true">{{ 'address.action.default_submit'|trans({}, 'cms') }}</button>
         <div class="field-row">
             {{ form_row(form.town) }}
-            {{ form_row(form.canton) }}
+            {% if form.canton is defined %}
+                {{ form_row(form.canton) }}
+            {% endif %}
         </div>
         {{ form_row(form.street) }}
+        {{ admin_island('pin-map', form.vars.pin|merge({labels: {
+            map: 'address.pin.map'|trans({}, 'cms'),
+            pin: 'address.pin.pin'|trans({}, 'cms'),
+            zoomIn: 'address.pin.zoom_in'|trans({}, 'cms'),
+            zoomOut: 'address.pin.zoom_out'|trans({}, 'cms'),
+            attribution: 'address.pin.attribution'|trans({}, 'cms'),
+        }})) }}
         <div class="field-row venue-card__coordinates">
-            {{ form_row(form.lat) }}
-            {{ form_row(form.lng) }}
+            {% if form.vars.staff %}
+                {{ form_row(form.lat) }}
+                {{ form_row(form.lng) }}
+            {% else %}
+                {{ form_widget(form.lat) }}
+                {{ form_widget(form.lng) }}
+            {% endif %}
             <div class="field venue-card__town-centre">
                 {{ form_widget(form.useTownCentre, {attr: {class: 'btn'}}) }}
             </div>
@@ -42,12 +60,20 @@
         <fieldset class="field field--group venue-card__distances">
             <legend class="field__label">{{ 'address.distances'|trans({}, 'cms') }}</legend>
             {% for kind in ['station', 'highway', 'airport'] %}
+                {% set manual = form.vars.distance_manual[kind] %}
+                <p class="venue-card__distance-source" data-distance-source="{{ kind }}">
+                    {{ include('admin/components/_pill.html.twig', {
+                        label: (manual ? 'address.distance_source.manual' : 'address.distance_source.auto')|trans({}, 'cms'),
+                        tone: manual ? 'amber' : 'grey',
+                    }, with_context = false) }}
+                </p>
                 <div class="field-row">
                     {{ form_row(form[kind ~ 'Km']) }}
                     {{ form_row(form[kind ~ 'Name']) }}
                 </div>
             {% endfor %}
             <p class="form-hint">{{ 'address.distances_help'|trans({}, 'cms') }}</p>
+            <p class="form-hint">{{ 'address.distances_reset'|trans({}, 'cms') }}</p>
         </fieldset>
     {% endblock %}
 {% endembed %}

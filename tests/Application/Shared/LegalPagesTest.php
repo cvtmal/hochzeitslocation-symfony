@@ -67,6 +67,17 @@ final class LegalPagesTest extends WebTestCase
         self::assertCount(0, $crawler->filter('main a[href^="tel:"]'));
     }
 
+    public function test_the_impressum_credits_the_geodata_sources(): void
+    {
+        // #85, P-11: the distances and the pin map use swisstopo, BAV, ASTRA and BAZL data.
+        $crawler = $this->page('/impressum');
+
+        self::assertSame(
+            'Datenquellen: © swisstopo, öV-Haltestellen Bundesamt für Verkehr BAV, Bundesamt für Strassen ASTRA, Bundesamt für Zivilluftfahrt BAZL',
+            $crawler->filter('main .legal__section')->last()->text(),
+        );
+    }
+
     public function test_the_datenschutz_page_has_every_section(): void
     {
         $crawler = $this->page('/datenschutz');

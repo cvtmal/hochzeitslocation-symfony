@@ -23,6 +23,7 @@ cms:
             required: Bitte einen Kurztext eingeben.
         town:
             format: Bitte PLZ und Ort eingeben, zum Beispiel «8706 Meilen».
+            required: Bitte gib PLZ und Ort an.
         street:
             needs_town: Eine Strasse braucht PLZ und Ort.
         coordinates:

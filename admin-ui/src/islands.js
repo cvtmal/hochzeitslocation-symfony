@@ -10,4 +10,5 @@ export default {
     'record-properties': () => import('./islands/RecordPropertiesIsland.vue'),
     timeline: () => import('./islands/TimelineIsland.vue'),
     'deal-board': () => import('./islands/DealBoardIsland.vue'),
+    'pin-map': () => import('./islands/PinMapIsland.vue'),
 };

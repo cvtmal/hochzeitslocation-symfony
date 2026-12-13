@@ -1,0 +1,90 @@
+// geo-auto's pin map on the address card (PinMapIsland.vue): swisstopo tiles, a draggable view, a keyboard pin.
+// Tiles and pin are placed by `transform` set through the CSSOM, which the CSP allows (no style attribute in markup).
+.pin-map {
+    position: relative;
+    width: 100%;
+    height: 320px;
+    overflow: hidden;
+    border: 1px solid var(--a-field-strong);
+    border-radius: var(--a-r-md);
+    background: var(--a-surface-muted);
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+}
+
+.pin-map--dragging {
+    cursor: grabbing;
+}
+
+.pin-map__tile {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 256px;
+    max-width: none;
+    height: 256px;
+    pointer-events: none;
+}
+
+.pin-map__pin {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 28px;
+    height: 36px;
+    margin: -36px 0 0 -14px; // The marker's tip sits on the point.
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--a-accent);
+    cursor: pointer;
+
+    &:focus-visible {
+        border-radius: var(--a-r-sm);
+        outline: 2px solid var(--a-ink);
+        outline-offset: 2px;
+    }
+}
+
+.pin-map__marker {
+    display: block;
+    fill: currentcolor;
+    stroke: var(--a-on-accent);
+    stroke-width: 1.5;
+
+    circle {
+        fill: var(--a-on-accent);
+        stroke: none;
+    }
+}
+
+.pin-map__zoom {
+    position: absolute;
+    top: var(--a-space-2);
+    right: var(--a-space-2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--a-space-1);
+
+    .btn {
+        font-size: 18px;
+    }
+
+    .btn:disabled {
+        color: var(--a-muted);
+        cursor: default;
+    }
+}
+
+.pin-map__attribution {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 2px var(--a-space-1);
+    background: color-mix(in srgb, var(--a-surface) 80%, transparent);
+    color: var(--a-ink);
+    font-size: 11px;
+    pointer-events: none;
+}

@@ -15,6 +15,7 @@ use App\Portal\Form\LocationForms;
 use App\Portal\ReadModel\SubmissionQuery;
 use App\Portal\Security\PortalVenueVoter;
 use App\Portal\ValueObject\LocationCard;
+use App\Shared\Security\ContentSecurityPolicy;
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\LocalizedRoutes;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -30,9 +31,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * The manager's editor (POR-8): one page of cards, each with its own form, POST route and `Venues` command, saved
  * by staff's `VenueCardSaver`. The voter decides access. A save redirects to `…/{number}#<anchor>`; a failed one
  * re-renders the page with that card bound (422, or 409 for a stale save).
+ *
+ * Every route carries the CSP `pinmap` (#85): the page and every failed card save render the address card's
+ * swisstopo pin map.
  */
 #[IsGranted(PortalVenueVoter::EDIT, subject: 'number')]
-#[Route('/konto/locations/{number}', requirements: ['number' => VenueNumber::REQUIREMENT], options: [LocalizedRoutes::UNLOCALIZED => true])]
+#[Route('/konto/locations/{number}', requirements: ['number' => VenueNumber::REQUIREMENT], defaults: [ContentSecurityPolicy::ROUTE_ATTRIBUTE => ContentSecurityPolicy::PIN_MAP], options: [LocalizedRoutes::UNLOCALIZED => true])]
 final class LocationEditController extends AbstractController
 {
     public function __construct(

@@ -23,7 +23,11 @@ final class VenueAddressData implements VenueCardData
 {
     use CarriesLoadedAt;
 
-    private const string DECIMAL = '/\A\d{1,3}(\.\d+)?\z/';
+    public const string DECIMAL = '/\A\d{1,3}(\.\d+)?\z/';
+    public const float LAT_MIN = 45.8;
+    public const float LAT_MAX = 47.9;
+    public const float LNG_MIN = 5.9;
+    public const float LNG_MAX = 10.6;
     private const string KM = '/\A\d{1,3}(\.\d)?\z/';
 
     #[Assert\Length(max: 100, maxMessage: 'cms.venue.too_long')]
@@ -36,13 +40,13 @@ final class VenueAddressData implements VenueCardData
 
     #[Assert\Sequentially(constraints: [
         new Assert\Regex(pattern: self::DECIMAL, message: 'cms.venue.decimal.format', normalizer: 'mb_scrub'),
-        new Assert\Range(notInRangeMessage: 'cms.venue.lat.range', min: 45.8, max: 47.9),
+        new Assert\Range(notInRangeMessage: 'cms.venue.lat.range', min: self::LAT_MIN, max: self::LAT_MAX),
     ])]
     public ?string $lat = null;
 
     #[Assert\Sequentially(constraints: [
         new Assert\Regex(pattern: self::DECIMAL, message: 'cms.venue.decimal.format', normalizer: 'mb_scrub'),
-        new Assert\Range(notInRangeMessage: 'cms.venue.lng.range', min: 5.9, max: 10.6),
+        new Assert\Range(notInRangeMessage: 'cms.venue.lng.range', min: self::LNG_MIN, max: self::LNG_MAX),
     ])]
     public ?string $lng = null;
 

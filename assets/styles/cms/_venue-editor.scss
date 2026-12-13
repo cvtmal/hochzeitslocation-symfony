@@ -61,6 +61,11 @@
     min-width: 0;
 }
 
+// #85: "automatisch" / "von Hand" above each distance pair.
+.venue-card__distance-source {
+    margin: 0;
+}
+
 .venue-card__stale {
     margin: 0;
     font-weight: 600;

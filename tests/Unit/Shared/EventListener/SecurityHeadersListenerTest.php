@@ -22,6 +22,9 @@ final class SecurityHeadersListenerTest extends TestCase
     /** #53: the maps policy plus `frame-src https://*.google.com` (Google's CSP guide), a literal copy as above. */
     private const string PLACES_POLICY = "default-src 'none'; script-src 'self' 'unsafe-eval' blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' data: blob: https://*.googleapis.com https://*.google.com https://*.gstatic.com; worker-src blob:; form-action 'self'; base-uri 'none'; frame-src https://www.google.com https://*.google.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'";
     private const array PLACES_RESPONSE = [ContentSecurityPolicy::ROUTE_ATTRIBUTE => ContentSecurityPolicy::GOOGLE_PLACES];
+    /** #85: the site policy with the swisstopo tile host in `img-src`, a literal copy as above. */
+    private const string PIN_MAP_POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://wmts.geo.admin.ch; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-src https://www.google.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'";
+    private const array PIN_MAP_ROUTE = [ContentSecurityPolicy::ROUTE_ATTRIBUTE => ContentSecurityPolicy::PIN_MAP];
 
     public function test_an_html_response_gets_the_exact_policy_and_the_plain_headers(): void
     {
@@ -123,6 +126,27 @@ final class SecurityHeadersListenerTest extends TestCase
 
         self::assertSame(self::PLACES_POLICY, $response->headers->get('Content-Security-Policy'));
         self::assertStringNotContainsString('nonce-', (string) $response->headers->get('Content-Security-Policy'));
+    }
+
+    public function test_the_pin_map_route_adds_only_the_tile_host_to_the_site_policy(): void
+    {
+        $response = $this->respond(new CspNonce(), attributes: self::PIN_MAP_ROUTE);
+
+        self::assertSame(self::PIN_MAP_POLICY, $response->headers->get('Content-Security-Policy'));
+        self::assertSame('camera=(), microphone=(), geolocation=(), payment=()', $response->headers->get('Permissions-Policy'));
+    }
+
+    public function test_the_pin_map_route_keeps_a_used_nonce(): void
+    {
+        $nonce = new CspNonce();
+        $value = $nonce->value();
+
+        $response = $this->respond($nonce, attributes: self::PIN_MAP_ROUTE);
+
+        self::assertSame(
+            str_replace("script-src 'self'", "script-src 'self' 'nonce-".$value."'", self::PIN_MAP_POLICY),
+            $response->headers->get('Content-Security-Policy'),
+        );
     }
 
     public function test_an_unknown_csp_value_gets_the_site_policy(): void

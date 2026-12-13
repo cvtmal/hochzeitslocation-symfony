@@ -298,7 +298,7 @@ removes the ones it wrote itself, see [Generated folders](#generated-folders)):
 | `technology` | `sound_system`, `projector_screen`, `lighting_system`, `microphone` |
 | `surroundings` | `garden`, `terrace`, `playground`, `outdoor_apero` |
 | `ceremony` | `civil_ceremony`, `free_ceremony`, `church_nearby`, `rain_alternative`, `registry_office`, `chapel`, `free_ceremony_outdoor` |
-| `amenity` | `overnight`, `panorama`, `lake_view`, `dance_floor`, `kids_room`, `outdoor_dining`, `parking`, `corkage`, `wheelchair_access`, `public_transport`, `tent`, `dogs_allowed`, `wedding_suite`, `childcare`, `shuttle` |
+| `amenity` | `overnight`, `panorama`, `lake_view`, `dance_floor`, `kids_room`, `outdoor_dining`, `parking`, `corkage`, `wheelchair_access`, `tent`, `dogs_allowed`, `wedding_suite`, `childcare`, `shuttle` |
 | `dining` | `vegetarian`, `vegan`, `gluten_free`, `allergy_friendly`, `halal`, `kosher`, `kids_menu`, `wedding_cake`, `buffet`, `grill`, `drinks_flat_rate` |
 | `usage` (at most one) | `exclusive`, `multiple_weddings`, `wedding_and_regular` |
 | `language` | `de`, `en`, `fr`, `it`, `gsw` |

@@ -152,6 +152,8 @@ if [ "$command" = list ]; then
     [ -n "${STUB_NO_GUARD:-}" ] || echo 'app:prod:check-env   Refuse an unsafe environment'
     [ -z "${STUB_HTTP_CACHE:-}" ] || echo 'app:http-cache:clear   Empty the HTTP cache'
     echo 'app:geo:import-towns   Import the towns'
+    echo 'app:geo:import-transport-points   Import the transport points'
+    echo 'app:venues:compute-distances   Compute the distances'
     echo 'app:venues:recompute-regions   Recompute the regions'
 fi
 exit 0
@@ -217,6 +219,8 @@ stage app:prod:check-env
 stage doctrine:migrations:migrate --allow-no-migration
 app cache:warmup
 app app:geo:import-towns
+app app:geo:import-transport-points
+app app:venues:compute-distances
 app app:venues:recompute-regions
 app list --raw"
 
@@ -253,6 +257,8 @@ stage app:prod:check-env
 stage doctrine:migrations:migrate --allow-no-migration
 app cache:warmup
 app app:geo:import-towns
+app app:geo:import-transport-points
+app app:venues:compute-distances
 app app:venues:recompute-regions
 app list --raw
 app app:http-cache:clear"
@@ -276,6 +282,8 @@ stage app:prod:check-env
 stage doctrine:migrations:migrate --allow-no-migration
 app cache:warmup
 app app:geo:import-towns
+app app:geo:import-transport-points
+app app:venues:compute-distances
 app app:venues:recompute-regions
 app list --raw"
     expect_gone "the bundle is gone" "$APP/vendor/dropped-bundle"
@@ -418,6 +426,17 @@ deploy_failures_after_the_sync() {
     run gate "$work/release.tgz" "deploy $SHA"
     expect_failure "a failing towns import fails the deploy"
     expect_output "the failure says the files are live" "files are live but the towns import failed"
+    STUB_FAIL=app:geo:import-transport-points
+    clear_log
+    run gate "$work/release.tgz" "deploy $SHA"
+    expect_failure "a failing transport points import fails the deploy"
+    expect_output "the failure says the files are live" "files are live but the transport points import failed"
+    STUB_FAIL=app:venues:compute-distances
+    clear_log
+    run gate "$work/release.tgz" "deploy $SHA"
+    expect_failure "a failing distance computation fails the deploy"
+    expect_output "the failure says the files are live" "files are live but the distance computation failed"
+    expect_output "the failure names the command that recovers" "$DEPLOY_PHP bin/console app:venues:compute-distances"
     STUB_FAIL=app:venues:recompute-regions
     clear_log
     run gate "$work/release.tgz" "deploy $SHA"

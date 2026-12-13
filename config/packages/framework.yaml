@@ -48,6 +48,15 @@ framework:
                     delay: 5000
                     multiplier: 3
                     max_delay: 60000
+            # swisstopo's SearchServer, for the address card's coordinates (#85, Geo\SwisstopoGeocoder).
+            # A visitor waits on the save, so short limits and no retries: a miss falls back to the
+            # town centre. No key; the User-Agent names the site as the terms of use ask.
+            swisstopo.client:
+                base_uri: 'https://api3.geo.admin.ch'
+                headers:
+                    User-Agent: 'hochzeitslocation.ch geocoder (+https://hochzeitslocation.ch)'
+                timeout: 3
+                max_duration: 4
 
 when@test:
     framework:

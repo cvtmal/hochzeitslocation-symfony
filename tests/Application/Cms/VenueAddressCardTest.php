@@ -53,7 +53,7 @@ final class VenueAddressCardTest extends WebTestCase
         self::assertResponseRedirects('/admin/locations/'.$venue->number().'#adresse');
         $row = $this->connection->fetchAssociative('SELECT v.lat = t.lat AND v.lng = t.lng AS same, v.coordinates_from_town FROM venues v JOIN towns t ON t.id = v.town_id WHERE v.id = ?', [$venue->id()]);
         self::assertSame(['same' => true, 'coordinates_from_town' => true], $row);
-        self::assertSame('Ortsmitte von Meilen, auf der Website ohne Karte', $this->client->followRedirect()->filter('#adresse .venue-card__hint')->text());
+        self::assertSame('Der Pin steht auf der Ortsmitte von Meilen: Adresse nicht gefunden oder Ortsmitte übernommen. Bitte Pin prüfen, bis dahin zeigt die Website keine Karte.', $this->client->followRedirect()->filter('#adresse .venue-card__hint')->text());
     }
 
     public function test_a_town_without_coordinates_asks_for_them(): void

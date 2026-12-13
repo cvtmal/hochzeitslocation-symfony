@@ -1,0 +1,2168 @@
+kind,ref,name,lat,lng
+airport,LFSB,EuroAirport Basel-Mulhouse,47.589999,7.529180
+airport,LSGG,Flughafen Genf,46.238467,6.109503
+airport,LSZH,Flughafen Zürich,47.458190,8.548003
+motorway_exit,0 Douane Genève,Douane Genève,46.150263,6.096014
+motorway_exit,1 Ballaigues,Ballaigues,46.725453,6.401068
+motorway_exit,1 Basel-Euro-Airport,Basel-Euro-Airport,47.574468,7.564857
+motorway_exit,1 Boncourt,Boncourt,47.489284,6.989894
+motorway_exit,1 Corsy,Corsy,46.513653,6.685105
+motorway_exit,1 ECH PERLY,ECH PERLY,46.162631,6.101376
+motorway_exit,1 Eschikofen,Eschikofen,47.581667,9.025855
+motorway_exit,1 Landquart,Landquart,46.970087,9.560848
+motorway_exit,1 Pratteln-Ost,Pratteln-Ost,47.520215,7.718333
+motorway_exit,1 Rohr,Rohr,47.397896,8.070014
+motorway_exit,1 SG-Zürcherstrasse,SG-Zürcherstrasse,47.407405,9.307103
+motorway_exit,1 Sils,Sils,46.699025,9.469087
+motorway_exit,1 Thayngen,Thayngen,47.742599,8.704595
+motorway_exit,1 ZH-Letten,ZH-Letten,47.385576,8.537205
+motorway_exit,1 Zürich-Wiedikon,Zürich-Wiedikon,47.365432,8.523132
+motorway_exit,10 Arbon-West,Arbon-West,47.521472,9.399035
+motorway_exit,10 Arisdorf,Arisdorf,47.494909,7.768351
+motorway_exit,10 Coppet,Coppet,46.340337,6.164064
+motorway_exit,10 Delémont-Ouest,Delémont-Ouest,47.356264,7.327481
+motorway_exit,10 Dürnten,Dürnten,47.274248,8.830153
+motorway_exit,10 Flamatt,Flamatt,46.888672,7.323374
+motorway_exit,10 Furna Jenaz,Furna Jenaz,46.938270,9.708946
+motorway_exit,10 Kleinandelfingen,Kleinandelfingen,47.602921,8.689904
+motorway_exit,10 Lausanne-Vennes,Lausanne-Vennes,46.540569,6.653796
+motorway_exit,10 Neuchâtel-Ouest,Neuchâtel-Ouest,46.978622,6.889809
+motorway_exit,10 Trübbach,Trübbach,47.074529,9.488589
+motorway_exit,10 Valangin,Valangin,47.016895,6.899064
+motorway_exit,11 Adlikon,Adlikon,47.581897,8.683405
+motorway_exit,11 Arbon-Süd,Arbon-Süd,47.498146,9.414287
+motorway_exit,11 Belmont,Belmont,46.517283,6.690111
+motorway_exit,11 Delémont-Est,Delémont-Est,47.351821,7.366970
+motorway_exit,11 Jenaz,Jenaz,46.924339,9.726657
+motorway_exit,11 Neuchâtel-Serrières,Neuchâtel-Serrières,46.982556,6.908376
+motorway_exit,11 Niederwangen,Niederwangen,46.930153,7.381378
+motorway_exit,11 Nyon,Nyon,46.395010,6.209506
+motorway_exit,11 Rüti,Rüti,47.260665,8.830492
+motorway_exit,11 Sissach,Sissach,47.467505,7.797275
+motorway_exit,11 Vauseyon,Vauseyon,46.990056,6.908084
+motorway_exit,12 Bad Ragaz,Bad Ragaz,47.016520,9.494592
+motorway_exit,12 Bern-Bümpliz,Bern-Bümpliz,46.941391,7.406070
+motorway_exit,12 Bern-Ostring,Bern-Ostring,46.944103,7.473211
+motorway_exit,12 Choindez,Choindez,47.315427,7.390980
+motorway_exit,12 Diegten,Diegten,47.402616,7.808066
+motorway_exit,12 ECH LA CROIX,ECH LA CROIX,46.513916,6.700151
+motorway_exit,12 ECH NEUCHÂTEL-VAUSEYON,ECH NEUCHÂTEL-VAUSEYON,46.991054,6.918524
+motorway_exit,12 Fideris,Fideris,46.922087,9.733264
+motorway_exit,12 Gland,Gland,46.424881,6.257413
+motorway_exit,12 Henggart,Henggart,47.563523,8.690444
+motorway_exit,12 Rapperswil,Rapperswil,47.247091,8.836278
+motorway_exit,12 Rorschach,Rorschach,47.480228,9.443460
+motorway_exit,12a Neuchâtel-Centre,Neuchâtel-Centre,46.991430,6.919492
+motorway_exit,13 Chexbres,Chexbres,46.487229,6.770834
+motorway_exit,13 Eptingen,Eptingen,47.381218,7.816521
+motorway_exit,13 Jona,Jona,47.230308,8.867078
+motorway_exit,13 Küblis,Küblis,46.915059,9.762356
+motorway_exit,13 Maienfeld,Maienfeld,47.001680,9.520922
+motorway_exit,13 Moutier-Nord,Moutier-Nord,47.277091,7.391384
+motorway_exit,13 Muri,Muri,46.924203,7.505769
+motorway_exit,13 Neuchâtel-Maladière,Neuchâtel-Maladière,46.998217,6.954940
+motorway_exit,13 Rolle,Rolle,46.465049,6.333300
+motorway_exit,14 Aubonne,Aubonne,46.477710,6.400938
+motorway_exit,14 ECH LA VEYRE,ECH LA VEYRE,46.474099,6.862693
+motorway_exit,14 Egerkingen,Egerkingen,47.322769,7.805795
+motorway_exit,14 Eschenbach,Eschenbach,47.236999,8.948350
+motorway_exit,14 Landquart,Landquart,46.971289,9.551426
+motorway_exit,14 Moutier-Sud,Moutier-Sud,47.268976,7.369281
+motorway_exit,14 Neuchâtel-Monruz,Neuchâtel-Monruz,47.004248,6.962072
+motorway_exit,14 Rubigen,Rubigen,46.889952,7.539475
+motorway_exit,14 Saas,Saas,46.913756,9.799592
+motorway_exit,14 Vevey,Vevey,46.470465,6.868221
+motorway_exit,14a Rheinfelden-West,Rheinfelden-West,47.545696,7.758570
+motorway_exit,15 Court,Court,47.244219,7.354250
+motorway_exit,15 Grellingen,Grellingen,47.451171,7.596608
+motorway_exit,15 Kiesen,Kiesen,46.810148,7.582664
+motorway_exit,15 Montreux,Montreux,46.453635,6.896042
+motorway_exit,15 Morges-Ouest,Morges-Ouest,46.506279,6.484988
+motorway_exit,15 Rheinfelden-Ost,Rheinfelden-Ost,47.545228,7.801743
+motorway_exit,15 Saas-Pagrüeg,Saas-Pagrüeg,46.901570,9.833426
+motorway_exit,15 Schmerikon,Schmerikon,47.227470,8.961857
+motorway_exit,15 St-Blaise,St-Blaise,47.013209,6.994054
+motorway_exit,15 Zizers,Zizers,46.920917,9.562078
+motorway_exit,16 Aesch-Süd,Aesch-Süd,47.463019,7.603333
+motorway_exit,16 Chur-Nord,Chur-Nord,46.876276,9.532999
+motorway_exit,16 Eiken,Eiken,47.540035,7.984319
+motorway_exit,16 Loveresse,Loveresse,47.232797,7.238507
+motorway_exit,16 Marin,Marin,47.013315,7.007257
+motorway_exit,16 Mezzaselva,Mezzaselva,46.893385,9.844312
+motorway_exit,16 Morges-Est,Morges-Est,46.516562,6.503768
+motorway_exit,16 Thun-Nord,Thun-Nord,46.779212,7.602806
+motorway_exit,16 Tuggen,Tuggen,47.209626,8.962425
+motorway_exit,16 Villeneuve,Villeneuve,46.381367,6.924240
+motorway_exit,17 Aesch-Nord,Aesch-Nord,47.480788,7.603127
+motorway_exit,17 Aigle,Aigle,46.320810,6.939861
+motorway_exit,17 Chur-Süd,Chur-Süd,46.847524,9.503732
+motorway_exit,17 ECH ECUBLENS,ECH ECUBLENS,46.540001,6.568316
+motorway_exit,17 ECH THIELLE,ECH THIELLE,47.020279,7.025574
+motorway_exit,17 Frick,Frick,47.501785,8.036809
+motorway_exit,17 Klosters-West,Klosters-West,46.889242,9.853170
+motorway_exit,17 Tavannes,Tavannes,47.214837,7.196863
+motorway_exit,17 Thun-Süd,Thun-Süd,46.743160,7.602753
+motorway_exit,18 Cornaux,Cornaux,47.037329,7.027478
+motorway_exit,18 Effingen,Effingen,47.481674,8.096788
+motorway_exit,18 Klosters-Ost,Klosters-Ost,46.859402,9.879980
+motorway_exit,18 Lausanne-Crissier,Lausanne-Crissier,46.551657,6.567176
+motorway_exit,18 Reichenau,Reichenau,46.828753,9.417996
+motorway_exit,18 Reiden,Reiden,47.244651,7.956070
+motorway_exit,18 Reinach-Süd,Reinach-Süd,47.489008,7.601910
+motorway_exit,18 Sonceboz,Sonceboz,47.191886,7.190100
+motorway_exit,18 St-Triphon,St-Triphon,46.278917,6.968920
+motorway_exit,18 Thielle,Thielle,47.021080,7.030209
+motorway_exit,19 Bex,Bex,46.240284,6.997766
+motorway_exit,19 Bonaduz,Bonaduz,46.820990,9.406120
+motorway_exit,19 Brugg,Brugg,47.452081,8.218542
+motorway_exit,19 Dagmersellen,Dagmersellen,47.208708,7.983474
+motorway_exit,19 ECH VILLARS-STE-CROIX,ECH VILLARS-STE-CROIX,46.564116,6.561329
+motorway_exit,19 La Heutte,La Heutte,47.187174,7.230698
+motorway_exit,19 Le Landeron,Le Landeron,47.054410,7.048399
+motorway_exit,19 Reinach-Nord,Reinach-Nord,47.506966,7.608283
+motorway_exit,19 Zihlbrücke,Zihlbrücke,47.020925,7.036275
+motorway_exit,1a Basel-Kleinhüningen,Basel-Kleinhüningen,47.576122,7.600217
+motorway_exit,1b Basel-Rheinhafen,Basel-Rheinhafen,47.578764,7.598754
+motorway_exit,2 Alvaschelin,Alvaschelin,46.672308,9.562246
+motorway_exit,2 Attikon,Attikon,47.535191,8.803725
+motorway_exit,2 Au,Au,47.430722,9.642923
+motorway_exit,2 Basel-Bad. Bahnhof,Basel-Bad. Bahnhof,47.563701,7.609565
+motorway_exit,2 Basel-Kannenfeld,Basel-Kannenfeld,47.569265,7.570465
+motorway_exit,2 Buchs,Buchs,47.388803,8.092300
+motorway_exit,2 Bure,Bure,47.453642,7.008597
+motorway_exit,2 Carouge-Centre,Carouge-Centre,46.171147,6.125725
+motorway_exit,2 Châtel-St-Denis,Châtel-St-Denis,46.517555,6.910282
+motorway_exit,2 Emmen-Süd,Emmen-Süd,47.066993,8.291539
+motorway_exit,2 Frenkendorf/Füllinsdorf,Frenkendorf/Füllinsdorf,47.504693,7.722717
+motorway_exit,2 Herblingen,Herblingen,47.718816,8.660966
+motorway_exit,2 Lausanne-Malley,Lausanne-Malley,46.522405,6.588578
+motorway_exit,2 Les Clées,Les Clées,46.733214,6.483483
+motorway_exit,2 Martigny-Expo,Martigny-Expo,46.097965,7.083573
+motorway_exit,2 Niederurnen,Niederurnen,47.120519,9.071006
+motorway_exit,2 Perly,Perly,46.161496,6.101187
+motorway_exit,2 Rancate,Rancate,45.863763,8.967687
+motorway_exit,2 SH-Schweizersbild,SH-Schweizersbild,47.723668,8.636389
+motorway_exit,2 Waldau,Waldau,46.968984,9.578723
+motorway_exit,2 Wangen,Wangen,47.410612,8.636088
+motorway_exit,2 Wimmis,Wimmis,46.676017,7.633631
+motorway_exit,2 Yverdon-Ouest,Yverdon-Ouest,46.789826,6.618975
+motorway_exit,2 ZH-Altstetten,ZH-Altstetten,47.396079,8.482534
+motorway_exit,2 ZH-Unterstrass,ZH-Unterstrass,47.400293,8.548326
+motorway_exit,2 Zürich-Brunau,Zürich-Brunau,47.351087,8.524621
+motorway_exit,20 Cossonay,Cossonay,46.598364,6.553672
+motorway_exit,20 Faulensee,Faulensee,46.667562,7.722224
+motorway_exit,20 Gals,Gals,47.019820,7.041084
+motorway_exit,20 La Neuveville,La Neuveville,47.061309,7.084343
+motorway_exit,20 Muttenz-Süd,Muttenz-Süd,47.528933,7.623151
+motorway_exit,20 Péry,Péry,47.187684,7.250629
+motorway_exit,20 Rothenbrunnen,Rothenbrunnen,46.765052,9.422359
+motorway_exit,20 St-Maurice,St-Maurice,46.202628,7.013963
+motorway_exit,20 Sursee,Sursee,47.180731,8.110805
+motorway_exit,21 Gampelen,Gampelen,47.005666,7.060920
+motorway_exit,21 Gipsfabrik,Gipsfabrik,46.657900,7.749203
+motorway_exit,21 La Sarraz,La Sarraz,46.646045,6.565421
+motorway_exit,21 Martigny-Fully,Martigny-Fully,46.114964,7.081770
+motorway_exit,21 Muttenz-Nord,Muttenz-Nord,47.538266,7.624985
+motorway_exit,21 Sempach,Sempach,47.136312,8.199777
+motorway_exit,21 Thusis-Nord,Thusis-Nord,46.714454,9.445123
+motorway_exit,21 Twann,Twann,47.085423,7.137214
+motorway_exit,21 Zone industrielle,Zone industrielle,47.180770,7.245871
+motorway_exit,22 Chavornay,Chavornay,46.706471,6.578894
+motorway_exit,22 ECH GD-ST-BERNARD,ECH GD-ST-BERNARD,46.114423,7.095090
+motorway_exit,22 Frinvillier,Frinvillier,47.168614,7.256668
+motorway_exit,22 Frutigen - Nord,Frutigen - Nord,46.592297,7.656555
+motorway_exit,22 Ins,Ins,46.995651,7.108730
+motorway_exit,22 Leissigen-Ost,Leissigen-Ost,46.657057,7.786068
+motorway_exit,22 Leissigen-West,Leissigen-West,46.654503,7.761762
+motorway_exit,22 Rothenburg,Rothenburg,47.089979,8.250687
+motorway_exit,22 Thusis-Süd,Thusis-Süd,46.696990,9.445802
+motorway_exit,23 Biel/Bienne-Nord,Biel/Bienne-Nord,47.158922,7.262628
+motorway_exit,23 Därligen-Ost,Därligen-Ost,46.660861,7.821662
+motorway_exit,23 Därligen-West,Därligen-West,46.662045,7.798646
+motorway_exit,23 ECH ESSERT-PITTET,ECH ESSERT-PITTET,46.727911,6.569749
+motorway_exit,23 Emmen-Nord,Emmen-Nord,47.083531,8.272359
+motorway_exit,23 Frutigen,Frutigen,46.584374,7.651925
+motorway_exit,23 Saxon,Saxon,46.146752,7.150919
+motorway_exit,23 Viamala,Viamala,46.667931,9.449342
+motorway_exit,24 ECH YVERDON,ECH YVERDON,46.757227,6.634713
+motorway_exit,24 Interlaken-West,Interlaken-West,46.670200,7.838695
+motorway_exit,24 Riddes,Riddes,46.172921,7.214687
+motorway_exit,24 Zillis,Zillis,46.642966,9.444478
+motorway_exit,25 Andeer,Andeer,46.599653,9.430805
+motorway_exit,25 Conthey,Conthey,46.212489,7.294011
+motorway_exit,25 Wilderswil,Wilderswil,46.672450,7.868088
+motorway_exit,25 Yverdon-Sud,Yverdon-Sud,46.762041,6.644634
+motorway_exit,26 Estavayer-le-Lac,Estavayer-le-Lac,46.831877,6.859839
+motorway_exit,26 Interlaken-Ost,Interlaken-Ost,46.686751,7.876731
+motorway_exit,26 Luzern-Zentrum,Luzern-Zentrum,47.053347,8.297923
+motorway_exit,26 Orpund,Orpund,47.140701,7.287519
+motorway_exit,26 Rofla,Rofla,46.578778,9.427376
+motorway_exit,26 Sion-Ouest,Sion-Ouest,46.221149,7.349812
+motorway_exit,27 Bönigen,Bönigen,46.686141,7.903747
+motorway_exit,27 Luzern-Kriens,Luzern-Kriens,47.036969,8.295898
+motorway_exit,27 Payerne,Payerne,46.827994,6.908168
+motorway_exit,27 Sion-Est,Sion-Est,46.234880,7.381424
+motorway_exit,27 Sufers,Sufers,46.569178,9.367855
+motorway_exit,27 Urdorf-Nord,Urdorf-Nord,47.393830,8.417188
+motorway_exit,28 Avenches,Avenches,46.882256,7.025372
+motorway_exit,28 Biel/Bienne-Ost/Est,Biel/Bienne-Ost/Est,47.159296,7.287714
+motorway_exit,28 Iseltwald,Iseltwald,46.707362,7.962420
+motorway_exit,28 Luzern-Horw,Luzern-Horw,47.018050,8.297811
+motorway_exit,28 Sierre-Ouest,Sierre-Ouest,46.279004,7.513020
+motorway_exit,28 Splügen,Splügen,46.550737,9.320269
+motorway_exit,28 Urdorf-Süd,Urdorf-Süd,47.372323,8.420352
+motorway_exit,29 Brienz,Brienz,46.741817,8.059373
+motorway_exit,29 Hergiswil,Hergiswil,46.984672,8.316829
+motorway_exit,29 Lengnau,Lengnau,47.168135,7.365344
+motorway_exit,29 Medels,Medels,46.544634,9.296095
+motorway_exit,29 Murten,Murten,46.938221,7.143275
+motorway_exit,29 Sierre-Est,Sierre-Est,46.287325,7.557002
+motorway_exit,29 Uitikon,Uitikon,47.363218,8.427148
+motorway_exit,3 Basel-St.Johann,Basel-St.Johann,47.570728,7.582357
+motorway_exit,3 Basel-Wettstein,Basel-Wettstein,47.556586,7.614962
+motorway_exit,3 Bernex,Bernex,46.187112,6.081118
+motorway_exit,3 Brügg,Brügg,47.121514,7.266413
+motorway_exit,3 Buchrain,Buchrain,47.103705,8.345791
+motorway_exit,3 Chevenez,Chevenez,47.402796,7.024490
+motorway_exit,3 Frauenfeld-West,Frauenfeld-West,47.560416,8.869936
+motorway_exit,3 Ganda,Ganda,46.969957,9.590499
+motorway_exit,3 Grandson,Grandson,46.823016,6.659743
+motorway_exit,3 Hegnau,Hegnau,47.395400,8.670606
+motorway_exit,3 La Praille-Carouge,La Praille-Carouge,46.177163,6.128908
+motorway_exit,3 Lausanne-Maladière,Lausanne-Maladière,46.517078,6.603519
+motorway_exit,3 Le Crêt-du-Locle,Le Crêt-du-Locle,47.074152,6.779708
+motorway_exit,3 Liestal-Nord,Liestal-Nord,47.492199,7.726998
+motorway_exit,3 Orbe,Orbe,46.743394,6.531799
+motorway_exit,3 Port,Port,46.671452,7.619891
+motorway_exit,3 Rupperswil,Rupperswil,47.394434,8.131050
+motorway_exit,3 Vaulruz,Vaulruz,46.615101,6.975679
+motorway_exit,3 Widnau,Widnau,47.392445,9.644280
+motorway_exit,3 ZH-Hardturm,ZH-Hardturm,47.393336,8.499737
+motorway_exit,3 ZH-Schwamendingen,ZH-Schwamendingen,47.404461,8.559112
+motorway_exit,30 Birmensdorf,Birmensdorf,47.347784,8.427497
+motorway_exit,30 Grenchen,Grenchen,47.175023,7.417632
+motorway_exit,30 Kerzers,Kerzers,46.964471,7.192346
+motorway_exit,30 Nufenen,Nufenen,46.538482,9.243721
+motorway_exit,30 Unterbach,Unterbach,46.745260,8.094690
+motorway_exit,31 Affoltern,Affoltern,47.271506,8.437966
+motorway_exit,31 Brienzwiler,Brienzwiler,46.751247,8.107932
+motorway_exit,31 Gampel-Steg,Gampel-Steg,46.305426,7.737608
+motorway_exit,31 Hinterrhein,Hinterrhein,46.531029,9.204975
+motorway_exit,31 Mühleberg,Mühleberg,46.953016,7.324638
+motorway_exit,31 Solothurn-West,Solothurn-West,47.195596,7.532108
+motorway_exit,31 Stansstad,Stansstad,46.977746,8.333812
+motorway_exit,31a Wettswil,Wettswil,47.337609,8.459464
+motorway_exit,32 Bern-Brünnen,Bern-Brünnen,46.945091,7.372562
+motorway_exit,32 Lungern,Lungern,46.785475,8.161856
+motorway_exit,32 San Bernardino Pass,San Bernardino Pass,46.528083,9.190051
+motorway_exit,32 Solothurn-Süd,Solothurn-Süd,47.195565,7.546428
+motorway_exit,32 Stans-Nord,Stans-Nord,46.966953,8.355305
+motorway_exit,33 Bern-Bethlehem,Bern-Bethlehem,46.954155,7.391992
+motorway_exit,33 Cham,Cham,47.190029,8.447089
+motorway_exit,33 Giswil-Süd,Giswil-Süd,46.825248,8.183086
+motorway_exit,33 San Bernardino,San Bernardino,46.462861,9.187122
+motorway_exit,33 Solothurn-Ost,Solothurn-Ost,47.203009,7.569580
+motorway_exit,33 Stans-Süd,Stans-Süd,46.966121,8.383860
+motorway_exit,33 ZH-Wollishofen,ZH-Wollishofen,47.328930,8.529619
+motorway_exit,33b Visp-Süd,Visp-Süd,46.277943,7.882742
+motorway_exit,33c Visp-Ost,Visp-Ost,46.297844,7.929318
+motorway_exit,34 Brig-Glis,Brig-Glis,46.305591,7.965729
+motorway_exit,34 Buochs,Buochs,46.972096,8.440126
+motorway_exit,34 Giswil-Nord,Giswil-Nord,46.842938,8.199666
+motorway_exit,34 Pian San Giacomo,Pian San Giacomo,46.420702,9.226913
+motorway_exit,34 Thalwil,Thalwil,47.301337,8.547887
+motorway_exit,35 Beckenried,Beckenried,46.962704,8.473541
+motorway_exit,35 Bern-Forsthaus,Bern-Forsthaus,46.953205,7.413193
+motorway_exit,35 Brig-Zentrum,Brig-Zentrum,46.312282,8.001376
+motorway_exit,35 Horgen,Horgen,47.239770,8.609774
+motorway_exit,35 Mesocco-Nord,Mesocco-Nord,46.400238,9.229192
+motorway_exit,35 Rotkreuz,Rotkreuz,47.150603,8.437273
+motorway_exit,35 Sarnen-Süd,Sarnen-Süd,46.884779,8.247144
+motorway_exit,36 Bern-Neufeld,Bern-Neufeld,46.965362,7.431071
+motorway_exit,36 Küssnacht,Küssnacht,47.103003,8.453146
+motorway_exit,36 Mesocco-Sud,Mesocco-Sud,46.382301,9.232771
+motorway_exit,36 Ried-Brig,Ried-Brig,46.317272,8.014591
+motorway_exit,36 Sarnen-Nord,Sarnen-Nord,46.896590,8.257690
+motorway_exit,36 Wädenswil,Wädenswil,47.230275,8.633424
+motorway_exit,37 Alpnach-Süd,Alpnach-Süd,46.934014,8.276995
+motorway_exit,37 Arth,Arth,47.069370,8.504415
+motorway_exit,37 Bern-Wankdorf,Bern-Wankdorf,46.964917,7.472563
+motorway_exit,37 Erstfeld,Erstfeld,46.834847,8.637115
+motorway_exit,37 Lostallo,Lostallo,46.316102,9.201913
+motorway_exit,37 Richterswil,Richterswil,47.202823,8.685526
+motorway_exit,37a Grono,Grono,46.250271,9.156395
+motorway_exit,38 Alpnach-Nord,Alpnach-Nord,46.949543,8.276594
+motorway_exit,38 Amsteg,Amsteg,46.771574,8.668054
+motorway_exit,38 Goldau,Goldau,47.042751,8.549337
+motorway_exit,38 Roveredo,Roveredo,46.239476,9.141500
+motorway_exit,38 Wollerau,Wollerau,47.192680,8.722097
+motorway_exit,39 Alpnachstad,Alpnachstad,46.955483,8.278499
+motorway_exit,39 Kirchberg,Kirchberg,47.079467,7.571800
+motorway_exit,39 San Vittore,San Vittore,46.231400,9.098637
+motorway_exit,39 Schindellegi,Schindellegi,47.194914,8.761359
+motorway_exit,39 Schwyz,Schwyz,47.029959,8.624602
+motorway_exit,39 Wassen,Wassen,46.704224,8.600568
+motorway_exit,4 Basel-Breite,Basel-Breite,47.555535,7.615181
+motorway_exit,4 Bulle,Bulle,46.633488,7.046231
+motorway_exit,4 Frauenfeld-Ost,Frauenfeld-Ost,47.569451,8.906336
+motorway_exit,4 Gisikon-Root,Gisikon-Root,47.124041,8.393320
+motorway_exit,4 Kriessern,Kriessern,47.359017,9.609685
+motorway_exit,4 Liestal-Süd,Liestal-Süd,47.479882,7.747095
+motorway_exit,4 Porrentruy-Ouest,Porrentruy-Ouest,47.402692,7.058174
+motorway_exit,4 Schaffh-Nord,Schaffh-Nord,47.708625,8.639864
+motorway_exit,4 Seewis,Seewis,46.975317,9.628612
+motorway_exit,4 Studen,Studen,47.109639,7.301947
+motorway_exit,4 Vaumarcus,Vaumarcus,46.871286,6.754597
+motorway_exit,4 Vernier,Vernier,46.218000,6.098485
+motorway_exit,4 Volketswil,Volketswil,47.381110,8.684852
+motorway_exit,4 ZH-Aubrugg,ZH-Aubrugg,47.409948,8.569988
+motorway_exit,40 Brunnen-Nord,Brunnen-Nord,47.003880,8.621078
+motorway_exit,40 Göschenen,Göschenen,46.674821,8.592795
+motorway_exit,40 Hergiswil,Hergiswil,46.967778,8.298933
+motorway_exit,40 Kriegstetten,Kriegstetten,47.174225,7.590296
+motorway_exit,40 Pfäffikon,Pfäffikon,47.201239,8.796375
+motorway_exit,40a Motto Bartola,Motto Bartola,46.534776,8.585855
+motorway_exit,40b Airolo-Villaggio,Airolo-Villaggio,46.525681,8.608338
+motorway_exit,41 Brunnen-Süd,Brunnen-Süd,46.990497,8.610616
+motorway_exit,41 Lachen,Lachen,47.186044,8.859397
+motorway_exit,42 Flüelen-Nord,Flüelen-Nord,46.916646,8.624972
+motorway_exit,42 Quinto,Quinto,46.500398,8.726972
+motorway_exit,42 Wangen a. A.,Wangen a. A.,47.240969,7.648385
+motorway_exit,43 Bilten,Bilten,47.153261,9.032768
+motorway_exit,43 Faido,Faido,46.464709,8.821236
+motorway_exit,43 Flüelen-Süd,Flüelen-Süd,46.894121,8.622142
+motorway_exit,43 Niederbipp,Niederbipp,47.260180,7.704760
+motorway_exit,44 Biasca,Biasca,46.355603,8.956424
+motorway_exit,44 Oensingen,Oensingen,47.283696,7.723336
+motorway_exit,45 Bellinzona-Nord,Bellinzona-Nord,46.221584,9.044988
+motorway_exit,45 Weesen,Weesen,47.127901,9.092111
+motorway_exit,46 Bellinzona,Bellinzona,46.189529,9.005970
+motorway_exit,46 Mühlehorn,Mühlehorn,47.116780,9.175069
+motorway_exit,46 Rothrist,Rothrist,47.312464,7.894726
+motorway_exit,47 Bellinzona-Sud,Bellinzona-Sud,46.163482,8.990785
+motorway_exit,47 Murg,Murg,47.114175,9.191895
+motorway_exit,48 Oftringen,Oftringen,47.306831,7.929394
+motorway_exit,48 Rivera,Rivera,46.129834,8.918528
+motorway_exit,48 Walenstadt,Walenstadt,47.115180,9.325042
+motorway_exit,49 Aarau-West,Aarau-West,47.338230,8.041048
+motorway_exit,49 Flums,Flums,47.096216,9.352231
+motorway_exit,5 Basel-City,Basel-City,47.545709,7.610377
+motorway_exit,5 Basel-Kleinhüningen,Basel-Kleinhüningen,47.572210,7.595625
+motorway_exit,5 Kloten-Süd,Kloten-Süd,47.452028,8.574472
+motorway_exit,5 La Chaux-de-Fonds-Sud,La Chaux-de-Fonds-Sud,47.092301,6.840559
+motorway_exit,5 Lausen,Lausen,47.472008,7.767604
+motorway_exit,5 Lyss-Nord,Lyss-Nord,47.082120,7.295523
+motorway_exit,5 Meyrin,Meyrin,46.220709,6.100796
+motorway_exit,5 Oberriet,Oberriet,47.307661,9.568732
+motorway_exit,5 Porrentruy-Est,Porrentruy-Est,47.416760,7.097538
+motorway_exit,5 Rossens,Rossens,46.722274,7.087577
+motorway_exit,5 Saint-Aubin,Saint-Aubin,46.895882,6.769356
+motorway_exit,5 Schaffh-Süd,Schaffh-Süd,47.692962,8.624936
+motorway_exit,5 Uster-West,Uster-West,47.368931,8.711653
+motorway_exit,5 Valzeina Grüsch,Valzeina Grüsch,46.975262,9.644764
+motorway_exit,50 Aarau-Ost,Aarau-Ost,47.391241,8.132010
+motorway_exit,50 Lugano-Sud,Lugano-Sud,45.983717,8.932539
+motorway_exit,50 Sargans,Sargans,47.043643,9.435202
+motorway_exit,51 Lenzburg,Lenzburg,47.397390,8.188142
+motorway_exit,51 Melide/Bissone,Melide/Bissone,45.954003,8.957219
+motorway_exit,51 Tenero,Tenero,46.173166,8.857423
+motorway_exit,52 ECH MENDRISIO,ECH MENDRISIO,45.864445,8.969462
+motorway_exit,52 Mendrisio,Mendrisio,45.874459,8.977044
+motorway_exit,52 Minusio,Minusio,46.178673,8.842131
+motorway_exit,52 Mägenwil,Mägenwil,47.416181,8.222535
+motorway_exit,53 Chiasso,Chiasso,45.843671,9.014343
+motorway_exit,53 Locarno,Locarno,46.164685,8.787934
+motorway_exit,54 Baden,Baden,47.457021,8.277102
+motorway_exit,54 Chiasso-Centro,Chiasso-Centro,45.838520,9.033675
+motorway_exit,55 Ascona,Ascona,46.161474,8.776911
+motorway_exit,55 Neuenhof,Neuenhof,47.453775,8.315740
+motorway_exit,56 Wettingen-Ost,Wettingen-Ost,47.449850,8.339099
+motorway_exit,57 Spreitenbach,Spreitenbach,47.428645,8.371131
+motorway_exit,58 Dietikon,Dietikon,47.422275,8.392246
+motorway_exit,6 Bevaix,Bevaix,46.923056,6.810212
+motorway_exit,6 Courgenay,Courgenay,47.405897,7.144583
+motorway_exit,6 Fanas Grüsch,Fanas Grüsch,46.978165,9.656218
+motorway_exit,6 Flughafen,Flughafen,47.450037,8.569778
+motorway_exit,6 Flurlingen,Flurlingen,47.679974,8.632463
+motorway_exit,6 Genève-Aéroport,Genève-Aéroport,46.232888,6.112949
+motorway_exit,6 Itingen,Itingen,47.469603,7.785111
+motorway_exit,6 Kreuzlingen-Süd,Kreuzlingen-Süd,47.634281,9.144623
+motorway_exit,6 Les Convers,Les Convers,47.084021,6.865531
+motorway_exit,6 Lyss-Süd,Lyss-Süd,47.060336,7.298364
+motorway_exit,6 Matran,Matran,46.782219,7.090131
+motorway_exit,6 Sennwald,Sennwald,47.242890,9.516652
+motorway_exit,6 Uster-Nord,Uster-Nord,47.360122,8.729869
+motorway_exit,60 Weiningen,Weiningen,47.415092,8.439802
+motorway_exit,61 ZH-Affoltern,ZH-Affoltern,47.426141,8.491833
+motorway_exit,62 ZH-Seebach,ZH-Seebach,47.430625,8.548997
+motorway_exit,65 Wallisellen,Wallisellen,47.405336,8.598861
+motorway_exit,67 Effretikon,Effretikon,47.443020,8.694119
+motorway_exit,68 Win.-Töss,Win.-Töss,47.483607,8.703457
+motorway_exit,69 Win.-Wülflingen,Win.-Wülflingen,47.514779,8.691350
+motorway_exit,6a Basel-St. Jakob,Basel-St. Jakob,47.542447,7.623207
+motorway_exit,6b Birsfelden,Birsfelden,47.542948,7.630666
+motorway_exit,7 Boudry,Boudry,46.941968,6.829334
+motorway_exit,7 Fribourg-Sud,Fribourg-Sud,46.803730,7.127990
+motorway_exit,7 Grand-Saconnex,Grand-Saconnex,46.242686,6.124742
+motorway_exit,7 Haag,Haag,47.210691,9.496036
+motorway_exit,7 Kreuzlingen-Nord,Kreuzlingen-Nord,47.656759,9.160444
+motorway_exit,7 Les Hauts-Geneveys,Les Hauts-Geneveys,47.052720,6.878799
+motorway_exit,7 Pratteln,Pratteln,47.528601,7.687570
+motorway_exit,7 Schiers,Schiers,46.970550,9.683425
+motorway_exit,7 Schüpfen,Schüpfen,47.048031,7.383130
+motorway_exit,7 St-Ursanne,St-Ursanne,47.369690,7.177974
+motorway_exit,7 Uhwiesen,Uhwiesen,47.673121,8.623253
+motorway_exit,7 Uster-Ost,Uster-Ost,47.345308,8.743469
+motorway_exit,7 Werft,Werft,47.446797,8.569727
+motorway_exit,71 Win.-Ohringen,Win.-Ohringen,47.523120,8.716023
+motorway_exit,72 Oberwinterthur,Oberwinterthur,47.530643,8.774539
+motorway_exit,74 Attikon,Attikon,47.530390,8.814996
+motorway_exit,75 Matzingen,Matzingen,47.507931,8.931566
+motorway_exit,76 Münchwilen,Münchwilen,47.471215,8.996665
+motorway_exit,77 Wil,Wil,47.454337,9.052379
+motorway_exit,78 Uzwil,Uzwil,47.448681,9.153818
+motorway_exit,79 Gossau,Gossau,47.424278,9.236153
+motorway_exit,8 Areuse,Areuse,46.956725,6.856813
+motorway_exit,8 Benken,Benken,47.645937,8.650732
+motorway_exit,8 Buchs,Buchs,47.168584,9.487216
+motorway_exit,8 Fribourg-Nord,Fribourg-Nord,46.825490,7.147475
+motorway_exit,8 Glattbrugg,Glattbrugg,47.437726,8.570241
+motorway_exit,8 Glovelier,Glovelier,47.342084,7.211931
+motorway_exit,8 Liestal,Liestal,47.527086,7.713613
+motorway_exit,8 Malvilliers,Malvilliers,47.031601,6.869955
+motorway_exit,8 Münchenbuchsee,Münchenbuchsee,47.037952,7.430330
+motorway_exit,8 Schiers-Industrie,Schiers-Industrie,46.966212,9.689339
+motorway_exit,8 Versoix,Versoix,46.250402,6.139719
+motorway_exit,8 Zug,Zug,47.191595,8.473034
+motorway_exit,80 SG-Winkeln,SG-Winkeln,47.410793,9.308627
+motorway_exit,81 SG-Kreuzbleiche,SG-Kreuzbleiche,47.420980,9.361544
+motorway_exit,82 SG-St. Fiden,SG-St. Fiden,47.433037,9.387586
+motorway_exit,83 SG-Neudorf,SG-Neudorf,47.439837,9.414524
+motorway_exit,85 Rheineck,Rheineck,47.480388,9.575515
+motorway_exit,86 St. Margrethen,St. Margrethen,47.452766,9.651315
+motorway_exit,9 Auvernier,Auvernier,46.970056,6.872464
+motorway_exit,9 Baar,Baar,47.194916,8.511154
+motorway_exit,9 Bassecourt,Bassecourt,47.345614,7.259575
+motorway_exit,9 Boudevilliers,Boudevilliers,47.024618,6.889745
+motorway_exit,9 Düdingen,Düdingen,46.855131,7.191266
+motorway_exit,9 Hinwil,Hinwil,47.289013,8.818774
+motorway_exit,9 Lausanne-Blécherette,Lausanne-Blécherette,46.549609,6.625618
+motorway_exit,9 Opfikon,Opfikon,47.428760,8.571930
+motorway_exit,9 Schiers Buchen,Schiers Buchen,46.956905,9.704604
+motorway_exit,9 Schönbühl,Schönbühl,47.018230,7.489117
+motorway_exit,9 Sevelen,Sevelen,47.130632,9.509191
+motorway_exit,9 Trüllikon,Trüllikon,47.618460,8.683643
+station,8101237,Forst (FL) Hilti,47.181342,9.521105
+station,8101241,Schaanwald,47.211662,9.561691
+station,8101242,Nendeln,47.200534,9.541934
+station,8101243,Schaan-Vaduz,47.168678,9.508394
+station,8500010,Basel SBB,47.547412,7.589577
+station,8500016,Basel St. Johann,47.570304,7.572539
+station,8500020,Muttenz,47.533588,7.647903
+station,8500021,Pratteln,47.522665,7.690826
+station,8500022,Frenkendorf-Füllinsdorf,47.501464,7.719114
+station,8500023,Liestal,47.484462,7.731377
+station,8500024,Lausen,47.470338,7.759778
+station,8500025,Itingen,47.467273,7.787228
+station,8500026,Sissach,47.462752,7.812039
+station,8500027,Gelterkinden,47.465888,7.847673
+station,8500028,Tecknau,47.445755,7.887624
+station,8500031,Diepflingen,47.449553,7.837722
+station,8500032,Sommerau,47.439018,7.851483
+station,8500033,Rümlingen,47.425377,7.850543
+station,8500034,Buckten,47.408990,7.847806
+station,8500035,Läufelfingen,47.392131,7.856233
+station,8500037,Trimbach,47.366053,7.904296
+station,8500038,Basel St. Jakob,47.542612,7.619541
+station,8500090,Basel Bad Bf,47.567310,7.606935
+station,8500100,Tavannes,47.219850,7.201660
+station,8500101,Reconvilier,47.235236,7.227435
+station,8500102,Malleray-Bévilard,47.238714,7.275957
+station,8500103,Sorvilier,47.239355,7.305802
+station,8500104,Court,47.240597,7.342119
+station,8500105,Moutier,47.280676,7.381050
+station,8500109,Delémont,47.362010,7.350080
+station,8500113,Laufen,47.419347,7.502642
+station,8500114,Zwingen,47.433800,7.530469
+station,8500115,Grellingen,47.441290,7.591994
+station,8500116,Duggingen,47.453443,7.603472
+station,8500117,Aesch BL,47.467744,7.603079
+station,8500118,Dornach-Arlesheim,47.488616,7.611131
+station,8500119,Münchenstein,47.513394,7.617610
+station,8500120,Courtételle,47.342832,7.317957
+station,8500121,Courfaivre,47.335084,7.291182
+station,8500122,Bassecourt,47.336692,7.246854
+station,8500123,Glovelier,47.335211,7.209324
+station,8500124,St-Ursanne,47.367704,7.165973
+station,8500125,Courgenay,47.405230,7.124222
+station,8500126,Porrentruy,47.420923,7.080093
+station,8500127,Courtemaîche,47.455876,7.055405
+station,8500128,Boncourt,47.492635,7.016577
+station,8500135,Pontenet,47.238852,7.254165
+station,8500136,Basel Dreispitz,47.537437,7.609603
+station,8500141,Courchavon,47.439775,7.057668
+station,8500144,Buix,47.479336,7.029989
+station,8500159,Grenchen Nord,47.191696,7.389630
+station,8500162,Tramelan-Dessous,47.222484,7.112753
+station,8500164,Tramelan-Chalet,47.223539,7.092322
+station,8500165,Le Pied-d'Or,47.222112,7.056234
+station,8500167,Les Breuleux-Eglise,47.213016,7.002441
+station,8500169,Muriaux,47.244225,6.985253
+station,8500170,Tramelan,47.222828,7.104315
+station,8500171,Les Reussilles,47.224339,7.083153
+station,8500172,La Chaux-des-Breuleux,47.220495,7.025432
+station,8500173,Les Breuleux,47.210707,7.005562
+station,8500174,Le Noirmont,47.223267,6.956490
+station,8500175,Le Creux-des-Biches,47.203465,6.940672
+station,8500176,Le Boéchet,47.194253,6.922125
+station,8500177,Les Bois,47.176910,6.906198
+station,8500178,La Ferrière,47.142700,6.894067
+station,8500179,La Cibourg,47.122132,6.883680
+station,8500180,La Large-Journée,47.161286,6.896568
+station,8500181,La Chaux-d'Abel,47.152814,6.898790
+station,8500184,La Chaux-de-Fonds-Est,47.103403,6.836963
+station,8500186,Alle,47.423974,7.127570
+station,8500187,Vendlincourt,47.452022,7.157254
+station,8500188,Bonfol,47.474250,7.155080
+station,8500190,Les Emibois,47.231900,6.984869
+station,8500191,Saignelégier,47.254657,6.994214
+station,8500192,Le Bémont JU,47.263232,7.014095
+station,8500194,Pré-Petitjean,47.277059,7.058445
+station,8500195,La Combe,47.284329,7.099528
+station,8500196,Bollement,47.296927,7.123881
+station,8500199,Combe-Tabeillon,47.313565,7.157878
+station,8500200,Pieterlen,47.171444,7.340199
+station,8500201,Lengnau BE,47.179433,7.366569
+station,8500202,Grenchen Süd,47.188776,7.398183
+station,8500203,Bettlach,47.194953,7.428384
+station,8500204,Selzach,47.200627,7.456638
+station,8500205,Bellach,47.208874,7.507828
+station,8500206,Solothurn West,47.206716,7.531953
+station,8500207,Solothurn,47.204189,7.542692
+station,8500208,Luterbach-Attisholz,47.217151,7.583536
+station,8500209,Deitingen,47.218225,7.618919
+station,8500210,Wangen an der Aare,47.231959,7.656244
+station,8500211,Niederbipp,47.270403,7.694829
+station,8500212,Oensingen,47.285030,7.709875
+station,8500213,Oberbuchsiten,47.305241,7.771730
+station,8500214,Egerkingen,47.314864,7.798969
+station,8500215,Hägendorf,47.330267,7.843829
+station,8500216,Wangen bei Olten,47.341394,7.868367
+station,8500217,Olten Hammer,47.348549,7.897725
+station,8500218,Olten,47.351936,7.907707
+station,8500220,Dotzigen,47.118669,7.337766
+station,8500221,Büren an der Aare,47.138158,7.371251
+station,8500260,Crémines-Zoo,47.272422,7.456795
+station,8500261,Langendorf,47.217856,7.513596
+station,8500262,Lommiswil,47.218560,7.469529
+station,8500263,Im Holz,47.230917,7.474805
+station,8500264,Oberdorf SO,47.235884,7.493706
+station,8500265,Gänsbrunnen,47.265648,7.464932
+station,8500266,Corcelles BE,47.285663,7.450468
+station,8500267,Crémines,47.285610,7.435491
+station,8500268,Grandval,47.283585,7.421890
+station,8500272,Solothurn Sternen,47.212299,7.545374
+station,8500273,St. Katharinen,47.216109,7.549804
+station,8500274,Feldbrunnen,47.220654,7.555873
+station,8500275,Bei den Weihern,47.228387,7.566599
+station,8500280,Solothurn Baseltor,47.209991,7.541911
+station,8500283,Riedholz,47.231025,7.572693
+station,8500285,Flumenthal,47.239161,7.596684
+station,8500286,Attiswil,47.246395,7.613890
+station,8500287,Wiedlisbach,47.252881,7.646104
+station,8500288,Oberbipp,47.259734,7.661021
+station,8500289,Buchli,47.263630,7.678399
+station,8500292,Klus,47.304261,7.693801
+station,8500293,Thalbrücke,47.308420,7.688280
+station,8500294,Balsthal,47.313191,7.694677
+station,8500300,Kaiseraugst,47.538498,7.724144
+station,8500301,Rheinfelden,47.551208,7.792175
+station,8500302,Möhlin,47.561857,7.833875
+station,8500303,Mumpf,47.547624,7.909632
+station,8500304,Eiken,47.533042,7.989808
+station,8500305,Frick,47.507341,8.013103
+station,8500309,Brugg AG,47.480859,8.208842
+station,8500313,Rheinfelden Augarten,47.545873,7.768044
+station,8500320,Stein-Säckingen,47.541603,7.948855
+station,8500322,Laufenburg,47.559761,8.061303
+station,8500329,Koblenz,47.600333,8.227050
+station,8501000,Zimeysa,46.221256,6.065970
+station,8501001,La Plaine,46.178689,5.999977
+station,8501002,Russin,46.188418,6.018011
+station,8501003,Satigny,46.214250,6.037646
+station,8501006,Meyrin,46.222350,6.076882
+station,8501007,Vernier,46.220736,6.093877
+station,8501008,Genève,46.210228,6.142435
+station,8501011,Les Tuileries,46.249960,6.147325
+station,8501012,Creux-de-Genthod,46.263785,6.161292
+station,8501013,Pont-Céard,46.286833,6.162762
+station,8501014,Mies,46.298503,6.167641
+station,8501015,Tannay,46.307659,6.181110
+station,8501020,Chambésy,46.240963,6.147292
+station,8501021,Genthod-Bellevue,46.256756,6.153947
+station,8501022,Versoix,46.279741,6.165731
+station,8501023,Coppet,46.317405,6.187819
+station,8501026,Genève-Aéroport,46.232556,6.111968
+station,8501030,Nyon,46.384429,6.235950
+station,8501031,Gland,46.419998,6.269128
+station,8501033,Rolle,46.462757,6.336400
+station,8501035,Allaman,46.475769,6.399696
+station,8501036,St-Prex,46.482324,6.455897
+station,8501037,Morges,46.511111,6.493958
+station,8501042,Etoy,46.475180,6.427131
+station,8501045,Denges-Echandens,46.529138,6.540503
+station,8501047,Morges-St-Jean,46.518208,6.508039
+station,8501048,Lonay-Préverenges,46.523141,6.519540
+station,8501053,La Vuarpillière,46.399117,6.217029
+station,8501054,La Gottaz,46.506560,6.484447
+station,8501055,Les Pralies,46.451200,6.126861
+station,8501056,Genolier Sus-Châtel,46.438500,6.205848
+station,8501057,La Chèvrerie-Monterêt,46.448494,6.183507
+station,8501058,Genolier Campus,46.446364,6.216745
+station,8501059,Les Plantaz,46.390882,6.229332
+station,8501060,La Cure,46.465165,6.073556
+station,8501061,La Givrine,46.454620,6.111430
+station,8501062,St-Cergue,46.448622,6.160348
+station,8501063,Arzier,46.458653,6.211639
+station,8501064,Bassins,46.460585,6.222296
+station,8501065,Le Muids,46.454312,6.215421
+station,8501066,Genolier,46.436265,6.214565
+station,8501067,Givrins,46.428867,6.205208
+station,8501068,Trélex,46.413739,6.206411
+station,8501069,L'Asse,46.401787,6.211832
+station,8501080,Le Marais,46.527480,6.462585
+station,8501081,Chigny,46.516029,6.472240
+station,8501082,Chardonney-Château,46.534712,6.432550
+station,8501083,Reverolle,46.540438,6.430971
+station,8501084,Le Manège,46.559134,6.432161
+station,8501085,Ballens-Froideville,46.549668,6.390219
+station,8501087,Mauraz,46.584931,6.429711
+station,8501088,Tuilerie,46.592809,6.414217
+station,8501089,Villars-Bozon,46.610469,6.402356
+station,8501090,Prélionne,46.509476,6.480266
+station,8501091,Vufflens-le-Château,46.524817,6.473178
+station,8501092,Bussy-Chardonney,46.526792,6.446501
+station,8501093,Yens,46.519974,6.427311
+station,8501094,Apples,46.550889,6.423578
+station,8501095,Ballens,46.552275,6.374455
+station,8501096,Bière,46.537451,6.336900
+station,8501097,Pampigny-Sévery,46.576991,6.432168
+station,8501098,Montricher,46.596341,6.393047
+station,8501099,L'Isle,46.617278,6.411182
+station,8501100,Le Pont,46.668681,6.324722
+station,8501103,Vallorbe,46.712419,6.370564
+station,8501104,Le Day,46.720041,6.399022
+station,8501105,Bretonnières,46.715065,6.474731
+station,8501106,Croy-Romainmôtier,46.696723,6.478118
+station,8501107,Arnex,46.698085,6.518903
+station,8501108,La Sarraz,46.658795,6.517363
+station,8501110,Ependes VD,46.746427,6.607659
+station,8501111,Essert-Pittet,46.727677,6.580658
+station,8501112,Chavornay,46.710094,6.568160
+station,8501113,Bavois,46.687689,6.559331
+station,8501114,Eclépens,46.657202,6.552419
+station,8501115,Cossonay-Penthalaz,46.606021,6.523693
+station,8501116,Vufflens-la-Ville,46.576255,6.530758
+station,8501117,Bussigny,46.547598,6.551827
+station,8501118,Renens VD,46.537046,6.578933
+station,8501120,Lausanne,46.516795,6.629087
+station,8501121,Pully,46.510926,6.659456
+station,8501122,Lutry,46.503795,6.690605
+station,8501123,Villette VD,46.495430,6.707368
+station,8501124,Cully,46.488565,6.727141
+station,8501125,Epesses,46.489333,6.745157
+station,8501126,Rivaz,46.474211,6.784583
+station,8501127,St-Saphorin,46.472600,6.797024
+station,8501151,Les Charbonnières,46.664305,6.317050
+station,8501152,Le Séchey,46.658492,6.306012
+station,8501153,Le Lieu,46.646912,6.283407
+station,8501154,Les Esserts-de-Rive,46.631994,6.260361
+station,8501155,Le Rocheray,46.624467,6.250262
+station,8501156,Le Solliat-La Golisse,46.614416,6.239020
+station,8501157,Le Sentier-L'Orient,46.605807,6.231418
+station,8501159,Le Brassus,46.585558,6.213940
+station,8501160,Lausanne-Chauderon,46.523233,6.626058
+station,8501162,Union-Prilly,46.534730,6.609839
+station,8501163,Prilly-Chasseur,46.539660,6.607430
+station,8501164,Cery-Fleur-de-Lys,46.544590,6.605007
+station,8501165,Jouxtens-Mézery,46.548344,6.601690
+station,8501166,Romanel-sur-Lausanne,46.562479,6.603167
+station,8501168,Vernand-Camarès,46.570947,6.604797
+station,8501169,Cheseaux,46.584360,6.605960
+station,8501170,Bel-Air LEB,46.578689,6.605526
+station,8501171,Etagnières,46.602685,6.614632
+station,8501172,Assens,46.613154,6.620530
+station,8501173,Echallens,46.639517,6.632539
+station,8501174,Sur Roche,46.640462,6.638924
+station,8501175,Sugnens,46.654860,6.665755
+station,8501176,Fey,46.674322,6.685081
+station,8501177,Bercher,46.692885,6.703648
+station,8501178,Grésaley,46.643264,6.642175
+station,8501179,Pont-de-Drapel,46.319864,6.986508
+station,8501181,Lausanne-Flon,46.520807,6.630330
+station,8501191,Orbe,46.724417,6.530149
+station,8501194,Les Granges (Orbe),46.720980,6.541470
+station,8501198,Château-d'Oex La Palaz,46.475900,7.143830
+station,8501199,La Roulaz,46.331320,7.001477
+station,8501200,Vevey,46.463002,6.843443
+station,8501201,La Tour-de-Peilz,46.455457,6.859523
+station,8501202,Burier,46.447889,6.877121
+station,8501203,Clarens,46.442745,6.895771
+station,8501229,Monthey-En Place,46.259252,6.945963
+station,8501262,Hauteville,46.466323,6.861269
+station,8501263,Château-d'Hauteville,46.468476,6.865282
+station,8501264,St-Légier-Village,46.471050,6.876426
+station,8501265,La Chiésaz,46.469558,6.882131
+station,8501266,Château-de-Blonay,46.468354,6.891739
+station,8501280,St-Légier-Gare,46.470516,6.872005
+station,8501281,Blonay,46.465694,6.895931
+station,8501282,Prélaz-sur-Blonay,46.467790,6.897915
+station,8501283,Tusinge,46.473890,6.896123
+station,8501284,Les Chevalleyres,46.475528,6.898190
+station,8501285,Fayaux,46.470094,6.907644
+station,8501286,Ondallaz-L'Alliaz,46.473236,6.913889
+station,8501287,Lally,46.479425,6.914051
+station,8501288,Les Pléiades,46.483301,6.909833
+station,8501300,Montreux,46.435887,6.910438
+station,8501301,Territet,46.426381,6.922695
+station,8501302,Veytaux-Chillon,46.417624,6.927851
+station,8501303,Villeneuve VD,46.398378,6.926991
+station,8501304,Roche VD,46.358698,6.927040
+station,8501306,Chamby-Musée,46.453825,6.912398
+station,8501374,Fontanivent,46.452734,6.902322
+station,8501375,Chernex,46.445943,6.910119
+station,8501376,Chamby,46.449323,6.913509
+station,8501377,Les Avants,46.453632,6.943469
+station,8501378,Allières,46.469826,7.007886
+station,8501379,Les Sciernes,46.491648,7.034518
+station,8501380,Montreux-Collège,46.436086,6.912674
+station,8501381,Vuarennes,46.439137,6.910979
+station,8501382,Châtelard VD,46.446782,6.901131
+station,8501383,Planchamp,46.451181,6.900996
+station,8501384,Sonzier,46.439320,6.921491
+station,8501385,Sendy-Sollard,46.447114,6.930124
+station,8501386,Jor,46.454668,6.965118
+station,8501387,Les Cases,46.455924,6.997700
+station,8501388,Les Combes,46.477454,7.171817
+station,8501390,Belmont-sur-Montreux,46.442047,6.906110
+station,8501391,La Tine,46.467150,7.046508
+station,8501392,Rossinière,46.464894,7.082755
+station,8501393,La Chaudanne-Les Moulins,46.466053,7.096729
+station,8501394,Château-d'Oex,46.474754,7.132091
+station,8501395,Les Granges-Gérignoz,46.474156,7.154881
+station,8501396,Flendruz,46.482363,7.186561
+station,8501397,Rougemont,46.488455,7.208829
+station,8501398,Saanen,46.488566,7.260261
+station,8501399,Gstaad,46.474945,7.284225
+station,8501400,Aigle,46.316856,6.963670
+station,8501402,Bex,46.251471,7.000653
+station,8501403,St-Maurice,46.216375,7.002036
+station,8501404,Evionnaz,46.169254,7.025500
+station,8501405,Vernayaz,46.138544,7.038349
+station,8501420,Massongex,46.241211,6.985644
+station,8501421,Monthey,46.255658,6.955216
+station,8501422,Collombey,46.271193,6.948748
+station,8501423,Vionnaz,46.315037,6.916195
+station,8501424,Vouvry,46.336499,6.898442
+station,8501425,Les Evouettes,46.362872,6.879455
+station,8501426,Bouveret,46.385823,6.853233
+station,8501428,St-Gingolph (Suisse),46.392199,6.805917
+station,8501446,Villars-sur-Ollon Golf,46.309120,7.075479
+station,8501447,Roches Grises,46.293762,7.061086
+station,8501448,Champéry,46.174955,6.871476
+station,8501452,St-Triphon-Gare,46.278315,6.973633
+station,8501453,La Cour,46.194245,6.886665
+station,8501454,Fayot,46.212065,6.899494
+station,8501457,Monthey-Hôpital,46.251880,6.940739
+station,8501458,Villy,46.286854,6.994295
+station,8501459,St-Triphon-Village,46.302046,6.975870
+station,8501460,Croix-du-Nant,46.239676,6.927432
+station,8501461,Ollon VD,46.296709,6.993189
+station,8501462,Collombey-Village,46.269391,6.945962
+station,8501463,Monthey-Ville,46.254024,6.947580
+station,8501464,Troistorrents,46.228298,6.915795
+station,8501465,Val-d'Illiez,46.203614,6.893204
+station,8501466,Champéry-Village,46.181485,6.874827
+station,8501468,Aigle-Château,46.316874,6.978912
+station,8501469,Les Fontanelles,46.343131,7.045442
+station,8501470,Verschiez,46.308176,6.983658
+station,8501471,Plambuit,46.327348,7.023961
+station,8501472,Exergillod,46.337115,7.038472
+station,8501473,Les Planches (Aigle),46.355345,7.055266
+station,8501474,Le Sépey,46.361238,7.052782
+station,8501475,Les Echenards,46.355352,7.085057
+station,8501476,Les Aviolats,46.352971,7.113148
+station,8501477,Vers-l'Eglise,46.353632,7.134138
+station,8501479,Les Diablerets,46.351159,7.155016
+station,8501480,Rennaz (Leysin),46.327360,7.000860
+station,8501481,Leysin-Village,46.339263,7.006037
+station,8501482,Leysin-Feydey,46.344445,7.008347
+station,8501483,Leysin-Grand-Hôtel,46.345553,7.006416
+station,8501484,Aigle-Dépôt,46.318290,6.975355
+station,8501485,Fontanney,46.318318,6.982288
+station,8501487,Bex-Place-du-Marché,46.250912,7.014416
+station,8501488,Bévieux,46.258988,7.030875
+station,8501490,Fontannaz-Seulaz,46.267603,7.055845
+station,8501491,Les Posses,46.271175,7.050878
+station,8501492,Gryon,46.273580,7.059695
+station,8501493,Gryon Barboleuse,46.282755,7.070478
+station,8501494,Arveyes,46.291248,7.062687
+station,8501495,Villars-sur-Ollon,46.296264,7.056215
+station,8501497,Col-de-Soud,46.304944,7.069536
+station,8501498,Bouquetins,46.316405,7.072328
+station,8501499,Col-de-Bretaye,46.321932,7.073602
+station,8501500,Martigny,46.105829,7.079108
+station,8501501,Charrat-Fully,46.126813,7.126464
+station,8501502,Saxon,46.149386,7.173422
+station,8501503,Riddes,46.172510,7.217839
+station,8501504,Chamoson-St-Pierre-de-Clages,46.188835,7.241088
+station,8501505,Ardon,46.208593,7.270934
+station,8501506,Sion,46.227553,7.359183
+station,8501507,St-Léonard,46.251490,7.419562
+station,8501509,Sierre/Siders,46.292121,7.532824
+station,8501510,Châteauneuf-Conthey,46.216105,7.305096
+station,8501552,Les Montuires,46.066944,6.946314
+station,8501554,Aigle-Place-du-Marché,46.317244,6.970327
+station,8501561,Vernayaz MC,46.130416,7.044594
+station,8501562,Salvan,46.121615,7.021035
+station,8501563,Les Marécottes,46.112314,7.011677
+station,8501564,Le Trétien,46.102320,6.997711
+station,8501565,Finhaut,46.082407,6.976115
+station,8501566,Le Châtelard VS,46.061886,6.958391
+station,8501568,Le Châtelard-Frontière,46.053259,6.949862
+station,8501572,Martigny-Bourg,46.093043,7.069727
+station,8501573,Martigny-Croix,46.086709,7.058484
+station,8501575,Bovernier,46.078690,7.082143
+station,8501576,Sembrancher,46.076931,7.145815
+station,8501577,La Douay,46.052497,7.148723
+station,8501578,Orsières,46.028034,7.143597
+station,8501579,Le Châble VS,46.079347,7.214842
+station,8501580,Etiez,46.082950,7.160571
+station,8501600,Salgesch,46.309193,7.578183
+station,8501601,Leuk,46.311574,7.644928
+station,8501602,Turtmann,46.309329,7.699596
+station,8501603,Gampel-Steg,46.306510,7.747571
+station,8501604,Raron,46.306269,7.801504
+station,8501605,Visp,46.294020,7.881467
+station,8501609,Brig,46.319416,7.988089
+station,8501632,Avry-Matran,46.786031,7.080438
+station,8501634,Muttbach-Belvédère,46.567197,8.404331
+station,8501635,Gletsch,46.561300,8.361486
+station,8501636,Eyholz,46.296775,7.916298
+station,8501661,Oberwald,46.530844,8.342940
+station,8501662,Obergesteln,46.513281,8.326136
+station,8501663,Ulrichen,46.505012,8.308816
+station,8501664,Geschinen,46.491647,8.282108
+station,8501665,Münster VS,46.485357,8.266537
+station,8501666,Reckingen VS,46.468220,8.243882
+station,8501667,Gluringen,46.462776,8.233907
+station,8501668,Biel (Goms),46.455050,8.219423
+station,8501669,Blitzingen,46.444659,8.204971
+station,8501670,Niederwald,46.435321,8.190214
+station,8501671,Fürgangen-Bellwald Talstation,46.411888,8.152315
+station,8501672,Fiesch,46.406279,8.134191
+station,8501673,Lax,46.387005,8.117148
+station,8501674,Grengiols,46.375208,8.091682
+station,8501675,Bettmeralp Talstation,46.371156,8.076518
+station,8501676,Mörel,46.356204,8.047135
+station,8501677,Bitsch,46.336048,8.017220
+station,8501683,Stalden-Saas,46.231973,7.870748
+station,8501684,Kalpetran,46.214061,7.836953
+station,8501685,St. Niklaus VS,46.177341,7.802083
+station,8501686,Herbriggen,46.132144,7.791625
+station,8501687,Randa,46.099926,7.781459
+station,8501688,Täsch,46.067455,7.774497
+station,8501689,Zermatt,46.023993,7.747835
+station,8501725,Versmont,46.341426,7.006942
+station,8501726,Corbier,46.272404,6.952188
+station,8501727,La Clairière,46.288342,7.067988
+station,8501729,Fiesch Feriendorf,46.397322,8.130773
+station,8502000,Aarburg-Oftringen,47.320264,7.908222
+station,8502001,Zofingen,47.288051,7.943128
+station,8502002,Brittnau-Wikon,47.262660,7.957040
+station,8502003,Reiden,47.241469,7.968774
+station,8502004,Dagmersellen,47.217558,7.979032
+station,8502005,Nebikon,47.192379,7.977459
+station,8502006,Wauwil,47.183857,8.019025
+station,8502007,Sursee,47.170794,8.097894
+station,8502008,Nottwil,47.138810,8.138603
+station,8502009,Sempach-Neuenkirch,47.116048,8.195982
+station,8502010,St. Erhard-Knutwil,47.180082,8.074591
+station,8502011,Oberkirch LU,47.155237,8.114238
+station,8502012,Emmenbrücke Kapf,47.090902,8.273191
+station,8502017,Waldibrücke,47.107898,8.319714
+station,8502019,Ermensee,47.229685,8.242318
+station,8502020,Rothenburg Station,47.089178,8.247561
+station,8502021,Emmenbrücke,47.070593,8.282565
+station,8502022,Eschenbach LU,47.132387,8.322793
+station,8502023,Ballwil,47.153760,8.316896
+station,8502024,Hochdorf,47.166970,8.288701
+station,8502025,Baldegg,47.185689,8.280238
+station,8502026,Gelfingen,47.213551,8.264821
+station,8502027,Hitzkirch,47.222664,8.252009
+station,8502028,Emmenbrücke Gersag,47.078309,8.276827
+station,8502029,Mosen,47.244292,8.224164
+station,8502030,Seon,47.346146,8.158806
+station,8502031,Hallwil,47.328632,8.175953
+station,8502032,Boniswil,47.315031,8.184561
+station,8502033,Birrwil,47.287853,8.199013
+station,8502034,Beinwil am See,47.267215,8.202235
+station,8502042,Hochdorf Schönau,47.164566,8.298740
+station,8502043,Seon Nord,47.353152,8.160250
+station,8502100,Safenwil,47.321759,7.983526
+station,8502101,Kölliken,47.337298,8.026463
+station,8502102,Oberentfelden,47.356487,8.048395
+station,8502103,Suhr,47.371629,8.082290
+station,8502104,Hunzenschwil,47.388280,8.125694
+station,8502105,Othmarsingen,47.407433,8.214803
+station,8502106,Mägenwil,47.414508,8.235154
+station,8502110,Dulliken,47.354272,7.946507
+station,8502111,Däniken SO,47.356383,7.978771
+station,8502112,Schönenwerd SO,47.371419,8.000160
+station,8502113,Aarau,47.391352,8.051284
+station,8502114,Rupperswil,47.403285,8.126961
+station,8502115,Wildegg,47.415270,8.163026
+station,8502116,Schinznach Bad,47.451781,8.166957
+station,8502119,Lenzburg,47.391199,8.170394
+station,8502120,Küngoldingen,47.302142,7.941807
+station,8502121,Walterswil-Striegel,47.319919,7.963204
+station,8502122,Kölliken Oberdorf,47.324680,8.019101
+station,8502123,Buchs AG,47.389734,8.069595
+station,8502128,Holderbank AG,47.428640,8.166627
+station,8502160,Gränichen,47.361660,8.098797
+station,8502161,Teufenthal AG,47.329404,8.114485
+station,8502162,Unterkulm,47.310125,8.115140
+station,8502163,Oberkulm,47.301486,8.121907
+station,8502164,Gontenschwil,47.280347,8.144463
+station,8502165,Zetzwil,47.282218,8.153251
+station,8502166,Leimbach AG,47.272709,8.167873
+station,8502167,Reinach AG Nord,47.257059,8.181651
+station,8502168,Reinach AG,47.250061,8.184539
+station,8502169,Menziken,47.240918,8.189325
+station,8502174,Bleien Liebegg,47.343523,8.113552
+station,8502176,Reinach AG Mitte,47.254503,8.183399
+station,8502177,Schöftland Nordweg,47.311102,8.051236
+station,8502178,Obermuhen,47.329398,8.054488
+station,8502179,Mittelmuhen,47.334526,8.054323
+station,8502180,Muhen Nord,47.343485,8.052679
+station,8502181,Oberentfelden Uerkenbrücke,47.361070,8.045681
+station,8502182,Unterentfelden Oberdorf,47.364732,8.042029
+station,8502184,Gränichen Oberdorf,47.356534,8.106490
+station,8502185,Bremgarten Isenlauf,47.346058,8.341527
+station,8502186,Dietikon Stoffelbach,47.393322,8.398954
+station,8502187,Rudolfstetten Hofacker,47.364665,8.376952
+station,8502188,Zufikon Hammergut,47.355948,8.354587
+station,8502189,Gränichen Töndler,47.363983,8.092047
+station,8502191,Binzenhof,47.383207,8.050594
+station,8502192,Distelberg,47.375991,8.049372
+station,8502194,Oberentfelden Engelplatz,47.356163,8.046631
+station,8502195,Muhen,47.338777,8.053273
+station,8502196,Unterentfelden Post,47.368668,8.044456
+station,8502197,Hirschthal,47.319882,8.052831
+station,8502199,Schöftland,47.305874,8.050025
+station,8502200,Ebikon,47.084262,8.342360
+station,8502201,Gisikon-Root,47.121322,8.394790
+station,8502202,Rotkreuz,47.141763,8.430501
+station,8502203,Cham,47.178238,8.457511
+station,8502204,Zug,47.173702,8.515047
+station,8502205,Walchwil,47.098678,8.516938
+station,8502206,Baar,47.195359,8.523269
+station,8502208,Horgen Oberdorf,47.258743,8.589815
+station,8502209,Oberrieden Dorf,47.276729,8.577646
+station,8502211,Hendschiken,47.389430,8.207389
+station,8502212,Dottikon-Dintikon,47.373639,8.234716
+station,8502213,Wohlen AG,47.348458,8.269796
+station,8502214,Boswil-Bünzen,47.305180,8.315287
+station,8502215,Muri AG,47.276665,8.339826
+station,8502216,Benzenschwil,47.246849,8.365623
+station,8502217,Mühlau,47.225019,8.388524
+station,8502218,Sins,47.188313,8.397835
+station,8502219,Oberrüti,47.165919,8.404780
+station,8502220,Urdorf,47.390878,8.434726
+station,8502221,Birmensdorf ZH,47.357428,8.437557
+station,8502222,Bonstetten-Wettswil,47.325901,8.468201
+station,8502223,Hedingen,47.298779,8.445967
+station,8502224,Affoltern am Albis,47.276069,8.446596
+station,8502225,Mettmenstetten,47.244068,8.457379
+station,8502226,Knonau,47.220264,8.466735
+station,8502227,Steinhausen,47.194576,8.478436
+station,8502229,Urdorf Weihermatt,47.380968,8.430343
+station,8502230,Zug Chollermüli,47.180235,8.486640
+station,8502231,Zug Oberwil,47.147681,8.509935
+station,8502237,Lupfig,47.445182,8.214995
+station,8502247,Birr,47.435845,8.217670
+station,8502248,Bremgarten Obertor,47.350565,8.343747
+station,8502268,Zufikon Belvédère,47.357674,8.359276
+station,8502269,Erdmannlistein,47.349365,8.312625
+station,8502270,Bergfrieden,47.397459,8.398963
+station,8502271,Wohlen Oberdorf,47.346850,8.286882
+station,8502272,Bremgarten West,47.345687,8.337114
+station,8502273,Bremgarten,47.351515,8.346490
+station,8502274,Zufikon,47.352575,8.354675
+station,8502275,Widen Heinrüti,47.361919,8.354875
+station,8502276,Berikon-Widen,47.362052,8.366368
+station,8502277,Rudolfstetten,47.369755,8.381530
+station,8502278,Reppischhof,47.383999,8.396177
+station,8502300,Zug Postplatz,47.168269,8.516942
+station,8502306,Hünenberg Chämleten,47.169157,8.449911
+station,8502476,Vevey Vignerons,46.469087,6.852763
+station,8503000,Zürich HB,47.378173,8.540217
+station,8503001,Zürich Altstetten,47.391478,8.488966
+station,8503003,Zürich Stadelhofen,47.366607,8.548492
+station,8503004,Zürich Tiefenbrunnen,47.350120,8.561384
+station,8503006,Zürich Oerlikon,47.411526,8.544140
+station,8503007,Zürich Seebach,47.418744,8.544661
+station,8503008,Zürich Affoltern,47.420909,8.508577
+station,8503009,Zürich Wollishofen,47.347437,8.533600
+station,8503010,Zürich Enge,47.364095,8.530818
+station,8503011,Zürich Wiedikon,47.371477,8.523488
+station,8503015,Zürich Wipkingen,47.393037,8.529384
+station,8503016,Zürich Flughafen,47.450379,8.562398
+station,8503020,Zürich Hardbrücke,47.385191,8.517132
+station,8503051,Zürich Binz,47.362756,8.518293
+station,8503052,Zürich Friesenberg,47.364799,8.507505
+station,8503053,Zürich Schweighof,47.364935,8.503536
+station,8503054,Zürich Triemli,47.364982,8.495381
+station,8503055,Uitikon Waldegg,47.365923,8.465916
+station,8503056,Ringlikon,47.360297,8.477430
+station,8503057,Uetliberg,47.352074,8.487555
+station,8503059,"Zürich Stadelhofen, Bahnhof",47.366350,8.548129
+station,8503060,Esslingen,47.287854,8.709692
+station,8503061,Langwies ZH,47.296045,8.694390
+station,8503062,Egg,47.301549,8.689560
+station,8503063,Hinteregg,47.305726,8.684342
+station,8503064,Scheuren,47.322596,8.659547
+station,8503065,Forch,47.325336,8.647968
+station,8503066,Zumikon,47.331938,8.623732
+station,8503067,Zollikerberg,47.346043,8.603398
+station,8503068,Maiacher,47.328166,8.631070
+station,8503069,Zürich Rehalp,47.351040,8.583203
+station,8503070,Emmat,47.292374,8.701946
+station,8503072,Neuhaus bei Hinteregg,47.312781,8.674031
+station,8503074,Neue Forch,47.325811,8.637844
+station,8503075,Waltikon,47.336941,8.616538
+station,8503077,Spital Zollikerberg,47.347306,8.596795
+station,8503078,Waldburg,47.345464,8.593023
+station,8503086,Zürich Brunau,47.351635,8.526235
+station,8503087,Zürich Saalsporthalle,47.357792,8.521965
+station,8503088,Zürich HB SZU,47.377390,8.539354
+station,8503089,Wildpark-Höfli,47.296540,8.535651
+station,8503090,Zürich Selnau,47.372236,8.531726
+station,8503091,Zürich Giesshübel,47.362604,8.522010
+station,8503093,Zürich Manegg,47.337934,8.519630
+station,8503094,Zürich Leimbach,47.333042,8.518565
+station,8503095,Sood-Oberleimbach,47.319620,8.521521
+station,8503096,Adliswil,47.312272,8.524256
+station,8503097,Langnau-Gattikon,47.287304,8.543830
+station,8503098,Sihlwald,47.268291,8.557511
+station,8503099,Sihlau,47.303286,8.525171
+station,8503100,Zollikon,47.337328,8.569743
+station,8503101,Küsnacht ZH,47.319149,8.580641
+station,8503102,Erlenbach ZH,47.305791,8.591517
+station,8503103,Herrliberg-Feldmeilen,47.281820,8.612732
+station,8503104,Meilen,47.269809,8.644305
+station,8503105,Uetikon,47.259026,8.678787
+station,8503106,Männedorf,47.253419,8.692344
+station,8503107,Stäfa,47.240520,8.721656
+station,8503108,Uerikon,47.235853,8.752623
+station,8503109,Feldbach,47.239203,8.783495
+station,8503110,Rapperswil SG,47.224885,8.816743
+station,8503111,Winkel am Zürichsee,47.297206,8.598988
+station,8503112,Kempraten,47.238399,8.814304
+station,8503113,Blumenau,47.223666,8.842408
+station,8503115,Schmerikon,47.225153,8.943379
+station,8503116,Uznach,47.224282,8.980688
+station,8503117,Kaltbrunn,47.217985,9.022430
+station,8503118,Benken SG,47.204454,9.008656
+station,8503119,Schänis,47.157652,9.043977
+station,8503120,Jona,47.230976,8.834623
+station,8503121,Rüti ZH,47.260479,8.854079
+station,8503122,Bubikon,47.270837,8.822713
+station,8503123,Wetzikon ZH,47.318030,8.792294
+station,8503124,Aathal,47.335954,8.765621
+station,8503125,Uster,47.350364,8.718713
+station,8503126,Nänikon-Greifensee,47.369356,8.686411
+station,8503127,Schwerzenbach ZH,47.384386,8.658671
+station,8503128,Dübendorf,47.400081,8.623419
+station,8503129,Wallisellen,47.412723,8.591923
+station,8503130,Hinwil,47.300057,8.839723
+station,8503131,Ettenhausen-Emmetschloo,47.324816,8.834313
+station,8503132,Bäretswil,47.337319,8.852175
+station,8503133,Neuthal,47.357887,8.864370
+station,8503134,Bauma,47.368834,8.878235
+station,8503135,Steg,47.353852,8.932370
+station,8503136,Fischenthal,47.333296,8.923299
+station,8503137,Gibswil,47.313721,8.915505
+station,8503138,Wald ZH,47.272691,8.914001
+station,8503139,Tann-Dürnten,47.268377,8.852716
+station,8503141,Küsnacht Goldbach,47.326851,8.575964
+station,8503147,Stettbach,47.397209,8.596144
+station,8503200,Kilchberg ZH,47.324424,8.548011
+station,8503201,Rüschlikon,47.307129,8.555164
+station,8503202,Thalwil,47.295980,8.564768
+station,8503203,Oberrieden,47.279672,8.578462
+station,8503204,Horgen,47.261479,8.596917
+station,8503205,Au ZH,47.246813,8.643720
+station,8503206,Wädenswil,47.229306,8.675218
+station,8503207,Richterswil,47.208373,8.707486
+station,8503208,Bäch SZ,47.200976,8.727176
+station,8503209,Pfäffikon SZ,47.202994,8.778123
+station,8503210,Freienbach SBB,47.207304,8.756212
+station,8503211,Altendorf,47.193963,8.822901
+station,8503220,Lachen SZ,47.190065,8.852718
+station,8503221,Siebnen-Wangen,47.182664,8.900711
+station,8503222,Schübelbach-Buttikon,47.176390,8.938775
+station,8503223,Reichenburg,47.172692,8.982327
+station,8503224,Bilten,47.152188,9.029912
+station,8503225,Ziegelbrücke,47.136149,9.060050
+station,8503226,Nieder- und Oberurnen,47.122360,9.062400
+station,8503227,Näfels-Mollis,47.098717,9.069958
+station,8503228,Netstal,47.064525,9.059437
+station,8503230,Glarus,47.039917,9.071564
+station,8503231,Ennenda,47.032954,9.077195
+station,8503232,Mitlödi,47.010125,9.081207
+station,8503233,Schwanden GL,46.996845,9.077460
+station,8503234,Nidfurn-Haslen,46.985893,9.059272
+station,8503235,Leuggelbach,46.975738,9.046951
+station,8503236,Luchsingen-Hätzingen,46.965070,9.039022
+station,8503237,Diesbach-Betschwanden,46.946173,9.024375
+station,8503238,Rüti GL,46.934543,9.013038
+station,8503239,Linthal,46.925557,8.997791
+station,8503240,Linthal Braunwaldbahn,46.928307,9.002638
+station,8503280,Steinerberg,47.052210,8.585277
+station,8503282,Rothenthurm,47.105789,8.674673
+station,8503283,Einsiedeln,47.128578,8.744481
+station,8503284,Biberbrugg,47.156378,8.722713
+station,8503285,Schindellegi-Feusisberg,47.176408,8.709380
+station,8503286,Samstagern,47.191552,8.685985
+station,8503287,Burghalden,47.208670,8.692721
+station,8503288,Wollerau,47.195431,8.725009
+station,8503289,Freienbach SOB,47.204200,8.759396
+station,8503290,Biberegg,47.093602,8.669439
+station,8503292,Altmatt,47.131645,8.696151
+station,8503293,Grüenfeld,47.198294,8.687291
+station,8503294,Riedmatt SZ,47.196699,8.712106
+station,8503295,Wilen bei Wollerau,47.197585,8.734327
+station,8503299,Hurden,47.214145,8.800741
+station,8503300,Kempten,47.332043,8.804717
+station,8503301,Pfäffikon ZH,47.367082,8.784800
+station,8503302,Fehraltorf,47.385119,8.750289
+station,8503303,Illnau,47.408817,8.722728
+station,8503304,Kemptthal,47.452840,8.705581
+station,8503305,Effretikon,47.425808,8.686673
+station,8503306,Dietlikon,47.420201,8.619280
+station,8503307,Bassersdorf,47.438570,8.626224
+station,8503308,Kloten,47.448604,8.583802
+station,8503309,Kloten Balsberg,47.442284,8.570712
+station,8503310,Glattbrugg,47.430822,8.558857
+station,8503311,Rümlang,47.454063,8.532770
+station,8503312,Oberglatt ZH,47.470201,8.510616
+station,8503313,Niederglatt ZH,47.487466,8.503321
+station,8503314,Niederhasli,47.478326,8.488703
+station,8503315,Dielsdorf,47.482419,8.459447
+station,8503316,Steinmaur,47.489986,8.446853
+station,8503317,Schöfflisdorf-Oberweningen,47.497968,8.411806
+station,8503318,Niederweningen Dorf,47.505912,8.381076
+station,8503319,Niederweningen,47.511194,8.369633
+station,8503340,Opfikon,47.429948,8.561794
+station,8503400,Bülach,47.523948,8.536212
+station,8503401,Glattfelden,47.548555,8.524046
+station,8503402,Eglisau,47.572370,8.516558
+station,8503403,Hüntwangen-Wil,47.581264,8.512844
+station,8503404,Rafz,47.603796,8.543448
+station,8503405,Zweidlen,47.570447,8.467916
+station,8503408,Rekingen AG,47.569965,8.327124
+station,8503409,Bad Zurzach,47.588307,8.295591
+station,8503410,Rietheim,47.600745,8.277334
+station,8503411,Koblenz Dorf,47.609381,8.240165
+station,8503413,Kaiserstuhl AG,47.566444,8.419160
+station,8503414,Mellikon,47.568481,8.352509
+station,8503415,Rümikon AG,47.565380,8.373665
+station,8503423,Neuhausen,47.683132,8.624935
+station,8503424,Schaffhausen,47.698280,8.632748
+station,8503425,Feuerthalen,47.692171,8.645958
+station,8503426,Langwiesen,47.683446,8.662316
+station,8503427,Schlatt TG,47.679500,8.687503
+station,8503428,Diessenhofen,47.685468,8.752298
+station,8503429,Schlattingen,47.666625,8.770420
+station,8503461,Thayngen,47.745621,8.702157
+station,8503462,Herblingen,47.717208,8.664308
+station,8503463,Neuhausen Bad Bf,47.682121,8.612885
+station,8503464,Beringen Bad Bf,47.694898,8.574388
+station,8503465,Neunkirch,47.689199,8.494797
+station,8503466,Wilchingen-Hallau,47.679501,8.463999
+station,8503467,Trasadingen,47.665594,8.437395
+station,8503501,Döttingen,47.575270,8.256371
+station,8503502,Siggenthal-Würenlingen,47.520686,8.240661
+station,8503503,Turgi,47.491751,8.253455
+station,8503504,Baden,47.476417,8.307706
+station,8503505,Wettingen,47.459634,8.316013
+station,8503506,Killwangen-Spreitenbach,47.433325,8.354221
+station,8503508,Dietikon,47.405784,8.404982
+station,8503509,Schlieren,47.399171,8.447241
+station,8503511,Neuenhof,47.450657,8.331260
+station,8503512,Glanzenberg,47.398871,8.420436
+station,8503525,Otelfingen Golfpark,47.455819,8.402110
+station,8503526,Regensdorf-Watt,47.436559,8.472090
+station,8503527,Buchs-Dällikon,47.453403,8.435604
+station,8503528,Otelfingen,47.454932,8.387533
+station,8503529,Würenlos,47.445755,8.357670
+station,8504000,Pully-Nord,46.514685,6.657982
+station,8504003,Bossière,46.509753,6.699318
+station,8504007,Moreillon,46.508402,6.785642
+station,8504010,La Conversion,46.513087,6.678320
+station,8504011,Grandvaux,46.496957,6.722641
+station,8504012,Puidoux,46.493847,6.765680
+station,8504013,Chexbres-Village,46.481058,6.778536
+station,8504014,Palézieux,46.542766,6.837873
+station,8504015,Vevey-Funi,46.468285,6.835443
+station,8504016,Palézieux-Village,46.557120,6.828872
+station,8504017,Châtillens,46.570542,6.815481
+station,8504018,Ecublens-Rue,46.610432,6.811053
+station,8504020,Oron,46.572547,6.837099
+station,8504021,Vauderens,46.621462,6.850042
+station,8504023,Romont FR,46.693515,6.911814
+station,8504024,Villaz-St-Pierre,46.720582,6.960640
+station,8504025,Chénens,46.749212,7.000433
+station,8504026,Cottens FR,46.751210,7.034798
+station,8504027,Neyruz FR,46.766048,7.065032
+station,8504028,Rosé,46.782635,7.061971
+station,8504029,Matran,46.788941,7.096332
+station,8504030,Villars-sur-Glâne,46.789827,7.116390
+station,8504040,Corseaux-Cornalles,46.470459,6.824769
+station,8504060,Bossonnens,46.525709,6.853233
+station,8504061,Remaufens,46.523739,6.876505
+station,8504062,Châtel-St-Denis,46.527809,6.895791
+station,8504063,Semsales,46.573355,6.926929
+station,8504064,La Verrerie,46.587523,6.924877
+station,8504065,Vaulruz-Sud,46.619212,6.989971
+station,8504066,Vuadens-Sud,46.617959,7.020166
+station,8504067,La Tour-de-Trême,46.608532,7.064240
+station,8504070,Montbovon,46.485423,7.042131
+station,8504071,Lessoc,46.507381,7.052549
+station,8504072,Albeuve,46.517934,7.055419
+station,8504073,Neirivue,46.528291,7.061550
+station,8504074,Villars-sous-Mont,46.543801,7.072941
+station,8504075,Enney,46.565402,7.085237
+station,8504077,Gruyères,46.582609,7.073253
+station,8504078,Le Pâquier-Montbarry,46.594682,7.059691
+station,8504079,La Tour-de-Trême Ronclina,46.605617,7.061441
+station,8504084,Vaulruz-Nord,46.623976,6.991407
+station,8504086,Bulle,46.619227,7.053004
+station,8504088,Broc-Village,46.604053,7.098742
+station,8504089,Broc-Chocolaterie,46.605415,7.109331
+station,8504100,Fribourg/Freiburg,46.803151,7.151052
+station,8504101,Düdingen,46.851053,7.189751
+station,8504102,Schmitten FR,46.862940,7.253919
+station,8504103,Flamatt,46.888493,7.319579
+station,8504104,Thörishaus Station,46.904628,7.357028
+station,8504105,Niederwangen,46.925509,7.376468
+station,8504106,Bern Bümpliz Süd,46.937490,7.395247
+station,8504108,Bern Europaplatz,46.944204,7.406116
+station,8504113,Wünnewil,46.871859,7.280659
+station,8504115,Thörishaus Dorf,46.893569,7.351874
+station,8504117,Oberwangen,46.914571,7.362198
+station,8504120,Moudon,46.668066,6.802504
+station,8504121,Lucens,46.707772,6.842157
+station,8504122,Granges-Marnand,46.758849,6.894290
+station,8504123,Corcelles-Nord,46.835265,6.960304
+station,8504124,Dompierre FR,46.854402,6.985376
+station,8504125,Domdidier,46.868517,7.011384
+station,8504126,Avenches,46.884608,7.040934
+station,8504127,Faoug,46.908315,7.074558
+station,8504128,Murten/Morat,46.925348,7.115289
+station,8504129,Galmiz,46.950870,7.153217
+station,8504130,Yvonand,46.800879,6.746689
+station,8504131,Cheyres,46.816954,6.786397
+station,8504132,Estavayer-le-Lac,46.844501,6.842976
+station,8504133,Cugy FR,46.816037,6.889166
+station,8504134,Payerne,46.819651,6.939882
+station,8504135,Corcelles-Sud,46.828847,6.957202
+station,8504136,Cousset,46.818604,6.977500
+station,8504137,Léchelles,46.828461,7.011636
+station,8504138,Grolley,46.831979,7.066056
+station,8504139,Belfaux CFF,46.816928,7.106230
+station,8504140,Muntelier-Löwenberg,46.937973,7.133271
+station,8504141,Henniez,46.735009,6.870104
+station,8504181,Givisiez,46.816760,7.129962
+station,8504182,Belfaux-Village,46.822705,7.110231
+station,8504183,Pensier,46.841611,7.135299
+station,8504184,Courtepin,46.867124,7.122708
+station,8504185,Cressier FR,46.900181,7.149720
+station,8504186,Münchenwiler-Courgevaux,46.910904,7.116229
+station,8504188,Sugiez,46.964129,7.119353
+station,8504191,Flamatt Dorf,46.889896,7.310523
+station,8504192,Neuenegg,46.894138,7.299870
+station,8504194,Laupen BE,46.901295,7.242015
+station,8504200,Yverdon-les-Bains,46.781550,6.640943
+station,8504201,Grandson,46.806287,6.641953
+station,8504203,Concise,46.850885,6.723166
+station,8504204,Vaumarcus,46.877651,6.757587
+station,8504205,Gorgier-St-Aubin,46.899080,6.781031
+station,8504206,Bevaix,46.929702,6.811685
+station,8504208,Boudry,46.959459,6.835053
+station,8504209,Colombier NE,46.967654,6.848877
+station,8504215,Travers,46.942422,6.676567
+station,8504216,Noiraigue,46.954930,6.721806
+station,8504217,Champ-du-Moulin,46.959918,6.774991
+station,8504218,Bôle,46.969425,6.838384
+station,8504219,Auvernier,46.979645,6.877713
+station,8504220,Neuchâtel-Serrières,46.983969,6.903366
+station,8504221,Neuchâtel,46.996727,6.935713
+station,8504222,St-Blaise CFF,47.014578,6.982116
+station,8504223,Cornaux NE,47.038572,7.023372
+station,8504224,Cressier NE,47.051951,7.039535
+station,8504225,Le Landeron,47.056638,7.066338
+station,8504226,La Neuveville,47.062836,7.095242
+station,8504228,Twann,47.093667,7.156501
+station,8504229,Tüscherz,47.115006,7.197327
+station,8504231,Les Deurres,46.985532,6.899157
+station,8504232,Corcelles-Peseux,46.983354,6.883826
+station,8504234,Chambrelien,46.967118,6.812261
+station,8504236,Les Geneveys-sur-Coffrane,47.015100,6.853222
+station,8504237,Les Hauts-Geneveys,47.047185,6.874678
+station,8504284,La Presta Mines d'asphalte,46.931108,6.654364
+station,8504285,Couvet,46.922970,6.635300
+station,8504286,Môtiers NE,46.911835,6.610236
+station,8504287,Fleurier,46.904767,6.581324
+station,8504288,Buttes,46.888351,6.553204
+station,8504289,St-Sulpice NE,46.909335,6.563294
+station,8504291,La Brinaz,46.794457,6.620214
+station,8504292,Valeyres-sous-Montagny,46.796831,6.611336
+station,8504293,Essert-sous-Champvent,46.795368,6.580157
+station,8504294,Vuiteboeuf,46.803767,6.553742
+station,8504295,Baulmes,46.788755,6.524284
+station,8504296,Six-Fontaines,46.774235,6.498774
+station,8504298,Ste-Croix,46.819447,6.500711
+station,8504300,Biel/Bienne,47.132902,7.242918
+station,8504301,Frinvillier-Taubenloch,47.169454,7.257543
+station,8504302,Reuchenette-Péry,47.189739,7.247038
+station,8504303,La Heutte,47.189494,7.225412
+station,8504304,Sonceboz-Sombeval,47.195150,7.168779
+station,8504305,Corgémont,47.193400,7.144679
+station,8504306,Cortébert,47.189340,7.107321
+station,8504307,Courtelary,47.175632,7.068821
+station,8504308,Cormoret,47.172948,7.054132
+station,8504309,Villeret,47.160208,7.019686
+station,8504310,St-Imier,47.151711,7.001240
+station,8504311,Sonvilier,47.141349,6.969369
+station,8504312,Renan BE,47.125726,6.925395
+station,8504314,La Chaux-de-Fonds,47.098380,6.825994
+station,8504315,Le Crêt-du-Locle,47.077238,6.784587
+station,8504316,Le Locle,47.057870,6.746164
+station,8504317,Le Locle-Col-des-Roches,47.049895,6.726078
+station,8504321,La Chaux-de-Fonds Les Forges,47.091337,6.812798
+station,8504325,Colombier NE Littorail,46.965876,6.865427
+station,8504381,La Chaux-de-Fonds-Grenier,47.099761,6.833697
+station,8504382,Le Reymond,47.087087,6.844086
+station,8504383,La Corbatière,47.069561,6.834933
+station,8504384,La Sagne-Eglise,47.050899,6.818534
+station,8504385,La Sagne,47.039888,6.802095
+station,8504386,Les Coeudres,47.022854,6.780172
+station,8504387,Petit-Martel,47.010096,6.755197
+station,8504388,Les Ponts-de-Martel,46.999082,6.735286
+station,8504391,Les Frêtes,47.058582,6.725805
+station,8504392,Les Brenets,47.067219,6.707404
+station,8504398,Neuchâtel Place Pury Littorail,46.989416,6.928196
+station,8504400,Kerzers,46.975078,7.192817
+station,8504401,Fräschels,46.999122,7.206052
+station,8504402,Kallnach,47.025525,7.235206
+station,8504403,Bargen BE,47.040158,7.261190
+station,8504404,Aarberg,47.044537,7.278703
+station,8504410,Zollikofen,47.001820,7.462922
+station,8504411,Münchenbuchsee,47.021377,7.451948
+station,8504412,Schüpfen,47.041857,7.386004
+station,8504413,Suberg-Grossaffoltern,47.058781,7.339011
+station,8504414,Lyss,47.076325,7.306311
+station,8504415,Busswil BE,47.098682,7.318625
+station,8504416,Brügg BE,47.123638,7.278230
+station,8504419,Biel Mett,47.144723,7.272498
+station,8504441,Studen BE,47.111587,7.300822
+station,8504461,Nidau,47.123852,7.242199
+station,8504462,Lattrigen,47.096951,7.214440
+station,8504463,Täuffelen,47.066507,7.198559
+station,8504464,Hagneck,47.058281,7.188079
+station,8504465,Lüscherz,47.048030,7.177362
+station,8504466,Siselen-Finsterhennen,47.031153,7.180404
+station,8504467,Brüttelen,47.020597,7.148309
+station,8504468,Ins Dorf,47.005580,7.106811
+station,8504469,Nidau Beunden,47.119819,7.240330
+station,8504470,Ipsach Herdi,47.112369,7.228934
+station,8504471,Ipsach,47.117373,7.235490
+station,8504472,Sutz,47.101872,7.219425
+station,8504474,Mörigen,47.085649,7.212235
+station,8504475,Gerolfingen,47.074977,7.201260
+station,8504480,St-Blaise-Lac,47.012106,6.984689
+station,8504481,Marin-Epagnier,47.009111,7.010607
+station,8504482,Gampelen,47.009363,7.056448
+station,8504483,Ins,46.999838,7.099563
+station,8504484,Müntschemier,46.993327,7.142448
+station,8504485,Ferenbalm-Gurbrü,46.954055,7.218872
+station,8504486,Gümmenen,46.942183,7.234418
+station,8504487,Rosshäusern,46.934343,7.296878
+station,8504488,Bern Riedbach,46.941157,7.334054
+station,8504489,Bern Bümpliz Nord,46.945826,7.389763
+station,8504490,Zihlbrücke,47.009283,7.030581
+station,8504509,Neuchâtel Port-de-Serrières,46.980890,6.904842
+station,8504510,Auvernier Littorail,46.974245,6.878900
+station,8504511,Boudry Littorail,46.949486,6.839159
+station,8505000,Luzern,47.050174,8.310185
+station,8505001,Meggen,47.050147,8.383058
+station,8505002,Küssnacht am Rigi,47.083589,8.433521
+station,8505003,Immensee,47.091618,8.462674
+station,8505004,Arth-Goldau,47.049044,8.549450
+station,8505005,Steinen,47.047668,8.607449
+station,8505006,Schwyz,47.026390,8.632152
+station,8505007,Brunnen,46.999170,8.610074
+station,8505011,Merlischachen,47.067651,8.409053
+station,8505018,Meggen Zentrum,47.045189,8.374391
+station,8505111,Sisikon,46.949249,8.620744
+station,8505112,Flüelen,46.901721,8.624306
+station,8505113,Altdorf UR,46.875736,8.631579
+station,8505114,Erstfeld,46.820335,8.650456
+station,8505119,Göschenen,46.665811,8.588809
+station,8505163,Realp,46.598618,8.503458
+station,8505164,Hospental,46.621079,8.570962
+station,8505165,Andermatt,46.636887,8.593275
+station,8505170,Nätschen,46.642190,8.609598
+station,8505172,Oberalppass,46.660225,8.670502
+station,8505173,Tschamut-Selva,46.656743,8.709085
+station,8505174,Dieni,46.669928,8.742866
+station,8505175,Rueras,46.678220,8.754909
+station,8505176,Sedrun,46.681061,8.769776
+station,8505177,Bugnei,46.682340,8.786462
+station,8505178,Mumpé Tujetsch,46.682111,8.826564
+station,8505179,Segnas,46.690997,8.829812
+station,8505180,Acla da Fontauna,46.697170,8.845794
+station,8505201,Airolo,46.527521,8.608618
+station,8505202,Ambrì-Piotta,46.510758,8.689933
+station,8505204,Faido,46.483072,8.790715
+station,8505205,Lavorgo,46.440893,8.839743
+station,8505207,Bodio TI,46.380253,8.906572
+station,8505209,Biasca,46.351979,8.974179
+station,8505212,Castione-Arbedo,46.222914,9.041460
+station,8505213,Bellinzona,46.195425,9.029522
+station,8505214,Giubiasco,46.173806,9.003597
+station,8505216,Rivera-Bironico,46.123977,8.925282
+station,8505217,Mezzovico,46.094270,8.928586
+station,8505218,Taverne-Torricella,46.056684,8.930326
+station,8505219,Lamone-Cadempino,46.039719,8.932124
+station,8505226,Grindelwald Terminal,46.625499,8.017105
+station,8505300,Lugano,46.005503,8.946993
+station,8505301,Paradiso,45.989372,8.946897
+station,8505302,Melide,45.955713,8.948368
+station,8505303,Maroggia-Melano,45.932434,8.973940
+station,8505304,Capolago-Riva S. Vitale,45.902837,8.978910
+station,8505305,Mendrisio,45.869112,8.978619
+station,8505306,Balerna,45.846749,9.005040
+station,8505307,Chiasso,45.832171,9.031459
+station,8505350,Sattel,47.081616,8.633948
+station,8505362,Trübbach,47.074687,9.484651
+station,8505390,Serocca,46.008519,8.904570
+station,8505391,Lugano FLP,46.004487,8.947598
+station,8505392,Magliaso Paese,45.983410,8.890579
+station,8505393,Cappella-Agnuzzo,45.993261,8.924453
+station,8505394,Bioggio,46.012107,8.908889
+station,8505395,Agno,45.995926,8.900928
+station,8505396,Magliaso,45.981640,8.884118
+station,8505397,Caslano,45.977736,8.876298
+station,8505398,Ponte Tresa,45.969984,8.860482
+station,8505399,Sorengo,46.000384,8.934833
+station,8505400,Locarno,46.172415,8.801359
+station,8505401,Tenero,46.177465,8.850222
+station,8505402,Gordola,46.179033,8.865779
+station,8505404,Cadenazzo,46.152613,8.941702
+station,8505405,Quartino,46.151290,8.887333
+station,8505406,Magadino-Vira,46.145310,8.850193
+station,8505407,S. Nazzaro,46.135153,8.807055
+station,8505408,Ranzo-S. Abbondio,46.116994,8.776533
+station,8505410,Gerra (Gambarogno),46.122040,8.784976
+station,8505412,Riazzino,46.175333,8.886405
+station,8505415,S. Antonino,46.159050,8.969522
+station,8505417,Minusio,46.174002,8.819569
+station,8505467,Solduno San Martino,46.171993,8.770372
+station,8505470,Locarno FART,46.172642,8.802634
+station,8505471,Locarno S. Antonio,46.168816,8.786326
+station,8505472,Solduno,46.169469,8.777614
+station,8505473,Ponte Brolla,46.185634,8.753309
+station,8505491,Tegna,46.186017,8.742761
+station,8505492,Verscio,46.184559,8.729475
+station,8505493,Cavigliano,46.183753,8.721205
+station,8505494,Intragna,46.177651,8.702269
+station,8505495,Corcapolo,46.168767,8.675829
+station,8505496,Verdasio,46.165205,8.649204
+station,8505497,Palagnedra,46.161101,8.630805
+station,8505499,Camedo,46.154750,8.610950
+station,8506000,Winterthur,47.500331,8.723822
+station,8506001,Winterthur Grüze,47.498749,8.751047
+station,8506002,Winterthur Seen,47.487433,8.766812
+station,8506003,Sennhof-Kyburg,47.465172,8.760340
+station,8506004,Kollbrunn,47.458322,8.774017
+station,8506005,Rikon,47.445010,8.796331
+station,8506006,Rämismühle-Zell,47.441538,8.819128
+station,8506007,Turbenthal,47.437382,8.843813
+station,8506008,Wila,47.417768,8.848491
+station,8506009,Saland,47.394211,8.854213
+station,8506010,Sirnach,47.462000,9.000469
+station,8506011,Eschlikon TG,47.461488,8.958537
+station,8506012,Guntershausen,47.474116,8.917025
+station,8506013,Aadorf,47.488117,8.903293
+station,8506014,Elgg,47.498527,8.863414
+station,8506015,Räterschen,47.498683,8.795020
+station,8506016,Oberwinterthur,47.507917,8.760380
+station,8506017,Wiesendangen,47.525538,8.776037
+station,8506018,Rickenbach-Attikon,47.535353,8.789168
+station,8506019,Islikon,47.547834,8.846188
+station,8506020,Seuzach,47.535766,8.738877
+station,8506021,Dinhard,47.553345,8.752979
+station,8506022,Thalheim-Altikon,47.569618,8.757635
+station,8506023,Ossingen,47.614609,8.724114
+station,8506024,Stammheim,47.634878,8.788746
+station,8506025,Etzwilen,47.661143,8.818612
+station,8506026,Hemishofen,47.677997,8.833115
+station,8506027,Ramsen,47.707435,8.821150
+station,8506035,Schottikon,47.500114,8.811715
+station,8506036,Reutlingen,47.529662,8.752142
+station,8506038,Winterthur Wallrüti,47.516717,8.760877
+station,8506039,Schloss Laufen am Rheinfall,47.676567,8.614267
+station,8506041,Embrach-Rorbas,47.520585,8.587065
+station,8506042,Pfungen,47.516040,8.646635
+station,8506043,Winterthur Wülflingen,47.506430,8.680931
+station,8506044,Winterthur Töss,47.489805,8.709301
+station,8506045,Hettlingen,47.545435,8.694835
+station,8506046,Henggart,47.564259,8.685074
+station,8506047,Andelfingen,47.593766,8.678001
+station,8506048,Marthalen,47.631380,8.656059
+station,8506049,Dachsen,47.667091,8.613818
+station,8506100,Frauenfeld,47.558159,8.896560
+station,8506101,Felben-Wellhausen,47.577101,8.943168
+station,8506102,Hüttlingen-Mettendorf,47.582339,8.974546
+station,8506103,Müllheim-Wigoltingen,47.588167,9.015521
+station,8506104,Märstetten,47.582819,9.062188
+station,8506105,Weinfelden,47.566224,9.106367
+station,8506106,Bürglen TG,47.549101,9.149876
+station,8506107,Erlen,47.551457,9.226199
+station,8506108,Oberaach,47.553321,9.271058
+station,8506109,Amriswil,47.550449,9.302226
+station,8506118,Triboltingen,47.662893,9.108754
+station,8506119,Kurzrickenbach Seepark,47.643078,9.196355
+station,8506121,Romanshorn,47.565529,9.379371
+station,8506122,Uttwil,47.586023,9.339696
+station,8506123,Kesswil,47.595500,9.317426
+station,8506124,Güttingen,47.608751,9.292234
+station,8506125,Altnau,47.621367,9.265916
+station,8506126,Münsterlingen-Scherzingen,47.633425,9.227004
+station,8506127,Bottighofen,47.640709,9.213101
+station,8506128,Kreuzlingen Hafen,47.649169,9.181979
+station,8506131,Kreuzlingen,47.652555,9.169070
+station,8506132,Tägerwilen-Gottlieben,47.659618,9.132977
+station,8506133,Ermatingen,47.669996,9.085659
+station,8506134,Mannenbach-Salenstein,47.673650,9.052797
+station,8506135,Berlingen,47.673210,9.022019
+station,8506136,Steckborn,47.664506,8.981026
+station,8506137,Mammern,47.644157,8.913990
+station,8506138,Eschenz,47.645409,8.876556
+station,8506139,Stein am Rhein,47.656108,8.855012
+station,8506143,Münsterlingen Spital,47.632043,9.236114
+station,8506148,St. Katharinental,47.687557,8.732036
+station,8506168,Tägerschen,47.509365,9.024789
+station,8506169,Wiesengrund,47.502195,8.948749
+station,8506170,Münchwilen Pflegeheim,47.481492,8.991938
+station,8506171,Frauenfeld Marktplatz,47.554201,8.898723
+station,8506173,Weberei Matzingen,47.527288,8.921956
+station,8506174,Matzingen,47.520475,8.932748
+station,8506175,Jakobstal,47.508283,8.944089
+station,8506176,Wängi,47.496307,8.953280
+station,8506177,Rosental,47.492340,8.975146
+station,8506178,Münchwilen TG,47.476905,8.999208
+station,8506179,Lüdem,47.541884,8.902437
+station,8506181,Bronschhofen,47.475441,9.034671
+station,8506182,Bettwiesen,47.498616,9.020778
+station,8506183,Tobel-Affeltrangen,47.521297,9.033710
+station,8506184,Märwil,47.533126,9.069238
+station,8506185,Oppikon,47.552064,9.062099
+station,8506188,Bronschhofen AMP,47.481268,9.030918
+station,8506190,Bussnang,47.556079,9.084162
+station,8506193,Kehlhof,47.572258,9.169738
+station,8506194,Berg,47.582487,9.173914
+station,8506195,Siegershausen,47.610917,9.168258
+station,8506196,Lengwil,47.625601,9.190280
+station,8506197,Kreuzlingen Bernrain,47.642118,9.163192
+station,8506198,Tägerwilen Dorf,47.653720,9.139552
+station,8506200,Wattwil,47.299477,9.086475
+station,8506201,Lichtensteig,47.319694,9.083183
+station,8506202,Dietfurt,47.344548,9.078324
+station,8506203,Bütschwil,47.359590,9.075146
+station,8506204,Lütisburg,47.384828,9.071099
+station,8506205,Bazenheid,47.410127,9.069052
+station,8506206,Wil SG,47.462408,9.040992
+station,8506208,Uzwil,47.436442,9.130995
+station,8506209,Flawil,47.415189,9.189790
+station,8506210,Gossau SG,47.411830,9.253043
+station,8506211,Arnegg,47.442002,9.252016
+station,8506212,Hauptwil,47.476870,9.251586
+station,8506213,Bischofszell Stadt,47.492142,9.241474
+station,8506214,Sitterdorf,47.505223,9.248994
+station,8506215,Bischofszell Nord,47.500418,9.234029
+station,8506216,Kradolf,47.524720,9.201566
+station,8506217,Sulgen,47.538800,9.183687
+station,8506270,St. Gallen Marktplatz,47.426367,9.376726
+station,8506271,Gontenbad,47.331664,9.372438
+station,8506275,Steinegg,47.320109,9.430792
+station,8506276,Strahlholz,47.366552,9.431866
+station,8506277,Schwende,47.300052,9.435585
+station,8506278,Seebleiche,47.477374,9.516997
+station,8506280,Herisau Wilen,47.375680,9.279255
+station,8506281,Waldstatt,47.357514,9.286109
+station,8506282,Zürchersmühle,47.330182,9.292824
+station,8506283,Urnäsch,47.317830,9.285463
+station,8506284,Jakobsbad,47.320081,9.328170
+station,8506285,Gonten,47.328178,9.347327
+station,8506286,Appenzell,47.328535,9.409537
+station,8506288,Weissbad,47.310442,9.435697
+station,8506289,Wasserauen,47.285560,9.428617
+station,8506290,Herisau,47.390168,9.276815
+station,8506291,Schachen (Herisau),47.385138,9.243206
+station,8506292,Degersheim,47.372578,9.200124
+station,8506293,Mogelsberg,47.363724,9.142034
+station,8506294,Brunnadern-Neckertal,47.337829,9.130593
+station,8506297,Ebnat-Kappel,47.263667,9.120988
+station,8506298,Krummenau,47.248835,9.168152
+station,8506299,Nesslau-Neu St. Johann,47.226824,9.197565
+station,8506300,St. Gallen Winkeln,47.403926,9.300864
+station,8506301,St. Gallen Bruggen,47.407201,9.329657
+station,8506302,St. Gallen,47.423180,9.369902
+station,8506303,St. Gallen St. Fiden,47.434543,9.393439
+station,8506304,Mörschwil,47.474772,9.414384
+station,8506305,Goldach,47.473799,9.467002
+station,8506306,Rorschach Hafen,47.478596,9.492918
+station,8506307,Horn,47.493179,9.463387
+station,8506308,Arbon,47.510587,9.433363
+station,8506309,Egnach,47.543993,9.383009
+station,8506311,Rorschach,47.478001,9.505144
+station,8506312,Staad SG,47.480693,9.535535
+station,8506313,Rheineck,47.466891,9.590918
+station,8506314,St. Margrethen SG,47.453215,9.638266
+station,8506316,Au SG,47.436116,9.641260
+station,8506317,Heerbrugg,47.410397,9.627246
+station,8506318,Rebstein-Marbach,47.392639,9.586752
+station,8506319,Altstätten SG,47.374240,9.556526
+station,8506322,Rorschach Stadt,47.475591,9.489365
+station,8506350,Walzenhausen,47.451266,9.601349
+station,8506351,Ruderbach,47.461593,9.595162
+station,8506352,Wartensee,47.471766,9.533617
+station,8506353,Wienacht-Tobel,47.466240,9.540671
+station,8506354,Schwendi bei Heiden,47.459476,9.530652
+station,8506355,Heiden,47.446000,9.536489
+station,8506358,St. Gallen Spisertor,47.424735,9.379623
+station,8506359,St. Gallen Schülerhaus,47.425009,9.387415
+station,8506361,St. Gallen Notkersegg,47.425232,9.404035
+station,8506362,Schwarzer Bären,47.422591,9.415364
+station,8506364,Vögelinsegg,47.416094,9.436385
+station,8506365,Schützengarten,47.412723,9.438260
+station,8506366,Speicher,47.411000,9.442715
+station,8506367,Bendlehn,47.406960,9.450514
+station,8506368,Gfeld,47.405033,9.455756
+station,8506369,Trogen,47.407264,9.461420
+station,8506371,St. Gallen Riethüsli,47.411384,9.367274
+station,8506372,Lustmühle,47.400336,9.359149
+station,8506373,Niederteufen,47.392214,9.367614
+station,8506374,Sternen bei Teufen,47.389485,9.374828
+station,8506375,Teufen AR,47.390447,9.389794
+station,8506376,Steigbach,47.377019,9.404906
+station,8506377,Bühler,47.372973,9.421087
+station,8506378,Gais,47.360927,9.451161
+station,8506379,Altstätten Stadt,47.376837,9.537488
+station,8506380,Hirschberg,47.331384,9.422863
+station,8506381,Sammelplatz,47.348269,9.432453
+station,8506382,Zweibrücken,47.360163,9.444418
+station,8506383,Hebrig,47.362146,9.464833
+station,8506384,Schachen (Gais),47.361547,9.477363
+station,8506385,Rietli,47.360700,9.487130
+station,8506386,Stoss AR,47.360792,9.495118
+station,8506387,Kreuzstrasse,47.365623,9.505237
+station,8506388,Warmesberg,47.365344,9.513225
+station,8506389,Alter Zoll,47.368578,9.522039
+station,8506392,St. Gallen Haggen,47.407754,9.338145
+station,8506393,Wittenbach,47.462849,9.388549
+station,8506394,Roggwil-Berg,47.485588,9.392023
+station,8506395,Häggenschwil-Winden,47.503869,9.358719
+station,8506396,Muolen,47.517621,9.337091
+station,8506397,Steinebrunn,47.531536,9.349849
+station,8506398,Neukirch-Egnach,47.538796,9.375844
+station,8506400,Sandbüchel,47.475365,9.521669
+station,8506470,Teufen AR Stofel,47.391000,9.379984
+station,8506521,Oberei bei Wasen i.E.,47.043412,7.777027
+station,8507000,Bern,46.948832,7.439136
+station,8507002,Ostermundigen,46.956803,7.481505
+station,8507003,Gümligen,46.934322,7.505505
+station,8507005,Rubigen,46.899165,7.545370
+station,8507006,Münsingen,46.873352,7.559446
+station,8507007,Wichtrach,46.841606,7.568853
+station,8507008,Kiesen,46.818939,7.575507
+station,8507009,Uttigen,46.794310,7.582635
+station,8507063,Worb Dorf,46.929974,7.562475
+station,8507064,Vechigen,46.946433,7.556405
+station,8507065,Boll-Utzigen,46.953018,7.546777
+station,8507066,Stettlen,46.956815,7.524110
+station,8507067,Deisswil,46.958226,7.513273
+station,8507068,Bolligen,46.969542,7.497428
+station,8507069,Ittigen bei Bern,46.973308,7.484133
+station,8507070,Uetendorf,46.774919,7.572842
+station,8507071,Seftigen,46.786844,7.540289
+station,8507072,Burgistein,46.789432,7.521225
+station,8507073,Thurnen,46.813554,7.513885
+station,8507074,Kaufdorf,46.837885,7.501859
+station,8507075,Toffen,46.858469,7.496035
+station,8507076,Belp,46.888881,7.498639
+station,8507077,Kehrsatz,46.908817,7.472370
+station,8507078,Wabern bei Bern,46.928665,7.445898
+station,8507079,Bern Weissenbühl,46.935780,7.430022
+station,8507083,Köniz,46.924606,7.414912
+station,8507084,Moos,46.909985,7.401031
+station,8507085,Gasel,46.900926,7.400696
+station,8507086,Niederscherli,46.886439,7.388072
+station,8507087,Mittelhäusern,46.876399,7.367722
+station,8507088,Lanzenhäusern,46.841932,7.347068
+station,8507089,Schwarzenburg,46.819107,7.342560
+station,8507091,Liebefeld,46.930013,7.418993
+station,8507092,Belp Steinbach,46.895163,7.493095
+station,8507093,Kehrsatz Nord,46.915835,7.466113
+station,8507094,Uetendorf Allmend,46.773119,7.594886
+station,8507095,Schwarzwasserbrücke,46.862794,7.362376
+station,8507096,Papiermühle,46.974255,7.476591
+station,8507100,Thun,46.754850,7.629608
+station,8507270,Gruben,46.490430,7.280312
+station,8507271,Schönried,46.504370,7.290954
+station,8507272,Saanenmöser,46.517402,7.311390
+station,8507273,Oeschseite,46.531366,7.352285
+station,8507274,Blankenburg,46.541101,7.385317
+station,8507275,Stöckli,46.516698,7.388664
+station,8507276,St. Stephan,46.505341,7.400661
+station,8507277,Matten i.S.,46.493706,7.421639
+station,8507278,Boden,46.470588,7.435434
+station,8507279,Lenk im Simmental,46.458003,7.443779
+station,8507281,Grubenwald,46.579808,7.382970
+station,8507284,Enge im Simmental,46.647530,7.417620
+station,8507286,Ringoldingen,46.657556,7.524577
+station,8507287,Burgholz,46.665746,7.603225
+station,8507288,Eifeld,46.683863,7.642272
+station,8507290,Zweisimmen,46.553483,7.374861
+station,8507291,Weissenbach,46.603561,7.374293
+station,8507292,Boltigen,46.627362,7.390077
+station,8507293,Oberwil im Simmental,46.656131,7.435489
+station,8507294,Weissenburg,46.659292,7.475925
+station,8507295,Därstetten,46.658717,7.495692
+station,8507296,Erlenbach im Simmental,46.659085,7.555230
+station,8507297,Oey-Diemtigen,46.659886,7.579154
+station,8507298,Wimmis,46.675715,7.635602
+station,8507299,Lattigen bei Spiez,46.691134,7.650274
+station,8507362,Eigerwand,46.581317,8.003612
+station,8507363,Eismeer,46.572333,8.010171
+station,8507378,Grütschalp,46.596510,7.890873
+station,8507379,Mürren BLM,46.564100,7.897241
+station,8507380,Grindelwald,46.624354,8.033310
+station,8507381,Schwendi bei Grindelwald,46.630463,8.003068
+station,8507382,Burglauenen,46.635905,7.975334
+station,8507383,Lütschental,46.637096,7.948990
+station,8507384,Lauterbrunnen,46.598429,7.908090
+station,8507388,Wilderswil,46.665698,7.869474
+station,8507389,Zweilütschinen,46.632692,7.899703
+station,8507470,Lalden,46.301067,7.909586
+station,8507471,Eggerberg,46.306544,7.881024
+station,8507472,Ausserberg,46.312340,7.844164
+station,8507473,Hohtenn,46.322458,7.764087
+station,8507474,Goppenstein,46.367705,7.754923
+station,8507475,Kandersteg,46.495394,7.671405
+station,8507478,Frutigen,46.588907,7.651413
+station,8507480,Reichenbach im Kandertal,46.625116,7.690061
+station,8507481,Mülenen,46.638022,7.691322
+station,8507483,Spiez,46.686389,7.680098
+station,8507492,Interlaken Ost,46.691117,7.870265
+station,8507493,Interlaken West,46.682623,7.851453
+station,8507560,Winteregg,46.581800,7.896047
+station,8508001,Schönbühl SBB,47.018943,7.498929
+station,8508003,Hindelbank,47.049564,7.545419
+station,8508004,Lyssach,47.063755,7.581331
+station,8508005,Burgdorf,47.060703,7.621694
+station,8508006,Wynigen,47.105172,7.663515
+station,8508008,Herzogenbuchsee,47.188079,7.700966
+station,8508051,Bern Felsenau,46.968496,7.444261
+station,8508052,Bern Tiefenau,46.972741,7.450202
+station,8508053,Steinibach,46.984416,7.457407
+station,8508054,Worblaufen,46.978839,7.457629
+station,8508055,Unterzollikofen,46.991729,7.457015
+station,8508056,Moosseedorf,47.016134,7.484853
+station,8508057,Schönbühl RBS,47.020481,7.497813
+station,8508058,Urtenen,47.028890,7.500650
+station,8508059,Jegenstorf,47.047605,7.507791
+station,8508060,Grafenried,47.080120,7.511612
+station,8508061,Fraubrunnen,47.086580,7.522223
+station,8508062,Büren zum Hof,47.095946,7.518813
+station,8508063,Schalunen,47.110154,7.524183
+station,8508064,Bätterkinden,47.130016,7.534403
+station,8508066,Lohn-Lüterkofen,47.162988,7.526971
+station,8508068,Biberist RBS,47.183857,7.555832
+station,8508070,Oberzollikofen,46.996945,7.461632
+station,8508071,Schönbühl Shoppyland,47.018621,7.493641
+station,8508080,Oberburg,47.039606,7.629346
+station,8508081,Burgdorf Steinhof,47.051198,7.619543
+station,8508083,Burgdorf Buchmatt,47.065455,7.608283
+station,8508084,Kirchberg-Alchenflüh,47.082897,7.581066
+station,8508085,Aefligen,47.095596,7.559262
+station,8508086,Utzenstorf,47.129539,7.553631
+station,8508087,Wiler,47.152294,7.555935
+station,8508088,Gerlafingen,47.170562,7.565300
+station,8508089,Biberist Ost,47.180599,7.566195
+station,8508100,Langenthal,47.217298,7.784728
+station,8508101,Roggwil-Wynau,47.251635,7.814924
+station,8508102,Murgenthal,47.265375,7.832105
+station,8508103,Rothrist,47.306454,7.879405
+station,8508151,Langenthal Gaswerk,47.224798,7.782188
+station,8508152,Hard-Mumenthal,47.233805,7.774891
+station,8508153,Aarwangen,47.240872,7.769626
+station,8508154,Aarwangen Schloss,47.245180,7.763629
+station,8508155,Bannwil,47.244380,7.740365
+station,8508157,Holzhäusern,47.258153,7.710412
+station,8508158,Scharnageln,47.263095,7.700792
+station,8508159,Niederbipp Dorf,47.265815,7.695150
+station,8508161,Kaltenherberg,47.237175,7.799595
+station,8508162,Roggwil Dorf,47.239333,7.822352
+station,8508163,St. Urban,47.231749,7.835819
+station,8508164,St. Urban Ziegelei,47.227197,7.836155
+station,8508168,Roggwil Buchägerten,47.235657,7.831939
+station,8508173,Roggwil Schmitten,47.237618,7.815921
+station,8508174,Gutenburg,47.181787,7.793298
+station,8508181,Langenthal Süd,47.205339,7.780202
+station,8508182,Lotzwil,47.189492,7.788599
+station,8508183,Madiswil,47.167046,7.795798
+station,8508184,Lindenholz,47.154559,7.790480
+station,8508185,Kleindietwil,47.146300,7.790979
+station,8508186,Rohrbach,47.137261,7.813474
+station,8508187,Huttwil,47.114486,7.842606
+station,8508193,Aarwangen Vorstadt,47.237485,7.771322
+station,8508194,Huttwil Sportzentrum,47.110914,7.829944
+station,8508200,Worb SBB,46.915229,7.564856
+station,8508201,Tägertschi,46.882287,7.580837
+station,8508202,Konolfingen,46.880700,7.621370
+station,8508203,Zäziwil,46.899751,7.662879
+station,8508204,Bowil,46.900045,7.698052
+station,8508205,Signau,46.919635,7.725467
+station,8508206,Emmenmatt,46.948147,7.747292
+station,8508207,Langnau i.E.,46.939235,7.784198
+station,8508208,Trubschachen,46.921698,7.846146
+station,8508210,Escholzmatt,46.915341,7.936377
+station,8508211,Schüpfheim,46.950639,8.015153
+station,8508212,Hasle LU,46.978144,8.046979
+station,8508213,Entlebuch,46.993687,8.062366
+station,8508215,Wolhusen,47.055479,8.079761
+station,8508216,Werthenstein,47.057018,8.101866
+station,8508217,Schachen LU,47.037971,8.143262
+station,8508218,Malters,47.038581,8.181968
+station,8508219,Luzern Littau,47.053057,8.257111
+station,8508250,Schwäbis,46.762666,7.619282
+station,8508251,Steffisburg,46.772999,7.615166
+station,8508252,Lädeli,46.781608,7.609040
+station,8508253,Heimberg,46.790869,7.606135
+station,8508254,Brenzikofen,46.818343,7.610741
+station,8508255,Oberdiessbach,46.839255,7.617808
+station,8508256,Stalden i.E.,46.870893,7.622872
+station,8508260,Grosshöchstetten,46.904632,7.634918
+station,8508261,Biglen,46.924616,7.626706
+station,8508262,Walkringen,46.947530,7.618892
+station,8508263,Bigenthal,46.965397,7.623380
+station,8508264,Schafhausen i.E.,46.994464,7.656767
+station,8508265,Hasle-Rüegsau,47.016262,7.655330
+station,8508266,Lützelflüh-Goldbach,47.005018,7.682280
+station,8508267,Ramsei,46.996870,7.709932
+station,8508268,Zollbrück,46.975715,7.741300
+station,8508269,Neumühle,46.965646,7.749364
+station,8508271,Grünenmatt,47.008394,7.723903
+station,8508272,Sumiswald-Grünen,47.025443,7.737161
+station,8508273,Wasen i.E.,47.043414,7.791370
+station,8508275,Affoltern-Weier,47.061911,7.749856
+station,8508276,Häusernmoos,47.078579,7.749689
+station,8508278,Dürrenroth,47.091302,7.792014
+station,8508285,Gammenthal,47.035047,7.737885
+station,8508286,Griesbach,47.044319,7.742095
+station,8508287,Mussachen,47.090135,7.773041
+station,8508292,Hüswil,47.128567,7.905870
+station,8508293,Zell LU,47.136748,7.926386
+station,8508294,Gettnau,47.140089,7.970143
+station,8508295,Willisau,47.122720,7.996723
+station,8508297,Menznau,47.083422,8.040891
+station,8508301,Ringgenberg,46.703856,7.899827
+station,8508302,Niederried,46.716429,7.928683
+station,8508303,Oberried am Brienzersee,46.736553,7.958933
+station,8508304,Ebligen,46.752617,7.990041
+station,8508305,Brienz,46.754835,8.038950
+station,8508306,Brienzwiler,46.745682,8.090631
+station,8508308,Meiringen,46.727324,8.184247
+station,8508309,Brünig-Hasliberg,46.757758,8.138658
+station,8508310,Lungern,46.786344,8.163559
+station,8508311,Kaiserstuhl OW,46.814362,8.175519
+station,8508312,Giswil,46.836529,8.186323
+station,8508313,Sachseln,46.870955,8.238312
+station,8508314,Sarnen,46.894603,8.247496
+station,8508316,Alpnach Dorf,46.940588,8.275349
+station,8508317,Alpnachstad,46.955034,8.277847
+station,8508318,Hergiswil NW,46.982617,8.310180
+station,8508319,Horw,47.017472,8.306997
+station,8508320,Hergiswil Matt,46.994068,8.312601
+station,8508321,Luzern Allmend/Messe,47.035060,8.303243
+station,8508323,Sarnen Nord,46.900178,8.249128
+station,8508327,Ewil Maxon,46.860683,8.218592
+station,8508329,Brienz West,46.757306,8.020377
+station,8508359,Innertkirchen Kraftwerk (Bahn),46.702251,8.232505
+station,8508384,Niederrickenbach Station,46.928120,8.395937
+station,8508390,Stansstad,46.976262,8.336376
+station,8508391,Stans,46.958389,8.366586
+station,8508392,Dallenwil,46.933775,8.391967
+station,8508394,Wolfenschiessen,46.907816,8.394801
+station,8508395,Innertkirchen Grimseltor,46.705573,8.229598
+station,8508396,Grafenort,46.870596,8.372431
+station,8508399,Engelberg,46.819519,8.402512
+station,8509000,Chur,46.853078,9.528939
+station,8509002,Landquart,46.967437,9.554043
+station,8509003,Maienfeld,47.003841,9.529224
+station,8509004,Bad Ragaz,47.010305,9.505230
+station,8509006,Chur Wiesental,46.861904,9.531460
+station,8509050,Chur West,46.848675,9.509802
+station,8509051,Haldenstein,46.876974,9.533057
+station,8509053,Untervaz-Trimmis,46.919056,9.559217
+station,8509054,Zizers,46.934894,9.559632
+station,8509055,Igis,46.949664,9.564801
+station,8509056,Landquart Ried,46.957240,9.560962
+station,8509057,Malans GR,46.977718,9.573683
+station,8509058,Seewis-Pardisla,46.976979,9.632371
+station,8509059,Grüsch,46.980552,9.645928
+station,8509060,Schiers,46.968008,9.688044
+station,8509061,Furna,46.939545,9.708990
+station,8509062,Jenaz,46.929591,9.718566
+station,8509063,Fideris,46.922230,9.733832
+station,8509064,Küblis,46.914235,9.771865
+station,8509065,Saas im Prättigau,46.907544,9.810167
+station,8509067,Klosters Dorf,46.883615,9.875227
+station,8509068,Klosters Platz,46.869555,9.880849
+station,8509069,Cavadürli,46.870597,9.867839
+station,8509070,Davos Laret,46.848196,9.873399
+station,8509071,Davos Wolfgang,46.831832,9.854837
+station,8509072,Davos Dorf,46.809553,9.841830
+station,8509073,Davos Platz,46.791774,9.821015
+station,8509075,Davos Frauenkirch,46.766711,9.799330
+station,8509076,Davos Glaris,46.745289,9.779814
+station,8509077,Davos Monstein,46.715900,9.759840
+station,8509078,Davos Wiesen,46.695644,9.716042
+station,8509095,Klosters Selfranga,46.856072,9.883844
+station,8509150,Chur Altstadt,46.847525,9.530953
+station,8509152,Lüen-Castiel,46.831833,9.613262
+station,8509153,St. Peter-Molinis,46.829098,9.654007
+station,8509154,Peist,46.829723,9.671839
+station,8509155,Langwies GR,46.819596,9.707168
+station,8509156,Litzirüti,46.798095,9.703209
+station,8509157,Arosa,46.783922,9.679451
+station,8509167,Trin,46.816621,9.359405
+station,8509168,Versam-Safien,46.807286,9.310309
+station,8509169,Valendas-Sagogn,46.791681,9.275547
+station,8509170,Castrisch,46.778405,9.232828
+station,8509171,Ilanz,46.775242,9.207722
+station,8509173,Rueun,46.774840,9.145462
+station,8509174,Waltensburg/Vuorz,46.769586,9.119970
+station,8509175,Tavanasa-Breil/Brigels,46.754669,9.062715
+station,8509176,Trun,46.742645,8.990578
+station,8509177,Rabius-Surrein,46.732567,8.957169
+station,8509178,Sumvitg-Cumpadials,46.724077,8.931025
+station,8509179,Disentis/Mustér,46.705089,8.855168
+station,8509180,Felsberg,46.843147,9.481459
+station,8509181,Domat/Ems,46.833337,9.453146
+station,8509182,Domat/Ems Werk,46.828629,9.430629
+station,8509183,Reichenau-Tamins,46.823905,9.413006
+station,8509184,Bonaduz,46.810353,9.397896
+station,8509185,Rhäzüns,46.799821,9.399190
+station,8509186,Rothenbrunnen,46.767923,9.419493
+station,8509187,Rodels-Realta,46.735620,9.433331
+station,8509188,Cazis,46.719911,9.432737
+station,8509189,Thusis,46.698033,9.440612
+station,8509192,Tiefencastel,46.663992,9.572450
+station,8509193,Surava,46.667018,9.620334
+station,8509194,Alvaneu,46.671063,9.651363
+station,8509195,Filisur,46.675173,9.682348
+station,8509197,Bergün/Bravuogn,46.631542,9.746416
+station,8509198,Preda,46.588242,9.777423
+station,8509199,Spinas,46.559802,9.845211
+station,8509250,Bever,46.549542,9.888181
+station,8509251,Samedan,46.533755,9.873186
+station,8509252,Celerina,46.513856,9.858459
+station,8509253,St. Moritz,46.497987,9.845852
+station,8509254,Punt Muragl,46.509788,9.881154
+station,8509255,Pontresina,46.490750,9.896310
+station,8509256,La Punt Chamues-ch,46.578845,9.923901
+station,8509257,Madulain,46.586980,9.938335
+station,8509258,Zuoz,46.600019,9.961279
+station,8509259,S-chanf,46.611977,9.982029
+station,8509260,Cinuos-chel-Brail,46.637745,10.021634
+station,8509262,Zernez,46.697835,10.090078
+station,8509263,Susch,46.752058,10.079456
+station,8509264,Lavin,46.769613,10.111009
+station,8509265,Guarda,46.771526,10.150483
+station,8509266,Ardez,46.773555,10.200971
+station,8509267,Ftan Baraigla,46.787724,10.257983
+station,8509268,Scuol-Tarasp,46.793805,10.286808
+station,8509269,Sagliains,46.764830,10.103057
+station,8509350,Celerina Staz,46.509747,9.865015
+station,8509351,Punt Muragl Staz,46.507625,9.880027
+station,8509352,Surovas,46.485506,9.906105
+station,8509353,Morteratsch,46.450692,9.940315
+station,8509354,Bernina Suot,46.445018,9.969686
+station,8509356,Ospizio Bernina,46.408777,10.019858
+station,8509357,Alp Grüm,46.374505,10.031231
+station,8509358,Cavaglia,46.364240,10.043949
+station,8509359,Cadera,46.345248,10.051407
+station,8509361,Poschiavo,46.324674,10.054471
+station,8509363,Li Curt,46.311204,10.063239
+station,8509364,Le Prese,46.291091,10.078185
+station,8509365,Miralago,46.273207,10.099667
+station,8509366,Brusio,46.259162,10.124971
+station,8509367,Campascio,46.244594,10.131568
+station,8509368,Campocologno,46.233733,10.141640
+station,8509373,Bernina Lagalb,46.436330,9.991528
+station,8509400,Oberriet SG,47.323480,9.571382
+station,8509401,Rüthi SG,47.286742,9.536061
+station,8509402,Salez-Sennwald,47.241453,9.502336
+station,8509404,Buchs SG,47.168408,9.478644
+station,8509406,Sevelen,47.125371,9.493839
+station,8509411,Sargans,47.044825,9.446259
+station,8509412,Mels,47.053742,9.417760
+station,8509413,Flums,47.096611,9.347930
+station,8509414,Walenstadt,47.119869,9.312985
+station,8509416,Unterterzen,47.113854,9.255021
+station,8509417,Murg,47.113174,9.215038
+station,8509418,Mühlehorn,47.117838,9.173015
+station,8510456,Schmitten (Albula) Landwasserviadukt,46.680285,9.672231
+station,8510470,Matten b. Interlaken,46.674132,7.872861
+station,8510670,Trélex dépôt,46.406621,6.208835
+station,8511171,Kandersteg Autoverlad,46.494578,7.670217
+station,8511261,Sagliains Autoverlad,46.763389,10.096528
+station,8511262,Oberwald Autoverlad,46.531327,8.343247
+station,8511263,Realp Autoverlad,46.597986,8.502832
+station,8511308,Davos Kongress/Eisstadion,46.799339,9.833655
+station,8512191,Chemex,46.245903,6.931795
+station,8512194,Monthey Clos Donroux,46.262454,6.949786
+station,8515296,Brig Bahnhofplatz,46.319001,7.986384
+station,8515992,Baar Neufeld,47.188493,8.517785
+station,8515993,Baar Lindenpark,47.183129,8.517057
+station,8515994,Zug Fridbach,47.156573,8.512289
+station,8515995,Cham Alpenblick,47.182279,8.471468
+station,8515996,Hünenberg Zythus,47.173599,8.450101
+station,8515997,Root D4,47.104817,8.373759
+station,8516154,Bern Brünnen Westside,46.944038,7.375277
+station,8516155,Lancy-Pont-Rouge,46.185960,6.124929
+station,8516161,Bern Wankdorf,46.967827,7.465483
+station,8516174,Genève-Stade,46.176733,6.126058
+station,8516176,Klingnau,47.581555,8.250300
+station,8516187,Zug Schutzengel,47.173721,8.507237
+station,8516218,Winterthur Hegi,47.501486,8.768941
+station,8516219,Mellingen Heitersberg,47.428068,8.276366
+station,8516270,Arbon Seemoosriet,47.521194,9.425021
+station,8516271,Steinach,47.500955,9.442003
+station,8516272,Genève-Champel,46.192208,6.153486
+station,8516273,Genève-Eaux-Vives,46.201461,6.166549
+station,8516274,Chêne-Bourg,46.196612,6.197316
+station,8516283,Genève-Sécheron,46.222461,6.144542
+station,8516350,Buchrain,47.093648,8.356664
+station,8516351,Kriens Mattenhof,47.026566,8.302343
+station,8516353,Baldegg Kloster,47.180613,8.280593
+station,8516354,Wolhusen Weid,47.065540,8.069165
+station,8516444,Kerzers Papiliorama,46.989771,7.199283
+station,8516450,Unterkulm Nord,47.314760,8.113056
+station,8516764,Riehen,47.583613,7.652061
+station,8517010,Riehen Niederholz,47.569480,7.633732
+station,8517112,Walchwil Hörndli,47.108453,8.504776
+station,8517131,Pratteln Salina Raurica,47.530582,7.709906
+station,8517142,Lancy-Bachet,46.174351,6.129340
+station,8517336,Luzern Verkehrshaus,47.053923,8.337294
+station,8517376,Dietikon Schöneggstrasse,47.401958,8.400991
+station,8517377,Bibenlos-Sonnenhof,47.353788,8.350275
+station,8517481,S-chanf Marathon,46.619491,9.996543
+station,8517484,Aigle-Parc Aventure,46.315302,6.986208
+station,8517485,Sur-le-Buis,46.353303,7.100622
+station,8517519,Stabio,45.849708,8.943944
+station,8517527,Zug Casino,47.162313,8.515200
+station,8518100,St. Gallen Birnbäumen,47.425833,9.392987
+station,8518243,Beringerfeld,47.695370,8.592170
+station,8518400,Ei im Emmental,47.027614,7.755892
+station,8518452,Prilly-Malley,46.526697,6.602624
+station,8518459,Steinhausen Rigiblick,47.187863,8.479704
+station,8518475,Mendrisio S. Martino,45.877220,8.983098
+station,8518690,Niederbipp Industrie,47.278642,7.703181
+station,8518701,Wohlen Fulenbach,47.343435,8.301094
+station,8518749,Lyss Grien,47.072688,7.296512
+station,8518771,Biel/Bienne Bözingenfeld/Champs-de-Boujean,47.158380,7.294662
+station,8518885,Täsch Monte Rosa,46.074534,7.774760
+station,8518924,Neuhausen Rheinfall,47.679805,8.616936
+station,8518963,Solothurn Allmend,47.208883,7.521437
+station,8519048,Gonten Alpsteinblick,47.321368,9.337981
+station,8519077,St-Cergue Les Cheseaux,46.446900,6.147269
+station,8519133,Fribourg/Freiburg Poya,46.815579,7.156489
+station,8519306,St. Gallen Güterbahnhof,47.417303,9.362465
+station,8519370,Bernina Diavolezza,46.441740,9.982266
+station,8519606,Brig Autoverlad,46.320940,7.992791
+station,8519655,Goppenstein Autoverlad,46.363281,7.757523
+station,8519685,Aarau Torfeld,47.393558,8.062647
+station,8530011,Les Coeudres-Est,47.028799,6.789545
+station,8530012,Petit-Martel-Est,47.014590,6.766819
+station,8530064,Bex Pont-Neuf,46.250522,7.020811
+station,8530066,Grand-Moulin,46.252618,7.023207
+station,8530067,Les Salines,46.254838,7.027626
+station,8530225,Le Stand,47.005017,6.745268
+station,8530246,Foyer Dents-du-Midi,46.256393,7.029831
+station,8530260,Le Locle Le Chalet,47.055847,6.738845
+station,8530261,Bois-de-Chexbres,46.473286,6.901519
+station,8530262,St-Eloi,46.720627,6.532057
+station,8530263,Yverdon-les-Bains William Barbey,46.788997,6.631678
+station,8530303,Les Fumeaux,46.110082,7.064594
+station,8530334,La Médettaz,46.108836,7.007824
+station,8530355,Les Arnoux,46.291649,6.996735
+station,8530366,Pont du Rhône,46.276115,6.961651
+station,8530378,Les Neys,46.236021,6.924770
+station,8530430,Route de Morgins,46.232156,6.921410
+station,8530463,En Charnet,46.197026,6.886999
+station,8530523,La Ruaz,46.253081,7.007707
+station,8530612,Realp DFB,46.595661,8.501272
+station,8530613,Tiefenbach DFB,46.587541,8.464628
+station,8530614,Furka DFB,46.576202,8.428458
+station,8530708,Neuchâtel Evole,46.989656,6.923383
+station,8530709,Neuchâtel Champ-Bougin,46.984568,6.912245
+station,8530710,Neuchâtel Serrières Ruau,46.979738,6.895049
+station,8530711,Colombier NE Allées Littorail,46.968073,6.869516
+station,8530712,Colombier NE Les Chézards,46.960767,6.863813
+station,8530713,Boudry Tuilière,46.951467,6.842841
+station,8530760,Aareschlucht West,46.721238,8.198578
+station,8530783,Chez-le-Maître-Ecoles,46.599474,6.222148
+station,8530789,Bioggio Molinazzo,46.012355,8.914009
+station,8530790,Sorengo Laghetto,45.996805,8.933340
+station,8530799,Meiringen Alpbach,46.723103,8.190010
+station,8530800,Innertkirchen Unterwasser,46.708089,8.226078
+station,8530801,Aareschlucht Ost (Bahn),46.711995,8.217896
+station,8530811,"Zürich, Balgrist",47.354575,8.575019
+station,8530812,"Zürich, Hegibachplatz",47.361687,8.560622
+station,8530813,"Zürich, Kreuzplatz",47.364871,8.554082
+station,8530832,Pied du barrage,46.065879,6.935274
+station,8587595,Chaulin-Cornaux,46.456897,6.909518
+station,8587596,Chantemerle-près-Blonay,46.461651,6.906529
+station,8587727,Les Ripes,46.592202,6.608058
+station,8588122,Landschlacht,47.628897,9.246946
+station,8588193,Gryon Bois-Gentil,46.277735,7.067541
+station,8589198,Worbboden,46.933926,7.559529
+station,8591315,"Zürich, Rehalp",47.351024,8.582978
+station,8591429,"Zürich, Wetlistrasse",47.360151,8.568625
+station,8593467,Pont de Fayot,46.219020,6.903715
+station,8593772,Gryon-Chalméry,46.273643,7.051898
+station,8593773,Les Bovets,46.355460,7.141638
+station,8593774,La Faverge,46.354935,7.147110
+station,8593775,Les Nicolets,46.354465,7.119531
+station,8593776,Plan Morier,46.353574,7.129189
+station,8594231,Areuse Les Isles Littorail,46.954222,6.848591
+station,8594258,Langenthal Industrie Nord,47.228554,7.786477
+station,8594466,Martigny-Expo,46.097290,7.075556
+station,8595245,Areuse Littorail,46.954497,6.853068
