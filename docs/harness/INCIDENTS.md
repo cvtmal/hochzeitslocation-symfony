@@ -73,6 +73,13 @@ Binds: teammates
 Rule: Run `harness land` (and any full `make test`) as a background Bash command (`run_in_background`) or under `nohup … > file`, never in a foreground call with the 10-minute timeout. After a killed run, stop any phpunit left in the lane's php container before the next one.
 Upstream: candidate
 
+### L-9 · Read code by git show, never by path
+Date: 2026-12-13
+From: c77-impl and c78-impl (#77, #78): `sed`/`cat` on files under `src/` loaded two rule files (+95k) within minutes; c78-impl reached 254k in 6 minutes with no checkpoint
+Binds: teammates
+Rule: A teammate reads a file under `src/`, `tests/`, `translations/`, `templates/`, `assets/`, `config/` or `docs/operations.md` only with `git show HEAD:<path>` or through a subagent, never with Read, `cat`, `sed`, `grep` or `head` by path; it edits such files through a subagent or a python script that prints nothing. After every plan step it commits WIP and runs `harness ctx <name>`; at 190k it writes its checkpoint report and stops.
+Upstream: project only
+
 ## Incidents
 
 What went wrong with the harness itself (not with the application) in this project, why, and what changed so it does not happen again. Newest last, ids `P-<n>`, in the form of the engine's entries:

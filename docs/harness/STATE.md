@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 10
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
-- **Wave in progress:** W3 started 12:03 (#77, #78; #80 of W4 in lane D). CI of `d0c373f` and `02761b9` green. W2 almost done: #70, #71, #73, #74, #75 landed 13 Dec (CTO-9); #76 implementing. W3 (#77, #78) ready. `main` was red after #74 (test-order flake), fixed by `d0c373f`.
+- **Wave in progress:** W3 started 11:59 (#77, #78; #80 of W4 in lane D). CI of `d0c373f` and `02761b9` green. W2 almost done: #70, #71, #73, #74, #75 landed 13 Dec (CTO-9); #76 implementing. W3 (#77, #78) ready. `main` was red after #74 (test-order flake), fixed by `d0c373f`.
 
 ## Mechanics
 
@@ -35,9 +35,9 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #77 `profile-prices-content` | plan (starts at Plan) **as a background session** | `c77-plan` (12:03; id `da05ea99`) | B · 8002 | 12-13 12:03 | W3 Must, M. Report: lane `.rpi-tracking/reports/<name>.md` |
-| #78 `filter-set` | research **as a background session** | `c78-research` (12:03; id `4e5028cc`) | C · 8003 | 12-13 12:03 | W3 Must, M |
-| #80 `guides` | research **as a background session** | `c80-research` (12:03; id `5812ac83`) | D · 8004 | 12-13 12:03 | W4 Should, M |
+| #77 `profile-prices-content` | implement segment 1 continued (Phases 3–6) **as a background session** | `c77-impl-2` (12:24; id `034e5947`) | B · 8002 | 12-13 11:59 | W3 Must, M. c77-impl stopped at 208k after Phases 1–2 + 5.1 (WIP `cc65077`). Then `c77-impl-3` (Phases 7–11), review |
+| #78 `filter-set` | implement Segment A (Phases 1–3) **as a background session** | `c78-impl-2` (12:19; id `faa1157f`; c78-impl stopped at 254k without checkpoint, WIP `1a73c47`) | C · 8003 | 12-13 11:59 | W3 Must, M. Research (D-034) and plan done; plan HANDOFF after Phase 3 → `c78-impl-2` (Phases 4–7). D-035 price filter told |
+| #80 `guides` | implement session 1 (Phases 1–4) **as a background session** | `c80-impl` (12:14; id `69107cc2`) | D · 8004 | 12-13 11:59 | W4 Should, M. Research (D-036) and plan done; HANDOFF after Phase 4 → `c80-impl-2` (Phases 5–10) |
 | #76 `landing-admin` | implement segment 2 (Phases 6–9) **as a background session** | `c76-impl-2` (11:58; id `42a36bc6`. Report: `.claude/worktrees/landing-admin/.rpi-tracking/reports/c76-impl-2.md`) | A · 8001 | 12-13 10:12 | W2, M. Segment 1 done (c76-impl, 141k, WIP 799efe5). Next: `c76-review` |
 
 ## Next actions
@@ -89,6 +89,10 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-8: Redirect-Map row 15 (`/partner` → `/`) contradicts R-51 (#84 built `/partner`): whoever builds or imports redirects skips it. «Mentor» writes this run: T-47 erledigt, T-34 in Arbeit (#84), T-19 erledigt (#72). A plan session can finish in 3 minutes; that is not a sign of a bad plan. A `make down` inside a combined command was refused by auto mode once (c71-impl-3); the next session in that lane stops the stack.
 
 - CTO-9: three lands today failed their first run only because the lane's containers were down (`land` does not start them): tell every review session "run `make up` with the lane ports before `harness land`". «Mentor» writes this run: T-51 in Arbeit (#70, #71), T-52, T-53 (#73), T-49 (#74), T-23 (#75) erledigt. Open human checks from W2: map with a real Maps key (#73), real phone for /anfrage (#74), real Chrome + screen reader for the venue editor (#70), visual check of /zuerich, /hochzeitssaal, /bodensee (#75). `InquiryRepository::findLatestIdByFingerprint` orders by createdAt without a tie-breaker (pre-#74, harmless, note only).
+
+- CTO-10: for #79's spawn prompt, from #78's research: «Ausstattung» "ja" fields with no code yet: Freie Trauung draussen, Hund erlaubt, Angebot Nebensaison (a page); partly: Kirche vor Ort, Zimmer als Zahl, Catering select.
+
+- CTO-10: implement sessions can climb 100–150k in minutes (c78-impl 103k → 254k in 6 minutes, c77-impl 80k → 206k in 3) without a checkpoint or plan ticks. Spawn prompts for implement now say: after every step commit WIP and run `harness ctx <name>`; at 190k write the checkpoint report and stop. Watch implement sessions with the w.sh limit at 200.
 
 ## CTO log
 
