@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #85 `geo-auto` | implement segment 1 (Phases 1–3) **as a background session** | `c85-impl` (id `f365cbc9`) | B · 8002 | 12-13 20:2x | W6 L. Plan accepted (7 phases; handoff after Phase 3). Then `c85-impl-2` (Phases 4–7, template `p-c85-impl.txt`), then `c85-review` |
+| #85 `geo-auto` | implement segment 2 (Phases 4–7) **as a background session** | `c85-impl-2` (id `4b102671`) | B · 8002 | 12-13 20:2x | W6 L. Segment 1 done (Phases 1–3, make test green at `131cbac`). Then `c85-review` (copy `p-c83-review.txt`, lane B ports) |
 | (lane C free) | free | — | C · 8003 | — | — |
 | (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
 | #86 `konto-form` | research done (D-042); plan waits for #85's landing + `harness lane sync konto-form` | — | A · 8001 | 12-13 21:3x | W7 M. Plan prompt: re-check the artifact's 9 #85 points against synced code |
@@ -44,7 +44,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 Written by CTO-12 at 21:2x. Every teammate is a background session on Opus 5.5 (report file = `<lane>/.rpi-tracking/reports/<name>.md`). Rebuild one watcher per running session (`bash .rpi-tracking/cto/w.sh <name> <slug> 200` as a background Bash command from the main checkout) and the watchdog cron (every 10 minutes). Prompts in `.rpi-tracking/cto/`: `p-c85-plan.txt`, `p-c85-research.txt`, `p-c83-impl-3.txt` (implement), `p-c83-review.txt` (review); copy with python.
 
-1. **#85 `geo-auto`** (lane B, 8002): `c85-impl` (id `f365cbc9`) runs Phases 1–3. Then `c85-impl-2` (Phases 4–7; copy `p-c85-impl.txt`), then `c85-review` (copy `p-c83-review.txt`, lane B ports).
+1. **#85 `geo-auto`** (lane B, 8002): `c85-impl-2` (id `4b102671`) runs Phases 4–7 (Phases 1–3 green at `131cbac`). Then `c85-review` (copy `p-c83-review.txt`, lane B ports).
 2. **#86 `konto-form`** (lane A, 8001): research done (D-042). Plan only after #85 lands and `harness lane sync konto-form`.
 3. CI of `5689f65` (#83) green (run 49158981316).
 4. Spawn line: `( cd .claude/worktrees/<slug> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`; after a report: `claude stop <id>`, `claude rm <id>`.
