@@ -46,7 +46,7 @@ Written by CTO-12 at 21:2x. Every teammate is a background session on Opus 5.5 (
 
 1. **#85 `geo-auto`** (lane B, 8002): `c85-impl` (id `f365cbc9`) runs Phases 1–3. Then `c85-impl-2` (Phases 4–7; copy `p-c85-impl.txt`), then `c85-review` (copy `p-c83-review.txt`, lane B ports).
 2. **#86 `konto-form`** (lane A, 8001): research done (D-042). Plan only after #85 lands and `harness lane sync konto-form`.
-3. CI run 49158981316 of `5689f65` (#83) was in progress at 21:21: check it.
+3. CI of `5689f65` (#83) green (run 49158981316).
 4. Spawn line: `( cd .claude/worktrees/<slug> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`; after a report: `claude stop <id>`, `claude rm <id>`.
 
 ## Mentor updates waiting
