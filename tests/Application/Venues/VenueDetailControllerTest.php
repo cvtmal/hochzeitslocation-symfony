@@ -263,7 +263,7 @@ final class VenueDetailControllerTest extends WebTestCase
      */
     public function test_a_gratis_profile_hides_contact_rooms_and_faq_and_standard_shows_them(): void
     {
-        $venue = DetailVenues::full($this->em);
+        $venue = DetailVenues::withPricesAndLists($this->em, DetailVenues::full($this->em));
         $venue->changePackage(Package::Free, null);
         $this->em->flush();
         DetailVenues::minimal('andere-location-1', 'Andere Location 1');
@@ -280,6 +280,12 @@ final class VenueDetailControllerTest extends WebTestCase
             self::assertStringNotContainsString('info@seeblick.example', $text, (string) $i);
             self::assertStringNotContainsString('seeblick.example', $text, (string) $i);
             self::assertStringNotContainsString('instagram.com/schloss.seeblick', $text, (string) $i);
+        }
+        foreach ($jsonLd as $i => $text) {
+            // #77 (S19, D5): a Gratis profile's prices and Hochzeitspakete are not in its structured data either.
+            self::assertStringNotContainsString('priceRange', $text, (string) $i);
+            self::assertStringNotContainsString('makesOffer', $text, (string) $i);
+            self::assertStringNotContainsString('Ganztag', $text, (string) $i);
         }
         self::assertStringNotContainsString('/telefon', $html);
         self::assertStringNotContainsString('mailto:info@', $html);
@@ -306,6 +312,8 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertSelectorTextContains('#kontakt p.venue-contact__person', 'Anna Muster');
         $jsonLd = implode("\n", $crawler->filter('script[type="application/ld+json"]')->each(static fn (Crawler $script): string => $script->text()));
         self::assertStringContainsString('seeblick.example', $jsonLd, 'sameAs names the website');
+        self::assertStringContainsString('"priceRange"', $jsonLd, 'a paid profile marks up its prices (#77)');
+        self::assertStringContainsString('"makesOffer"', $jsonLd);
         self::assertStringNotContainsString(DetailVenues::FULL_PHONE, (string) $this->client->getResponse()->getContent(), 'the number stays behind the reveal');
         self::assertCount(1, $crawler->filter('#anfrage form'));
         self::assertSelectorExists('.venue-faq');
@@ -474,6 +482,7 @@ final class VenueDetailControllerTest extends WebTestCase
     public function test_the_wedding_section_shows_only_known_facts(): void
     {
         $venue = DetailVenues::minimal();
+        $venue->changePackage(Package::Standard, null); // the Preisniveau is a price (#77, D1)
         $venue->changePriceLevel(PriceLevel::Exclusive);
         $venue->describePartyRules(null, false, null);
         $this->em->flush();

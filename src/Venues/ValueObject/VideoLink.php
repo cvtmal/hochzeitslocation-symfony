@@ -8,7 +8,7 @@ namespace App\Venues\ValueObject;
  * A venue's video (#70, R-13): a YouTube or a Vimeo video, nothing else. fromInput() reads the links people copy
  * (`youtube.com/watch?v=`, `youtu.be/`, `/embed/`, `/shorts/`, `vimeo.com/<digits>`, `player.vimeo.com/video/<digits>`;
  * `www.` or `m.` optional, http or https, other query parameters ignored); url() is the canonical link stored in
- * `venues.video_url`, the shape chk_venues_video_url allows. provider() and id() are for a click-to-load frame (#77).
+ * `venues.video_url`, the shape chk_venues_video_url allows. provider(), id() and embedUrl() are for a click-to-load frame (#77).
  */
 final readonly class VideoLink
 {
@@ -47,6 +47,17 @@ final readonly class VideoLink
         return self::YOUTUBE === $this->provider
             ? 'https://www.youtube.com/watch?v='.$this->id
             : 'https://vimeo.com/'.$this->id;
+    }
+
+    /**
+     * The frame's address for the click-to-load player (#77): YouTube's no-cookie host, Vimeo with Do Not Track.
+     * `autoplay=1` because the frame appears only after the visitor's click, so that one click plays the video.
+     */
+    public function embedUrl(): string
+    {
+        return self::YOUTUBE === $this->provider
+            ? 'https://www.youtube-nocookie.com/embed/'.$this->id.'?autoplay=1'
+            : 'https://player.vimeo.com/video/'.$this->id.'?dnt=1&autoplay=1';
     }
 
     /**

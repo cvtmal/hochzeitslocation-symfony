@@ -7,6 +7,9 @@ namespace App\Tests\Integration\Seo;
 use App\Geo\ValueObject\Canton;
 use App\Seo\ValueObject\VenueFacts;
 use App\Seo\VenueJsonLd;
+use App\Venues\ReadModel\DetailPrices;
+use App\Venues\ReadModel\DetailWeddingPackage;
+use App\Venues\ValueObject\PriceUnit;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -109,6 +112,58 @@ final class VenueJsonLdTest extends KernelTestCase
     }
 
     /**
+     * #77 (D5): a paid profile's prices and Hochzeitspakete go on the LocalBusiness node; the minimum
+     * spend stays out of `priceRange`, and only a price per guest gets a `priceSpecification`.
+     */
+    public function test_a_paid_local_business_has_a_price_range_and_its_packages_as_offers(): void
+    {
+        $data = $this->build($this->facts(street: 'Seestrasse 1', zip: '8712', town: 'Stäfa', canton: Canton::ZH, lat: 47.2, lng: 8.7, prices: self::prices(), weddingPackages: self::packages()));
+
+        self::assertSame("Menü ab CHF 145 pro Person, Saalmiete CHF 1'500–4'000", $data['priceRange']);
+        self::assertSame([
+            [
+                '@type' => 'Offer',
+                'name' => 'Ganztag',
+                'price' => 185,
+                'priceCurrency' => 'CHF',
+                'description' => "Apéro\nMenü",
+                'eligibleQuantity' => ['@type' => 'QuantitativeValue', 'minValue' => 40],
+                'priceSpecification' => ['@type' => 'UnitPriceSpecification', 'price' => 185, 'priceCurrency' => 'CHF', 'unitText' => 'pro Person'],
+            ],
+            ['@type' => 'Offer', 'name' => 'Abendpaket', 'price' => 12500, 'priceCurrency' => 'CHF'],
+        ], $data['makesOffer']);
+        self::assertSame(['@context', '@type', '@id', 'name', 'url', 'description', 'address', 'geo', 'maximumAttendeeCapacity', 'priceRange', 'makesOffer'], array_keys($data));
+    }
+
+    public function test_room_rent_from_alone_is_a_price_range_and_the_minimum_spend_alone_is_none(): void
+    {
+        $address = ['zip' => '8712', 'town' => 'Stäfa'];
+
+        self::assertSame('Saalmiete ab CHF 900', $this->build($this->facts(...$address, prices: new DetailPrices(900, null, null, null)))['priceRange']);
+        self::assertArrayNotHasKey('priceRange', $this->build($this->facts(...$address, prices: new DetailPrices(null, null, null, 5000))));
+    }
+
+    public function test_a_gratis_profile_has_neither_price_range_nor_offers(): void
+    {
+        // The read model gives a Gratis venue NULL prices and no packages (S19).
+        $data = $this->build($this->facts(street: 'Seestrasse 1', zip: '8712', town: 'Stäfa', canton: Canton::ZH));
+
+        self::assertSame(['EventVenue', 'LocalBusiness'], $data['@type']);
+        self::assertArrayNotHasKey('priceRange', $data);
+        self::assertArrayNotHasKey('makesOffer', $data);
+    }
+
+    public function test_an_event_venue_without_an_address_has_neither_price_range_nor_offers(): void
+    {
+        // schema.org gives priceRange and makesOffer to LocalBusiness and Organization only (D5).
+        $data = $this->build($this->facts(canton: Canton::ZH, prices: self::prices(), weddingPackages: self::packages()));
+
+        self::assertSame('EventVenue', $data['@type']);
+        self::assertArrayNotHasKey('priceRange', $data);
+        self::assertArrayNotHasKey('makesOffer', $data);
+    }
+
+    /**
      * @return iterable<string, array{array<string, mixed>}>
      */
     public static function shapes(): iterable
@@ -118,6 +173,7 @@ final class VenueJsonLdTest extends KernelTestCase
         yield 'canton only' => [['canton' => Canton::ZH]];
         yield 'nothing' => [[]];
         yield 'empty strings' => [['street' => '', 'zip' => '', 'town' => '']];
+        yield 'paid with empty prices and a bare package' => [['zip' => '8712', 'town' => 'Stäfa', 'prices' => new DetailPrices(null, null, null, null), 'weddingPackages' => [new DetailWeddingPackage('Brunch', 60, PriceUnit::PerGuest, null, null)]]];
     }
 
     /**
@@ -167,9 +223,26 @@ final class VenueJsonLdTest extends KernelTestCase
         return $builder->build($facts);
     }
 
+    private static function prices(): DetailPrices
+    {
+        return new DetailPrices(1500, 4000, 145, 5000);
+    }
+
     /**
-     * @param list<string> $images
-     * @param list<string> $sameAs
+     * @return list<DetailWeddingPackage>
+     */
+    private static function packages(): array
+    {
+        return [
+            new DetailWeddingPackage('Ganztag', 185, PriceUnit::PerGuest, "Apéro\nMenü", 40),
+            new DetailWeddingPackage('Abendpaket', 12500, PriceUnit::Flat, null, null),
+        ];
+    }
+
+    /**
+     * @param list<string>               $images
+     * @param list<string>               $sameAs
+     * @param list<DetailWeddingPackage> $weddingPackages
      */
     private function facts(
         ?string $street = null,
@@ -180,7 +253,9 @@ final class VenueJsonLdTest extends KernelTestCase
         ?float $lng = null,
         array $images = [],
         array $sameAs = [],
+        ?DetailPrices $prices = null,
+        array $weddingPackages = [],
     ): VenueFacts {
-        return new VenueFacts('Schloss Au', 'https://example.ch/v', 'Ein Schloss.', 120, $street, $zip, $town, $canton, $lat, $lng, $images, $sameAs);
+        return new VenueFacts('Schloss Au', 'https://example.ch/v', 'Ein Schloss.', 120, $street, $zip, $town, $canton, $lat, $lng, $images, $sameAs, $prices, $weddingPackages);
     }
 }

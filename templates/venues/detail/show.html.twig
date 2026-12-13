@@ -6,6 +6,8 @@
       - {% block google_rating %} after the head (#53 fills it with venue_google_rating(); nothing without a place ID or when hidden; the previews override it with a note);
       - the Merken button in _actions via favorites/_merken_button.html.twig (#7/#13).
     The package (S19, #71): VenueDetailQuery already left out what it hides; the FAQ and "Ähnliche Locations" ask venue.package here.
+    #77 (D3): the three answers and the video follow the head, prices and Hochzeitspakete follow Hochzeit, the partners
+    follow the rooms. Prices, packages, partners and video arrive already cut by the package (null or a shorter list).
     The blocks live in this file on purpose: a block inside an included partial cannot be overridden.
 #}
 {% extends 'base.html.twig' %}
@@ -43,9 +45,14 @@
         <div class="venue-content">
             {{ include('venues/detail/_head.html.twig', {venue: venue, breadcrumb: breadcrumb}, with_context = false) }}
             {% block google_rating %}{{ venue_google_rating(venue) }}{% endblock %}
+            {% if venue.story.hasAny() %}{{ include('venues/detail/_story.html.twig', {venue: venue}, with_context = false) }}{% endif %}
+            {% if venue.video %}{{ include('venues/detail/_video.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.hasFacts() %}{{ include('venues/detail/_facts.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.wedding.hasAny() %}{{ include('venues/detail/_wedding.html.twig', {venue: venue}, with_context = false) }}{% endif %}
+            {% if venue.prices and venue.prices.hasAny() %}{{ include('venues/detail/_prices.html.twig', {venue: venue}, with_context = false) }}{% endif %}
+            {% if venue.weddingPackages is not empty %}{{ include('venues/detail/_wedding_packages.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.rooms is not empty %}{{ include('venues/detail/_rooms.html.twig', {venue: venue}, with_context = false) }}{% endif %}
+            {% if venue.partners is not empty %}{{ include('venues/detail/_partners.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if faq or (venue.package.showsFaq() and venue.daylight is not null) %}{{ include('venues/detail/_faq.html.twig', {faq: faq, venue: venue}, with_context = false) }}{% endif %}
             {% if venue.hasLocation() %}
             <section id="standort" class="venue-section venue-location" aria-labelledby="standort-title">
@@ -69,4 +76,5 @@
     <script type="module" src="{{ asset('js/phone-reveal.js') }}"></script>
     <script type="module" src="{{ asset('js/venue-map.js') }}"></script>
     <script type="module" src="{{ asset('js/google-rating.js') }}"></script>
+    {% if venue.video %}<script type="module" src="{{ asset('js/venue-video.js') }}"></script>{% endif %}
 {% endblock %}

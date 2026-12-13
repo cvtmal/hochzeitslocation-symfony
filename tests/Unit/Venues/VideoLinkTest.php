@@ -42,6 +42,29 @@ final class VideoLinkTest extends TestCase
         self::assertMatchesRegularExpression(self::DB_CHECK, $link->url());
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function embeds(): iterable
+    {
+        $youtube = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1';
+        yield 'youtube watch' => ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', $youtube];
+        yield 'youtube short link' => ['https://youtu.be/dQw4w9WgXcQ?si=abc', $youtube];
+        yield 'youtube shorts' => ['https://youtube.com/shorts/dQw4w9WgXcQ/', $youtube];
+        yield 'youtube embed' => ['https://www.youtube.com/embed/dQw4w9WgXcQ', $youtube];
+        yield 'vimeo' => ['https://vimeo.com/76979871', 'https://player.vimeo.com/video/76979871?dnt=1&autoplay=1'];
+        yield 'vimeo player' => ['https://player.vimeo.com/video/76979871?h=abc', 'https://player.vimeo.com/video/76979871?dnt=1&autoplay=1'];
+    }
+
+    #[DataProvider('embeds')]
+    public function test_gives_the_embed_url_of_the_click_to_load_frame(string $input, string $embedUrl): void
+    {
+        $link = VideoLink::fromInput($input);
+
+        self::assertNotNull($link);
+        self::assertSame($embedUrl, $link->embedUrl());
+    }
+
     public function test_blank_is_no_video(): void
     {
         self::assertNull(VideoLink::fromInput(null));

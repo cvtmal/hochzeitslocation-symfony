@@ -1,0 +1,194 @@
+@use '../../abstracts/breakpoints' as bp;
+@use 'shared';
+
+// What the venue offers (#77): the three answers, the video, prices (rows of `_facts`), Hochzeitspakete, partners.
+
+// Drei Fragen: the question bold above its answer.
+.venue-story__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+    margin: 0;
+
+    dt {
+        font-weight: var(--fw-bold);
+    }
+
+    dd {
+        margin: 0;
+    }
+}
+
+// Video (D2): the facade and the iframe share one 16:9 box, so loading the video shifts nothing (as `_map.scss`).
+.venue-video__facade,
+.venue-video__frame {
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: var(--radius-card);
+}
+
+.venue-video__frame {
+    display: block;
+}
+
+.venue-video__facade {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-16);
+    padding: var(--space-16) var(--space-24);
+    text-align: center;
+    background: var(--c-surface-alt);
+    color: var(--c-ink);
+
+    @include bp.up(md) {
+        padding-inline: var(--space-40);
+    }
+}
+
+// Our own play mark, drawn in CSS: a disc with a triangle. No poster or icon comes from the video host.
+.venue-video__play {
+    position: relative;
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--c-surface-raised);
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-start: 55%;
+        inline-size: 1.25rem;
+        block-size: 1.375rem;
+        background: var(--c-accent-strong);
+        clip-path: polygon(0 0, 100% 50%, 0 100%);
+        transform: translate(-50%, -50%);
+    }
+}
+
+.venue-video__loader {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-12);
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+// A phone's 16:9 box is about 190 px high: with the loader the disc goes, as the map's pin does.
+.venue-video__facade:has(.venue-video__loader:not([hidden])) .venue-video__play {
+    @include bp.down(md) {
+        display: none;
+    }
+}
+
+.venue-video__notice {
+    margin: 0;
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+}
+
+.venue-video__open {
+    margin: var(--space-16) 0 0;
+}
+
+// Hochzeitspakete: white cards, one column on a phone, two from md.
+.venue-packages__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-16);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @include bp.up(md) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-24);
+    }
+}
+
+.venue-package {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-24);
+    border: 2px solid transparent;
+    border-radius: var(--radius-image);
+    background: var(--c-surface-raised);
+
+    p {
+        margin: 0;
+    }
+}
+
+// Premium (`highlightsWeddingPackages()`): an accent frame on a soft ground; only `--c-ink` text sits on it.
+.venue-packages--highlighted .venue-package {
+    border-color: var(--c-accent-strong);
+    background: var(--c-accent-soft);
+}
+
+.venue-package__title {
+    font-size: var(--fs-h3);
+    line-height: var(--lh-h3);
+}
+
+.venue-package__price {
+    font-weight: var(--fw-semibold);
+}
+
+.venue-package__guests {
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+}
+
+.venue-package__content {
+    padding-block-start: var(--space-4);
+}
+
+// Partner-Dienstleister: category above the name, two columns from md.
+.venue-partners__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-16);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @include bp.up(md) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-16) var(--space-24);
+    }
+}
+
+.venue-partner {
+    display: flex;
+    flex-direction: column;
+}
+
+.venue-partner__category {
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+}
+
+.venue-partner__name {
+    font-weight: var(--fw-semibold);
+}
+
+a.venue-partner__name {
+    color: var(--c-accent-strong);
+}
+
+@media print {
+    .page-venue .venue-video {
+        display: none;
+    }
+
+    .page-venue .venue-package {
+        border: 0;
+        padding: 0;
+        background: none;
+    }
+}

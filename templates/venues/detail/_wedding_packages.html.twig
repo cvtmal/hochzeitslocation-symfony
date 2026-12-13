@@ -1,0 +1,18 @@
+{#
+    Hochzeitspakete (#77, R-8): the read model already cut the list to the package's limit (none, the first, all), in
+    position order; venue.highlightsWeddingPackages (Premium) adds the highlighted look. Rendered only with packages.
+    The price is in whole francs, per guest or flat as the unit says. Params: venue.
+#}
+<section class="venue-section venue-packages{{ venue.highlightsWeddingPackages ? ' venue-packages--highlighted' }}" aria-labelledby="venue-packages-title">
+    <h2 id="venue-packages-title" class="venue-section__title">{{ 'detail.wedding_packages.heading'|trans({}, 'venues') }}</h2>
+    <ul class="venue-packages__list">
+        {% for package in venue.weddingPackages %}
+            <li class="venue-package">
+                <h3 class="venue-package__title">{{ package.title }}</h3>
+                <p class="venue-package__price">{{ 'detail.wedding_packages.price'|trans({amount: package.price|swiss_number, unit: package.unit|trans}, 'venues') }}</p>
+                {% if package.minGuests %}<p class="venue-package__guests">{{ 'detail.wedding_packages.min_guests'|trans({n: package.minGuests, count: package.minGuests|swiss_number}, 'venues') }}</p>{% endif %}
+                {% if package.content %}<p class="venue-package__content">{{ package.content|nl2br }}</p>{% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+</section>

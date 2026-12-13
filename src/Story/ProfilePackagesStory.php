@@ -18,15 +18,23 @@ use App\Geo\Repository\TownRepository;
 use App\Venues\Command\AssignVenueRegions;
 use App\Venues\Entity\Room;
 use App\Venues\Entity\Venue;
+use App\Venues\Entity\VenuePartner;
+use App\Venues\Entity\VenueTranslation;
+use App\Venues\Entity\VenueWeddingPackage;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\Package;
+use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\PriceUnit;
 use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueKind;
+use App\Venues\ValueObject\VideoLink;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Story;
+
+use function Zenstruck\Foundry\Persistence\save;
 
 /**
  * Three published showcase venues of the same shape, one per package (#71), so the profile's
@@ -34,7 +42,10 @@ use Zenstruck\Foundry\Story;
  * `paketprobe-premium`. Each has 30 gallery photos (DemoMedia's 30 originals, in order), 2 rooms
  * with one photo each, 5 PDFs, phone, inquiry e-mail, website, Instagram, a fictional Google
  * place ID (a keyless dev shows only the Maps link), the languages and `amenity.corkage` (the
- * «Ausstattung» Standard fields) and the facts the FAQ reads. They stand in the most populous
+ * «Ausstattung» Standard fields) and the facts the FAQ reads. Each also stores the full #77 set:
+ * prices (Saalmiete 1'500–4'000, Menü ab 145, Mindestkonsumation 5'000), the three answers, a
+ * YouTube video, 3 Hochzeitspakete and 5 partners, so Gratis shows what the package hides and
+ * Standard shows the cut to 1 package and 3 partners. They stand in the most populous
  * town of Zürich, where DemoStory has other venues, so the Gratis profile shows
  * "Ähnliche Locations".
  *
@@ -53,6 +64,21 @@ final class ProfilePackagesStory extends Story
 
     private const array ROOM_NAMES = ['Festsaal', 'Gewölbekeller'];
     private const array DOCUMENT_TITLES = ['Preisliste', 'Bankettmappe', 'Menüvorschläge', 'Getränkekarte', 'Hausordnung'];
+    private const string VIDEO_URL = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
+    /** [title, price in francs, unit, content, min guests] */
+    private const array WEDDING_PACKAGES = [
+        ['Apéro-Paket', 38, PriceUnit::PerGuest, 'Prosecco, Orangensaft und drei Sorten Apéro-Häppchen.', null],
+        ['Hochzeitsmenü', 125, PriceUnit::PerGuest, 'Vier-Gang-Menü mit Weinbegleitung und Kaffee.', 60],
+        ['Saal exklusiv', 4500, PriceUnit::Flat, 'Der ganze Abend nur für euch, mit Aufbau und Reinigung.', null],
+    ];
+    /** [category, name, website] */
+    private const array PARTNERS = [
+        [PartnerCategory::Photography, 'Atelier Muster', 'https://atelier-muster.example.ch'],
+        [PartnerCategory::FlowersDecor, 'Blumen Beispiel', 'https://blumen-beispiel.example.ch'],
+        [PartnerCategory::Dj, 'DJ Fiktiv', null],
+        [PartnerCategory::Officiant, 'Trauredner Demo', 'https://trauredner-demo.example.ch'],
+        [PartnerCategory::Musicians, 'Trio Probe', null],
+    ];
     private const array TERMS = [
         [TermGroup::Language, 'de'],
         [TermGroup::Language, 'en'],
@@ -100,6 +126,8 @@ final class ProfilePackagesStory extends Story
                 $venue->changeDistances('0.8', 'Zürich HB', null, null, null, null);
                 $venue->changePriceLevel(PriceLevel::Medium);
                 $venue->answerFaq(OwnCatering::Allowed, true);
+                $venue->changePrices(150_000, 400_000, 14_500, 500_000, PriceLevel::Medium);
+                $venue->changeVideo(VideoLink::fromInput(self::VIDEO_URL));
             })
             ->create([
                 'name' => $name,
@@ -108,7 +136,13 @@ final class ProfilePackagesStory extends Story
                 'town' => $town,
                 'street' => 'Musterstrasse '.$index,
             ]);
-        VenueTranslationFactory::createOne([
+        VenueTranslationFactory::new()->afterInstantiate(static function (VenueTranslation $translation): void {
+            $translation->answerQuestions(
+                'Du feierst im Festsaal und im Gewölbekeller, ohne das Haus zu wechseln.',
+                'Für Fotos gehst du mit deinem Schatz in den Innenhof unter die alte Linde.',
+                'Reserviere früh: die Samstage im Sommer sind schnell vergeben.',
+            );
+        })->create([
             'venue' => $venue,
             'locale' => 'de',
             'slug' => $slug,
@@ -133,6 +167,13 @@ final class ProfilePackagesStory extends Story
             $rooms[] = $room;
         }
         $venue->summariseRooms(\count($rooms), 260, '4.50');
+
+        foreach (self::WEDDING_PACKAGES as $position => [$title, $francs, $unit, $content, $minGuests]) {
+            save(new VenueWeddingPackage($venue, $position + 1, $title, $francs * 100, $unit, $content, $minGuests));
+        }
+        foreach (self::PARTNERS as $position => [$category, $partnerName, $website]) {
+            save(new VenuePartner($venue, $position + 1, $category, $partnerName, $website));
+        }
 
         $number = $venue->number();
         $this->media->resetVenue($number);

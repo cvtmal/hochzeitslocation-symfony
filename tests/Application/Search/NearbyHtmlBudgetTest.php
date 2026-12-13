@@ -12,6 +12,7 @@ use App\Search\ReadModel\NearbyVenuesQuery;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueTranslation;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PriceLevel;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Group;
@@ -134,6 +135,7 @@ final class NearbyHtmlBudgetTest extends WebTestCase
     {
         $ambience = mb_substr(str_repeat('Romantisch und ländlich am See. ', 2), 0, 60);
         $venue = VenueFactory::new()
+            ->package(Package::Standard) // a paid package, so the card carries its Preisniveau tag (D-035)
             ->afterInstantiate(static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::cases()[$i % 3]))
             ->create(['name' => $this->venueName($i), 'capacityMin' => 40, 'capacityMax' => 1200, 'town' => $town, 'lat' => $lat, 'lng' => $lng]);
         VenueTranslationFactory::new()

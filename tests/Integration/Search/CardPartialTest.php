@@ -95,6 +95,39 @@ final class CardPartialTest extends KernelTestCase
         self::assertCount(5, $tags->filter('.tag'));
     }
 
+    /**
+     * D-035 (#77): the Preisniveau is a price, so a Gratis card hides it as the Gratis profile does (S19).
+     */
+    public function test_a_gratis_card_hides_the_price_level(): void
+    {
+        $gratis = $this->renderCard($this->card(priceLevel: PriceLevel::Moderate, ambience: 'Festlich', package: Package::Free));
+        $standard = $this->renderCard($this->card(priceLevel: PriceLevel::Moderate, package: Package::Standard));
+
+        self::assertSame(['Festlich'], (new Crawler($gratis))->filter('.card__tags > li')->each(static fn (Crawler $tag): string => $tag->text()));
+        self::assertStringNotContainsString('Preisniveau', $gratis);
+        self::assertSame(['Preisniveau: Moderat'], (new Crawler($standard))->filter('.card__tags > li')->each(static fn (Crawler $tag): string => $tag->text()));
+        self::assertCount(0, (new Crawler($this->renderCard($this->card(priceLevel: PriceLevel::Moderate, package: Package::Free))))->filter('.card__tags'));
+    }
+
+    /**
+     * D-035 (#77): the lean landing-page card (D-031) hides a Gratis venue's Preisniveau as the listing card does.
+     */
+    public function test_a_gratis_landing_card_hides_the_price_level(): void
+    {
+        $twig = self::getContainer()->get('twig');
+        self::assertInstanceOf(Environment::class, $twig);
+        $tags = static fn (string $html): array => (new Crawler($html))->filter('.card__tags > li')->each(static fn (Crawler $tag): string => $tag->text());
+
+        $gratis = $twig->render('search/landing/_card.html.twig', ['card' => $this->card(mainKind: VenueKind::Castle->value, priceLevel: PriceLevel::Moderate, package: Package::Free)]);
+        $standard = $twig->render('search/landing/_card.html.twig', ['card' => $this->card(mainKind: VenueKind::Castle->value, priceLevel: PriceLevel::Moderate, package: Package::Standard)]);
+        $gratisWithoutKind = $twig->render('search/landing/_card.html.twig', ['card' => $this->card(priceLevel: PriceLevel::Moderate, package: Package::Free)]);
+
+        self::assertSame(['Schloss & Burg'], $tags($gratis));
+        self::assertStringNotContainsString('Preisniveau', $gratis);
+        self::assertSame(['Schloss & Burg', 'Preisniveau: Moderat'], $tags($standard));
+        self::assertCount(0, (new Crawler($gratisWithoutKind))->filter('.card__tags'));
+    }
+
     public function test_a_card_with_only_a_main_kind_shows_that_one_tag(): void
     {
         $tags = (new Crawler($this->renderCard($this->card(mainKind: VenueKind::FarmBarn->value))))->filter('.card__tags > li');
@@ -161,14 +194,14 @@ final class CardPartialTest extends KernelTestCase
     /**
      * @param list<string> $styles
      */
-    private function card(int $photos = 0, ?string $mainKind = null, array $styles = [], ?PriceLevel $priceLevel = null, ?string $ambience = null): ListingCard
+    private function card(int $photos = 0, ?string $mainKind = null, array $styles = [], ?PriceLevel $priceLevel = null, ?string $ambience = null, Package $package = Package::Premium): ListingCard
     {
         return new ListingCard(
             id: '0190b7a0-0000-7000-8000-000000000001',
             number: 1,
             slug: 'schloss-seeburg',
             name: 'Schloss Seeburg',
-            package: Package::Premium,
+            package: $package,
             award: Award::BeliebteLocation,
             capacityMin: 50,
             capacityMax: 450,

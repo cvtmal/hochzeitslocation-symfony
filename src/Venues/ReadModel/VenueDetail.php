@@ -11,6 +11,7 @@ use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\Term;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenuePlace;
+use App\Venues\ValueObject\VideoLink;
 
 /**
  * Everything the venue detail page (`venue_show`, DP-2 to DP-17) renders, in one locale. The
@@ -24,19 +25,25 @@ use App\Venues\ValueObject\VenuePlace;
 final readonly class VenueDetail
 {
     /**
-     * @param ?VenueKind            $mainKind         the Haupt-Art (S18); null only on an unpublished venue (the CMS preview)
-     * @param list<DetailFactGroup> $factGroups       in DP-7 order, empty groups dropped; "Art" leads with the Haupt-Art
-     * @param bool                  $aperoLocation    one fact line of its own, shown only when true
-     * @param list<DetailDistance>  $distances        station, highway, airport (those with a distance)
-     * @param bool                  $hasPhone         a phone number exists and the package shows contact data
-     * @param bool                  $acceptsInquiries the venue has an inquiry address; the form shows for every package
-     * @param ?string               $email            the inquiry address as a contact link, null when the package hides contact data
-     * @param list<DetailDocument>  $documents        in position order
-     * @param list<DetailRoom>      $rooms            in position order
-     * @param list<Picture>         $photos           venue-level photos in position order
-     * @param ?string               $instagram        `https://www.instagram.com/<handle>`, null when the stored value names no profile (`InstagramProfile`)
-     * @param ?DetailRegion         $primaryRegion    the primary of `venue_regions`, null when the venue has no region
-     * @param list<string>          $regionNames      every region's name, the primary first, then by name
+     * @param ?VenueKind                 $mainKind                  the Haupt-Art (S18); null only on an unpublished venue (the CMS preview)
+     * @param list<DetailFactGroup>      $factGroups                in DP-7 order, empty groups dropped; "Art" leads with the Haupt-Art
+     * @param bool                       $aperoLocation             one fact line of its own, shown only when true
+     * @param list<DetailDistance>       $distances                 station, highway, airport (those with a distance)
+     * @param bool                       $hasPhone                  a phone number exists and the package shows contact data
+     * @param bool                       $acceptsInquiries          the venue has an inquiry address; the form shows for every package
+     * @param ?string                    $email                     the inquiry address as a contact link, null when the package hides contact data
+     * @param list<DetailDocument>       $documents                 in position order
+     * @param list<DetailRoom>           $rooms                     in position order
+     * @param list<Picture>              $photos                    venue-level photos in position order
+     * @param ?DetailPrices              $prices                    in whole francs; null when the package hides prices (showsPrices())
+     * @param list<DetailWeddingPackage> $weddingPackages           in position order, cut to weddingPackageLimit()
+     * @param bool                       $highlightsWeddingPackages the package highlights the Hochzeitspakete (Premium)
+     * @param list<DetailPartner>        $partners                  in position order, cut to partnerLimit()
+     * @param ?VideoLink                 $video                     null when the package hides the video (showsVideo()) or none is stored
+     * @param DetailStory                $story                     the three answers; every package shows them
+     * @param ?string                    $instagram                 `https://www.instagram.com/<handle>`, null when the stored value names no profile (`InstagramProfile`)
+     * @param ?DetailRegion              $primaryRegion             the primary of `venue_regions`, null when the venue has no region
+     * @param list<string>               $regionNames               every region's name, the primary first, then by name
      */
     public function __construct(
         public string $id,
@@ -72,6 +79,12 @@ final readonly class VenueDetail
         public array $rooms,
         public array $photos,
         public DetailWedding $wedding,
+        public ?DetailPrices $prices,
+        public array $weddingPackages,
+        public bool $highlightsWeddingPackages,
+        public array $partners,
+        public ?VideoLink $video,
+        public DetailStory $story,
         public ?string $instagram,
         public bool $coordinatesFromTown,
         public ?string $googlePlaceId,

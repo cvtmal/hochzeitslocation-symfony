@@ -74,6 +74,10 @@ legal:
             rating: 'Auf der Seite einer Location kann die Google-Bewertung erscheinen: Sterne und Anzahl Bewertungen von Google Maps. Dein Browser lädt sie ohne Klick direkt bei Google, sobald dieser Teil der Seite sichtbar wird. Dabei erhält Google deine IP-Adresse und die Adresse unserer Website, und Google kann Cookies setzen. Wir speichern keine Bewertungen von Google.'
             policy: 'Es gelten die Datenschutzbestimmungen von Google:'
             policy_link: policies.google.com/privacy
+        videos:
+            title: Videos von YouTube und Vimeo
+            # TODO owner: check the YouTube (Google Ireland) and Vimeo controllers and addresses against their privacy policies before go-live (#77); quotes the button detail.video.load, pinned by LegalPagesTest.
+            text: Auf der Seite einer Location kann ein Video von YouTube (Google Ireland Limited) oder Vimeo (Vimeo.com, Inc., USA) erscheinen. Wir laden es erst, wenn du auf «Video abspielen» klickst; vorher wird nichts an YouTube oder Vimeo übertragen. Mit dem Klick ruft dein Browser das Video direkt beim Anbieter ab; dabei erhält er deine IP-Adresse und die Adresse unserer Website und kann Cookies setzen.
         links:
             title: Links zu anderen Anbietern
             text: 'Die Seiten der Locations verlinken auf deren Websites und Instagram-Profile, das Teilen über WhatsApp führt zu WhatsApp. Der Link «Auf Google Maps öffnen» auf der Seite einer Location führt zu Google Maps. Diese Dienste werden erst geladen, wenn du den Link anklickst; ab dann gelten ihre Datenschutzbestimmungen.'

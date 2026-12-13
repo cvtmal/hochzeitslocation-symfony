@@ -117,6 +117,42 @@ final class VenueMarkdownTest extends WebTestCase
         self::assertStringContainsString("\n- [Anfrage über das Formular](".self::HTML_URL."#anfrage)\n", $body, 'the inquiry form stays');
     }
 
+    /** #77: prices, Hochzeitspakete, partners and the video follow the package; the three answers show on every one. */
+    public function test_a_gratis_twin_has_the_answers_but_no_prices_packages_partners_or_video(): void
+    {
+        $venue = DetailVenues::withPricesAndLists($this->em, DetailVenues::full($this->em));
+        $venue->changePackage(Package::Free, null);
+        $this->em->flush();
+
+        $body = $this->markdown();
+
+        self::assertStringContainsString("\n## Drei Fragen an die Location\n\n- **Was ist hier einzigartig?** Der Blick über den See.\n- **Wo ist der schönste Fotospot?** Am Steg\n\n", $body);
+        self::assertStringNotContainsString('Der Tipp für Paare', $body, 'an unanswered question is left out');
+        foreach (['CHF', '## Preise', '## Hochzeitspakete', 'Ganztag', 'Abendpaket', '## Partner-Dienstleister', 'Foto Muster', 'DJ Beat', 'foto.example', '## Video', 'vimeo', 'Preisniveau'] as $needle) {
+            self::assertStringNotContainsStringIgnoringCase($needle, $body, $needle);
+        }
+    }
+
+    public function test_a_premium_twin_has_prices_every_package_every_partner_and_the_video_in_page_order(): void
+    {
+        $venue = DetailVenues::withPricesAndLists($this->em, DetailVenues::full($this->em));
+        $venue->changePackage(Package::Premium, null);
+        $this->em->flush();
+
+        $body = $this->markdown();
+
+        self::assertSame(
+            ['## Drei Fragen an die Location', '## Video', '## Ausstattung und Eignung', '## Hochzeit', '## Preise', '## Hochzeitspakete', '## Räume', '## Partner-Dienstleister', '## Häufige Fragen', '## Standort', '## Kontakt', '## Dokumente'],
+            array_values(preg_grep('/^## /', explode("\n", $body)) ?: []),
+        );
+        self::assertStringNotContainsString("\n\n\n", $body);
+        self::assertStringContainsString("\n## Video\n\n- [Auf Vimeo ansehen](https://vimeo.com/76979871)\n", $body);
+        self::assertStringContainsString('Preisniveau', $body, 'D1: a paid package keeps the Preisniveau the Gratis twin drops');
+        self::assertStringContainsString("\n## Preise\n\n- **Saalmiete:** CHF 1'500 – 4'000\n- **Menü:** ab CHF 145 pro Person\n- **Mindestumsatz:** CHF 5'000\n", $body);
+        self::assertStringContainsString("\n### Ganztag\n\n- CHF 185 pro Person\n- ab 40 Gästen\n\nApéro\nMenü\n\n### Abendpaket\n\n- CHF 12'500 ", $body);
+        self::assertStringContainsString("\n## Partner-Dienstleister\n\n- Fotografie: [Foto Muster](https://foto.example)\n- DJs: DJ Beat\n", $body);
+    }
+
     public function test_the_phone_number_and_the_email_address_never_appear(): void
     {
         DetailVenues::full($this->em);
@@ -205,5 +241,13 @@ final class VenueMarkdownTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(self::HTML_URL.'.md', $crawler->filter('link[rel="alternate"][type="text/markdown"]')->attr('href'));
+    }
+
+    private function markdown(): string
+    {
+        $this->client->request('GET', self::MD);
+        self::assertResponseIsSuccessful();
+
+        return (string) $this->client->getResponse()->getContent();
     }
 }

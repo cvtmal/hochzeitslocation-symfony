@@ -14,13 +14,16 @@ use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\InstagramProfile;
 use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\Package;
+use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\PriceUnit;
 use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\Term;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenuePlace;
+use App\Venues\ValueObject\VideoLink;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -30,7 +33,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * renders, and — separately, for the phone reveal only — the phone number.
  *
  * The page costs four queries: resolveSlug() (1) and detail() (3: the venue with its terms,
- * documents and regions as `jsonb_agg` sub-selects; the rooms; all photos).
+ * documents, regions, Hochzeitspakete and partners as `jsonb_agg` sub-selects; the rooms; all photos).
  */
 final class VenueDetailQuery
 {
@@ -129,8 +132,10 @@ final class VenueDetailQuery
      *
      * The package (S19, R-8) cuts the data here, once, through Package's methods: rooms and their
      * photos, the gallery beyond photoLimit(), documents beyond documentLimit(), contact data
-     * (phone, e-mail, website, Instagram, contact person), the Google place ID and the "Standard"
-     * fields are left out when the package does not show them. The inquiry form does not depend
+     * (phone, e-mail, website, Instagram, contact person), the Google place ID, the "Standard"
+     * fields, the prices with the Preisniveau, the video, and Hochzeitspakete and partners beyond
+     * weddingPackageLimit() and partnerLimit() are left out when the package does not show them (#77).
+     * The three answers show for every package. The inquiry form does not depend
      * on the package: `acceptsInquiries` says only whether the venue has an inquiry address.
      */
     public function detail(int $number, string $locale, bool $includeUnpublished = false): ?VenueDetail
@@ -152,8 +157,10 @@ final class VenueDetailQuery
                     v.price_level, v.capacity_seated, v.capacity_standing, v.party, v.has_curfew,
                     to_char(v.curfew_at, 'HH24:MI') AS curfew_at, v.instagram, v.coordinates_from_town,
                     v.google_place_id, v.google_rating_hidden,
+                    v.room_rent_from_rappen, v.room_rent_to_rappen, v.menu_from_rappen, v.minimum_spend_rappen, v.video_url,
                     t.slug, t.summary, t.description, t.meta_description, t.parking_text,
                     t.ambience, t.capacity_note, t.party_note, t.opening_hours, t.region,
+                    t.answer_unique, t.answer_photo_spot, t.answer_tip,
                     (SELECT COALESCE(jsonb_agg(jsonb_build_object('group', vt.term_group, 'code', vt.term_code, 'main', vt.is_main)
                             ORDER BY tt.position), '[]'::jsonb)
                         FROM venue_terms vt
@@ -167,7 +174,15 @@ final class VenueDetailQuery
                             ORDER BY vr.is_primary DESC, r.name, r.slug), '[]'::jsonb)
                         FROM venue_regions vr
                         JOIN regions r ON r.id = vr.region_id
-                        WHERE vr.venue_id = v.id) AS regions
+                        WHERE vr.venue_id = v.id) AS regions,
+                    (SELECT COALESCE(jsonb_agg(jsonb_build_object('title', wp.title, 'price_rappen', wp.price_rappen,
+                            'price_unit', wp.price_unit, 'content', wp.content, 'min_guests', wp.min_guests) ORDER BY wp.position), '[]'::jsonb)
+                        FROM venue_wedding_packages wp
+                        WHERE wp.venue_id = v.id) AS wedding_packages,
+                    (SELECT COALESCE(jsonb_agg(jsonb_build_object('category', vp.category, 'name', vp.name, 'website', vp.website)
+                            ORDER BY vp.position), '[]'::jsonb)
+                        FROM venue_partners vp
+                        WHERE vp.venue_id = v.id) AS partners
                 FROM venues v
                 LEFT JOIN towns tw ON tw.id = v.town_id
                 {$translation}
@@ -200,6 +215,8 @@ final class VenueDetailQuery
         \assert(\is_string($row['terms']));
         \assert(\is_string($row['documents']));
         \assert(\is_string($row['regions']));
+        \assert(\is_string($row['wedding_packages']));
+        \assert(\is_string($row['partners']));
 
         $venueId = $row['id'];
         // The package decides what the profile shows (S19, R-8): hidden data is never loaded or passed on.
@@ -224,52 +241,63 @@ final class VenueDetailQuery
             $documents = \array_slice($documents, 0, $documentLimit);
         }
         [$primaryRegion, $regionNames] = self::regions(self::decode($row['regions']));
+        $showsPrices = $package->showsPrices();
 
         return new VenueDetail(
-            $row['id'],
-            $row['number'],
-            $row['name'],
-            $package,
-            null === $row['award'] ? null : Award::from($row['award']),
-            $row['slug'],
-            $row['summary'],
-            self::nullableString($row['description']),
-            self::nullableString($row['meta_description']),
-            self::nullableString($row['street']),
-            $row['zip'],
-            VenuePlace::of($row['town_name'], $row['canton_code'], $row['region']),
-            self::nullableFloat($row['lat']),
-            self::nullableFloat($row['lng']),
-            $row['capacity_min'],
-            $row['capacity_max'],
-            $mainKind,
-            $mainSetting,
-            $factGroups,
-            $row['apero_location'],
-            null === $row['own_catering'] ? null : OwnCatering::from($row['own_catering']),
-            $row['daylight'],
-            self::nullableString($row['parking_text']),
-            self::distances($row),
-            $showsContact && $row['has_phone'],
-            null !== $inquiryEmail,
-            $showsContact ? $inquiryEmail : null,
-            $showsContact ? self::nullableString($row['website']) : null,
-            $showsContact ? self::nullableString($row['contact_person']) : null,
-            $documents,
-            array_map(
+            id: $row['id'],
+            number: $row['number'],
+            name: $row['name'],
+            package: $package,
+            award: null === $row['award'] ? null : Award::from($row['award']),
+            slug: $row['slug'],
+            summary: $row['summary'],
+            description: self::nullableString($row['description']),
+            metaDescription: self::nullableString($row['meta_description']),
+            street: self::nullableString($row['street']),
+            zip: $row['zip'],
+            place: VenuePlace::of($row['town_name'], $row['canton_code'], $row['region']),
+            lat: self::nullableFloat($row['lat']),
+            lng: self::nullableFloat($row['lng']),
+            capacityMin: $row['capacity_min'],
+            capacityMax: $row['capacity_max'],
+            mainKind: $mainKind,
+            mainSetting: $mainSetting,
+            factGroups: $factGroups,
+            aperoLocation: $row['apero_location'],
+            ownCatering: null === $row['own_catering'] ? null : OwnCatering::from($row['own_catering']),
+            daylight: $row['daylight'],
+            parkingText: self::nullableString($row['parking_text']),
+            distances: self::distances($row),
+            hasPhone: $showsContact && $row['has_phone'],
+            acceptsInquiries: null !== $inquiryEmail,
+            email: $showsContact ? $inquiryEmail : null,
+            website: $showsContact ? self::nullableString($row['website']) : null,
+            contactPerson: $showsContact ? self::nullableString($row['contact_person']) : null,
+            documents: $documents,
+            rooms: array_map(
                 static fn (DetailRoom $room): DetailRoom => isset($roomPhotos[$room->id])
                     ? new DetailRoom($room->id, $room->name, $room->description, $room->capacityMin, $room->capacityMax, $room->areaM2, $room->heightM, $room->floorMaterial, $room->seatings, $roomPhotos[$room->id])
                     : $room,
                 $rooms,
             ),
-            $venuePhotos,
-            self::wedding($row, $termsByGroup),
-            $showsContact ? InstagramProfile::fromInput(self::nullableString($row['instagram']))?->url() : null,
-            (bool) $row['coordinates_from_town'],
-            $package->showsGoogleRating() ? self::nullableString($row['google_place_id']) : null,
-            (bool) $row['google_rating_hidden'],
-            $primaryRegion,
-            $regionNames,
+            photos: $venuePhotos,
+            wedding: self::wedding($row, $termsByGroup, $showsPrices),
+            prices: $showsPrices ? self::prices($row) : null,
+            weddingPackages: self::limited(self::weddingPackages(self::decode($row['wedding_packages'])), $package->weddingPackageLimit()),
+            highlightsWeddingPackages: $package->highlightsWeddingPackages(),
+            partners: self::limited(self::partners(self::decode($row['partners'])), $package->partnerLimit()),
+            video: $package->showsVideo() ? self::video($row['video_url']) : null,
+            story: new DetailStory(
+                self::nullableString($row['answer_unique']),
+                self::nullableString($row['answer_photo_spot']),
+                self::nullableString($row['answer_tip']),
+            ),
+            instagram: $showsContact ? InstagramProfile::fromInput(self::nullableString($row['instagram']))?->url() : null,
+            coordinatesFromTown: (bool) $row['coordinates_from_town'],
+            googlePlaceId: $package->showsGoogleRating() ? self::nullableString($row['google_place_id']) : null,
+            googleRatingHidden: (bool) $row['google_rating_hidden'],
+            primaryRegion: $primaryRegion,
+            regionNames: $regionNames,
         );
     }
 
@@ -362,14 +390,15 @@ final class VenueDetailQuery
 
     /**
      * The terms of the owner groups are never fact groups: _facts renders every group it gets.
+     * The Preisniveau is a price (#77, D1): it is left out when the package does not show prices.
      *
      * @param array<string, mixed>      $row
      * @param array<string, list<Term>> $byGroup
      */
-    private static function wedding(array $row, array $byGroup): DetailWedding
+    private static function wedding(array $row, array $byGroup, bool $showsPrices): DetailWedding
     {
         \assert(null === $row['has_curfew'] || \is_bool($row['has_curfew']));
-        $priceLevel = self::nullableString($row['price_level']);
+        $priceLevel = $showsPrices ? self::nullableString($row['price_level']) : null;
         $party = self::nullableString($row['party']);
 
         return new DetailWedding(
@@ -534,6 +563,89 @@ final class VenueDetailQuery
 
             return new DetailDocument($item['id'], $item['title']);
         }, $documents);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private static function prices(array $row): DetailPrices
+    {
+        return new DetailPrices(
+            self::francs($row['room_rent_from_rappen']),
+            self::francs($row['room_rent_to_rappen']),
+            self::francs($row['menu_from_rappen']),
+            self::francs($row['minimum_spend_rappen']),
+        );
+    }
+
+    /**
+     * @param list<mixed> $packages decoded `{title, price_rappen, price_unit, content, min_guests}` objects in position order
+     *
+     * @return list<DetailWeddingPackage>
+     */
+    private static function weddingPackages(array $packages): array
+    {
+        return array_map(static function (mixed $item): DetailWeddingPackage {
+            \assert(\is_array($item) && \is_string($item['title']) && \is_int($item['price_rappen']) && \is_string($item['price_unit']));
+
+            return new DetailWeddingPackage(
+                $item['title'],
+                intdiv($item['price_rappen'], 100),
+                PriceUnit::from($item['price_unit']),
+                self::nullableString($item['content']),
+                self::nullableInt($item['min_guests']),
+            );
+        }, $packages);
+    }
+
+    /**
+     * @param list<mixed> $partners decoded `{category, name, website}` objects in position order
+     *
+     * @return list<DetailPartner>
+     */
+    private static function partners(array $partners): array
+    {
+        return array_map(static function (mixed $item): DetailPartner {
+            \assert(\is_array($item) && \is_string($item['category']) && \is_string($item['name']));
+
+            return new DetailPartner(PartnerCategory::from($item['category']), $item['name'], self::nullableString($item['website']));
+        }, $partners);
+    }
+
+    /**
+     * The first `$limit` items; a NULL limit keeps all (Package's "all").
+     *
+     * @template T
+     *
+     * @param list<T> $items
+     *
+     * @return list<T>
+     */
+    private static function limited(array $items, ?int $limit): array
+    {
+        return null === $limit ? $items : \array_slice($items, 0, $limit);
+    }
+
+    /**
+     * A stored link that no longer parses is no video: one bad row never breaks the page.
+     */
+    private static function video(mixed $url): ?VideoLink
+    {
+        try {
+            return VideoLink::fromInput(self::nullableString($url));
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+    }
+
+    /**
+     * Rappen to whole francs: the CMS stores whole francs only (#70, `FrancsType`).
+     */
+    private static function francs(mixed $rappen): ?int
+    {
+        $rappen = self::nullableInt($rappen);
+
+        return null === $rappen ? null : intdiv($rappen, 100);
     }
 
     /**

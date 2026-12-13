@@ -100,7 +100,8 @@ final class LandingHtmlBudgetTest extends WebTestCase
         $ambience = mb_substr(str_repeat('Romantisch und ländlich am See. ', 2), 0, 60);
         $venue = VenueFactory::new()
             ->mainKind(VenueKind::cases()[$i % \count(VenueKind::cases())])
-            ->package(0 === $i % 10 ? Package::Premium : Package::Free)
+            // Standard, not Gratis: a Gratis card hides its Preisniveau tag (D-035), and the budget measures the worst case.
+            ->package(0 === $i % 10 ? Package::Premium : Package::Standard)
             ->afterInstantiate(static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::cases()[$i % 3]))
             ->create(['name' => $this->venueName($i), 'capacityMin' => 40, 'capacityMax' => 1200, 'town' => $town]);
         VenueTranslationFactory::new()

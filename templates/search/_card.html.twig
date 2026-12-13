@@ -64,7 +64,9 @@
         </h{{ level }}>
         <p class="card__summary">{{ card.summary }}</p>
         {%- set styles = card.styles|slice(0, 2) %}
-        {%- if card.mainKind is not null or styles is not empty or card.priceLevel is not null or card.ambience is not null %}
+        {#- D-035 (#77): the Preisniveau is a price, shown only where the package shows prices (S19) #}
+        {%- set price_level = card.package.showsPrices() ? card.priceLevel : null %}
+        {%- if card.mainKind is not null or styles is not empty or price_level is not null or card.ambience is not null %}
         <ul class="card__tags">
             {%- if card.mainKind is not null %}
             <li><span class="tag">{{ ('term.kind.' ~ card.mainKind)|trans({}, 'venues') }}</span></li>
@@ -72,8 +74,8 @@
             {%- for style in styles %}
             <li><span class="tag">{{ ('term.style.' ~ style)|trans({}, 'venues') }}</span></li>
             {%- endfor %}
-            {%- if card.priceLevel is not null %}
-            <li><span class="visually-hidden">{{ 'card.price_level'|trans({}, 'search') }} </span><span class="tag">{{ card.priceLevel|trans }}</span></li>
+            {%- if price_level is not null %}
+            <li><span class="visually-hidden">{{ 'card.price_level'|trans({}, 'search') }} </span><span class="tag">{{ price_level|trans }}</span></li>
             {%- endif %}
             {%- if card.ambience is not null %}
             <li><span class="tag">{{ card.ambience }}</span></li>

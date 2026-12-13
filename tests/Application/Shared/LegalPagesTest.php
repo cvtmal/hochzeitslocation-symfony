@@ -74,6 +74,7 @@ final class LegalPagesTest extends WebTestCase
             'Schutz vor Missbrauch',
             'Hosting und Datenbank',
             'Karten und Bewertungen von Google Maps',
+            'Videos von YouTube und Vimeo',
             'Links zu anderen Anbietern',
             'Interner Bereich',
             'Deine Rechte',
@@ -210,6 +211,17 @@ final class LegalPagesTest extends WebTestCase
         self::assertStringContainsString('Auf der Seite einer Location kann die Google-Bewertung erscheinen', $text);
         self::assertStringContainsString('ohne Klick direkt bei Google, sobald dieser Teil der Seite sichtbar wird', $text);
         self::assertStringContainsString('Wir speichern keine Bewertungen von Google.', $text);
+    }
+
+    public function test_the_video_section_quotes_the_detail_page_button(): void
+    {
+        $text = $this->page('/datenschutz')->filter('main')->text();
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+        self::assertInstanceOf(TranslatorInterface::class, $translator);
+
+        // #77: the sentence quotes the video facade's button, so it must follow it.
+        self::assertStringContainsString('Videos von YouTube und Vimeo', $text);
+        self::assertStringContainsString('erst, wenn du auf «'.$translator->trans('detail.video.load', [], 'venues', 'de').'» klickst; vorher wird nichts an YouTube oder Vimeo übertragen.', $text);
     }
 
     private function page(string $path): Crawler

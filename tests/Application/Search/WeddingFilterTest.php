@@ -311,12 +311,19 @@ final class WeddingFilterTest extends WebTestCase
     {
         $ambience = str_repeat('Romantisch ', 5).'ländl';
         self::assertSame(60, mb_strlen($ambience));
+        // The Preisniveau shows only where the package shows prices (D-035), so both priced venues are Standard.
         $this->venue(
             ['name' => 'Schloss Beides'],
-            static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Medium),
+            static function (Venue $venue): void {
+                $venue->changePackage(Package::Standard, null);
+                $venue->changePriceLevel(PriceLevel::Medium);
+            },
             static fn (VenueTranslation $translation) => $translation->describeWedding($ambience, null, null, null),
         );
-        $this->venue(['name' => 'Gut Preis'], static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Exclusive));
+        $this->venue(['name' => 'Gut Preis'], static function (Venue $venue): void {
+            $venue->changePackage(Package::Standard, null);
+            $venue->changePriceLevel(PriceLevel::Exclusive);
+        });
         $this->venue(['name' => 'Remise Stimmung'], null, static fn (VenueTranslation $translation) => $translation->describeWedding('Rustikal', null, null, null));
         $this->venue(['name' => 'Scheune Ohne']);
 

@@ -1,0 +1,28 @@
+{#
+    Drei Fragen (#77, R-13): the venue's own three answers, for every package. Rendered only when venue.story.hasAny();
+    each row only with its answer. nl2br escapes before it adds <br>. Params: venue.
+#}
+{% set story = venue.story %}
+<section class="venue-section venue-story" aria-labelledby="venue-story-title">
+    <h2 id="venue-story-title" class="venue-section__title">{{ 'detail.story.heading'|trans({}, 'venues') }}</h2>
+    <dl class="venue-story__list">
+        {% if story.unique %}
+            <div class="venue-story__item">
+                <dt>{{ 'detail.story.unique'|trans({}, 'venues') }}</dt>
+                <dd>{{ story.unique|nl2br }}</dd>
+            </div>
+        {% endif %}
+        {% if story.photoSpot %}
+            <div class="venue-story__item">
+                <dt>{{ 'detail.story.photo_spot'|trans({}, 'venues') }}</dt>
+                <dd>{{ story.photoSpot|nl2br }}</dd>
+            </div>
+        {% endif %}
+        {% if story.tip %}
+            <div class="venue-story__item">
+                <dt>{{ 'detail.story.tip'|trans({}, 'venues') }}</dt>
+                <dd>{{ story.tip|nl2br }}</dd>
+            </div>
+        {% endif %}
+    </dl>
+</section>

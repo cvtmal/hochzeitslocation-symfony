@@ -30,6 +30,27 @@
 
 {{ venue.descriptionText()|md_block }}
 
+{% if venue.story and venue.story.hasAny() %}
+## {{ 'detail.story.heading'|trans({}, 'venues')|md }}
+
+{% if venue.story.unique %}
+- **{{ 'detail.story.unique'|trans({}, 'venues')|md }}** {{ venue.story.unique|md }}
+{% endif %}
+{% if venue.story.photoSpot %}
+- **{{ 'detail.story.photo_spot'|trans({}, 'venues')|md }}** {{ venue.story.photoSpot|md }}
+{% endif %}
+{% if venue.story.tip %}
+- **{{ 'detail.story.tip'|trans({}, 'venues')|md }}** {{ venue.story.tip|md }}
+{% endif %}
+
+{% endif %}
+{% if venue.video %}
+{% set provider = (venue.video.provider is same as(constant('App\\Venues\\ValueObject\\VideoLink::YOUTUBE')) ? 'detail.video.provider.youtube' : 'detail.video.provider.vimeo')|trans({}, 'venues') %}
+## {{ 'detail.video.heading'|trans({}, 'venues')|md }}
+
+- [{{ 'detail.video.open'|trans({provider: provider}, 'venues')|md }}]({{ venue.video.url|md_url }})
+
+{% endif %}
 {% if venue.hasFacts() %}
 ## {{ 'detail.facts.heading'|trans({}, 'venues')|md }}
 
@@ -88,6 +109,39 @@
 {% endif %}
 
 {% endif %}
+{% if venue.prices and venue.prices.hasAny() %}
+{% set prices = venue.prices %}
+## {{ 'detail.prices.heading'|trans({}, 'venues')|md }}
+
+{% if prices.roomRentFrom is not null or prices.roomRentTo is not null %}
+- **{{ 'detail.prices.room_rent_label'|trans({}, 'venues')|md }}:** {% if prices.roomRentFrom is not null and prices.roomRentTo is not null %}{{ 'detail.prices.room_rent_range'|trans({from: prices.roomRentFrom|swiss_number, to: prices.roomRentTo|swiss_number}, 'venues')|md }}{% elseif prices.roomRentFrom is not null %}{{ 'detail.prices.room_rent_from'|trans({from: prices.roomRentFrom|swiss_number}, 'venues')|md }}{% else %}{{ 'detail.prices.room_rent_to'|trans({to: prices.roomRentTo|swiss_number}, 'venues')|md }}{% endif %}
+
+{% endif %}
+{% if prices.menuFrom is not null %}
+- **{{ 'detail.prices.menu_label'|trans({}, 'venues')|md }}:** {{ 'detail.prices.menu'|trans({amount: prices.menuFrom|swiss_number}, 'venues')|md }}
+{% endif %}
+{% if prices.minimumSpend is not null %}
+- **{{ 'detail.prices.minimum_spend_label'|trans({}, 'venues')|md }}:** {{ 'detail.prices.minimum_spend'|trans({amount: prices.minimumSpend|swiss_number}, 'venues')|md }}
+{% endif %}
+
+{% endif %}
+{% if venue.weddingPackages is not empty %}
+## {{ 'detail.wedding_packages.heading'|trans({}, 'venues')|md }}
+
+{% for package in venue.weddingPackages %}
+### {{ package.title|md }}
+
+- {{ 'detail.wedding_packages.price'|trans({amount: package.price|swiss_number, unit: package.unit|trans}, 'venues')|md }}
+{% if package.minGuests %}
+- {{ 'detail.wedding_packages.min_guests'|trans({n: package.minGuests, count: package.minGuests|swiss_number}, 'venues')|md }}
+{% endif %}
+
+{% if package.content %}
+{{ package.content|md_block }}
+
+{% endif %}
+{% endfor %}
+{% endif %}
 {% if venue.rooms is not empty %}
 ## {{ 'detail.rooms.heading'|trans({}, 'venues')|md }}
 
@@ -115,6 +169,15 @@
 
 {% endif %}
 {% endfor %}
+{% endif %}
+{% if venue.partners is not empty %}
+## {{ 'detail.partners.heading'|trans({}, 'venues')|md }}
+
+{% for partner in venue.partners %}
+- {{ partner.category|trans|md }}: {% if partner.website %}[{{ partner.name|md }}]({{ partner.website|md_url }}){% else %}{{ partner.name|md }}{% endif %}
+
+{% endfor %}
+
 {% endif %}
 {% if faq or (venue.package.showsFaq() and venue.daylight is not null) %}
 ## {{ 'detail.faq.heading'|trans({}, 'venues')|md }}

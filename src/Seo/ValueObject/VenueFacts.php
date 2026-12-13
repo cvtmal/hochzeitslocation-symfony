@@ -5,18 +5,22 @@ declare(strict_types=1);
 namespace App\Seo\ValueObject;
 
 use App\Geo\ValueObject\Canton;
+use App\Venues\ReadModel\DetailPrices;
+use App\Venues\ReadModel\DetailWeddingPackage;
 use App\Venues\ReadModel\VenueDetail;
 
 /**
  * The venue as Seo sees it. Every place fact is optional, because a venue need not have an
  * address (#21): the builders omit what is missing, never fill it. fromDetail() is the one
- * adapter from the detail read model.
+ * adapter from the detail read model. Prices and wedding packages come already cut to the venue's
+ * package (#77, S19): NULL prices and an empty list mean there is nothing to mark up.
  */
 final readonly class VenueFacts
 {
     /**
-     * @param list<string> $imageUrls absolute
-     * @param list<string> $sameAs    absolute
+     * @param list<string>               $imageUrls       absolute
+     * @param list<string>               $sameAs          absolute
+     * @param list<DetailWeddingPackage> $weddingPackages in position order
      */
     public function __construct(
         public string $name,
@@ -31,6 +35,8 @@ final readonly class VenueFacts
         public ?float $lng,
         public array $imageUrls,
         public array $sameAs,
+        public ?DetailPrices $prices = null,
+        public array $weddingPackages = [],
     ) {
     }
 
@@ -57,6 +63,8 @@ final readonly class VenueFacts
             $venue->coordinatesFromTown ? null : $venue->lng,
             $imageUrls,
             array_values(array_filter([$venue->website, $venue->instagram], static fn (?string $url): bool => null !== $url)),
+            $venue->prices,
+            $venue->weddingPackages,
         );
     }
 

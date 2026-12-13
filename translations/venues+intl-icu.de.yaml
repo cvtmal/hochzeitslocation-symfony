@@ -393,6 +393,40 @@ detail:
         person: 'Kontaktperson: {name}'
     documents:
         heading: Dokumente
+    # #77: the venue's three answers, video, prices, Hochzeitspakete and partners. Amounts arrive in whole francs,
+    # pre-formatted (swiss_number); {n} is the raw number for plural only.
+    story:
+        heading: Drei Fragen an die Location
+        unique: Was ist hier einzigartig?
+        photo_spot: Wo ist der schönste Fotospot?
+        tip: Der Tipp für Paare
+    video:
+        heading: Video
+        load: Video abspielen
+        facade: 'Das Video kommt von {provider}. Es lädt erst, wenn du auf «Video abspielen» klickst.'
+        frame_title: 'Video von {name}'
+        open: 'Auf {provider} ansehen'
+        new_tab: ' (öffnet in neuem Tab)'
+        provider:
+            youtube: YouTube
+            vimeo: Vimeo
+    prices:
+        heading: Preise
+        room_rent_label: Saalmiete
+        room_rent_range: 'CHF {from} – {to}'
+        room_rent_from: 'ab CHF {from}'
+        room_rent_to: 'bis CHF {to}'
+        menu_label: Menü
+        menu: 'ab CHF {amount} pro Person'
+        minimum_spend_label: Mindestumsatz
+        minimum_spend: 'CHF {amount}'
+    wedding_packages:
+        heading: Hochzeitspakete
+        price: 'CHF {amount} {unit}'
+        min_guests: '{n, plural, one {ab {count} Gast} other {ab {count} Gästen}}'
+    partners:
+        heading: Partner-Dienstleister
+        new_tab: ' (öffnet in neuem Tab)'
     phone:
         title: 'Telefonnummer von {name}'
         heading: 'Telefonnummer von {name}'

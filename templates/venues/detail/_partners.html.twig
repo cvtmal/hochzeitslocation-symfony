@@ -1,0 +1,20 @@
+{#
+    Partner-Dienstleister (#77, R-13): the read model already cut the list to the package's limit, in position order.
+    A partner's site is a third party that bought nothing, so its link is nofollow (D4). Rendered only with partners.
+    Params: venue.
+#}
+<section class="venue-section venue-partners" aria-labelledby="venue-partners-title">
+    <h2 id="venue-partners-title" class="venue-section__title">{{ 'detail.partners.heading'|trans({}, 'venues') }}</h2>
+    <ul class="venue-partners__list">
+        {% for partner in venue.partners %}
+            <li class="venue-partner">
+                <span class="venue-partner__category">{{ partner.category|trans }}</span>
+                {% if partner.website %}
+                    <a class="venue-partner__name" href="{{ partner.website }}" rel="nofollow noopener" target="_blank">{{ partner.name }}<span class="visually-hidden">{{ 'detail.partners.new_tab'|trans({}, 'venues') }}</span></a>
+                {% else %}
+                    <span class="venue-partner__name">{{ partner.name }}</span>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+</section>

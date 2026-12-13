@@ -50,6 +50,10 @@ venue:
     title_generic: '{name} – Hochzeitslocation'
     title_name: '{name}'
     canton_area: '{canton_code, select, li {} other {Kanton }}{canton}'
+    price_range:
+        menu: 'Menü ab CHF {amount} pro Person'
+        room_rent: 'Saalmiete CHF {from}–{to}'
+        room_rent_from: 'Saalmiete ab CHF {from}'
 breadcrumb:
     home: Startseite
     listing: Hochzeitslocations

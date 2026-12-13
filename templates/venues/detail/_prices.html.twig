@@ -1,0 +1,37 @@
+{#
+    Preise (#77, R-12): in whole francs, Standard and Premium only (venue.prices is null for Gratis). Rendered only when
+    venue.prices.hasAny(); each row only with its value. Amounts are formatted with swiss_number before the message.
+    The Preisniveau stays in _wedding. Params: venue.
+#}
+{% set prices = venue.prices %}
+<section class="venue-section venue-prices" aria-labelledby="venue-prices-title">
+    <h2 id="venue-prices-title" class="venue-section__title">{{ 'detail.prices.heading'|trans({}, 'venues') }}</h2>
+    <dl class="venue-facts__list">
+        {% if prices.roomRentFrom is not null or prices.roomRentTo is not null %}
+            <div class="venue-facts__row">
+                <dt>{{ 'detail.prices.room_rent_label'|trans({}, 'venues') }}</dt>
+                <dd>
+                    {%- if prices.roomRentFrom is not null and prices.roomRentTo is not null -%}
+                        {{ 'detail.prices.room_rent_range'|trans({from: prices.roomRentFrom|swiss_number, to: prices.roomRentTo|swiss_number}, 'venues') }}
+                    {%- elseif prices.roomRentFrom is not null -%}
+                        {{ 'detail.prices.room_rent_from'|trans({from: prices.roomRentFrom|swiss_number}, 'venues') }}
+                    {%- else -%}
+                        {{ 'detail.prices.room_rent_to'|trans({to: prices.roomRentTo|swiss_number}, 'venues') }}
+                    {%- endif -%}
+                </dd>
+            </div>
+        {% endif %}
+        {% if prices.menuFrom is not null %}
+            <div class="venue-facts__row">
+                <dt>{{ 'detail.prices.menu_label'|trans({}, 'venues') }}</dt>
+                <dd>{{ 'detail.prices.menu'|trans({amount: prices.menuFrom|swiss_number}, 'venues') }}</dd>
+            </div>
+        {% endif %}
+        {% if prices.minimumSpend is not null %}
+            <div class="venue-facts__row">
+                <dt>{{ 'detail.prices.minimum_spend_label'|trans({}, 'venues') }}</dt>
+                <dd>{{ 'detail.prices.minimum_spend'|trans({amount: prices.minimumSpend|swiss_number}, 'venues') }}</dd>
+            </div>
+        {% endif %}
+    </dl>
+</section>

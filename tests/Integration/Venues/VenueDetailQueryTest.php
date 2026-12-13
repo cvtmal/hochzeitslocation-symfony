@@ -17,22 +17,29 @@ use App\Factory\VenueTranslationFactory;
 use App\Geo\ValueObject\Canton;
 use App\Media\ValueObject\Picture;
 use App\Shared\Translation\TranslationJoin;
+use App\Shared\Uid\EntityId;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Integration\Search\ListingQueryTest;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
 use App\Venues\ReadModel\DetailDocument;
 use App\Venues\ReadModel\DetailFactGroup;
+use App\Venues\ReadModel\DetailPartner;
+use App\Venues\ReadModel\DetailPrices;
 use App\Venues\ReadModel\DetailRoom;
 use App\Venues\ReadModel\DetailSeating;
+use App\Venues\ReadModel\DetailStory;
+use App\Venues\ReadModel\DetailWeddingPackage;
 use App\Venues\ReadModel\VenueDetailQuery;
 use App\Venues\ValueObject\Access;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\FloorMaterial;
 use App\Venues\ValueObject\OwnCatering;
 use App\Venues\ValueObject\Package;
+use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\PriceUnit;
 use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\Term;
 use App\Venues\ValueObject\TermGroup;
@@ -594,6 +601,88 @@ final class VenueDetailQueryTest extends KernelTestCase
         self::assertTrue($detail->acceptsInquiries, 'the inquiry form stays on every profile');
 
         self::assertSame($paid ? '+41441234567' : null, $this->query->phone($venue->id()));
+    }
+
+    /**
+     * @return iterable<string, array{Package, bool, list<string>, list<string>, ?string, bool}> package, shows prices, package titles, partner names, video URL, highlight
+     */
+    public static function contentPackages(): iterable
+    {
+        yield 'Gratis' => [Package::Free, false, [], [], null, false];
+        yield 'Standard' => [Package::Standard, true, ['Ganztag'], ['Foto Muster', 'DJ Beat', 'Blumen Rot'], null, false];
+        yield 'Premium' => [Package::Premium, true, ['Ganztag', 'Abendpaket', 'Brunch'], ['Foto Muster', 'DJ Beat', 'Blumen Rot', 'Pfarrerin Wort'], 'https://vimeo.com/76979871', true];
+    }
+
+    /**
+     * #77: prices, Preisniveau, Hochzeitspakete, partners and video follow the package (S19, R-8); the
+     * three answers show for every package. Lists come in position order, cut to the package's limit.
+     *
+     * @param list<string> $packageTitles
+     * @param list<string> $partnerNames
+     */
+    #[DataProvider('contentPackages')]
+    public function test_the_package_decides_prices_packages_partners_and_video(Package $package, bool $showsPrices, array $packageTitles, array $partnerNames, ?string $video, bool $highlight): void
+    {
+        $venue = DetailVenues::minimal();
+        $venue->changePackage($package, null);
+        DetailVenues::withPricesAndLists($this->em, $venue);
+        $this->connection->insert('venue_wedding_packages', ['id' => EntityId::generate(), 'venue_id' => $venue->id(), 'position' => 3, 'title' => 'Brunch', 'price_rappen' => 6_000, 'price_unit' => 'per_guest']);
+        foreach ([[4, 'officiant', 'Pfarrerin Wort'], [3, 'flowers_decor', 'Blumen Rot']] as [$position, $category, $name]) {
+            $this->connection->insert('venue_partners', ['id' => EntityId::generate(), 'venue_id' => $venue->id(), 'position' => $position, 'category' => $category, 'name' => $name]);
+        }
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        self::assertEquals($showsPrices ? new DetailPrices(1_500, 4_000, 145, 5_000) : null, $detail->prices, 'whole francs');
+        self::assertSame($showsPrices ? PriceLevel::Medium : null, $detail->wedding->priceLevel, 'the Preisniveau is a price (D1)');
+        self::assertSame($packageTitles, array_map(static fn (DetailWeddingPackage $p): string => $p->title, $detail->weddingPackages));
+        self::assertSame($partnerNames, array_map(static fn (DetailPartner $p): string => $p->name, $detail->partners));
+        self::assertSame($video, $detail->video?->url());
+        self::assertSame($highlight, $detail->highlightsWeddingPackages);
+        self::assertEquals(new DetailStory('Der Blick über den See.', 'Am Steg', null), $detail->story);
+        if ([] !== $detail->weddingPackages) {
+            self::assertEquals(new DetailWeddingPackage('Ganztag', 185, PriceUnit::PerGuest, "Apéro\nMenü", 40), $detail->weddingPackages[0]);
+        }
+        if ([] !== $detail->partners) {
+            self::assertEquals(new DetailPartner(PartnerCategory::Photography, 'Foto Muster', 'https://foto.example'), $detail->partners[0]);
+            self::assertEquals(new DetailPartner(PartnerCategory::Dj, 'DJ Beat', null), $detail->partners[1]);
+        }
+        if (Package::Premium === $package) {
+            self::assertEquals(new DetailWeddingPackage('Abendpaket', 12_500, PriceUnit::Flat, null, null), $detail->weddingPackages[1]);
+        }
+    }
+
+    public function test_a_stored_video_link_that_no_longer_parses_is_no_video(): void
+    {
+        $venue = DetailVenues::minimal();
+        $venue->changePackage(Package::Premium, null);
+        $this->em->flush();
+        // chk_venues_video_url allows any number of Vimeo digits, VideoLink at most 20.
+        $this->connection->executeStatement("UPDATE venues SET video_url = 'https://vimeo.com/123456789012345678901' WHERE id = ?", [$venue->id()]);
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        self::assertNull($detail->video);
+    }
+
+    public function test_a_venue_without_prices_or_answers_holds_empty_values(): void
+    {
+        $venue = DetailVenues::minimal();
+        $venue->changePackage(Package::Premium, null);
+        $this->em->flush();
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        self::assertNotNull($detail->prices);
+        self::assertFalse($detail->prices->hasAny());
+        self::assertSame([], $detail->weddingPackages);
+        self::assertSame([], $detail->partners);
+        self::assertNull($detail->video);
+        self::assertFalse($detail->story->hasAny());
+        self::assertTrue($detail->highlightsWeddingPackages);
     }
 
     public function test_a_standard_profile_shows_the_first_25_photos_cover_first(): void

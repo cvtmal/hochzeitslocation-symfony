@@ -33,13 +33,14 @@
             {%- endif -%}
             <a class="card__link" href="{{ href }}">{{ card.name }}</a>
         </h2>
-        {%- if card.mainKind is not null or card.priceLevel is not null %}
+        {%- set price_level = card.package.showsPrices() ? card.priceLevel : null %}
+        {%- if card.mainKind is not null or price_level is not null %}
         <ul class="card__tags">
             {%- if card.mainKind is not null %}
             <li><span class="tag">{{ ('term.kind.' ~ card.mainKind)|trans({}, 'venues') }}</span></li>
             {%- endif %}
-            {%- if card.priceLevel is not null %}
-            <li><span class="visually-hidden">{{ 'card.price_level'|trans({}, 'search') }} </span><span class="tag">{{ card.priceLevel|trans }}</span></li>
+            {%- if price_level is not null %}
+            <li><span class="visually-hidden">{{ 'card.price_level'|trans({}, 'search') }} </span><span class="tag">{{ price_level|trans }}</span></li>
             {%- endif %}
         </ul>
         {%- endif %}
