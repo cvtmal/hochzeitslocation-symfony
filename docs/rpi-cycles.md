@@ -105,7 +105,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 78 | `filter-set` | W3 | R-16 | 59, 66, 70 | — | — | Research | M | ✅ Done |
 | 79 | `form-ausstattung` | W4 | R-14, R-16 | 70, 77, 78 | `venues`, `taxonomy_terms`, `venue_terms`, `rooms`, `venue_translations` (offer text, D-039) | — | Research | L | Open |
 | 80 | `guides` | W4 | R-38, R-39, R-19, R-25 | 66, 67 | creates `guides`, `authors` | — | Research | M | ✅ Done |
-| 81 | `curated-list` | W4 | R-40, R-27 | 64, 66, 67 | creates `curated_list_entries` | — | Research | S | Open |
+| 81 | `curated-list` | W4 | R-40, R-27 | 64, 66, 67 | creates `curated_list_entries` | — | Research | S | ✅ Done |
 | 82 | `missing-venues` | W4 | R-41 | 68 | — (content only) | G11 | Research | S | ✅ Done |
 | 83 | `form-cleanup` | W5 | R-15 | 79 | `venues`, `taxonomy_terms`, `venue_terms`, `rooms`, `venue_translations` | — | Research | L | Open |
 | 84 | `badge-partner` | W5 | R-50, R-51 | 59, 60, 67 | creates `partner_submissions` | — | Research | L | ✅ Done |

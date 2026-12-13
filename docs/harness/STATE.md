@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 11
 - **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
-- **Wave in progress:** W4: #80 landed `8952620`; #81 implement 2, #79 research. W3 done: #78 (`da13f24`) and #77 (`a18f033`) landed, every Must is in. W4 in parallel: #80 implementing (lane D), #81 implementing (lane A). #76 (W2) landed `f985df9`. #79 next once #77 has landed.
+- **Wave in progress:** W4: #80 `8952620`, #81 `8e2c999` landed; #79 implement. W3 done: #78 (`da13f24`) and #77 (`a18f033`) landed, every Must is in. W4 in parallel: #80 implementing (lane D), #81 implementing (lane A). #76 (W2) landed `f985df9`. #79 next once #77 has landed.
 
 ## Mechanics
 
@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #79 `form-ausstattung` | implement segment 1 (Phases 1–4) **as a background session** | `c79-impl` (15:0x) | B · 8002 | 12-13 14:5x | W4 Should, L. Plan done (D7–D15, D-039). Then `c79-impl-2` (Phases 5–7), review |
 | (lane C free) | free | — | C · 8003 | — | — |
 | (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
-| #81 `curated-list` | review, lands if Complete **as a background session** | `c81-review` (15:3x; id `56813a36`) | A · 8001 | 12-13 14:06 | W4 Should, S. Implement done (make test green, outcome written). Rebase keeps #80's rows |
+| (lane A free) | free | — | A · 8001 | — | #81 landed `8e2c999` 15:5x |
 
 ## Next actions
 
@@ -50,7 +50,7 @@ Written by CTO-10 at 14:20. Every teammate is a background session on Opus 5.5 (
 4. **Lanes B and C are free:** when the CI run of `a18f033` is green, open #79 `form-ausstattung` (W4, L, Research; deps 70, 77, 78; alters `venues`, `taxonomy_terms`, `venue_terms`, `rooms`). Its prompt carries the «Ausstattung» gaps from § Notes (CTO-10) and "read docs/outcomes/78-filter-set.md (MISSING fields)". Plan sessions of L cycles get "Mark a handoff point".
 5. The other free lane: nothing else is ready until #79 lands (#83 depends on 79). Leave it free, or use it for a fix lane.
 6. **#80 `guides` landed** (`8952620`, by `c80-review`; lane closed, ✅; «Mentor» T-10, T-16, T-21, T-45 erledigt). #81 keeps both sets of rows at its rebase. CI of `8952620` green.
-7. **#81 `curated-list`** (lane A): `c81-impl` does Phases 1–4, then `c81-impl-2` (Phases 5–9), then `c81-review`.
+7. **#81 `curated-list` landed** (`8e2c999`, by `c81-review`; lane closed, ✅; «Mentor» T-17, T-22 erledigt). Read the CI run of `8e2c999`. Then only #79 runs; #83 waits for #79.
 8. Spawn line: `( cd .claude/worktrees/<slug> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`; after a report: `claude stop <id>`, `claude rm <id>`. Review prompts say: minor findings skip, land if Complete, `make up` with lane ports before `harness land`, land and make test as background Bash commands.
 
 ## Mentor updates waiting
