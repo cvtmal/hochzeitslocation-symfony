@@ -9,6 +9,7 @@ use App\Cms\Entity\LandingPage;
 use App\Cms\Exception\InvalidLandingPage;
 use App\Cms\Exception\LandingPageSlugReserved;
 use App\Cms\Exception\LandingPageSlugTaken;
+use App\Cms\Exception\LandingPageStale;
 use App\Cms\Repository\LandingPageRepository;
 use App\Geo\Repository\RegionRepository;
 use App\Shared\Messenger\CommandHandlerInterface;
@@ -30,6 +31,9 @@ use Symfony\Component\Uid\Uuid;
  * The criteria are stored as given once their shape is right: whether they are a canonical
  * query of `/locations` is not this handler's question, Cms may not use Search. No CHECK
  * says they are a JSON object, so the shape check here is the only guard.
+ *
+ * A revision that carries `loadedAt` is refused as stale when the page's `updated_at` (Unix
+ * seconds) moved on since then; a new page has nothing to compare and ignores it.
  *
  * After the commit the listings are purged, the landing pages and the sitemap with them.
  */
@@ -87,6 +91,9 @@ final class SaveLandingPageHandler implements CommandHandlerInterface
         $page = null;
         if (null !== $command->id) {
             $page = $this->find($command->id) ?? throw InvalidLandingPage::unknown($command->id);
+            if (null !== $command->loadedAt && $page->updatedAt()->format('U') !== $command->loadedAt) {
+                throw LandingPageStale::forSlug($slug);
+            }
         }
         $holder = $this->pages->findOneBySlug($slug);
         if (null !== $holder && $holder->id() !== $page?->id()) {

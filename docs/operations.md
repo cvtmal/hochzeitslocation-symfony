@@ -2455,3 +2455,132 @@ Three venues of the owner's list (R-41) were checked against the content folders
 - **By hand:** `bin/console app:portal:check-partner-links --dry-run` prints each website's finding and writes nothing; without `--dry-run` it records like the nightly run.
 - **Logos:** originals in `MEDIA_ROOT/partners/<id>.<ext>`, variants in `public/media/partners/<id>-<width>.<format>`. Both are kept by the deploy (`public/media/` is protected), so `bin/pull-media-backup` covers them.
 - **Badge files:** `public/badge/hochzeitslocation-{hell,dunkel}.{svg,png}` are copies of the logo. When the badge design arrives, replace the four files under the same names; the embed codes already out there keep working.
+
+## Page texts (#75)
+
+#75 brings one console import, `app:cms:import-page-texts`. It writes the texts of the sheet
+«Toni Texte» into the landing pages of #66: title, meta description, H1, intro, the three sections
+and the FAQ. Only rows with the status "fertig" are written. No migration, no new table.
+
+**What the import does.** For each row of the sheet, in order:
+
+- Column A "Status" decides: only `fertig` is read further (case and surrounding spaces do not
+  matter). `offen`, `Review` and every other value are counted as `not fertig` and left alone.
+- Column E "URL" names the page: one leading and one trailing `/` are dropped, and the rest must
+  be a landing page's slug exactly, with no case folding. `/zuerich` is the page `zuerich`,
+  `/zuerich/hochzeitssaal` the page `zuerich/hochzeitssaal`. `/` and every URL without a landing
+  page are listed, never guessed. A second "fertig" row for a page already handled is listed and
+  not written: the first row wins.
+- A "fertig" row is the page's whole text set. K "Title", M "Meta-Description", O "H1" and
+  P "Einleitung" replace the page's; an empty cell clears that field, and the page shows its
+  fallback again. The pairs Q/R, S/T and U/V ("H2 – Abschnitt n" / "Text – Abschnitt n") become
+  the sections, in sheet order; an empty pair drops the section. A pair with only a heading or only
+  a text is skipped and listed; the other sections and fields are written.
+- W "FAQ" holds the entries, separated by one blank line: the first line of an entry is the
+  question and ends with `?`, the lines below it are the answer. A further block whose first line
+  does not end with `?` is one more paragraph of the answer above it. An empty W clears the FAQ.
+  A W that cannot be split (text before the first question, a question without an answer) leaves
+  the page's FAQ as it is and is listed; the other fields of the row are written.
+- Markdown in a cell stays Markdown: the page renders `[Text](/pfad)` as a link.
+- A row whose texts equal the page's is not written ("unchanged"), so a second run changes
+  nothing. A row that changes something is one CMS save (`SaveLandingPage`), with all that a save
+  brings: its limits, the stale check, one audit row (actor `console`) and one purge of the
+  listings, the landing pages with them, so the cached pages show the change at once. No `purge`
+  action needed.
+
+**The sheet wins over the back office. A page that staff edited after an import is overwritten by
+the next run of its "fertig" row**: the import compares the row with the page and cannot tell a
+re-run from a later delivery. To keep a staff edit, put the same text into Toni's sheet, or set
+the row's status away from "fertig" before the next run.
+
+What it does not do: it changes no name, slug, type, region, criteria, parent, main keyword or
+`indexable` of a page (those are #66's and the back office's); it reads none of the columns B–D,
+F–J, L, N and X–AB (X "Interne Links" included: the links belong in the texts); and it creates
+no page, so a URL without a landing page stays in the list until one exists.
+
+**1. Export the sheet.** Open «Toni Texte» and use File → Download → Comma-separated values
+(.csv). The download holds only the open tab, so open «Toni Texte» first. The snapshot in the
+repository, `docs/harness/workbook/Toni Texte.csv`, has the same shape. Keep the first row and the
+order of the columns as they are: the import reads the columns by position, and refuses a file
+whose first row does not have `Status` in A, `URL` in E, `H1` in O, and K, M, P, W starting with
+`Title`, `Meta`, `Einleitung`, `FAQ`. The import reads up to the first empty row; Toni's notes
+below it are only counted.
+
+**2. Before the import (read-only).** In the main checkout, with `make up` running, as in
+§Venue classification (#68) step 2. Keep the output: step 7 compares it.
+
+```sh
+read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+SELECT slug, title IS NOT NULL AS has_title, jsonb_array_length(sections) AS sections, jsonb_array_length(faq) AS faq, updated_at FROM landing_pages ORDER BY slug;
+SQL
+```
+
+**3. Put the sheet on the server.** From the main checkout (or from the download folder for a
+fresh export):
+
+```sh
+scp "docs/harness/workbook/Toni Texte.csv" "$PROD_SSH":toni-texte.csv
+```
+
+**4. Dry run.** Over SSH, in the app directory. Nothing is written with `--dry-run`:
+
+```sh
+cd ~/www/hochzeitslocation.ch
+/usr/local/php85/bin/php bin/console app:cms:import-page-texts ~/toni-texte.csv --dry-run
+```
+
+It prints one line, then a list for each heading below that has a row:
+
+```text
+Dry run: Rows: <n>. Changed: <n>, unchanged: <n>, not fertig: <n>, unknown URL: <n>, duplicate: <n>, refused: <n>. Ignored after row <r>: <n>.
+```
+
+`Rows` counts the page rows, up to the first empty row; `Ignored after row` counts the rows below
+it. `Changed` is what a real run would write. The dry run does not save, so it cannot see a
+refusal: a text over a limit shows only in step 5's `Refused` list. On the snapshot of 2026-12-13
+no row is "fertig" (63 `offen`, 23 `Review`): the dry run prints `Dry run: Rows: 86. Changed: 0,
+unchanged: 0, not fertig: 86, unknown URL: 0, duplicate: 0, refused: 0. Ignored after row 88: 2.`,
+and a real run on it changes nothing.
+
+| Heading | A line | Meaning | What to do |
+|---|---|---|---|
+| `Unknown URL: <n>` | `row 5: '/ratgeber/hochzeit-kosten'` | No landing page has this slug. `/`, `/in-meiner-naehe`, `/die-schoensten-hochzeitslocations`, `/ratgeber/…` and `/ueber-uns` have none: their texts have no page to go to yet | A typo: correct E in the sheet and run again. One of those pages: nothing, the row waits |
+| `Duplicate, not applied: <n>` | `row 9: zuerich, already handled by row 4` | Two "fertig" rows name one page; the first is written | Delete the later row or correct its URL |
+| `Refused: <n>` | `row 4: zuerich: <message>` | The save refused the texts: a limit (title 120, meta description 320, H1 120, heading 120, question 200, intro, section text and answer 5000 characters, at most 20 FAQ entries), a NUL or broken character, or `The landing page "zuerich" was changed after it was loaded.` when staff saved the page during the run. Nothing of that row is written | Shorten the cell in the sheet; for the stale message, run again |
+| `FAQ not split, FAQ left as it was: <n>` | `row 4: zuerich` | W has text before the first question, or a question without an answer. The row's other fields are written | Correct W (question on its own line ending with `?`, a blank line between entries); run again |
+| `Incomplete section, skipped: <n>` | `row 4: section 2 has a heading without text` (or `a text without heading`) | One half of a section pair is empty. The other sections and fields are written | Fill or empty both cells of the pair; run again |
+| `Ignored after row <r>: <n>` (in the first line) | — | The rows below the first empty row are not read | Normally Toni's notes. If page rows are among them, delete the empty row above them |
+
+The lists name only "fertig" rows that found their page. The command exits 0 whatever the lists
+hold. It exits 1 only when the file cannot be read or is not the «Toni Texte» sheet (`"<file>" is
+not the «Toni Texte» sheet: …`); then nothing was written.
+
+**5. The real run.** When the dry run's lists are what the owner accepts:
+
+```sh
+/usr/local/php85/bin/php bin/console app:cms:import-page-texts ~/toni-texte.csv
+```
+
+Its line is the dry run's without `Dry run: `. Rows in the lists are not written, or only in part
+as the table says; correct them in the sheet and run steps 1, 3 and 5 again, any number of times.
+
+**6. Check.** The dry run again:
+
+```sh
+/usr/local/php85/bin/php bin/console app:cms:import-page-texts ~/toni-texte.csv --dry-run
+```
+
+It must say `Changed: 0`. Above 0: a staff save came in between, or a row was refused; read step
+5's `Refused` list and run step 5 again. Then open two of the changed pages, for example
+`/zuerich`: title, H1, intro, sections and FAQ show, and the links work. Delete the file:
+`rm ~/toni-texte.csv`.
+
+**7. After (read-only).** Repeat the query of step 2. The pages of the changed rows have a title,
+their sections and FAQ counts follow the sheet, and their `updated_at` is the run's time; every
+other page is as before.
+
+**Undo.** There is no undo command. Every changed page has its audit row in `/admin/audit-log`
+(actor `console`, subject `landing_page` and the slug) with the command it ran. To set one
+page back, change its row in the sheet and run again (or, from #76, edit it in the back office and
+set the row away from "fertig"). To set them all back, see [Backups and restore](#backups-and-restore).

@@ -9,6 +9,7 @@ use App\Cms\Entity\LandingPage;
 use App\Cms\Exception\InvalidLandingPage;
 use App\Cms\Exception\LandingPageSlugReserved;
 use App\Cms\Exception\LandingPageSlugTaken;
+use App\Cms\Exception\LandingPageStale;
 use App\Cms\Repository\LandingPageRepository;
 use App\Shared\ValueObject\LandingPageType;
 use App\Tests\Support\Admin\RollsBackDatabase;
@@ -425,9 +426,60 @@ final class SaveLandingPageTest extends KernelTestCase
         self::assertStringNotContainsString('geheim', (string) $this->connection->fetchOne("SELECT string_agg(changes::text, ' ') FROM admin_audit_log"));
     }
 
+    public function test_a_stale_token_is_refused(): void
+    {
+        $id = $this->answer($this->kind('burg'));
+        self::assertIsString($id);
+        $token = $this->token($id);
+        // Reloaded, or the in-memory microseconds could round to the token minus one.
+        $this->em->clear();
+
+        $refusal = $this->refusal($this->staleChecked($id, 'Ein neuer Titel', (string) ((int) $token - 1)), LandingPageStale::class);
+
+        self::assertSame(LandingPageStale::forSlug('burg')->getMessage(), $refusal->getMessage());
+        self::assertNull($this->row($id)['title']);
+        self::assertSame($token, $this->token($id));
+    }
+
+    public function test_a_fresh_token_is_accepted(): void
+    {
+        $id = $this->answer($this->kind('burg'));
+        self::assertIsString($id);
+        $token = $this->token($id);
+        // updated_at is TIMESTAMP(0): reload, so the entity holds the stored, rounded value.
+        $this->em->clear();
+
+        self::assertSame($id, $this->answer($this->staleChecked($id, 'Ein neuer Titel', $token)));
+        self::assertSame('Ein neuer Titel', $this->row($id)['title']);
+    }
+
+    public function test_a_new_page_ignores_the_token(): void
+    {
+        $id = $this->answer(new SaveLandingPage(null, 'burg', 'Testseite', LandingPageType::Kind, null, ['kind' => ['castle']], null, null, true, null, null, null, null, [], [], '1'));
+
+        self::assertIsString($id);
+        self::assertSame(1, $this->rows('burg'));
+    }
+
     private function kind(string $slug, ?string $id = null, ?string $parentSlug = null): SaveLandingPage
     {
         return new SaveLandingPage($id, $slug, 'Testseite', LandingPageType::Kind, null, ['kind' => ['castle']], $parentSlug, null, true, null, null, null, null, [], []);
+    }
+
+    private function staleChecked(string $id, string $title, string $loadedAt): SaveLandingPage
+    {
+        return new SaveLandingPage($id, 'burg', 'Testseite', LandingPageType::Kind, null, ['kind' => ['castle']], null, null, true, $title, null, null, null, [], [], $loadedAt);
+    }
+
+    /**
+     * The stale token as a reader takes it: `updated_at` in Unix seconds.
+     */
+    private function token(string $id): string
+    {
+        $token = $this->connection->fetchOne('SELECT EXTRACT(EPOCH FROM updated_at)::bigint FROM landing_pages WHERE id = :id', ['id' => $id]);
+        self::assertIsNumeric($token);
+
+        return (string) $token;
     }
 
     private function region(string $slug, string $regionSlug): SaveLandingPage

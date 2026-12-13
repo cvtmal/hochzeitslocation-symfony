@@ -22,6 +22,7 @@ final readonly class SaveLandingPage implements AuditableCommand
      * @param string|null  $intro      Markdown
      * @param array<mixed> $sections   at most three `{"heading": text, "body": Markdown}`
      * @param array<mixed> $faq        `{"question": text, "answer": Markdown}` entries
+     * @param string|null  $loadedAt   `landing_pages.updated_at` in Unix seconds when the texts were read; null: no stale check
      */
     public function __construct(
         public ?string $id,
@@ -39,6 +40,7 @@ final readonly class SaveLandingPage implements AuditableCommand
         public ?string $intro,
         public array $sections,
         public array $faq,
+        public ?string $loadedAt = null,
     ) {
     }
 
