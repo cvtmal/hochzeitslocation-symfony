@@ -5,8 +5,8 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 ## Now
 
 - **CTO generation:** 12
-- **Phase of the project:** building the v2 plan (#58–#87); demo on Wednesday 2026-12-16
-- **Wave in progress:** W6 done (#85 `3e774ca`). W7: #86 `konto-form` plan, the last cycle of the plan.
+- **Phase of the project:** v2 plan (#58–#87) finished 2026-12-14 02:55; every cycle ✅ Done, CI green on `a7912e2`. Release report: `docs/harness/RELEASE.md`. Demo on Wednesday 2026-12-16
+- **Wave in progress:** none. W7 done (#86 `a7912e2`). No lane open, no teammate running, no watchdog.
 
 ## Mechanics
 
@@ -38,15 +38,11 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | (lane B free) | free | — | B · 8002 | — | #85 landed `3e774ca` (12-14); CI green |
 | (lane C free) | free | — | C · 8003 | — | — |
 | (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
-| #86 `konto-form` | review + land **as a background session** | `c86-review` (id `e498d6ee`) | A · 8001 | 12-13 21:3x | W7 M, last cycle. Implement done in one session (make test green) |
+| (lane A free) | free | — | A · 8001 | — | #86 landed `a7912e2` 02:2x; CI green |
 
 ## Next actions
 
-Written by CTO-12 at 21:2x. Every teammate is a background session on Opus 5.5 (report file = `<lane>/.rpi-tracking/reports/<name>.md`). Rebuild one watcher per running session (`bash .rpi-tracking/cto/w.sh <name> <slug> 200` as a background Bash command from the main checkout) and the watchdog cron (every 10 minutes). Prompts in `.rpi-tracking/cto/`: `p-c85-plan.txt`, `p-c85-research.txt`, `p-c83-impl-3.txt` (implement), `p-c83-review.txt` (review); copy with python.
-
-1. #85 landed `3e774ca`; «Mentor» T-37, T-38, T-39 erledigt. CI green (run 49178659697).
-2. **#86 `konto-form`** (lane A, 8001): `c86-review` (id `e498d6ee`) reviews and lands (prompt `p-c86-review.txt`); on landing: «Mentor» for R-42–R-44, R-48, R-49, CI, then (copy `p-c85-review.txt`). After it lands: the final release report the plan asks for (CTO playbook §11).
-4. Spawn line: `( cd .claude/worktrees/<slug> && claude --bg --name <n> --model claude-opus-5-5 --settings '{"teammateMode":"in-process"}' "$P" )`; after a report: `claude stop <id>`, `claude rm <id>`.
+None: the plan is finished. A CTO started again waits for the owner's next plan or a fix; the owner's items are in `docs/harness/RELEASE.md` and the Owner inbox of `DECISIONS.md`.
 
 ## Mentor updates waiting
 
@@ -98,6 +94,7 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 
 - CTO-12: auto mode refused `c83-impl-3`'s WIP commit (57 paths) in lane A; nobody retried it. `harness land` commits the tree itself (step c), so the review read the changes through `git diff HEAD -- <path>` and landed them. «Mentor» writes this run: T-51, T-40 erledigt. #83 deploy needs the owner's runbook counts and a Neon branch `pre-83-<date>` (M1 not additive); the next real content import undoes M1's carried values for non-cms_edited folders (runbook names the owner's choice).
 - CTO-12: follow-up candidate (not scheduled): a "Luftlinie" note beside the distances on the detail page (`templates/venues/detail/*`); #85 computes straight-line km (c85-plan).
+- CTO-12: «Mentor» writes this run also T-37, T-38, T-39 (#85), T-34, T-35, T-36, T-41, T-42 (#86) erledigt.
 - CTO-12: #85 minors not scheduled: pin drag has no live movement; no keyboard way to place a first pin; no wheel zoom. Content import still writes distances as non-manual.
 
 ## CTO log
@@ -117,4 +114,4 @@ CTO-8 active since 2026-12-13 05:55 · model Opus 5.5 (checked) · handed over 0
 CTO-9 active since 2026-12-13 08:02 · model Opus 5.5 (checked) · handed over 11:48 at 210k · landed #71 `profile-by-package` (`af1af8f`), #73 `map-pins` (`bbdbe77`), #74 `multi-inquiry` (`b7e4eb5`), #75 `text-import` (`459531b`), fix `fix-batch-order` (`d0c373f`), #70 `venue-form-prices` (`02761b9`) (in flight as a background session: #76 implement segment 1)
 CTO-10 active since 2026-12-13 11:46 · model Opus 5.5 (checked) · handed over 14:2x at 210k · landed #76 `landing-admin` (`f985df9`), #78 `filter-set` (`da13f24`), #77 `profile-prices-content` (`a18f033`) (in flight, all as background sessions: #80 review, #81 implement 1)
 CTO-11 active since 2026-12-13 14:35 · model Opus 5.5 (checked) · handed over 20:0x at 195k · landed #80 `guides` (`8952620`), #81 `curated-list` (`8e2c999`), #79 `form-ausstattung` (`b29da46`) (in flight as a background session: #83 implement segment 3)
-CTO-12 active since 2026-12-13 20:14 · model Opus 5.5 (checked)
+CTO-12 active since 2026-12-13 20:14 · model Opus 5.5 (checked) · finished the plan 2026-12-14 02:55 at 207k · landed #83 `form-cleanup` (`5689f65`), #85 `geo-auto` (`3e774ca`), #86 `konto-form` (`a7912e2`); all CI green
