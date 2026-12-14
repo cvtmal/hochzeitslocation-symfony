@@ -96,6 +96,28 @@
     {%- endif -%}
 {%- endblock choice_row -%}
 
+{#- A long chip group (`Cms\Form\TermChoices`, #86 P-9) folds away; the summary names how many chips are ticked. -#}
+{%- block collapsible_choice_row -%}
+    {%- set described_by = [
+        help is not empty ? id ~ '_help' : null,
+        errors|length > 0 ? id ~ '_error' : null,
+    ]|filter(entry => entry is not null) -%}
+    {%- set ticked = form|filter(child => child.vars.checked and child.vars.value is not same as(''))|length -%}
+    <details class="field field--group field--collapsible"{% if described_by %} aria-describedby="{{ described_by|join(' ') }}"{% endif %}{% if errors|length > 0 %} open{% endif %}>
+        <summary class="field__summary">
+            <span class="field__label">
+                {{- block('form_label_content') -}}
+                {%- if required %}<span class="field__required" aria-hidden="true">*</span>{% endif -%}
+            </span>
+            <span class="field__summary-count">{{ 'terms.selected'|trans({count: ticked}, 'cms') }}</span>
+            {{ admin_icon('chevron-down') }}
+        </summary>
+        {{- form_widget(form) -}}
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </details>
+{%- endblock collapsible_choice_row -%}
+
 {%- block choice_widget_expanded -%}
     {%- set is_chips = 'chips' in attr.class|default('')|split(' ') -%}
     {%- set attr = attr|merge({class: ('choice-list ' ~ attr.class|default(''))|trim}) -%}

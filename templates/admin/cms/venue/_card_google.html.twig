@@ -4,7 +4,7 @@
     (`chk_venues_google_rating_hidden`), so it is shown only when one was loaded; otherwise it is marked rendered
     and submits as false.
 #}
-{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, google_check_url: google_check_url|default(null)} only %}
+{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, google_check_url: google_check_url|default(null), embedded: embedded|default(false), loaded_at: loaded_at|default(null)} only %}
     {% block fields %}
         {{ include('admin/cms/venue/_package_notice.html.twig', {package: form.vars.package|default(null), subject: 'google_rating'}, with_context = false) }}
         {{ form_row(form.placeId) }}

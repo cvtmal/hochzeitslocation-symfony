@@ -15,11 +15,15 @@ use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * The Regionen card (#60), staff only: `Portal\ValueObject\LocationCard` has no such card. The chips are the
+ * The Regionen card (#60), staff; managers with `staff: false` (#86, S20). The chips are the
  * regions that can be stated, plus those the venue has stated although the mark was taken off the region since;
  * the primary select holds the venue's regions and every region that can be stated, so a region ticked in the
  * same save can be chosen. Values are region ids, labels the regions' names (no catalogue). The view carries
  * the venue's rows as `venue_regions` for the card's list.
+ *
+ * `staff` (#86 P-8): staff's card, the default, also sets the primary region and its lock. A manager's
+ * (`staff: false`, `/konto`) only states regions; `VenueRegionsData::from()` keeps a locked primary, so the
+ * command sends it back unchanged. A crafted `primary` is then an extra field, a 422.
  */
 final class VenueRegionsType extends VenueCardType
 {
@@ -60,7 +64,11 @@ final class VenueRegionsType extends VenueCardType
                 'choice_translation_domain' => false,
                 'invalid_message_parameters' => ['{{ value }}' => ''],
                 'attr' => ['class' => 'chips'],
-            ])
+            ]);
+        if (!$options['staff']) {
+            return;
+        }
+        $builder
             ->add('primary', ChoiceType::class, [
                 'label' => 'regions.field.primary',
                 'required' => false,
@@ -88,7 +96,11 @@ final class VenueRegionsType extends VenueCardType
     public function configureOptions(OptionsResolver $resolver): void
     {
         parent::configureOptions($resolver);
-        $resolver->setDefault('data_class', VenueRegionsData::class);
+        $resolver->setDefaults([
+            'data_class' => VenueRegionsData::class,
+            'staff' => true,
+        ]);
+        $resolver->setAllowedTypes('staff', 'bool');
     }
 
     /**

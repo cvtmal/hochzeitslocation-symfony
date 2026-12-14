@@ -1,25 +1,45 @@
 {#
-    The manager's editor (POR-8): one card per `Portal\ValueObject\LocationCard`, each its own form. Context from
-    `LocationEditController`: venue (VenueHeader), edit (VenueEdit), forms (card value → FormView), bound_card, stale,
-    cards (the LocationCard cases), locales list<{code, label}>, offline_form, areas (the index "Felder nach
-    Bereich", links only to the cards /konto has). Below the cards, read-only, the badge's
-    embed codes (#84): they link the venue's page while it is published and has a slug, else the home page.
+    The manager's editor (POR-8): one card per `Portal\ValueObject\LocationCard` inside one form (#86, R-44), which
+    posts every card to `portal_location_save`. Context from `LocationEditController`: venue (VenueHeader), edit
+    (VenueEdit), forms (card value → FormView), stale (bool, a 409), failed (card values that carry an error),
+    loaded_at (the fresh stale token after a partial save, else null), notice (the partial-save text or null), dirty
+    (a re-render after a failed save: the leave guard starts armed and the save bar says so), cards (the LocationCard
+    cases), locales list<{code, label}>, offline_form, areas (the index "Felder nach Bereich", links only to the cards
+    /konto has), completeness (`ProfileCompleteness`, the card above the index). The form's last child is the save bar (`admin/components/_save_bar`): its button is the page's one
+    save, its links lead to the failed cards. Below the form, read-only, the badge's embed codes (#84): they link the
+    venue's page while it is published and has a slug, else the home page.
 #}
 {% extends 'portal/location/_layout.html.twig' %}
 
 {% block location_main %}
     <div class="venue-editor">
+        {{ include('portal/location/_completeness.html.twig', {completeness: completeness, number: venue.number}, with_context = false) }}
         {{ include('admin/cms/venue/_areas.html.twig', {areas: areas}, with_context = false) }}
-        {% for card in cards %}
-            {{ include(card.template, {
-                form: forms[card.value],
-                card: card,
-                number: venue.number,
-                stale: stale and bound_card == card.value,
-                locales: locales,
-                town_centre_hint: edit.townCentreHint,
+        <form method="post" action="{{ path('portal_location_save', {number: venue.number}) }}" id="location-form" class="venue-editor__form" novalidate data-unsaved-guard{% if dirty %} data-dirty{% endif %}>
+            {% for card in cards %}
+                {{ include(card.template, {
+                    form: forms[card.value],
+                    card: card,
+                    number: venue.number,
+                    stale: stale and card.value in failed,
+                    locales: locales,
+                    town_centre_hint: edit.townCentreHint,
+                    venue_name: venue.name,
+                    embedded: true,
+                    loaded_at: loaded_at,
+                }, with_context = false) }}
+            {% endfor %}
+            {% set errors = [] %}
+            {% for card in cards|filter(card => card.value in failed) %}
+                {% set errors = errors|merge([{href: '#' ~ card.anchor, label: ('editor.card.' ~ card.value)|trans({}, 'cms')}]) %}
+            {% endfor %}
+            {{ include('admin/components/_save_bar.html.twig', {
+                label: 'editor.save'|trans({}, 'cms'),
+                dirty_text: 'location.unsaved'|trans({}, 'portal'),
+                errors: errors,
+                notice: notice,
             }, with_context = false) }}
-        {% endfor %}
+        </form>
         <div class="venue-card" id="badge">
             {% embed 'admin/components/_card.html.twig' with {
                 title: 'backlink.konto.heading'|trans({}, 'portal'),

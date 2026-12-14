@@ -251,6 +251,72 @@ describe('unsaved-cards.js', () => {
 
         expect(leaving()).toBe(true);
     });
+
+    it('sets data-dirty on the form at the first input, for the save bar', () => {
+        cards();
+        expect(document.getElementById('a').hasAttribute('data-dirty')).toBe(false);
+
+        type('#a input');
+
+        expect(document.getElementById('a').hasAttribute('data-dirty')).toBe(true);
+        expect(document.getElementById('b').hasAttribute('data-dirty')).toBe(false);
+    });
+
+    it('warns for a form the server rendered with data-dirty, before any input', () => {
+        document.body.innerHTML = '<form id="page" data-unsaved-guard data-dirty><input name="a"><button>Speichern</button></form>';
+
+        expect(leaving()).toBe(true);
+    });
+
+    it('lets the one page form save without a warning, also after a re-render with data-dirty', () => {
+        document.body.innerHTML = '<form id="page" data-unsaved-guard data-dirty><input name="a"><textarea name="b"></textarea><button>Speichern</button></form>';
+        type('#page input');
+        type('#page textarea');
+        submit('page');
+
+        expect(leaving()).toBe(false);
+    });
+
+    describe('a focused field and the save bar', () => {
+        function page() {
+            document.body.innerHTML = `
+                <form id="page" data-unsaved-guard><input name="a"><textarea name="b"></textarea>
+                    <div class="save-bar"><button>Speichern</button></div></form>
+                <form id="other"><textarea name="c"></textarea></form>`;
+            const bar = document.querySelector('.save-bar');
+            bar.getBoundingClientRect = () => ({ top: 800, bottom: 880 });
+
+            return bar;
+        }
+
+        function focusAt(selector, bottom) {
+            const field = document.querySelector(selector);
+            field.getBoundingClientRect = () => ({ top: bottom - 60, bottom });
+            field.focus();
+        }
+
+        it('scrolls a field whose lower edge and focus ring sit under the bar up by the overlap', () => {
+            page();
+            const scrollBy = vi.fn();
+            vi.stubGlobal('scrollBy', scrollBy);
+
+            focusAt('#page textarea', 830);
+
+            expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 38);
+        });
+
+        it('leaves a field clear of the bar, the bar itself and a form without a bar alone', () => {
+            page();
+            const scrollBy = vi.fn();
+            vi.stubGlobal('scrollBy', scrollBy);
+
+            focusAt('#page input', 792);
+            focusAt('.save-bar button', 880);
+            focusAt('#other textarea', 900);
+
+            expect(scrollBy).not.toHaveBeenCalled();
+        });
+    });
 });
 
 describe('dialog.js', () => {

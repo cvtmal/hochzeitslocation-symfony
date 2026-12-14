@@ -4,9 +4,18 @@
       form (the card's FormView), card (`Cms\ValueObject\VenueCard`), number, stale (bool: a 409 re-render of this card),
       required (bool: the card has required fields, so it shows `_required_hint`).
     Block: fields. The form's id is the card's anchor (`#stammdaten` …), where a save redirects to.
+
+    Embedded (#86, /konto's one form): `embedded: true` renders no `<form>` and no submit, the caller's form wraps every
+    card. The card is a `div` with the anchor as id (not a `section`: its heading belongs to the nested `_card`
+    section, and a section without a heading of its own is a validator warning); its stale token is `loaded_at` when
+    given (the fresh token after another card of the same save went through), else the form's own value.
 #}
 {% form_theme form 'admin/cms/venue/_form_theme.html.twig' %}
 {%- set fields_markup %}{% block fields %}{% endblock %}{% endset -%}
+{%- set embedded = embedded|default(false) -%}
+{% if embedded %}
+<div id="{{ card.anchor }}" class="venue-card">
+{% else %}
 {{ form_start(form, {attr: {
     id: card.anchor,
     class: 'venue-card',
@@ -14,6 +23,7 @@
     'aria-labelledby': 'venue-card-' ~ card.value,
     'data-unsaved-guard': '',
 }}) }}
+{% endif %}
     {% embed 'admin/components/_card.html.twig' with {
         title: ('editor.card.' ~ card.value)|trans({}, 'cms'),
         id: 'venue-card-' ~ card.value,
@@ -24,6 +34,7 @@
         required: required|default(false),
         fields_markup: fields_markup,
         submit_label: submit_label|default(null),
+        embedded: embedded,
     } only %}
         {% block body %}
             {{ form_errors(card_form) }}
@@ -34,7 +45,15 @@
             {{ fields_markup }}
         {% endblock %}
         {% block foot %}
+            {% if not embedded %}
             {{ include('admin/components/_button.html.twig', {label: submit_label|default('editor.save'|trans({}, 'cms')), variant: 'primary', type: 'submit'}, with_context = false) }}
+            {% endif %}
         {% endblock %}
     {% endembed %}
+{% if embedded %}
+    {{ form_widget(form.loadedAt, loaded_at is defined and loaded_at ? {value: loaded_at} : {}) }}
+    {{ form_rest(form) }}
+</div>
+{% else %}
 {{ form_end(form) }}
+{% endif %}

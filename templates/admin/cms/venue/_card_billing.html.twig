@@ -2,7 +2,7 @@
     Card "Rechnung" (#79): company name and billing address, for invoices only. Include with `with_context = false`:
     form, card, number, stale. Neither field reaches a public page; the first line says so.
 #}
-{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, submit_label: submit_label|default(null)} only %}
+{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, submit_label: submit_label|default(null), embedded: embedded|default(false), loaded_at: loaded_at|default(null)} only %}
     {% block fields %}
         <p class="form-hint venue-card__hint">{{ 'billing.hint.internal'|trans({}, 'cms') }}</p>
         {{ form_row(form.legalName) }}

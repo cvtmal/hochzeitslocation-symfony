@@ -8,8 +8,12 @@ use App\Cms\Form\ChangedFields;
 use App\Cms\Form\CreateVenueData;
 use App\Cms\Form\CreateVenueType;
 use App\Cms\Form\VenueAddressData;
+use App\Cms\Form\VenueCardSaver;
 use App\Cms\Form\VenueFilterData;
 use App\Cms\Form\VenueFilterType;
+use App\Cms\Form\VenuePricesData;
+use App\Cms\Form\VenueRegionsData;
+use App\Cms\Form\VenueRegionsType;
 use App\Cms\Form\VenueTermsData;
 use App\Cms\Form\VenueWeddingData;
 use App\Cms\ReadModel\VenueEdit;
@@ -17,6 +21,7 @@ use App\Cms\ReadModel\VenueEditQuery;
 use App\Cms\ReadModel\VenueHeaderQuery;
 use App\Cms\ReadModel\VenueListFilter;
 use App\Cms\ValueObject\VenueCard;
+use App\Cms\ValueObject\VenueCardSaveOutcome;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Integration\Search\ListingQueryTest;
 use App\Tests\Support\Venues\DetailVenues;
@@ -133,6 +138,41 @@ final class VenueCardFormsTest extends KernelTestCase
             }
             self::assertSame([], ChangedFields::between($card->dataClass()::from($edit), $form->getData()), $card->value);
         }
+    }
+
+    public function test_a_managers_regions_card_states_regions_only(): void
+    {
+        $edit = $this->edit(DetailVenues::minimal());
+
+        $staff = $this->card(VenueCard::Regions, $edit);
+        $manager = $this->forms->createNamed(VenueCard::Regions->formName(), VenueRegionsType::class, VenueRegionsData::from($edit), [
+            'venue' => $edit,
+            'csrf_protection' => false,
+            'staff' => false,
+        ]);
+
+        self::assertSame(['loadedAt', 'stated', 'primary', 'primaryLocked'], array_keys($staff->all()));
+        self::assertSame(['loadedAt', 'stated'], array_keys($manager->all()));
+        $manager->submit(self::values($manager->createView()));
+        self::assertTrue($manager->isValid(), (string) $manager->getErrors(true));
+        self::assertSame([], ChangedFields::between(VenueRegionsData::from($edit), $manager->getData()));
+    }
+
+    public function test_an_unparseable_number_in_an_otherwise_unchanged_card_counts_as_touched(): void
+    {
+        $edit = $this->edit(DetailVenues::minimal());
+        $saver = self::getContainer()->get(VenueCardSaver::class);
+        self::assertInstanceOf(VenueCardSaver::class, $saver);
+
+        $untouched = $this->card(VenueCard::Prices, $edit);
+        $untouched->submit(self::values($untouched->createView()));
+        $unparseable = $this->card(VenueCard::Prices, $edit);
+        $unparseable->submit(self::merge(self::values($unparseable->createView()), ['roomRentFrom' => 'abc']));
+
+        self::assertFalse($saver->isTouched($untouched, $edit));
+        self::assertSame([], ChangedFields::between(VenuePricesData::from($edit), $unparseable->getData()));
+        self::assertTrue($saver->isTouched($unparseable, $edit));
+        self::assertSame(VenueCardSaveOutcome::Invalid, $saver->save($unparseable, $edit->number(), $edit));
     }
 
     public function test_the_terms_card_with_a_haupt_art_saves_what_it_loaded_as_a_no_op(): void

@@ -8,7 +8,7 @@
     are `form.vars.pin` (input ids, point, fromTown) plus the labels. Each distance pair says whether it is computed
     or set by hand (`form.vars.distance_manual`).
 #}
-{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, locales: locales, town_centre_hint: town_centre_hint} only %}
+{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, locales: locales, town_centre_hint: town_centre_hint, embedded: embedded|default(false), loaded_at: loaded_at|default(null)} only %}
     {% block fields %}
         <button class="visually-hidden" type="submit" tabindex="-1" aria-hidden="true">{{ 'address.action.default_submit'|trans({}, 'cms') }}</button>
         <div class="field-row">

@@ -672,3 +672,29 @@ partners:
         text: Du willst auch hier stehen? Bau unser Badge auf deiner Website ein und trag dich als Partner ein.
         link: Badge holen und eintragen
     footer_link: Partner
+
+location:
+    saved: 'Gespeichert: {cards}.'
+    unchanged: Keine Änderungen.
+    partly_saved: 'Gespeichert: {saved}. Nicht gespeichert: {failed} – bitte prüfe die markierten Angaben.'
+    unsaved: Ungespeicherte Änderungen
+    completeness:
+        heading: Vollständigkeit des Profils
+        title: 'Profil zu {percent} % vollständig'
+        missing: 'Es fehlt noch:'
+        item:
+            summary: Kurztext
+            description: Beschreibung
+            main_kind: Haupt-Art
+            setting: Lage
+            style: Stil
+            address: Adresse
+            photos: Fotos
+            inquiry_email: Anfrage-E-Mail
+            phone_or_website: Telefon oder Website
+            prices: Preise
+            ceremony: Trauung
+            amenity: Ausstattung
+            catering: Catering
+    basics:
+        name: Name der Location

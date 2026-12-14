@@ -288,6 +288,39 @@ final class VenueEditorTest extends WebTestCase
         self::assertSame('Ein kleines Gartenhaus.', $crawler->filter('#venue_texts_texts_de_summary')->text());
     }
 
+    public function test_haupt_art_and_lage_carry_help_and_long_chip_groups_collapse(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = DetailVenues::minimal();
+
+        $crawler = $this->client->request('GET', $this->url($venue));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('venue_terms_mainKind_help', $crawler->filter('#venue_terms_mainKind')->attr('aria-describedby'));
+        self::assertSame('venue_terms_setting_help', $crawler->filter('#venue_terms_setting')->closest('fieldset')?->attr('aria-describedby'));
+        self::assertCount(4, $crawler->filter('details.field--collapsible'));
+        self::assertSelectorNotExists('details.field--collapsible[open]');
+    }
+
+    public function test_a_collapsed_group_with_an_error_opens_and_counts_its_chips(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = DetailVenues::minimal();
+
+        $crawler = $this->client->request('GET', $this->url($venue));
+        $form = $crawler->filter('form[name="venue_terms"]')->form();
+        $values = $form->getPhpValues();
+        $values['venue_terms']['kind'] = \array_slice($crawler->filter('#venue_terms_kind input')->each(static fn (Crawler $box): string => (string) $box->attr('value')), 0, 4);
+        $crawler = $this->client->request('POST', $form->getUri(), $values);
+
+        self::assertResponseStatusCodeSame(422);
+        $kind = $crawler->filter('#venue_terms_kind')->closest('details.field--collapsible');
+        self::assertNotNull($kind);
+        self::assertSame('', $kind->attr('open'));
+        self::assertSame('4 ausgewählt', $kind->filter('.field__summary-count')->text());
+        self::assertSame('venue_terms_kind_help venue_terms_kind_error', $kind->attr('aria-describedby'));
+    }
+
     public function test_unknown_numbers_are_a_404(): void
     {
         $this->logInAs(AdminRole::Editor);

@@ -1,8 +1,16 @@
 {#
-    Card "Maximale Gästezahl" (POR-8). Include with `with_context = false`: form, card, number, stale.
+    Card «Grunddaten» (POR-8, #86 R-43): the location's name, read-only (staff's field), and the maximum number of
+    guests. Include with `with_context = false`: form, card, number, stale, venue_name; optional embedded, loaded_at
+    (the page's one form, see `_card_shell`) and submit_label.
 #}
-{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, required: true} only %}
+{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, required: true, submit_label: submit_label|default(null), venue_name: venue_name|default(null), embedded: embedded|default(false), loaded_at: loaded_at|default(null)} only %}
     {% block fields %}
+        {% if venue_name %}
+            <div class="field">
+                <span class="field__label">{{ 'location.basics.name'|trans({}, 'portal') }}</span>
+                <p class="field__static">{{ venue_name }}</p>
+            </div>
+        {% endif %}
         {{ form_row(form.capacityMax) }}
     {% endblock %}
 {% endembed %}

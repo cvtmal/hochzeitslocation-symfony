@@ -3,7 +3,7 @@
     The video link, then the three answers in a tab per locale with a translation row; after a 422 the first locale
     with an error is open (L2), as in `_card_wedding.html.twig`.
 #}
-{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, locales: locales, submit_label: submit_label|default(null)} only %}
+{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, locales: locales, submit_label: submit_label|default(null), embedded: embedded|default(false), loaded_at: loaded_at|default(null)} only %}
     {% block fields %}
         {{ include('admin/cms/venue/_package_notice.html.twig', {package: form.vars.package, subject: 'video'}, with_context = false) }}
         {{ form_row(form.videoUrl) }}

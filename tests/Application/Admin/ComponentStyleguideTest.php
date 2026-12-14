@@ -25,7 +25,7 @@ final class ComponentStyleguideTest extends WebTestCase
         $names = [
             'button', 'pill', 'package-badge', 'avatar', 'card', 'table', 'pagination', 'filter-bar', 'tabs', 'record-tabs', 'record-header', 'property',
             'modal', 'drawer', 'dropdown', 'toast', 'combobox', 'date-input', 'money-input', 'markdown', 'dropzone', 'sortable', 'kanban', 'timeline',
-            'empty', 'skeleton', 'kpi', 'bar-chart', 'chips', 'seg', 'progress', 'form', 'form-errors', 'locale-tabs',
+            'empty', 'skeleton', 'kpi', 'bar-chart', 'chips', 'seg', 'progress', 'form', 'form-errors', 'locale-tabs', 'save-bar',
         ];
 
         foreach ($names as $name) {

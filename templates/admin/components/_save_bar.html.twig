@@ -1,0 +1,28 @@
+{#
+    Save bar (#86, R-44): a form's one submit, sticky at the bottom of the viewport while its form scrolls, and at the
+    form's end after it. Include it as the last child of the form with `with_context = false`:
+      label (translated button text), dirty_text (translated; shown while the form carries `data-dirty`, which
+      `js/admin/unsaved-cards.js` sets on the first input and the server sets on a re-render), errors
+      (list<{href, label}>, translated: the parts that did not save, as links), notice (translated, optional).
+    The button is nameless, so it submits like Enter in a field.
+#}
+{%- set errors = errors|default([]) -%}
+<div class="save-bar" role="region" aria-label="{{ 'ui.save_bar.region'|trans({}, 'admin') }}">
+    <div class="save-bar__status">
+        {% if notice|default(false) %}
+            <p class="save-bar__notice" role="alert">{{ notice }}</p>
+        {% endif %}
+        {% if errors is not empty %}
+            <div class="save-bar__errors">
+                <span class="save-bar__errors-label">{{ 'ui.save_bar.errors'|trans({}, 'admin') }}</span>
+                <ul class="save-bar__error-list">
+                    {% for error in errors %}
+                        <li><a href="{{ error.href }}">{{ error.label }}</a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+        <p class="save-bar__state" aria-live="polite"><span class="save-bar__dirty">{{ dirty_text }}</span></p>
+    </div>
+    {{ include('admin/components/_button.html.twig', {label: label, variant: 'primary', type: 'submit'}, with_context = false) }}
+</div>

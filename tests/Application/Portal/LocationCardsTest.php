@@ -19,6 +19,7 @@ use App\Venues\Command\ChangeVenueFaqEntries;
 use App\Venues\Command\ChangeVenueOffer;
 use App\Venues\Command\ChangeVenuePartners;
 use App\Venues\Command\ChangeVenuePrices;
+use App\Venues\Command\ChangeVenueRegions;
 use App\Venues\Command\ChangeVenueStory;
 use App\Venues\Command\ChangeVenueTerms;
 use App\Venues\Command\ChangeVenueTexts;
@@ -34,8 +35,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Every card of the manager's editor through its real form (POR-4, POR-8, POR-9), and what stays with staff: a
- * crafted field is refused by the form, a staff card has no route.
+ * Every card of the manager's editor through the page's real form (POR-4, POR-8, POR-9; one form since #86), and
+ * what stays with staff: a crafted field is refused by the form, a staff card's fields change nothing.
  */
 final class LocationCardsTest extends WebTestCase
 {
@@ -46,15 +47,19 @@ final class LocationCardsTest extends WebTestCase
     private const string NEW_SUMMARY = 'Ein neuer Kurztext.';
     private const array TEXTS_CHANGE = ['texts' => ['de' => ['summary' => self::NEW_SUMMARY]]];
     private const array CAPACITY_CHANGE = ['capacityMax' => '95'];
+    /** A region a manager may state; the provider is static, so `post()` turns the slug into its id. */
+    private const string STATED_REGION = 'emmental';
 
     /**
      * @return iterable<string, array{LocationCard, array<string, mixed>, class-string, string}>
      */
     public static function cards(): iterable
     {
-        yield 'texts' => [LocationCard::Texts, self::TEXTS_CHANGE, ChangeVenueTexts::class, 'texts.de.summary'];
-        yield 'address' => [LocationCard::Address, ['street' => 'Seeweg 3'], RelocateVenue::class, 'street'];
+        yield 'capacity' => [LocationCard::Capacity, self::CAPACITY_CHANGE, ChangeVenueCapacity::class, 'capacityMax'];
         yield 'terms' => [LocationCard::Terms, ['setting' => ['lake']], ChangeVenueTerms::class, 'terms.setting'];
+        yield 'address' => [LocationCard::Address, ['street' => 'Seeweg 3'], RelocateVenue::class, 'street'];
+        yield 'regions' => [LocationCard::Regions, ['stated' => [self::STATED_REGION]], ChangeVenueRegions::class, 'stated'];
+        yield 'texts' => [LocationCard::Texts, self::TEXTS_CHANGE, ChangeVenueTexts::class, 'texts.de.summary'];
         yield 'wedding' => [LocationCard::Wedding, ['overnightRooms' => '12'], ChangeVenueWeddingFacts::class, 'overnightRooms'];
         yield 'prices' => [LocationCard::Prices, ['menuFrom' => '150'], ChangeVenuePrices::class, 'menuFrom'];
         yield 'wedding_packages' => [LocationCard::WeddingPackages, ['rows' => ['0' => ['title' => 'Apéro', 'price' => '45', 'priceUnit' => 'per_guest']]], ChangeVenueWeddingPackages::class, 'rows'];
@@ -64,7 +69,6 @@ final class LocationCardsTest extends WebTestCase
         yield 'faq' => [LocationCard::Faq, ['rows' => ['0' => ['question' => 'Gibt es Parkplätze?', 'answer' => 'Ja, 40 vor dem Haus.']]], ChangeVenueFaqEntries::class, 'rows'];
         yield 'billing' => [LocationCard::Billing, ['legalName' => 'Muster AG'], ChangeVenueBilling::class, 'legalName'];
         yield 'offer' => [LocationCard::Offer, ['offerUntil' => '2030-03-31'], ChangeVenueOffer::class, 'offerUntil'];
-        yield 'capacity' => [LocationCard::Capacity, self::CAPACITY_CHANGE, ChangeVenueCapacity::class, 'capacityMax'];
     }
 
     public function test_the_provider_covers_every_card(): void
@@ -86,8 +90,10 @@ final class LocationCardsTest extends WebTestCase
 
         $this->post($card, $venue, $change);
 
-        self::assertResponseRedirects($this->url($venue).'#'.$card->anchor());
-        self::assertNotNull($this->connection->fetchOne('SELECT cms_edited_at FROM venues WHERE id = ?', [$venue->id()]));
+        self::assertResponseRedirects($this->url($venue));
+        // A regions save stamps no `cms_edited_at` (#60): no import can overwrite a region.
+        $cmsEditedAt = $this->connection->fetchOne('SELECT cms_edited_at FROM venues WHERE id = ?', [$venue->id()]);
+        LocationCard::Regions === $card ? self::assertNull($cmsEditedAt) : self::assertNotNull($cmsEditedAt);
         self::assertSame([$venue->number()], $this->purger()->venues);
 
         $rows = $this->connection->fetchAllAssociative("SELECT actor_type, portal_user_id, command, changes FROM admin_audit_log WHERE subject_type = 'venue' AND subject_id = ?", [(string) $venue->number()]);
@@ -115,7 +121,7 @@ final class LocationCardsTest extends WebTestCase
 
         $this->post(LocationCard::Texts, $venue);
 
-        self::assertResponseRedirects($this->url($venue).'#texte');
+        self::assertResponseRedirects($this->url($venue));
         self::assertSame(0, $this->auditRows($venue));
         self::assertNull($this->connection->fetchOne('SELECT cms_edited_at FROM venues WHERE id = ?', [$venue->id()]));
         self::assertSame([], $this->purger()->venues);
@@ -132,7 +138,7 @@ final class LocationCardsTest extends WebTestCase
 
         $this->post(LocationCard::Contact, $venue, ['contactPerson' => 'Anna Muster']);
 
-        self::assertResponseRedirects($this->url($venue).'#'.LocationCard::Contact->anchor());
+        self::assertResponseRedirects($this->url($venue));
         self::assertSame(['Anna Muster', 'https://remise.rebhalde'], $this->connection->fetchNumeric('SELECT contact_person, instagram FROM venues WHERE id = ?', [$venue->id()]));
         $changes = json_decode((string) $this->connection->fetchOne("SELECT changes FROM admin_audit_log WHERE subject_type = 'venue' AND subject_id = ?", [(string) $venue->number()]), true);
         self::assertIsArray($changes);
@@ -188,21 +194,38 @@ final class LocationCardsTest extends WebTestCase
         $venue = $this->managedVenue($this->logInAsManager());
 
         $this->post(LocationCard::Texts, $venue, self::TEXTS_CHANGE);
-        self::assertResponseRedirects($this->url($venue).'#texte');
+        self::assertResponseRedirects($this->url($venue));
 
         $this->post(LocationCard::Capacity, $venue, self::CAPACITY_CHANGE);
-        self::assertResponseRedirects($this->url($venue).'#gaeste');
+        self::assertResponseRedirects($this->url($venue));
 
         self::assertSame(2, $this->auditRows($venue));
     }
 
-    public function test_a_staff_write_has_no_route(): void
+    /**
+     * #86: the page posts every card to one route. Staff's cards and fields are not among the page's forms, so
+     * posting them along changes nothing; the old card routes of staff answer nothing either.
+     */
+    public function test_staff_fields_posted_by_a_manager_change_nothing(): void
     {
         $venue = $this->managedVenue($this->logInAsManager());
         $url = $this->url($venue);
         $crawler = $this->client->request('GET', $url);
         $token = (string) $crawler->filter('meta[name="csrf-token"]')->attr('content');
+        $form = $crawler->filter('form#location-form')->form();
         $before = $this->staffFields($venue);
+
+        $this->client->request('POST', $form->getUri(), array_replace_recursive($form->getPhpValues(), [
+            'venue_basics' => ['name' => 'Neuer Name'],
+            'venue_package' => ['package' => 'premium', 'award' => 'empfehlung'],
+            'venue_regions' => ['primary' => $this->regionId('schwyz'), 'primaryLocked' => '1'],
+        ]));
+
+        self::assertResponseRedirects($url);
+        self::assertSame($before, $this->staffFields($venue));
+        self::assertSame(['package' => 'free', 'award' => null], $this->connection->fetchAssociative('SELECT package, award FROM venues WHERE id = ?', [$venue->id()]));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM venue_regions WHERE venue_id = ?', [$venue->id()]));
+        self::assertSame(0, $this->auditRows($venue));
 
         foreach (['stammdaten', 'bewertung', 'loeschen', 'regionen'] as $segment) {
             $this->client->request('POST', $url.'/'.$segment, ['venue_basics' => ['name' => 'Neuer Name']]);
@@ -269,7 +292,7 @@ final class LocationCardsTest extends WebTestCase
         $url = $this->url($venue);
 
         $crawler = $this->client->request('GET', $url);
-        $form = $crawler->filter('form[name="venue_texts"]')->form();
+        $form = $crawler->filter('form#location-form')->form();
         $this->connection->executeStatement("UPDATE venues SET updated_at = updated_at + INTERVAL '1 hour' WHERE id = ?", [$venue->id()]);
         $crawler = $this->client->submit($form, ['venue_texts[texts][de][summary]' => self::NEW_SUMMARY]);
 
@@ -282,16 +305,30 @@ final class LocationCardsTest extends WebTestCase
     }
 
     /**
-     * Sends what a browser would, plus `$fields` over it. Not `submit()`: a crafted field is no form field.
+     * Sends what a browser would send for one card of the page's form, plus `$fields` over it: the other cards are
+     * left out, so only this card is submitted (#86 P-1). Not `submit()`: a crafted field is no form field.
      *
      * @param array<string, mixed> $fields
      */
     private function post(LocationCard $card, Venue $venue, array $fields = []): Crawler
     {
         $crawler = $this->client->request('GET', $this->url($venue));
-        $form = $crawler->filter('form[name="'.$card->formName().'"]')->form();
+        $form = $crawler->filter('form#location-form')->form();
+        $values = $form->getPhpValues();
+        self::assertArrayHasKey($card->formName(), $values);
+        if (isset($fields['stated']) && \is_array($fields['stated'])) {
+            $fields['stated'] = array_map(fn (mixed $slug): string => $this->regionId((string) $slug), $fields['stated']);
+        }
 
-        return $this->client->request('POST', $form->getUri(), array_replace_recursive($form->getPhpValues(), [$card->formName() => $fields]));
+        return $this->client->request('POST', $form->getUri(), [$card->formName() => array_replace_recursive($values[$card->formName()], $fields)]);
+    }
+
+    private function regionId(string $slug): string
+    {
+        $id = $this->connection->fetchOne('SELECT id FROM regions WHERE slug = ?', [$slug]);
+        self::assertIsString($id);
+
+        return $id;
     }
 
     private function managedVenue(PortalUser $manager): Venue

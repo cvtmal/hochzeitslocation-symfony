@@ -4,23 +4,23 @@ declare(strict_types=1);
 
 namespace App\Portal\Controller;
 
-use App\Cms\Form\VenueCardSaver;
 use App\Cms\ReadModel\VenueEdit;
 use App\Cms\ReadModel\VenueEditQuery;
-use App\Cms\ValueObject\CmsFlash;
 use App\Cms\ValueObject\FormAreas;
-use App\Cms\ValueObject\VenueCardSaveOutcome;
 use App\Cms\ValueObject\VenueNumber;
 use App\Portal\Form\LocationForms;
+use App\Portal\Form\LocationFormSaver;
 use App\Portal\ReadModel\SubmissionQuery;
 use App\Portal\Security\PortalVenueVoter;
 use App\Portal\ValueObject\LocationCard;
+use App\Portal\ValueObject\LocationSaveResult;
+use App\Portal\ValueObject\PortalFlash;
+use App\Portal\ValueObject\ProfileCompleteness;
 use App\Shared\Security\ContentSecurityPolicy;
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\LocalizedRoutes;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -28,12 +28,12 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The manager's editor (POR-8): one page of cards, each with its own form, POST route and `Venues` command, saved
- * by staff's `VenueCardSaver`. The voter decides access. A save redirects to `…/{number}#<anchor>`; a failed one
- * re-renders the page with that card bound (422, or 409 for a stale save).
+ * The manager's editor (POR-8): one page of cards in one form (#86, R-44), each card with its own `Venues` command,
+ * saved by `LocationFormSaver` over staff's `VenueCardSaver`. The voter decides access. A save redirects to the page
+ * with one toast; a failed one re-renders the page with the cards that were not saved bound (422, or 409 for a
+ * stale save).
  *
- * Every route carries the CSP `pinmap` (#85): the page and every failed card save render the address card's
- * swisstopo pin map.
+ * Every route carries the CSP `pinmap` (#85): the page and a failed save render the address card's swisstopo pin map.
  */
 #[IsGranted(PortalVenueVoter::EDIT, subject: 'number')]
 #[Route('/konto/locations/{number}', requirements: ['number' => VenueNumber::REQUIREMENT], defaults: [ContentSecurityPolicy::ROUTE_ATTRIBUTE => ContentSecurityPolicy::PIN_MAP], options: [LocalizedRoutes::UNLOCALIZED => true])]
@@ -42,7 +42,7 @@ final class LocationEditController extends AbstractController
     public function __construct(
         private readonly VenueEditQuery $edits,
         private readonly LocationForms $forms,
-        private readonly VenueCardSaver $saver,
+        private readonly LocationFormSaver $saver,
         private readonly TranslatorInterface $translator,
         private readonly EnabledLocale $locales,
         private readonly SubmissionQuery $submissions,
@@ -55,96 +55,41 @@ final class LocationEditController extends AbstractController
         return $this->renderEditor($this->venue($number));
     }
 
-    #[Route('/texte', name: 'portal_location_texts', methods: ['POST'])]
-    public function texts(int $number, Request $request): Response
-    {
-        return $this->save(LocationCard::Texts, $number, $request);
-    }
-
-    #[Route('/adresse', name: 'portal_location_address', methods: ['POST'])]
-    public function address(int $number, Request $request): Response
-    {
-        return $this->save(LocationCard::Address, $number, $request);
-    }
-
-    #[Route('/merkmale', name: 'portal_location_terms', methods: ['POST'])]
-    public function terms(int $number, Request $request): Response
-    {
-        return $this->save(LocationCard::Terms, $number, $request);
-    }
-
-    #[Route('/hochzeit', name: 'portal_location_wedding', methods: ['POST'])]
-    public function wedding(int $number, Request $request): Response
-    {
-        return $this->save(LocationCard::Wedding, $number, $request);
-    }
-
-    #[Route('/preise', name: 'portal_location_prices', methods: ['POST'])]
-    public function prices(int $number, Request $request): Response
-    {
-        return $this->save(LocationCard::Prices, $number, $request);
-    }
-
-    #[Route('/hochzeitspakete', name: 'portal_location_wedding_packages', methods: ['POST'])]
-    public function weddingPackages(int $number, Request $request): Response
-    {
-        return $this->save(LocationCard::WeddingPackages, $number, $request);
-    }
-
-    #[Route('/fragen-video', name: 'portal_location_story', methods: ['POST'])]
-    public function story(int $number, Request $request): Response
-    {
-        return $this->save(LocationCard::Story, $number, $request);
-    }
-
-    #[Route('/partner', name: 'portal_location_partners', methods: ['POST'])]
-    public function partners(int $number, Request $request): Response
-    {
-        return $this->save(LocationCard::Partners, $number, $request);
-    }
-
-    #[Route('/kontakt', name: 'portal_location_contact', methods: ['POST'])]
-    public function contact(int $number, Request $request): Response
-    {
-        return $this->save(LocationCard::Contact, $number, $request);
-    }
-
-    #[Route('/haeufige-fragen', name: 'portal_location_faq', methods: ['POST'])]
-    public function faq(int $number, Request $request): Response
-    {
-        return $this->save(LocationCard::Faq, $number, $request);
-    }
-
-    #[Route('/rechnung', name: 'portal_location_billing', methods: ['POST'])]
-    public function billing(int $number, Request $request): Response
-    {
-        return $this->save(LocationCard::Billing, $number, $request);
-    }
-
-    #[Route('/angebot', name: 'portal_location_offer', methods: ['POST'])]
-    public function offer(int $number, Request $request): Response
-    {
-        return $this->save(LocationCard::Offer, $number, $request);
-    }
-
-    #[Route('/gaeste', name: 'portal_location_capacity', methods: ['POST'])]
-    public function capacity(int $number, Request $request): Response
-    {
-        return $this->save(LocationCard::Capacity, $number, $request);
-    }
-
-    private function save(LocationCard $card, int $number, Request $request): Response
+    /**
+     * The page's one form (#86): every touched card saves through its own command, in page order. All saved, or
+     * nothing touched: a toast and back to the page. Otherwise the page again, the cards that were not saved with
+     * their input, 422, or 409 when the save stopped at a stale card.
+     */
+    #[Route('', name: 'portal_location_save', methods: ['POST'])]
+    public function save(int $number, Request $request): Response
     {
         $edit = $this->venue($number);
-        $form = $this->forms->form($card, $edit);
-        $form->handleRequest($request);
+        $forms = $this->forms->bindAll($edit, $request);
+        $result = $this->saver->save($forms, $number, $edit);
 
-        return match ($this->saver->save($form, $number, $edit)) {
-            VenueCardSaveOutcome::Invalid => $this->renderEditor($edit, $card, $form, Response::HTTP_UNPROCESSABLE_ENTITY),
-            VenueCardSaveOutcome::Stale => $this->renderEditor($edit, $card, $form, Response::HTTP_CONFLICT, stale: true),
-            VenueCardSaveOutcome::Unchanged => $this->savedTo($card, $number, 'editor.unchanged'),
-            VenueCardSaveOutcome::Saved => $this->savedTo($card, $number, 'editor.saved'),
-        };
+        if ($result->isComplete()) {
+            $this->addFlash('success', [] === $result->saved
+                ? PortalFlash::message('location.unchanged')
+                : PortalFlash::message('location.saved', ['cards' => $this->titles($result->saved)]));
+
+            return $this->redirectToRoute('portal_location', ['number' => $number]);
+        }
+
+        $bound = [];
+        foreach ($result->notSaved() as $card) {
+            $bound[$card->value] = $forms[$card->value];
+        }
+        // The other cards show what is stored now. The bound ones take the new token only after a saved card of
+        // this request moved it, so a real conflict stays one.
+        $shown = $this->venue($number);
+
+        return $this->renderEditor(
+            $shown,
+            $bound,
+            $result->stale ? Response::HTTP_CONFLICT : Response::HTTP_UNPROCESSABLE_ENTITY,
+            $result,
+            [] === $result->saved ? null : $shown->loadedAt,
+        );
     }
 
     private function venue(int $number): VenueEdit
@@ -152,34 +97,48 @@ final class LocationEditController extends AbstractController
         return $this->edits->find($number) ?? throw $this->createNotFoundException();
     }
 
-    private function savedTo(LocationCard $card, int $number, string $flash): RedirectResponse
+    /**
+     * The cards' titles as the page shows them, joined for a toast.
+     *
+     * @param list<LocationCard> $cards
+     */
+    private function titles(array $cards): string
     {
-        $this->addFlash('success', CmsFlash::message($flash, ['card' => CmsFlash::message('editor.card.'.$card->value)]));
-
-        return $this->redirect($this->generateUrl('portal_location', ['number' => $number]).'#'.$card->anchor());
+        return implode(', ', array_map(fn (LocationCard $card): string => $this->translator->trans('editor.card.'.$card->value, [], 'cms'), $cards));
     }
 
     /**
-     * @param FormInterface<mixed>|null $boundForm
+     * @param array<string, FormInterface<mixed>> $bound the cards re-rendered with their input, keyed by value
      */
-    private function renderEditor(VenueEdit $edit, ?LocationCard $bound = null, ?FormInterface $boundForm = null, int $status = Response::HTTP_OK, bool $stale = false): Response
+    private function renderEditor(VenueEdit $edit, array $bound = [], int $status = Response::HTTP_OK, ?LocationSaveResult $result = null, ?string $loadedAt = null): Response
     {
         $locales = [];
         foreach ($this->locales->all() as $locale) {
             $locales[] = ['code' => $locale, 'label' => $this->translator->trans('editor.locale.'.$locale, [], 'cms')];
+        }
+        $notice = null;
+        if (null !== $result && [] !== $result->saved) {
+            $notice = $this->translator->trans('location.partly_saved', [
+                'saved' => $this->titles($result->saved),
+                'failed' => $this->titles($result->notSaved()),
+            ], 'portal');
         }
 
         return $this->render('portal/location/edit.html.twig', [
             'venue' => $edit->header,
             'submission' => $this->submissions->find($edit->header->id),
             'edit' => $edit,
-            'forms' => $this->forms->views($edit, $bound, $boundForm),
+            'forms' => $this->forms->views($edit, $bound),
             'offline_form' => $this->forms->offlineForm($edit->number())->createView(),
-            'bound_card' => $bound?->value,
-            'stale' => $stale,
+            'stale' => null !== $result && $result->stale,
+            'failed' => array_map(static fn (LocationCard $card): string => $card->value, $result->failed ?? []),
+            'loaded_at' => $loadedAt,
+            'notice' => $notice,
+            'dirty' => null !== $result,
             'cards' => LocationCard::cases(),
             'locales' => $locales,
             'areas' => $this->areas($edit->number()),
+            'completeness' => ProfileCompleteness::of($edit, $this->locales->default()),
         ], new Response(status: $status));
     }
 

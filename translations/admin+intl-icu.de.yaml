@@ -211,6 +211,9 @@ ui:
         preview: Vorschau
         session_gone: Deine Sitzung ist abgelaufen. Lade die Seite neu und melde dich an.
         error: Die Vorschau konnte nicht geladen werden. Dein Text bleibt erhalten.
+    save_bar:
+        region: Speichern
+        errors: 'Fehler in:'
     styleguide:
         sample:
             save: Speichern
@@ -261,6 +264,9 @@ ui:
             chart_day: '{day}. November'
             progress_file: seesaal-abend.jpg
             progress_status: Varianten … 64 %
+            save_bar_dirty: Ungespeicherte Änderungen
+            save_bar_notice: 'Gespeichert: Texte. Nicht gespeichert: Kontakt – bitte prüfe die markierten Angaben.'
+            save_bar_error: Kontakt
             property_label: Telefon
             property_value: +41 44 000 00 00
             seg_label: Ansicht
@@ -343,6 +349,7 @@ ui:
             form: Formular
             form_errors: Formular mit Fehlern
             locale_tabs: Sprach-Tabs
+            save_bar: Speicherleiste
         form:
             name: Name
             name_help: So erscheint die Location auf der Website.

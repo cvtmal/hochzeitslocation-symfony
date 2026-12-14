@@ -1,7 +1,7 @@
 {#
     Card "Paket" (#65), staff only. Include with `with_context = false`: form, card, number, stale.
 #}
-{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, required: true} only %}
+{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, required: true, embedded: embedded|default(false), loaded_at: loaded_at|default(null)} only %}
     {% block fields %}
         <p class="form-hint venue-card__hint">{{ 'package.hint'|trans({}, 'cms') }}</p>
         <div class="field-row">

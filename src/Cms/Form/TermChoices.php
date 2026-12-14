@@ -16,9 +16,14 @@ use Symfony\Component\Form\FormBuilderInterface;
  * With `$multiple` false (#83 P-10, the usage) the group is one radio per code plus «Keine Angabe»
  * (`venues` `term_choice.unknown`, the placeholder, value ''), bound to the data class's property named
  * after the group as a `?string`; the data class turns it into the command's list.
+ *
+ * A group with more than `COLLAPSE_ABOVE` options (#86 P-9) gets the block prefix `collapsible_choice`: the
+ * admin form theme renders it as a `<details>` that opens on demand and names how many chips are ticked.
  */
 final class TermChoices
 {
+    public const int COLLAPSE_ABOVE = 8;
+
     /**
      * @param list<TermOption>     $options
      * @param array<string, mixed> $overrides field options that replace the defaults, a `cms` label for example
@@ -40,7 +45,7 @@ final class TermChoices
             'choice_label' => static fn (string $code): string => 'term.'.$group->value.'.'.$code,
             'choice_translation_domain' => 'venues',
             'attr' => ['class' => 'chips'],
-        ]);
+        ] + (\count($options) > self::COLLAPSE_ABOVE ? ['block_prefix' => 'collapsible_choice'] : []));
     }
 
     /**

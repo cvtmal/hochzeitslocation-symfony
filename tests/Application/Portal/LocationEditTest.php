@@ -20,7 +20,10 @@ final class LocationEditTest extends WebTestCase
     use ImportsTownDataset;
     use PortalSession;
 
-    public function test_a_manager_with_access_sees_thirteen_cards_and_no_staff_card(): void
+    /**
+     * #86 (R-43, R-44, S20): one form around fourteen cards, «Grunddaten» first, the stated regions among them.
+     */
+    public function test_a_manager_with_access_sees_fourteen_cards_in_one_form_and_no_staff_card(): void
     {
         $venue = $this->managedVenue();
 
@@ -28,14 +31,22 @@ final class LocationEditTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame($venue->name(), $crawler->filter('.record-header h1')->text());
-        self::assertCount(13, $crawler->filter('form.venue-card'));
+        $form = $crawler->filter('form#location-form');
+        self::assertCount(1, $form);
+        self::assertSame($this->url($venue), $form->attr('action'));
+        self::assertCount(0, $crawler->filter('form form'));
+        self::assertCount(14, $form->filter('div.venue-card'));
+        self::assertSame(array_map(static fn (LocationCard $card): string => $card->anchor(), LocationCard::cases()), $form->filter('div.venue-card')->each(static fn (Crawler $card): string => (string) $card->attr('id')));
+        self::assertSame('gaeste', $form->filter('div.venue-card')->first()->attr('id'));
+        self::assertSame('Grunddaten', $crawler->filter('#venue-card-capacity')->text());
+        self::assertStringContainsString($venue->name(), $crawler->filter('#gaeste .field__static')->text());
+        self::assertCount(1, $crawler->filter('#regionen [name^="venue_regions[stated]"]')->first());
+        self::assertCount(0, $crawler->filter('[name="venue_regions[primary]"], [name="venue_regions[primaryLocked]"]'));
         foreach (LocationCard::cases() as $card) {
-            $form = $crawler->filter('form[name="'.$card->formName().'"]');
-            self::assertCount(1, $form, $card->value);
-            self::assertSame($card->anchor(), $form->attr('id'), $card->value);
+            self::assertCount(1, $form->filter('#'.$card->anchor().' [name="'.$card->formName().'[loadedAt]"]'), $card->value);
         }
-        self::assertSelectorNotExists('form[name="venue_basics"]');
-        self::assertSelectorNotExists('form[name="venue_rating"]');
+        self::assertSelectorNotExists('[name^="venue_basics["]');
+        self::assertSelectorNotExists('[name^="venue_rating["]');
     }
 
     public function test_the_index_links_only_the_cards_a_manager_has(): void
@@ -49,12 +60,13 @@ final class LocationEditTest extends WebTestCase
         self::assertCount(15, $index->filter('h3'));
         self::assertSame('#rechnung', $index->filter('a:contains("Rechnungsadresse")')->attr('href'));
         self::assertSame($this->url($venue).'/fotos', $index->filterXPath('//a[normalize-space(.)="Fotos"]')->attr('href'));
-        // Stammdaten, Google, Regionen and the documents page are staff's: plain text here.
+        // Stammdaten, Google and the documents page are staff's: plain text here. See / Gegend has its card (#86).
         $plain = $index->filter('li')->reduce(static fn (Crawler $item): bool => 0 === $item->filter('a')->count())
             ->each(static fn (Crawler $item): string => $item->text());
         self::assertContains('Name', $plain);
         self::assertContains('Google Place ID', $plain);
-        self::assertContains('See / Gegend', $plain);
+        self::assertNotContains('See / Gegend', $plain);
+        self::assertSame('#regionen', $index->filter('a:contains("See / Gegend")')->attr('href'));
         self::assertContains('PDFs (Menüs, Grundriss, Broschüre)', $plain);
         foreach ($index->filter('a')->each(static fn (Crawler $link): string => (string) $link->attr('href')) as $href) {
             if (str_starts_with($href, '#')) {
@@ -94,16 +106,39 @@ final class LocationEditTest extends WebTestCase
         self::assertSame(['value' => '8706 Meilen', 'label' => '8706 Meilen', 'detail' => 'Zürich'], $answer['options'][0]);
     }
 
-    public function test_a_saved_card_redirects_to_its_anchor(): void
+    public function test_a_save_redirects_to_the_page_with_one_toast(): void
     {
         $venue = $this->managedVenue();
 
         $crawler = $this->client->request('GET', $this->url($venue));
-        $this->client->submit($crawler->filter('form[name="venue_texts"]')->form(), ['venue_texts[texts][de][summary]' => 'Ein neuer Kurztext.']);
+        $this->client->submit($crawler->filter('form#location-form')->form(), ['venue_texts[texts][de][summary]' => 'Ein neuer Kurztext.']);
 
-        self::assertResponseRedirects($this->url($venue).'#texte');
+        self::assertResponseRedirects($this->url($venue));
         $crawler = $this->client->followRedirect();
-        self::assertSame('«Texte» gespeichert.', $crawler->filter('.toast')->text());
+        self::assertSame('Gespeichert: Texte.', $crawler->filter('.toast')->text());
+    }
+
+    public function test_haupt_art_and_lage_carry_one_line_of_help(): void
+    {
+        $crawler = $this->client->request('GET', $this->url($this->managedVenue()));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('venue_terms_mainKind_help', $crawler->filter('#venue_terms_mainKind')->attr('aria-describedby'));
+        self::assertStringStartsWith('Steht auf deiner Karte in der Suche', $crawler->filter('span.field__help#venue_terms_mainKind_help')->text());
+        self::assertSame('venue_terms_setting_help', $crawler->filter('#venue_terms_setting')->closest('fieldset')?->attr('aria-describedby'));
+        self::assertStringStartsWith('Paare filtern die Suche nach Lage', $crawler->filter('span.field__help#venue_terms_setting_help')->text());
+    }
+
+    public function test_long_chip_groups_are_collapsed_and_name_how_many_are_ticked(): void
+    {
+        $crawler = $this->client->request('GET', $this->url($this->managedVenue()));
+
+        self::assertResponseIsSuccessful();
+        $collapsible = $crawler->filter('details.field--collapsible');
+        self::assertSame(['venue_terms_kind', 'venue_terms_style', 'venue_wedding_amenity', 'venue_wedding_dining'], $collapsible->each(static fn (Crawler $group): string => (string) $group->filter('.choice-list')->attr('id')));
+        self::assertSame([null, null, null, null], $collapsible->each(static fn (Crawler $group): ?string => $group->attr('open')));
+        self::assertSame('nichts ausgewählt', $collapsible->filter('.field__summary-count')->first()->text());
+        self::assertNotNull($crawler->filter('#venue_terms_setting')->closest('fieldset.field--group'));
     }
 
     private function managedVenue(): Venue

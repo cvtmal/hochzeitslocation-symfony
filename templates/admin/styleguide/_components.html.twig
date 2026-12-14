@@ -458,3 +458,23 @@
         }, with_context = false) }}
     </div>
 </section>
+
+{{ sg.section_open('save-bar', 'save_bar') }}
+    {#- Each bar sits in its own form, as on /konto: the dirty line shows through the form's `data-dirty`. -#}
+    <div class="card__body styleguide__stack">
+        <form novalidate>
+            {{ include('admin/components/_save_bar.html.twig', {
+                label: 'ui.styleguide.sample.save'|trans({}, 'admin'),
+                dirty_text: 'ui.styleguide.sample.save_bar_dirty'|trans({}, 'admin'),
+            }, with_context = false) }}
+        </form>
+        <form novalidate data-dirty>
+            {{ include('admin/components/_save_bar.html.twig', {
+                label: 'ui.styleguide.sample.save'|trans({}, 'admin'),
+                dirty_text: 'ui.styleguide.sample.save_bar_dirty'|trans({}, 'admin'),
+                errors: [{href: '#sg-c-save-bar', label: 'ui.styleguide.sample.save_bar_error'|trans({}, 'admin')}],
+                notice: 'ui.styleguide.sample.save_bar_notice'|trans({}, 'admin'),
+            }, with_context = false) }}
+        </form>
+    </div>
+</section>

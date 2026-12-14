@@ -3,7 +3,7 @@
     One fieldset per row of `form.rows` (existing packages in position order, then blank rows); a row is added by
     filling a blank one and saving. Rows from the package's limit on get the mark "im Profil verborgen".
 #}
-{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, submit_label: submit_label|default(null)} only %}
+{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, submit_label: submit_label|default(null), embedded: embedded|default(false), loaded_at: loaded_at|default(null)} only %}
     {% block fields %}
         {% set limit = form.vars.package.weddingPackageLimit() %}
         {{ include('admin/cms/venue/_package_notice.html.twig', {package: form.vars.package, subject: 'wedding_packages'}, with_context = false) }}

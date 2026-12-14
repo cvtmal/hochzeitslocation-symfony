@@ -3,7 +3,7 @@
     One fieldset per row of `form.rows` (existing entries in position order, then blank rows); an entry is added by
     filling a blank row and saving. The package notice says when the profile hides the questions (`showsFaq()`).
 #}
-{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, submit_label: submit_label|default(null)} only %}
+{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, submit_label: submit_label|default(null), embedded: embedded|default(false), loaded_at: loaded_at|default(null)} only %}
     {% block fields %}
         {{ include('admin/cms/venue/_package_notice.html.twig', {package: form.vars.package, subject: 'faq'}, with_context = false) }}
         <p class="form-hint">{{ 'faq_entries.hint'|trans({}, 'cms') }}</p>

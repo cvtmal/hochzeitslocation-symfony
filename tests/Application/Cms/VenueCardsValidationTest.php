@@ -265,7 +265,9 @@ final class VenueCardsValidationTest extends WebTestCase
         self::assertSame(['romantic', 'historic'], $card->filter('input[name="venue_terms[style][]"][checked]')->extract(['value']));
         self::assertSame('forest', $card->filter('#venue_terms_mainSetting option[selected]')->attr('value'));
         self::assertCount(1, $card->filter('#venue_terms_aperoLocation[checked]'));
-        self::assertCount(0, $card->filter('details, [name^="venue_terms[building]"], [name="venue_terms[mainBuilding]"]'));
+        // No expander of #59's old "more" chips; the long groups fold away as their own fields since #86 (P-9).
+        self::assertCount(0, $card->filter('details:not(.field--collapsible), [name^="venue_terms[building]"], [name="venue_terms[mainBuilding]"]'));
+        self::assertCount(2, $card->filter('details.field--collapsible'));
     }
 
     /**

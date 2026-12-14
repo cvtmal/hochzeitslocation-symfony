@@ -1,0 +1,80 @@
+// #86's save bar (`components/_save_bar`): the form's one submit, sticky at the viewport's bottom inside its form,
+// so it stops at the form's end and never reaches the sidebar. Above the cards, below a combobox list (10), the skip
+// link (20) and the toasts (30); a modal is in the top layer.
+.save-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--a-space-3);
+    padding: var(--a-space-3) var(--a-space-5);
+    border: 1px solid var(--a-line);
+    border-radius: var(--a-r-lg);
+    background: var(--a-surface);
+    box-shadow: var(--a-sh-menu);
+}
+
+// A field reached by Tab scrolls into view above the bar, not under it.
+html:has(.save-bar) {
+    scroll-padding-bottom: 96px;
+}
+
+.save-bar__status {
+    display: flex;
+    flex: 1 1 240px;
+    flex-direction: column;
+    gap: var(--a-space-1);
+    min-width: 0;
+}
+
+.save-bar__notice {
+    margin: 0;
+    color: var(--a-danger);
+    font-weight: 600;
+}
+
+.save-bar__errors {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--a-space-2);
+}
+
+.save-bar__errors-label {
+    color: var(--a-danger);
+    font-weight: 600;
+}
+
+.save-bar__error-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--a-space-1) var(--a-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    a {
+        color: var(--a-link);
+        text-decoration: underline;
+
+        &:hover {
+            color: var(--a-link-hover);
+        }
+    }
+}
+
+.save-bar__state {
+    margin: 0;
+    color: var(--a-muted);
+}
+
+.save-bar__dirty {
+    display: none;
+}
+
+form[data-dirty] .save-bar__dirty {
+    display: inline;
+}

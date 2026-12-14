@@ -42,6 +42,39 @@
     }
 }
 
+// #86 P-9: a long chip group folds away; the summary names how many chips are ticked.
+.field--collapsible {
+    > summary {
+        display: flex;
+        align-items: center;
+        gap: var(--a-space-2);
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        > .icon {
+            margin-left: auto;
+            color: var(--a-muted);
+        }
+    }
+
+    &[open] > summary {
+        margin-bottom: 8px;
+
+        > .icon {
+            transform: rotate(180deg);
+        }
+    }
+}
+
+.field__summary-count {
+    color: var(--a-muted);
+    font-size: 13px;
+}
+
 .field__label-row {
     display: flex;
     align-items: baseline;

@@ -1,6 +1,8 @@
 // #24's venue editor (/admin/locations/{n}, LocationEdit artboard): a column of card forms, the address card's
 // coordinates and distances, the terms' "more" chips and the checklist beside them.
-.venue-editor {
+.venue-editor,
+// /konto's one form around every card (#86) keeps the column's rhythm.
+.venue-editor__form {
     display: flex;
     flex-direction: column;
     gap: var(--a-space-5);

@@ -36,8 +36,10 @@ final class LocationRoutesAccessTest extends WebTestCase
 
     private const string UUID = '0199f0d0-0000-7000-8000-000000000001';
 
-    /** #44's fifteen and #45's three (the bare wizard URL, a step's GET and POST): an empty walk must not pass. */
-    private const int WALKED = 18;
+    /**
+     * The endpoints walked since #86 put the editor's card routes into one save route: an empty walk must not pass.
+     */
+    private const int WALKED = 13;
 
     /** On a published location both send the manager to the edit page. */
     private const array WIZARD_ROUTES = ['portal_location_setup', 'portal_location_setup_step'];

@@ -1,9 +1,10 @@
 {#
-    Card "Regionen" (#60), staff only. Include with `with_context = false`: form, card, number, stale. The list
-    shows the venue's `venue_regions` rows as loaded (`form.vars.venue_regions`, `Cms\ReadModel\VenueEditRegion`):
-    name, type, source, and the primary region with its lock. The fields state regions by hand and set the primary.
+    Card "Regionen" (#60). Include with `with_context = false`: form, card, number, stale, optional submit_label.
+    The list shows the venue's `venue_regions` rows as loaded (`form.vars.venue_regions`, `Cms\ReadModel\VenueEditRegion`):
+    name, type, source, and the primary region with its lock. The fields state regions by hand and set the primary;
+    a manager's form (`staff: false`, #86) has no primary and lock.
 #}
-{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale} only %}
+{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, submit_label: submit_label|default(null), embedded: embedded|default(false), loaded_at: loaded_at|default(null)} only %}
     {% block fields %}
         {% set rows = form.vars.venue_regions %}
         {% if rows is empty %}
@@ -26,7 +27,9 @@
             </ul>
         {% endif %}
         {{ form_row(form.stated) }}
-        {{ form_row(form.primary) }}
-        {{ form_row(form.primaryLocked) }}
+        {% if form.primary is defined %}
+            {{ form_row(form.primary) }}
+            {{ form_row(form.primaryLocked) }}
+        {% endif %}
     {% endblock %}
 {% endembed %}

@@ -204,7 +204,7 @@ final class SecurityHeadersTest extends WebTestCase
         ksort($expected);
 
         self::assertSame($expected, $opted);
-        foreach (['admin_locations_edit', 'admin_locations_address', 'portal_location', 'portal_location_address'] as $name) {
+        foreach (['admin_locations_edit', 'admin_locations_address', 'portal_location', 'portal_location_save'] as $name) {
             self::assertSame(ContentSecurityPolicy::PIN_MAP, $opted[$name] ?? null, $name);
         }
     }

@@ -47,14 +47,13 @@ final readonly class VenueCardSaver
             return VenueCardSaveOutcome::Invalid;
         }
 
-        $data = $form->getData();
-        \assert($data instanceof VenueCardData);
-        $changed = ChangedFields::between($data::from($edit), $data);
-
-        if ([] === $changed && !($data instanceof VenueAddressData && $data->useTownCentre)) {
+        if (!$this->isTouched($form, $edit)) {
             return VenueCardSaveOutcome::Unchanged;
         }
 
+        $data = $form->getData();
+        \assert($data instanceof VenueCardData);
+        $changed = ChangedFields::between($data::from($edit), $data);
         $command = $data->toCommand($number, $edit, $changed);
         try {
             $envelope = $this->commandBus->dispatch($command);
@@ -80,5 +79,39 @@ final readonly class VenueCardSaver
         }
 
         return VenueCardSaveOutcome::Saved;
+    }
+
+    /**
+     * Whether a submitted card asks for a save (#86 P-2): its input differs from what was loaded, «Ortsmitte
+     * übernehmen» was pressed, or a field holds input that did not parse. The last keeps a typed but unreadable
+     * value (`abc` in a number field) from passing as "unchanged", because its data stays the loaded one.
+     *
+     * @param FormInterface<mixed> $form the submitted form
+     */
+    public function isTouched(FormInterface $form, VenueEdit $edit): bool
+    {
+        $data = $form->getData();
+        \assert($data instanceof VenueCardData);
+
+        return [] !== ChangedFields::between($data::from($edit), $data)
+            || ($data instanceof VenueAddressData && $data->useTownCentre)
+            || !self::isSynchronized($form);
+    }
+
+    /**
+     * @param FormInterface<mixed> $form
+     */
+    private static function isSynchronized(FormInterface $form): bool
+    {
+        if (!$form->isSynchronized()) {
+            return false;
+        }
+        foreach ($form as $child) {
+            if (!self::isSynchronized($child)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

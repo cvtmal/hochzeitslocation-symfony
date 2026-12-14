@@ -20,6 +20,8 @@ use App\Cms\Form\VenuePartnersData;
 use App\Cms\Form\VenuePartnersType;
 use App\Cms\Form\VenuePricesData;
 use App\Cms\Form\VenuePricesType;
+use App\Cms\Form\VenueRegionsData;
+use App\Cms\Form\VenueRegionsType;
 use App\Cms\Form\VenueStoryData;
 use App\Cms\Form\VenueStoryType;
 use App\Cms\Form\VenueTermsData;
@@ -35,16 +37,18 @@ use App\Portal\Form\VenueCapacityType;
 
 /**
  * The cards a manager edits, in page order (POR-8). `Cms\ValueObject\VenueCard` is the staff list: this one has
- * no `basics` and no `google` (#53: the Google place ID stays with staff), so no route exists for them. Twelve cards
- * reuse staff's form, data class and template (#70 added prices, wedding packages, story and partners, #79 billing
- * and offer);
- * `Capacity` is the manager's own, the maximum alone.
+ * no `basics` and no `google` (#53: the Google place ID stays with staff), and every card is one part of the page's
+ * single form (#86, `portal_location_save`). Thirteen cards reuse staff's form, data class and template (#70 added
+ * prices, wedding packages, story and partners, #79 billing and offer, #86 regions with `staff: false`: the stated
+ * regions only); `Capacity` is the manager's own, the maximum alone, and opens the page as «Grunddaten» (#86, R-43).
  */
 enum LocationCard: string
 {
-    case Texts = 'texts';
-    case Address = 'address';
+    case Capacity = 'capacity';
     case Terms = 'terms';
+    case Address = 'address';
+    case Regions = 'regions';
+    case Texts = 'texts';
     case Wedding = 'wedding';
     case Prices = 'prices';
     case WeddingPackages = 'wedding_packages';
@@ -54,15 +58,6 @@ enum LocationCard: string
     case Faq = 'faq';
     case Billing = 'billing';
     case Offer = 'offer';
-    case Capacity = 'capacity';
-
-    /**
-     * The POST route.
-     */
-    public function route(): string
-    {
-        return 'portal_location_'.$this->value;
-    }
 
     /**
      * The page a stale card's reload link goes to.
@@ -77,6 +72,7 @@ enum LocationCard: string
         return match ($this) {
             self::Texts => 'texte',
             self::Address => 'adresse',
+            self::Regions => 'regionen',
             self::Terms => 'merkmale',
             self::Wedding => 'hochzeit',
             self::Prices => 'preise',
@@ -107,6 +103,7 @@ enum LocationCard: string
         return match ($this) {
             self::Texts => VenueTextsType::class,
             self::Address => VenueAddressType::class,
+            self::Regions => VenueRegionsType::class,
             self::Terms => VenueTermsType::class,
             self::Wedding => VenueWeddingType::class,
             self::Prices => VenuePricesType::class,
@@ -129,6 +126,7 @@ enum LocationCard: string
         return match ($this) {
             self::Texts => VenueTextsData::class,
             self::Address => VenueAddressData::class,
+            self::Regions => VenueRegionsData::class,
             self::Terms => VenueTermsData::class,
             self::Wedding => VenueWeddingData::class,
             self::Prices => VenuePricesData::class,

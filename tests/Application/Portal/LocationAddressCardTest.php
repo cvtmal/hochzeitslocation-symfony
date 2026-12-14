@@ -79,7 +79,8 @@ final class LocationAddressCardTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString("img-src 'self' https://wmts.geo.admin.ch;", (string) $this->client->getResponse()->headers->get('Content-Security-Policy'));
 
-        $this->client->request('POST', $this->url($venue).'/texte');
+        // #86: one save route; an invalid card re-renders the whole page.
+        $this->client->request('POST', $this->url($venue), ['venue_capacity' => ['capacityMax' => '0']]);
         self::assertResponseStatusCodeSame(422);
         self::assertCount(1, $this->client->getCrawler()->filter('[data-island="pin-map"]'));
         self::assertStringContainsString("img-src 'self' https://wmts.geo.admin.ch;", (string) $this->client->getResponse()->headers->get('Content-Security-Policy'));
@@ -95,7 +96,7 @@ final class LocationAddressCardTest extends WebTestCase
 
         $this->post($venue, ['town' => '6010 Kriens', 'street' => self::FIRST]);
 
-        self::assertResponseRedirects($this->url($venue).'#adresse');
+        self::assertResponseRedirects($this->url($venue));
         self::assertSame([self::FIRST_TEXT], SwisstopoSearchResponses::requested());
         self::assertSame(
             ['lu', self::FIRST, self::KRIENS_LAT, self::KRIENS_LNG, false],
@@ -177,13 +178,14 @@ final class LocationAddressCardTest extends WebTestCase
     }
 
     /**
-     * Sends what a browser would (the hidden lat/lng as loaded), plus `$fields` over it.
+     * Sends what a browser would for the page's one form (#86; the hidden lat/lng as loaded), plus `$fields` over
+     * the address card.
      *
      * @param array<string, string> $fields
      */
     private function post(Venue $venue, array $fields): Crawler
     {
-        $form = $this->client->request('GET', $this->url($venue))->filter('form[name="venue_address"]')->form();
+        $form = $this->client->request('GET', $this->url($venue))->filter('form#location-form')->form();
 
         return $this->client->request('POST', $form->getUri(), array_replace_recursive($form->getPhpValues(), ['venue_address' => $fields]));
     }

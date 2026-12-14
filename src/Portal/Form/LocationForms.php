@@ -10,11 +10,13 @@ use App\Portal\ValueObject\LocationCard;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Builds the manager's card forms, as `VenueEditorForms` builds staff's: named, so the cards share one page and
- * each POSTs to its own route, and started from `VenueCardData::from()`.
+ * Builds the manager's card forms, as `VenueEditorForms` builds staff's: named, so the cards share one page, and
+ * started from `VenueCardData::from()`. Since #86 the page is one form around every card (`portal_location_save`),
+ * so a card form has no action of its own.
  */
 final class LocationForms
 {
@@ -26,13 +28,14 @@ final class LocationForms
 
     public function form(LocationCard $card, VenueEdit $edit): FormInterface
     {
-        $options = [
-            'action' => $this->urls->generate($card->route(), ['number' => $edit->number()]),
-            'venue' => $edit,
-        ];
+        $options = ['venue' => $edit];
         if (LocationCard::Address === $card) {
             $options['town_lookup_url'] = $this->urls->generate('portal_api_towns');
             // #85 (R-45, R-47): no canton select, lat/lng hidden for the pin map.
+            $options['staff'] = false;
+        }
+        if (LocationCard::Regions === $card) {
+            // #86 (S20): the stated regions only; the primary and its lock stay with staff.
             $options['staff'] = false;
         }
 
@@ -50,17 +53,36 @@ final class LocationForms
     }
 
     /**
-     * Every card's view, keyed by the card's value; `$bound` is the card a failed POST re-renders with its errors
-     * and submitted values, the others start fresh.
+     * Every card's form, bound to the request (#86): the page posts all cards in one form. A card whose name is not
+     * in the request stays unsubmitted, which the saver skips.
+     *
+     * @return array<string, FormInterface<mixed>> keyed by the card's value, in page order
+     */
+    public function bindAll(VenueEdit $edit, Request $request): array
+    {
+        $forms = [];
+        foreach (LocationCard::cases() as $card) {
+            $form = $this->form($card, $edit);
+            $form->handleRequest($request);
+            $forms[$card->value] = $form;
+        }
+
+        return $forms;
+    }
+
+    /**
+     * Every card's view, keyed by the card's value; a card in `$bound` re-renders that form with its errors and
+     * submitted values, the others start fresh from `$edit`.
+     *
+     * @param array<string, FormInterface<mixed>> $bound keyed by the card's value
      *
      * @return array<string, FormView>
      */
-    public function views(VenueEdit $edit, ?LocationCard $bound = null, ?FormInterface $boundForm = null): array
+    public function views(VenueEdit $edit, array $bound = []): array
     {
         $views = [];
         foreach (LocationCard::cases() as $card) {
-            $form = $card === $bound && null !== $boundForm ? $boundForm : $this->form($card, $edit);
-            $views[$card->value] = $form->createView();
+            $views[$card->value] = ($bound[$card->value] ?? $this->form($card, $edit))->createView();
         }
 
         return $views;

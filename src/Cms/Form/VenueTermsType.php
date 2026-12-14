@@ -16,8 +16,9 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 /**
  * The Merkmale card (#59 D4): the Haupt-Art as a required select of `VenueKind`, one chip group per group of
  * `VenueTermsData::GROUPS` (the group `kind` holds the weitere Arten), the main setting as a select under its
- * chips (P15) and the Apéro-Location switch. The field names `mainKind` and `kind` are the `field` of the
- * handler's `VenueRuleViolation`s, which `VenueCardSaver` puts on the child of that name.
+ * chips (P15) and the Apéro-Location switch. Haupt-Art and Lage carry one line of help each (#86, R-49). The
+ * field names `mainKind` and `kind` are the `field` of the handler's `VenueRuleViolation`s, which
+ * `VenueCardSaver` puts on the child of that name.
  */
 final class VenueTermsType extends VenueCardType
 {
@@ -35,14 +36,16 @@ final class VenueTermsType extends VenueCardType
             'class' => VenueKind::class,
             'label' => 'terms.field.main_kind',
             'placeholder' => 'terms.placeholder.main_kind',
+            'help' => 'terms.help.main_kind',
         ]);
 
         $byGroup = $this->termOptions->byGroup();
         foreach (VenueTermsData::GROUPS as $group) {
-            TermChoices::add($builder, $group, $byGroup[$group->value] ?? [], TermGroup::Kind === $group ? [
-                'label' => 'terms.field.kinds',
-                'help' => 'terms.help.kinds',
-            ] : []);
+            TermChoices::add($builder, $group, $byGroup[$group->value] ?? [], match ($group) {
+                TermGroup::Kind => ['label' => 'terms.field.kinds', 'help' => 'terms.help.kinds'],
+                TermGroup::Setting => ['help' => 'terms.help.setting'],
+                default => [],
+            });
         }
 
         $builder

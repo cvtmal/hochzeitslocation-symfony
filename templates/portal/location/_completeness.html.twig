@@ -1,0 +1,26 @@
+{#
+    «Profil zu X % vollständig» (#86, R-48) above the editor's index. Include with `with_context = false`:
+    completeness (`Portal\ValueObject\ProfileCompleteness`), number (the venue's). A native <progress> carries the
+    percent (no inline width, CSP); while something is missing, each missing item links to its card's anchor, or to
+    the Fotos page for the photos. `_card` without a title draws no heading, so a visually hidden `h2` heads its section
+    (a section without one is a validator warning; screen readers can jump to it). The visible line is the progress label.
+#}
+<div class="venue-card" id="vollstaendigkeit">
+    {% embed 'admin/components/_card.html.twig' with {completeness: completeness, number: number} only %}
+        {% block body %}
+            <h2 class="visually-hidden">{{ 'location.completeness.heading'|trans({}, 'portal') }}</h2>
+            {{ include('admin/components/_progress.html.twig', {
+                label: 'location.completeness.title'|trans({percent: completeness.percent|swiss_number}, 'portal'),
+                value: completeness.percent,
+            }, with_context = false) }}
+            {% if not completeness.complete %}
+                <p id="completeness-missing">{{ 'location.completeness.missing'|trans({}, 'portal') }}</p>
+                <ul aria-labelledby="completeness-missing">
+                    {% for item in completeness.missing %}
+                        <li><a href="{{ item.card ? '#' ~ item.card.anchor : path('portal_location_photos', {number: number}) }}">{{ item.labelKey|trans({}, 'portal') }}</a></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+</div>
