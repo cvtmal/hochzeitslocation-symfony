@@ -66,6 +66,12 @@ services:
         arguments:
             $apiKey: '%env(string:default::GOOGLE_PLACES_API_KEY)%'
 
+    # The sales board on Flipnote: empty means nothing is published.
+    App\Stats\FlipnoteClient:
+        arguments:
+            $boardId: '%env(FLIPNOTE_BOARD_ID)%'
+            $token: '%env(FLIPNOTE_TOKEN)%'
+
     # The nightly partner link check (#84): any host, so no scoped client; private and reserved
     # addresses are refused on every hop, redirects included (App\Portal\PartnerLinkChecker).
     app.partner_link_client:

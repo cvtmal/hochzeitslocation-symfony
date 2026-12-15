@@ -48,6 +48,13 @@ framework:
                     delay: 5000
                     multiplier: 3
                     max_delay: 60000
+            # The sales board (Stats\FlipnoteClient), updated once a night by cron.
+            flipnote.client:
+                base_uri: 'https://flipnote.laravel.cloud'
+                headers:
+                    Accept: 'application/json'
+                timeout: 10
+                max_duration: 20
             # swisstopo's SearchServer, for the address card's coordinates (#85, Geo\SwisstopoGeocoder).
             # A visitor waits on the save, so short limits and no retries: a miss falls back to the
             # town centre. No key; the User-Agent names the site as the terms of use ask.

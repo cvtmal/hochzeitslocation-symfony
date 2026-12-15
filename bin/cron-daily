@@ -37,6 +37,8 @@ main() {
     # #47: loads the beacon's day files into Neon and rebuilds stats_daily; the button on /admin/statistik runs
     # the same job. --quiet: its count line would mail every night; an error still prints.
     step stats-ingest "$PHP" bin/console --no-interaction --quiet app:stats:ingest
+    # The sales board on Flipnote, after the ingest so it shows yesterday's figures. --quiet: a failure still prints.
+    step sales-board "$PHP" bin/console --no-interaction --quiet app:stats:sales-board
     # #84: looks for a link to us on every partner website (200 a night, 10 s each, no private address);
     # --quiet: its count line would mail every night; a failed write still prints.
     step partner-links "$PHP" bin/console --no-interaction --quiet app:portal:check-partner-links

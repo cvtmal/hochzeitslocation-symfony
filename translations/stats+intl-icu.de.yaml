@@ -26,3 +26,39 @@ venue:
         title: Detailaufrufe pro Tag
         label: 'Detailaufrufe pro Tag, letzte {days} Tage'
         day: Tag
+
+# The sales board on Flipnote (app:stats:sales-board), shown in capitals with umlauts spelled out. A row
+# has 20 characters for a label and its figure, 22 for a line of a joke.
+board:
+    title: hochzeitslocation.ch
+    listings: Locations
+    # Views of the detail pages.
+    clicks: Klicks
+    inquiries: Anfragen
+    revenue: Umsatz
+    top: Top 5 im Monat
+    premium: Premium
+    standard: Standard
+    free: Gratis
+    new: Neu in 30 Tagen
+    yesterday: Gestern
+    days_7: 7 Tage
+    days_30: 30 Tage
+    days_365: 365 Tage
+    month: '{date, date, ::MMMM}'
+    open: Offen
+    deals: 'Deals {year}'
+    # At most five lines each. A new one also raises SalesBoard::JOKES.
+    joke:
+        1: "Liebe ist\nkostenlos.\nPremium kostet 650."
+        2: "Trauzeuge gesucht.\nMuss Rechnungen\nschreiben können."
+        3: "Bis dass der Tod\nuns scheidet.\nOder das Abo endet."
+        4: "Kaffee leer?\nErst anrufen,\ndann nachfüllen."
+        5: "Wer zuerst anruft,\nkriegt die Location."
+        6: "Der DJ kennt nur\nein Lied:\nMoney, Money, Money"
+        7: "Keine Anfragen?\nSchon mal neu\ngestartet?"
+        8: "Achtung,\nBrautstrauss!\nBitte fangen."
+        9: "Drum prüfe, wer\nsich ewig bindet,\nob er Rabatt findet."
+        10: "Torte ist auch\nein Argument."
+        11: "Schwiegermutter\nkommt auch.\nGrösserer Saal?\nUpgrade!"
+        12: "Ja, ich will\n...ein Premium-Paket."
