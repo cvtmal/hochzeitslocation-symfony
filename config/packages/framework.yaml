@@ -48,7 +48,7 @@ framework:
                     delay: 5000
                     multiplier: 3
                     max_delay: 60000
-            # The sales board (Stats\FlipnoteClient), updated once a night by cron.
+            # The sales board (Stats\FlipnoteClient), published by app:stats:sales-board.
             flipnote.client:
                 base_uri: 'https://flipnote.laravel.cloud'
                 headers:
