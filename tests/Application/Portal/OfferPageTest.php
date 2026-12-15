@@ -62,11 +62,48 @@ final class OfferPageTest extends WebTestCase
         self::assertSame('Alles aus Standard', $crawler->filter('.offer-card--premium .offer-list li')->first()->text());
     }
 
+    public function test_the_hero_names_the_three_prices_and_leads_to_the_registration_and_the_packages(): void
+    {
+        $crawler = $this->client->request('GET', self::PAGE);
+
+        self::assertSame(['Gratis', 'Standard', 'Premium'], $this->texts($crawler, '.offer-hero__package .offer-hero__name'));
+        self::assertSame(
+            ['CHF 0, für immer', 'CHF 250 pro Jahr, zzgl. MWST', 'CHF 650 pro Jahr, zzgl. MWST'],
+            $this->texts($crawler, '.offer-hero__package .offer-hero__price'),
+        );
+        self::assertSame(
+            ['Gratis eintragen /konto/registrieren', 'Pakete und Preise ansehen #pakete'],
+            $crawler->filter('.offer-hero__actions a.btn')->each(static fn (Crawler $a): string => $a->text().' '.$a->attr('href')),
+        );
+        self::assertCount(1, $crawler->filter('main section#pakete'));
+    }
+
+    public function test_each_card_names_its_pin_and_a_paid_button_names_its_package_for_the_form(): void
+    {
+        $crawler = $this->client->request('GET', self::PAGE);
+
+        self::assertSame(['Grauer Pin', 'Normaler Pin', 'Farbiger Pin'], $this->texts($crawler, '.offer-card .offer-card__pin'));
+        // `js/offer-package.js` ticks the radio with this value; Gratis has no radio to tick. The form opens on Standard.
+        self::assertSame(
+            ['standard', 'premium'],
+            $crawler->filter('.offer-card__action a[data-offer-package]')->each(static fn (Crawler $a): string => (string) $a->attr('data-offer-package')),
+        );
+        self::assertSame(
+            ['standard CHF 250 pro Jahr', 'premium CHF 650 pro Jahr'],
+            $crawler->filter('#anfrage .offer-request__choice')->each(
+                static fn (Crawler $choice): string => $choice->filter('input[type="radio"]')->attr('value').' '.$choice->filter('.offer-request__choice-price')->text(),
+            ),
+        );
+        self::assertSame('standard', $crawler->filter('#anfrage input[type="radio"][checked]')->attr('value'));
+    }
+
     public function test_only_the_two_paid_packages_say_that_vat_comes_on_top(): void
     {
         $crawler = $this->client->request('GET', self::PAGE);
 
-        self::assertSame(2, substr_count((string) $this->client->getResponse()->getContent(), 'zzgl. MWST'));
+        // Twice in the hero's price list, twice on the cards; no form partial, label or confirmation adds one.
+        self::assertSame(4, substr_count((string) $this->client->getResponse()->getContent(), 'zzgl. MWST'));
+        self::assertCount(2, $crawler->filter('.offer-card .offer-card__vat'));
         self::assertCount(0, $crawler->filter('.offer-card--free .offer-card__vat'));
         self::assertSame('zzgl. MWST', $crawler->filter('.offer-card--standard .offer-card__vat')->text());
         self::assertSame('zzgl. MWST', $crawler->filter('.offer-card--premium .offer-card__vat')->text());
@@ -115,6 +152,7 @@ final class OfferPageTest extends WebTestCase
             $this->texts($crawler, '#fragen .offer-faq h3'),
         );
         self::assertCount(5, $crawler->filter('#fragen .offer-faq p'));
+        self::assertStringStartsWith('mailto:', (string) $crawler->filter('#fragen .offer-questions__contact a')->attr('href'));
     }
 
     public function test_title_description_and_canonical_are_the_pages_own(): void
@@ -144,6 +182,9 @@ final class OfferPageTest extends WebTestCase
         self::assertSame(['CHF 0, für immer', 'CHF 300 pro Jahr', 'CHF 650 pro Jahr'], $this->texts($crawler, '.offer-card .offer-card__price'));
         // P2: the note is the page's, so an edited price keeps it.
         self::assertSame('zzgl. MWST', $crawler->filter('.offer-card--standard .offer-card__vat')->text());
+        // The hero and the form's tile read the same block as the card.
+        self::assertSame('CHF 300 pro Jahr, zzgl. MWST', $crawler->filter('.offer-hero__package--standard .offer-hero__price')->text());
+        self::assertSame('CHF 300 pro Jahr', $crawler->filter('#anfrage .offer-request__choice-price')->first()->text());
 
         self::assertCount(6, $crawler->filter('.offer-card--free .offer-list li'));
         self::assertCount(12, $crawler->filter('.offer-card--premium .offer-list li'));

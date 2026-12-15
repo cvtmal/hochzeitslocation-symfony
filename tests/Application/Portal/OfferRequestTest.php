@@ -120,7 +120,7 @@ final class OfferRequestTest extends WebTestCase
             $form->filter('input, textarea')->each(static fn (Crawler $field): ?string => $field->attr('name')),
         );
         self::assertSame(['Standard', 'Premium'], $form->filter('fieldset label')->each(static fn (Crawler $label): string => $label->text()));
-        self::assertCount(0, $form->filter('input[type="radio"][checked]'));
+        self::assertSame(['standard'], $form->filter('input[type="radio"][checked]')->each(static fn (Crawler $radio): ?string => $radio->attr('value')));
         self::assertSame('csrf-token', $form->filter('input[name="package_request[_token]"]')->attr('value'));
         self::assertSame('/datenschutz', $form->filter('.inquiry-form__privacy a')->attr('href'));
         self::assertSelectorNotExists('#anfrage [role="alert"]');

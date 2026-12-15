@@ -1,7 +1,9 @@
 {#
     /fuer-locations (#67): the packages and prices for location managers. No variable from the GET; the POST
-    re-render passes request_form (Phase 5). Every text is a `portal` key or a text block of `Portal\Extension\Offer*Block`.
+    re-render passes request_form (Phase 5). Every text is a `portal` key or a text block of `Portal\\Extension\\Offer*Block`.
     Staff text is safe HTML from content_block(), and a captured set stays Markup: no |raw.
+    The look is the canvas "Für Locations: Pakete und Preise" (2026-12-15): hero with the three prices, cards with their
+    pin, extras and terms on a band, questions beside their heading, the request form in one card with its lead.
 #}
 {% extends 'base.html.twig' %}
 
@@ -26,83 +28,114 @@
 {% block canonical %}<link rel="canonical" href="{{ url('portal_offer') }}">{% endblock %}
 
 {% block main %}
+    {#- "zzgl. MWST" is the page's own line on the paid packages, so an edited price cannot lose it (P2). -#}
+    {%- set packages = [
+        {
+            code: 'free',
+            name: 'offer.package.free.name'|trans({}, 'portal'),
+            pin: 'offer.pin.free'|trans({}, 'portal'),
+            price: constant('App\\Portal\\Extension\\OfferPriceFreeBlock::KEY'),
+            vat: false,
+            contents: constant('App\\Portal\\Extension\\OfferContentsFreeBlock::KEY'),
+            defaults: constant('App\\Portal\\Extension\\OfferContentsFreeBlock::DEFAULT_ITEMS'),
+            button: 'offer.button.register'|trans({}, 'portal'),
+            href: path('portal_register'),
+        },
+        {
+            code: 'standard',
+            name: 'offer.package.standard.name'|trans({}, 'portal'),
+            pin: 'offer.pin.standard'|trans({}, 'portal'),
+            price: constant('App\\Portal\\Extension\\OfferPriceStandardBlock::KEY'),
+            vat: true,
+            contents: constant('App\\Portal\\Extension\\OfferContentsStandardBlock::KEY'),
+            defaults: constant('App\\Portal\\Extension\\OfferContentsStandardBlock::DEFAULT_ITEMS'),
+            button: 'offer.button.standard'|trans({}, 'portal'),
+            href: '#anfrage',
+        },
+        {
+            code: 'premium',
+            name: 'offer.package.premium.name'|trans({}, 'portal'),
+            pin: 'offer.pin.premium'|trans({}, 'portal'),
+            price: constant('App\\Portal\\Extension\\OfferPricePremiumBlock::KEY'),
+            vat: true,
+            contents: constant('App\\Portal\\Extension\\OfferContentsPremiumBlock::KEY'),
+            defaults: constant('App\\Portal\\Extension\\OfferContentsPremiumBlock::DEFAULT_ITEMS'),
+            button: 'offer.button.premium'|trans({}, 'portal'),
+            href: '#anfrage',
+        },
+    ] -%}
     <div class="offer">
         <header class="offer__head">
-            <h1 class="offer__title">{{ 'offer.heading'|trans({}, 'portal') }}</h1>
-            {%- set intro -%}{{- content_block(constant('App\\Portal\\Extension\\OfferIntroBlock::KEY')) -}}{%- endset -%}
-            {%- if intro|trim %}
-            <div class="offer__intro offer-staff">{{ intro }}</div>
-            {%- else %}
-            <div class="offer__intro">
-                {%- for key in constant('App\\Portal\\Extension\\OfferIntroBlock::DEFAULT_PARAGRAPHS') %}
-                <p>{{ key|trans({}, 'portal') }}</p>
-                {%- endfor %}
+            <div class="offer-hero">
+                <div class="offer-hero__text">
+                    <span class="tag offer-hero__tag">{{ 'offer.tag'|trans({}, 'portal') }}</span>
+                    <h1 class="offer__title">{{ 'offer.heading'|trans({}, 'portal') }}</h1>
+                    {%- set intro -%}{{- content_block(constant('App\\Portal\\Extension\\OfferIntroBlock::KEY')) -}}{%- endset -%}
+                    {%- if intro|trim %}
+                    <div class="offer__intro offer-staff">{{ intro }}</div>
+                    {%- else %}
+                    <div class="offer__intro">
+                        {%- for key in constant('App\\Portal\\Extension\\OfferIntroBlock::DEFAULT_PARAGRAPHS') %}
+                        <p>{{ key|trans({}, 'portal') }}</p>
+                        {%- endfor %}
+                    </div>
+                    {%- endif %}
+                    <p class="offer-hero__actions">
+                        {%- include 'components/_button.html.twig' with {label: 'offer.button.register'|trans({}, 'portal'), href: path('portal_register'), size: 'lg'} only -%}
+                        {%- include 'components/_button.html.twig' with {label: 'offer.button.packages'|trans({}, 'portal'), href: '#pakete', variant: 'secondary', size: 'lg'} only -%}
+                    </p>
+                </div>
+                <div class="offer-hero__packages">
+                    <p class="offer-hero__label">{{ 'offer.packages.heading'|trans({}, 'portal') }}</p>
+                    <ul class="offer-hero__list">
+                        {%- for package in packages %}
+                        <li class="offer-hero__package offer-hero__package--{{ package.code }}">
+                            {{- icon('map-pin') -}}
+                            <span><span class="offer-hero__name">{{ package.name }}</span><span class="offer-hero__price">{{ content_text(package.price) }}{% if package.vat %}, {{ 'offer.vat_note'|trans({}, 'portal') }}{% endif %}</span></span>
+                        </li>
+                        {%- endfor %}
+                    </ul>
+                </div>
             </div>
-            {%- endif %}
         </header>
 
         <section class="offer__section" id="pakete">
             <h2 class="offer__heading">{{ 'offer.packages.heading'|trans({}, 'portal') }}</h2>
             <ul class="offer-cards">
-                {#- "zzgl. MWST" is the page's own line on the paid cards, so an edited price cannot lose it (P2). -#}
-                {%- for package in [
-                    {
-                        code: 'free',
-                        name: 'offer.package.free.name'|trans({}, 'portal'),
-                        price: constant('App\\Portal\\Extension\\OfferPriceFreeBlock::KEY'),
-                        vat: false,
-                        contents: constant('App\\Portal\\Extension\\OfferContentsFreeBlock::KEY'),
-                        defaults: constant('App\\Portal\\Extension\\OfferContentsFreeBlock::DEFAULT_ITEMS'),
-                        button: 'offer.button.register'|trans({}, 'portal'),
-                        href: path('portal_register'),
-                    },
-                    {
-                        code: 'standard',
-                        name: 'offer.package.standard.name'|trans({}, 'portal'),
-                        price: constant('App\\Portal\\Extension\\OfferPriceStandardBlock::KEY'),
-                        vat: true,
-                        contents: constant('App\\Portal\\Extension\\OfferContentsStandardBlock::KEY'),
-                        defaults: constant('App\\Portal\\Extension\\OfferContentsStandardBlock::DEFAULT_ITEMS'),
-                        button: 'offer.button.standard'|trans({}, 'portal'),
-                        href: '#anfrage',
-                    },
-                    {
-                        code: 'premium',
-                        name: 'offer.package.premium.name'|trans({}, 'portal'),
-                        price: constant('App\\Portal\\Extension\\OfferPricePremiumBlock::KEY'),
-                        vat: true,
-                        contents: constant('App\\Portal\\Extension\\OfferContentsPremiumBlock::KEY'),
-                        defaults: constant('App\\Portal\\Extension\\OfferContentsPremiumBlock::DEFAULT_ITEMS'),
-                        button: 'offer.button.premium'|trans({}, 'portal'),
-                        href: '#anfrage',
-                    },
-                ] %}
+                {%- for package in packages %}
                 <li class="offer-card offer-card--{{ package.code }}">
+                    <p class="offer-card__pin">{{ icon('map-pin') }}<span>{{ package.pin }}</span></p>
                     <h3 class="offer-card__name">{{ package.name }}</h3>
                     <p class="offer-card__price">{{ content_text(package.price) }}</p>
                     {%- if package.vat %}
                     <p class="offer-card__vat">{{ 'offer.vat_note'|trans({}, 'portal') }}</p>
                     {%- endif %}
                     <div class="offer-card__contents">{{ _self.items(package.contents, package.defaults) }}</div>
-                    <p class="offer-card__action">{% include 'components/_button.html.twig' with {label: package.button, href: package.href, size: 'lg'} only %}</p>
+                    <p class="offer-card__action">{% include 'components/_button.html.twig' with {label: package.button, href: package.href, size: 'lg', variant: package.vat ? 'primary' : 'secondary', attributes: package.vat ? {'data-offer-package': package.code} : {}} only %}</p>
                 </li>
                 {%- endfor %}
             </ul>
             <p class="offer__claim">{{ 'offer.claim.lead'|trans({}, 'portal') }} <a href="{{ path('portal_claims_search') }}">{{ 'offer.button.claim'|trans({}, 'portal') }}</a></p>
         </section>
 
-        <section class="offer__section" id="angebote">
-            <h2 class="offer__heading">{{ 'offer.offers.heading'|trans({}, 'portal') }}</h2>
-            {{ _self.items(constant('App\\Portal\\Extension\\OfferOffersBlock::KEY'), constant('App\\Portal\\Extension\\OfferOffersBlock::DEFAULT_ITEMS')) }}
-        </section>
+        <div class="offer__band">
+            <div class="offer__band-inner">
+                <section class="offer-panel" id="angebote">
+                    <h2 class="offer__heading">{{ 'offer.offers.heading'|trans({}, 'portal') }}</h2>
+                    {{ _self.items(constant('App\\Portal\\Extension\\OfferOffersBlock::KEY'), constant('App\\Portal\\Extension\\OfferOffersBlock::DEFAULT_ITEMS')) }}
+                </section>
+                <section class="offer-panel" id="vertrag">
+                    <h2 class="offer__heading">{{ 'offer.terms.heading'|trans({}, 'portal') }}</h2>
+                    {{ _self.items(constant('App\\Portal\\Extension\\OfferTermsBlock::KEY'), constant('App\\Portal\\Extension\\OfferTermsBlock::DEFAULT_ITEMS')) }}
+                </section>
+            </div>
+        </div>
 
-        <section class="offer__section" id="vertrag">
-            <h2 class="offer__heading">{{ 'offer.terms.heading'|trans({}, 'portal') }}</h2>
-            {{ _self.items(constant('App\\Portal\\Extension\\OfferTermsBlock::KEY'), constant('App\\Portal\\Extension\\OfferTermsBlock::DEFAULT_ITEMS')) }}
-        </section>
-
-        <section class="offer__section" id="fragen">
-            <h2 class="offer__heading">{{ 'offer.faq.heading'|trans({}, 'portal') }}</h2>
+        <section class="offer__section offer-questions" id="fragen">
+            <div class="offer-questions__head">
+                <h2 class="offer__heading">{{ 'offer.faq.heading'|trans({}, 'portal') }}</h2>
+                <p class="offer-questions__contact">{{ 'offer.faq.contact'|trans({}, 'portal') }} <a href="mailto:{{ site_contact_email }}">{{ site_contact_email }}</a></p>
+            </div>
             {%- set faq -%}{{- content_block(constant('App\\Portal\\Extension\\OfferFaqBlock::KEY')) -}}{%- endset -%}
             {%- if faq|trim %}
             <div class="offer-faq offer-staff">{{ faq }}</div>
@@ -117,8 +150,20 @@
         </section>
 
         <section class="offer__section offer-request" id="anfrage">
-            <h2 class="offer__heading">{{ 'offer.request.heading'|trans({}, 'portal') }}</h2>
-            {{ offer_request_form(request_form ?? null) }}
+            <div class="offer-request__card">
+                <div class="offer-request__head">
+                    <h2 class="offer__heading">{{ 'offer.request.heading'|trans({}, 'portal') }}</h2>
+                    <p class="offer-request__lead">{{ 'offer.request.lead'|trans({}, 'portal') }}</p>
+                    <ul class="offer-list offer-request__promises">
+                        <li>{{ 'offer.offers.default.trial'|trans({}, 'portal') }}</li>
+                        <li>{{ 'offer.terms.default.duration'|trans({}, 'portal') }}</li>
+                        <li>{{ 'offer.terms.default.notice'|trans({}, 'portal') }}</li>
+                    </ul>
+                </div>
+                <div class="offer-request__form">{{ offer_request_form(request_form ?? null) }}</div>
+            </div>
         </section>
     </div>
 {% endblock %}
+
+{% block scripts %}<script type="module" src="{{ asset('js/offer-package.js') }}"></script>{% endblock %}

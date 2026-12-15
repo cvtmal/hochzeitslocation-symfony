@@ -390,12 +390,20 @@ offer:
     meta_description: 'Trag deine Hochzeitslocation gratis ein oder wähle Standard oder Premium: Pakete, Preise und Leistungen für Locations auf einen Blick.'
     heading: Pakete und Preise für Locations
     intro:
-        default: 'Zeig deine Location den Paaren, die in der Schweiz ihren Ort für die Hochzeit suchen. Der Eintrag ist gratis, und mit Standard oder Premium zeigst du mehr und stehst weiter oben.'
+        default: 'Zeig deine Location den Paaren, die in der Schweiz ihren Ort für die Hochzeit suchen. Der Gratis-Eintrag kostet CHF 0 und bleibt gratis. Mit Standard für CHF 250 oder Premium für CHF 650 pro Jahr zeigst du mehr und stehst weiter oben.'
+    # The pill over the h1.
+    tag: Für Locations
+    # A card's line beside its pin: what the venue's pin on the map looks like in that package.
+    pin:
+        free: Grauer Pin
+        standard: Normaler Pin
+        premium: Farbiger Pin
     vat_note: zzgl. MWST
     packages:
         heading: Die drei Pakete
     button:
         register: Gratis eintragen
+        packages: Pakete und Preise ansehen
         claim: Eintrag übernehmen
         standard: Standard anfragen
         premium: Premium anfragen
@@ -461,6 +469,8 @@ offer:
             notice: Kündigung 1 Monat vor Ablauf
     faq:
         heading: Häufige Fragen
+        # In front of the mailto link beside the questions.
+        contact: 'Deine Frage ist nicht dabei? Schreib uns:'
         default:
             free_cost:
                 question: Was kostet der Gratis-Eintrag?
@@ -479,6 +489,7 @@ offer:
                 answer: 'Dann musst du sie nicht neu erfassen. Erstelle ein Konto, suche deine Location über «Eintrag übernehmen» und frag den Zugriff an. Unser Team prüft die Anfrage und schaltet dich frei.'
     request:
         heading: Paket anfragen
+        lead: Nach deiner Anfrage melden wir uns bei dir und schicken dir die Rechnung für das gewählte Paket. Online bezahlst du nichts.
     # The rows of the back office's text-block list, in the page's order.
     blocks:
         intro:

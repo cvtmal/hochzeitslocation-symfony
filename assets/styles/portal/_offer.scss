@@ -3,8 +3,10 @@
 @use '../abstracts/staff-text';
 @use '../venues/detail/shared';
 
-// /fuer-locations (#67): three package cards, then extras, contract terms, questions and the request form. No board
-// draws this page, so it is built from what the others have: the detail page's frame and card, the legal pages' head.
+// /fuer-locations (#67), drawn on the canvas "Für Locations: Pakete und Preise" (2026-12-15): a hero that names the
+// three prices, the package cards with their pin, extras and terms as two cards on a band, the questions beside their
+// heading, and the request form in one card with its lead. It is built from what the other pages have: the detail
+// page's frame and card, the overlays' circles, the inquiry form's fields.
 
 // A list of what a package holds. The mark hangs in the padding, so an item with a link or bold text still wraps as one
 // run of text, which a flex row would cut into pieces.
@@ -30,35 +32,149 @@
 }
 
 .offer {
-    @include shared.frame;
-
     padding-block: var(--space-16) var(--space-64);
+}
+
+.offer__head,
+.offer__section,
+.offer__band-inner {
+    @include shared.frame;
+}
+
+// The overlays' ground and circles (`layout/_header.scss`), as a card: the page's one decorated surface.
+.offer-hero {
+    display: grid;
+    gap: var(--space-24);
+    padding: var(--space-24);
+    border-radius: var(--radius-card);
+    background:
+        radial-gradient(circle 9.375rem at 100% 0, var(--c-overlay-circle) 99.5%, transparent),
+        radial-gradient(circle 6.875rem at 0 100%, var(--c-overlay-circle) 99.5%, transparent),
+        var(--c-surface-alt);
 
     @include bp.up(md) {
-        padding-top: var(--space-40);
+        gap: var(--space-40);
+        padding: var(--space-40);
+    }
+
+    @include bp.up(lg) {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        align-items: center;
+        padding: var(--space-64);
     }
 }
 
-// 45.5rem is the legal pages' column: running text never spans the whole frame.
-.offer__head {
-    max-width: 45.5rem;
+.offer-hero__text {
+    display: grid;
+    gap: var(--space-16);
+    justify-items: start;
+}
+
+// `.tag`'s own ground is the hero's.
+.offer-hero__tag {
+    background: var(--c-surface-raised);
 }
 
 .offer__title {
-    margin-bottom: var(--space-16);
+    margin: 0;
     font-size: var(--fs-h1);
     line-height: var(--lh-h1);
 }
 
-.offer__intro p {
-    margin: 0;
+// 35rem keeps the running text to a readable line beside the price card.
+.offer__intro {
+    max-width: 35rem;
 
-    + p {
-        margin-top: var(--space-12);
+    p {
+        margin: 0;
+
+        + p {
+            margin-top: var(--space-12);
+        }
     }
 }
 
-.offer__section {
+.offer-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-16);
+    margin: var(--space-16) 0 0;
+
+    // White, so the outline button reads on the hero's ground and on its circle; its hover keeps the soft pink.
+    .btn--secondary {
+        background: var(--c-surface-raised);
+    }
+}
+
+.offer-hero__packages {
+    @include shared.card;
+}
+
+.offer-hero__label,
+.offer-card__pin {
+    color: var(--c-ink-muted);
+    font-size: var(--fs-tag);
+    font-weight: var(--fw-semibold);
+    line-height: var(--lh-tag);
+}
+
+.offer-hero__label {
+    margin: 0 0 var(--space-24);
+}
+
+.offer-hero__list {
+    display: grid;
+    gap: var(--space-24);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.offer-hero__package {
+    display: flex;
+    gap: var(--space-16);
+}
+
+.offer-hero__package .icon,
+.offer-card__pin .icon {
+    width: 2rem;
+    height: 2rem;
+}
+
+.offer-hero__name,
+.offer-hero__price {
+    display: block;
+}
+
+.offer-hero__name {
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-h3);
+}
+
+.offer-hero__price {
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+}
+
+// A package's pin as the map draws it: grey, the normal one, the coloured one. The words beside it say the same.
+.offer-hero__package--free .icon,
+.offer-card--free .offer-card__pin .icon {
+    color: var(--c-map-line);
+}
+
+.offer-hero__package--standard .icon,
+.offer-card--standard .offer-card__pin .icon {
+    color: var(--c-ink);
+}
+
+.offer-hero__package--premium .icon,
+.offer-card--premium .offer-card__pin .icon {
+    color: var(--c-accent);
+}
+
+.offer__section,
+.offer__band {
     margin-top: var(--space-40);
 
     @include bp.up(md) {
@@ -67,30 +183,31 @@
 }
 
 .offer__heading {
-    margin-bottom: var(--space-24);
+    margin: 0 0 var(--space-24);
     font-size: var(--fs-h2);
     line-height: var(--lh-h2);
 }
 
 .offer__claim {
     margin: var(--space-24) 0 0;
+}
 
-    a {
-        display: inline-flex;
-        align-items: center;
-        min-height: 2.75rem;
-        color: var(--c-accent-strong);
-        font-weight: var(--fw-semibold);
-        text-decoration: underline;
-        text-underline-offset: 3px;
+.offer__claim a,
+.offer-questions__contact a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--c-accent-strong);
+    font-weight: var(--fw-semibold);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 
-        &:hover {
-            color: var(--c-ink);
-        }
+    &:hover {
+        color: var(--c-ink);
+    }
 
-        @include bp.up(md) {
-            min-height: var(--space-24);
-        }
+    @include bp.up(md) {
+        min-height: var(--space-24);
     }
 }
 
@@ -114,16 +231,27 @@
     @include shared.card;
 }
 
-.offer-card__name {
-    font-size: var(--fs-h3);
-    line-height: var(--lh-h3);
+.offer-card__pin {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    margin: 0 0 var(--space-16);
 }
 
+.offer-card__name {
+    margin: 0;
+    font-size: var(--fs-h2);
+    line-height: var(--lh-h2);
+}
+
+// 30/38 at every width: the scale's h1 grows to 40 px from 768, which "CHF 250 pro Jahr" cannot take in a third of
+// the frame. A price is the one place for `--c-ink-strong`.
 .offer-card__price {
     margin: var(--space-8) 0 0;
-    font-size: var(--fs-h2);
+    color: var(--c-ink-strong);
+    font-size: 1.875rem;
     font-weight: var(--fw-bold);
-    line-height: var(--lh-h2);
+    line-height: 2.375rem;
     overflow-wrap: anywhere;
 }
 
@@ -134,9 +262,20 @@
     line-height: var(--lh-small);
 }
 
+// Three abreast, Gratis keeps the VAT line's height free, so the three rules and lists start on one line.
+.offer-card--free .offer-card__price {
+    @include bp.up(lg) {
+        margin-bottom: var(--lh-small);
+    }
+}
+
 .offer-card__contents {
     flex: 1;
     margin-top: var(--space-24);
+    padding-top: var(--space-24);
+    border-top: 1px solid var(--c-line-soft);
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
 }
 
 .offer-card__action {
@@ -145,6 +284,29 @@
     .btn {
         width: 100%;
     }
+}
+
+// Extras and terms: two cards on the alternate ground, edge to edge.
+.offer__band {
+    padding-block: var(--space-40);
+    background: var(--c-surface-alt);
+
+    @include bp.up(md) {
+        padding-block: var(--space-64);
+    }
+}
+
+.offer__band-inner {
+    display: grid;
+    gap: var(--space-24);
+
+    @include bp.up(md) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.offer-panel {
+    @include shared.card;
 }
 
 .offer-list {
@@ -160,9 +322,30 @@
     }
 }
 
-// Default and staff text alike: a question is a heading, its answer the paragraphs under it.
+// The heading and the contact line stand beside the questions from 1024 px.
+.offer-questions {
+    display: grid;
+    gap: var(--space-24);
+
+    @include bp.up(lg) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        gap: var(--space-40);
+    }
+}
+
+.offer-questions__head .offer__heading {
+    margin-bottom: var(--space-16);
+}
+
+.offer-questions__contact {
+    margin: 0;
+}
+
+// Default and staff text alike: a question is a heading, its answer the paragraphs under it. A soft rule opens every
+// question and closes the list, so the flat markup of staff Markdown gets the same rows.
 .offer-faq {
-    max-width: 45.5rem;
+    padding-bottom: var(--space-24);
+    border-bottom: 1px solid var(--c-line-soft);
 
     h2,
     h3,
@@ -170,6 +353,8 @@
     h5,
     h6 {
         margin: var(--space-24) 0 var(--space-4);
+        padding-top: var(--space-24);
+        border-top: 1px solid var(--c-line-soft);
         font-size: var(--fs-h3);
         line-height: var(--lh-h3);
     }
@@ -187,8 +372,51 @@
     }
 }
 
-// The request form is the inquiry form's card and fields (`inquiries/_form.scss`); only the package choice and the
-// confirmation's heading are this page's own.
+// The request: one card, the lead beside the form from 1024 px. The form partial brings the inquiry form's card
+// (`inquiries/_form.scss`), which this card replaces; the fields stay the inquiry form's.
+.offer-request {
+    .inquiry-form {
+        padding: 0;
+        border-radius: 0;
+        background: none;
+    }
+}
+
+.offer-request__card {
+    display: grid;
+    gap: var(--space-32);
+    padding: var(--space-24);
+    border-radius: var(--radius-card);
+    background: var(--c-surface-raised);
+
+    @include bp.up(md) {
+        padding: var(--space-40);
+    }
+
+    @include bp.up(lg) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        gap: var(--space-40);
+    }
+}
+
+// Five lines for an optional message; the inquiry form's own height is for the letter a couple writes.
+.offer-request textarea.inquiry-form__control {
+    min-height: 9.25rem;
+}
+
+.offer-request__head .offer__heading {
+    margin-bottom: var(--space-16);
+}
+
+.offer-request__lead {
+    margin: 0 0 var(--space-24);
+}
+
+.offer-request__promises {
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+}
+
 .offer-request__packages {
     margin: 0;
     padding: 0;
@@ -201,24 +429,56 @@
 }
 
 .offer-request__choices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-8) var(--space-24);
+    display: grid;
+    gap: var(--space-16);
+
+    @include bp.up(sm) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
-// 44 px high, so a choice is a fair target for a thumb.
+// A package as a tile: the radio, its label and under it the price. The label's ::after covers the tile, so all of it
+// ticks the radio. Chosen, it reads as every selected state does: soft ground, 2 px edge drawn inside, ink text.
 .offer-request__choice {
-    display: inline-flex;
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-12);
     align-items: center;
-    gap: var(--space-8);
-    min-height: 2.75rem;
+    padding: var(--space-16) var(--space-24);
+    border-radius: var(--radius-image);
+    background: var(--c-surface-alt);
+
+    &:has(:checked) {
+        background: var(--c-accent-soft);
+        box-shadow: inset 0 0 0 2px var(--c-accent-strong);
+    }
 
     input {
+        grid-row: span 2;
         width: 1.25rem;
         height: 1.25rem;
         margin: 0;
         accent-color: var(--c-accent-strong);
     }
+
+    label {
+        font-weight: var(--fw-bold);
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            cursor: pointer;
+        }
+    }
+}
+
+.offer-request__choice-price {
+    grid-column: 2;
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
 }
 
 .offer-request__sent-title {

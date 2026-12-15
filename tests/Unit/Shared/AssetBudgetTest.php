@@ -28,6 +28,7 @@ final class AssetBudgetTest extends TestCase
         'venues/detail/show.html.twig',
         'favorites/merkliste.html.twig',
         'search/nearby.html.twig',
+        'site/offer/show.html.twig',
     ];
 
     /** Templates outside PAGES that load public scripts, which count as measured there. */

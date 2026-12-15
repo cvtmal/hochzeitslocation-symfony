@@ -16,6 +16,11 @@
 {% endmacro %}
 {% import _self as request %}
 {% set package_errors = form.package.vars.errors %}
+{#- A tile shows its package's price, the same text block as the card above. -#}
+{% set package_prices = {
+    standard: content_text(constant('App\\Portal\\Extension\\OfferPriceStandardBlock::KEY')),
+    premium: content_text(constant('App\\Portal\\Extension\\OfferPricePremiumBlock::KEY')),
+} %}
 <div class="inquiry-form">
     {% if not form.vars.valid %}
         <div class="inquiry-form__summary" role="alert">
@@ -33,7 +38,7 @@
             <legend class="inquiry-form__label">{{ 'offer.form.field.package'|trans({}, 'portal') }}</legend>
             <div class="offer-request__choices">
                 {% for choice in form.package %}
-                    <span class="offer-request__choice">{{ form_widget(choice) }}{{ form_label(choice) }}</span>
+                    <span class="offer-request__choice">{{ form_widget(choice) }}{{ form_label(choice) }}<span class="offer-request__choice-price">{{ package_prices[choice.vars.value] ?? '' }}</span></span>
                 {% endfor %}
             </div>
             {% if package_errors|length > 0 %}<p class="inquiry-form__error" id="{{ form.package.vars.id }}_error">{{ icon('info', {class: 'icon--sm'}) }}<span>{% for error in package_errors %}{{ error.message }}{% if not loop.last %} {% endif %}{% endfor %}</span></p>{% endif %}
