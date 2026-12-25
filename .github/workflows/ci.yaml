@@ -24,15 +24,16 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  checks:
+  lint:
     runs-on: ubuntu-24.04
     env:
       CI: true
     steps:
       - uses: actions/checkout@v7
 
-      - name: Start php and database
-        run: docker compose up -d --build --wait php database
+      - uses: ./.github/actions/start-stack
+        with:
+          save-cache: 'true'
 
       - name: Install dependencies
         run: make vendor
@@ -43,11 +44,41 @@ jobs:
       - name: Lint (coding standards, PHPStan + architecture rules)
         run: make lint
 
-      - name: Tests (prepares the test database first)
-        run: make test
+      - name: Admin UI tests (Vitest)
+        run: make admin-test
 
-      - name: Byte budgets (S11)
-        run: make perf-check
+  # The PHPUnit suite, dealt out over parallel jobs by tests/ci-shard.sh. The byte budgets (S11,
+  # `make perf-check`) are part of the suite, so they have no step of their own.
+  tests:
+    name: tests ${{ matrix.shard }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]
+    env:
+      CI: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/start-stack
+
+      - name: Install dependencies
+        run: make vendor
+
+      - name: Install admin UI dependencies
+        run: make admin-install
+
+      - name: Tests (prepares the test database first)
+        run: make test-shard SHARD=${{ matrix.shard }}
+
+      # The time of every test, for the weights in tests/ci-shard.sh.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: junit-${{ strategy.job-index }}
+          path: var/junit.xml
+          retention-days: 7
 
   # #20: the production tarball is built here, because the server has no Node, no Sass and a different
   # PHP. deploy.yaml builds the same way and ships the file over SSH. bin/build-release installs the
@@ -59,8 +90,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Start php and database
-        run: docker compose up -d --build --wait php database
+      - uses: ./.github/actions/start-stack
 
       - name: Build the release tarball and boot it with APP_ENV=prod
         run: make release-check
@@ -83,15 +113,16 @@ jobs:
         run: |
           set -- bin/build-release bin/deploy bin/deploy-gate bin/warm-cache bin/cron-lock.sh \
             bin/cron-midnight bin/cron-cache-guard bin/cron-daily bin/prod-import bin/pull-media-backup \
-            deploy/probe.sh tests/Deploy/*.sh
+            deploy/probe.sh tests/ci-shard.sh tests/Deploy/*.sh
           shellcheck --shell=sh -x "$@"
           for script in "$@"; do dash -n "$script"; done
 
       - name: Lint the workflows
         run: make workflow-lint
 
-      - name: Start php
-        run: docker compose up -d --build --wait php
+      - uses: ./.github/actions/start-stack
+        with:
+          services: php
 
       - name: Run the scripts against a throwaway tree, and the .htaccess against Apache
         run: make deploy-test

@@ -1,0 +1,56 @@
+#!/bin/sh
+# Runs one share of the test files: `sh tests/ci-shard.sh 2/8` is the second of eight CI jobs. Each file
+# belongs to exactly one shard. The file sets are those of phpunit.dist.xml.
+#
+# The slowest files come first and each file goes to the shard with the least work so far. The weights
+# are seconds in CI; a file that is not listed counts as half a second. When one job takes much longer than the
+# others, read its `junit-*` artifact and correct the list. A stale list only costs balance.
+#
+#   sh tests/ci-shard.sh --list 2/8    prints the files instead
+set -eu
+
+list=
+[ "$1" != --list ] || { list=1; shift; }
+shard="${1%/*}"
+total="${1#*/}"
+[ "$shard" -ge 1 ] && [ "$shard" -le "$total" ]
+
+files="$({
+    find tests/Unit tests/Integration tests/Application -name '*Test.php'
+    find tests/Architecture -name '*ProbeTest.php'
+} | awk '
+    BEGIN {
+        weight["tests/Application/Admin/AdminRoutesAreProtectedTest.php"] = 65
+        weight["tests/Application/Cms/VenueEditorTest.php"] = 32
+        weight["tests/Integration/Venues/RegionsStoryTest.php"] = 32
+        weight["tests/Integration/Search/ListingQueryPerformanceTest.php"] = 30
+        weight["tests/Application/Cms/VenueCardsValidationTest.php"] = 23
+        weight["tests/Integration/Venues/DemoStoryTest.php"] = 21
+        weight["tests/Integration/Search/FilterSetDemoTest.php"] = 21
+        weight["tests/Application/Shared/PublicCacheHeadersTest.php"] = 17
+        weight["tests/Application/Search/NearbyHtmlBudgetTest.php"] = 17
+        weight["tests/Integration/Cms/VenueCardFormsTest.php"] = 13
+        weight["tests/Application/Portal/LocationCardsTest.php"] = 8
+        weight["tests/Application/Inquiries/SubmitInquiryControllerTest.php"] = 7
+        weight["tests/Integration/Shared/RateLimiterLockTest.php"] = 7
+        weight["tests/Integration/Venues/VenueSchemaMigrationTest.php"] = 7
+        weight["tests/Application/Crm/InquiryInboxTest.php"] = 6
+    }
+    { print ($0 in weight ? weight[$0] : 0.5), $0 }
+' | LC_ALL=C sort -k1,1nr -k2 | awk -v shard="$shard" -v total="$total" '
+    {
+        least = 1
+        for (i = 2; i <= total; i++) if (load[i] + 0 < load[least] + 0) least = i
+        load[least] += $1
+        if (least == shard) print $2
+    }
+')"
+[ -n "$files" ]
+
+if [ -n "$list" ]; then
+    printf '%s\n' "$files"
+    exit 0
+fi
+
+# shellcheck disable=SC2086 # One argument per file.
+exec php -d opcache.enable_cli=1 -d opcache.revalidate_freq=0 vendor/bin/phpunit --log-junit var/junit.xml $files

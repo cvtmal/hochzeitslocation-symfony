@@ -1,0 +1,38 @@
+name: Start the Compose stack
+description: Takes the PHP image from the build cache and starts the services with compose.ci.yaml.
+
+inputs:
+  services:
+    description: The Compose services to start
+    default: php database
+  save-cache:
+    description: Write the image layers back to the cache. One job per run is enough.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: docker/setup-buildx-action@v4
+
+    - name: Build the PHP image, or take it from the cache
+      uses: docker/build-push-action@v7
+      env:
+        DOCKER_BUILD_RECORD_UPLOAD: 'false'
+        DOCKER_BUILD_SUMMARY: 'false'
+      with:
+        context: docker/php
+        load: true
+        tags: hochzeitslocation-ci-php
+        cache-from: type=gha,scope=php
+        cache-to: ${{ inputs.save-cache == 'true' && 'type=gha,scope=php' || '' }}
+
+    # Every later `docker compose` call of the job reads the same two files, the scripts' calls included.
+    - name: Start ${{ inputs.services }}
+      shell: bash
+      env:
+        SERVICES: ${{ inputs.services }}
+      run: |
+        echo "COMPOSE_FILE=compose.yaml:compose.ci.yaml" >> "$GITHUB_ENV"
+        export COMPOSE_FILE=compose.yaml:compose.ci.yaml
+        # shellcheck disable=SC2086 # Several services.
+        docker compose up -d --wait $SERVICES
