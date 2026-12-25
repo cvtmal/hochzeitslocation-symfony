@@ -34,7 +34,7 @@ Never run `composer` or `bin/console` on the host. The host has a different PHP 
 | `make admin-test` / `make admin-lint` | Vitest / ESLint on `admin-ui/` |
 | `make lighthouse URL=/path ADMIN=1` / `make validate-html URL=/path ADMIN=1` | The same tools logged in as the dev admin (dev only) |
 | `make lighthouse URL=/konto PORTAL=1` / `make validate-html URL=/konto PORTAL=1` | The same tools logged in as the dev manager (dev only, after `make seed`) |
-| `make perf-check` | Byte budgets of S11 through `phpunit --group budget` (CSS, JS, HTML, fonts, admin); needs no perf stack, runs in CI |
+| `make perf-check` | Byte budgets of S11 through `phpunit --group budget` (CSS, JS, HTML, fonts, admin); needs no perf stack; part of `make test` and of CI |
 | `make perf-up` / `make perf-seed [TIMES=10]` / `make perf-run MODE=uncached\|all` / `make perf-lighthouse URL=/path` / `make perf-down` | Prod-mode perf stack on :8096: start and prepare it (rerun after a code change), copy the lane's seeded database (`TIMES=10` for k6, ×1 for Lighthouse), k6 into `var/perf/`, Lighthouse 3×, stop and delete its volumes. Method and figures: `docs/performance-baseline.md` |
 | `make release-check` | Build the release tarball and boot it with `APP_ENV=prod` (CI job `release`) |
 | `make deploy-test` | Run the deploy, cron and import scripts against a throwaway tree, and `public/.htaccess` against Apache |
@@ -154,7 +154,7 @@ Host ports default to 8080 (nginx), 5432 (Postgres) and 8025 (Mailpit), the main
 
 ## CI
 
-`.github/workflows/ci.yaml` starts the same Compose `php` + `database` services and runs `make vendor`, `make lint`, `make test`. `make lint` passing locally means CI lint passes. Pre-commit (`.pre-commit-config.yaml`) runs `make cs-fix` and `make phpstan`; activate with `brew install pre-commit && pre-commit install`.
+`.github/workflows/ci.yaml` starts the same Compose `php` + `database` services (with `compose.ci.yaml`: cached PHP image, database in memory). The job `lint` runs `make lint` and `make admin-test`; the PHPUnit suite is split by file over the parallel jobs `tests n/6` (`make test-shard SHARD=n/6`), so a test must not depend on another test file having run. `make lint` passing locally means CI lint passes. Pre-commit (`.pre-commit-config.yaml`) runs `make cs-fix` and `make phpstan`; activate with `brew install pre-commit && pre-commit install`.
 
 ## Order of work
 

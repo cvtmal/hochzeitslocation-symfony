@@ -1,0 +1,12 @@
+# CI only (.github/actions/start-stack): the PHP image comes from the build cache, and the database is
+# thrown away after the job, so it lives in memory and never waits for a disk.
+services:
+  php:
+    image: hochzeitslocation-ci-php
+    pull_policy: never
+
+  database:
+    command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+    volumes: !override
+      - type: tmpfs
+        target: /var/lib/postgresql

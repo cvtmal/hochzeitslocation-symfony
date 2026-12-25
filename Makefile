@@ -3,6 +3,10 @@
 # GitHub Actions sets CI=true; there is no TTY there, so exec needs -T.
 EXEC := docker compose exec $(if $(CI),-T,) php
 CONSOLE := $(EXEC) php bin/console
+# Tests need no debugger, and a loaded Xdebug slows every one of them down. `make test XDEBUG_MODE=debug` brings it back.
+XDEBUG_MODE ?= off
+TEST_EXEC := docker compose exec -e XDEBUG_MODE=$(XDEBUG_MODE) $(if $(CI),-T,) php
+PHPUNIT := $(TEST_EXEC) php -d opcache.enable_cli=1 -d opcache.revalidate_freq=0 vendor/bin/phpunit
 NODE := docker compose --profile tools run --rm $(if $(CI),-T,) node
 
 .PHONY: help build up down logs init sh vendor sf cache-clear \
@@ -80,14 +84,18 @@ seed: ## Import towns and load the demo data (Foundry story "main") into the dev
 
 ## —— Tests ——
 test: sass db-test admin-build ## Run all test suites (PHPUnit, then Vitest)
-	$(EXEC) php vendor/bin/phpunit
+	$(PHPUNIT)
 	$(MAKE) admin-test
 
+.PHONY: test-shard
+test-shard: sass db-test admin-build ## One part of PHPUnit, as in CI: make test-shard SHARD=2/6
+	$(TEST_EXEC) sh tests/ci-shard.sh $(SHARD)
+
 test-short: sass admin-build ## Run PHPUnit, stop on first failure
-	$(EXEC) php vendor/bin/phpunit --stop-on-defect
+	$(PHPUNIT) --stop-on-defect
 
 perf-check: sass db-test admin-build ## Byte budgets (S11): CSS, JS, HTML, fonts, admin
-	$(EXEC) php vendor/bin/phpunit --group budget
+	$(PHPUNIT) --group budget
 
 ## —— Quality ——
 cs-check: ## Check coding standards
