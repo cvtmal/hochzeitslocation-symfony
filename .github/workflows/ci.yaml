@@ -72,6 +72,14 @@ jobs:
       - name: Tests (prepares the test database first)
         run: make test-shard SHARD=${{ matrix.shard }}
 
+      # The time of every test, for the weights in tests/ci-shard.sh.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: junit-${{ strategy.job-index }}
+          path: var/junit.xml
+          retention-days: 7
+
   # #20: the production tarball is built here, because the server has no Node, no Sass and a different
   # PHP. deploy.yaml builds the same way and ships the file over SSH. bin/build-release installs the
   # admin UI's packages itself, so this job has no step for them.

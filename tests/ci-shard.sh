@@ -15,4 +15,4 @@ files="$({
 [ -n "$files" ]
 
 # shellcheck disable=SC2086 # One argument per file.
-exec php -d opcache.enable_cli=1 -d opcache.revalidate_freq=0 vendor/bin/phpunit $files
+exec php -d opcache.enable_cli=1 -d opcache.revalidate_freq=0 vendor/bin/phpunit --log-junit var/junit.xml $files
