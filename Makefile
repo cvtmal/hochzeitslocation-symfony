@@ -89,7 +89,7 @@ test: sass db-test admin-build ## Run all test suites (PHPUnit, then Vitest)
 	$(MAKE) admin-test
 
 .PHONY: test-shard
-test-shard: sass db-test admin-build ## One part of PHPUnit, as in CI: make test-shard SHARD=2/6
+test-shard: sass db-test admin-build ## One part of PHPUnit, as in CI: make test-shard SHARD=2/8
 	$(TEST_EXEC) sh tests/ci-shard.sh $(SHARD)
 
 test-short: sass admin-build ## Run PHPUnit, stop on first failure

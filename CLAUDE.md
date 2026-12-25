@@ -154,7 +154,7 @@ Host ports default to 8080 (nginx), 5432 (Postgres) and 8025 (Mailpit), the main
 
 ## CI
 
-`.github/workflows/ci.yaml` starts the same Compose `php` + `database` services (with `compose.ci.yaml`: cached PHP image, database in memory). The job `lint` runs `make lint` and `make admin-test`; the PHPUnit suite is split by file over the parallel jobs `tests n/6` (`make test-shard SHARD=n/6`), so a test must not depend on another test file having run. `make lint` passing locally means CI lint passes. Pre-commit (`.pre-commit-config.yaml`) runs `make cs-fix` and `make phpstan`; activate with `brew install pre-commit && pre-commit install`.
+`.github/workflows/ci.yaml` starts the same Compose `php` + `database` services (with `compose.ci.yaml`: cached PHP image, database in memory). The job `lint` runs `make lint` and `make admin-test`; the PHPUnit suite is split by file over the parallel jobs `tests n/8` (`make test-shard SHARD=n/8`), so a test must not depend on another test file having run. `make lint` passing locally means CI lint passes. Pre-commit (`.pre-commit-config.yaml`) runs `make cs-fix` and `make phpstan`; activate with `brew install pre-commit && pre-commit install`.
 
 ## Order of work
 
