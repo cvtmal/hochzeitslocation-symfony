@@ -66,6 +66,14 @@ services:
         arguments:
             $apiKey: '%env(string:default::GOOGLE_PLACES_API_KEY)%'
 
+    # app:crm:download-listing-photos: both keys are empty unless the shell sets them, never a file.
+    App\Crm\ListingPhotoSource:
+        arguments:
+            $apiKey: '%env(string:default::GOOGLE_PLACES_API_KEY)%'
+    App\Crm\ListingPhotoJudge:
+        arguments:
+            $apiKey: '%env(string:default::ANTHROPIC_API_KEY)%'
+
     # The sales board on Flipnote: empty means nothing is published.
     App\Stats\FlipnoteClient:
         arguments:
@@ -124,6 +132,17 @@ when@test:
         App\Venues\WixPhotoCache:
             autowire: true
             public: true
+        # The tests of app:crm:download-listing-photos take both over the test transport.
+        App\Crm\ListingPhotoSource:
+            autowire: true
+            public: true
+            arguments:
+                $apiKey: 'test-places-key'
+        App\Crm\ListingPhotoJudge:
+            autowire: true
+            public: true
+            arguments:
+                $apiKey: 'test-model-key'
         # Fails the next connect() on demand for FirstConnectionFailureTest (#63). The priority above 0
         # puts it closer to the real driver than ConnectRetryMiddleware, so the retry sees the failure.
         App\Tests\Support\Doctrine\FailingConnectMiddleware:

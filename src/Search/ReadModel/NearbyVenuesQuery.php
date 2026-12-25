@@ -21,13 +21,14 @@ use Doctrine\DBAL\Connection;
  *   package order), `v.number` breaking ties between venues on one town-centre point.
  * - `all()`: every one in number order, for the whole-Switzerland map before a location (Q3).
  *
- * Both are capped (refuse extreme input), well above today's 247 venues.
+ * Both are capped (refuse extreme input). ALL_CAP is above the about 950 venues the site holds since the
+ * eventlokale listings; the HTML budget test covers 1,000 pins.
  */
 final class NearbyVenuesQuery
 {
     public const int RADIUS_KM = 30;
     public const int LIMIT = 100;
-    public const int ALL_CAP = 400;
+    public const int ALL_CAP = 1500;
 
     /**
      * The cover photo: the first gallery photo by position, the same rule as every card (S19).

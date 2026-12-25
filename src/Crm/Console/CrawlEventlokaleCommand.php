@@ -19,7 +19,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Owner-run (#49): every wedding venue of eventlokale.ch, which permitted the crawl, into the
  * private list content/owner/eventlokale-hochzeit.csv. About 25 minutes at the default pace; the
  * raw payloads under content/eventlokale/ are the checkpoint, so a rerun resumes. The list stays
- * out of the repository, the demo data and the production content (docs/rpi-cycles.md, Q12).
+ * out of the repository, the demo data and the tests. Since the owner's decision of 2026-12-25 its
+ * facts are published as Gratis listings by app:crm:export-eventlokale-venues; eventlokale's texts
+ * and photos are not.
  */
 #[AsCommand(name: 'app:crm:crawl-eventlokale', description: 'Crawls the eventlokale wedding listing into a private CSV (owner-run)')]
 final class CrawlEventlokaleCommand

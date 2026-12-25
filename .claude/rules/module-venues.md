@@ -102,6 +102,7 @@ The venue aggregate (translations, terms, rooms, photos, documents, regions, pri
 - Import guard (S8): a venue with `cms_edited_at` is skipped whole, also under `--force` and `--prune`, and a tombstoned key is not recreated. `--overwrite-cms-edits` replaces staff work: never put it in a deploy script.
 - `content_key` is immutable and the venue number stays. Rooms match by key, photos by room and original, documents by path; every other child set is replaced.
 - Load real data with `--no-debug`: with debug on, Doctrine's data holder takes the run to the memory limit.
+- A second content root, `content/eventlokale-listings/`, holds the Gratis listings made from the eventlokale crawl (`### Crm`, eventlokale listings). It is imported by passing it as the argument, never with `--prune`: that would unpublish every unedited venue of the other root.
 - The folders come from the owner's Wix CSV: `app:legacy:export-content`, then `app:owner:export-content`, then the import. Each exporter writes only the paths it owns and never the database; running both again in either order must leave `venue.yaml` byte-identical (write through `ContentYamlFile`). They never write `package` or `award`. Unmatched wording goes to a note or the report, never into a code.
 - Console output holds counts, keys and reasons, never a contact value. Details go to `content/owner/export-report.md`.
 - The Wix photo cache `content/owner/photos/` is in the main checkout and must survive a reset. Back to demo data: `rm -rf content/venues var/media/content public/media && make db-fresh && make seed`.
@@ -109,7 +110,7 @@ The venue aggregate (translations, terms, rooms, photos, documents, regions, pri
 
 **Google**
 
-- The place ID is the only Google value we may store (Maps Platform terms). Never store, log or print a rating, name or address; the owner's report CSV under `content/owner/` is the exception. No Google rating in JSON-LD or the `.md` twin. The ID is outside the content format.
+- The place ID is the only Google value the application stores by itself (Maps Platform terms). The one exception is the owner's decision of 2026-12-25: one downloaded Google photo per eventlokale listing, an ordinary venue photo once imported (`### Crm`). Never store, log or print a rating, name or address; the owner's report CSV under `content/owner/` is the exception. No Google rating in JSON-LD or the `.md` twin. The ID is outside the content format.
 - `venue_google_rating()` sets the main request's `_csp` to `GOOGLE_PLACES` only when it renders the live box. Without `GOOGLE_MAPS_JS_KEY` only a link shows. The server never sends a `gmp-` tag. The reserved `min-block-size: 7rem` is provisional until measured with the real key.
 - `venue_map()` renders only with the venue's own coordinates; never guess a pin. Without `GOOGLE_MAPS_EMBED_KEY` only the link shows. Keys are set in the host env, `GOOGLE_PLACES_API_KEY` in the shell only.
 - Map and video are click-to-load: the iframe sits inert in a `<template>` and nothing reaches Google, YouTube or Vimeo before the click. No video poster. Video links go through `VideoLink`.

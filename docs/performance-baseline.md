@@ -166,6 +166,10 @@ These run a little higher than the baseline because each asset now carries a `Ca
 
 ## 5. Server time (k6)
 
+### With the eventlokale listings, 901 venues (2026-12-25)
+
+Real ×1 with the 654 Gratis listings of the eventlokale crawl published next to the 247 existing venues, before their photos, `MODE=uncached` (`FILTERS='canton=zh&guests=80&price[]=medium' CANTON=zuerich`), exit 0: p95 home 42.2 ms, listing 52.5 ms, filtered 51.2 ms, canton 54.4 ms (each against 200), detail 56.2 ms (against 120), 0 `server_errors`, 0 `short_bodies`. The real ×1 run after R1 had 28.1 to 50.3 ms on 247 venues. The near-me page's whole-Switzerland map holds 1,000 pins in 55,218 B gzip of its 60 KB budget (`NearbyHtmlBudgetTest`).
+
 ### After R1 (#41)
 
 Demo ×10 `MODE=all` (15:33 to 15:42) exit 0: uncached p95 34.3 to 61.3 ms (detail 55.6 ms against 120), cached 6.7 to 8.6 ms against 20, 0 `server_errors`, 0 `short_bodies`. Real ×1 `MODE=uncached` (`FILTERS='canton=zh&guests=80&price[]=medium' CANTON=zuerich`) exit 0: p95 28.1 to 50.3 ms. R1 changed `src/Media/Twig/MediaExtension.php`, hence the k6 re-run (D15).

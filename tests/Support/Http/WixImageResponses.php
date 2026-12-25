@@ -40,6 +40,15 @@ final class WixImageResponses
     }
 
     /**
+     * Answers any other URL, query string included, with these responses in turn (Google Places and the
+     * vision model of app:crm:download-listing-photos).
+     */
+    public function url(string $url, MockResponse ...$responses): void
+    {
+        $this->responses[$url] = array_values($responses);
+    }
+
+    /**
      * @param array<string, mixed> $options
      */
     public function __invoke(string $method, string $url, array $options = []): ResponseInterface

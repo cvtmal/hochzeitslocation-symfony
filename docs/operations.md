@@ -2008,6 +2008,119 @@ imported companies, don't run the import again, because the old names no longer 
 
 If the CRM has a task "Google Sheet Kunden importieren", close it by hand.
 
+### eventlokale venues
+
+Owner decision of 2026-12-25: every wedding venue of the eventlokale crawl that the site does not
+have yet gets a Gratis listing, with one Google Maps photo that is downloaded once and served from
+our server. Couples contact these venues like any other (same form, same mail). No eventlokale text
+or photo is used, and the photo carries no credit on the site: author and source link of every
+picture are in the private report. The permission for the photos is the owner's matter.
+
+Everything runs like the content import: main checkout, `make up`, the same two variables, plus two
+keys for the photos. `content/eventlokale/` (the crawl), `content/owner/kunden-master.csv` (its
+"Absage" rows get no listing) and the folders the commands write stay git-ignored.
+
+```sh
+read -rs GOOGLE_PLACES_API_KEY && export GOOGLE_PLACES_API_KEY   # Places API (New)
+read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY           # the model that checks each picture
+```
+
+| Command | What it does |
+|---|---|
+| `sh bin/prod-import listings-export [--limit=N] [--status=unpublished]` | `app:crm:export-eventlokale-venues`: compares the crawl with Neon's venues and writes `content/eventlokale-listings/venues/<key>/venue.yaml`. Writes no database row. |
+| `sh bin/prod-import listings-dry` | `app:venues:import --dry-run` of that root against Neon. Writes nothing. |
+| `sh bin/prod-import listings` | The import of that root against Neon, then `sync`, then `purge` |
+| `sh bin/prod-import listings-photos [--no-model]` | `app:crm:download-listing-photos`: reads the place IDs from Neon, writes `photos/google.jpg` into the folders. `--no-model`: without `ANTHROPIC_API_KEY`, see "Without the model" |
+
+The export's report is `content/owner/eventlokale-venues-report.csv`: one line per crawl row with
+`export`, `listed` (the site has it), `refused` (an "Absage"), `doubtful` (it may be a venue the
+site has: left out) or `unusable` (no capacity, unknown ZIP, a mobile location), the reason and
+the matching venue number. Writing `yes` into the `include` column of a doubtful row exports it on
+the next run; the column survives every run. A folder's key ends in `-el<eventlokale id>`, which
+marks the batch in `venues.content_key`.
+
+**Run order:**
+
+1. Free disk space on the server: `bin/deploy check` there.
+2. `listings-export --status=unpublished`, `listings-dry`, `listings`. The venues exist and are
+   hidden. The dry run must show only `created` lines and 0 failed.
+3. `places-find` (§Google rating (#53)). Its report also lists the older venues without a place
+   ID: keep `apply=yes` only on rows of this batch, then `places-apply-dry` and `places-apply`.
+   About 6 in 10 new venues get a confident ID; the others stay without a photo until staff set
+   the ID on the venue's card and `listings-photos` runs again, or add a photo by hand.
+4. `listings-photos`. Open `content/owner/listing-photos.html`: every chosen picture, the weakest
+   first, and the venues without one. To drop a picture, write `yes` into the `reject` column of
+   `content/owner/listing-photos-report.csv` and run `listings-photos` again: it takes the next
+   suitable candidate, or none.
+5. `listings-export`, `listings-dry`, `listings`: all are live, with their photos. Step 3 does
+   not stamp the venues as edited, so this import still reaches them.
+   If the media sync breaks off after the import (an SSH timeout did that on 2026-12-25), the
+   venues are live and their photo files are not: run `sh bin/prod-import sync` again, then
+   `purge`. To prove the files are there, rerun `sync` or dry-run the rsync; do not request every
+   photo over HTTP, because the host answers a burst of requests from one address with 429 for
+   several minutes.
+6. Check about ten live pages, a region page, `/sitemap.xml` and the counts. Send no inquiry: it
+   would reach the real venue.
+
+**What the photo run costs.** Place Details with the field mask `photos` is free. Each photo
+download is USD 7 per 1,000 after 1,000 free per month; a venue costs at most five. The picture
+check is one call to the model per candidate it looks at, a few cents per venue at most. Everything
+paid for is kept in `content/owner/listing-photos/<key>/`, so a rerun asks only for what is
+missing. Do not delete that folder.
+
+**The picture check.** A picture passes only as an exterior, a hall as a whole, the ship or the
+grounds with the venue in them, sharp and well lit; food, people, signs, details and bedrooms never
+pass, and a venue rather stays without a photo. Every published picture gets the same 3:2 crop and
+the same light correction (`Crm\ListingPhotoLook`). After changing its values, run
+`make sf c="app:crm:download-listing-photos --relook"` (no request, no key) and `listings`.
+
+**Without the model (`--no-model`).** No `ANTHROPIC_API_KEY` is needed; a person or a Claude Code
+session checks the pictures. Each run downloads what is missing and writes, for every venue whose
+search is still open, the next unchecked candidate as
+`content/owner/listing-photos/<key>/<index>.preview.jpg`; the venue's result is `waiting`. Look at
+the preview and write `<index>.verdict.json` beside it, in the model's schema:
+
+```json
+{"subject": "exterior", "suitable": true, "quality": 4, "reason": "the house from the garden"}
+```
+
+`subject` is a value of `Crm\ValueObject\ListingPhotoSubject`; the rules are the prompt in
+`Crm\ListingPhotoJudge`. Run again: the run reads the verdicts, chooses a picture or writes the
+preview of the next candidate. Repeat until no venue is `waiting`, five rounds at most. A verdict
+outside the schema is ignored, and its venue keeps waiting.
+
+**Never:**
+
+- `--prune` on this root. It would unpublish every unedited venue of the owner's folders; the
+  script refuses it.
+- `sh bin/prod-import crm-bootstrap` as part of this. It would create about 650 Locations in the
+  CRM, many of them duplicates of prospects the customer sheet already brought in. A new venue
+  gets its Location when its first manager is confirmed or staff create one.
+
+**Rollback (hide all of them):** `listings-export --status=unpublished`, then `listings`. A venue
+staff or a manager edited since the import is skipped and listed: unpublish it in the CMS.
+
+**One venue wants to leave:** unpublish and delete it in the CMS. The tombstone keeps the import
+from creating it again.
+
+**Remove only the photos:** `make sf c="app:crm:download-listing-photos --remove"`, then
+`listings`. The pages then show the placeholder. A venue edited in the CMS is skipped: remove its
+photo there. The sync never deletes on the server, so the files stay until they are removed by
+hand. The originals of the batch:
+
+```sh
+ssh "$PROD_SSH" 'cd www/hochzeitslocation.ch && find var/media/content -maxdepth 1 -type d -name "*-el[0-9]*" -exec rm -rf {} +'
+```
+
+The published variants lie in `public/media/<venue number>/`, together with any photo staff
+uploaded for that venue since. List the batch's numbers and delete only the folders of venues
+that have no photo left in the CMS:
+
+```sh
+PGURL="$PROD_DATABASE_URL" docker compose exec -T -e PGURL database sh -c \
+  'psql "$PGURL" -Atc "SELECT v.number FROM venues v WHERE v.content_key ~ '"'"'-el[1-9][0-9]*\$'"'"' AND NOT EXISTS (SELECT 1 FROM venue_photos p WHERE p.venue_id = v.id) ORDER BY 1"'
+```
+
 ## Cron
 
 Enter the three lines of `deploy/crontab.txt` in the panel's Cronjob Manager. All paths are absolute.

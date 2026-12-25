@@ -766,6 +766,7 @@ write_stub_tools() {
 printf 'docker %s\n' "$*" >> "$STUB_LOG"
 [ -z "${DATABASE_URL:-}" ] || printf 'docker env DATABASE_URL=%s\n' "$DATABASE_URL" >> "$STUB_LOG"
 [ -z "${GOOGLE_PLACES_API_KEY:-}" ] || printf 'docker env GOOGLE_PLACES_API_KEY=%s\n' "$GOOGLE_PLACES_API_KEY" >> "$STUB_LOG"
+[ -z "${ANTHROPIC_API_KEY:-}" ] || printf 'docker env ANTHROPIC_API_KEY=%s\n' "$ANTHROPIC_API_KEY" >> "$STUB_LOG"
 exit 0
 STUB
     cat > "$work/tools/ssh" <<'STUB'
@@ -793,7 +794,11 @@ prod_import_refusals() {
         "regenerate --venue=abc" "regenerate --venue=1 --venue=2" "import --venue=1" \
         "import-dry --overwrite-cms-edits" "import-dry --force" "import-dry extra" \
         "customers --force" "customers-dry extra" "crm-bootstrap --limit=1" \
-        "places-find --limit=5" "places-apply-dry extra" "places-apply --dry-run"; do
+        "places-find --limit=5" "places-apply-dry extra" "places-apply --dry-run" \
+        "listings --prune" "listings-dry --prune" "listings --force" "listings --limit=5" "listings-dry --status=unpublished" \
+        "listings-photos --limit=5" "listings-photos --remove" "listings-photos --no-model --no-model" "listings --no-model" "listings-export --prune" "listings-export --dry-run" \
+        "listings-export --limit=abc" "listings-export --limit=" "listings-export --status=published" "listings-export --status=" \
+        "listings-export content" "listings-export --limit=1 --limit=2 --status=unpublished"; do
         # shellcheck disable=SC2086 # Each string is several arguments.
         run prod_import $arguments
         [ "$rc" != 0 ] || fail "prod-import accepted '$arguments'"
@@ -949,6 +954,92 @@ purge" ] || fail "prod-import all ran another order: $steps"
     [ "$steps" = "apply
 purge" ] || fail "places-apply ran another order: $steps"
     ok "places-apply applies, then purges"
+
+    clear_log
+    run prod_import listings-export --limit=5 --status=unpublished
+    expect_exit "prod-import listings-export exits 0" 0
+    last="$(grep -n 'app:crm:export-eventlokale-venues' "$STUB_LOG" | tail -n 1)"
+    case "$last" in
+        *"-e APP_ENV=prod -e DATABASE_URL -e MEDIA_ROOT=/var/www/html/var/prod-media/originals -e MEDIA_PUBLIC_DIR=/var/www/html/var/prod-media/public php "*" app:crm:export-eventlokale-venues --limit=5 --status=unpublished") ok "listings-export passes --limit and --status with the production env" ;;
+        *) fail "listings-export ran another command or env" ;;
+    esac
+    clear_log
+    run prod_import listings-export
+    expect_exit "prod-import listings-export without arguments exits 0" 0
+    grep -q 'app:crm:export-eventlokale-venues$' "$STUB_LOG" || fail "listings-export without arguments ran another command"
+    if grep -q -E '^(rsync|ssh) ' "$STUB_LOG"; then
+        fail "listings-export synced or purged"
+    fi
+    ok "listings-export neither syncs nor purges"
+
+    clear_log
+    run prod_import listings-dry
+    expect_failure "prod-import listings-dry fails without the listing folders"
+    expect_output "the refusal names the export" "run listings-export first"
+    run prod_import listings
+    expect_failure "prod-import listings fails without the listing folders"
+    run prod_import listings-photos
+    expect_failure "prod-import listings-photos fails without the listing folders"
+    expect_no_calls "a listings command without folders calls nothing"
+    mkdir -p "$work/checkout/content/eventlokale-listings/venues"
+
+    clear_log
+    run prod_import listings-dry
+    expect_exit "prod-import listings-dry exits 0" 0
+    last="$(grep -n 'app:venues:import' "$STUB_LOG" | tail -n 1)"
+    case "$last" in
+        *"-e APP_ENV=prod -e DATABASE_URL -e MEDIA_ROOT=/var/www/html/var/prod-media/originals -e MEDIA_PUBLIC_DIR=/var/www/html/var/prod-media/public php "*" app:venues:import content/eventlokale-listings --dry-run") ok "listings-dry runs the dry run of the listings root" ;;
+        *) fail "listings-dry ran another command or env" ;;
+    esac
+    if grep -q -E '^(rsync|ssh) ' "$STUB_LOG"; then
+        fail "listings-dry synced or purged"
+    fi
+    ok "listings-dry neither syncs nor purges"
+
+    clear_log
+    GOOGLE_PLACES_API_KEY=fake-places-key
+    ANTHROPIC_API_KEY=fake-model-key
+    export GOOGLE_PLACES_API_KEY ANTHROPIC_API_KEY
+    run prod_import listings-photos
+    unset GOOGLE_PLACES_API_KEY ANTHROPIC_API_KEY
+    expect_exit "prod-import listings-photos exits 0" 0
+    last="$(grep -n 'app:crm:download-listing-photos' "$STUB_LOG" | tail -n 1)"
+    case "$last" in
+        *"-e ANTHROPIC_API_KEY -e GOOGLE_PLACES_API_KEY -e APP_ENV=prod -e DATABASE_URL -e MEDIA_ROOT=/var/www/html/var/prod-media/originals -e MEDIA_PUBLIC_DIR=/var/www/html/var/prod-media/public php "*" app:crm:download-listing-photos") ok "listings-photos runs the download with the production env" ;;
+        *) fail "listings-photos ran another command or env" ;;
+    esac
+    grep -q '^docker env ANTHROPIC_API_KEY=fake-model-key' "$STUB_LOG" || fail "the model key did not reach compose"
+    if grep -v '^docker env ' "$STUB_LOG" | grep -q -e fake-model-key -e fake-places-key; then
+        fail "a key is on an argument list"
+    fi
+    ok "both keys reach compose by its environment, on no argument list"
+    if grep -q -E '^(rsync|ssh) ' "$STUB_LOG"; then
+        fail "listings-photos synced or purged"
+    fi
+    ok "listings-photos neither syncs nor purges"
+    clear_log
+    run prod_import listings-photos --no-model
+    expect_exit "prod-import listings-photos --no-model exits 0" 0
+    grep -q 'app:crm:download-listing-photos --no-model$' "$STUB_LOG" || fail "listings-photos lost --no-model"
+    ok "listings-photos passes --no-model"
+
+    clear_log
+    run prod_import listings
+    expect_exit "prod-import listings exits 0" 0
+    steps="$(sed -n 's/.*app:venues:import content\/eventlokale-listings$/import-listings/p; s/^rsync .*var\/media\/content.*/sync-originals/p; s/^rsync .*public\/media.*/sync-public/p; s/^ssh .*app:http-cache:clear.*/purge/p' "$STUB_LOG")"
+    [ "$steps" = "import-listings
+sync-originals
+sync-public
+purge" ] || fail "prod-import listings ran another order: $steps"
+    ok "listings imports the listings root, syncs, purges"
+    if grep -q -e '--prune' "$STUB_LOG"; then
+        fail "listings pruned"
+    fi
+    ok "listings never prunes"
+    rm -rf "$work/checkout/content/eventlokale-listings"
+
+    run prod_import help
+    expect_output "help states the listings order" "listings-export --status=unpublished, listings-dry, listings"
 }
 
 pull_backup() { # pull_backup <args...>

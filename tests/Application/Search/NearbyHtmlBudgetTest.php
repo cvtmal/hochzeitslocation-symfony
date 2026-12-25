@@ -24,7 +24,8 @@ use function Zenstruck\Foundry\Persistence\repository;
 
 /**
  * S11: the near-me page's HTML stays ≤ 60 KB gzip in both of its worst cases (#52), with a key, so the pins are in it:
- * LIMIT full cards within 30 km (one photo each, a 200-character summary, both tags, a 60-character name), and the whole-Switzerland map with ALL_CAP pins of 60-character names, each with its cover photo's URL (#73).
+ * LIMIT full cards within 30 km (one photo each, a 200-character summary, both tags, a 60-character name), and the whole-Switzerland map with PINS pins of 60-character names, each with its cover photo's URL (#73). PINS is the size the site has
+ * since the eventlokale listings, rounded up; ALL_CAP only has to stay above it.
  * SEARCH_PERF_REPORT=1 prints the sizes.
  */
 #[Group('budget')]
@@ -35,6 +36,7 @@ final class NearbyHtmlBudgetTest extends WebTestCase
 
     private const int BUDGET_BYTES = 60 * 1024;
     private const string URL = '/in-meiner-naehe';
+    private const int PINS = 1000;
 
     /** Words for summaries that do not compress better than real copy would. */
     private const array WORDS = [
@@ -92,13 +94,14 @@ final class NearbyHtmlBudgetTest extends WebTestCase
     public function test_the_whole_switzerland_map_stays_within_the_gzip_budget(): void
     {
         $town = $this->town('Bern');
-        for ($i = 0; $i < NearbyVenuesQuery::ALL_CAP; ++$i) {
-            // 20 × 20 points across the country's box, each its own pin.
+        self::assertGreaterThan(self::PINS, NearbyVenuesQuery::ALL_CAP);
+        for ($i = 0; $i < self::PINS; ++$i) {
+            // 25 × 40 points across the country's box, each its own pin.
             $venue = VenueFactory::createOne([
                 'name' => $this->venueName($i),
                 'town' => $town,
-                'lat' => 45.9 + intdiv($i, 20) * 0.09,
-                'lng' => 6.0 + ($i % 20) * 0.22,
+                'lat' => 45.9 + intdiv($i, 40) * 0.07,
+                'lng' => 6.0 + ($i % 40) * 0.11,
             ]);
             VenueTranslationFactory::createOne(['venue' => $venue]);
             // #73: every pin's entry carries its cover's URL (`f`).
@@ -111,12 +114,12 @@ final class NearbyHtmlBudgetTest extends WebTestCase
         self::assertResponseIsSuccessful();
         /** @var list<array{v: list<array<string, string>>}> $pins */
         $pins = json_decode((string) $crawler->filter('[data-near-me-map]')->attr('data-near-me-pins'), true, 512, \JSON_THROW_ON_ERROR);
-        self::assertCount(NearbyVenuesQuery::ALL_CAP, $pins);
+        self::assertCount(self::PINS, $pins);
         $photos = 0;
         foreach ($pins as $pin) {
             $photos += \count(array_filter($pin['v'], static fn (array $venue): bool => isset($venue['f'])));
         }
-        self::assertSame(NearbyVenuesQuery::ALL_CAP, $photos);
+        self::assertSame(self::PINS, $photos);
         $this->assertWithinBudget('Near me B');
     }
 

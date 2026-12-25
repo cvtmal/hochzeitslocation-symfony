@@ -168,6 +168,9 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-4) var(--space-16);
+    // May shrink beside "Auswählen" and "Merken": a one-word town ("Grosshöchstetten") then breaks
+    // instead of pushing the button past a 390 px screen.
+    min-inline-size: 0;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -179,6 +182,8 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-8);
+    overflow-wrap: anywhere;
+    hyphens: auto;
 
     .icon {
         width: 1.125rem;
