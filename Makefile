@@ -65,9 +65,10 @@ db-create: ## Create the database if missing
 db-migrate: ## Run migrations
 	$(CONSOLE) doctrine:migrations:migrate --no-interaction --allow-no-migration
 
-db-test: ## Create and migrate the test database
+db-test: ## Create and migrate the test database and load the towns, which many tests expect
 	$(CONSOLE) doctrine:database:create --if-not-exists --env=test
 	$(CONSOLE) doctrine:migrations:migrate --no-interaction --allow-no-migration --env=test
+	$(CONSOLE) app:geo:import-towns --no-interaction --env=test
 
 # A session still open on `app` (a request in flight, a console, psql) makes a plain
 # DROP DATABASE fail; FORCE terminates it. php-fpm keeps no connection between requests

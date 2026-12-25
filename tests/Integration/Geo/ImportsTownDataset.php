@@ -8,8 +8,10 @@ use App\Geo\Command\ImportTowns;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * Imports the real towns CSV into app_test once per test class (idempotent), so the Geo
- * read models are tested against every real competitor. Use in a KernelTestCase.
+ * Makes sure app_test holds the real towns CSV, so the Geo read models are tested against
+ * every real competitor. `make db-test` loads it too; the first class of a run imports it
+ * again (idempotent) for a run without that target, the others skip it. A test that changes
+ * towns rolls back. Use in a KernelTestCase.
  */
 trait ImportsTownDataset
 {
@@ -17,9 +19,14 @@ trait ImportsTownDataset
     {
         parent::setUpBeforeClass();
 
+        if (TownDatasetState::$imported) {
+            return;
+        }
+
         $bus = self::getContainer()->get(MessageBusInterface::class);
         self::assertInstanceOf(MessageBusInterface::class, $bus);
         $bus->dispatch(new ImportTowns(\dirname(__DIR__, 3).'/data/geo/towns.csv'));
+        TownDatasetState::$imported = true;
 
         self::ensureKernelShutdown();
     }

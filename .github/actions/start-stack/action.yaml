@@ -16,6 +16,9 @@ runs:
 
     - name: Build the PHP image, or take it from the cache
       uses: docker/build-push-action@v7
+      env:
+        DOCKER_BUILD_RECORD_UPLOAD: 'false'
+        DOCKER_BUILD_SUMMARY: 'false'
       with:
         context: docker/php
         load: true
