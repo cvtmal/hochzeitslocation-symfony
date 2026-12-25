@@ -111,7 +111,7 @@ Languages, catalogues and routes: `.claude/rules/i18n.md`.
 
 ## Modules
 
-Each module's notes live in `.claude/rules/module-<name>.md`, which load by themselves when a matching file is read. Read one by hand when the work crosses into it. Elsewhere in the repo, `CLAUDE.md` `### <Module>` and `see ### <Module>` mean that file. Each cycle appends to its module's file (hotspot rule, `docs/rpi-cycles.md` §Running cycles in parallel).
+Each module's notes live in `.claude/rules/module-<name>.md`, which load by themselves when a matching file is read. Read one by hand when the work crosses into it. Elsewhere in the repo, `CLAUDE.md` `### <Module>` and `see ### <Module>` mean that file. These files hold current rules only, because they cost tokens in every session: a cycle edits its module's file in place, corrects what it made false, and adds only what a developer would otherwise get wrong. What was built and why goes into the cycle's outcome file. For Venues, Search, Cms, Portal and Shared, the build history up to 2026-12-25 (every "Built in #n") is in `docs/reference/module-history/<name>.md`: grep it, never read it whole.
 
 | Module | Notes | Holds | Also read it for |
 |---|---|---|---|

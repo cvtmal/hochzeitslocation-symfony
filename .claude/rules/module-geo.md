@@ -51,7 +51,7 @@ Built in #10 (`filter-region`):
 
 ### #76 landing-admin
 
-**Built in #76 (`landing-admin`).** No Geo migration, no package. The region screens are Cms's (`### Cms`, `### #76 landing-admin`); Geo changed only on the write side.
+**Built in #76 (`landing-admin`).** No Geo migration, no package. The region screens are Cms's (`### Cms`, "Landing pages"); Geo changed only on the write side.
 
 - **`SaveRegion` is auditable** (`AuditableCommand`, as `SaveLandingPage`): subject `AuditSubject('region', slug)`, summary `{created, type}`. A refused save writes no row. The region editor reads its last edit with `AuditLogQuery::forSubject('region', slug, 1)`.
 - **Slug ≤ 64:** `SaveRegionHandler::MAX_SLUG_LENGTH` is 64 (was 80), because the audit subject id holds 64 characters; the `regions.slug` column stays `VARCHAR(80)`, no migration. `InvalidRegion::slugFormat()`'s message says 64.
