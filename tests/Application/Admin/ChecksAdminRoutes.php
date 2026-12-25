@@ -151,7 +151,6 @@ trait ChecksAdminRoutes
 
             $insideTheFirewall = [
                 $path.'%2F',
-                $path.'%0A',
                 '/admin/./'.$rest,
                 '/admin/%2e/'.$rest,
                 '/admin/%2E/'.$rest,
@@ -162,10 +161,13 @@ trait ChecksAdminRoutes
             ];
             if ('' !== $rest) {
                 $insideTheFirewall[] = '/admin/'.$rest;
+                $insideTheFirewall[] = $path.'%0A';
             }
 
             // Some of these are inside the firewall, some not: no route is the point, not the headers.
+            // `/admin%0A` is outside: `$` in the firewall's pattern does not match before a newline.
             $noRoute = [
+                $path.'%0A',
                 $path.'%00',
                 $path.';x=1',
                 '/'.$path,
