@@ -8,7 +8,7 @@ This guide is for you if you want to change how the website looks and you are no
 
 - A MacBook with about 15 GB of free space
 - A paid Claude plan (Pro or higher) and the [Claude desktop app](https://claude.com/download)
-- A free [GitHub](https://github.com) account. Send Damian your username, then accept the invitation you get by e-mail
+- A free [GitHub](https://github.com) account. If you have none, Claude helps you create it during the setup. Damian needs your username; then accept the invitation you get by e-mail
 
 You work in the **Code** tab of the Claude app. The normal chat can't run the website on your Mac. You don't have to install anything else called "Claude Code".
 
@@ -28,12 +28,16 @@ I am a web publisher and know WordPress, but I am not a programmer. Do everythin
 you can yourself. When I have to click, install or sign in somewhere, tell me
 exactly what to do in simple words, one step at a time, and wait for me.
 
-1. Check that Git works on this Mac. If it doesn't, start Apple's installer for the
+1. Ask me whether I have a GitHub account. If not, help me create a free one at
+   https://github.com/signup. Then ask for my GitHub username and write me a short
+   message with it that I can send to Damian, so that he can invite me to the
+   project. Don't wait for the invitation, go on with the next step.
+2. Check that Git works on this Mac. If it doesn't, start Apple's installer for the
    command line tools (xcode-select --install) and wait until I say it is finished.
-2. Download https://github.com/cvtmal/hochzeitslocation-symfony.git into this folder,
+3. Download https://github.com/cvtmal/hochzeitslocation-symfony.git into this folder,
    directly and not into a subfolder. If GitHub asks for a login, help me install the
    GitHub CLI and sign in first.
-3. Read the file .claude/skills/contributor/SKILL.md and follow its section
+4. Read the file .claude/skills/contributor/SKILL.md and follow its section
    "First-time setup" from start to end.
 
 At the end, show me the website running on my Mac.
