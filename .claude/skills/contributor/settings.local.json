@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push origin HEAD:main*)",
+      "Bash(git push origin main*)",
+      "Bash(git push * main)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh workflow run *)",
+      "Bash(gh secret *)",
+      "Bash(gh repo edit*)",
+      "Bash(harness *)"
+    ]
+  }
+}

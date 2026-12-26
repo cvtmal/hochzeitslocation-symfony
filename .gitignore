@@ -55,3 +55,6 @@ phpstan.neon
 /.claude/settings.local.json
 /.rpi-tracking/
 .lane.env
+
+# Marks a guest contributor's computer (.claude/skills/contributor), never committed
+/CLAUDE.local.md
