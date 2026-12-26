@@ -169,6 +169,7 @@ Swiss wedding-venue listing site with a home page, a filtered listing, one detai
 
 - **Started with `/dark-factory:cto`, or told you are the CTO:** invoke the skill `dark-factory:cto-playbook`.
 - **Your spawn prompt names a cycle and a phase:** you are a teammate. Invoke the skill `dark-factory:teammate`.
+- **`CLAUDE.local.md` says this is the guest contributor's computer, or someone asks to set the project up on their Mac:** invoke the skill `contributor` and follow it. Its limits replace § Git below: a guest never pushes to `main`, merges or deploys.
 - **Anything else** (the owner working with you directly): work normally. Do not start cycles, spawn teammates or land anything unless asked, and the owner's own git rules apply to you unchanged.
 
 ## Rules for every harness session
