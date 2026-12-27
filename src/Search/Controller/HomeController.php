@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Search\Controller;
 
+use App\Search\ReadModel\GuideQuery;
 use App\Search\ReadModel\HomeHero;
 use App\Search\ReadModel\HomeHeroQuery;
+use App\Search\ReadModel\HomeRow;
+use App\Search\ReadModel\HomeRowsQuery;
 use App\Search\ReadModel\LandingPageQuery;
 use App\Search\ReadModel\LandingPageView;
+use App\Search\ReadModel\ListingCard;
 use App\Search\ReadModel\ListingQuery;
 use App\Search\ValueObject\GuestBand;
 use App\Search\ValueObject\HomeCategory;
@@ -22,8 +26,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The home page `/` (#36): hero with the search ("Wo?", kind, guests; a GET form to the resolver
- * `home_search`, #72, so it works without JS), category tiles, Spotlight and the live hub regions'
- * landing pages (#66). No session, publicly cacheable (S10). Its lifetime is `PublicCache::listing()`, not
+ * `home_search`, #72, so it works without JS), category tiles, Spotlight, a row of venues per
+ * most-searched landing page, the newest guides and the live hub regions' landing pages (#66). No session, publicly cacheable (S10). Its lifetime is `PublicCache::listing()`, not
  * `page()`: Spotlight is the head of the listing in LP-4's order, so it ends with the day's order
  * seed at the next Zurich midnight. There is no `#[Cache]`, because nothing here throws.
  */
@@ -31,6 +35,21 @@ final class HomeController extends AbstractController
 {
     private const int SPOTLIGHT = 3;
     private const int SPOTLIGHT_PHOTOS = 1;
+    private const int CARDS_PER_ROW = 8;
+    private const int GUIDES = 3;
+
+    /** The landing pages with a row of venues, most searched first (Ahrefs, December 2026). */
+    private const array ROW_PAGES = [
+        'zuerich',
+        'am-see',
+        'bodensee',
+        'luzern',
+        'bern',
+        'zuerichsee',
+        'basel',
+        'schloss',
+        'vierwaldstaettersee',
+    ];
 
     /**
      * The landing page of each tile (#66, seeded slugs; `hotel` goes to the page "mit
@@ -63,6 +82,8 @@ final class HomeController extends AbstractController
         private readonly ListingQuery $listing,
         private readonly HomeHeroQuery $hero,
         private readonly LandingPageQuery $landingPages,
+        private readonly HomeRowsQuery $rows,
+        private readonly GuideQuery $guides,
         private readonly ClockInterface $clock,
         #[Autowire('%home.hero_photo%')]
         private readonly string $heroPhoto,
@@ -82,6 +103,8 @@ final class HomeController extends AbstractController
             'cards' => $cards,
             'hero' => $this->hero->photo($this->heroPhoto, $locale) ?? HomeHero::fromCards($cards),
             'categories' => $this->categories(),
+            'rows' => $this->rows($locale),
+            'guides' => $this->guides->published($now, self::GUIDES),
             'regions' => $this->regions(),
             'search_kinds' => self::SEARCH_KINDS,
             'guest_bands' => GuestBand::cases(),
@@ -101,6 +124,24 @@ final class HomeController extends AbstractController
                 'href' => $this->generateUrl('listing_landing', ['slug' => self::CATEGORY_PAGES[$category->value]]),
             ],
             HomeCategory::cases(),
+        );
+    }
+
+    /**
+     * A page without a published venue has no row, so the list can be shorter than ROW_PAGES.
+     *
+     * @return list<array{slug: string, label: string, href: string, cards: non-empty-list<ListingCard>}>
+     */
+    private function rows(string $locale): array
+    {
+        return array_map(
+            fn (HomeRow $row): array => [
+                'slug' => $row->slug,
+                'label' => $row->name,
+                'href' => $this->generateUrl('listing_landing', ['slug' => $row->slug]),
+                'cards' => $row->cards,
+            ],
+            $this->rows->rows(self::ROW_PAGES, self::CARDS_PER_ROW, $locale),
         );
     }
 

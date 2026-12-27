@@ -42,7 +42,7 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, c
 - The radius centre must stay a joined `MATERIALIZED` CTE (`CROSS JOIN centre c`), or the planner skips `idx_venues_earth`. Name search folds through `geo_fold_de`/`geo_fold`; keep the guard `geo_fold_de(:q) <> ''`, or `LIKE '%%'` matches everything.
 - Venues can lack a town, canton or pin. Always `LEFT JOIN towns`, and rank a nullable comparison with `IS TRUE` (NULL sorts first under `DESC`).
 - Order (S6): `package_rank`, then `md5(id || day seed)` in Europe/Zurich from `ClockInterface`, then `id`. The one `ORDER BY` is in `ListingQuery::statementFor()`; `results()`, `all()`, `first()` and `top()` share it. Near-me (distance only, D-016), similar venues and the Merkliste keep their own order.
-- `ListingQuery` entry points: `results()` listing page, `all()` every match for a landing page, `first()` home Spotlight, `top()` a guide's venues, `cardsByNumbers()` given numbers in the given order (Merkliste, near-me, curated list; unpublished ones are left out). Card columns and the town join are shared constants; change them there.
+- `ListingQuery` entry points: `results()` listing page, `all()` every match for a landing page, `first()` home Spotlight, `heads()` the home page's rows, `top()` a guide's venues, `cardsByNumbers()` given numbers in the given order (Merkliste, near-me, curated list; unpublished ones are left out). Card columns and the town join are shared constants; change them there.
 - Card photos are venue-level only (`room_id IS NULL`) and never more than `Package::photoLimit()` (S19). Visibility by package always goes through `Package` methods, never through a compared value in SQL, Twig or JS; `ListingSql::SHOWS_PRICES` is the one mirror.
 - No card shows a rating; the Google rating is on the detail page only (D5 of #53).
 
@@ -98,6 +98,7 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, c
 - The home form goes to the resolver `home_search` (`/_search/suche`), which answers a 302. Every target rule is in `HomeSearchTarget::for()`, never in JS or Twig.
 - `WhereSuggestionQuery::byValue()` re-checks the posted `ort`; a stale or tampered value falls back to the typed `wo`. A non-UUID must never reach a `uuid` column (SQLSTATE 22P02).
 - Each `HomeCategory` needs a landing page in `HomeController::CATEGORY_PAGES`; `HomeController::SEARCH_KINDS` fixes the kind select.
+- `HomeController` passes `rows` (`HomeRowsQuery`: `slug`, `label`, `href`, `cards` with one photo each, for the pages in `ROW_PAGES`) and `guides` (the 3 newest). A page without a published venue has no row, and neither has a page whose slug staff changed: update `ROW_PAGES` then. A venue can stand in several rows.
 - The hero photo is the parameter `home.hero_photo` (hash of the original file); it shows only while its venue is published, then the first card's photo takes over.
 
 #### Near-me page
