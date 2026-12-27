@@ -1,25 +1,24 @@
 {#
-    Filter-bar slot "weitere Filter" (name search, property terms, access, the owner's facts; #12, FI-4, #78). Included
-    twice with `with_context = false`: criteria (SearchCriteria), part: chips|trigger. Renders nothing for `chips`; for `trigger` one
-    <li class="filter-bar__item"> with the overlay and either the trigger or, with an active filter here, the pill
-    "weitere Filter (N)", where N counts params, not values, as on the original.
-    `params` drives the pill's N, its × link, the reset link and _hidden_state; #78 restricted it to the «Ausstattung»
-    sheet's column-E filters (FilterSet).
+    Filter-bar slot of the one filter dialog (#12, FI-4, #78). Included twice with `with_context = false`: criteria
+    (SearchCriteria), part: chips|trigger. Renders nothing for `chips`; for `trigger` the one-tap filters and one
+    <li class="filter-bar__item"> with the "Filter" button and its dialog. With active filters the button reads
+    "Filter (N)", where N counts params, not values; the radius belongs to its place.
+    `params` drives N, the reset link and _hidden_state; #78 restricted it to the «Ausstattung» sheet's column-E filters
+    (FilterSet). `capacity_min` and `canton` have no control, so they stay hidden state with a chip of their own (_guests, _region);
+    the reset link drops the canton too.
     The form lives in search/filter/_more_form.html.twig; the footer's submit button joins it by its `form` attribute.
 #}
-{%- set params = ['q', 'setting', 'access', 'kind', 'style', 'surroundings', 'dining', 'price', 'ceremony', 'amenity', 'usage', 'curfew', 'party', 'kids', 'menu'] -%}
+{%- set params = ['place', 'radius', 'region', 'kind', 'guests', 'setting', 'surroundings', 'style', 'price', 'ceremony', 'curfew', 'party', 'usage', 'amenity', 'kids', 'menu', 'dining', 'access', 'q'] -%}
 {%- if part == 'trigger' -%}
+    {{ include('search/_quick_filters.html.twig', {criteria: criteria}, with_context = false) }}
     {%- set query = criteria.toQuery() -%}
-    {%- set active = params|filter(param => query[param] is defined)|length -%}
-    <li class="filter-bar__item">
-        {%- if active > 0 -%}
-            <span class="chip chip--more"><button type="button" class="chip__open" popovertarget="filter-more">{{ 'filter.more_active'|trans({count: active}, 'search') }}</button><a class="chip__remove" href="{{ listing_path_without(criteria, params) }}" aria-label="{{ 'filter.more_remove'|trans({}, 'search') }}">{{ icon('x', {class: 'icon--sm'}) }}</a></span>
-        {%- else -%}
-            {{- include('components/_button.html.twig', {label: 'filter.more'|trans({}, 'search'), variant: 'secondary', attributes: {popovertarget: 'filter-more'}}, with_context = false) -}}
-        {%- endif -%}
-        {% embed 'components/_overlay.html.twig' with {id: 'filter-more', tone: 'more', title: 'filter.more_title'|trans({}, 'search'), criteria: criteria, params: params} only %}
+    {%- set active = params|filter(param => param != 'radius' and query[param] is defined)|length -%}
+    <li class="filter-bar__item filter-bar__item--dialog">
+        {{- include('components/_button.html.twig', {label: active > 0 ? 'filter.more_active'|trans({count: active}, 'search') : 'filter.more'|trans({}, 'search'), variant: 'outline', icon: 'sliders-horizontal', attributes: {popovertarget: 'filter-more'}}, with_context = false) -}}
+        {% embed 'components/_overlay.html.twig' with {id: 'filter-more', title: 'filter.more_title'|trans({}, 'search'), criteria: criteria, params: params} only %}
             {% block overlay_body %}{{ include('search/filter/_more_form.html.twig', {criteria: criteria, params: params}, with_context = false) }}{% endblock %}
             {% block overlay_footer %}
+                <a class="overlay__clear" href="{{ listing_path_without(criteria, params|merge(['canton'])) }}" data-overlay-clear>{{ 'filter.reset'|trans({}, 'search') }}</a>
                 {{- include('components/_button.html.twig', {label: 'filter.show_results_plain'|trans({}, 'search'), variant: 'primary', size: 'lg', type: 'submit', attributes: {
                     form: 'filter-more-form',
                     'data-live-count-label': '',
@@ -27,7 +26,6 @@
                     'data-count-one': 'filter.show_results'|trans({count: 1, formatted: '1'}, 'search'),
                     'data-count-other': 'filter.show_results'|trans({count: 2, formatted: '%n'}, 'search'),
                 }}, with_context = false) -}}
-                <a class="overlay__clear" href="{{ listing_path_without(criteria, params) }}" data-overlay-clear>{{ 'filter.reset'|trans({}, 'search') }}</a>
             {%- endblock %}
         {% endembed %}
     </li>

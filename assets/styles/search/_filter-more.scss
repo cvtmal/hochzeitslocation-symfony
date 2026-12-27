@@ -1,267 +1,93 @@
 @use '../abstracts/breakpoints' as bp;
-@use '../abstracts/check';
 
-// The "weitere Filter" overlay (#12, FI-4): `search/filter/_more_form.html.twig` inside #1's overlay shell, which stays
-// unedited, and the pill that replaces the trigger. Native checkboxes are visually hidden; their labels are the tiles and
-// chips, so the states read `input:checked + label` and work without JS.
-
-// The footer stays at the bottom when only "Name eingeben" renders.
-.overlay--more:popover-open {
-    display: flex;
-    flex-direction: column;
-
-    // Tab scrolls to the hidden input, not its tile, so this clears the sticky band and the rest of a tile. Behind
-    // `:focus-visible` because, set for a pointer too, it recentres the page under a tap on a chip just above the band.
-    // Tiles and chips hold still. Blink and WebKit also match it on a select by pointer, so a tap on one of the three
-    // selects would move them; the select case alone needs a fine pointer, so a phone's tap holds still (#41) and a
-    // phone with a hardware keyboard or Full Keyboard Access keeps the padding on tiles and chips (small-ux-followups).
-    // A mouse click on a select still moves it, accepted: Tab to a select needs the padding.
-    &:has(:focus-visible:not(select)) {
-        scroll-padding-bottom: 10rem;
-    }
-
-    @media (any-pointer: fine) {
-        &:has(select:focus-visible) {
-            scroll-padding-bottom: 10rem;
-        }
-    }
-
-    .overlay__body {
-        flex: 1 0 auto;
-    }
-}
-
-// The overlay is long, and the original's sticky title bar needs JS; this keeps × in reach (deviation 4).
-.overlay--more .overlay__close {
-    position: fixed;
-}
-
-.overlay--more .overlay__body {
-    max-width: 72rem;
-
-    @include bp.up(md) {
-        padding-inline: var(--space-24);
-    }
-
-    @include bp.up(lg) {
-        padding-top: var(--space-64);
-    }
-}
-
-// On a phone the close disc ends above the title; from md it sits beside the line, and the padding clears it.
-.overlay--more .overlay__title {
-    max-width: none;
-    margin-bottom: var(--space-16);
-    padding-right: 0;
-
-    @include bp.up(md) {
-        margin-bottom: var(--space-24);
-        padding-right: 4rem;
-    }
-}
-
-// The form is long and scrolls under this bar, so it sticks here alone (FI-4), white with the float shadow, not the
-// overlay's ground.
-.overlay--more .overlay__footer {
-    position: sticky;
-    bottom: 0;
-    z-index: 1;
-    padding-block: .75rem;
-    background: var(--c-surface-raised);
-    box-shadow: var(--shadow-float);
-
-    .btn--lg {
-        @include bp.down(md) {
-            min-height: 2.75rem;
-            padding-inline: var(--space-24);
-            font-size: var(--fs-button);
-        }
-    }
-}
-
-// The bar runs the full width with the button at the left edge, not aligned with the content.
-.overlay--more .overlay__footer-inner {
-    justify-content: space-between;
-    gap: var(--space-16);
-    max-width: none;
-    padding-inline: 1.5rem;
-
-    @include bp.up(md) {
-        justify-content: flex-start;
-        gap: var(--space-24);
-        padding-inline: 2rem;
-    }
-}
-
-// The band is white, so the shell's darker pink for the circle is not needed; `:not` leaves the shell's hover standing.
-.overlay--more .overlay__clear:not(:hover) {
-    color: var(--c-accent-strong);
-}
-
-// Each group is a white card on the overlay's ground (README).
-.filter-more__group {
-    padding: var(--space-24);
-    border-radius: var(--radius-card);
-    background: var(--c-surface-raised);
-
-    @include bp.up(md) {
-        padding: var(--space-40);
-    }
-
-    & + & {
-        margin-top: var(--space-16);
-
-        @include bp.up(md) {
-            margin-top: var(--space-24);
-        }
-    }
-}
-
+// The filter dialog's form (#12, FI-4): `search/filter/_more_form.html.twig` inside the overlay shell. Native checkboxes
+// and radios are visually hidden; their labels are the tiles and chips, so the states read `input:checked + label` and
+// work without JS.
 .filter-more__section {
     min-width: 0;
     margin: 0;
     padding: 0;
     border: 0;
 
-    & + & {
-        margin-top: var(--space-32);
+    & + &,
+    .filter-more__summary + & {
+        margin-top: var(--space-16);
+    }
+}
+
+// Floated, so a legend starts below its fieldset's top line instead of on it.
+.filter-more__title {
+    float: left;
+    width: 100%;
+    margin-bottom: var(--space-8);
+    padding: 0;
+
+    + * {
+        clear: both;
     }
 }
 
 .filter-more__title,
-.filter-more .text-input__label {
-    font-size: var(--fs-h3);
-    line-height: var(--lh-h3);
+.filter-more__section > .text-input .text-input__label {
+    font-size: var(--fs-body);
     font-weight: var(--fw-bold);
+    line-height: var(--lh-small);
 }
 
-.filter-more__title {
-    margin-bottom: var(--space-16);
-    padding: 0;
+// "Erweiterte Filter": what is rarely searched waits behind one row.
+.filter-more__advanced,
+.filter-more__fold {
+    margin-top: var(--space-16);
+    border-top: 1px solid var(--c-line-soft);
+}
+
+// One section behind its name. The folds stand as a list: only the first keeps the gap above.
+.filter-more__fold {
+    & + &,
+    & + .filter-more__advanced {
+        margin-top: 0;
+    }
+
+    &[open] {
+        padding-bottom: var(--space-16);
+    }
+
+    .filter-more__summary + .filter-more__section {
+        margin-top: 0;
+    }
+}
+
+.filter-more__summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-height: 3rem;
+    font-weight: var(--fw-bold);
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    .icon {
+        width: 1.25rem;
+        height: 1.25rem;
+        margin-left: auto;
+        transition: rotate .35s var(--ease-in-out);
+    }
+
+    [open] > & .icon {
+        rotate: 180deg;
+    }
 }
 
 .filter-more .text-input {
     max-width: none;
 }
 
-// Lage beside Erreichbarkeit from lg; a lone section, the launch shape, takes the width.
-.filter-more__group--location {
-    @include bp.up(lg) {
-        display: grid;
-        grid-template-columns: 5fr 3fr;
-        gap: var(--space-32) var(--space-40);
-
-        .filter-more__section {
-            margin-top: 0;
-        }
-
-        .filter-more__section:only-child {
-            grid-column: 1 / -1;
-        }
-    }
-}
-
-// Garten beside Ernährung (#78); the three-column case is kept for a third group.
-.filter-more__group--properties {
-    @include bp.up(md) {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--space-32) var(--space-40);
-
-        &:has(> :nth-child(3):last-child) {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-
-        .filter-more__section {
-            margin-top: 0;
-        }
-    }
-}
-
-// —— Round tiles: a disc with the text under it. The checked badge is the label's two pseudo-elements, set on the disc's
-// corner: the disc is 80 wide and centred, so the badge starts 18 right of the middle.
+.filter-more__chips,
 .filter-more__tiles {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-16) var(--space-8);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.filter-more__section:first-child .filter-more__tiles {
-    @include bp.up(md) {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-
-        // Six Lage with «Im Wald» (#59): one row, so the sixth tile does not stand alone under five.
-        &:has(> :nth-child(6)) {
-            grid-template-columns: repeat(6, minmax(0, 1fr));
-        }
-    }
-}
-
-.filter-more__tile {
-    position: relative;
-
-    label {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: var(--space-8);
-        font-size: var(--fs-small);
-        line-height: var(--lh-small);
-        font-weight: var(--fw-semibold);
-        text-align: center;
-        cursor: pointer;
-    }
-
-    .icon {
-        width: 5rem;
-        height: 5rem;
-        padding: var(--space-24);
-        border-radius: var(--radius-pill);
-        background: var(--c-surface);
-        color: var(--c-accent-strong);
-    }
-
-    label:hover .icon {
-        background: var(--c-accent-soft);
-    }
-
-    input:checked + label .icon {
-        background: var(--c-accent-soft);
-        box-shadow: inset 0 0 0 2px var(--c-accent-strong);
-    }
-
-    input:checked + label::before {
-        content: '';
-        position: absolute;
-        top: -2px;
-        left: calc(50% + 1.125rem);
-        width: 1.5rem;
-        height: 1.5rem;
-        border-radius: var(--radius-pill);
-        background: var(--c-surface-raised);
-        box-shadow: inset 0 0 0 2px var(--c-accent-strong);
-    }
-
-    input:checked + label::after {
-        @include check.mark(.5rem);
-
-        position: absolute;
-        top: .3125rem;
-        left: calc(50% + 1.75rem);
-    }
-
-    input:focus-visible + label .icon {
-        outline: var(--focus-ring);
-        outline-offset: 2px;
-    }
-}
-
-// —— Chips: the same pill at every width.
-.filter-more__chips {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-8);
@@ -270,34 +96,37 @@
     list-style: none;
 }
 
-.filter-more__chip {
+.filter-more__chip,
+.filter-more__tile {
     position: relative;
 
     label {
         display: flex;
         align-items: center;
         gap: var(--space-8);
-        min-height: 2.75rem;
-        padding: 0 1.25rem;
+        min-height: 2.5rem;
+        padding: 0 var(--space-12);
         border-radius: var(--radius-pill);
         box-shadow: inset 0 0 0 1px var(--c-line-soft);
         font-size: var(--fs-small);
-        line-height: var(--lh-small);
         font-weight: var(--fw-semibold);
+        line-height: var(--lh-small);
         cursor: pointer;
+        // A choice shows by ground and edge alone, eased in and out: no tick, so no chip changes its width.
+        transition: background-color .3s var(--ease-in-out), box-shadow .3s var(--ease-in-out);
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
     }
 
-    label:hover {
+    label:hover,
+    input:checked + label {
         background: var(--c-accent-soft);
     }
 
     input:checked + label {
-        background: var(--c-accent-soft);
         box-shadow: inset 0 0 0 2px var(--c-accent-strong);
-    }
-
-    input:checked + label::after {
-        @include check.mark-in-row;
     }
 
     input:focus-visible + label {
@@ -306,20 +135,16 @@
     }
 }
 
-// —— Selects (#78: the menu price under Feier und Ausstattung): the label is the empty first option.
-.filter-more__selects {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-16);
-
-    @include bp.up(md) {
-        flex-direction: row;
-        gap: var(--space-40);
-    }
+// A kind is a chip with its icon in front; the edge and ground show the choice.
+.filter-more__tile .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--c-accent);
 }
 
+// —— Selects (#78: the menu price): the label is the empty first option.
 .filter-more__chips + .filter-more__selects {
-    margin-top: var(--space-24);
+    margin-top: var(--space-16);
 }
 
 .filter-more__select {
@@ -335,9 +160,6 @@
         border-bottom: 1px solid var(--c-line);
         border-radius: 0;
         background: transparent;
-        color: var(--c-ink);
-        font-size: var(--fs-body);
-        font-weight: var(--fw-regular);
         appearance: none;
         cursor: pointer;
     }
@@ -360,26 +182,66 @@
     }
 }
 
-// `[hidden]` has no global rule; this covers every class above that sets `display`.
-.filter-more [hidden] {
-    display: none;
+// —— "Wo möchtest du feiern?"
+.filter-where__row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+
+    @include bp.up(md) {
+        flex-direction: row;
+        align-items: flex-end;
+
+        .text-input {
+            flex: 2 1 0;
+        }
+    }
 }
 
-// —— The pill "weitere Filter (N)": #1's chip look, with a button to open and a link to clear.
-.chip__open {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
+.filter-where__radius {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    margin-top: var(--space-16);
+
+    &[hidden] {
+        display: none;
+    }
+
+    input {
+        grid-column: 1 / -1;
+        height: 2.75rem;
+        accent-color: var(--c-accent-strong);
+    }
 }
 
-.chip__remove {
+// "Beliebte Regionen" and, at the row's end, the small link to the map near the visitor.
+.filter-where__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+    margin-top: var(--space-8);
+}
+
+.filter-where__nearby {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    min-width: 1.5rem;
-    min-height: 1.5rem;
-    color: inherit;
+    gap: var(--space-4);
+    min-height: 2.75rem;
+    color: var(--c-accent-strong);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
+
+    .icon {
+        width: 1rem;
+        height: 1rem;
+    }
+}
+
+.filter-where__label {
+    margin: var(--space-12) 0 var(--space-8);
+    color: var(--c-ink-muted);
+    font-size: var(--fs-tag);
+    font-weight: var(--fw-semibold);
+    line-height: var(--lh-tag);
 }

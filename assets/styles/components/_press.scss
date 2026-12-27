@@ -1,0 +1,19 @@
+// Press feedback: everything that can be pressed gives way a little, so the page answers the finger at once. Quick and
+// small (160 ms, 3 %); the release runs the same transition back. A disabled button and the style guide's sample stay
+// still. Colour changes ease, so a hover does not snap.
+.btn,
+.chip,
+.quick-filter,
+.merken__button,
+.merkliste-remove__button,
+.site-search__open,
+.tab-bar__link,
+.home-category,
+.filter-more__chip label,
+.filter-more__tile label {
+    transition: scale .16s var(--ease-out), background-color .15s ease;
+
+    &:not([disabled], .btn--static):active {
+        scale: .97;
+    }
+}

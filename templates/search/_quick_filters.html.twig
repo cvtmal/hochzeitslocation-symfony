@@ -1,0 +1,42 @@
+{#
+    The one-tap filters as <li class="filter-bar__item">s: the home page's header row and the listing's filter bar.
+    Include with `only`: criteria (SearchCriteria) on the listing, nothing on the home page.
+    Listing: a link adds its value to the current filters, an active one removes it; a value without data is left out
+    (filter_terms). Home: the links open the landing pages, which are indexable; "Freie Trauung" has none. There is no
+    "Günstig": only venues with a paid package show prices (D-035), and that list can be empty.
+    On a phone the kinds join the row (`kind: true`, hidden from md) and take the
+    place of the "Filter" button: there the header's search button opens the dialog.
+    The class is not `.chip`: chips are the active filters with their ×.
+#}
+{%- set criteria = criteria|default(null) -%}
+{%- set groups = constant('App\\Search\\ReadModel\\SearchCriteria::PARAMS') -%}
+{%- set query = criteria ? criteria.toQuery()|filter((value, key) => key != 'page') : {} -%}
+<li class="filter-bar__item"><a class="quick-filter" href="{{ path('listing') }}"{% if query is empty %} aria-current="true"{% endif %}>{{ icon('layout-grid') }}{{ 'filter.quick.all'|trans({}, 'search') }}</a></li>
+{#- Kinds and topics in one row, most searched first (Ahrefs, searches a month in CH, 2026-12): am See 700, Schloss 220,
+    Bauernhof 210, Berge 190, freie Trauung 150, draussen 150, Übernachtung 120, Weingut 40. Saal (820) and Restaurant (290)
+    come last on purpose: they are part of the search word ("Hochzeitssaal") more than a category to browse. -#}
+{%- for quick in [
+    {param: 'setting', code: 'lake', icon: 'waves', page: 'am-see', label: 'filter.quick.lake'|trans({}, 'search')},
+    {param: 'kind', code: 'castle', icon: 'castle', page: 'schloss', label: 'filter.quick.castle'|trans({}, 'search'), kind: true},
+    {param: 'kind', code: 'farm_barn', icon: 'house', page: 'bauernhof-scheune', label: 'filter.quick.farm_barn'|trans({}, 'search'), kind: true},
+    {param: 'setting', code: 'mountains', icon: 'mountain-snow', page: 'berge', label: 'filter.quick.mountains'|trans({}, 'search')},
+    {param: 'ceremony', code: 'free_ceremony', icon: 'heart', page: null, label: 'filter.quick.free_ceremony'|trans({}, 'search')},
+    {param: 'amenity', code: 'outdoor_dining', icon: 'trees', page: 'im-freien', label: 'filter.quick.outdoor'|trans({}, 'search')},
+    {param: 'amenity', code: 'overnight', icon: 'bed', page: 'mit-uebernachtung', label: 'filter.quick.overnight'|trans({}, 'search')},
+    {param: 'kind', code: 'winery', icon: 'grape', page: 'weingut', label: 'filter.quick.winery'|trans({}, 'search'), kind: true},
+    {param: 'kind', code: 'hall', icon: 'warehouse', page: 'hochzeitssaal', label: 'filter.quick.hall'|trans({}, 'search'), kind: true},
+    {param: 'kind', code: 'restaurant', icon: 'utensils', page: 'restaurant', label: 'filter.quick.restaurant'|trans({}, 'search'), kind: true},
+] -%}
+    {%- if criteria is null or quick.code in filter_terms(groups[quick.param], criteria) -%}
+        {%- set values = query[quick.param] ?? [] -%}
+        {%- set active = quick.code in values -%}
+        {%- if active -%}
+            {%- set href = listing_path_without(criteria, quick.param, quick.code) -%}
+        {%- elseif criteria is null and quick.page -%}
+            {%- set href = landing_page_path(quick.page) -%}
+        {%- else -%}
+            {%- set href = path('listing', query|merge({(quick.param): values|merge([quick.code])|sort})) -%}
+        {%- endif -%}
+<li class="filter-bar__item{% if quick.kind ?? false %} filter-bar__item--kind{% endif %}"><a class="quick-filter" href="{{ href }}"{% if active %} aria-current="true"{% endif %}>{{ icon(quick.icon) }}{{ quick.label }}</a></li>
+    {%- endif -%}
+{%- endfor -%}

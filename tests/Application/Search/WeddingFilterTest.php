@@ -80,7 +80,7 @@ final class WeddingFilterTest extends WebTestCase
 
         self::assertSame(['Schloss Seeblick'], $this->names($crawler));
         self::assertCount(1, $crawler->filter($control));
-        self::assertSame(['weitere Filter (1)'], $this->chips($crawler));
+        self::assertSame(['Filter (1)'], $this->chips($crawler));
     }
 
     public function test_values_hide_one_by_one(): void
@@ -106,7 +106,7 @@ final class WeddingFilterTest extends WebTestCase
         self::assertSame([], $this->values($crawler, 'party'));
         self::assertSame([], $this->values($crawler, 'kids'));
         self::assertCount(0, $crawler->filter('#filter-more-menu'));
-        self::assertSame(['Preisniveau', 'Trauung', 'Feier und Ausstattung'], $this->legends($crawler->filter('#filter-more')));
+        self::assertSame(['Wo möchtest du feiern?', 'Anzahl Gäste', 'Preisniveau', 'Trauung', 'Feier und Ausstattung'], $this->legends($crawler->filter('#filter-more')));
     }
 
     public function test_a_curfew_only_shows_for_a_venue_that_stated_none(): void
@@ -120,7 +120,7 @@ final class WeddingFilterTest extends WebTestCase
 
         self::assertCount(1, $crawler->filter('#filter-more-curfew-none'));
         self::assertSame('open end', $crawler->filter('label[for="filter-more-curfew-none"]')->text());
-        self::assertSame(['Feier und Ausstattung'], $this->legends($crawler->filter('#filter-more')));
+        self::assertSame(['Wo möchtest du feiern?', 'Anzahl Gäste', 'Feier und Ausstattung'], $this->legends($crawler->filter('#filter-more')));
     }
 
     public function test_without_facts_the_group_is_absent_and_only_the_name_shows(): void
@@ -134,8 +134,7 @@ final class WeddingFilterTest extends WebTestCase
 
         $crawler = $this->get('/locations');
 
-        self::assertCount(0, $crawler->filter('#filter-more fieldset'));
-        self::assertCount(1, $crawler->filter('.filter-more__group'), 'No empty group renders.');
+        self::assertSame(['Wo möchtest du feiern?', 'Anzahl Gäste'], $this->legends($crawler->filter('#filter-more')), 'No empty section renders.');
         self::assertCount(1, $crawler->filter('#filter-more-q'));
     }
 
@@ -150,8 +149,8 @@ final class WeddingFilterTest extends WebTestCase
         }
         self::assertCount(1, $crawler->filter('#filter-more-menu option[value="100"][selected]'));
         self::assertSame([], $this->names($crawler));
-        self::assertCount(0, $crawler->filter('#filter-more input[type="hidden"]'));
-        self::assertSame(['weitere Filter (7)'], $this->chips($crawler));
+        self::assertCount(0, $crawler->filter('#filter-more input[type="hidden"][name]:not([data-where-place])'));
+        self::assertSame(['Filter (7)'], $this->chips($crawler));
     }
 
     public function test_a_menu_price_off_the_steps_still_filters_and_selects_nothing(): void
@@ -168,7 +167,7 @@ final class WeddingFilterTest extends WebTestCase
         self::assertSame(['Gut Günstig'], $this->names($crawler));
         self::assertCount(1, $crawler->filter('#filter-more-menu'));
         self::assertCount(0, $crawler->filter('#filter-more-menu option[selected]'));
-        self::assertSame(['weitere Filter (1)'], $this->chips($crawler));
+        self::assertSame(['Filter (1)'], $this->chips($crawler));
     }
 
     public function test_codes_without_a_control_change_neither_results_nor_the_pill(): void
@@ -185,19 +184,18 @@ final class WeddingFilterTest extends WebTestCase
         self::assertSame('/locations', $crawler->filter('#filter-more a[data-overlay-clear]')->attr('href'));
     }
 
-    public function test_the_group_comes_first_after_the_name(): void
+    public function test_the_sections_stand_in_the_order_couples_search_in(): void
     {
         $venue = $this->weddingVenue('Schloss Seeblick');
         $this->terms($venue, [[TermGroup::Setting, 'lake'], [TermGroup::Dining, 'vegan']]);
 
         $crawler = $this->get('/locations');
 
-        $groups = $crawler->filter('.filter-more__group');
-        self::assertCount(4, $groups);
-        self::assertCount(1, $groups->eq(0)->filter('#filter-more-q'));
-        self::assertSame(['Preisniveau', 'Trauung', 'Feier und Ausstattung'], $this->legends($groups->eq(1)));
-        self::assertSame(['Lage'], $this->legends($groups->eq(2)));
-        self::assertSame(['Ernährung'], $this->legends($groups->eq(3)));
+        self::assertSame(
+            ['Wo möchtest du feiern?', 'Anzahl Gäste', 'Umgebung', 'Preisniveau', 'Trauung', 'Feier und Ausstattung', 'Ernährung'],
+            $this->legends($crawler->filter('#filter-more')),
+        );
+        self::assertCount(1, $crawler->filter('#filter-more-form > details > .filter-more__section')->last()->filter('#filter-more-q'));
     }
 
     public function test_the_feier_section_orders_curfew_party_usage_amenities_kids_then_the_menu(): void
@@ -274,7 +272,7 @@ final class WeddingFilterTest extends WebTestCase
         self::assertSame(['Catering in_house_or_own', 'Catering own_only'], $names);
         self::assertCount(1, $crawler->filter('#filter-more-amenity-external_caterers[checked]'));
         self::assertSame('eigener Caterer erlaubt', $crawler->filter('label[for="filter-more-amenity-external_caterers"]')->text());
-        self::assertSame(['weitere Filter (1)'], $this->chips($crawler));
+        self::assertSame(['Filter (1)'], $this->chips($crawler));
         $this->client->request('GET', '/_search/count?amenity[]=external_caterers');
         self::assertSame(['count' => 2], json_decode((string) $this->client->getResponse()->getContent(), true));
     }
@@ -319,31 +317,16 @@ final class WeddingFilterTest extends WebTestCase
         self::assertCount(0, $this->get('/locations')->filter('#filter-more-surroundings-playground'), 'The playground is no surroundings chip.');
     }
 
-    public function test_the_pill_counts_params_and_its_links_drop_all_of_them(): void
+    public function test_the_button_counts_params_and_clear_drops_all_of_them(): void
     {
         $this->venue();
 
         $crawler = $this->get('/locations?canton=zh&price[]=moderate&curfew=none');
-        self::assertSame(['Zürich', 'weitere Filter (2)'], $this->chips($crawler));
+        self::assertSame(['Zürich', 'Filter (2)'], $this->chips($crawler));
 
         $crawler = $this->get('/locations?canton=zh&price[]=moderate&curfew=none&ceremony[]=chapel&amenity[]=overnight&usage[]=exclusive&dining[]=vegan&party=1&kids=1&menu=100');
-        self::assertSame(['Zürich', 'weitere Filter (9)'], $this->chips($crawler));
-        self::assertSame('/locations?canton=zh', $crawler->filter('.chip--more a')->attr('href'));
-        self::assertSame('/locations?canton=zh', $crawler->filter('#filter-more a[data-overlay-clear]')->attr('href'));
-    }
-
-    public function test_the_region_form_carries_them_as_hidden_state(): void
-    {
-        $this->venue();
-
-        $crawler = $this->get('/locations?menu=100&kids=1&party=1&price[]=moderate&curfew=none&ceremony[]=chapel&amenity[]=overnight&usage[]=exclusive&dining[]=vegan');
-
-        self::assertSame(
-            ['ceremony[]=chapel', 'amenity[]=overnight', 'usage[]=exclusive', 'dining[]=vegan', 'price[]=moderate', 'curfew=none', 'party=1', 'kids=1', 'menu=100'],
-            $crawler->filter('#filter-region-form input[type="hidden"]:not([data-region-value])')->each(
-                static fn (Crawler $input): string => $input->attr('name').'='.$input->attr('value'),
-            ),
-        );
+        self::assertSame(['Zürich', 'Filter (9)'], $this->chips($crawler));
+        self::assertSame('/locations', $crawler->filter('#filter-more a[data-overlay-clear]')->attr('href'));
     }
 
     public function test_the_live_count_equals_the_rendered_total(): void
@@ -360,39 +343,26 @@ final class WeddingFilterTest extends WebTestCase
         self::assertSame(['count' => 2], json_decode((string) $this->client->getResponse()->getContent(), true));
     }
 
-    public function test_a_card_shows_its_price_and_ambience_as_tags(): void
+    /**
+     * The card is a photo with name, place and kind; price, ambience and summary are on the detail page.
+     */
+    public function test_a_card_shows_neither_price_nor_ambience(): void
     {
-        $ambience = str_repeat('Romantisch ', 5).'ländl';
-        self::assertSame(60, mb_strlen($ambience));
-        // The Preisniveau shows only where the package shows prices (D-035), so both priced venues are Standard.
         $this->venue(
             ['name' => 'Schloss Beides'],
             static function (Venue $venue): void {
                 $venue->changePackage(Package::Standard, null);
                 $venue->changePriceLevel(PriceLevel::Medium);
             },
-            static fn (VenueTranslation $translation) => $translation->describeWedding($ambience, null),
+            static fn (VenueTranslation $translation) => $translation->describeWedding('Romantisch ländlich', null),
         );
-        $this->venue(['name' => 'Gut Preis'], static function (Venue $venue): void {
-            $venue->changePackage(Package::Standard, null);
-            $venue->changePriceLevel(PriceLevel::Exclusive);
-        });
-        $this->venue(['name' => 'Remise Stimmung'], null, static fn (VenueTranslation $translation) => $translation->describeWedding('Rustikal', null));
-        $this->venue(['name' => 'Scheune Ohne']);
 
-        $cards = [];
-        foreach ($this->get('/locations')->filter('.card') as $node) {
-            $card = new Crawler($node);
-            $cards[$card->filter('.card__link')->text()] = $card;
-        }
+        $card = $this->get('/locations')->filter('.card');
 
-        self::assertSame(['Mittel', $ambience], $this->tags($cards['Schloss Beides']));
-        self::assertSame('Preisniveau:', $cards['Schloss Beides']->filter('.card__tags li')->first()->filter('.visually-hidden')->text());
-        self::assertSame(['Exklusiv'], $this->tags($cards['Gut Preis']));
-        self::assertSame(['Rustikal'], $this->tags($cards['Remise Stimmung']));
-        self::assertCount(0, $cards['Remise Stimmung']->filter('.card__tags .visually-hidden'), 'Only the price gets the prefix.');
-        self::assertCount(0, $cards['Scheune Ohne']->filter('.card__tags'));
-        self::assertCount(1, $cards['Schloss Beides']->filter('.card__summary + .card__tags'));
+        self::assertCount(1, $card);
+        self::assertStringNotContainsString('Mittel', $card->text());
+        self::assertStringNotContainsString('Romantisch ländlich', $card->text());
+        self::assertCount(0, $card->filter('.card__summary'));
     }
 
     private function get(string $uri): Crawler
@@ -404,11 +374,16 @@ final class WeddingFilterTest extends WebTestCase
     }
 
     /**
+     * The active filters: a chip each for place, region and guests, then the dialog button's "Filter (N)".
+     *
      * @return list<string>
      */
     private function chips(Crawler $crawler): array
     {
-        return $crawler->filter('.filter-bar .chip')->each(static fn (Crawler $chip): string => $chip->text());
+        $chips = $crawler->filter('.filter-bar .chip')->each(static fn (Crawler $chip): string => $chip->text());
+        $button = $crawler->filter('.filter-bar [popovertarget="filter-more"]:not([popovertargetaction])')->text();
+
+        return 'Filter' === $button ? $chips : [...$chips, $button];
     }
 
     /**
@@ -417,14 +392,6 @@ final class WeddingFilterTest extends WebTestCase
     private function names(Crawler $crawler): array
     {
         return $crawler->filter('.card__link')->each(static fn (Crawler $link): string => $link->text());
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function tags(Crawler $card): array
-    {
-        return $card->filter('.card__tags .tag')->each(static fn (Crawler $tag): string => $tag->text());
     }
 
     /**

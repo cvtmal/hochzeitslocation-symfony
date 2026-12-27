@@ -27,7 +27,7 @@ use Zenstruck\Foundry\Test\Factories;
 /**
  * S11: the home page's HTML stays ≤ 60 KB gzip in the worst case: the 10 hub region chips (#66), the ten
  * kinds of the search form's select (#72; a published venue in each of the 27 cantons), three
- * Spotlight cards with a 200-character summary and both tags with a 60-character ambience, the `home.text` block at 1500 characters and the footer note at 300.
+ * Spotlight cards with the Premium badge, the `home.text` block at 1500 characters and the footer note at 300.
  * SEARCH_PERF_REPORT=1 prints the size.
  */
 #[Group('budget')]
@@ -71,9 +71,9 @@ final class HomeHtmlBudgetTest extends WebTestCase
 
             self::assertResponseIsSuccessful();
             self::assertCount(3, $crawler->filter('.home-spotlight .card'));
-            self::assertCount(6, $crawler->filter('.home-spotlight .card__tags .tag'));
+            self::assertCount(3, $crawler->filter('.home-spotlight .badge'));
             self::assertCount(10, $crawler->filter('#regionen a'));
-            self::assertCount(11, $crawler->filter('#home-type option'));
+            self::assertCount(11, $crawler->filter('.home-search input[name="kind"]'));
             self::assertCount(1, $crawler->filter('.home-about__staff strong'), 'The staff text renders.');
 
             $html = (string) $client->getResponse()->getContent();
@@ -88,7 +88,7 @@ final class HomeHtmlBudgetTest extends WebTestCase
         }
     }
 
-    /** Premium, so the three of them are Spotlight, whatever the day's order does with the cantons' Gratis venues; with an award, so each card carries both badges. */
+    /** Premium, so the three of them are Spotlight, whatever the day's order does with the cantons' Gratis venues. */
     private function spotlightVenue(int $i): void
     {
         $ambience = mb_substr(str_repeat('Romantisch und ländlich am See. ', 2), 0, 60);

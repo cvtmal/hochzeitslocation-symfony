@@ -1,35 +1,29 @@
 @use '../../abstracts/breakpoints' as bp;
-@use 'shared';
 
-// Fact lists (DP-7): a label column beside values that wrap; stacked below md. `_wedding` reuses the rows.
+// Fact lists (DP-7): a small label above its values, which are pills; two columns from md. `_wedding` reuses the rows.
 .venue-facts {
     display: flex;
     flex-direction: column;
-    gap: var(--space-32);
+    gap: var(--space-24);
 }
 
 .venue-facts__list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-24);
+    display: grid;
+    gap: var(--space-24) var(--space-32);
     margin: 0;
 
     @include bp.up(md) {
-        gap: var(--space-16);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 .venue-facts__row {
-    display: grid;
-    gap: var(--space-4);
-
-    @include bp.up(md) {
-        grid-template-columns: 12.5rem minmax(0, 1fr);
-        gap: 0 var(--space-24);
-    }
-
     dt {
-        font-weight: var(--fw-bold);
+        margin-bottom: var(--space-8);
+        color: var(--c-ink-muted);
+        font-size: var(--fs-small);
+        font-weight: var(--fw-semibold);
+        line-height: var(--lh-small);
     }
 
     dd {
@@ -40,25 +34,24 @@
 .venue-facts__values {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-4) var(--space-24);
+    gap: var(--space-8);
     margin: 0;
     padding: 0;
     list-style: none;
 
     li {
         display: flex;
-        align-items: flex-start;
-        gap: var(--space-8);
+        align-items: center;
+        min-height: 2rem;
+        padding: var(--space-4) var(--space-12);
+        border-radius: var(--radius-pill);
+        background: var(--c-surface-alt);
+        font-size: var(--fs-small);
+        line-height: var(--lh-small);
     }
 
+    // The pill says it; a tick on each would only repeat it.
     .icon {
-        width: 1.125rem;
-        height: 1.125rem;
-        margin-top: .25rem;
-        color: var(--c-accent-strong);
+        display: none;
     }
-}
-
-.venue-wedding {
-    @include shared.card;
 }

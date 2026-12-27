@@ -1,5 +1,6 @@
 {#
-    "Anfragen & Merken" (DP-4): a sticky card on desktop, a fixed bottom bar below lg (CSS only). Params: venue.
+    "Merken & anfragen" (DP-4): a sticky card from lg with Merken as the main button and the inquiry as the second (Teilen and Drucken stand in _title then),
+    a fixed bottom bar with all of them below lg (CSS only). Params: venue.
     Merken: #7's favorites/_merken_button.html.twig, variant detail (#13 adds the behaviour).
     Teilen: a popover menu without JS; share.js uses the Web Share API when there is one.
     Drucken: hidden without JS; print.js shows it.
@@ -16,8 +17,10 @@
 {% set primary_target = venue.acceptsInquiries ? '#anfrage' : (venue.hasContact() ? '#kontakt' : null) %}
 <aside class="venue-actions" aria-labelledby="venue-actions-title">
     <h2 id="venue-actions-title" class="venue-actions__title">{{ 'detail.actions.label'|trans({}, 'venues') }}</h2>
-    {% if primary_target %}<a class="btn btn--primary btn--lg venue-actions__primary" href="{{ primary_target }}">{{ icon('calendar') }}<span>{{ 'detail.actions.check_availability'|trans({}, 'venues') }}</span></a>{% endif %}
+    {#- Merken comes first and is the filled button from lg; the inquiry is the second choice. -#}
     {{ include('favorites/_merken_button.html.twig', {number: venue.number, name: venue.name, label: 'detail.actions.merken'|trans({}, 'venues'), variant: 'detail'}, with_context = false) }}
+    {% if primary_target %}<a class="btn btn--primary btn--lg venue-actions__primary" href="{{ primary_target }}">{{ icon('calendar') }}<span>{{ 'detail.actions.check_availability'|trans({}, 'venues') }}</span></a>{% endif %}
+    {% if primary_target %}<p class="venue-actions__note">{{ 'detail.actions.note'|trans({}, 'venues') }}</p>{% endif %}
     <div class="venue-actions__row">
         {{ include('components/_button.html.twig', {
             label: 'detail.actions.share'|trans({}, 'venues'),

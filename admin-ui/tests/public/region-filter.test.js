@@ -1,90 +1,117 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-// A public-site script, not an admin island: it has no exports and runs once per page, so each test
-// runs it as a script over a hand-built region form. Only what a submit sends is under test here (#66:
-// a canton stays a parameter of /locations, no landing path); the overlay itself (#10) is checked in a browser.
+// A public-site script, not an admin island: it has no exports and runs once per page, so each test runs it as a
+// script over a hand-built filter form. Only what a submit sends is under test here (#66: place and region stay
+// parameters of /locations); home-search.js, which writes the pick, has its own test.
 const SCRIPT = readFileSync(`${import.meta.dirname}/../../../assets/js/region-filter.js`, 'utf8');
-const ORIGIN = location.origin;
-const BASE = `${ORIGIN}/locations`;
 
-function page() {
+function page({ zip = '', place = '', display = '', canton = '' } = {}) {
     document.body.innerHTML = `
         <div popover>
-            <form data-region-filter action="/locations" method="get"
-                data-places-url="/_search/places" data-no-places="—" data-radius-zero="nur" data-radius-other="%n km">
-                <div data-region-tabs hidden>
-                    <button type="button" role="tab" data-tab="canton"></button>
-                    <button type="button" role="tab" data-tab="place"></button>
-                </div>
-                <div data-region-js hidden>
-                    <div data-panel="canton">
-                        <input id="filter-region-canton" aria-controls="filter-region-canton-list">
-                        <ul id="filter-region-canton-list">
-                            <li role="option" data-value="zh">Zürich</li>
-                            <li role="option" data-value="be">Bern</li>
-                        </ul>
-                        <div data-region-map>
-                            <svg><g id="cantons"><path id="ch-zh"></path><path id="ch-be"></path></g></svg>
-                            <div data-region-tooltip hidden></div>
-                        </div>
-                    </div>
-                    <div data-panel="place">
-                        <input id="filter-region-place" name="place_text" aria-controls="filter-region-place-list">
-                        <ul id="filter-region-place-list"></ul>
-                        <input id="filter-region-radius" type="range" name="radius" value="5" data-default="5">
-                        <output hidden></output>
-                    </div>
-                </div>
-                <input type="hidden" name="canton" data-region-value="canton" value="">
-                <input type="hidden" name="place" data-region-value="place" value="">
+            <form data-region-filter action="/locations" method="get" data-radius-zero="0 km" data-radius-other="+%n km">
+                <input type="text" id="filter-where" name="place" value="${zip}" data-display="${display}">
+                <input type="hidden" id="filter-where-value">
+                <input type="hidden" name="place" value="${place}" data-where-place disabled>
+                ${canton ? `<input type="hidden" name="canton" value="${canton}">` : ''}
+                <div data-where-radius><output hidden></output><input type="range" name="radius" min="0" max="50" value="5" data-default="5"></div>
+                <ul data-where-regions>
+                    <li><input type="radio" id="filter-more-region-bern" name="region" value="bern"><label for="filter-more-region-bern">Bern</label></li>
+                </ul>
             </form>
-            <button data-region-clear></button>
+            <a data-overlay-clear></a>
         </div>`;
     new Function(SCRIPT)();
 
     return document.querySelector('form');
 }
 
-const canton = () => document.querySelector('[data-region-value="canton"]');
-const pick = (code) => document.querySelector(`#ch-${code}`).dispatchEvent(new MouseEvent('click', { bubbles: true }));
-const tab = (name) => document.querySelector(`[data-tab="${name}"]`).click();
-const submit = (form) => form.dispatchEvent(new Event('submit', { cancelable: true }));
+const sent = (form) => new URLSearchParams([...new FormData(form)].filter(([, value]) => value !== '')).toString();
+const input = () => document.querySelector('#filter-where');
+const change = (control) => control.dispatchEvent(new Event('change', { bubbles: true }));
+const pick = (value, label) => {
+    const picked = document.querySelector('#filter-where-value');
+    input().value = label;
+    picked.value = value;
+    change(picked);
+};
+const type = (text) => {
+    input().value = text;
+    input().dispatchEvent(new Event('input', { bubbles: true }));
+};
 
-describe('region filter submit (#66)', () => {
-    beforeEach(() => {
-        window.matchMedia ??= () => ({ matches: false });
+describe('"Wo" in the filter dialog (#10)', () => {
+    it('sends nothing and hides the radius while no place is set', () => {
+        const form = page();
+
+        expect(sent(form)).toBe('');
+        expect(document.querySelector('[data-where-radius]').hidden).toBe(true);
     });
 
-    it('keeps the listing and the canton parameter', () => {
+    it('sends a picked town with the default radius', () => {
         const form = page();
-        pick('zh');
-        submit(form);
+        pick('town:0193-kriens', '6010 Kriens');
 
-        expect(form.action).toBe(BASE);
-        expect(canton().disabled).toBe(false);
-        expect(canton().value).toBe('zh');
+        expect(sent(form)).toBe('place=0193-kriens&radius=5');
+        expect(input().value).toBe('6010 Kriens');
+        expect(document.querySelector('output').textContent).toBe('+5 km');
     });
 
-    it('keeps the listing and disables the canton on the Ort tab', () => {
+    it('ticks the chip of a picked region and empties the field', () => {
         const form = page();
-        pick('zh');
-        tab('place');
-        submit(form);
+        pick('region:bern', 'Bern');
 
-        expect(form.action).toBe(BASE);
-        expect(canton().disabled).toBe(true);
+        expect(sent(form)).toBe('region=bern');
+        expect(input().value).toBe('');
     });
 
-    it('sends the canton again after a switch back from the Ort tab', () => {
+    it('adds a chip for a picked region that has none', () => {
         const form = page();
-        pick('be');
-        tab('place');
-        tab('canton');
-        submit(form);
+        pick('region:chur', 'Chur');
 
-        expect(form.action).toBe(BASE);
-        expect(canton().disabled).toBe(false);
-        expect(canton().value).toBe('be');
+        expect(sent(form)).toBe('region=chur');
+        expect(document.querySelector('label[for="filter-more-region-chur"]').textContent).toBe('Chur');
+    });
+
+    it('lets place and region replace each other', () => {
+        const form = page();
+        pick('town:0193-kriens', '6010 Kriens');
+
+        const radio = document.querySelector('[value="bern"]');
+        radio.checked = true;
+        change(radio);
+        expect(sent(form)).toBe('region=bern');
+
+        type('8712');
+        expect(sent(form)).toBe('place=8712&radius=5');
+    });
+
+    it('keeps a link\'s canton until a place, a region or "Alle löschen" replaces it', () => {
+        expect(sent(page({ canton: 'zh' }))).toBe('canton=zh');
+
+        const region = page({ canton: 'zh' });
+        pick('region:bern', 'Bern');
+        expect(sent(region)).toBe('region=bern');
+
+        const cleared = page({ canton: 'zh' });
+        document.querySelector('[data-overlay-clear]').dispatchEvent(new MouseEvent('click', { cancelable: true }));
+        expect(sent(cleared)).toBe('');
+    });
+
+    it('drops a chosen town when the text changes', () => {
+        const form = page();
+        pick('town:0193-kriens', '6010 Kriens');
+        type('6010 Krie');
+
+        expect(sent(form)).toBe('');
+    });
+
+    it('shows and sends the place the page was opened with, and clears it', () => {
+        const form = page({ zip: '8712', place: '8712', display: '8712 Stäfa' });
+        expect(input().value).toBe('8712 Stäfa');
+        expect(sent(form)).toBe('place=8712&radius=5');
+
+        document.querySelector('[data-overlay-clear]').dispatchEvent(new MouseEvent('click', { cancelable: true }));
+        expect(sent(form)).toBe('');
     });
 });

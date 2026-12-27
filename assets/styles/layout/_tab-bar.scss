@@ -1,0 +1,49 @@
+@use '../abstracts/breakpoints' as bp;
+
+// The phone's bottom bar (layout/_tab_bar.html.twig). `--tab-bar` lifts what else stands at the bottom edge.
+.tab-bar {
+    display: none;
+}
+
+@include bp.down(md) {
+    body:not(.page-venue) {
+        --tab-bar: 4.5rem;
+
+        padding-bottom: var(--tab-bar);
+
+        .tab-bar {
+            position: fixed;
+            inset: auto 0 0;
+            z-index: 30;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            height: var(--tab-bar);
+            border-top: 1px solid var(--c-line-soft);
+            background: var(--c-surface);
+        }
+    }
+}
+
+.tab-bar__link {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    color: var(--c-ink-muted);
+    font-size: var(--fs-tag);
+    font-weight: var(--fw-semibold);
+    line-height: var(--lh-tag);
+    text-decoration: none;
+
+    &[aria-current] {
+        color: var(--c-accent-strong);
+    }
+
+    .count-badge {
+        position: absolute;
+        top: .25rem;
+        left: calc(50% + .25rem);
+    }
+}

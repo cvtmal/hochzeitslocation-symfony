@@ -31,20 +31,22 @@
 {% block stats_page %}{% set page_type = 'detail' %}{{ page_type }}{% endblock %}
 {% block stats_venue %}{{ venue.number }}{% endblock %}
 
-{% block hero %}
-    {% if venue.photos is not empty %}
-        {{ include('venues/detail/_hero.html.twig', {venue: venue}, with_context = false) }}
-        {{ include('venues/detail/_gallery.html.twig', {venue: venue}, with_context = false) }}
-    {% endif %}
-{% endblock %}
-
+{#- The name stands above the photos, inside <main>, so the skip link lands on it. -#}
 {% block main %}
     {{ include('venues/detail/_nav.html.twig', {venue: venue}, with_context = false) }}
+    <div class="venue-top">
+        {{ include('venues/detail/_title.html.twig', {venue: venue}, with_context = false) }}
+        {% if venue.photos is not empty %}
+            {{ include('venues/detail/_hero.html.twig', {venue: venue}, with_context = false) }}
+            {{ include('venues/detail/_gallery.html.twig', {venue: venue}, with_context = false) }}
+        {% endif %}
+    </div>
     <div class="venue-layout">
         {{ include('venues/detail/_actions.html.twig', {venue: venue}, with_context = false) }}
         <div class="venue-content">
-            {{ include('venues/detail/_head.html.twig', {venue: venue, breadcrumb: breadcrumb}, with_context = false) }}
+            {{ include('venues/detail/_head.html.twig', {venue: venue}, with_context = false) }}
             {% block google_rating %}{{ venue_google_rating(venue) }}{% endblock %}
+            {{ include('venues/detail/_glance.html.twig', {venue: venue}, with_context = false) }}
             {% if venue.story.hasAny() %}{{ include('venues/detail/_story.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.video %}{{ include('venues/detail/_video.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.hasFacts() %}{{ include('venues/detail/_facts.html.twig', {venue: venue}, with_context = false) }}{% endif %}
@@ -58,15 +60,19 @@
             {% if venue.hasLocation() %}
             <section id="standort" class="venue-section venue-location" aria-labelledby="standort-title">
                 {{ include('venues/detail/_location.html.twig', {venue: venue}, with_context = false) }}
+                {#- Kontakt stands beside the map, inside Standort; without a location it is a section of its own. -#}
+                {% if venue.hasContact() %}{{ include('venues/detail/_contact.html.twig', {venue: venue}, with_context = false) }}{% endif %}
                 {% block map %}{{ venue_map(venue) }}{% endblock %}
             </section>
+            {% elseif venue.hasContact() %}
+            {{ include('venues/detail/_contact.html.twig', {venue: venue}, with_context = false) }}
             {% endif %}
-            {% if venue.hasContact() %}{{ include('venues/detail/_contact.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             {% if venue.documents is not empty %}{{ include('venues/detail/_documents.html.twig', {venue: venue}, with_context = false) }}{% endif %}
             <section id="anfrage" class="venue-inquiry">{% block inquiry %}{{ inquiry_form(venue, inquiry ?? null) }}{% endblock %}</section>
         </div>
     </div>
-    {% if venue.package.showsSimilar() %}{{ render(controller('App\\Search\\Controller\\SimilarVenuesController', {venueId: venue.id})) }}{% endif %}
+    {#- On every profile, paid packages included. Until now only a free listing showed them (Package::showsSimilar()): a product decision that is still open with Damian, so restore the condition if he says no. -#}
+    {{ render(controller('App\\Search\\Controller\\SimilarVenuesController', {venueId: venue.id})) }}
 {% endblock %}
 
 {% block scripts %}

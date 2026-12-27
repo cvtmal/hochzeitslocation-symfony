@@ -65,7 +65,7 @@ final class NearbyPageTest extends WebTestCase
 
         self::assertSame(self::PAGE_CACHE, $response->headers->get('Cache-Control'));
         self::assertFalse($response->headers->has('Set-Cookie'));
-        self::assertCount(1, $crawler->filter('form[role="search"] input[name="ort"]'));
+        self::assertCount(1, $crawler->filter('main form[role="search"] input[name="ort"]'));
         self::assertCount(1, $crawler->filter('form[data-near-me-geo][hidden] input[name="lat"]'));
         self::assertCount(0, $crawler->filter('[data-near-me-map]'));
         self::assertCount(0, $crawler->filter('.listing__results'));
@@ -84,15 +84,12 @@ final class NearbyPageTest extends WebTestCase
             [$venues['stafa']->number(), $venues['maennedorf']->number()],
             $crawler->filter('.listing__results .card')->each(static fn (Crawler $card): int => (int) $card->attr('data-stats-venue')),
         );
-        self::assertSame(['Entfernung 1 km', 'Entfernung 3 km'], $crawler->filter('.card-facts__item:nth-child(3)')->each(static fn (Crawler $li): string => $li->text()));
+        self::assertSame(['Entfernung 1 km', 'Entfernung 3 km'], $crawler->filter('.card-facts__item:nth-child(2)')->each(static fn (Crawler $li): string => $li->text()));
         self::assertCount(2, $crawler->filter('.listing__results h3.card__title'));
         foreach ($crawler->filter('.listing__results .card') as $card) {
             self::assertLessThanOrEqual(1, (new Crawler($card))->filter('.carousel__slide')->count());
         }
         self::assertCount(0, $crawler->filter('[data-near-me-map]'));
-        // #74: every card's checkbox joins the selection form after the list.
-        self::assertCount(1, $crawler->filter('.listing__results + .pick-bar form#anfrage-auswahl[method="get"][action="/anfrage"]'));
-        self::assertCount(2, $crawler->filter('.listing__results .card input[type="checkbox"][name="nr[]"][form="anfrage-auswahl"]'));
     }
 
     public function test_a_position_is_shown_as_the_rounded_point(): void

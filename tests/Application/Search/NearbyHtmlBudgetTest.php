@@ -6,6 +6,7 @@ namespace App\Tests\Application\Search;
 
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
+use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Geo\Entity\Town;
 use App\Search\ReadModel\NearbyVenuesQuery;
@@ -13,7 +14,8 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueTranslation;
 use App\Venues\ValueObject\Package;
-use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\TermGroup;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -87,7 +89,7 @@ final class NearbyHtmlBudgetTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(NearbyVenuesQuery::LIMIT, $crawler->filter('.listing__results .card'));
         self::assertCount(NearbyVenuesQuery::LIMIT, $crawler->filter('.listing__results .carousel__slide'), 'One photo per card.');
-        self::assertCount(2 * NearbyVenuesQuery::LIMIT, $crawler->filter('.card__tags .tag'));
+        self::assertCount(2 * NearbyVenuesQuery::LIMIT, $crawler->filter('.card__tags li'));
         $this->assertWithinBudget('Near me A');
     }
 
@@ -138,12 +140,14 @@ final class NearbyHtmlBudgetTest extends WebTestCase
     {
         $ambience = mb_substr(str_repeat('Romantisch und ländlich am See. ', 2), 0, 60);
         $venue = VenueFactory::new()
-            ->package(Package::Standard) // a paid package, so the card carries its Preisniveau tag (D-035)
-            ->afterInstantiate(static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::cases()[$i % 3]))
+            ->package(Package::Standard)
+            ->mainKind(VenueKind::cases()[$i % \count(VenueKind::cases())])
             ->create(['name' => $this->venueName($i), 'capacityMin' => 40, 'capacityMax' => 1200, 'town' => $town, 'lat' => $lat, 'lng' => $lng]);
         VenueTranslationFactory::new()
             ->afterInstantiate(static fn (VenueTranslation $translation) => $translation->describeWedding($ambience, null))
             ->create(['venue' => $venue, 'summary' => $this->text(200, $i)]);
+        // The card's last line: the Haupt-Art and one Stil.
+        VenueTermFactory::new()->term(TermGroup::Style, ['romantic', 'rustic', 'historic'][$i % 3])->create(['venue' => $venue]);
         foreach ([1, 2] as $position) {
             VenuePhotoFactory::createOne(['venue' => $venue, 'position' => $position]);
         }

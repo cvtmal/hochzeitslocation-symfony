@@ -35,7 +35,7 @@
         .merken--detail .merken__button {
             width: 2.75rem;
             padding: 0;
-            background: var(--c-surface);
+            background: var(--c-surface-alt);
 
             &:hover {
                 background: var(--c-accent-soft);
@@ -64,16 +64,36 @@
     @include bp.up(lg) {
         position: sticky;
         inset: auto;
-        top: 5.75rem;
+        top: 5.25rem;
 
         grid-column: 2;
         grid-row: 1;
         flex-direction: column;
         align-items: stretch;
         gap: var(--space-16);
-        padding: var(--space-32);
+        padding: var(--space-24);
         border-radius: var(--radius-card);
-        box-shadow: none;
+        box-shadow: inset 0 0 0 1px var(--c-line-soft);
+    }
+}
+
+// From lg Teilen and Drucken stand in the title row (_head.scss); the card keeps Merken and the inquiry.
+.venue-actions > .venue-actions__row {
+    @include bp.up(lg) {
+        display: none;
+    }
+}
+
+.venue-actions__note {
+    display: none;
+
+    @include bp.up(lg) {
+        display: block;
+        margin: 0;
+        color: var(--c-ink-muted);
+        font-size: var(--fs-small);
+        line-height: var(--lh-small);
+        text-align: center;
     }
 }
 
@@ -112,22 +132,12 @@
         min-height: 2.75rem;
         font-size: var(--fs-button);
     }
-}
 
-// Merken's detail look lives here (#8), at this specificity because `favorites/merken` loads after this file.
-.venue-actions .merken--detail .merken__button {
+    // From lg the second choice under Merken: an outline.
     @include bp.up(lg) {
-        width: 100%;
-        padding-inline: var(--space-24);
         background: transparent;
         box-shadow: inset 0 0 0 2px var(--c-accent-strong);
         color: var(--c-accent-strong);
-        font-weight: var(--fw-bold);
-        line-height: var(--lh-button);
-
-        .icon {
-            order: 0;
-        }
 
         &:hover {
             background: var(--c-accent-soft);
@@ -140,17 +150,44 @@
             box-shadow: inset 0 0 0 2px var(--c-accent-strong-active);
             color: var(--c-accent-strong-active);
         }
+    }
+}
+
+// Merken's detail look lives here (#8), at this specificity because `favorites/merken` loads after this file. From lg
+// it is the card's main button: filled, and soft with the filled heart once the venue is on the list. No tick, so its
+// label never moves.
+.venue-actions .merken--detail .merken__button {
+    @include bp.up(lg) {
+        width: 100%;
+        min-height: 3rem;
+        padding-inline: var(--space-24);
+        background: var(--c-accent-strong);
+        color: var(--c-on-accent);
+        font-size: var(--fs-button-lg);
+        font-weight: var(--fw-bold);
+        line-height: var(--lh-button);
+        transition: background-color .3s var(--ease-in-out), color .3s var(--ease-in-out), box-shadow .3s var(--ease-in-out);
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+
+        .icon {
+            order: 0;
+        }
+
+        &:hover {
+            background: var(--c-accent-strong-hover);
+        }
+
+        &:active {
+            background: var(--c-accent-strong-active);
+        }
 
         &[aria-pressed='true'] {
             background: var(--c-accent-soft);
             box-shadow: inset 0 0 0 2px var(--c-accent-strong);
             color: var(--c-ink);
-
-            &::after {
-                @include check;
-
-                color: var(--c-accent-strong);
-            }
         }
     }
 }

@@ -96,7 +96,7 @@ final class SimilarVenuesTest extends WebTestCase
         self::assertCount(1, $card->filter('.similar-card__picture, .similar-card__placeholder'));
     }
 
-    public function test_a_card_shows_premium_and_then_the_award(): void
+    public function test_premium_is_a_cards_only_badge(): void
     {
         $this->venue('ich-selbst', 'Ich Selbst', 'Zürich', 20, 60);
         $this->venue('premium-mit-auszeichnung', 'Premium mit Auszeichnung', 'Zürich', 50, 100, Package::Premium, Award::BeliebteLocation);
@@ -112,9 +112,9 @@ final class SimilarVenuesTest extends WebTestCase
             ->each(static fn (Crawler $badge): string => $badge->text());
 
         self::assertCount(3, $crawler->filter('.similar-card'));
-        self::assertSame(['Premium', 'Beliebte Location'], $badges('Premium mit Auszeichnung'));
+        self::assertSame(['Premium'], $badges('Premium mit Auszeichnung'), 'An award shows on the detail page only.');
         self::assertSame([], $badges('Standard ohne'));
-        self::assertSame(['Empfehlung'], $badges('Gratis mit Auszeichnung'));
+        self::assertSame([], $badges('Gratis mit Auszeichnung'));
     }
 
     public function test_the_band_links_to_every_location(): void

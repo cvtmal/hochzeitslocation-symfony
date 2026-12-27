@@ -53,19 +53,21 @@ final class BaseLayoutTest extends WebTestCase
         self::assertSelectorExists('[popovertarget="main-menu"]');
         self::assertSelectorExists('#main-menu[popover]');
         self::assertSame(
-            ['/locations', '/#regionen', '/in-meiner-naehe', '/merkliste', '/fuer-locations'],
+            ['/merkliste'],
             $crawler->filter('.site-header__actions a')->each(static fn (Crawler $a): ?string => $a->attr('href')),
         );
-        self::assertCount(0, $crawler->filter('.site-header use[href$="#search"]'));
+        self::assertCount(1, $crawler->filter('.site-header form[role="search"][action="/_search/suche"]'));
+        self::assertSelectorExists('.site-header button.site-search__open[popovertarget="filter-more"]');
+        self::assertSame('/locations#filter-more', $this->client()->request('GET', '/impressum')->filter('.site-header a.site-search__open')->attr('href'));
         self::assertSelectorExists('.site-header__favorites [data-merkliste-count][hidden]');
     }
 
-    public function test_the_menu_has_its_five_links_and_a_second_badge_but_no_second_merkliste_link(): void
+    public function test_the_menu_has_its_links_and_a_second_badge_but_no_second_merkliste_link(): void
     {
         $crawler = $this->home();
 
         self::assertSame(
-            ['/', '/locations', '/#regionen', '/merkliste', '/in-meiner-naehe'],
+            ['/', '/locations', '/zuerich', '/am-see', '/luzern', '/bern', '/schloss', '/in-meiner-naehe', '/ratgeber', '/merkliste'],
             $crawler->filter('.main-menu__list a')->each(static fn (Crawler $a): ?string => $a->attr('href')),
         );
         self::assertSelectorExists('.main-menu__list [data-merkliste-count][hidden]');
@@ -110,11 +112,21 @@ final class BaseLayoutTest extends WebTestCase
         self::assertSame("© {$year} hochzeitslocation.ch", $crawler->filter('.site-footer__copy')->text());
     }
 
+    public function test_the_phones_bottom_bar_has_four_links_and_the_count(): void
+    {
+        $crawler = $this->home();
+
+        self::assertSame(
+            [['Entdecken', '/'], ['Merkliste', '/merkliste'], ['Karte', '/in-meiner-naehe'], ['Tipps', '/ratgeber']],
+            $crawler->filter('.tab-bar a')->each(static fn (Crawler $a): array => [$a->text(), $a->attr('href')]),
+        );
+        self::assertSelectorExists('.tab-bar [data-merkliste-count][hidden]');
+    }
+
     public function test_locations_is_the_current_page_on_the_listing_only(): void
     {
         $crawler = $this->home();
 
-        self::assertSame('/locations', $crawler->filter('.site-header__link[aria-current="page"]')->attr('href'));
         self::assertSame('/locations', $crawler->filter('.main-menu__list a[aria-current="page"]')->attr('href'));
 
         foreach (['/merkliste', '/impressum'] as $uri) {
@@ -130,19 +142,19 @@ final class BaseLayoutTest extends WebTestCase
         $crawler = $this->client->request('GET', '/in-meiner-naehe');
         self::assertResponseIsSuccessful();
 
-        self::assertSame(['/in-meiner-naehe'], $crawler->filter('.site-header__actions [aria-current="page"]')->each(static fn (Crawler $a): ?string => $a->attr('href')));
+        self::assertSame(['/in-meiner-naehe'], $crawler->filter('.tab-bar [aria-current="page"]')->each(static fn (Crawler $a): ?string => $a->attr('href')));
         self::assertSame('/in-meiner-naehe', $crawler->filter('.main-menu__list a[aria-current="page"]')->attr('href'));
     }
 
-    public function test_location_eintragen_links_to_the_price_page_in_all_three_places(): void
+    public function test_location_eintragen_links_to_the_price_page_from_the_footer_only(): void
     {
         $crawler = $this->home();
 
-        foreach (['.site-header__actions a.btn--primary', '.main-menu__add-location a.btn', 'a.site-footer__add-location'] as $selector) {
-            $entry = $crawler->filter($selector);
-            self::assertCount(1, $entry, $selector);
-            self::assertSame('/fuer-locations', $entry->attr('href'), $selector);
-        }
+        self::assertCount(0, $crawler->filter('.site-header__inner a[href="/fuer-locations"]'), 'It is for venue owners, not for couples.');
+        self::assertCount(0, $crawler->filter('.main-menu a[href="/fuer-locations"], .tab-bar a[href="/fuer-locations"]'), 'Not in the menu or the bottom bar either.');
+        $entry = $crawler->filter('a.site-footer__add-location');
+        self::assertCount(1, $entry);
+        self::assertSame('/fuer-locations', $entry->attr('href'));
     }
 
     public function test_the_footer_has_no_link_on_a_heading_and_mails_the_contact_address(): void
@@ -165,7 +177,7 @@ final class BaseLayoutTest extends WebTestCase
         self::assertSame('/merkliste', $heart->attr('href'));
         // The name comes from the content, so the badge's count is part of it (axe label-content-name-mismatch, #41).
         self::assertNull($heart->attr('aria-label'));
-        self::assertSame('Merkliste', $heart->filter('.visually-hidden')->text());
+        self::assertSame('Merkliste', $heart->filter('span')->first()->text());
         self::assertStringContainsString('__name__', (string) $heart->attr('data-toast-added'));
         self::assertStringContainsString('__name__', (string) $heart->attr('data-toast-removed'));
         self::assertNotSame('', (string) $heart->attr('data-toast-full'));

@@ -132,13 +132,13 @@ final class VenueAddressCardTest extends WebTestCase
         $this->logInAs(AdminRole::Editor);
         $venue = DetailVenues::inCantonOnly();
         $this->client->request('GET', '/locations');
-        self::assertSelectorExists('.region-filter--canton-only');
+        self::assertSelectorNotExists('#filter-where');
 
         $this->save($venue, ['town' => '8706 Meilen', 'lat' => '47.2695', 'lng' => '8.6437', 'canton' => '']);
 
         self::assertResponseRedirects();
         $this->client->request('GET', '/locations');
-        self::assertSelectorNotExists('.region-filter--canton-only');
+        self::assertSelectorExists('#filter-where');
     }
 
     private function editor(Venue $venue): Crawler

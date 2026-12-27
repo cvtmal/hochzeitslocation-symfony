@@ -1,24 +1,31 @@
 {# An error page can have no route at all, so the name may be null. #}
 {% set current_route = app.request.attributes.get('_canonical_route', app.request.attributes.get('_route')) %}
 {% set on_listing = current_route in ['listing', 'listing_landing', 'listing_town'] %}
-<header class="site-header">
+{# The home page has its search and its one-tap filters under its hero (search/home), so from md its header is the logo and Merkliste. There it sticks, and turns slim when the search joins it (search-dock.js). #}
+<header class="site-header{{ current_route == 'home' ? ' site-header--home' }}">
     <div class="site-header__inner">
         <a class="site-header__wordmark" href="{{ path('home') }}"><img src="{{ asset('images/logo-pos.svg') }}" alt="{{ 'layout.logo_alt'|trans }}" width="113" height="30"></a>
+        {# From md the search form. Below md one button to the big filter dialog: in place on the listing, else on the listing with the landing page's own selection; overlay-form.js opens the dialog for the fragment. #}
+        {%- if current_route == 'listing' %}
+        {%- set active = criteria.toQuery()|keys|filter(param => param not in ['page', 'radius'])|length %}
+        <button type="button" class="site-search__open" popovertarget="filter-more">{{ icon('search') }}{{ 'home.search.open'|trans({}, 'search') }}{% if active > 0 %} <span class="count-badge">{{ active }}</span><span class="visually-hidden"> {{ 'filter.more_active_unit'|trans({count: active}, 'search') }}</span>{% endif %}</button>
+        {%- else %}
+        <a class="site-search__open" href="{{ path('listing', current_route in ['listing_landing', 'listing_landing_combo'] and page is defined ? page.selection : {}) }}#filter-more">{{ icon('search') }}{{ 'home.search.open'|trans({}, 'search') }}</a>
+        {%- endif %}
+        {%- if current_route != 'home' %}
+        <div class="site-search">{{ include('search/_home_search.html.twig', with_context = false) }}</div>
+        {%- endif %}
         <nav class="site-header__actions" aria-label="{{ 'layout.header.menu_label'|trans }}">
-            <a class="site-header__link" href="{{ path('listing') }}"{% if on_listing %} aria-current="page"{% endif %}>{{ 'layout.header.locations'|trans }}</a>
-            <a class="site-header__link" href="{{ path('home') ~ '#regionen' }}">{{ 'layout.header.regions'|trans }}</a>
-            <a class="site-header__link" href="{{ path('nearby') }}"{% if current_route == 'nearby' %} aria-current="page"{% endif %}>{{ 'nearby.nav'|trans({}, 'search') }}</a>
             {# merkliste.js fills and unhides the badge; these strings stand in for 48 repeated attributes on the cards. data-sync-token is the constant of the stateless check, so cached HTML stays identical #}
-            <a class="btn btn--icon site-header__favorites" href="{{ path('merkliste') }}" data-merkliste-link data-sync-token="{{ csrf_token('submit') }}" data-toast-added="{{ 'toast.added'|trans({name: '__name__'}, 'favorites') }}" data-toast-removed="{{ 'toast.removed'|trans({name: '__name__'}, 'favorites') }}" data-toast-full="{{ 'toast.full'|trans({}, 'favorites') }}" data-toast-link="{{ 'toast.link'|trans({}, 'favorites') }}">{{ icon('heart') }}<span class="visually-hidden">{{ 'layout.header.favorites'|trans }} </span><span class="count-badge" data-merkliste-count hidden></span></a>
-            {% include 'components/_button.html.twig' with {label: 'layout.header.add_location'|trans, href: path('portal_offer')} only %}
+            <a class="site-header__favorites" href="{{ path('merkliste') }}" data-merkliste-link data-sync-token="{{ csrf_token('submit') }}" data-toast-added="{{ 'toast.added'|trans({name: '__name__'}, 'favorites') }}" data-toast-removed="{{ 'toast.removed'|trans({name: '__name__'}, 'favorites') }}" data-toast-full="{{ 'toast.full'|trans({}, 'favorites') }}" data-toast-link="{{ 'toast.link'|trans({}, 'favorites') }}">{{ icon('heart') }}<span>{{ 'layout.header.favorites'|trans }}</span> <span class="count-badge" data-merkliste-count hidden></span></a>
         </nav>
-        <button type="button" class="btn btn--icon site-header__menu" popovertarget="main-menu" aria-label="{{ 'layout.header.menu_open'|trans }}">{{ icon('menu') }}</button>
+        <button type="button" class="btn btn--icon site-header__menu menu-bars" popovertarget="main-menu" aria-label="{{ 'layout.header.menu_open'|trans }}"></button>
     </div>
     <div id="main-menu" class="main-menu" popover data-overlay>
+        {# Lies on the menu button and starts as its two bars, so the bars seem to turn into the ×. #}
+        <button type="button" class="btn btn--close main-menu__close menu-bars" popovertarget="main-menu" popovertargetaction="hide" aria-label="{{ 'layout.close'|trans }}"></button>
         <nav class="main-menu__nav" aria-label="{{ 'layout.header.phone_menu_label'|trans }}">
-            <button type="button" class="btn btn--close main-menu__close" popovertarget="main-menu" popovertargetaction="hide" aria-label="{{ 'layout.close'|trans }}">{{ icon('x') }}</button>
             <ul class="main-menu__list">{{ include('layout/_main_menu.html.twig') }}</ul>
-            <div class="main-menu__add-location">{% include 'components/_button.html.twig' with {label: 'layout.header.add_location'|trans, size: 'lg', href: path('portal_offer')} only %}</div>
         </nav>
     </div>
 </header>

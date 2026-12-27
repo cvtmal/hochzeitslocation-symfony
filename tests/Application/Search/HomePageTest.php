@@ -74,7 +74,7 @@ final class HomePageTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function test_the_page_has_seven_sections_in_board_order_and_one_h1_inside_main(): void
+    public function test_the_page_has_its_sections_in_order_and_one_h1_inside_main(): void
     {
         $this->inCanton(Canton::ZH, 5);
 
@@ -84,8 +84,19 @@ final class HomePageTest extends WebTestCase
             [
                 'Hochzeit feiern in den schönsten Locations der Schweiz',
                 'Kategorien durchsuchen',
+                'Hochzeitslocations in Zürich',
+                'Hochzeitslocations am See',
+                'Hochzeitslocations am Bodensee',
+                'Hochzeitslocations in Luzern',
+                'Hochzeitslocations in Bern',
+                'Hochzeitslocations am Zürichsee',
+                'Hochzeitslocations in Basel',
+                'Hochzeit im Schloss',
+                'Hochzeitslocations am Vierwaldstättersee',
+                'Premium-Locations auf der Karte',
                 'In vier Schritten zur Traumlocation',
                 'Locations im Spotlight',
+                'Empfehlungen von Hochzeitsprofis',
                 'Plane deine Hochzeit',
                 'Die passende Hochzeitslocation für deinen Tag',
                 'Hochzeitslocations nach Region',
@@ -113,7 +124,7 @@ final class HomePageTest extends WebTestCase
         );
     }
 
-    /** Demand 3: carousel.js stays off the page; #72 adds the search module, its one own script. */
+    /** Demand 3: carousel.js stays off the page; #72 adds the search module, the redesign search-dock.js for the search that sticks under the hero. */
     public function test_the_page_loads_the_layout_scripts_and_the_search_module(): void
     {
         $this->inCanton(Canton::ZH, 3);
@@ -121,7 +132,9 @@ final class HomePageTest extends WebTestCase
         $crawler = $this->get('/');
 
         $scripts = $crawler->filter('script[src]')->each(static fn (Crawler $script): string => (string) $script->attr('src'));
-        self::assertCount(4, $scripts);
+        self::assertCount(6, $scripts);
+        self::assertCount(1, array_filter($scripts, static fn (string $src): bool => str_contains($src, 'search-dock')));
+        self::assertCount(1, array_filter($scripts, static fn (string $src): bool => str_contains($src, 'page-transition')));
         self::assertCount(1, array_filter($scripts, static fn (string $src): bool => str_contains($src, 'home-search')));
         self::assertCount(1, array_filter($scripts, static fn (string $src): bool => str_contains($src, 'overlay')));
         self::assertCount(1, array_filter($scripts, static fn (string $src): bool => str_contains($src, 'merkliste')));
@@ -189,7 +202,7 @@ final class HomePageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('meta[name="robots"]'));
     }
 
-    public function test_the_where_field_is_a_plain_text_input_and_the_kind_select_holds_the_ten_kinds(): void
+    public function test_the_where_field_is_a_plain_text_input_and_the_kind_panel_holds_the_ten_kinds(): void
     {
         $crawler = $this->get('/');
 
@@ -197,31 +210,52 @@ final class HomePageTest extends WebTestCase
         $where = $crawler->filter('input#home-where[name="wo"][type="text"]');
         self::assertCount(1, $where);
         self::assertSame('/_search/wo', $where->attr('data-suggest-url'));
-        self::assertSame('Wo?', $crawler->filter('label[for="home-where"]')->text());
+        self::assertSame('Wo', $crawler->filter('label[for="home-where"]')->text());
         self::assertCount(1, $crawler->filter('input#home-where-value[type="hidden"][name="ort"]'));
         self::assertCount(1, $crawler->filter('ul#home-where-list[role="listbox"][hidden]'));
-        self::assertCount(0, $crawler->filter('#home-where-list li'));
+        // The rows of the empty field: "In der Nähe" as a link, then the most searched regions and lakes.
+        self::assertSame(
+            ['In der Nähe', 'Zürich', 'Luzern', 'Bern', 'Basel', 'Bodensee', 'Zürichsee'],
+            $crawler->filter('#home-where-list [role="option"] strong')->each(static fn (Crawler $name): string => $name->text()),
+        );
+        self::assertSame('/in-meiner-naehe', $crawler->filter('#home-where-list [role="option"]')->first()->attr('data-href'));
+        self::assertSame('region:zuerich', $crawler->filter('#home-where-list [role="option"]')->eq(1)->attr('data-value'));
 
-        $kinds = $crawler->filter('select#home-type[name="kind"] option');
+        // "Art": radios in a <details>, so the panel opens and submits without JS.
+        $kinds = $crawler->filter('.home-search details input[type="radio"][name="kind"]');
         self::assertSame(
             ['', 'hall', 'restaurant', 'hotel', 'castle', 'farm_barn', 'winery', 'villa', 'ship', 'garden_pavilion', 'mountain_lodge'],
             $kinds->each(static fn (Crawler $option): string => (string) $option->attr('value')),
         );
         self::assertSame(
-            ['Alle Arten', 'Hochzeitssaal & Eventlokal', 'Restaurant & Gasthof', 'Hotel', 'Schloss & Burg', 'Bauernhof & Scheune', 'Weingut', 'Villa & Herrenhaus', 'Schiff', 'Garten & Pavillon', 'Berghaus & Alp'],
-            $kinds->each(static fn (Crawler $option): string => $option->text()),
+            ['Alle Locations', 'Hochzeitssaal & Eventlokal', 'Restaurant & Gasthof', 'Hotel', 'Schloss & Burg', 'Bauernhof & Scheune', 'Weingut', 'Villa & Herrenhaus', 'Schiff', 'Garten & Pavillon', 'Berghaus & Alp'],
+            $kinds->each(static fn (Crawler $option): string => $option->closest('label')?->text() ?? ''),
         );
+        self::assertCount(1, $crawler->filter('.home-search input[name="kind"][value=""][checked]'));
     }
 
-    public function test_the_guests_select_offers_all_and_the_four_bands(): void
+    public function test_the_guests_panel_offers_all_and_the_four_bands(): void
     {
-        $options = $this->get('/')->filter('select#home-guests[name="guests"] option');
+        $options = $this->get('/')->filter('.home-search details input[type="radio"][name="guests"]');
 
         self::assertSame(['', '50', '100', '150', '151'], $options->each(static fn (Crawler $option): string => (string) $option->attr('value')));
         self::assertSame(
             ['Alle Gästezahlen', 'bis 50 Gäste', 'bis 100 Gäste', 'bis 150 Gäste', 'über 150 Gäste'],
-            $options->each(static fn (Crawler $option): string => $option->text()),
+            $options->each(static fn (Crawler $option): string => $option->closest('label')?->text() ?? ''),
         );
+    }
+
+    public function test_the_header_row_links_the_quick_filters_and_the_listings_dialog(): void
+    {
+        $crawler = $this->get('/');
+
+        self::assertSame(
+            // Most searched first (Ahrefs); Saal and Restaurant last, as parts of the search word.
+            [['Alle', '/locations'], ['Am See', '/am-see'], ['Schloss', '/schloss'], ['Bauernhof', '/bauernhof-scheune'], ['In den Bergen', '/berge'], ['Freie Trauung', '/locations?ceremony[0]=free_ceremony'], ['Draussen', '/im-freien'], ['Mit Übernachtung', '/mit-uebernachtung'], ['Weingut', '/weingut'], ['Saal', '/hochzeitssaal'], ['Restaurant', '/restaurant']],
+            $crawler->filter('.site-header__quick a.quick-filter')->each(static fn (Crawler $link): array => [$link->text(), urldecode((string) $link->attr('href'))]),
+        );
+        self::assertSame('/locations#filter-more', $crawler->filter('.site-header__quick > a.btn')->attr('href'));
+        self::assertCount(0, $this->get('/impressum')->filter('.site-header__quick'));
     }
 
     public function test_every_tile_links_to_its_landing_page(): void
@@ -230,7 +264,7 @@ final class HomePageTest extends WebTestCase
 
         $links = $this->get('/')->filter('.home-category')->each(static fn (Crawler $tile): string => (string) $tile->attr('href'));
 
-        self::assertSame(['/schloss', '/hochzeitssaal', '/restaurant', '/weingut', '/mit-uebernachtung'], $links);
+        self::assertSame(['/hochzeitssaal', '/restaurant', '/schloss', '/weingut', '/mit-uebernachtung'], $links);
     }
 
     public function test_spotlight_shows_the_head_of_the_listing_with_one_photo_each(): void
@@ -343,14 +377,14 @@ final class HomePageTest extends WebTestCase
         self::assertCount(2, $crawler->filter('.home-about__text p'));
     }
 
-    public function test_with_no_published_venue_the_kind_select_keeps_its_ten_kinds_and_the_hubs_stay(): void
+    public function test_with_no_published_venue_the_kind_panel_keeps_its_ten_kinds_and_the_hubs_stay(): void
     {
         $this->inCanton(Canton::ZH, 4, VenueStatus::Unpublished);
 
         $crawler = $this->get('/');
 
         self::assertCount(10, $crawler->filter('#regionen a'));
-        self::assertCount(11, $crawler->filter('#home-type option'));
+        self::assertCount(11, $crawler->filter('.home-search input[name="kind"]'));
     }
 
     public function test_fewer_than_three_venues_fill_what_they_can(): void

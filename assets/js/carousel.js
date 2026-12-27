@@ -1,4 +1,5 @@
 // Carousel (#1): adds arrows, a counter and arrow-key paging to every [data-carousel] scroll-snap track.
+// With data-carousel-dots up to five dots take the counter's place.
 // Without JS the track still scrolls by touch and keyboard. Self-contained: no imports, no globals.
 (() => {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -17,6 +18,10 @@
         const counter = controls.querySelector('[data-carousel-counter]');
         const format = carousel.dataset.counterFormat || '{current} / {total}';
         const total = slides.length;
+        const dots = 'carouselDots' in carousel.dataset ? Array.from({ length: Math.min(total, 5) }, () => document.createElement('i')) : null;
+        if (dots) {
+            counter.replaceChildren(...dots);
+        }
         let frame = 0;
 
         // Below md a slide is narrower than the track (the next one peeks in): a track's width would skip it.
@@ -32,7 +37,10 @@
             const atEnd = clientWidth > 0 && scrollLeft + clientWidth >= track.scrollWidth - 1;
             const step = slides[1].offsetLeft - slides[0].offsetLeft || 1;
             const index = atEnd ? total - 1 : Math.max(0, Math.round(scrollLeft / step));
-            if (counter) {
+            if (dots) {
+                const current = Math.round(index / (total - 1) * (dots.length - 1));
+                dots.forEach((dot, i) => dot.toggleAttribute('data-current', i === current));
+            } else if (counter) {
                 counter.textContent = format.replace('{current}', String(index + 1)).replace('{total}', String(total));
             }
             prev.disabled = scrollLeft < 1;

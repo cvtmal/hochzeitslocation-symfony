@@ -9,10 +9,6 @@
     @include bp.up(md) {
         padding-top: var(--space-40);
     }
-
-    .listing__results {
-        gap: var(--space-24);
-    }
 }
 
 .merkliste__head {
@@ -42,7 +38,7 @@
     margin: 0;
     padding: var(--space-16) var(--space-24);
     border-radius: var(--radius-image);
-    background: var(--c-surface-raised);
+    background: var(--c-surface-alt);
 
     &[hidden] {
         display: none;
@@ -56,35 +52,33 @@
     }
 }
 
-// Above the title link's stretched ::after, or the whole card would catch the click.
+// The × on the photo's corner, above the title link's stretched ::after. Its word is hidden; the aria-label names it.
 .merkliste-remove {
-    position: relative;
+    position: absolute;
+    top: 0;
+    right: 0;
     z-index: 2;
-    flex: none;
     margin: 0;
+
+    span {
+        display: none;
+    }
 }
 
 .merkliste-remove__button {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-8);
-    min-height: 2.75rem;
-    padding: 0 var(--space-12);
-    border: 0;
+    display: grid;
+    place-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    // The 44 px target shows as a 36 px disc.
+    border: 4px solid transparent;
     border-radius: var(--radius-pill);
-    background: var(--c-surface);
-    color: var(--c-ink);
-    font: var(--fw-semibold) var(--fs-small) / var(--lh-small) var(--font-sans);
+    background: var(--c-surface-raised) padding-box;
     cursor: pointer;
 
-    .icon {
-        width: 1.125rem;
-        height: 1.125rem;
-        color: var(--c-accent-strong);
-    }
-
     &:hover {
-        background: var(--c-accent-soft);
+        background-color: var(--c-accent-soft);
     }
 }
 

@@ -1,59 +1,66 @@
 {#
-    The GET form of the "weitere Filter" overlay (FI-4). Include with `only`: criteria (SearchCriteria), params (the slot's
-    param names, from _more.html.twig). Hiding rule: a control shows when it has data or is active. Data means a published
-    venue carries that one value (FilterDataQuery), so nothing is faceted; active is needed because _hidden_state skips
-    these params, and a hidden active value would be dropped on the next submit. Only "Name eingeben" always shows. A
-    group between the rules renders only when something in it does, so a rule never stands alone.
+    The GET form of the filter dialog (FI-4). Include with `only`: criteria (SearchCriteria), params (the param names of
+    _more.html.twig). The sections stand in the order couples search in: where, kind, guests, surroundings, style, price,
+    ceremony and party, food, access, and the search for one venue's name last; where and kind show, guests, surroundings and style
+    fold away one by one, the rest is the advanced part.
+    Hiding rule: a control shows when it has data or is active. Data means a published venue carries that one value
+    (FilterDataQuery), so nothing is faceted; active is needed because _hidden_state skips these params, and a hidden
+    active value would be dropped on the next submit. A section without controls disappears with its title. "Wo", the
+    guests and "Name eingeben" always show. overlay-form.js unticks a chosen radio on a second tap.
 #}
-{%- set query = criteria.toQuery() -%}
 {%- set groups = constant('App\\Search\\ReadModel\\SearchCriteria::PARAMS') -%}
-{%- set active_access = query.access|default([]) -%}
-{%- set setting_icons = {river: 'waves', lake: 'sailboat', countryside: 'trees', mountains: 'mountain-snow', city: 'building-2', forest: 'tree-pine'} -%}
-{%- set access_icons = {station: 'train-front'} -%}
+{%- set kind_icons = {hall: 'warehouse', restaurant: 'utensils', hotel: 'hotel', castle: 'castle', farm_barn: 'house', winery: 'grape', villa: 'landmark', ship: 'sailboat', industrial_loft: 'building-2', garden_pavilion: 'trees', mountain_lodge: 'mountain-snow', monastery_chapel: 'heart', special: 'sparkles'} -%}
+{%- set active_kind = criteria.termCodes(groups.kind) -%}
+{%- set active_access = criteria.toQuery().access|default([]) -%}
 {%- set access_labels = {station: 'filter.label.station'|trans({}, 'search')} -%}
-{%- set active_setting = criteria.termCodes(groups.setting) -%}
-
-{%- set wedding -%}
-    {{ include('search/filter/_more_wedding.html.twig', {criteria: criteria}, with_context = false) }}
-{%- endset -%}
-
-{%- set location -%}
-    {{ include('search/filter/_more_tiles.html.twig', {
-        title: ('term_group.' ~ groups.setting.value)|trans({}, 'venues'),
-        param: 'setting',
-        items: filter_terms(groups.setting, criteria)|map(code => {value: code, label: ('term.setting.' ~ code)|trans({}, 'venues'), icon: setting_icons[code], checked: code in active_setting}),
-    }, with_context = false) }}
-    {{ include('search/filter/_more_tiles.html.twig', {
-        title: 'filter.more_access'|trans({}, 'search'),
-        param: 'access',
-        items: constant('App\\Search\\ReadModel\\SearchCriteria::ACCESS')
-            |filter(access => filter_has_data('access.' ~ access.value) or access.value in active_access)
-            |map(access => {value: access.value, label: access_labels[access.value], icon: access_icons[access.value], checked: access.value in active_access}),
-    }, with_context = false) }}
-{%- endset -%}
-
-{%- set kinds -%}
-    {%- for param in ['kind', 'style'] -%}
-        {{ include('search/filter/_more_terms.html.twig', {param: param, group: groups[param], criteria: criteria}, with_context = false) }}
-    {%- endfor -%}
-{%- endset -%}
-
-{%- set properties -%}
-    {%- for param in ['surroundings', 'dining'] -%}
-        {{ include('search/filter/_more_terms.html.twig', {param: param, group: groups[param], criteria: criteria, title: param == 'dining' ? 'filter.more_dining'|trans({}, 'search') : null}, with_context = false) }}
-    {%- endfor -%}
-{%- endset -%}
-
-{#- #17: the action is the landing path of the other filters, whose facets leave the hidden state for the count URL. -#}
 {%- set target = listing_form(criteria, params) -%}
-<form id="filter-more-form" class="filter-more" method="get" action="{{ target.action }}" autocomplete="off" data-live-count data-live-count-url="{{ target.count }}" data-overlay-form>
+<form id="filter-more-form" class="filter-more" method="get" action="{{ target.action }}" autocomplete="off" data-live-count data-live-count-url="{{ target.count }}" data-overlay-form data-region-filter
+      data-radius-zero="{{ 'filter.radius_value'|trans({radius: 0, formatted: '0'}, 'search') }}"
+      data-radius-other="{{ 'filter.radius_value'|trans({radius: 2, formatted: '%n'}, 'search') }}">
     {{- include('search/filter/_hidden_state.html.twig', {criteria: criteria, except: target.except}, with_context = false) }}
-    <div class="filter-more__group">
-        {{ include('components/_text_input.html.twig', {id: 'filter-more-q', name: 'q', label: 'filter.more_name_title'|trans({}, 'search'), label_hidden: false, placeholder: 'filter.more_name_placeholder'|trans({}, 'search'), value: criteria.q}, with_context = false) }}
-    </div>
-    {%- for name, group in {wedding: wedding, location: location, kinds: kinds, properties: properties} %}
-        {%- if group|trim is not empty %}
-    <div class="filter-more__group filter-more__group--{{ name }}">{{ group }}</div>
+    {#- Most searched first (Ahrefs): Bodensee 390, Zürichsee 270, Vierwaldstättersee 150, Murtensee 110, Sempachersee 70, Hallwilersee 60. -#}
+    {%- set lakes = ['bodensee', 'zuerichsee', 'vierwaldstaettersee', 'murtensee', 'sempachersee', 'hallwilersee'] -%}
+    {{ include('search/filter/_where.html.twig', {criteria: criteria, lakes: lakes}, with_context = false) }}
+    {{ include('search/filter/_more_tiles.html.twig', {
+        title: ('term_group.' ~ groups.kind.value)|trans({}, 'venues'),
+        param: 'kind',
+        items: filter_terms(groups.kind, criteria)|map(code => {value: code, label: ('term.kind.' ~ code)|trans({}, 'venues'), icon: kind_icons[code], checked: code in active_kind}),
+    }, with_context = false) }}
+    {{ include('search/filter/_lakes.html.twig', {criteria: criteria, lakes: lakes}, with_context = false) }}
+    {#- Guests, Umgebung and Stil fold away, each open while it has a choice. The summary shows the name; the legend names the group for a screen reader. -#}
+    <details class="filter-more__fold"{% if criteria.guests is not null %} open{% endif %}>
+        <summary class="filter-more__summary"><span>{{ 'filter.guests'|trans({}, 'search') }}</span>{% if criteria.guests is not null %}<span class="count-badge">1</span>{% endif %}{{ icon('chevron-down') }}</summary>
+        <fieldset class="filter-more__section">
+            <legend class="visually-hidden">{{ 'filter.guests'|trans({}, 'search') }}</legend>
+            <ul class="filter-more__tiles filter-more__tiles--guests">
+                {%- for band in enum_cases('App\\Search\\ValueObject\\GuestBand') %}
+                <li class="filter-more__tile"><input class="visually-hidden" type="radio" id="filter-more-guests-{{ band.value }}" name="guests" value="{{ band.value }}"{% if criteria.guests is same as(band) %} checked{% endif %}><label for="filter-more-guests-{{ band.value }}">{{ band|trans }}</label></li>
+                {%- endfor %}
+            </ul>
+        </fieldset>
+    </details>
+    {{ include('search/filter/_more_terms.html.twig', {param: 'setting', group: groups.setting, criteria: criteria, title: 'filter.more_setting'|trans({}, 'search'), more_param: 'surroundings', more_group: groups.surroundings, fold: true}, with_context = false) }}
+    {{ include('search/filter/_more_terms.html.twig', {param: 'style', group: groups.style, criteria: criteria, fold: true}, with_context = false) }}
+    {#- Everything after Stil is rarely searched (Ahrefs): it waits behind "Erweiterte Filter", open when one of them is active. A closed <details> still submits its fields. -#}
+    {%- set query = criteria.toQuery() -%}
+    {%- set advanced = ['price', 'ceremony', 'curfew', 'party', 'usage', 'amenity', 'kids', 'menu', 'dining', 'access', 'q']|filter(param => query[param] is defined)|length -%}
+    <details class="filter-more__advanced"{% if advanced > 0 %} open{% endif %}>
+        <summary class="filter-more__summary"><span>{{ 'filter.advanced'|trans({}, 'search') }}</span>{% if advanced > 0 %}<span class="count-badge">{{ advanced }}</span>{% endif %}{{ icon('chevron-down') }}</summary>
+        {{ include('search/filter/_more_wedding.html.twig', {criteria: criteria}, with_context = false) }}
+        {{ include('search/filter/_more_terms.html.twig', {param: 'dining', group: groups.dining, criteria: criteria, title: 'filter.more_dining'|trans({}, 'search')}, with_context = false) }}
+        {%- set access = constant('App\\Search\\ReadModel\\SearchCriteria::ACCESS')|filter(access => filter_has_data('access.' ~ access.value) or access.value in active_access) %}
+        {%- if access is not empty %}
+        <fieldset class="filter-more__section">
+            <legend class="filter-more__title">{{ 'filter.more_access'|trans({}, 'search') }}</legend>
+            <ul class="filter-more__chips">
+                {%- for item in access %}
+                <li class="filter-more__chip"><input class="visually-hidden" type="checkbox" id="filter-more-access-{{ item.value }}" name="access[]" value="{{ item.value }}"{% if item.value in active_access %} checked{% endif %}><label for="filter-more-access-{{ item.value }}">{{ access_labels[item.value] }}</label></li>
+                {%- endfor %}
+            </ul>
+        </fieldset>
         {%- endif %}
-    {%- endfor %}
+        <div class="filter-more__section">
+            {{ include('components/_text_input.html.twig', {id: 'filter-more-q', name: 'q', label: 'filter.more_name_title'|trans({}, 'search'), label_hidden: false, placeholder: 'filter.more_name_placeholder'|trans({}, 'search'), value: criteria.q}, with_context = false) }}
+        </div>
+    </details>
 </form>

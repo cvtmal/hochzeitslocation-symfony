@@ -19,7 +19,11 @@
 
 .curated__item {
     display: grid;
-    gap: var(--space-12);
+    gap: var(--space-12) var(--space-32);
+
+    @include bp.up(md) {
+        grid-template-columns: 17rem minmax(0, 1fr);
+    }
 }
 
 .curated__text,

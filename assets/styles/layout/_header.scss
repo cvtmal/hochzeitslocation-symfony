@@ -1,92 +1,484 @@
 @use '../abstracts/breakpoints' as bp;
 
-// Header (Header board, BRD-3): logo left. From md Locations, Regionen, heart and "Location eintragen";
-// below md the logo, the heart and the menu button, and everything else sits in the menu.
+// Header: from md the logo, the search pill and Merkliste ("Location eintragen" is the footer's), on the home page the one-tap filters
+// below. On a phone the search button and the menu; Merkliste and the rest stand in the bottom bar (_tab-bar.scss).
 .site-header {
-    background: var(--c-surface);
-    height: var(--header-h);
+    border-bottom: 1px solid var(--c-line-soft);
 }
 
-.site-header__inner {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    height: 100%;
-    padding: 0 var(--space-16) 0 var(--space-24);
-
+// —— The home page from md: the header sticks. The search stands big under the hero; once the page brings it up to the
+// header it turns slim and comes to rest in the header's row, between the logo and Merkliste, and the header turns slim
+// with it. search-dock.js sets `data-compact` on both and `is-live` (the motion). The dock keeps its height and the
+// header's margin takes what its row loses, so the page below never jumps.
+.site-header--home {
     @include bp.up(md) {
-        max-width: 75rem;
-        margin-inline: auto;
-        padding-inline: var(--space-24);
-    }
-}
+        position: sticky;
+        top: 0;
+        z-index: 29;
+        background: var(--c-surface);
 
-.site-header__wordmark {
-    display: flex;
-    flex: none;
+        &.is-live,
+        &.is-live .site-header__inner {
+            transition: padding .45s var(--ease-in-out), margin .45s var(--ease-in-out);
 
-    img {
-        width: auto;
-        height: 1.625rem;
+            @media (prefers-reduced-motion: reduce) {
+                transition: none;
+            }
+        }
 
-        @include bp.up(md) {
-            height: 1.875rem;
+        &[data-compact] {
+            margin-bottom: var(--space-16);
+
+            .site-header__inner {
+                padding-block: var(--space-8);
+            }
         }
     }
 }
 
-.site-header__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    margin-left: auto;
+.home-dock {
+    display: none;
 
     @include bp.up(md) {
-        gap: var(--space-8) var(--space-32);
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        height: 7.5rem;
+        padding: var(--space-8) var(--space-24) 0;
+        // Clicks reach the page, and the header's links, through the empty part of the dock.
+        pointer-events: none;
+
+        .site-search {
+            position: relative;
+            transform-origin: top;
+            pointer-events: auto;
+
+            @include bp.up(lg) {
+                scale: 1.25;
+            }
+        }
+
+        &.is-live .site-search {
+            transition: scale .45s var(--ease-in-out), flex-basis .45s var(--ease-in-out), translate .45s var(--ease-in-out);
+
+            @media (prefers-reduced-motion: reduce) {
+                transition: none;
+            }
+        }
+
+        // Slim: the three names only. A click on one focuses its field or opens its panel, and the search is big
+        // again while it is in use (hence the :has). The text field stays in the page, so it can take the focus.
+        &[data-compact]:not(:has(.home-search :focus, .home-search [open], .suggestions:not([hidden]))) {
+            // In the middle of the slim header's row (60px high): the 42px pill, 9px from the top.
+            .site-search {
+                flex-basis: 19rem;
+                translate: 0 .0625rem;
+                scale: none;
+            }
+
+            .home-search {
+                padding: var(--space-4);
+            }
+
+            .home-search__part {
+                padding-block: var(--space-4);
+                text-align: center;
+            }
+
+            .home-search__where > label,
+            .home-search__label {
+                font-size: var(--fs-small);
+                line-height: var(--lh-small);
+                cursor: pointer;
+            }
+
+            // The field lies over its part, unseen: a click anywhere on "Wo" focuses it.
+            .home-search input[type='text'] {
+                position: absolute;
+                inset: 0;
+                height: 100%;
+                opacity: 0;
+            }
+
+            .home-search__value {
+                display: none;
+            }
+
+            .btn.home-search__submit {
+                width: 2rem;
+                min-height: 2rem;
+
+                .icon {
+                    width: 1rem;
+                    height: 1rem;
+                }
+            }
+        }
     }
 }
 
-.site-header__link {
-    display: none;
+.site-header__inner,
+.site-header__quick {
+    display: flex;
     align-items: center;
-    min-height: 2.75rem;
-    text-decoration: none;
+    gap: var(--space-8);
+    max-width: 75rem;
+    margin-inline: auto;
+    padding: var(--space-12) var(--space-16);
 
     @include bp.up(md) {
-        display: inline-flex;
+        justify-content: space-between;
+        gap: var(--space-24);
+        padding: var(--space-16) var(--space-24);
     }
+}
+
+.site-header__quick {
+    padding-block: 0 var(--space-40);
+
+    > .btn {
+        display: none;
+        flex: none;
+
+        @include bp.up(md) {
+            display: inline-flex;
+        }
+    }
+}
+
+.site-header__wordmark,
+.site-header__actions {
+    display: none;
+
+    @include bp.up(md) {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--space-16);
+    }
+}
+
+.site-header__wordmark img {
+    width: auto;
+    height: 1.875rem;
+}
+
+.site-header__favorites {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-height: 2.75rem;
+    font-size: var(--fs-small);
+    font-weight: var(--fw-bold);
+    text-decoration: none;
 
     &:hover {
         text-decoration: underline;
     }
 
-    &[aria-current='page'] {
+    .icon {
+        width: 1.25rem;
+        height: 1.25rem;
+        color: var(--c-accent-strong);
+    }
+
+    // The words go first where the row is tight; the link keeps its name.
+    > span:not(.count-badge) {
+        @include bp.down(lg) {
+            position: absolute;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+    }
+
+}
+
+// —— The search: a pill with the form from md, below md one button to the filter dialog.
+.site-search__open {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-8);
+    min-height: 3.5rem;
+    border: 1px solid var(--c-line-soft);
+    border-radius: var(--radius-pill);
+    background: var(--c-surface);
+    box-shadow: var(--shadow-float);
+    font-weight: var(--fw-bold);
+    text-decoration: none;
+    cursor: pointer;
+
+    @include bp.up(md) {
+        display: none;
+    }
+
+    .icon {
+        width: 1.25rem;
+        height: 1.25rem;
+        color: var(--c-accent-strong);
+    }
+}
+
+.site-search {
+    display: none;
+
+    @include bp.up(md) {
+        display: block;
+        flex: 0 1 38rem;
+    }
+}
+
+.home-search {
+    display: flex;
+    align-items: center;
+    padding: .375rem;
+    border: 1px solid var(--c-line-soft);
+    border-radius: var(--radius-pill);
+    background: var(--c-surface);
+    box-shadow: var(--shadow-float);
+
+    .home-search__where > label {
+        display: block;
+        font-size: var(--fs-tag);
+        font-weight: var(--fw-semibold);
+        line-height: var(--lh-tag);
+    }
+
+    input,
+    select {
+        width: 100%;
+        height: 1.375rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--c-ink-muted);
+        font-size: var(--fs-small);
+        text-overflow: ellipsis;
+        appearance: none;
+        cursor: pointer;
+
+        &::placeholder {
+            color: var(--c-ink-muted);
+            opacity: 1;
+        }
+
+        // The part around it takes the ring.
+        &:focus-visible {
+            outline: none;
+        }
+    }
+}
+
+.home-search__part {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: var(--space-4) var(--space-16);
+    border-radius: var(--radius-pill);
+
+    &:hover {
+        background: var(--c-surface-alt);
+    }
+
+    &:has(:focus-visible) {
+        outline: var(--focus-ring);
+    }
+
+    + .home-search__part::before {
+        content: '';
+        position: absolute;
+        inset: .5rem auto .5rem 0;
+        width: 1px;
+        background: var(--c-line-soft);
+    }
+}
+
+.home-search__where {
+    flex-grow: 1.4;
+}
+
+.btn.home-search__submit {
+    flex: none;
+    width: 3rem;
+    min-height: 3rem;
+    padding: 0;
+
+    span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
+// —— The panels of the search: the suggestions of both "Wo" fields (the header's and the filter dialog's;
+// home-search.js fills them) and the header's "Art" and "Gäste". Rows of an icon tile, a title and a second line.
+.search-panel {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + var(--space-12));
+    left: 0;
+    width: max-content;
+    min-width: 100%;
+    max-width: min(24rem, calc(100vw - 2rem));
+    max-height: min(70vh, 32rem);
+    margin: 0;
+    padding: var(--space-8);
+    overflow-y: auto;
+    border-radius: var(--radius-image);
+    background: var(--c-surface-raised);
+    box-shadow: var(--shadow-float);
+    color: var(--c-ink);
+    list-style: none;
+    // It drops out of its field: an unhurried fade from just above, easing in and out.
+    transform-origin: top;
+    animation: search-panel-in .4s var(--ease-in-out);
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+@keyframes search-panel-in {
+    from {
+        opacity: 0;
+        translate: 0 -.75rem;
+    }
+}
+
+// "Wo" is the widest part; the last panel opens towards the pill's middle.
+.home-search__where .search-panel {
+    min-width: 22rem;
+}
+
+.home-search__pick:last-of-type .search-panel {
+    right: 0;
+    left: auto;
+}
+
+.search-panel__title {
+    margin: var(--space-8) var(--space-8) var(--space-4);
+    color: var(--c-ink-muted);
+    font-size: var(--fs-tag);
+    font-weight: var(--fw-semibold);
+    line-height: var(--lh-tag);
+}
+
+.search-option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-16);
+    padding: var(--space-8);
+    border-radius: 1rem;
+    cursor: pointer;
+    transition: background-color .15s ease;
+
+    &:hover,
+    &[aria-selected='true'] {
+        background: var(--c-surface-alt);
+    }
+
+    // Chosen: the soft pink, and only `--c-ink` on it.
+    &:has(:checked) {
+        background: var(--c-accent-soft);
+
+        .search-option__tile {
+            background: var(--c-surface-raised);
+        }
+    }
+
+    &:has(:focus-visible) {
+        outline: var(--focus-ring);
+        outline-offset: -2px;
+    }
+}
+
+.search-option__tile {
+    display: grid;
+    flex: none;
+    place-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--radius-small);
+    background: var(--c-surface-alt);
+    color: var(--c-accent-strong);
+
+    .icon {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+
+    &:empty {
+        display: none;
+    }
+}
+
+.search-option[aria-selected='true'] .search-option__tile,
+.search-option:hover .search-option__tile {
+    background: var(--c-surface-raised);
+}
+
+.search-option__text {
+    display: grid;
+    min-width: 0;
+    line-height: var(--lh-small);
+
+    strong {
+        font-size: var(--fs-body);
         font-weight: var(--fw-semibold);
     }
 }
 
-// app.css loads the header before `.btn`, so these rules need two classes to win.
-.site-header__actions .btn--primary {
-    display: none;
+.suggestions__hint {
+    color: var(--c-ink-muted);
+    font-size: var(--fs-small);
+}
 
-    @include bp.up(md) {
-        display: inline-flex;
+// "Art" and "Gäste": the summary reads like the "Wo" field, label above value.
+.home-search__pick {
+    cursor: pointer;
+
+    summary {
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &:focus-visible {
+            outline: none;
+        }
     }
 }
 
-// On the page ground, not a white disc like the carousel's. Hover still fills it.
-.btn.site-header__favorites,
-.btn.site-header__menu {
-    background: transparent;
+.home-search__label,
+.home-search__value {
+    display: block;
 }
 
-.btn.site-header__favorites {
-    position: relative;
+.home-search__label {
+    font-size: var(--fs-tag);
+    font-weight: var(--fw-semibold);
+    line-height: var(--lh-tag);
+}
 
-    .icon {
-        width: 1.375rem;
-        height: 1.375rem;
-    }
+.home-search__value {
+    overflow: hidden;
+    color: var(--c-ink-muted);
+    font-size: var(--fs-small);
+    line-height: 1.375rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.home-search__pick[open] {
+    background: var(--c-surface-alt);
 }
 
 .btn.site-header__menu {
@@ -98,9 +490,6 @@
 }
 
 .count-badge {
-    position: absolute;
-    top: .125rem;
-    right: 0;
     min-width: 1.25rem;
     height: 1.25rem;
     padding: 0 var(--space-4);
@@ -118,7 +507,6 @@
 }
 
 .count-badge--menu {
-    position: static;
     min-width: 1.5rem;
     height: 1.5rem;
     padding: 0 .375rem;
@@ -126,9 +514,16 @@
     line-height: 1.5rem;
 }
 
-// The menu: full screen, with the overlay ground and circles. It stays a popover with `data-overlay`,
-// so overlay.js gives it focus and the Tab wrap, and the menu needs no script of its own.
+// The menu: full screen, with the overlay ground and circles. It stays a popover with `data-overlay`, so overlay.js gives
+// it focus and the Tab wrap, and the menu needs no script of its own. The sheet slides in from the button's side while
+// the button's two bars turn into the ×; closing runs both backwards, a little quicker (.45 s after .5 s) and fading.
 .main-menu[popover] {
+    --menu-time: .45s;
+
+    &:popover-open {
+        --menu-time: .5s;
+    }
+
     position: fixed;
     inset: 0;
     width: 100%;
@@ -136,33 +531,125 @@
     height: 100%;
     max-height: none;
     margin: 0;
-    padding: var(--space-12) var(--space-24) var(--space-40);
+    padding: 0;
     border: 0;
-    background:
-        radial-gradient(circle 9.375rem at 100% 0, var(--c-overlay-circle) 99.5%, transparent),
-        radial-gradient(circle 6.875rem at 0 100%, var(--c-overlay-circle) 99.5%, transparent),
-        var(--c-overlay-ground);
+    background: none;
     color: var(--c-ink);
-    overflow: auto;
+    overflow: hidden;
+    // `allow-discrete` keeps the popover on screen until the sheet has left.
+    transition: overlay var(--menu-time) allow-discrete, display var(--menu-time) allow-discrete;
 }
 
 .main-menu__nav {
     display: flex;
     flex-direction: column;
-    min-height: 100%;
+    height: 100%;
+    padding: 4.5rem var(--space-24) var(--space-40);
+    overflow: auto;
+    background:
+        radial-gradient(circle 9.375rem at 100% 0, var(--c-overlay-circle) 99.5%, transparent),
+        radial-gradient(circle 6.875rem at 0 100%, var(--c-overlay-circle) 99.5%, transparent),
+        var(--c-overlay-ground);
+    translate: 100%;
+    opacity: 0;
+    // Leaving: an even glide that fades at its end, instead of a sheet that shoots away.
+    transition: translate var(--menu-time) var(--ease-in-out), opacity var(--menu-time) ease;
+    will-change: translate;
+
+    :popover-open > & {
+        translate: 0;
+        opacity: 1;
+        transition: translate var(--menu-time) var(--ease-in-out), opacity .2s ease;
+    }
 }
 
-.main-menu__close {
-    flex: none;
-    align-self: flex-end;
-    margin-right: calc(var(--space-8) * -1);
+// Exactly on `.site-header__menu`: the header's padding, and half of what the search button is taller.
+.btn.main-menu__close {
+    position: absolute;
+    top: 1.125rem;
+    right: var(--space-16);
+    z-index: 1;
+    background: none;
+}
+
+.menu-bars {
+    position: relative;
+
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        width: 1.375rem;
+        height: 2px;
+        border-radius: 1px;
+        background: currentcolor;
+        translate: 0 -.25rem;
+        // Closing: turn back first, then part.
+        transition: rotate .2s var(--ease-in-out), translate .15s var(--ease-in-out) .2s;
+    }
+
+    &::after {
+        translate: 0 .25rem;
+    }
+}
+
+.main-menu:popover-open .menu-bars {
+    // Opening: meet in the middle first, then turn, so they cross in the centre.
+    &::before,
+    &::after {
+        transition: translate .2s var(--ease-in-out), rotate .3s var(--ease-in-out) .2s;
+    }
+
+    &::before {
+        translate: 0;
+        rotate: 45deg;
+    }
+
+    &::after {
+        translate: 0;
+        rotate: -45deg;
+    }
+}
+
+@starting-style {
+    .main-menu:popover-open > .main-menu__nav {
+        translate: 100%;
+        opacity: 0;
+    }
+
+    .main-menu:popover-open .menu-bars::before {
+        translate: 0 -.25rem;
+        rotate: 0deg;
+    }
+
+    .main-menu:popover-open .menu-bars::after {
+        translate: 0 .25rem;
+        rotate: 0deg;
+    }
+}
+
+// The bars move on the menu's own button, so the header's bars hide until those are back. Only the bars: a hidden button
+// could not take the focus back when the menu closes.
+.site-header:has(.main-menu:popover-open) .site-header__menu {
+    &::before,
+    &::after {
+        opacity: 0;
+        transition: none;
+    }
+}
+
+.site-header__menu.menu-bars {
+    &::before,
+    &::after {
+        transition: opacity 0s .45s;
+    }
 }
 
 .main-menu__list {
     display: flex;
     flex-direction: column;
     gap: var(--space-8);
-    margin: var(--space-24) 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
 
@@ -185,11 +672,3 @@
     }
 }
 
-.main-menu__add-location {
-    margin-top: auto;
-    padding-top: var(--space-24);
-
-    .btn {
-        width: 100%;
-    }
-}

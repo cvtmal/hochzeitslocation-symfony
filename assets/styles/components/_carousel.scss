@@ -85,3 +85,27 @@
 .carousel__controls [data-carousel-next] {
     order: 2;
 }
+
+// Up to five dots instead of the counter (data-carousel-dots, the cards): white with a soft edge, legible on any photo.
+[data-carousel-dots] .carousel__counter {
+    right: 50%;
+    gap: .3125rem;
+    min-height: 0;
+    padding: 0;
+    translate: 50%;
+    background: none;
+    box-shadow: none;
+
+    i {
+        width: .375rem;
+        height: .375rem;
+        border-radius: var(--radius-pill);
+        background: var(--c-on-accent);
+        box-shadow: 0 0 2px var(--c-heart);
+        opacity: .6;
+    }
+
+    [data-current] {
+        opacity: 1;
+    }
+}

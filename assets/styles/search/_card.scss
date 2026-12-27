@@ -1,24 +1,18 @@
 @use '../abstracts/breakpoints' as bp;
 
-// The listing card (#7, LP-2): a white card, stacked below md, a row from md. The title link stretches over the card; the photo column sits above that link so the carousel can be
-// swiped and its arrows clicked, and each slide links to the detail page itself (.card__photo-link), so a tap on a
-// photo still opens the venue.
+// The venue card (#7, LP-2): a square photo, then name, place and kind. The title link stretches over the card; the photo
+// sits above that link so the carousel can be swiped and its arrows clicked, and each slide links to the detail page
+// itself (.card__photo-link), so a tap on a photo still opens the venue. Badges and heart lie on the photo.
 .card {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: var(--space-16) var(--space-24);
-    padding: var(--space-16);
-    border-radius: var(--radius-card);
-    background: var(--c-surface-raised);
+    gap: .625rem;
 
     &:has(.card__link:focus-visible) {
+        border-radius: 1.25rem;
         outline: var(--focus-ring);
-        outline-offset: 2px;
-    }
-
-    @include bp.up(md) {
-        flex-direction: row;
+        outline-offset: 4px;
     }
 }
 
@@ -27,18 +21,7 @@
 .card__media {
     position: relative;
     z-index: 1;
-    aspect-ratio: 3 / 2;
-    border-radius: var(--radius-image);
-    background: var(--c-placeholder-ground);
-
-    @include bp.up(md) {
-        flex: 0 0 20rem;
-        align-self: flex-start;
-    }
-
-    @include bp.up(lg) {
-        flex-basis: 25rem;
-    }
+    aspect-ratio: 1;
 
     .carousel,
     .card__placeholder {
@@ -51,14 +34,28 @@
         height: 100%;
     }
 
-    .carousel__track {
-        border-radius: var(--radius-image);
+    .carousel__track,
+    .card__placeholder {
+        overflow-y: hidden;
+        border-radius: 1.25rem;
+        background: var(--c-placeholder-ground);
+    }
+
+    // The arrows show while the card is pointed at or holds the focus.
+    .btn--icon {
+        opacity: 0;
+        transition: opacity .15s ease, scale .16s var(--ease-out), background-color .15s ease;
     }
 
     // Hidden, not removed: `display: none` would pull the next arrow left through `space-between`.
-    [data-carousel-prev][disabled] {
+    [disabled] {
         visibility: hidden;
     }
+}
+
+.card:hover .btn--icon,
+.card__media:focus-within .btn--icon {
+    opacity: 1;
 }
 
 // The per-slide link (tabindex -1, aria-hidden): fills the slide so a tap anywhere on the photo navigates.
@@ -82,42 +79,40 @@
     }
 }
 
-.card__placeholder {
-    border-radius: inherit;
-    background: var(--c-placeholder-ground);
+.card__body {
+    font-size: .9375rem;
+    line-height: 1.3125rem;
 }
 
-.card__body {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: var(--space-8);
-    min-width: 0;
-    padding: 0 var(--space-8) var(--space-8);
+.card__title {
+    font-size: inherit;
+    line-height: inherit;
+    overflow-wrap: anywhere;
 
+    // One line from md; on a phone's narrow card a long name wraps.
     @include bp.up(md) {
-        padding: var(--space-8) var(--space-8) var(--space-8) 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 }
 
-.card__top {
+.card__badges {
+    position: absolute;
+    top: var(--space-8);
+    left: var(--space-8);
+    z-index: 2;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-8);
-}
+    pointer-events: none;
 
-// Wraps instead of an ellipsis: real names run to 48 characters. A badge (Premium, award) is a block above the link (LP-2).
-.card__title {
-    margin: 0;
-    font-size: var(--fs-h2);
-    line-height: var(--lh-h2);
-    overflow-wrap: anywhere;
+    @include bp.up(md) {
+        top: var(--space-12);
+        left: var(--space-12);
+    }
 
     .badge {
-        display: flex;
-        width: fit-content;
-        margin-bottom: var(--space-8);
+        background: var(--c-surface-raised);
+        color: var(--c-ink);
     }
 }
 
@@ -139,55 +134,22 @@
     }
 }
 
-.card__summary {
-    display: -webkit-box;
-    margin: 0;
-    overflow: hidden;
-    font-size: var(--fs-small);
-    line-height: var(--lh-small);
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-}
-
-// The owner's price level and ambience (#33, LP-7); a long ambience wraps instead of overflowing the card.
+// Place and kind: one muted line each, their parts joined by a dot.
+.card-facts,
 .card__tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-8);
-    margin: var(--space-8) 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.card__tags .tag {
-    white-space: normal;
-}
-
-.card-facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4) var(--space-16);
-    // May shrink beside "Auswählen" and "Merken": a one-word town ("Grosshöchstetten") then breaks
-    // instead of pushing the button past a 390 px screen.
-    min-inline-size: 0;
     margin: 0;
     padding: 0;
+    overflow: hidden;
+    color: var(--c-ink-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
     list-style: none;
-    font-size: var(--fs-small);
-    line-height: var(--lh-small);
-}
 
-.card-facts__item {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-8);
-    overflow-wrap: anywhere;
-    hyphens: auto;
+    li {
+        display: inline;
+    }
 
-    .icon {
-        width: 1.125rem;
-        height: 1.125rem;
-        color: var(--c-accent-strong);
+    li + li::before {
+        content: ' · ';
     }
 }

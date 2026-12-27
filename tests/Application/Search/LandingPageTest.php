@@ -104,6 +104,13 @@ final class LandingPageTest extends WebTestCase
         $this->assertPublicAndCookieFree();
     }
 
+    public function test_the_phones_search_button_opens_the_filter_dialog_with_the_pages_selection(): void
+    {
+        $this->inRegions($this->inCanton(Canton::ZH, 1));
+
+        self::assertSame('/locations?region=zuerich#filter-more', $this->get('/zuerich')->filter('.site-header a.site-search__open')->attr('href'));
+    }
+
     public function test_the_lean_card_has_one_photo_no_summary_and_the_merken_button(): void
     {
         $venue = $this->inRegions($this->inCanton(Canton::ZH, 1))[0];
@@ -119,27 +126,7 @@ final class LandingPageTest extends WebTestCase
         self::assertCount(1, $card->filter('form.merken'));
     }
 
-    /**
-     * #74 (D-031): each lean card has the "Auswählen" checkbox, joined to the GET form after the list, and the page
-     * keeps its public cache headers.
-     */
-    public function test_the_cards_can_be_picked_for_one_batch_inquiry(): void
-    {
-        $venues = $this->inRegions($this->inCanton(Canton::ZH, 2));
-
-        $crawler = $this->get('/zuerich');
-
-        self::assertCount(1, $crawler->filter('.listing__results + .pick-bar form#anfrage-auswahl[method="get"][action="/anfrage"]'));
-        $boxes = $crawler->filter('.listing__results .card__top input[type="checkbox"][name="nr[]"][form="anfrage-auswahl"]');
-        self::assertEqualsCanonicalizing(
-            array_map(static fn (Venue $venue): string => (string) $venue->number(), $venues),
-            $boxes->each(static fn (Crawler $box): ?string => $box->attr('value')),
-        );
-        self::assertSame('Ausgewählte anfragen', $crawler->filter('#anfrage-auswahl button[type="submit"]')->text());
-        self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('public'));
-    }
-
-    public function test_the_lean_card_shows_the_package_and_award_badges_of_the_listing_card(): void
+    public function test_premium_is_the_lean_cards_only_badge(): void
     {
         $zurich = repository(CantonRow::class)->find(Canton::ZH->value);
         \assert($zurich instanceof CantonRow);
@@ -154,7 +141,7 @@ final class LandingPageTest extends WebTestCase
         self::assertCount(2, $cards);
         self::assertSame('Premium mit Auszeichnung', $cards->eq(0)->filter('h2.card__title .card__link')->text());
         self::assertCount(1, $cards->eq(0)->filter('h2.card__title .badge--premium'));
-        self::assertCount(1, $cards->eq(0)->filter('h2.card__title .badge--award'));
+        self::assertCount(1, $cards->eq(0)->filter('.badge'), 'An award shows on the detail page only.');
         self::assertCount(0, $cards->eq(1)->filter('.badge'));
     }
 
@@ -164,7 +151,7 @@ final class LandingPageTest extends WebTestCase
 
         $crawler = $this->get('/zuerich');
 
-        self::assertCount(0, $crawler->filter('.landing__faq, details'));
+        self::assertCount(0, $crawler->filter('.landing__faq, main details'));
         self::assertStringNotContainsString('FAQPage', (string) $this->client->getResponse()->getContent());
     }
 

@@ -1,0 +1,27 @@
+{#
+    Title row above the photos: name + Premium and award badges (no visible breadcrumb; the BreadcrumbList stays in the JSON-LD)
+    (R-9) and, from lg, Teilen, Drucken and Merken; below lg the bottom bar of _actions carries those three, so each exists
+    twice and CSS shows one. Teilen opens _actions' menu; Drucken is hidden without JS (print.js). Params: venue.
+#}
+{% set share_url = url('venue_show', {slug: venue.slug}) %}
+{% if venue.place.townName %}
+    {% set share_text = 'detail.actions.share_text'|trans({name: venue.name, town: venue.place.townName}, 'venues') %}
+{% elseif venue.place.canton %}
+    {% set share_text = 'detail.actions.share_text_canton'|trans({name: venue.name, canton: venue.place.canton|trans, canton_code: venue.place.canton.value}, 'venues') %}
+{% else %}
+    {% set share_text = venue.name %}
+{% endif %}
+<div class="venue-title">
+    <div class="venue-title__main">
+        <h1 id="venue-name" class="venue-head__name">
+            {{ venue.name }}
+            {% if venue.package.hasBadge() %}{{ include('components/_badge.html.twig', {label: venue.package|trans, variant: 'premium'}, with_context = false) }}{% endif %}
+            {% if venue.award %}{{ include('components/_badge.html.twig', {label: venue.award|trans, variant: 'award'}, with_context = false) }}{% endif %}
+        </h1>
+    </div>
+    <div class="venue-title__actions">
+        {{ include('components/_button.html.twig', {label: 'detail.actions.share'|trans({}, 'venues'), variant: 'ghost', icon: 'share-2', attributes: {popovertarget: 'venue-share', 'data-share-url': share_url, 'data-share-title': share_text}}, with_context = false) }}
+        {{ include('components/_button.html.twig', {label: 'detail.actions.print'|trans({}, 'venues'), variant: 'ghost', icon: 'printer', attributes: {hidden: 'hidden', 'data-print': ''}}, with_context = false) }}
+        {{ include('favorites/_merken_button.html.twig', {number: venue.number, name: venue.name, label: 'detail.actions.merken_short'|trans({}, 'venues'), variant: 'detail'}, with_context = false) }}
+    </div>
+</div>

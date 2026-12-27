@@ -1,6 +1,6 @@
-// The "Merken ♡" button (favorites/_merken_button.html.twig; created by #7, owned by #13). On a card it stands right
-// in the top row with the word "Merken" at every width. On a detail page venues/detail/_actions.scss hides the word
-// on narrow screens, because .merken__text has no hide of its own.
+// The heart (favorites/_merken_button.html.twig; created by #7, owned by #13). On a card it lies on the photo's corner
+// without its word; its name comes from the aria-label. On a detail page venues/detail/_actions.scss hides the word on
+// narrow screens, because .merken__text has no hide of its own there.
 .merken {
     margin: 0;
 }
@@ -15,7 +15,7 @@
     padding: 0 var(--space-12);
     border: 0;
     border-radius: var(--radius-pill);
-    background: var(--c-surface);
+    background: var(--c-surface-alt);
     color: var(--c-ink);
     font-size: var(--fs-small);
     font-weight: var(--fw-semibold);
@@ -28,20 +28,57 @@
         height: 1.125rem;
         color: var(--c-accent-strong);
     }
+
+    &:hover,
+    &[aria-pressed='true'] {
+        background: var(--c-accent-soft);
+    }
+
+    // Saved: the heart fills as well, so the state is not colour alone.
+    &[aria-pressed='true'] .icon {
+        fill: var(--c-accent-strong);
+    }
 }
 
 .merken--card {
-    position: relative;
+    position: absolute;
+    top: 0;
+    right: 0;
     z-index: 2;
-    flex: none;
-}
 
-.merken__button:hover,
-.merken__button[aria-pressed='true'] {
-    background: var(--c-accent-soft);
-}
+    .merken__button {
+        background: none;
 
-// Saved: the heart fills as well, so the state is not colour alone.
-.merken__button[aria-pressed='true'] .icon {
-    fill: var(--c-accent-strong);
+        // On a photo the black ring needs a white halo, as the carousel's arrows.
+        &:focus-visible {
+            outline-offset: -4px;
+            box-shadow: inset 0 0 0 4px var(--c-surface-raised);
+        }
+
+        .icon {
+            width: 1.625rem;
+            height: 1.625rem;
+            fill: var(--c-heart);
+            color: var(--c-on-accent);
+        }
+
+        .icon {
+            transition: scale .16s var(--ease-out);
+        }
+
+        // A tap must not leave the heart enlarged, so only a real pointer's hover grows it.
+        @media (hover: hover) and (pointer: fine) {
+            &:hover .icon {
+                scale: 1.1;
+            }
+        }
+
+        &[aria-pressed='true'] .icon {
+            fill: var(--c-accent);
+        }
+    }
+
+    .merken__text {
+        display: none;
+    }
 }

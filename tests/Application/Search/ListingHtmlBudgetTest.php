@@ -36,10 +36,9 @@ use function Zenstruck\Foundry\Persistence\repository;
 
 /**
  * S11: the listing HTML stays ≤ 60 KB gzip in the worst case, a full page of 48 cards with
- * eight photos (three widths × three formats each), a 200-character summary, all five tags (the
- * Haupt-Art, every kind across the page, two Stile, every style across the page, a price level,
- * all three across the page, and a 60-character ambience) and both badges (Premium and the
- * longer award), with the "weitere Filter" overlay full: one venue carries every value, so 50 checkboxes (#78's filter
+ * eight photos (three widths × three formats each), the line of Haupt-Art (every kind across the page) and
+ * first Stil (every style across the page) and the Premium
+ * badge, with the filter dialog full: one venue carries every value, so 50 checkboxes (#78's filter
  * set plus #79's two: 6 Lage, 1 access, 13 kinds, 9 Stil, 1 Umgebung, 3 Ernährung, 1 price, 5 Trauung, 1 curfew,
  * 1 party, 1 usage, 7 amenities, 1 kids) and the menu select's 6 options render. All 48 venues sit in
  * different towns of one canton. Staff texts (#26) are at their maximum: a 600-character
@@ -134,9 +133,9 @@ final class ListingHtmlBudgetTest extends WebTestCase
         self::assertResponseIsSuccessful($path);
         self::assertCount(ListingQuery::PER_PAGE, $crawler->filter('.card'));
         self::assertCount(ListingQuery::PER_PAGE * 8, $crawler->filter('.listing__results img'));
-        self::assertCount(ListingQuery::PER_PAGE * 5, $crawler->filter('.card__tags .tag'));
+        self::assertCount(ListingQuery::PER_PAGE * 2, $crawler->filter('.card__tags li'));
         self::assertCount(50, $crawler->filter('#filter-more input[type="checkbox"]'));
-        self::assertCount(\count(SearchCriteria::MENU_STEPS) + 1, $crawler->filter('#filter-more option'));
+        self::assertCount(\count(SearchCriteria::MENU_STEPS) + 1, $crawler->filter('#filter-more-menu option'));
 
         $html = (string) $client->getResponse()->getContent();
         // The web debug toolbar is injected in dev only; the test env renders the page alone.

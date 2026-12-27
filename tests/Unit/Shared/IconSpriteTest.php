@@ -21,6 +21,8 @@ final class IconSpriteTest extends TestCase
         'binoculars', 'coins', 'landmark', 'music', 'route', 'smile', 'sofa', 'sparkles', 'utensils',
         // Home categories
         'beer', 'castle', 'grape', 'hotel', 'warehouse',
+        // Quick filters, filter button and the phone's bottom bar
+        'bed', 'layout-grid', 'plus', 'sliders-horizontal',
     ];
 
     private const array PRESENTATION_ATTRIBUTES = ['stroke', 'fill', 'stroke-width'];
@@ -40,7 +42,7 @@ final class IconSpriteTest extends TestCase
         $missing = array_diff(self::REQUIRED, self::ids());
 
         self::assertSame([], array_values($missing));
-        self::assertCount(45, self::REQUIRED);
+        self::assertCount(49, self::REQUIRED);
     }
 
     public function test_symbols_carry_no_presentation_attributes(): void

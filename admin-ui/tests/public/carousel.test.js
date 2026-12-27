@@ -12,9 +12,9 @@ function stub(element, values) {
 }
 
 // `perView` slides of 300 px show at once, `gap` apart. `hidden` is a closed gallery: no layout at all.
-function mount({ total, perView = 1, gap = 30, hidden = false }) {
+function mount({ total, perView = 1, gap = 30, hidden = false, dots = false }) {
     document.body.innerHTML = `
-        <div data-carousel data-counter-format="{current} / {total}">
+        <div data-carousel${dots ? ' data-carousel-dots' : ''} data-counter-format="{current} / {total}">
             <ul class="carousel__track">${'<li class="carousel__slide"></li>'.repeat(total)}</ul>
             <div data-carousel-controls hidden>
                 <button data-carousel-prev></button>
@@ -112,6 +112,30 @@ describe('carousel position (#39)', () => {
 
         expect(counter()).toBe('1 / 3');
         expect([prev().disabled, next().disabled]).toEqual([true, false]);
+    });
+});
+
+describe('carousel dots', () => {
+    beforeEach(() => {
+        window.matchMedia = () => ({ matches: false });
+        vi.stubGlobal('requestAnimationFrame', (callback) => {
+            callback();
+
+            return 0;
+        });
+    });
+
+    it('draws at most five dots and marks the first, the middle and the last', () => {
+        const { track, step } = mount({ total: 9, gap: 0, dots: true });
+        const dots = [...document.querySelectorAll('[data-carousel-counter] i')];
+        const current = () => dots.findIndex((dot) => dot.hasAttribute('data-current'));
+
+        expect(dots).toHaveLength(5);
+        expect(current()).toBe(0);
+        scrollTo(track, 4 * step);
+        expect(current()).toBe(2);
+        scrollTo(track, 8 * step);
+        expect(current()).toBe(4);
     });
 });
 

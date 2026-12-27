@@ -5,7 +5,7 @@
 
 :root {
     // —— Colour: surfaces
-    --c-surface: #f8f6ee; // the page ground
+    --c-surface: #fff; // the page ground
     --c-surface-raised: #fff; // cards, dialogs, footer
     --c-surface-alt: #f0f1eb; // alternating bands
 
@@ -41,6 +41,9 @@
     --c-overlay-ground: #f0f1eb; // = surface-alt
     --c-overlay-circle: #e6e8df; // muted text only from 24 px (4.33), links in accent-strong-hover (5.39), not accent-strong (4.25)
     --c-placeholder-ground: #e3e1d6;
+
+    --c-backdrop: rgb(72 72 72 / .5); // ink behind the filter dialog
+    --c-heart: rgb(0 0 0 / .4); // the unsaved heart on a photo
 
     // —— Colour: map
     --c-map-land: #fff; // = surface-raised
@@ -95,6 +98,11 @@
 
     // —— Shadow: floating layers only, cards have none
     --shadow-float: 0 8px 32px rgb(72 72 72 / .16);
+
+    // —— Motion: entering and leaving ease out, moving on screen eases in and out, sheets take the drawer curve.
+    --ease-out: cubic-bezier(.23, 1, .32, 1);
+    --ease-in-out: cubic-bezier(.65, 0, .35, 1); // gentle at both ends: everything that opens, closes or moves
+    --ease-drawer: cubic-bezier(.32, .72, 0, 1);
 
     // —— Layout
     --header-h: 4.25rem;

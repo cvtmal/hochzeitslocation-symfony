@@ -1,6 +1,11 @@
-{# Hamburger menu items. Later cycles append one <li> line each (PD-1). Only the header's heart carries data-merkliste-link: merkliste.js reads one link. #}
+{# Hamburger menu items. Later cycles append one <li> line each (PD-1). Only the header's heart carries data-merkliste-link: merkliste.js reads one link.
+   The landing pages are the most searched ones (Ahrefs, searches a month): Zürich 710, Am See 700, Luzern 360, Bern 300, Schloss 220. #}
 <li><a href="{{ path('home') }}">{{ 'layout.header.home'|trans }}</a></li>
-<li><a href="{{ path('listing') }}"{% if on_listing %} aria-current="page"{% endif %}>{{ 'layout.header.locations'|trans }}</a></li>
-<li><a href="{{ path('home') ~ '#regionen' }}">{{ 'layout.header.regions'|trans }}</a></li>
-<li><a href="{{ path('merkliste') }}">{{ 'layout.header.favorites'|trans }}<span class="count-badge count-badge--menu" data-merkliste-count hidden></span></a></li>
+<li><a href="{{ path('listing') }}"{% if current_route == 'listing' %} aria-current="page"{% endif %}>{{ 'layout.header.locations'|trans }}</a></li>
+{%- set current_slug = app.request.attributes.get('slug') %}
+{%- for slug in ['zuerich', 'am-see', 'luzern', 'bern', 'schloss'] %}
+<li><a href="{{ landing_page_path(slug) }}"{% if current_route == 'listing_landing' and current_slug == slug %} aria-current="page"{% endif %}>{{ ('layout.header.page.' ~ slug)|trans }}</a></li>
+{%- endfor %}
 <li><a href="{{ path('nearby') }}"{% if current_route == 'nearby' %} aria-current="page"{% endif %}>{{ 'nearby.nav'|trans({}, 'search') }}</a></li>
+<li><a href="{{ path('guides') }}"{% if current_route in ['guides', 'guide', 'guide_author'] %} aria-current="page"{% endif %}>{{ 'layout.header.guides'|trans }}</a></li>
+<li><a href="{{ path('merkliste') }}">{{ 'layout.header.favorites'|trans }}<span class="count-badge count-badge--menu" data-merkliste-count hidden></span></a></li>

@@ -20,12 +20,10 @@
 @use 'search/similar-venues';
 @use 'search/listing';
 @use 'favorites/merken';
-@use 'search/filter-region';
 @use 'inquiries/form';
 @use 'search/filter-more';
 @use 'favorites/merkliste';
 @use 'seo/error-page';
-@use 'search/filter-guests';
 @use 'components/breadcrumb';
 @use 'seo/footer-cantons';
 @use 'shared/legal';
@@ -36,6 +34,9 @@
 @use 'search/landing';
 @use 'portal/backlink';
 @use 'inquiries/batch';
-@use 'search/pick';
 @use 'search/guide';
 @use 'search/curated';
+@use 'layout/tab-bar';
+@use 'layout/page-transition';
+@use 'components/press';
+@use 'components/details';

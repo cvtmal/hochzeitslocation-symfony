@@ -1,8 +1,8 @@
 {% extends 'base.html.twig' %}
 
 {#-
-    The home page (#36), boards Main (1440) and Home-390. Its one script is home-search.js (#72), the "Wo?" combobox, which
-    no other page loads; one photo per Spotlight card keeps the carousel's controls hidden, so carousel.js is not needed. `index` is never passed to
+    The home page (#36), boards Main (1440) and Home-390. The search and the one-tap filters stand under the hero;
+    from md the search sticks to the top once the page reaches it (search-dock.js). It has no script of its own: one photo per Spotlight card keeps the carousel's controls hidden, so carousel.js is not needed. `index` is never passed to
     search/_card: its default keeps the cards lazy, and the hero is the page's one LCP image.
 -#}
 {% set seo = home_seo() %}
@@ -17,15 +17,11 @@
 {#- The page type for stats.js (#47), set as a variable so the raw-text scanner does not read it as copy. -#}
 {% block stats_page %}{% set page_type = 'home' %}{{ page_type }}{% endblock %}
 
-{% block scripts %}
-    <script type="module" src="{{ asset('js/home-search.js') }}"></script>
-{% endblock %}
-
+{% block scripts %}<script type="module" src="{{ asset('js/search-dock.js') }}"></script>{% endblock %}
 {% block main %}
     <section class="home-hero">
         <div class="home-hero__intro">
             <h1 class="home-hero__title">{{ 'home.hero.heading'|trans({}, 'search') }}</h1>
-            {{ include('search/_home_search.html.twig', {search_kinds: search_kinds, guest_bands: guest_bands}, with_context = false) }}
         </div>
         <div class="home-hero__media">
             {%- if hero_picture %}
@@ -34,16 +30,79 @@
         </div>
     </section>
 
+    {#- The search, from md: big here, slim while it sticks. On a phone the header's button opens the filter dialog. -#}
+    <div class="home-dock"><div class="site-search">{{ include('search/_home_search.html.twig', with_context = false) }}</div></div>
+
+    {#- The one-tap filters. -#}
+    <nav class="filter-bar site-header__quick" aria-label="{{ 'filter.quick.label'|trans({}, 'search') }}">
+        <ul class="filter-bar__list">{{ include('search/_quick_filters.html.twig', with_context = false) }}</ul>
+        {# overlay-form.js opens the listing's filter dialog for this fragment. #}
+        {{ include('components/_button.html.twig', {label: 'filter.more'|trans({}, 'search'), variant: 'outline', icon: 'sliders-horizontal', href: path('listing') ~ '#filter-more'}, with_context = false) }}
+    </nav>
+
     <section class="home-section home-section--flush">
         <div class="home-section__head">
             <h2 class="home-section__title">{{ 'home.categories.heading'|trans({}, 'search') }}</h2>
             <a class="home-section__link" href="{{ path('listing') }}">{{ 'home.categories.all'|trans({}, 'search') }}{{ icon('chevron-right') }}</a>
         </div>
         <ul class="home-categories">
-            {%- for c in categories %}
+            {#- Most searched first (Ahrefs): Saal, Restaurant, Schloss, Weingut; no one searches "Hotel" for a wedding. -#}
+            {%- set order = {hall: 1, restaurant: 2, castle: 3, winery: 4, hotel: 5} %}
+            {%- for c in categories|sort((a, b) => order[a.category.value] <=> order[b.category.value]) %}
             <li><a class="home-category" href="{{ c.href }}">{{ icon(c.category.icon) }}<span>{{ c.category|trans }}</span></a></li>
             {%- endfor %}
         </ul>
+    </section>
+
+    {#- One row of venues per most-searched topic (Ahrefs, most searched first), each to its landing page. The cards are
+        drawings (aria-hidden) until the controller passes each page's venues (src): put real cards in their place, or
+        remove the rows, before this goes live. -#}
+    {%- for slug in ['zuerich', 'am-see', 'bodensee', 'luzern', 'bern', 'zuerichsee', 'basel', 'schloss', 'vierwaldstaettersee'] %}
+    {%- set row_title = ('home.rows.' ~ slug)|trans({}, 'search') %}
+    <section class="home-section home-section--flush home-row">
+        <div class="home-section__head">
+            <h2 class="home-section__title">{{ row_title }}</h2>
+            <a class="home-section__link" href="{{ landing_page_path(slug) }}">{{ 'home.rows.all'|trans({}, 'search') }}<span class="visually-hidden">: {{ row_title }}</span>{{ icon('chevron-right') }}</a>
+        </div>
+        <ul class="home-row__list" aria-hidden="true">
+            {%- for i in 1..6 %}
+            <li class="home-row__card"></li>
+            {%- endfor %}
+        </ul>
+    </section>
+    {#- A breather between the lists: three pointers to the map near the visitor, the professionals' articles and the Merkliste. -#}
+    {%- if loop.index == 3 %}
+    <ul class="home-section home-section--flush home-teasers">
+        {%- for teaser in [
+            {icon: 'map-pin', title: 'home.teasers.nearby.title'|trans({}, 'search'), label: 'home.teasers.nearby.button'|trans({}, 'search'), href: path('nearby')},
+            {icon: 'file-text', title: 'home.teasers.pros.title'|trans({}, 'search'), label: 'home.teasers.pros.button'|trans({}, 'search'), href: path('guides')},
+            {icon: 'heart', title: 'home.teasers.favorites.title'|trans({}, 'search'), label: 'home.teasers.favorites.button'|trans({}, 'search'), href: path('merkliste')},
+        ] %}
+        <li class="home-teaser">
+            <span class="home-teaser__icon">{{ icon(teaser.icon) }}</span>
+            <div class="home-teaser__body">
+                <p class="home-teaser__title">{{ teaser.title }}</p>
+                {% include 'components/_button.html.twig' with {label: teaser.label, variant: 'outline', href: teaser.href} only %}
+            </div>
+        </li>
+        {%- endfor %}
+    </ul>
+    {%- endif %}
+    {%- endfor %}
+
+    {#- The place of the map of venues, Premium first. Until the home page gets the pins and the Google Maps policy
+        (src and config), the frame links to the near-me page's map, and the Premium/Alle switch is a drawing
+        (aria-hidden, no behaviour): make it a real control together with the map, or remove it, before this goes live. -#}
+    <section class="home-section home-section--flush home-map">
+        <div class="home-section__head">
+            <h2 class="home-section__title">{{ 'home.map.heading'|trans({}, 'search') }}</h2>
+            <p class="home-map__switch" aria-hidden="true"><span class="home-map__option home-map__option--on">{{ 'home.map.premium'|trans({}, 'search') }}</span><span class="home-map__option">{{ 'home.map.all'|trans({}, 'search') }}</span></p>
+        </div>
+        <div class="home-map__frame">
+            {{ icon('map-pin') }}
+            <p class="home-map__text">{{ 'home.map.text'|trans({}, 'search') }}</p>
+            {% include 'components/_button.html.twig' with {label: 'home.map.open'|trans({}, 'search'), variant: 'outline', href: path('nearby')} only %}
+        </div>
     </section>
 
     <section class="home-band">
@@ -77,6 +136,21 @@
         </ul>
     </section>
     {%- endif %}
+
+    {#- The professionals' articles (the guides). The three cards are drawings (aria-hidden) until the controller
+        passes the newest guides (src): put real ones in their place, or remove them, before this goes live. -#}
+    <section class="home-section home-section--flush home-pros">
+        <div class="home-section__head">
+            <h2 class="home-section__title">{{ 'home.pros.heading'|trans({}, 'search') }}</h2>
+            <a class="home-section__link" href="{{ path('guides') }}">{{ 'home.pros.all'|trans({}, 'search') }}{{ icon('chevron-right') }}</a>
+        </div>
+        <p class="home-pros__text">{{ 'home.pros.text'|trans({}, 'search') }}</p>
+        <ul class="home-pros__list" aria-hidden="true">
+            {%- for i in 1..3 %}
+            <li class="home-pros__card"><span class="home-pros__author"></span></li>
+            {%- endfor %}
+        </ul>
+    </section>
 
     <section class="home-section home-section--flush">
         <div class="home-cta">
