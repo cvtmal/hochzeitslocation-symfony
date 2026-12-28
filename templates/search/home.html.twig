@@ -78,7 +78,7 @@
     {%- for row in rows %}
     <section class="home-section home-section--flush home-row">
         <div class="home-section__head">
-            <h2 class="home-section__title">{{ row.label }}</h2>
+            <h2 class="home-section__title">{{ row.heading }}</h2>
             <a class="home-section__link" href="{{ row.href }}">{{ 'home.rows.all'|trans({}, 'search') }}<span class="visually-hidden">{{ 'home.rows.all_of'|trans({name: row.label}, 'search') }}</span>{{ icon('chevron-right') }}</a>
         </div>
         <ul class="home-row__list">

@@ -105,6 +105,7 @@ final class HomePageTest extends WebTestCase
         // Only the castle page has venues here: one row, then the teasers (fewer than three rows).
         self::assertCount(1, $crawler->filter('main section.home-row'));
         self::assertCount(1, $crawler->filter('main section.home-row + .home-teasers'));
+        self::assertSame('Schloss & Burg: Hochzeitslocations', $crawler->filter('.home-row h2')->text());
         self::assertSame('/schloss', $crawler->filter('.home-row .home-section__link')->attr('href'));
         self::assertStringContainsString('Alle anzeigen: ', $crawler->filter('.home-row .home-section__link')->text());
 

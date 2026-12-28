@@ -27,7 +27,7 @@ final class HomeRowsQuery
      */
     public function rows(array $slugs, int $cardsPerRow, string $locale): array
     {
-        $names = [];
+        $pages = [];
         $selections = [];
         foreach ($this->pages->bySlugs($slugs) as $page) {
             /** @var InputBag<string> $selection a query of `/locations` (texts and lists of texts), as the request's would be */
@@ -37,14 +37,14 @@ final class HomeRowsQuery
             if ([] === $criteria->toQuery()) {
                 continue;
             }
-            $names[$page->slug] = $page->name;
+            $pages[$page->slug] = $page;
             $selections[$page->slug] = $criteria;
         }
 
         $rows = [];
         foreach ($this->listing->heads($selections, $cardsPerRow, $locale) as $slug => $cards) {
             if ([] !== $cards) {
-                $rows[] = new HomeRow($slug, $names[$slug], $cards);
+                $rows[] = new HomeRow($pages[$slug], $cards);
             }
         }
 

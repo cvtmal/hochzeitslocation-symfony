@@ -13,8 +13,7 @@ final readonly class HomeRow
      * @param non-empty-list<ListingCard> $cards
      */
     public function __construct(
-        public string $slug,
-        public string $name,
+        public LandingPageView $page,
         public array $cards,
     ) {
     }

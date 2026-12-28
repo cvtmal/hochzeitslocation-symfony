@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Search\Controller;
 
+use App\Search\LandingPageHeading;
 use App\Search\ReadModel\GuideQuery;
 use App\Search\ReadModel\HomeHero;
 use App\Search\ReadModel\HomeHeroQuery;
@@ -83,6 +84,7 @@ final class HomeController extends AbstractController
         private readonly HomeHeroQuery $hero,
         private readonly LandingPageQuery $landingPages,
         private readonly HomeRowsQuery $rows,
+        private readonly LandingPageHeading $heading,
         private readonly GuideQuery $guides,
         private readonly ClockInterface $clock,
         #[Autowire('%home.hero_photo%')]
@@ -129,16 +131,18 @@ final class HomeController extends AbstractController
 
     /**
      * A page without a published venue has no row, so the list can be shorter than ROW_PAGES.
+     * `heading` is the page's own h1, the row's title; `label` is its short name.
      *
-     * @return list<array{slug: string, label: string, href: string, cards: non-empty-list<ListingCard>}>
+     * @return list<array{slug: string, label: string, heading: string, href: string, cards: non-empty-list<ListingCard>}>
      */
     private function rows(string $locale): array
     {
         return array_map(
             fn (HomeRow $row): array => [
-                'slug' => $row->slug,
-                'label' => $row->name,
-                'href' => $this->generateUrl('listing_landing', ['slug' => $row->slug]),
+                'slug' => $row->page->slug,
+                'label' => $row->page->name,
+                'heading' => $this->heading->for($row->page),
+                'href' => $this->generateUrl('listing_landing', ['slug' => $row->page->slug]),
                 'cards' => $row->cards,
             ],
             $this->rows->rows(self::ROW_PAGES, self::CARDS_PER_ROW, $locale),

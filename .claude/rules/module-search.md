@@ -98,7 +98,8 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, c
 - The home form goes to the resolver `home_search` (`/_search/suche`), which answers a 302. Every target rule is in `HomeSearchTarget::for()`, never in JS or Twig.
 - `WhereSuggestionQuery::byValue()` re-checks the posted `ort`; a stale or tampered value falls back to the typed `wo`. A non-UUID must never reach a `uuid` column (SQLSTATE 22P02).
 - Each `HomeCategory` needs a landing page in `HomeController::CATEGORY_PAGES`; `HomeController::SEARCH_KINDS` fixes the kind select.
-- `HomeController` passes `rows` (`HomeRowsQuery`: `slug`, `label`, `href`, `cards` with one photo each, for the pages in `ROW_PAGES`) and `guides` (the 3 newest). A page without a published venue has no row, and neither has a page whose slug staff changed: update `ROW_PAGES` then. A venue can stand in several rows.
+- `HomeController` passes `rows` (`HomeRowsQuery`: `slug`, `label` (the page's name), `heading` (its h1, the row's title), `href`, `cards` with one photo each, for the pages in `ROW_PAGES`) and `guides` (the 3 newest). A page without a published venue has no row, and neither has a page whose slug staff changed: update `ROW_PAGES` then. A venue can stand in several rows.
+- A landing page's heading (staff's `h1`, else `landing.h1.*`) comes from `LandingPageHeading`, in Twig `landing_page_heading(page)`: never repeat the fallback.
 - The hero photo is the parameter `home.hero_photo` (hash of the original file); it shows only while its venue is published, then the first card's photo takes over.
 
 #### Near-me page

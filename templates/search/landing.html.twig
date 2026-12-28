@@ -9,7 +9,7 @@
 {% set count = listing.total %}
 {% set seo = landing_seo(page, count, has_query) %}
 {% set breadcrumb = landing_page_breadcrumb(page, related.breadcrumb) %}
-{% set heading = page.h1 ?? (page.type.value == 'region' ? 'landing.h1.region' : 'landing.h1.other')|trans({name: page.name}, 'search') %}
+{% set heading = landing_page_heading(page) %}
 {% set share_photo = listing.cards[0].photos[0] ?? null %}
 {% set share_picture = share_photo ? card_picture(share_photo, listing.cards[0].name) : null %}
 

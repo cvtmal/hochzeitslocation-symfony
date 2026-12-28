@@ -63,7 +63,7 @@ final class HomeRowsQueryTest extends KernelTestCase
 
         $rows = $this->query->rows(['schloss', 'bern'], 3, 'de');
 
-        self::assertSame([['schloss', 'Schloss & Burg'], ['bern', 'Bern']], array_map(static fn (HomeRow $row): array => [$row->slug, $row->name], $rows));
+        self::assertSame([['schloss', 'Schloss & Burg'], ['bern', 'Bern']], array_map(static fn (HomeRow $row): array => [$row->page->slug, $row->page->name], $rows));
         self::assertCount(3, $rows[0]->cards);
         self::assertSame('Schloss Premium', $rows[0]->cards[0]->name);
         self::assertSame(['Schloss Bern'], $this->names($rows[1]->cards));
@@ -78,6 +78,14 @@ final class HomeRowsQueryTest extends KernelTestCase
             $this->names($listing->top(SearchCriteria::fromQuery($castles, $known->all()), 3, 'de')->cards),
             $this->names($rows[0]->cards),
         );
+    }
+
+    public function test_a_row_carries_the_h1_staff_wrote_for_its_page(): void
+    {
+        $this->castle('Schloss');
+        $this->connection->executeStatement("UPDATE landing_pages SET h1 = 'Hochzeit im Schloss' WHERE slug = 'schloss'");
+
+        self::assertSame('Hochzeit im Schloss', $this->query->rows(['schloss'], 8, 'de')[0]->page->h1);
     }
 
     public function test_a_venue_in_two_rows_has_its_one_photo_in_both(): void
@@ -104,7 +112,7 @@ final class HomeRowsQueryTest extends KernelTestCase
 
         $rows = $this->query->rows(['gibt-es-nicht', 'luzern', 'bern'], 8, 'de');
 
-        self::assertSame(['bern'], array_map(static fn (HomeRow $row): string => $row->slug, $rows));
+        self::assertSame(['bern'], array_map(static fn (HomeRow $row): string => $row->page->slug, $rows));
         self::assertSame([], $this->query->rows([], 8, 'de'));
     }
 
