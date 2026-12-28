@@ -414,9 +414,10 @@ final class HomePageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('meta[name="robots"]'));
     }
 
-    public function test_the_page_runs_four_queries_warm_and_eight_cold(): void
+    public function test_the_page_runs_seventeen_queries_warm_and_twenty_one_cold(): void
     {
-        foreach ($this->inCanton(Canton::ZH, 5) as $venue) {
+        // A castle, so one row has a card and the rows' photo query runs.
+        foreach ($this->withKind($this->inCanton(Canton::ZH, 5), VenueKind::Castle) as $venue) {
             $this->photos($venue, 1);
         }
         $this->flush();
@@ -426,16 +427,17 @@ final class HomePageTest extends WebTestCase
         // #26: on an empty pool the first hit adds four statements: begin, try-lock, the SELECT, commit.
         $holder->reset();
         $this->get('/');
-        self::assertCount(8, $holder->getData()['default'] ?? []);
+        self::assertCount(21, $holder->getData()['default'] ?? []);
 
         $blocks = self::getContainer()->get(ContentBlocks::class);
         self::assertInstanceOf(ContentBlocks::class, $blocks);
         $blocks->refresh();
 
-        // Cards, their photos, the hero's hash and the hub landing pages (#72 dropped the cantons with a venue).
+        // Cards, their photos, the hero's hash and the hub landing pages (#72 dropped the cantons with a venue);
+        // for the rows their pages, the terms, nine selections and the photos (a missing page would cost one less); the guides.
         $holder->reset();
         $this->get('/');
-        self::assertCount(4, $holder->getData()['default'] ?? []);
+        self::assertCount(17, $holder->getData()['default'] ?? []);
     }
 
     private function assertOneHeroImage(Crawler $crawler): void

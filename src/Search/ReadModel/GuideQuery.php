@@ -25,13 +25,15 @@ final class GuideQuery
     }
 
     /**
+     * @param int|null $limit the newest so many, null for every guide
+     *
      * @return list<GuideSummary>
      */
-    public function published(\DateTimeImmutable $today): array
+    public function published(\DateTimeImmutable $today, ?int $limit = null): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            \sprintf('SELECT %s FROM guides g JOIN authors a ON a.id = g.author_id WHERE %s %s', self::SUMMARY_COLUMNS, self::PUBLISHED, self::ORDER),
-            ['today' => self::date($today)],
+            \sprintf('SELECT %s FROM guides g JOIN authors a ON a.id = g.author_id WHERE %s %s LIMIT :limit', self::SUMMARY_COLUMNS, self::PUBLISHED, self::ORDER),
+            ['today' => self::date($today), 'limit' => $limit],
         );
 
         return array_map(self::summary(...), $rows);

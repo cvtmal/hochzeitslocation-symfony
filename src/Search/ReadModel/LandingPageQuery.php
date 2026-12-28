@@ -6,11 +6,12 @@ namespace App\Search\ReadModel;
 
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\ValueObject\LandingPageType;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\HttpFoundation\InputBag;
 
 /**
- * Reads `landing_pages` (#66) for the public pages: one page by its slug (or, #76, the current
+ * Reads `landing_pages` (#66) for the public pages: one page or several by slug (or, #76, the current
  * slug of a former one), the hub regions'
  * pages, every page, the pages one page links to, and the indexable pages with their venue
  * count for the sitemap and `/llms.txt`. Each method is one statement, except `indexable()`
@@ -46,6 +47,28 @@ final class LandingPageQuery
         );
 
         return false === $row ? null : self::view($row);
+    }
+
+    /**
+     * The pages with these slugs, in the given order; an unknown slug is left out.
+     *
+     * @param list<string> $slugs
+     *
+     * @return list<LandingPageView>
+     */
+    public function bySlugs(array $slugs): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT '.self::COLUMNS.' FROM landing_pages l '.self::JOINS.' WHERE l.slug IN (:slugs)',
+            ['slugs' => $slugs],
+            ['slugs' => ArrayParameterType::STRING],
+        );
+
+        $pages = array_map(self::view(...), $rows);
+        $position = array_flip($slugs);
+        usort($pages, static fn (LandingPageView $a, LandingPageView $b): int => $position[$a->slug] <=> $position[$b->slug]);
+
+        return $pages;
     }
 
     /**

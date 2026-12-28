@@ -20,7 +20,7 @@ use Psr\Clock\ClockInterface;
  *
  * Order (S6): package first (Premium, Standard, Gratis), then a shuffle that is stable for a day and changes with the date
  * (md5 of the venue id and today's date in Europe/Zurich), then the id so the order is total.
- * The ORDER BY is written once, in statementFor(): results(), first(), all() and top() share it.
+ * The ORDER BY is written once, in statementFor(): results(), first(), all(), top() and heads() share it.
  */
 final class ListingQuery
 {
@@ -99,6 +99,34 @@ final class ListingQuery
         $rows = $this->connection->fetchAllAssociative($statement->sql, $statement->params, $statement->types);
 
         return $this->cards($rows, $locale, $photosPerCard);
+    }
+
+    /**
+     * The first `$limit` matches of each selection in results()'s order, one photo per card, for
+     * the home page's rows. `$criteria->page` is not read. One query per selection and one for all
+     * photos, no counts; a selection without a match keeps its key with an empty list.
+     *
+     * @param array<string, SearchCriteria> $selections
+     *
+     * @return array<string, list<ListingCard>> under the selections' keys, in their order
+     */
+    public function heads(array $selections, int $limit, string $locale): array
+    {
+        $rows = [];
+        foreach ($selections as $key => $criteria) {
+            $statement = $this->statementFor($criteria->withPage(1), $locale, $limit);
+            $rows[$key] = $this->connection->fetchAllAssociative($statement->sql, $statement->params, $statement->types);
+        }
+        $cards = $this->cards(array_merge(...array_values($rows)), $locale, 1);
+
+        $heads = [];
+        $offset = 0;
+        foreach ($rows as $key => $matches) {
+            $heads[$key] = \array_slice($cards, $offset, \count($matches));
+            $offset += \count($matches);
+        }
+
+        return $heads;
     }
 
     /**

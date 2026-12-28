@@ -40,6 +40,13 @@ final class GuideQueryTest extends KernelTestCase
         self::assertNotNull($query->bySlug('heute', $this->today()));
     }
 
+    public function test_a_limit_keeps_the_newest_published_guides(): void
+    {
+        $this->seed();
+
+        self::assertSame(['heute', 'gestern-a'], $this->slugs((new GuideQuery($this->connection))->published($this->today(), 2)));
+    }
+
     public function test_today_is_the_date_in_zurich(): void
     {
         $this->seed();
