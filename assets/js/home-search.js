@@ -1,13 +1,13 @@
-// Home search "Wo?" (#72): turns the plain text field into a combobox over `_search_where`. A pick writes the suggestion's
-// value into the hidden `ort`; the resolver `home_search` decides every target URL, so no URL rule lives here. Without
-// this script the field is a plain text input and the resolver reads `wo` alone.
-(() => {
-    const input = document.getElementById('home-where');
-    if (!input) {
-        return;
-    }
-    const list = document.getElementById(input.getAttribute('aria-controls') ?? 'home-where-list');
-    const value = document.getElementById('home-where-value');
+// "Wo" (#72): turns each text field with a data-suggest-url into a combobox over `_search_where`: the header's search and
+// the filter dialog. For a field `x` the list is `x-list` and the hidden field `x-value`. A pick writes the suggestion's
+// value there and tells it with a `change` event. In the header that field is `ort`, and the resolver `home_search`
+// decides every target URL, so no URL rule lives here; in the dialog region-filter.js reads it. Without this script the
+// field is a plain text input. A list that comes with rows (the header's) shows them while the field is empty: suggested
+// regions, and "In der Nähe" as a link (data-href). The header's "Art" and "Gäste" panels are <details> with radios:
+// a choice goes into the summary and closes the panel, as do Escape and a click outside.
+document.querySelectorAll('[data-suggest-url]').forEach((input) => {
+    const list = document.getElementById(`${input.id}-list`);
+    const value = document.getElementById(`${input.id}-value`);
     if (!list || !value) {
         return;
     }
@@ -16,7 +16,8 @@
     input.setAttribute('aria-expanded', 'false');
     input.setAttribute('aria-controls', list.id);
 
-    const items = () => [...list.children];
+    const defaults = [...list.children];
+    const items = () => [...list.querySelectorAll('[role="option"]')];
     let active = -1;
     let timer;
     let request;
@@ -41,25 +42,40 @@
         active = -1;
     };
     const choose = (item) => {
+        if (item.dataset.href) {
+            location.assign(item.dataset.href);
+
+            return;
+        }
         input.value = item.dataset.label;
         value.value = item.dataset.value;
         close();
+        value.dispatchEvent(new Event('change', { bubbles: true }));
     };
     const show = (suggestions) => {
         if (!suggestions.length || document.activeElement !== input) {
             close();
             return;
         }
-        list.replaceChildren(...suggestions.map(({ label, hint, value: picked }, index) => {
+        list.replaceChildren(...suggestions.map(({ type, label, hint, value: picked }, index) => {
             const item = document.createElement('li');
+            const tile = document.createElement('span');
+            const text = document.createElement('span');
+            const name = document.createElement('strong');
             const note = document.createElement('span');
+            item.className = 'search-option';
+            tile.className = 'search-option__tile';
+            text.className = 'search-option__text';
             item.setAttribute('role', 'option');
-            item.id = `home-where-option-${index}`;
+            item.id = `${input.id}-option-${index}`;
             item.dataset.label = label;
             item.dataset.value = picked;
-            note.className = 'home-search__hint';
+            note.className = 'suggestions__hint';
             note.textContent = hint;
-            item.append(label, ' ', note);
+            name.textContent = label;
+            tile.append(input.parentElement.querySelector(`[data-suggest-icon="${type}"]`)?.firstElementChild.cloneNode(true) ?? '');
+            text.append(name, ' ', note);
+            item.append(tile, text);
             return item;
         }));
         list.hidden = false;
@@ -67,6 +83,23 @@
         mark(0);
     };
 
+    // The suggested rows, while there is nothing typed: none is marked, so Enter still submits the form.
+    const suggest = () => {
+        if (!defaults.length || input.value.trim()) {
+            return;
+        }
+        list.replaceChildren(...defaults);
+        defaults.forEach((item) => item.setAttribute('aria-selected', 'false'));
+        list.hidden = false;
+        input.setAttribute('aria-expanded', 'true');
+    };
+
+    input.addEventListener('focus', () => {
+        document.querySelectorAll('.home-search__pick[open]').forEach((pick) => {
+            pick.open = false;
+        });
+        suggest();
+    });
     input.addEventListener('blur', close);
     // Keeps focus in the input, so the blur above does not close the list before the click.
     list.addEventListener('mousedown', (event) => event.preventDefault());
@@ -98,6 +131,8 @@
         value.value = '';
         close();
         if (text.length < (/^\d/.test(text) ? 1 : 2)) {
+            suggest();
+
             return;
         }
         timer = setTimeout(async () => {
@@ -118,4 +153,25 @@
             }
         }, 150);
     });
-})();
+});
+
+const picks = [...document.querySelectorAll('.home-search__pick')];
+const shut = (but) => picks.forEach((pick) => {
+    if (pick !== but) {
+        pick.open = false;
+    }
+});
+picks.forEach((pick) => {
+    pick.addEventListener('change', ({ target }) => {
+        pick.querySelector('[data-pick-value]').textContent = target.closest('label').querySelector('[data-pick-label]').textContent;
+        pick.open = false;
+        pick.querySelector('summary').focus();
+    });
+    pick.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && pick.open) {
+            pick.open = false;
+            pick.querySelector('summary').focus();
+        }
+    });
+});
+document.addEventListener('click', ({ target }) => shut(target.closest?.('.home-search__pick')));

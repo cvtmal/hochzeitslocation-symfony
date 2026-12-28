@@ -1,11 +1,11 @@
 {#
-    One section of toggle chips in the "weitere Filter" overlay, with the hiding rule inside: filter_terms() returns the codes
+    One section of toggle chips in the filter dialog, with the hiding rule inside: filter_terms() returns the codes
     that have data or are active, in vocabulary order, and without any the section disappears with its legend. Include
-    with `only`: param (query name), group (TermGroup), criteria (SearchCriteria). Every chip is flat: the 13 kinds of
-    #59 need no expander.
-    #33 reuses it for `ceremony`; `amenity` and `usage` share a section with the curfew chip in _more_wedding.html.twig.
+    with `only`: param (query name), group (TermGroup), criteria (SearchCriteria).     #33 reuses it for `ceremony`; `amenity` and `usage` share a section with the curfew chip in _more_wedding.html.twig.
     #78: optional `labels` (code → translated string, the «Ausstattung» sheet's column-E wording) replaces a code's term
     label, which the detail page keeps; optional `title` (translated) replaces the group's legend.
+    Optional `fold`: the section folds away behind its name, open while it has a choice.
+    Optional `more_param` and `more_group`: a second group's chips in the same section (Umgebung: Lage, then Garten).
 #}
 {%- macro chip(param, group, code, checked, label) -%}
     <li class="filter-more__chip">
@@ -14,16 +14,32 @@
     </li>
 {%- endmacro -%}
 {%- import _self as more -%}
-{%- set terms = filter_terms(group, criteria) -%}
-{%- if terms is not empty -%}
-    {%- set active = criteria.termCodes(group) -%}
+{%- set sources = [{param: param, group: group, codes: filter_terms(group, criteria)}] -%}
+{%- if more_group is defined -%}
+    {%- set sources = sources|merge([{param: more_param, group: more_group, codes: filter_terms(more_group, criteria)}]) -%}
+{%- endif -%}
+{%- if sources|filter(source => source.codes is not empty) is not empty -%}
     {%- set labels = labels ?? {} -%}
+    {%- set heading = title ?? ('term_group.' ~ group.value)|trans({}, 'venues') -%}
+    {%- set fold = fold ?? false -%}
+    {%- set chosen = 0 -%}
+    {%- for source in sources %}{% set chosen = chosen + criteria.termCodes(source.group)|length %}{% endfor -%}
+    {%- if fold %}
+<details class="filter-more__fold"{% if chosen > 0 %} open{% endif %}>
+    <summary class="filter-more__summary"><span>{{ heading }}</span>{% if chosen > 0 %}<span class="count-badge">{{ chosen }}</span>{% endif %}{{ icon('chevron-down') }}</summary>
+    {%- endif %}
 <fieldset class="filter-more__section">
-    <legend class="filter-more__title">{{ title ?? ('term_group.' ~ group.value)|trans({}, 'venues') }}</legend>
+    <legend class="{{ fold ? 'visually-hidden' : 'filter-more__title' }}">{{ heading }}</legend>
     <ul class="filter-more__chips">
-        {%- for code in terms %}
-        {{ more.chip(param, group, code, code in active, labels[code] ?? null) }}
+        {%- for source in sources %}
+            {%- set active = criteria.termCodes(source.group) %}
+            {%- for code in source.codes %}
+        {{ more.chip(source.param, source.group, code, code in active, labels[code] ?? null) }}
+            {%- endfor %}
         {%- endfor %}
     </ul>
 </fieldset>
+    {%- if fold %}
+</details>
+    {%- endif %}
 {%- endif -%}

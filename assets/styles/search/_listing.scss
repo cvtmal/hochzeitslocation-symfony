@@ -4,22 +4,13 @@
 @use 'filter-bar';
 @use 'pagination';
 
-// The listing page (#7, LP-1; drawn by #37 from the `Listing` and `Canton` boards): hero band with h1, count and
-// filter bar, then the result cards. `.listing` also frames /merkliste.
+// The listing page (#7, LP-1): h1, count and the filter bar on the page ground, then the cards in a grid.
+// `.listing` also frames /merkliste.
 .listing-hero {
     padding: var(--space-24) 0 var(--space-16);
-    background-color: var(--c-surface-alt);
-    background-image: radial-gradient(circle at 92% 8%, var(--c-overlay-circle) 0 6.875rem, transparent 6.9375rem);
-    background-repeat: no-repeat;
-    text-align: center;
 
-    // From md the filter bar straddles the band's lower edge: its last 2.25rem show the page ground (README:79).
     @include bp.up(md) {
-        padding: var(--space-40) 0 0;
-        background-image:
-            linear-gradient(to bottom, transparent calc(100% - 2.25rem), var(--c-surface) 0),
-            radial-gradient(circle at 76% 44%, var(--c-overlay-circle) 0 15rem, transparent 15.0625rem),
-            radial-gradient(circle at 12% 6%, var(--c-overlay-circle) 0 7.5rem, transparent 7.5625rem);
+        padding-top: var(--space-40);
     }
 }
 
@@ -27,7 +18,7 @@
 .listing-hero > .container {
     display: flex;
     flex-direction: column;
-    gap: var(--space-16);
+    gap: var(--space-12);
     max-width: 75rem;
     padding-inline: var(--space-16);
 
@@ -38,6 +29,7 @@
 
 // The column's gap is the only distance above the h1.
 .listing-hero .breadcrumb__list {
+    justify-content: flex-start;
     margin-bottom: 0;
 }
 
@@ -49,22 +41,10 @@
 
 .listing-hero__intro {
     max-width: 40rem;
-    margin: 0 auto;
     font-size: var(--fs-body);
 
     // #26: a staff intro is block content inside a div; the fallback is one <p>.
     @include staff-text.flow;
-
-    // The hero is centred. A list keeps its text left and centres as a box, so a marker stays
-    // beside its text instead of at the column's edge.
-    > ul,
-    > ol {
-        width: fit-content;
-        max-width: 100%;
-        margin-inline: auto;
-        padding-inline-start: 1.25em;
-        text-align: left;
-    }
 }
 
 .listing-hero__count {
@@ -79,24 +59,29 @@
     flex-direction: column;
     gap: var(--space-32);
     max-width: 75rem;
-    padding: var(--space-24) var(--space-24) var(--space-64);
+    padding: var(--space-16) var(--space-16) var(--space-64);
 
     @include bp.up(md) {
         gap: var(--space-40);
-        padding-top: var(--space-40);
+        padding-inline: var(--space-24);
     }
 }
 
 .listing__results {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-16);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-24) var(--space-12);
     margin: 0;
     padding: 0;
     list-style: none;
 
     @include bp.up(md) {
-        gap: var(--space-24);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-32) var(--space-24);
+    }
+
+    @include bp.up(lg) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 
@@ -108,7 +93,7 @@
     gap: var(--space-24);
     padding: var(--space-40) var(--space-24);
     border-radius: var(--radius-card);
-    background: var(--c-surface-raised);
+    background: var(--c-surface-alt);
     text-align: center;
 
     &[hidden] {
@@ -140,7 +125,7 @@
     width: 4.5rem;
     height: 4.5rem;
     border-radius: var(--radius-pill);
-    background: var(--c-surface);
+    background: var(--c-surface-raised);
     color: var(--c-accent-strong);
 
     .icon {

@@ -81,7 +81,7 @@ final class MoreFilterTest extends WebTestCase
 
         self::assertSame(['Schloss Seeblick'], $this->names($crawler));
         self::assertCount(1, $crawler->filter($control));
-        self::assertSame(['weitere Filter (1)'], $this->chips($crawler));
+        self::assertSame(['Filter (1)'], $this->chips($crawler));
     }
 
     public function test_values_hide_one_by_one(): void
@@ -121,7 +121,7 @@ final class MoreFilterTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#filter-more select'));
         self::assertCount(0, $crawler->filter('#filter-more input[name="infra[]"], #filter-more input[name="furniture[]"], #filter-more input[name="tech[]"]'));
         self::assertCount(0, $crawler->filter('#filter-more-surroundings-terrace'), 'Only Garten is a surroundings filter.');
-        $this->assertOnlyTheNameField($crawler);
+        $this->assertOnlyTheFixedControls($crawler);
     }
 
     public function test_a_section_without_data_disappears_with_its_legend(): void
@@ -130,8 +130,7 @@ final class MoreFilterTest extends WebTestCase
 
         $crawler = $this->get('/locations');
 
-        self::assertSame(['Ernährung'], $crawler->filter('#filter-more legend')->each(static fn (Crawler $legend): string => $legend->text()));
-        self::assertCount(2, $crawler->filter('.filter-more__group'), 'A rule never stands alone: Name and one group.');
+        self::assertSame(['Wo möchtest du feiern?', 'Anzahl Gäste', 'Ernährung'], $crawler->filter('#filter-more legend')->each(static fn (Crawler $legend): string => $legend->text()));
     }
 
     public function test_an_active_value_without_data_stays_and_is_no_hidden_input(): void
@@ -141,8 +140,8 @@ final class MoreFilterTest extends WebTestCase
         $crawler = $this->get('/locations?dining[]=halal');
 
         self::assertCount(1, $crawler->filter('#filter-more-dining-halal[checked]'));
-        self::assertSame(['weitere Filter (1)'], $this->chips($crawler));
-        self::assertCount(0, $crawler->filter('#filter-more input[type="hidden"]'));
+        self::assertSame(['Filter (1)'], $this->chips($crawler));
+        self::assertCount(0, $crawler->filter('#filter-more input[type="hidden"][name]:not([data-where-place])'));
     }
 
     public function test_an_active_access_and_garden_without_data_stay(): void
@@ -154,19 +153,19 @@ final class MoreFilterTest extends WebTestCase
         self::assertCount(1, $crawler->filter('#filter-more-access-station[checked]'));
         self::assertSame('ÖV-Anbindung', $crawler->filter('label[for="filter-more-access-station"]')->text());
         self::assertCount(1, $crawler->filter('#filter-more-surroundings-garden[checked]'));
-        self::assertSame(['weitere Filter (2)'], $this->chips($crawler));
+        self::assertSame(['Filter (2)'], $this->chips($crawler));
     }
 
-    public function test_with_no_filter_data_only_the_name_field_shows(): void
+    public function test_with_no_filter_data_only_where_guests_and_the_name_show(): void
     {
         $this->venue();
 
-        $this->assertOnlyTheNameField($this->get('/locations'));
+        $this->assertOnlyTheFixedControls($this->get('/locations'));
     }
 
-    public function test_with_no_venues_at_all_only_the_name_field_shows(): void
+    public function test_with_no_venues_at_all_only_where_guests_and_the_name_show(): void
     {
-        $this->assertOnlyTheNameField($this->get('/locations'));
+        $this->assertOnlyTheFixedControls($this->get('/locations'));
     }
 
     public function test_a_value_comes_back_when_a_venue_has_it(): void
@@ -179,7 +178,7 @@ final class MoreFilterTest extends WebTestCase
         self::assertCount(1, $this->get('/locations')->filter('#filter-more-setting-lake'));
     }
 
-    public function test_all_thirteen_kinds_are_flat_chips_in_vocabulary_order(): void
+    public function test_all_thirteen_kinds_are_icon_tiles_in_vocabulary_order(): void
     {
         // In reverse, so the order is the vocabulary's and not the venues'.
         foreach (array_reverse(VenueKind::cases()) as $kind) {
@@ -190,11 +189,11 @@ final class MoreFilterTest extends WebTestCase
 
         self::assertSame(
             array_map(static fn (VenueKind $kind): string => $kind->value, VenueKind::cases()),
-            $crawler->filter('#filter-more fieldset > .filter-more__chips input[name="kind[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')),
+            $crawler->filter('#filter-more fieldset > .filter-more__tiles input[name="kind[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')),
         );
         self::assertSame('Schloss & Burg', $crawler->filter('label[for="filter-more-kind-castle"]')->text());
-        self::assertCount(0, $crawler->filter('#filter-more details'), 'No expander: every kind is a flat chip.');
-        self::assertCount(0, $crawler->filter('#filter-more summary'));
+        self::assertCount(13, $crawler->filter('#filter-more input[name="kind[]"] + label .icon'));
+        self::assertCount(0, $crawler->filter('#filter-more details input[name="kind[]"]'), 'Every kind shows at once, outside the advanced part.');
         self::assertCount(0, $crawler->filter('#filter-more input[name="building[]"]'));
     }
 
@@ -234,10 +233,10 @@ final class MoreFilterTest extends WebTestCase
 
         $crawler = $this->get('/locations');
 
-        self::assertSame(['Art', 'Stil'], $crawler->filter('.filter-more__group--kinds legend')->each(static fn (Crawler $legend): string => $legend->text()));
+        self::assertSame(['Wo möchtest du feiern?', 'Art', 'Anzahl Gäste', 'Stil'], $crawler->filter('#filter-more legend')->each(static fn (Crawler $legend): string => $legend->text()));
         self::assertSame(
             ['romantic', 'vintage'],
-            $crawler->filter('.filter-more__group--kinds input[name="style[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')),
+            $crawler->filter('#filter-more input[name="style[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')),
         );
         self::assertSame('Romantisch', $crawler->filter('label[for="filter-more-style-romantic"]')->text());
         self::assertCount(0, $crawler->filter('#filter-more-style-modern'), 'A style no venue has is no chip.');
@@ -259,7 +258,7 @@ final class MoreFilterTest extends WebTestCase
         sort($names);
         self::assertSame(['Loft Modern', 'Scheune Rustikal'], $names);
         self::assertCount(2, $crawler->filter('#filter-more input[name="style[]"][checked]'));
-        self::assertSame(['weitere Filter (1)'], $this->chips($crawler), 'The pill counts params, not values.');
+        self::assertSame(['Filter (1)'], $this->chips($crawler), 'The pill counts params, not values.');
     }
 
     public function test_an_active_style_without_data_stays_and_is_no_hidden_input(): void
@@ -270,9 +269,9 @@ final class MoreFilterTest extends WebTestCase
 
         self::assertCount(1, $crawler->filter('#filter-more-style-boho[checked]'));
         self::assertCount(1, $crawler->filter('#filter-more-kind-ship[checked]'));
-        self::assertSame(['weitere Filter (2)'], $this->chips($crawler));
-        self::assertSame('/locations', $crawler->filter('.chip--more a')->attr('href'));
-        self::assertCount(0, $crawler->filter('#filter-more input[type="hidden"]'));
+        self::assertSame(['Filter (2)'], $this->chips($crawler));
+        self::assertSame('/locations', $crawler->filter('#filter-more a[data-overlay-clear]')->attr('href'));
+        self::assertCount(0, $crawler->filter('#filter-more input[type="hidden"][name]:not([data-where-place])'));
     }
 
     public function test_an_old_building_parameter_is_ignored(): void
@@ -288,67 +287,112 @@ final class MoreFilterTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#filter-more input[checked]'));
     }
 
-    public function test_the_sixth_lage_tile_has_its_icon(): void
+    public function test_umgebung_lists_the_six_lagen_and_then_the_garden(): void
     {
         $this->terms($this->venue(), array_map(
             static fn (string $code): array => [TermGroup::Setting, $code],
             ['river', 'lake', 'countryside', 'mountains', 'city', 'forest'],
         ));
+        $this->terms($this->venue(), [[TermGroup::Surroundings, 'garden']]);
 
         $crawler = $this->get('/locations');
 
-        self::assertCount(6, $crawler->filter('.filter-more__group--location input[name="setting[]"]'));
+        $section = $crawler->filter('#filter-more fieldset')->reduce(static fn (Crawler $set): bool => 'Umgebung' === $set->filter('legend')->text());
+        self::assertSame(
+            ['setting[]', 'setting[]', 'setting[]', 'setting[]', 'setting[]', 'setting[]', 'surroundings[]'],
+            $section->filter('input')->each(static fn (Crawler $input): string => (string) $input->attr('name')),
+        );
         self::assertSame('Im Wald', $crawler->filter('label[for="filter-more-setting-forest"]')->text());
-        self::assertCount(1, $crawler->filter('label[for="filter-more-setting-forest"] use[href$="#tree-pine"]'));
     }
 
-    public function test_groups_name_their_layout(): void
-    {
-        $this->everyFilterVenue('Seehaus');
-
-        $crawler = $this->get('/locations');
-
-        self::assertCount(2, $crawler->filter('.filter-more__group--location .filter-more__tiles'));
-        self::assertCount(2, $crawler->filter('.filter-more__group--kinds .filter-more__chips'));
-        self::assertCount(2, $crawler->filter('.filter-more__group--properties .filter-more__chips'));
-        self::assertCount(0, $crawler->filter('.filter-more__group--rooms'));
-    }
-
-    public function test_the_pill_counts_params_and_replaces_the_trigger(): void
+    public function test_the_button_counts_params_and_not_values_or_the_radius(): void
     {
         $this->venue();
 
         $crawler = $this->get('/locations?setting[]=lake&setting[]=river&dining[]=vegan');
-
-        self::assertSame(['weitere Filter (2)'], $this->chips($crawler));
-        self::assertSame('weitere Filter (2)', $crawler->filter('.filter-bar .chip button[popovertarget="filter-more"]')->text());
+        self::assertSame(['Filter (2)'], $this->chips($crawler));
         self::assertCount(1, $crawler->filter('.filter-bar [popovertarget="filter-more"]:not([popovertargetaction])'));
-        self::assertSame('/locations', $crawler->filter('.chip--more a')->attr('href'));
-        self::assertSame('Weitere Filter entfernen', $crawler->filter('.chip--more a')->attr('aria-label'));
+
+        $crawler = $this->get('/locations?place=8001&radius=20');
+        self::assertSame(['Filter (1)'], \array_slice($this->chips($crawler), 1));
     }
 
-    public function test_the_pill_leaves_the_other_slots_alone(): void
+    public function test_the_button_counts_the_dialogs_filters_and_clear_drops_the_canton_too(): void
     {
         $this->venue();
 
         $crawler = $this->get('/locations?canton=zh&guests=100&setting[]=lake');
 
-        self::assertSame(['Zürich', 'bis 100 Gäste', 'weitere Filter (1)'], $this->chips($crawler));
-        self::assertSame('/locations?canton=zh&guests=100', $crawler->filter('.chip--more a')->attr('href'));
+        self::assertSame(['Zürich', 'bis 100 Gäste', 'Filter (2)'], $this->chips($crawler));
+        self::assertSame('/locations', $crawler->filter('#filter-more a[data-overlay-clear]')->attr('href'));
+    }
+
+    public function test_everything_after_stil_waits_behind_the_advanced_filters(): void
+    {
+        $this->everyFilterVenue('Schloss Seeblick');
+        $legends = static fn (Crawler $crawler, string $scope): array => $crawler->filter($scope.' legend')->each(static fn (Crawler $legend): string => $legend->text());
+
+        $crawler = $this->get('/locations?kind[]=castle');
+        self::assertSame(['An einem See', 'Anzahl Gäste', 'Umgebung', 'Stil', 'Erweiterte Filter'], $crawler->filter('#filter-more-form > details > summary')->each(static fn (Crawler $summary): string => $summary->text()));
+        self::assertNull($crawler->filter('#filter-more-form > details.filter-more__advanced')->attr('open'), 'Closed while only primary filters are active.');
+        self::assertSame(['Wo möchtest du feiern?', 'Art'], $legends($crawler, '#filter-more-form > fieldset'));
+        self::assertSame(['Anzahl Gäste', 'Umgebung', 'Stil'], $legends($crawler, '#filter-more-form > details.filter-more__fold'));
+        self::assertSame(['Ernährung', 'Erreichbarkeit'], $legends($crawler, '#filter-more-form > details.filter-more__advanced'));
+        self::assertCount(1, $crawler->filter('#filter-more-form > details.filter-more__advanced #filter-more-q'));
+
+        $crawler = $this->get('/locations?dining[]=vegan&q=See');
+        self::assertNotNull($crawler->filter('#filter-more-form > details.filter-more__advanced')->attr('open'), 'Open while one of its filters is active.');
+        self::assertSame('ErweiterteFilter2', preg_replace('/\s+/', '', $crawler->filter('#filter-more-form > details.filter-more__advanced > summary')->text()));
+    }
+
+    public function test_a_quick_filter_adds_its_value_and_an_active_one_removes_it(): void
+    {
+        $this->terms($this->venue(), [[TermGroup::Setting, 'lake'], [TermGroup::Amenity, 'overnight']]);
+        $links = static fn (Crawler $crawler): array => $crawler->filter('.filter-bar a.quick-filter')->each(
+            static fn (Crawler $link): array => [$link->text(), urldecode((string) $link->attr('href')), $link->attr('aria-current')],
+        );
+
+        self::assertCount(0, $this->get('/locations')->filter('.filter-bar__item--kind'), 'No venue has one of the kinds.');
+        self::assertSame(
+            [['Alle', '/locations', 'true'], ['Am See', '/locations?setting[0]=lake', null], ['Mit Übernachtung', '/locations?amenity[0]=overnight', null]],
+            $links($this->get('/locations')),
+            'A value no venue has is no quick filter.',
+        );
+        self::assertSame(
+            [['Alle', '/locations', null], ['Am See', '/locations?guests=100', 'true'], ['Mit Übernachtung', '/locations?guests=100&setting[0]=lake&amenity[0]=overnight', null]],
+            $links($this->get('/locations?guests=100&setting[]=lake')),
+        );
+    }
+
+    public function test_the_phones_kinds_toggle_and_its_search_button_counts_the_filters(): void
+    {
+        $this->venue([], static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Castle));
+        $this->venue([], static fn (Venue $venue) => $venue->changeMainKind(VenueKind::Hall));
+        $kinds = static fn (Crawler $crawler): array => $crawler->filter('.filter-bar__item--kind a')->each(
+            static fn (Crawler $link): array => [$link->text(), urldecode((string) $link->attr('href'))],
+        );
+
+        $crawler = $this->get('/locations');
+        self::assertSame([['Schloss', '/locations?kind[0]=castle'], ['Saal', '/locations?kind[0]=hall']], $kinds($crawler));
+        self::assertSame('Wo möchtest du feiern?', $crawler->filter('.site-search__open')->text());
+
+        $crawler = $this->get('/locations?kind[]=castle&style[]=rustic');
+        self::assertSame(['Schloss', '/locations?style[0]=rustic'], $kinds($crawler)[0]);
+        self::assertSame('Wo möchtest du feiern? 2 Filter aktiv', $crawler->filter('.site-search__open')->text());
     }
 
     public function test_the_form_carries_the_other_slots_and_never_the_page(): void
     {
-        // In band 100 (51–100, #51), so `guests=100&page=2` exists.
+        // `capacity_min` has no control (#66), so it is the one filter that travels as hidden state.
         for ($i = 0; $i <= ListingQuery::PER_PAGE; ++$i) {
             $this->venue(['capacityMax' => 100]);
         }
 
-        $crawler = $this->get('/locations?guests=100&setting[]=lake&page=1');
-        self::assertSame(['guests' => '100'], $this->hiddenState($crawler));
+        $crawler = $this->get('/locations?capacity_min=80&setting[]=lake&page=1');
+        self::assertSame(['capacity_min' => '80'], $this->hiddenState($crawler));
 
-        $crawler = $this->get('/locations?guests=100&page=2');
-        self::assertSame(['guests' => '100'], $this->hiddenState($crawler));
+        $crawler = $this->get('/locations?capacity_min=80&page=2');
+        self::assertSame(['capacity_min' => '80'], $this->hiddenState($crawler));
     }
 
     public function test_the_live_count_and_overlay_form_contract(): void
@@ -366,7 +410,7 @@ final class MoreFilterTest extends WebTestCase
         self::assertSame('Keine Resultate', $button->attr('data-count-zero'));
         self::assertSame('1 Resultat anzeigen', $button->attr('data-count-one'));
         self::assertSame('%n Resultate anzeigen', $button->attr('data-count-other'));
-        self::assertSame('Filter löschen', $crawler->filter('#filter-more a[data-overlay-clear]')->text());
+        self::assertSame('Alle löschen', $crawler->filter('#filter-more a[data-overlay-clear]')->text());
         self::assertCount(1, $crawler->filter('script[src*="overlay-form"]'));
     }
 
@@ -377,10 +421,10 @@ final class MoreFilterTest extends WebTestCase
         $crawler = $this->get('/locations');
 
         self::assertSame(
-            ['Lage', 'Erreichbarkeit', 'Art', 'Stil', 'Umgebung', 'Ernährung'],
+            ['Wo möchtest du feiern?', 'Art', 'Anzahl Gäste', 'Umgebung', 'Stil', 'Ernährung', 'Erreichbarkeit'],
             $crawler->filter('#filter-more legend')->each(static fn (Crawler $legend): string => $legend->text()),
         );
-        self::assertSame('Wähle weitere Filter und Möglichkeiten', $crawler->filter('#filter-more-title')->text());
+        self::assertSame('Filter', $crawler->filter('#filter-more-title')->text());
         self::assertStringNotContainsString('Karte', $crawler->filter('.filter-bar')->text());
         self::assertCount(0, $crawler->filter('[style]'));
         $response = $this->client->getResponse();
@@ -446,13 +490,12 @@ final class MoreFilterTest extends WebTestCase
         self::assertSame(7, $this->queriesOf('/locations?region=zuerich'));
     }
 
-    private function assertOnlyTheNameField(Crawler $crawler): void
+    private function assertOnlyTheFixedControls(Crawler $crawler): void
     {
-        self::assertCount(0, $crawler->filter('#filter-more fieldset'));
-        self::assertCount(1, $crawler->filter('.filter-more__group'), 'No rule renders.');
+        self::assertSame(['Wo möchtest du feiern?', 'Anzahl Gäste'], $crawler->filter('#filter-more legend')->each(static fn (Crawler $legend): string => $legend->text()));
         self::assertCount(1, $crawler->filter('#filter-more-q[placeholder="Name eingeben"]'));
         self::assertSame('Suche eine konkrete Location', $crawler->filter('label[for="filter-more-q"]:not(.visually-hidden)')->text());
-        self::assertSame('weitere Filter +', $crawler->filter('.filter-bar [popovertarget="filter-more"]:not([popovertargetaction])')->text());
+        self::assertSame('Filter', $crawler->filter('.filter-bar [popovertarget="filter-more"]:not([popovertargetaction])')->text());
         self::assertCount(1, $crawler->filter('#filter-more .overlay__footer button[form="filter-more-form"]'));
         self::assertCount(1, $crawler->filter('#filter-more a[data-overlay-clear]'));
     }
@@ -484,11 +527,16 @@ final class MoreFilterTest extends WebTestCase
     }
 
     /**
+     * The active filters: a chip each for place, region and guests, then the dialog button's "Filter (N)".
+     *
      * @return list<string>
      */
     private function chips(Crawler $crawler): array
     {
-        return $crawler->filter('.filter-bar .chip')->each(static fn (Crawler $chip): string => $chip->text());
+        $chips = $crawler->filter('.filter-bar .chip')->each(static fn (Crawler $chip): string => $chip->text());
+        $button = $crawler->filter('.filter-bar [popovertarget="filter-more"]:not([popovertargetaction])')->text();
+
+        return 'Filter' === $button ? $chips : [...$chips, $button];
     }
 
     /**
@@ -505,7 +553,7 @@ final class MoreFilterTest extends WebTestCase
     private function hiddenState(Crawler $crawler): array
     {
         $state = [];
-        foreach ($crawler->filter('#filter-more input[type="hidden"]') as $input) {
+        foreach ($crawler->filter('#filter-more input[type="hidden"][name]:not([data-where-place])') as $input) {
             \assert($input instanceof \DOMElement);
             $state[$input->getAttribute('name')] = $input->getAttribute('value');
         }

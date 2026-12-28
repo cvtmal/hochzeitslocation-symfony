@@ -61,7 +61,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-24);
-    padding-block: var(--space-8) var(--space-64);
+    padding-block: var(--space-24) var(--space-64);
 
     @include bp.up(lg) {
         display: grid;
@@ -116,91 +116,6 @@
     }
 }
 
-.home-search {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-24);
-    padding: var(--space-24);
-    border-radius: var(--radius-card);
-    background: var(--c-surface-raised);
-
-    @include bp.up(md) {
-        padding: var(--space-40);
-    }
-
-    .text-input {
-        max-width: none;
-    }
-
-    .btn {
-        width: 100%;
-
-        @include bp.up(md) {
-            align-self: flex-start;
-            width: auto;
-        }
-    }
-}
-
-.home-search__row {
-    display: grid;
-    gap: var(--space-24);
-
-    @include bp.up(md) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-// "Wo?" (#72) keeps the canton select's place: the full row above kind and guests, as both boards draw it. Its
-// suggestions open under the field (`.text-input__control` is the containing block); home-search.js fills them.
-// Own rules on the region list's tokens, because `.region-filter__list` belongs to the overlay.
-.home-search__options {
-    position: absolute;
-    z-index: 2;
-    top: 100%;
-    left: 0;
-    right: 0;
-    margin: var(--space-8) 0 0;
-    padding: 0;
-    overflow: hidden;
-    border-radius: var(--radius-small);
-    background: var(--c-surface-raised);
-    box-shadow: var(--shadow-float);
-    list-style: none;
-
-    [role='option'] {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-8);
-        min-height: 2.75rem;
-        padding-inline: var(--space-16);
-        font-size: var(--fs-body);
-        line-height: var(--lh-body);
-        cursor: pointer;
-
-        &[hidden] {
-            display: none;
-        }
-
-        // Only `--c-ink` on the accent-soft row: the muted hint reads 4.4:1 there.
-        &[aria-selected='true'] {
-            background: var(--c-accent-soft);
-
-            .home-search__hint {
-                color: var(--c-ink);
-            }
-        }
-    }
-}
-
-.home-search__hint {
-    flex: none;
-    color: var(--c-ink-muted);
-    font-size: var(--fs-small);
-    line-height: var(--lh-small);
-}
-
 .home-categories {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -223,7 +138,7 @@
     height: 100%;
     padding: var(--space-24) var(--space-16);
     border-radius: var(--radius-card);
-    background: var(--c-surface-raised);
+    background: var(--c-surface-alt);
     color: var(--c-ink);
     font-size: var(--fs-h3);
     font-weight: var(--fw-bold);
@@ -243,6 +158,120 @@
         width: 2.5rem;
         height: 2.5rem;
         color: var(--c-accent);
+    }
+}
+
+// A landing page's row of venues: the lean cards, scrolling sideways and bleeding to the window's edge on a phone.
+// The block padding keeps a card's focus ring inside the scroll box.
+.home-row {
+    gap: var(--space-12);
+    padding-bottom: var(--space-40);
+}
+
+.home-row__list {
+    display: flex;
+    gap: var(--space-16);
+    margin: 0 calc(var(--space-24) * -1);
+    padding: var(--space-4) var(--space-24);
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+}
+
+// min-width: a long tag line must not widen its card past the others.
+.home-row__card {
+    flex: 0 0 11rem;
+    min-width: 0;
+
+    @include bp.up(md) {
+        flex-basis: 14rem;
+    }
+}
+
+// A breather between the rows: three white cards with an icon, one line and a button. On a phone they scroll sideways.
+.home-teasers {
+    flex-direction: row;
+    gap: var(--space-16);
+    padding-block: var(--space-8) var(--space-64);
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+}
+
+.home-teaser {
+    display: flex;
+    flex: 0 0 18rem;
+    align-items: center;
+    gap: var(--space-16);
+    padding: var(--space-24);
+    border: 1px solid var(--c-line-soft);
+    border-radius: var(--radius-image);
+    background: var(--c-surface);
+
+    @include bp.up(lg) {
+        flex: 1 1 0;
+    }
+}
+
+.home-teaser__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    border-radius: var(--radius-small);
+    background: var(--c-accent-soft);
+    color: var(--c-accent-strong);
+
+    .icon {
+        width: 1.75rem;
+        height: 1.75rem;
+    }
+}
+
+.home-teaser__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-12);
+}
+
+.home-teaser__title {
+    font-weight: var(--fw-semibold);
+}
+
+// The professionals' articles: the three newest guides as white cards. On a phone they scroll sideways.
+.home-pros__text {
+    max-width: 40rem;
+    color: var(--c-ink-muted);
+}
+
+.home-pros__list {
+    display: flex;
+    gap: var(--space-24);
+    margin: 0 calc(var(--space-24) * -1);
+    padding: var(--space-4) var(--space-24);
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+
+    // Three columns, so one or two guides keep a card's width.
+    @include bp.up(md) {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.home-pros__card {
+    flex: 0 0 18rem;
+    padding: var(--space-24);
+    border: 1px solid var(--c-line-soft);
+    border-radius: var(--radius-image);
+    background: var(--c-surface);
+
+    .guide-card {
+        padding-bottom: 0;
+        border-bottom: 0;
     }
 }
 
@@ -292,7 +321,7 @@
     gap: var(--space-24);
     padding: var(--space-40) var(--space-24);
     border-radius: var(--radius-card);
-    background: var(--c-surface-raised);
+    background: var(--c-surface-alt);
 
     @include bp.up(md) {
         flex-direction: row;
@@ -375,63 +404,26 @@
     list-style: none;
 }
 
+// A row to swipe on a phone, three beside each other from md.
 .home-spotlight__list {
-    display: grid;
-    gap: var(--space-24);
-    margin: 0;
-    padding: 0;
+    display: flex;
+    gap: var(--space-12);
+    margin: 0 calc(var(--space-24) * -1);
+    padding: 0 var(--space-24) var(--space-4);
+    overflow-x: auto;
     list-style: none;
+    scrollbar-width: none;
 
-    @include bp.up(lg) {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-// `search/_card` stacked. This partial comes last in app.scss, so it wins the ties at (0,2,0). D7 keeps the facts above
-// the title, the card's DOM order, so visual and tab order stay one. D8: the heart's name comes from its aria-label.
-.home-spotlight {
-    .card {
-        flex-direction: column;
-        align-items: stretch;
-        gap: var(--space-16);
-        height: 100%;
-        padding: var(--space-16) var(--space-16) var(--space-24);
+    li {
+        flex: 0 0 10.5rem;
     }
 
-    .card__media {
-        flex: none;
-        width: 100%;
-        height: 15rem;
-        aspect-ratio: auto;
-        overflow: hidden;
-        border-radius: var(--radius-image);
-    }
+    @include bp.up(md) {
+        gap: var(--space-24);
 
-    .card__body {
-        padding: 0 var(--space-8);
-    }
-
-    .card__title {
-        margin: 0;
-        font-size: var(--fs-h3);
-        line-height: var(--lh-h3);
-    }
-
-    .card__title .badge,
-    .card__summary,
-    .card__tags,
-    .merken__text {
-        display: none;
-    }
-
-    // No background: `--c-surface` is the board's ground, and one here would beat hover and pressed.
-    .merken--card .merken__button {
-        width: 2.75rem;
-        padding: 0;
-    }
-
-    .merken--card .merken__button .icon {
-        width: 1.25rem;
-        height: 1.25rem;
+        li {
+            flex: 1 1 0;
+            min-width: 0;
+        }
     }
 }

@@ -98,17 +98,21 @@ final class VenueDetailControllerTest extends WebTestCase
         // Merken: #7's no-JS form (#13 adds the route and the behaviour).
         self::assertSelectorExists('aside.venue-actions form.merken--detail[method="post"][action="/merkliste/'.$venue->number().'"] button.merken__button');
 
-        // Head (#69): the breadcrumb comes first, before the h1, with the BreadcrumbList's items; the h1 is the name.
-        self::assertCount(1, $crawler->filter('.venue-head > .venue-head__breadcrumb:first-child + h1'));
-        self::assertSame('Navigationspfad', $crawler->filter('.venue-head nav.breadcrumb')->attr('aria-label'));
-        $trail = $crawler->filter('.venue-head .breadcrumb a')->each(static fn (Crawler $a): array => ['name' => $a->text(), 'item' => (string) $a->attr('href')]);
-        $trail[] = ['name' => $crawler->filter('.venue-head .breadcrumb [aria-current="page"]')->text()];
+        // From lg the title row carries Teilen, Drucken and Merken a second time; CSS shows one of each.
+        self::assertCount(1, $crawler->filter('.venue-title__actions [popovertarget="venue-share"][data-share-url]'));
+        self::assertCount(1, $crawler->filter('.venue-title__actions [data-print][hidden]'));
+        self::assertCount(1, $crawler->filter('.venue-title__actions form.merken--detail button.merken__button'));
+
+        // Title row, above the photos and inside <main>: the h1 is the name. The profile shows no breadcrumb; the
+        // BreadcrumbList (#69) stays in the JSON-LD.
+        self::assertCount(1, $crawler->filter('main .venue-top > .venue-title:first-child + .venue-hero'));
+        self::assertCount(1, $crawler->filter('.venue-title__main > h1:first-child'));
+        self::assertCount(0, $crawler->filter('main nav.breadcrumb'));
         self::assertSame([
             ['name' => 'Startseite', 'item' => 'http://localhost/'],
             ['name' => 'Hochzeitslocations', 'item' => 'http://localhost/locations'],
             ['name' => 'Schloss Seeblick'],
-        ], $trail);
-        self::assertSame($trail, $this->breadcrumbListItems($crawler));
+        ], $this->breadcrumbListItems($crawler));
         self::assertSame('Schloss Seeblick', trim((string) $crawler->filter('h1')->getNode(0)?->firstChild?->textContent));
         self::assertSelectorTextContains('.venue-head__place', '8001 Zürich');
         $facts = $crawler->filter('.venue-head__facts li')->each(static fn (Crawler $li): string => $li->text());

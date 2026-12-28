@@ -84,7 +84,7 @@ final class RemovedFilterParamsTest extends WebTestCase
 
         self::assertSame(['Gut Ohne', 'Schloss Alles', 'Villa Exklusiv'], $this->names($crawler));
         self::assertSame([], $this->chips($crawler));
-        self::assertSame('weitere Filter +', $crawler->filter('.filter-bar [popovertarget="filter-more"]:not([popovertargetaction])')->text());
+        self::assertSame('Filter', $crawler->filter('.filter-bar [popovertarget="filter-more"]:not([popovertargetaction])')->text());
         self::assertCount(0, $crawler->filter('#filter-more input[checked], #filter-more option[selected]'));
         $this->assertNoTrace($crawler, $param);
         $this->client->request('GET', '/_search/count?'.$query);
@@ -101,12 +101,9 @@ final class RemovedFilterParamsTest extends WebTestCase
         self::assertSame(['Gut Ohne', 'Schloss Alles', 'Villa Exklusiv'], $this->names($crawler));
         self::assertSame(['bis 150 Gäste'], $this->chips($crawler));
         self::assertSame('/locations', $crawler->filter('.filter-bar a.chip')->attr('href'));
-        self::assertSame('/locations?guests=150', $crawler->filter('#filter-region .overlay__footer a')->attr('href'));
-        self::assertSame('/locations', $crawler->filter('#filter-guests .overlay__footer a')->attr('href'));
-        self::assertSame('/locations?guests=150', $crawler->filter('#filter-more .overlay__footer a')->attr('href'));
-        self::assertSame(['guests=150'], $this->hiddenState($crawler, '#filter-more-form'));
-        self::assertSame(['guests=150'], $this->hiddenState($crawler, '#filter-region-form'));
-        self::assertSame([], $this->hiddenState($crawler, '#filter-guests-form'));
+        self::assertSame('/locations', $crawler->filter('#filter-more .overlay__footer a')->attr('href'));
+        self::assertSame(['150'], $crawler->filter('#filter-more input[checked]')->each(static fn (Crawler $input): string => (string) $input->attr('value')));
+        self::assertSame([], $this->hiddenState($crawler, '#filter-more-form'));
         $this->assertNoTrace($crawler, $param);
     }
 
@@ -204,7 +201,7 @@ final class RemovedFilterParamsTest extends WebTestCase
      */
     private function hiddenState(Crawler $crawler, string $form): array
     {
-        return $crawler->filter($form.' input[type="hidden"]:not([data-region-value])')->each(
+        return $crawler->filter($form.' input[type="hidden"][name]:not([data-where-place])')->each(
             static fn (Crawler $input): string => $input->attr('name').'='.$input->attr('value'),
         );
     }

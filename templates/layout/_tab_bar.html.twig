@@ -1,0 +1,12 @@
+{# The phone's bottom bar, below md only. A venue's own action bar takes its place there (`.page-venue`). #}
+{%- set current_route = app.request.attributes.get('_canonical_route', app.request.attributes.get('_route')) -%}
+<nav class="tab-bar" aria-label="{{ 'layout.tab_bar.label'|trans }}">
+    {%- for tab in [
+        {href: path('home'), icon: 'search', label: 'layout.tab_bar.discover'|trans, current: current_route in ['home', 'listing', 'listing_landing', 'listing_landing_combo']},
+        {href: path('merkliste'), icon: 'heart', label: 'layout.header.favorites'|trans, current: current_route == 'merkliste', count: true},
+        {href: path('nearby'), icon: 'map-pin', label: 'layout.tab_bar.nearby'|trans, current: current_route == 'nearby'},
+        {href: path('guides'), icon: 'file-text', label: 'layout.tab_bar.guides'|trans, current: current_route in ['guides', 'guide', 'guide_author']},
+    ] %}
+    <a class="tab-bar__link" href="{{ tab.href }}"{% if tab.current %} aria-current="page"{% endif %}>{{ icon(tab.icon) }}{{ tab.label }}{% if tab.count ?? false %} <span class="count-badge" data-merkliste-count hidden></span>{% endif %}</a>
+    {%- endfor %}
+</nav>

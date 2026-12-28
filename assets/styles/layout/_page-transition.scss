@@ -1,0 +1,38 @@
+// A venue's page opens out of the photo that was tapped and closes back into it on the way back (js/page-transition.js
+// names the photo and skips every other navigation). The photo grows into the hero, then the page fades in around it.
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+}
+
+.venue-hero .carousel__track {
+    view-transition-name: venue-photo;
+}
+
+::view-transition-group(venue-photo) {
+    z-index: 1;
+    animation-duration: .5s;
+    animation-timing-function: var(--ease-in-out);
+}
+
+// The two photos differ in shape: each fills the growing frame instead of being stretched.
+::view-transition-image-pair(venue-photo) {
+    overflow: clip;
+    border-radius: var(--radius-card);
+}
+
+::view-transition-old(venue-photo),
+::view-transition-new(venue-photo) {
+    height: 100%;
+    object-fit: cover;
+}
+
+::view-transition-old(root) {
+    animation-duration: .2s;
+}
+
+::view-transition-new(root) {
+    animation-delay: .2s;
+    animation-duration: .35s;
+}

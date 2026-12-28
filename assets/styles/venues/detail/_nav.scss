@@ -1,18 +1,40 @@
 @use '../../abstracts/breakpoints' as bp;
 @use 'shared';
 
-// Sticky anchor nav (DP-3): a full-width white band on the phone, a floating pill in the frame from md.
-// Scrolls horizontally on narrow screens.
+// Anchor nav (DP-3): hidden at the top of the page, it slides in once the photos are scrolled past: a full-width white
+// band on the phone, a floating pill in the frame from md. Driven by the scroll position, so it needs no script; a
+// browser without scroll timelines shows no nav, the sections are a scroll away.
 .venue-nav {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    margin-top: var(--space-16);
+    display: none;
 
-    @include bp.up(md) {
-        @include shared.frame;
+    @supports (animation-timeline: scroll()) {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 20;
+        display: block;
+        animation: venue-nav-in linear both;
+        animation-timeline: scroll(root);
+        animation-range: 24rem 30rem;
 
-        top: var(--space-8);
+        @include bp.up(md) {
+            @include shared.frame;
+
+            top: var(--space-8);
+        }
+    }
+}
+
+@keyframes venue-nav-in {
+    from {
+        visibility: hidden;
+        opacity: 0;
+        translate: 0 -100%;
+    }
+
+    to {
+        visibility: visible;
+        opacity: 1;
+        translate: 0;
     }
 }
 

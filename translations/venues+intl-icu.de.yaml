@@ -221,7 +221,7 @@ google_place:
 detail:
     hero:
         label: 'Bilder von {name}'
-        open_gallery: Bilder ansehen
+        open_gallery: Alle Fotos anzeigen
     gallery:
         title: 'Bilder von {name}'
         label: Bildergalerie
@@ -232,7 +232,9 @@ detail:
         contact: Kontakt
         location: Standort
     actions:
-        label: 'Anfragen & Merken'
+        label: 'Merken & anfragen'
+        note: 'Deine Anfrage geht direkt an die Location.'
+        merken_short: Merken
         check_availability: Verfügbarkeit prüfen
         merken: Location merken
         share: Teilen
@@ -243,11 +245,20 @@ detail:
         share_text: '{name} in {town}'
         share_text_canton: '{name} {canton_code, select, li {in} other {im Kanton}} {canton}'
         print: Drucken
+    glance:
+        heading: Auf einen Blick
+        guests: '{range} Gäste'
+        guests_label: Kapazität
+        rooms: '{n, plural, one {1 Zimmer} other {{count} Zimmer}}'
+        rooms_label: Übernachtung vor Ort
+        parking: '{n, plural, one {1 Parkplatz} other {{count} Parkplätze}}'
+        parking_label: vor Ort
+        parking_free: kostenlos
+        parking_paid: kostenpflichtig
     head:
         place: '{zip} {town}'
         capacity: '{range} Personen'
         facts_label: Auf einen Blick
-        breadcrumb_label: Navigationspfad
     google_rating:
         label: Google-Bewertung
         link: Bewertungen auf Google Maps ansehen

@@ -58,3 +58,34 @@ describe('overlay form clear (#12, #51)', () => {
         expect(event.defaultPrevented).toBe(true);
     });
 });
+
+describe('overlay form radios', () => {
+    it('unticks a chosen radio on a second tap and tells the form', () => {
+        page();
+        const radio = document.querySelector('[value="150"]');
+        const label = document.createElement('label');
+        radio.replaceWith(label);
+        label.append(radio);
+        let changes = 0;
+        document.querySelector('form').addEventListener('change', () => changes++);
+
+        label.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+        radio.click();
+
+        expect(radio.checked).toBe(false);
+        expect(changes).toBe(1);
+    });
+
+    it('keeps a radio that was not chosen before the tap', () => {
+        page();
+        const radio = document.querySelector('[value="50"]');
+        const label = document.createElement('label');
+        radio.replaceWith(label);
+        label.append(radio);
+
+        label.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+        radio.click();
+
+        expect(radio.checked).toBe(true);
+    });
+});

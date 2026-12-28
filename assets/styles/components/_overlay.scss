@@ -1,180 +1,135 @@
-@use 'sass:math';
 @use '../abstracts/breakpoints' as bp;
 
-// Full-screen filter overlay shell (`components/_overlay.html.twig`): a `popover` opened by `popovertarget`,
-// so it works without JS (D5). One ground with two decorative circles. `.overlay--region|guests|more` place the circles
-// and scope each overlay's layout; they carry no colour.
+// Filter dialog shell (`components/_overlay.html.twig`): a `popover` opened by `popovertarget`, so it works without JS
+// (D5). A panel below the header on a phone, a centred panel from md. Only the body scrolls, so the title bar and the footer never
+// cover a focused control. The layout stands under `:popover-open`, or a closed popover would show.
 .overlay[popover] {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    // A panel under the search button on a phone, as tall as its content and never over the bottom bar.
+    width: calc(100% - var(--space-16));
     max-width: none;
-    max-height: none;
-    margin: 0;
+    height: fit-content;
+    max-height: calc(100% - var(--space-8) - 5rem);
+    margin-top: var(--space-8);
     padding: 0;
     border: 0;
-    overflow: auto;
+    border-radius: var(--radius-image);
+    background: var(--c-surface-raised);
+    box-shadow: var(--shadow-float);
     color: var(--c-ink);
-    background: var(--c-overlay-ground);
-    isolation: isolate;
 
-    &::before,
-    &::after {
-        content: '';
-        position: fixed;
-        z-index: -1;
-        aspect-ratio: 1;
-        border-radius: var(--radius-pill);
-        background: var(--c-overlay-circle);
-        pointer-events: none;
+    @include bp.up(md) {
+        width: 40rem;
+        max-height: calc(100% - 4rem);
+        margin-top: auto;
+        border-radius: var(--radius-card);
+    }
+
+    // It appears in place and settles a little downwards, unhurried on a phone (.5 s), brisker from md (.35 s). Leaving is
+    // quicker than entering: the closed state holds the leaving time, the open state the entering one. `allow-discrete`
+    // keeps the popover on screen until it has left.
+    --overlay-time: .4s;
+
+    opacity: 0;
+    translate: 0 -1.5rem;
+    transition: var(--overlay-time) var(--ease-in-out) allow-discrete;
+    transition-property: opacity, translate, overlay, display;
+    // Its own layer while it moves: the shadow and the long form are not painted again for every frame.
+    will-change: opacity, translate;
+
+    @include bp.up(md) {
+        --overlay-time: .2s;
+
+        translate: 0 1rem;
+    }
+
+    &:popover-open {
+        --overlay-time: .5s;
+
+        display: flex;
+        flex-direction: column;
+        opacity: 1;
+        translate: 0;
+
+        @include bp.up(md) {
+            --overlay-time: .35s;
+        }
     }
 
     &::backdrop {
-        background: transparent;
+        background: var(--c-backdrop);
+        opacity: 0;
+        transition: var(--overlay-time, .3s) var(--ease-in-out) allow-discrete;
+        transition-property: opacity, overlay, display;
+    }
+
+    &:popover-open::backdrop {
+        opacity: 1;
     }
 }
 
-// A board's `radial-gradient(circle at $x $y, … $radius px)`: the centre in percent of the viewport, the radius in vw of
-// the board it is drawn on, so it scales with the width as drawn.
-@mixin circle($x, $y, $radius, $board) {
-    $r: math.div($radius, $board) * 100vw;
-
-    width: $r * 2;
-    left: calc(#{$x} - #{$r});
-    top: calc(#{$y} - #{$r});
-}
-
-.overlay--region {
-    &::before {
-        @include circle(8%, 84%, 220, 390);
+// As specific as the open state above, or that one would win.
+@starting-style {
+    .overlay[popover]:popover-open {
+        opacity: 0;
+        translate: 0 -1.5rem;
 
         @include bp.up(md) {
-            @include circle(14%, 74%, 430, 1440);
+            translate: 0 1rem;
         }
     }
 
-    &::after {
-        @include circle(96%, 4%, 120, 390);
-
-        @include bp.up(md) {
-            @include circle(91%, 12%, 200, 1440);
-        }
+    .overlay[popover]:popover-open::backdrop {
+        opacity: 0;
     }
 }
 
-.overlay--guests {
-    &::before {
-        @include circle(10%, 12%, 150, 390);
-
-        @include bp.up(md) {
-            @include circle(30%, 12%, 300, 1440);
-        }
-    }
-
-    &::after {
-        @include circle(92%, 66%, 190, 390);
-
-        @include bp.up(md) {
-            @include circle(86%, 78%, 360, 1440);
-        }
-    }
-}
-
-// The boards draw More on the long page; these `y` are the same circles on a viewport.
-.overlay--more {
-    &::before {
-        @include circle(92%, 4%, 160, 390);
-
-        @include bp.up(md) {
-            @include circle(84%, 9%, 340, 1440);
-        }
-    }
-
-    &::after {
-        @include circle(4%, 17%, 140, 390);
-
-        @include bp.up(md) {
-            @include circle(8%, 51%, 300, 1440);
-        }
-    }
-}
-
-.overlay__close {
-    position: absolute;
-    top: var(--space-16);
-    right: var(--space-16);
-    z-index: 1;
+.overlay__header,
+.overlay__footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-16);
+    padding: var(--space-8) var(--space-16);
 
     @include bp.up(md) {
-        top: var(--space-40);
-        right: var(--space-40);
+        padding: var(--space-12) var(--space-24);
     }
 }
 
-.overlay__body {
-    padding-top: 4.5rem;
-    padding-bottom: var(--space-24);
+.overlay__header {
+    border-bottom: 1px solid var(--c-line-soft);
+}
 
-    @include bp.up(lg) {
-        padding-top: 7.5rem;
-        padding-bottom: var(--space-40);
-    }
+.overlay__footer {
+    border-top: 1px solid var(--c-line-soft);
 }
 
 .overlay__title {
-    max-width: 18ch;
-    margin-bottom: var(--space-32);
-    padding-right: 3rem; // keeps clear of the close button
-    overflow-wrap: break-word;
-    font-size: var(--fs-h1);
-    line-height: var(--lh-h1);
+    font-size: var(--fs-h3);
+    line-height: var(--lh-h3);
 }
 
-// No band and not sticky: the boards run the circle behind the buttons, and a short phone scrolls to them. Only More's long
-// form needs the sticky white band (`_filter-more.scss`).
-.overlay__footer {
-    padding-block: 0 var(--space-24);
-}
+.overlay__body {
+    flex: 1 1 auto;
+    padding: var(--space-16);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    // Tab scrolls to a hidden input, not to its label, so this shows the whole tile.
+    scroll-padding-block: 7rem;
 
-.overlay__footer-inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-24);
+    @include bp.up(md) {
+        padding: var(--space-16) var(--space-24) var(--space-24);
+    }
 }
 
 .overlay__clear {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--c-accent-strong-hover); // accent-strong is 4.25:1 on the circle, too little for 14 px
-    font-size: var(--fs-small);
-    font-weight: var(--fw-semibold);
-    line-height: var(--lh-button);
-    text-decoration: underline;
+    color: var(--c-ink);
+    font-weight: var(--fw-bold);
     text-underline-offset: 3px;
-    cursor: pointer;
-    // Unpadded and last in the overlay: Tab scrolls it flush with the bottom edge, which cut its ring (#41).
+    // Unpadded: Tab scrolls it flush with an edge, which cut its ring (#41).
     scroll-margin-block: var(--space-8);
-
-    &:hover {
-        color: var(--c-ink);
-    }
-}
-
-// Region's large field; More's stays at the shared size.
-.overlay--region .text-input__field {
-    min-height: 3.25rem;
-    font-size: 1.5rem;
-    line-height: 2rem;
-
-    @include bp.up(md) {
-        min-height: 4rem;
-        font-size: 2rem;
-        line-height: 2.5rem;
-    }
 }

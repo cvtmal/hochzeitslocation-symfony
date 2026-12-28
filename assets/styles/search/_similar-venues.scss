@@ -1,10 +1,9 @@
 @use '../abstracts/breakpoints' as bp;
 
-// "Ähnliche Locations" (DP-15, Search fragment of the detail page): white cards in a carousel, three to the
+// "Ähnliche Locations" (DP-15, Search fragment of the detail page): the listing's square cards in a carousel, three to the
 // column from lg, 290 px with a peek of the next below. The band carries its own bottom padding (D22).
 .similar-venues {
     padding-block: var(--space-40);
-    background: var(--c-surface-alt);
 
     @include bp.up(md) {
         padding-block: var(--space-64);
@@ -63,7 +62,7 @@
         margin: var(--space-24) auto 0;
         padding: 0 var(--space-12);
         border-radius: var(--radius-pill);
-        background: var(--c-surface-raised);
+        background: var(--c-surface-alt);
 
         @include bp.up(md) {
             min-height: 2.75rem;
@@ -119,11 +118,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: var(--space-16);
-    box-sizing: border-box;
-    padding: var(--space-16) var(--space-16) var(--space-24);
-    border-radius: var(--radius-card);
-    background: var(--c-surface-raised);
+    gap: .625rem;
 
     &:has(.card__link:focus-visible) {
         outline: var(--focus-ring);
@@ -134,14 +129,10 @@
 .similar-card__picture,
 .similar-card__placeholder {
     display: block;
-    height: 12.5rem;
-    border-radius: var(--radius-image);
+    aspect-ratio: 1;
+    border-radius: 1.25rem;
     background: var(--c-placeholder-ground);
     overflow: hidden;
-
-    @include bp.up(lg) {
-        height: 15rem;
-    }
 
     picture {
         display: block;
@@ -155,17 +146,18 @@
     }
 }
 
-.similar-card__body {
-    padding: 0 var(--space-8);
-
-    .badge {
-        margin-bottom: var(--space-8);
-    }
+// On the photo, as the listing card's.
+.similar-card__body .badge {
+    position: absolute;
+    top: var(--space-12);
+    left: var(--space-12);
+    background: var(--c-surface-raised);
+    color: var(--c-ink);
 }
 
 .similar-card__name {
-    font-size: var(--fs-h3);
-    line-height: var(--lh-h3);
+    font-size: .9375rem;
+    line-height: 1.3125rem;
 }
 
 // One line of text here, not the listing card's icon row.

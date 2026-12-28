@@ -4,7 +4,7 @@
 .toast-region {
     position: fixed;
     inset-inline: var(--space-16);
-    bottom: var(--space-16);
+    bottom: calc(var(--space-16) + var(--tab-bar, 0px));
     z-index: 1000;
     display: grid;
     justify-items: center;

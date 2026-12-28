@@ -118,7 +118,7 @@ describe('home search "Wo?" combobox (#72)', () => {
         expect(input.getAttribute('aria-expanded')).toBe('true');
         expect(options).toHaveLength(2);
         expect(options[0].textContent).toContain('Vierwaldstättersee');
-        expect(options[0].querySelector('.home-search__hint').textContent).toBe('See');
+        expect(options[0].querySelector('.suggestions__hint').textContent).toBe('See');
         expect(options[0].getAttribute('aria-selected')).toBe('true');
         expect(input.getAttribute('aria-activedescendant')).toBe(options[0].id);
     });

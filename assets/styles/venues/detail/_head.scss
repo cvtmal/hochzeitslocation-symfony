@@ -1,14 +1,83 @@
-// Head block (DP-5): breadcrumb (#69), name + badge, place, icon row, description.
-.venue-head {
+@use '../../abstracts/breakpoints' as bp;
+@use 'shared';
+
+// The top of the page: the title row (name, badges; from lg Teilen, Drucken, Merken), then the photos.
+// A venue with one photo shows it beside the title from md, instead of one wide picture.
+.venue-top {
+    @include shared.frame;
+
     display: flex;
     flex-direction: column;
     gap: var(--space-16);
+    padding-top: var(--space-16);
+
+    @include bp.up(md) {
+        padding-top: var(--space-24);
+
+        &:has(.carousel__slide:only-child) {
+            display: grid;
+            grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+            align-items: center;
+            gap: var(--space-40);
+
+            .venue-hero {
+                grid-area: 1 / 1;
+            }
+
+            .venue-title {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .carousel__track {
+                height: clamp(18rem, 32vw, 24rem);
+            }
+        }
+    }
 }
 
-// The component centres the trail (the landing hero); here it starts the column above the h1.
-.venue-head__breadcrumb .breadcrumb__list {
-    justify-content: flex-start;
-    margin-bottom: var(--space-8);
+.venue-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-8) var(--space-24);
+}
+
+.venue-title__main {
+    min-width: 0;
+}
+
+// Below lg the bottom bar (_actions.scss) carries these three.
+.venue-title__actions {
+    display: none;
+
+    @include bp.up(lg) {
+        display: flex;
+        align-items: center;
+        gap: var(--space-4);
+    }
+
+    .btn,
+    .merken__button {
+        padding-inline: var(--space-12);
+        background: none;
+        font-size: var(--fs-small);
+        font-weight: var(--fw-bold);
+        line-height: var(--lh-small);
+
+        &[hidden] {
+            display: none;
+        }
+
+        &:hover {
+            background: var(--c-surface-alt);
+        }
+    }
+
+    .merken__button .icon {
+        order: 0;
+    }
 }
 
 .venue-head__name {
@@ -20,29 +89,37 @@
     line-height: var(--lh-h1);
 }
 
-.venue-head__place {
-    margin: 0;
-    font-weight: var(--fw-semibold);
+// Head block (DP-5), under the photos: place, the line of kind, setting and guests, description.
+.venue-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
 }
 
+.venue-head__place {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-h3);
+}
+
+// One muted line, its parts joined by a dot, as on the cards.
 .venue-head__facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-8) var(--space-24);
     margin: 0;
     padding: 0;
+    color: var(--c-ink-muted);
     list-style: none;
 
     li {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--space-8);
+        display: inline;
+    }
+
+    li + li::before {
+        content: ' · ';
     }
 
     .icon {
-        width: 1.25rem;
-        height: 1.25rem;
-        color: var(--c-accent-strong);
+        display: none;
     }
 }
 
@@ -50,9 +127,45 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-16);
-    margin-top: var(--space-8);
+    max-width: 44rem;
+    margin-top: var(--space-16);
 
     p {
         margin: 0;
+    }
+}
+
+// "Auf einen Blick": up to four tiles.
+.venue-glance__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-12);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @include bp.up(md) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.venue-glance__tile {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-16);
+    border-radius: var(--radius-image);
+    background: var(--c-surface-alt);
+
+    .icon {
+        width: 1.5rem;
+        height: 1.5rem;
+        margin-bottom: var(--space-8);
+        color: var(--c-accent);
+    }
+
+    span {
+        color: var(--c-ink-muted);
+        font-size: var(--fs-small);
+        line-height: var(--lh-small);
     }
 }

@@ -1,26 +1,13 @@
 @use '../abstracts/breakpoints' as bp;
 @use '../abstracts/staff-text';
 
-// A landing page (#66, R-17): the listing's hero band without the filter bar, the lean cards, then sections, FAQ and
+// A landing page (#66, R-17): the listing's head without the filter bar, the lean cards, then sections, FAQ and
 // "Verwandte Seiten". Tokens and the listing's own classes only.
-
-// No filter bar straddles the band's lower edge, so the band keeps its padding below at every width.
-.landing-hero {
-    // ... and the band's ground runs to its lower edge: the listing's last 2.25rem in page ground are for the bar.
-    @include bp.up(md) {
-        padding-bottom: var(--space-32);
-        background-image:
-            radial-gradient(circle at 76% 44%, var(--c-overlay-circle) 0 15rem, transparent 15.0625rem),
-            radial-gradient(circle at 12% 6%, var(--c-overlay-circle) 0 7.5rem, transparent 7.5625rem);
-    }
-}
 
 .landing-hero__adjust {
     margin: 0;
 
-    // --c-ink: the band's ground is --c-surface-alt with --c-overlay-circle, where no accent text is paired.
     a {
-        color: var(--c-ink);
         font-weight: var(--fw-semibold);
     }
 }

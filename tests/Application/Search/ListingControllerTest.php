@@ -14,8 +14,8 @@ use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Package;
-use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -73,17 +73,16 @@ final class ListingControllerTest extends WebTestCase
 
         $card = $this->card($crawler, 'Schloss Seeburg');
         self::assertSame('/location/schloss-seeburg', $card->filter('.card__link')->attr('href'));
-        self::assertSame(['50 - 450', 'Stäfa'], $card->filter('.card-facts__item')->each(static fn (Crawler $item): string => $item->text()));
-        self::assertSame(['Premium', 'Beliebte Location'], $this->badges($card), 'Premium with an award: both, Premium first (R-9).');
+        self::assertSame(['Stäfa'], $card->filter('.card-facts__item')->each(static fn (Crawler $item): string => $item->text()));
+        self::assertSame(['Premium'], $this->badges($card), 'Premium is the one badge on a photo; an award shows on the detail page only.');
         self::assertSame('badge badge--premium', $card->filter('.card__title .badge')->eq(0)->attr('class'));
-        self::assertSame('badge badge--award', $card->filter('.card__title .badge')->eq(1)->attr('class'));
         self::assertCount(0, $crawler->filter('.card__rating, .rating-summary__line'), 'No own rating on a card since #53.');
 
         $standard = $this->card($crawler, 'Gasthof Linde');
         self::assertSame('/location/gasthof-linde', $standard->filter('.card__link')->attr('href'));
         self::assertCount(0, $standard->filter('.badge'), 'Standard without an award: no badge.');
 
-        self::assertSame(['Empfehlung'], $this->badges($this->card($crawler, 'Remise Au')), 'Gratis with an award: the award only.');
+        self::assertSame([], $this->badges($this->card($crawler, 'Remise Au')), 'Gratis with an award: no badge.');
         self::assertSame(
             ['Schloss Seeburg', 'Gasthof Linde', 'Remise Au'],
             $crawler->filter('.card__link')->each(static fn (Crawler $link): string => $link->text()),
@@ -94,38 +93,17 @@ final class ListingControllerTest extends WebTestCase
         self::assertSelectorTextSame('.listing-hero__count', '1 Resultat');
     }
 
-    /**
-     * #74: each card has the "Auswählen" checkbox, joined by its form attribute to the GET form after the list; the
-     * page stays public (the form reads no cookie).
-     */
-    public function test_the_cards_can_be_picked_for_one_batch_inquiry(): void
-    {
-        $first = $this->venue(['name' => 'Gasthof Linde']);
-        $second = $this->venue(['name' => 'Remise Au']);
-
-        $crawler = $this->get('/locations');
-
-        self::assertCount(1, $crawler->filter('.listing__results + .pick-bar form#anfrage-auswahl[method="get"][action="/anfrage"]'));
-        $boxes = $crawler->filter('.listing__results .card__top input[type="checkbox"][name="nr[]"][form="anfrage-auswahl"]');
-        self::assertEqualsCanonicalizing(
-            [(string) $first->number(), (string) $second->number()],
-            $boxes->each(static fn (Crawler $box): ?string => $box->attr('value')),
-        );
-        self::assertSame('Wähle bis zu 10 Locations aus und frag sie mit einem Formular an.', $crawler->filter('.pick-bar__hint')->text());
-        self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('public'));
-    }
-
-    public function test_a_cards_tags_are_tags_and_its_package_stays_a_badge(): void
+    public function test_a_cards_kind_is_a_plain_line_and_its_package_a_badge(): void
     {
         $venue = VenueFactory::new()
             ->package(Package::Premium)
-            ->afterInstantiate(static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Medium))
+            ->mainKind(VenueKind::Castle)
             ->create(['name' => 'Schloss Seeburg']);
         VenueTranslationFactory::createOne(['venue' => $venue]);
 
         $card = $this->card($this->get('/locations'), 'Schloss Seeburg');
 
-        self::assertCount(1, $card->filter('.card__tags .tag'));
+        self::assertSame(['Schloss & Burg'], $card->filter('.card__tags li')->each(static fn (Crawler $item): string => $item->text()));
         self::assertCount(0, $card->filter('.card__tags .badge'));
         self::assertCount(1, $card->filter('.card__title .badge'));
     }
@@ -164,9 +142,9 @@ final class ListingControllerTest extends WebTestCase
         }
         self::assertSame(['360', '640', '960'], array_values(array_unique($widths)));
         self::assertSame(
-            '(min-width: 1024px) 400px, (min-width: 768px) 320px, calc(100vw - 80px)',
+            '(min-width: 1024px) 270px, (min-width: 768px) 31vw, calc(50vw - 30px)',
             $items->eq(0)->filter('source')->first()->attr('sizes'),
-            'The photo column of _card.scss.',
+            'The grid of _listing.scss.',
         );
 
         // LP-2 + LP-3: every photo links to the detail page, without an extra tab stop or screen-reader link.
@@ -253,27 +231,26 @@ final class ListingControllerTest extends WebTestCase
 
         $crawler = $this->get('/locations?setting[]=lake&setting[]=river');
         self::assertSame(['Remise Zürich', 'Seehaus Zürich'], $this->names($crawler));
-        self::assertSame(['weitere Filter (1)'], $crawler->filter('.filter-bar .chip')->each(static fn (Crawler $c): string => $c->text()));
-        self::assertSame('/locations', $crawler->filter('.filter-bar .chip a')->attr('href'));
+        self::assertSame(['Filter (1)'], $this->chips($crawler));
         self::assertCount(1, $crawler->filter('#filter-more input[name="setting[]"][value="lake"][checked]'));
 
         $crawler = $this->get('/locations?canton=zh&guests=150&setting[]=lake&page=1');
-        self::assertSame('/locations?guests=150&setting%5B0%5D=lake', $crawler->filter('#filter-region .overlay__footer a')->attr('href'));
-        self::assertSame('/locations?canton=zh&setting%5B0%5D=lake', $crawler->filter('#filter-guests .overlay__footer a')->attr('href'));
-        self::assertSame('/locations?canton=zh&guests=150', $crawler->filter('#filter-more .overlay__footer a')->attr('href'));
+        self::assertSame(
+            ['/locations?guests=150&setting%5B0%5D=lake', '/locations?canton=zh&setting%5B0%5D=lake'],
+            $crawler->filter('.filter-bar a.chip')->each(static fn (Crawler $link): string => (string) $link->attr('href')),
+        );
+        self::assertSame('/locations', $crawler->filter('#filter-more .overlay__footer a')->attr('href'));
     }
 
-    public function test_filter_bar_has_three_triggers_and_overlays(): void
+    public function test_filter_bar_has_one_button_and_one_dialog(): void
     {
         $this->venue([]);
 
         $crawler = $this->get('/locations');
 
-        foreach (['filter-region' => 'Region', 'filter-guests' => 'Anzahl Gäste', 'filter-more' => 'weitere Filter +'] as $id => $label) {
-            self::assertSame($label, $crawler->filter(\sprintf('.filter-bar [popovertarget="%s"]:not([popovertargetaction])', $id))->text());
-            self::assertCount(1, $crawler->filter(\sprintf('[data-overlay][popover]#%s', $id)));
-            self::assertSame('Filter löschen', $crawler->filter(\sprintf('#%s .overlay__footer a', $id))->text());
-        }
+        self::assertSame('Filter', $crawler->filter('.filter-bar [popovertarget]:not([popovertargetaction])')->text());
+        self::assertCount(1, $crawler->filter('.filter-bar [data-overlay][popover]'));
+        self::assertSame('Alle löschen', $crawler->filter('#filter-more .overlay__footer a')->text());
         self::assertCount(0, $crawler->filter('.filter-bar .chip'));
         self::assertStringNotContainsString('Karte', $crawler->filter('.filter-bar')->text());
         self::assertSame('/merkliste', $crawler->filter('.filter-bar__aside a.btn--round')->attr('href'));
@@ -282,10 +259,10 @@ final class ListingControllerTest extends WebTestCase
 
     /**
      * #66, #78 (D5): `region` and `capacity_min` filter like any parameter and show a chip each, the region's name (its
-     * slug if unknown) and «ab N Gästen». A chip's × drops only its own parameter, the Region and Anzahl Gäste resets drop
-     * theirs, and every overlay form carries both as hidden state, so applying another filter keeps them.
+     * slug if unknown) and «ab N Gästen». A chip's × drops only its own parameter. In the dialog the region is a ticked
+     * radio; `capacity_min` has no control, so it travels as hidden state and only its chip drops it.
      */
-    public function test_region_and_capacity_min_show_a_chip_each_and_travel_through_every_overlay(): void
+    public function test_region_and_capacity_min_show_a_chip_each_and_travel_through_the_dialog(): void
     {
         $inZurich = $this->venue(['name' => 'Saal Zürich', 'capacityMax' => 120]);
         $small = $this->venue(['name' => 'Stübli Zürich', 'capacityMax' => 40]);
@@ -296,39 +273,30 @@ final class ListingControllerTest extends WebTestCase
                 ['venue' => $venue->id()],
             );
         }
-        $forms = ['filter-region' => '#filter-region-form', 'filter-guests' => '#filter-guests-form', 'filter-more' => '#filter-more-form'];
 
         $crawler = $this->get('/locations?region=zuerich');
         self::assertSame(['Saal Zürich', 'Stübli Zürich'], $this->names($crawler));
-        self::assertSame(['Zürich'], $this->chips($crawler));
+        self::assertSame(['Zürich', 'Filter (1)'], $this->chips($crawler));
         self::assertSame('/locations', $crawler->filter('.filter-bar a.chip')->attr('href'));
         self::assertSame('Filter Zürich entfernen', $crawler->filter('.filter-bar a.chip')->attr('aria-label'));
-        foreach ($forms as $overlay => $form) {
-            self::assertSame('Filter löschen', $crawler->filter(\sprintf('#%s .overlay__footer a', $overlay))->text());
-            self::assertSame('zuerich', $crawler->filter($form.' input[type="hidden"][name="region"]')->attr('value'), $form);
-            self::assertCount(0, $crawler->filter($form.' input[name="capacity_min"]'), $form);
-        }
+        self::assertSame('zuerich', $crawler->filter('#filter-more-form input[type="radio"][name="region"][checked]')->attr('value'));
+        self::assertCount(0, $crawler->filter('#filter-more-form input[type="hidden"][name="region"], #filter-more-form input[name="capacity_min"]'));
 
         $crawler = $this->get('/locations?capacity_min=80');
         self::assertSame(['Saal Zürich', 'Saal ohne Region'], $this->names($crawler));
         self::assertSame(['ab 80 Gästen'], $this->chips($crawler));
         self::assertSame('/locations', $crawler->filter('.filter-bar a.chip')->attr('href'));
-        foreach ($forms as $overlay => $form) {
-            self::assertSame('Filter löschen', $crawler->filter(\sprintf('#%s .overlay__footer a', $overlay))->text());
-            self::assertSame('80', $crawler->filter($form.' input[type="hidden"][name="capacity_min"]')->attr('value'), $form);
-            self::assertCount(0, $crawler->filter($form.' input[name="region"]'), $form);
-        }
+        self::assertSame('80', $crawler->filter('#filter-more-form input[type="hidden"][name="capacity_min"]')->attr('value'));
+        self::assertCount(0, $crawler->filter('#filter-more-form input[name="region"][checked]'));
 
         $crawler = $this->get('/locations?region=zuerich&capacity_min=80&guests=150&page=1');
         self::assertSame(['Saal Zürich'], $this->names($crawler));
-        self::assertSame(['Zürich', 'bis 150 Gäste', 'ab 80 Gästen'], $this->chips($crawler));
+        self::assertSame(['Zürich', 'bis 150 Gäste', 'ab 80 Gästen', 'Filter (2)'], $this->chips($crawler));
         self::assertSame(
             ['/locations?guests=150&capacity_min=80', '/locations?region=zuerich&capacity_min=80', '/locations?guests=150&region=zuerich'],
             $crawler->filter('.filter-bar a.chip')->each(static fn (Crawler $link): string => (string) $link->attr('href')),
         );
-        self::assertSame('/locations?guests=150&capacity_min=80', $crawler->filter('#filter-region .overlay__footer a')->attr('href'));
-        self::assertSame('/locations?region=zuerich', $crawler->filter('#filter-guests .overlay__footer a')->attr('href'));
-        self::assertSame('/locations?guests=150&region=zuerich&capacity_min=80', $crawler->filter('#filter-more .overlay__footer a')->attr('href'));
+        self::assertSame('/locations?capacity_min=80', $crawler->filter('#filter-more .overlay__footer a')->attr('href'));
     }
 
     public function test_an_unknown_region_shows_its_slug_and_a_large_capacity_min_is_formatted(): void
@@ -338,7 +306,8 @@ final class ListingControllerTest extends WebTestCase
         $crawler = $this->get('/locations?region=nirgendwo&capacity_min=1500');
 
         self::assertSame([], $this->names($crawler));
-        self::assertSame(['nirgendwo', 'ab 1\'500 Gästen'], $this->chips($crawler));
+        self::assertSame(['nirgendwo', 'ab 1\'500 Gästen', 'Filter (1)'], $this->chips($crawler));
+        self::assertSame('nirgendwo', $crawler->filter('#filter-more input[name="region"][checked]')->attr('value'), 'A chip of its own, or the next submit would drop it.');
     }
 
     public function test_region_filters_narrow_results_through_the_query_string(): void
@@ -356,76 +325,70 @@ final class ListingControllerTest extends WebTestCase
 
         $crawler = $this->get('/locations?place='.$stafa->id().'&radius=0');
         self::assertSame(['Seehaus Stäfa'], $this->names($crawler));
-        self::assertSame(['Stäfa'], $this->chips($crawler));
+        self::assertSame(['Stäfa', 'Filter (1)'], $this->chips($crawler));
 
         $crawler = $this->get('/locations?place='.$stafa->id().'&radius=25');
         self::assertSame(['Remise Zürich', 'Seehaus Stäfa'], $this->names($crawler));
-        self::assertSame(['Stäfa + 25 km'], $this->chips($crawler));
+        self::assertSame(['Stäfa + 25 km', 'Filter (1)'], $this->chips($crawler));
         self::assertSame('/locations', $crawler->filter('.filter-bar .chip')->attr('href'));
 
         $crawler = $this->get('/locations?place=8712');
         self::assertSame(['Seehaus Stäfa'], $this->names($crawler));
-        self::assertSame(['8712 Stäfa + 5 km'], $this->chips($crawler));
-        $place = $crawler->filter('#filter-region-form input[type="hidden"][name="place"]');
-        self::assertSame('8712', $place->attr('value'));
-        self::assertEqualsWithDelta($stafa->lat(), (float) $place->attr('data-lat'), 0.0001);
-        self::assertEqualsWithDelta($stafa->lng(), (float) $place->attr('data-lng'), 0.0001);
-        self::assertSame('8712 Stäfa', $crawler->filter('#filter-region-place')->attr('data-display'));
+        self::assertSame(['8712 Stäfa + 5 km', 'Filter (1)'], $this->chips($crawler));
+        self::assertSame('8712', $crawler->filter('#filter-more-form input[data-where-place][disabled]')->attr('value'));
+        self::assertSame('8712 Stäfa', $crawler->filter('#filter-where')->attr('data-display'));
 
-        self::assertSame(['9999 + 5 km'], $this->chips($this->get('/locations?place=9999')));
-        self::assertSame(['Ort + 5 km'], $this->chips($this->get('/locations?place=0198a3c4-6b1e-7f3a-9c2d-1e4f5a6b7c8d')));
+        self::assertSame(['9999 + 5 km', 'Filter (1)'], $this->chips($this->get('/locations?place=9999')));
+        self::assertSame(['Ort + 5 km', 'Filter (1)'], $this->chips($this->get('/locations?place=0198a3c4-6b1e-7f3a-9c2d-1e4f5a6b7c8d')));
     }
 
-    public function test_region_overlay_is_a_get_form_that_keeps_other_filters(): void
+    public function test_the_dialog_is_one_get_form_that_works_without_javascript(): void
     {
-        $this->venue(['town' => $this->town('Zürich')]);
+        $zurich = $this->town('Zürich');
+        $this->venue(['town' => $zurich, 'lat' => $zurich->lat(), 'lng' => $zurich->lng()]);
 
         $crawler = $this->get('/locations?canton=zh&guests=100&setting[]=lake');
-        $form = $crawler->filter('#filter-region form#filter-region-form');
+        $form = $crawler->filter('#filter-more form#filter-more-form');
 
         self::assertCount(1, $form);
         self::assertSame('get', $form->attr('method'));
         self::assertSame('/locations', $form->attr('action'));
         self::assertSame('/_search/count?', $form->attr('data-live-count-url'));
-        self::assertSame('Wo soll deine Hochzeit stattfinden?', $crawler->filter('#filter-region-title')->text());
 
-        // The other groups travel as hidden state; this overlay's own fields do not.
-        self::assertSame('100', $form->filter('input[type="hidden"][name="guests"]')->attr('value'));
-        self::assertSame('lake', $form->filter('input[type="hidden"][name="setting[]"]')->attr('value'));
-        self::assertCount(0, $form->filter('input[type="hidden"][name="radius"]'));
-
-        $button = $crawler->filter('#filter-region .overlay__footer button');
+        $button = $crawler->filter('#filter-more .overlay__footer button');
         self::assertSame('submit', $button->attr('type'));
-        self::assertSame('filter-region-form', $button->attr('form'));
+        self::assertSame('filter-more-form', $button->attr('form'));
         self::assertSame('Resultate anzeigen', $button->text());
-        self::assertSame('Keine Resultate', $button->attr('data-count-zero'));
-        self::assertSame('1 Resultat anzeigen', $button->attr('data-count-one'));
-        self::assertSame('%n Resultate anzeigen', $button->attr('data-count-other'));
 
-        // No JS: the <select> and the text field work, and the hidden fields stay out of the way.
-        $options = $form->filter('noscript select[name="canton"] option');
-        self::assertCount(28, $options);
-        self::assertSame('Alle Kantone', $options->first()->text());
-        $labels = $options->each(static fn (Crawler $option): string => $option->text());
-        $jura = array_search('Jura', $labels, true);
-        self::assertIsInt($jura);
-        self::assertSame(['Jura', 'Liechtenstein', 'Luzern'], \array_slice($labels, $jura, 3), 'Liechtenstein sorts in alphabetically (#46)');
-        self::assertSame('zh', $form->filter('noscript select[name="canton"] option[selected]')->attr('value'));
-        self::assertSame('zh', $form->filter('input[type="hidden"][name="canton"][disabled]')->attr('value'));
+        // No canton control: a link's canton keeps its chip and travels as hidden state.
+        self::assertCount(0, $form->filter('select[name="canton"]'));
+        self::assertSame('zh', $form->filter('input[type="hidden"][name="canton"]')->attr('value'));
+
+        // No JS: the text field carries a ZIP, and the script's hidden twin stays out of the way.
+        self::assertSame('text', $form->filter('#filter-where[name="place"]')->attr('type'));
+        self::assertSame('/_search/wo', $form->filter('#filter-where')->attr('data-suggest-url'));
         self::assertCount(1, $form->filter('input[type="hidden"][name="place"][disabled]'));
-        self::assertCount(1, $form->filter('[role="tablist"][hidden]'));
-
-        self::assertCount(27, $form->filter('[role="option"]'));
-        self::assertSame('Zürich', $form->filter('#filter-region-canton')->attr('value'));
-        self::assertNull($form->filter('#filter-region-canton')->attr('name'));
 
         $radius = $form->filter('input[type="range"][name="radius"]');
         self::assertSame('0', $radius->attr('min'));
         self::assertSame('50', $radius->attr('max'));
         self::assertSame('5', $radius->attr('value'));
+    }
 
-        self::assertCount(1, $form->filter('#ch-zh'));
-        self::assertStringContainsString('Bundesamt für Statistik (BFS)', $form->filter('.region-filter__credit')->text());
+    public function test_the_popular_regions_and_lakes_are_radios_of_existing_regions(): void
+    {
+        $this->venue([]);
+
+        $crawler = $this->get('/locations');
+        $slugs = $crawler->filter('#filter-more input[type="radio"][name="region"]')->each(static fn (Crawler $radio): string => (string) $radio->attr('value'));
+
+        self::assertCount(14, $slugs);
+        foreach ($slugs as $slug) {
+            self::assertSame(
+                $this->connection->fetchOne('SELECT name FROM regions WHERE slug = ?', [$slug]),
+                $crawler->filter('label[for="filter-more-region-'.$slug.'"]')->text(),
+            );
+        }
     }
 
     public function test_venues_without_a_town_are_listed(): void
@@ -486,35 +449,27 @@ final class ListingControllerTest extends WebTestCase
         self::assertSame(['Gasthof Linde'], $this->names($crawler));
     }
 
-    public function test_the_region_form_offers_only_cantons_until_a_venue_has_coordinates(): void
+    public function test_the_dialog_has_no_place_field_until_a_venue_has_coordinates(): void
     {
         DetailVenues::inCantonOnly();
         DetailVenues::withoutPlace();
 
-        $form = $this->get('/locations')->filter('#filter-region-form');
+        $form = $this->get('/locations')->filter('#filter-more-form');
 
-        self::assertStringContainsString('region-filter--canton-only', (string) $form->attr('class'));
-        self::assertNotNull($form->filter('#filter-region-place')->attr('disabled'));
-        self::assertNotNull($form->filter('#filter-region-radius')->attr('disabled'));
-
-        // region-filter.js reads every one of these unguarded.
-        foreach (['[role="tablist"][hidden]', '[data-panel="canton"]', '[data-panel="place"]', '#filter-region-place-list', 'output', '[data-region-map]', '[data-region-tooltip]', '[data-region-value="place"]', '[data-region-value="canton"]'] as $selector) {
-            self::assertCount(1, $form->filter($selector), $selector);
-        }
+        self::assertCount(0, $form->filter('[name="place"], [name="radius"]'));
+        self::assertCount(14, $form->filter('[name="region"]'));
     }
 
-    public function test_the_ort_tab_shows_for_venues_with_coordinates_but_no_town(): void
+    public function test_the_place_field_shows_for_venues_with_coordinates_but_no_town(): void
     {
         DetailVenues::inCantonOnly();
         DetailVenues::inCantonWithPin('47.3769', '8.5417');
 
-        $form = $this->get('/locations')->filter('#filter-region-form');
+        $form = $this->get('/locations')->filter('#filter-more-form');
 
-        self::assertStringNotContainsString('region-filter--canton-only', (string) $form->attr('class'));
-        self::assertNull($form->filter('#filter-region-place')->attr('disabled'));
-        self::assertNull($form->filter('#filter-region-radius')->attr('disabled'));
+        self::assertCount(1, $form->filter('#filter-where'));
         // 0 km means "only that town or ZIP", which no town-less venue matches.
-        self::assertSame('1', $form->filter('#filter-region-radius')->attr('min'));
+        self::assertSame('1', $form->filter('#filter-more-radius')->attr('min'));
 
         self::assertSame(['Scheune Mit Pin'], $this->names($this->get('/locations?place=8001&radius=5')));
     }
@@ -526,33 +481,25 @@ final class ListingControllerTest extends WebTestCase
         $crawler = $this->get('/locations?place=8001&radius=0');
 
         self::assertSame([], $this->names($crawler));
-        self::assertSame('0', $crawler->filter('#filter-region-radius')->attr('value'));
-        self::assertSame('1', $crawler->filter('#filter-region-radius')->attr('min'));
+        self::assertSame('0', $crawler->filter('#filter-more-radius')->attr('value'));
+        self::assertSame('1', $crawler->filter('#filter-more-radius')->attr('min'));
     }
 
-    public function test_the_ort_tab_comes_back_with_the_first_town(): void
+    public function test_the_radius_starts_at_zero_with_the_first_town(): void
     {
-        DetailVenues::inCantonOnly();
+        DetailVenues::inCantonWithPin('47.3769', '8.5417');
         $this->venue(['name' => 'Gasthof Linde', 'town' => $this->town('Stäfa')]);
 
-        $form = $this->get('/locations')->filter('#filter-region-form');
-
-        self::assertStringNotContainsString('region-filter--canton-only', (string) $form->attr('class'));
-        self::assertNull($form->filter('#filter-region-place')->attr('disabled'));
-        self::assertNull($form->filter('#filter-region-radius')->attr('disabled'));
-        self::assertSame('0', $form->filter('#filter-region-radius')->attr('min'));
+        self::assertSame('0', $this->get('/locations')->filter('#filter-more-radius')->attr('min'));
     }
 
-    public function test_a_bookmarked_place_keeps_the_full_form_and_its_chip(): void
+    public function test_a_bookmarked_place_keeps_the_place_field_and_its_chip(): void
     {
         DetailVenues::inCantonOnly();
 
         $crawler = $this->get('/locations?place=8001');
 
-        $form = $crawler->filter('#filter-region-form');
-        self::assertStringNotContainsString('region-filter--canton-only', (string) $form->attr('class'));
-        self::assertNull($form->filter('#filter-region-place')->attr('disabled'));
-        self::assertSame('8001', $form->filter('#filter-region-place')->attr('value'));
+        self::assertSame('8001', $crawler->filter('#filter-where')->attr('value'));
         self::assertCount(1, $crawler->filter('.filter-bar .chip'));
     }
 
@@ -641,11 +588,16 @@ final class ListingControllerTest extends WebTestCase
     }
 
     /**
+     * The active filters: a chip each for place, region and guests, then the dialog button's "Filter (N)".
+     *
      * @return list<string>
      */
     private function chips(Crawler $crawler): array
     {
-        return $crawler->filter('.filter-bar .chip')->each(static fn (Crawler $chip): string => $chip->text());
+        $chips = $crawler->filter('.filter-bar .chip')->each(static fn (Crawler $chip): string => $chip->text());
+        $button = $crawler->filter('.filter-bar [popovertarget="filter-more"]:not([popovertargetaction])')->text();
+
+        return 'Filter' === $button ? $chips : [...$chips, $button];
     }
 
     /**
@@ -676,7 +628,7 @@ final class ListingControllerTest extends WebTestCase
     }
 
     /**
-     * The facts of a card without its capacity, which is always first.
+     * The facts line of a card: its place, if any is known.
      *
      * @return list<string>
      */
@@ -684,7 +636,7 @@ final class ListingControllerTest extends WebTestCase
     {
         $card = $crawler->filter('.card')->reduce(static fn (Crawler $card): bool => $card->filter('.card__link')->text() === $name);
 
-        return \array_slice($card->filter('.card-facts__item')->each(static fn (Crawler $item): string => $item->text()), 1);
+        return $card->filter('.card-facts__item')->each(static fn (Crawler $item): string => $item->text());
     }
 
     private function em(): EntityManagerInterface

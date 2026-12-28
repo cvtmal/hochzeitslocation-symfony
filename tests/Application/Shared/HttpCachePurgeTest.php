@@ -93,9 +93,9 @@ final class HttpCachePurgeTest extends WebTestCase
         foreach ([self::DETAIL, self::LISTING] as $page) {
             $response = $this->get($page);
             $this->assertTrace('miss/store', $response, $page);
-            self::assertStringContainsString(self::SUMMARY, (string) $response->getContent(), $page);
         }
-        // The landing page's lean card shows no summary (#66); the miss is the proof.
+        // No card shows the summary; there the miss is the proof.
+        self::assertStringContainsString(self::SUMMARY, (string) $this->get(self::DETAIL)->getContent());
         $this->assertTrace('miss/store', $this->get(self::CANTON), self::CANTON);
     }
 
@@ -159,9 +159,8 @@ final class HttpCachePurgeTest extends WebTestCase
             'de' => ['summary' => self::SUMMARY, 'description' => null, 'metaDescription' => null, 'parkingText' => null],
         ]));
 
-        $response = $this->get(self::HOME);
-        $this->assertTrace('miss/store', $response, self::HOME);
-        self::assertStringContainsString(self::SUMMARY, (string) $response->getContent());
+        // The Spotlight cards show no summary; the miss is the proof.
+        $this->assertTrace('miss/store', $this->get(self::HOME), self::HOME);
     }
 
     /**

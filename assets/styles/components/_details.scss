@@ -1,0 +1,22 @@
+// Every <details> opens and closes with a glide (ease in and out) where the browser can size its content
+// (`::details-content` with `interpolate-size`); elsewhere it opens at once. Not the header search's panels, which
+// float over the page with a motion of their own.
+details:not(.home-search__pick) {
+    interpolate-size: allow-keywords;
+
+    &::details-content {
+        block-size: 0;
+        overflow: clip;
+        opacity: 0;
+        transition: block-size .35s var(--ease-in-out), opacity .35s var(--ease-in-out), content-visibility .35s allow-discrete;
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+    }
+
+    &[open]::details-content {
+        block-size: auto;
+        opacity: 1;
+    }
+}

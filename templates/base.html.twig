@@ -10,6 +10,8 @@
         <link rel="preload" href="{{ asset('fonts/figtree-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
         <link rel="stylesheet" href="{{ asset('styles/app.scss') }}">
         {% block stylesheets %}{% endblock %}
+        {# In the head and render-blocking: its `pagereveal` listener must be there for the first frame. #}
+        <script type="module" async blocking="render" src="{{ asset('js/page-transition.js') }}"></script>
         <link rel="icon" href="{{ asset('icons/favicon.svg') }}" type="image/svg+xml">
         {% block jsonld %}{{ site_jsonld() }}{% endblock %}
     </head>
@@ -19,8 +21,10 @@
         {% block hero %}{% endblock %}
         <main id="main" tabindex="-1">{% block main %}{% endblock %}</main>
         {{ include('layout/_footer.html.twig') }}
+        {{ include('layout/_tab_bar.html.twig') }}
         <div class="toast-region" role="status" aria-live="polite" data-toast-region></div>
         <script type="module" src="{{ asset('js/overlay.js') }}"></script>
+        <script type="module" src="{{ asset('js/home-search.js') }}"></script>
         <script type="module" src="{{ asset('js/merkliste.js') }}"></script>
         <script type="module" src="{{ asset('js/stats.js') }}" data-stats-url="{{ path('_stats_collect') }}" data-stats-page="{% block stats_page %}{% set page_type = 'other' %}{{ page_type }}{% endblock %}" data-stats-venue="{% block stats_venue %}{% endblock %}"></script>
         {% block scripts %}{% endblock %}

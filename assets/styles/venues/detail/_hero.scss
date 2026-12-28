@@ -1,22 +1,35 @@
 @use '../../abstracts/breakpoints' as bp;
 @use 'shared';
 
-// Hero (DP-2): inset photo, the white pill bottom left, "Bilder ansehen" bottom right.
+// Hero (DP-2). On a phone a carousel to swipe, with the white pill bottom left. From md a grid of the first five photos on
+// the text's column: one large on the left, four small beside it; fewer photos share the room. "Alle Fotos anzeigen" sits
+// bottom right, and its stretched ::after opens the gallery from any photo.
 .venue-hero {
     position: relative;
-    padding-inline: var(--space-16);
+    display: grid;
+
+    > * {
+        grid-area: 1 / 1;
+        min-width: 0;
+    }
 
     @include shared.carousel-pill;
-
-    @include bp.up(md) {
-        padding-inline: var(--space-24);
-    }
 
     .carousel__track {
         border-radius: var(--radius-image);
 
         @include bp.up(md) {
+            display: grid;
+            grid-template: 1fr 1fr / 2fr 1fr 1fr;
+            gap: var(--space-8);
+            height: clamp(20rem, 40vw, 28.75rem);
+            overflow: hidden;
             border-radius: var(--radius-card);
+
+            // The track scrolls nothing here; its ring would be cut by the frame.
+            &:focus-visible {
+                outline-offset: -2px;
+            }
         }
     }
 
@@ -25,7 +38,31 @@
         overflow: hidden;
 
         @include bp.up(md) {
-            height: min(60vh, 32.5rem);
+            height: auto;
+            min-height: 0;
+
+            &:first-child {
+                grid-row: 1 / -1;
+            }
+
+            &:only-child {
+                grid-column: 1 / -1;
+            }
+
+            // Two photos: halves. Three: the second and third as wide rows. Four: the second wide above the last two.
+            &:nth-child(2):last-child {
+                grid-area: 1 / 2 / -1 / -1;
+            }
+
+            &:nth-child(2):nth-last-child(2),
+            &:nth-child(3):last-child,
+            &:nth-child(2):nth-last-child(3) {
+                grid-column: 2 / -1;
+            }
+
+            &:nth-child(n + 6) {
+                display: none;
+            }
         }
     }
 
@@ -33,7 +70,7 @@
         inset: auto auto var(--space-12) var(--space-12);
 
         @include bp.up(md) {
-            inset: auto auto var(--space-24) var(--space-24);
+            display: none;
         }
     }
 }
@@ -41,22 +78,28 @@
 .venue-hero__picture {
     height: 100%;
 
+    picture {
+        display: block;
+        height: 100%;
+    }
+
     .picture__img {
+        width: 100%;
         height: 100%;
         object-fit: cover;
     }
 }
 
-// Mirrors the controls: the hero's padding plus their inset, from the right edge. `--space-28` is not a token.
+// In the photos' own grid cell, bottom right.
 .venue-hero__actions {
-    position: absolute;
-    inset: auto calc(var(--space-16) + var(--space-12)) var(--space-12) auto;
-    display: flex;
-    justify-content: flex-end;
+    z-index: 1;
+    align-self: end;
+    justify-self: end;
+    margin: 0 var(--space-12) var(--space-12) 0;
     pointer-events: none;
 
     @include bp.up(md) {
-        inset: auto calc(var(--space-24) * 2) var(--space-24) auto;
+        margin: 0 var(--space-16) var(--space-16) 0;
     }
 }
 
@@ -67,6 +110,17 @@
 
     @include bp.down(md) {
         padding-inline: var(--space-16);
+    }
+
+    // From md the whole grid opens the gallery.
+    @include bp.up(md) {
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: var(--radius-card);
+            cursor: pointer;
+        }
     }
 
     // On a photo the black ring needs a white halo (README).

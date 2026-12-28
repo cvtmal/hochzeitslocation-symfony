@@ -18,7 +18,7 @@ use Twig\Environment;
 /**
  * The `heading` parameter of `search/_card` (#37). A page that has its own h2 above the cards passes h3; the listing's
  * default stays h2. Rendered on its own, because no page passes `heading` yet. The same goes for the track's tab stop:
- * demo data has no venue with one photo. And the tags (#59): Haupt-Art, at most two Stile, then price and ambience.
+ * demo data has no venue with one photo. And the last line (#59): Haupt-Art and the first Stil.
  */
 final class CardPartialTest extends KernelTestCase
 {
@@ -36,7 +36,7 @@ final class CardPartialTest extends KernelTestCase
 
         self::assertCount(1, $crawler->filter('h3.card__title'));
         self::assertCount(0, $crawler->filter('h2'));
-        self::assertSame(['Premium', 'Beliebte Location'], $crawler->filter('h3.card__title .badge')->each(static fn (Crawler $badge): string => $badge->text()));
+        self::assertSame(['Premium'], $crawler->filter('h3.card__title .badge')->each(static fn (Crawler $badge): string => $badge->text()));
         self::assertSame('Schloss Seeburg', $crawler->filter('h3.card__title .card__link')->text());
     }
 
@@ -72,60 +72,42 @@ final class CardPartialTest extends KernelTestCase
         self::assertSame(['', ''], \array_slice($alts, 1));
     }
 
-    public function test_a_distance_adds_a_third_fact(): void
+    public function test_a_distance_adds_a_second_fact(): void
     {
         $crawler = new Crawler($this->render(['distance' => '4 km']));
 
         $facts = $crawler->filter('.card-facts__item');
-        self::assertCount(3, $facts);
-        self::assertSame('Entfernung 4 km', $facts->eq(2)->text());
-        self::assertCount(2, (new Crawler($this->render()))->filter('.card-facts__item'));
+        self::assertCount(2, $facts);
+        self::assertSame('Entfernung 4 km', $facts->eq(1)->text());
+        self::assertCount(1, (new Crawler($this->render()))->filter('.card-facts__item'));
     }
 
-    public function test_the_tags_are_the_main_kind_then_two_styles_then_price_and_ambience(): void
+    public function test_the_last_line_is_the_main_kind_and_the_first_style(): void
     {
         $card = $this->card(mainKind: VenueKind::Castle->value, styles: ['romantic', 'rustic', 'historic'], priceLevel: PriceLevel::Moderate, ambience: 'Festlich');
 
-        $tags = (new Crawler($this->renderCard($card)))->filter('.card__tags > li');
-
-        self::assertSame(
-            ['Schloss & Burg', 'Romantisch', 'Rustikal', 'Preisniveau: Moderat', 'Festlich'],
-            $tags->each(static fn (Crawler $tag): string => $tag->text()),
-        );
-        self::assertCount(5, $tags->filter('.tag'));
+        foreach ($this->bothCards($card) as $template => $html) {
+            self::assertSame(
+                ['Schloss & Burg', 'Romantisch'],
+                (new Crawler($html))->filter('.card__tags > li')->each(static fn (Crawler $tag): string => $tag->text()),
+                $template,
+            );
+        }
     }
 
     /**
-     * D-035 (#77): the Preisniveau is a price, so a Gratis card hides it as the Gratis profile does (S19).
+     * D-035 (#77) hides a Gratis venue's Preisniveau. No card shows one since the photo cards, whatever the package; nor
+     * the guests, the summary and the ambience.
      */
-    public function test_a_gratis_card_hides_the_price_level(): void
+    public function test_no_card_shows_a_price_level_guests_summary_or_ambience(): void
     {
-        $gratis = $this->renderCard($this->card(priceLevel: PriceLevel::Moderate, ambience: 'Festlich', package: Package::Free));
-        $standard = $this->renderCard($this->card(priceLevel: PriceLevel::Moderate, package: Package::Standard));
-
-        self::assertSame(['Festlich'], (new Crawler($gratis))->filter('.card__tags > li')->each(static fn (Crawler $tag): string => $tag->text()));
-        self::assertStringNotContainsString('Preisniveau', $gratis);
-        self::assertSame(['Preisniveau: Moderat'], (new Crawler($standard))->filter('.card__tags > li')->each(static fn (Crawler $tag): string => $tag->text()));
-        self::assertCount(0, (new Crawler($this->renderCard($this->card(priceLevel: PriceLevel::Moderate, package: Package::Free))))->filter('.card__tags'));
-    }
-
-    /**
-     * D-035 (#77): the lean landing-page card (D-031) hides a Gratis venue's Preisniveau as the listing card does.
-     */
-    public function test_a_gratis_landing_card_hides_the_price_level(): void
-    {
-        $twig = self::getContainer()->get('twig');
-        self::assertInstanceOf(Environment::class, $twig);
-        $tags = static fn (string $html): array => (new Crawler($html))->filter('.card__tags > li')->each(static fn (Crawler $tag): string => $tag->text());
-
-        $gratis = $twig->render('search/landing/_card.html.twig', ['card' => $this->card(mainKind: VenueKind::Castle->value, priceLevel: PriceLevel::Moderate, package: Package::Free)]);
-        $standard = $twig->render('search/landing/_card.html.twig', ['card' => $this->card(mainKind: VenueKind::Castle->value, priceLevel: PriceLevel::Moderate, package: Package::Standard)]);
-        $gratisWithoutKind = $twig->render('search/landing/_card.html.twig', ['card' => $this->card(priceLevel: PriceLevel::Moderate, package: Package::Free)]);
-
-        self::assertSame(['Schloss & Burg'], $tags($gratis));
-        self::assertStringNotContainsString('Preisniveau', $gratis);
-        self::assertSame(['Schloss & Burg', 'Preisniveau: Moderat'], $tags($standard));
-        self::assertCount(0, (new Crawler($gratisWithoutKind))->filter('.card__tags'));
+        foreach ([Package::Free, Package::Standard, Package::Premium] as $package) {
+            foreach ($this->bothCards($this->card(priceLevel: PriceLevel::Moderate, ambience: 'Festlich', package: $package)) as $template => $html) {
+                foreach (['Preisniveau', 'Moderat', 'Festlich', '450', 'Ein Schloss am See.'] as $text) {
+                    self::assertStringNotContainsString($text, $html, $template);
+                }
+            }
+        }
     }
 
     public function test_a_card_with_only_a_main_kind_shows_that_one_tag(): void
@@ -138,7 +120,7 @@ final class CardPartialTest extends KernelTestCase
     public function test_every_main_kind_has_its_label_on_the_card(): void
     {
         foreach (VenueKind::cases() as $kind) {
-            $tag = (new Crawler($this->renderCard($this->card(mainKind: $kind->value))))->filter('.card__tags .tag');
+            $tag = (new Crawler($this->renderCard($this->card(mainKind: $kind->value))))->filter('.card__tags li');
 
             self::assertCount(1, $tag);
             self::assertStringNotContainsString('term.kind.', $tag->text(), $kind->value);
@@ -151,25 +133,29 @@ final class CardPartialTest extends KernelTestCase
     }
 
     /**
-     * #74: the selection checkbox joins the page's form by its form attribute, and only a page that passes `pick_form`
-     * gets it (the Merkliste, the home page and similar venues do not). The lean landing card (D-031) does the same.
+     * Couples collect with the heart and ask from the Merkliste, so a card has no checkbox (#74 had one).
      */
-    public function test_the_pick_checkbox_renders_only_with_a_pick_form(): void
+    public function test_the_heart_is_the_cards_only_control(): void
+    {
+        foreach ($this->bothCards($this->card()) as $template => $html) {
+            $card = new Crawler($html);
+            self::assertCount(1, $card->filter('.card__top button[data-merken]'), $template);
+            self::assertCount(0, $card->filter('input[type="checkbox"]'), $template);
+        }
+    }
+
+    /**
+     * @return array<string, string> template => HTML
+     */
+    private function bothCards(ListingCard $card): array
     {
         $twig = self::getContainer()->get('twig');
         self::assertInstanceOf(Environment::class, $twig);
 
-        foreach (['search/_card.html.twig', 'search/landing/_card.html.twig'] as $template) {
-            $without = new Crawler($twig->render($template, ['card' => $this->card()]));
-            self::assertCount(0, $without->filter('.card__pick, input[type="checkbox"]'), $template);
-
-            $with = new Crawler($twig->render($template, ['card' => $this->card(), 'pick_form' => 'anfrage-auswahl']));
-            $box = $with->filter('.card__top > label.card__pick > input[type="checkbox"][name="nr[]"]');
-            self::assertCount(1, $box, $template);
-            self::assertSame('1', $box->attr('value'));
-            self::assertSame('anfrage-auswahl', $box->attr('form'));
-            self::assertSame('Auswählen Schloss Seeburg', preg_replace('/\s+/', ' ', $with->filter('.card__pick')->text()));
-        }
+        return [
+            'search/_card.html.twig' => $twig->render('search/_card.html.twig', ['card' => $card]),
+            'search/landing/_card.html.twig' => $twig->render('search/landing/_card.html.twig', ['card' => $card]),
+        ];
     }
 
     /**

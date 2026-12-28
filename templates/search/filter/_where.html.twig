@@ -1,0 +1,53 @@
+{#
+    "Wo möchtest du feiern?", the first section of the filter dialog. Include with `only`: criteria (SearchCriteria), lakes (the slugs of filter/_lakes).
+    One text field for a town, ZIP, region or lake, and the popular regions as chips; the lakes follow the kinds (filter/_lakes). There is no canton control: a
+    link's `canton` travels as hidden state (_more.html.twig) until a place or region replaces it.
+    Without JS the text field carries a ZIP as `place` and the radius works natively. With JS home-search.js turns the
+    field into a combobox over `_search_where`, and region-filter.js writes the pick into the hidden `place` or ticks the
+    region's chip; it also keeps place, canton and region apart, because together they would narrow each other.
+    A region that is active but no popular one gets a chip of its own, or the next submit would drop it.
+    Without any venue pin there is no radius search, so the text field is left out; without any venue town the Umkreis
+    starts at 1 km, because 0 means "only that town or ZIP". Only one region at a time: the `region` parameter holds one.
+#}
+{%- macro region(slug, label, checked) -%}
+    <li class="filter-more__chip"><input class="visually-hidden" type="radio" id="filter-more-region-{{ slug }}" name="region" value="{{ slug }}"{% if checked %} checked{% endif %}><label for="filter-more-region-{{ slug }}">{{ label }}</label></li>
+{%- endmacro -%}
+{%- import _self as where -%}
+{#- Most searched first (Ahrefs, searches a month in CH, 2026-12): Zürich 710, Luzern 360, Bern 300, Basel 240, Solothurn 220,
+    Thurgau 200, Aargau 190, Ostschweiz 150; Bodensee 390, Zürichsee 270, Vierwaldstättersee 150, Murtensee 110, Sempachersee 70,
+    Hallwilersee 60. -#}
+{%- set regions = ['zuerich', 'luzern', 'bern', 'basel', 'solothurn', 'thurgau', 'aargau', 'ostschweiz'] -%}
+{%- set selected = selected_place(criteria) -%}
+{%- set default_radius = constant('App\\Search\\ReadModel\\SearchCriteria::DEFAULT_RADIUS') -%}
+<fieldset class="filter-more__section filter-where">
+    <legend class="filter-more__title">{{ 'filter.where_title'|trans({}, 'search') }}</legend>
+    <div class="filter-where__row">
+        {%- if criteria.place is not null or filter_has_data('place') %}
+        <div class="text-input">
+            <label class="text-input__label" for="filter-where">{{ 'filter.where_label'|trans({}, 'search') }}</label>
+            <div class="text-input__control">
+                <input class="text-input__field" type="text" id="filter-where" name="place" autocomplete="off" maxlength="100" placeholder="{{ 'filter.where_placeholder'|trans({}, 'search') }}" value="{{ criteria.isZipPlace() ? criteria.place : '' }}" data-display="{{ selected ? selected.label : '' }}" data-suggest-url="{{ path('_search_where') }}">
+                <input type="hidden" id="filter-where-value">
+                <input type="hidden" name="place" value="{{ criteria.place ?? '' }}" data-where-place disabled>
+                <ul class="suggestions search-panel" id="filter-where-list" role="listbox" hidden></ul>
+                {{ include('search/_suggest_icons.html.twig', with_context = false) }}
+            </div>
+        </div>
+        {%- endif %}
+    </div>
+    {%- if criteria.place is not null or filter_has_data('place') %}
+    <div class="filter-where__radius" data-where-radius>
+        <label for="filter-more-radius">{{ 'filter.radius_label'|trans({}, 'search') }}</label>
+        <output for="filter-more-radius" hidden></output>
+        <input type="range" id="filter-more-radius" name="radius" min="{{ filter_has_data('town') ? 0 : 1 }}" max="{{ constant('App\\Search\\ReadModel\\SearchCriteria::MAX_RADIUS') }}" step="1" value="{{ criteria.radius ?? default_radius }}" data-default="{{ default_radius }}">
+    </div>
+    {%- endif %}
+    <div class="filter-where__head">
+        <p class="filter-where__label" id="filter-where-regions">{{ 'filter.where_regions'|trans({}, 'search') }}</p>
+        <a class="filter-where__nearby" href="{{ path('nearby') }}">{{ icon('map-pin') }}{{ 'filter.where_nearby'|trans({}, 'search') }}</a>
+    </div>
+    <ul class="filter-more__chips" aria-labelledby="filter-where-regions" data-where-regions>
+        {%- for slug in regions %}{{ where.region(slug, ('filter.where_region.' ~ slug)|trans({}, 'search'), slug == criteria.region) }}{% endfor -%}
+        {%- if criteria.region is not null and criteria.region not in regions and criteria.region not in lakes %}{{ where.region(criteria.region, region_name(criteria.region) ?? criteria.region, true) }}{% endif -%}
+    </ul>
+</fieldset>

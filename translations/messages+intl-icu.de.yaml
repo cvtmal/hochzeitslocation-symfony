@@ -12,7 +12,19 @@ layout:
         regions: Regionen
         favorites: Merkliste
         home: Startseite
-        add_location: Location eintragen
+        guides: Tipps von Profis
+        # Keys are landing page slugs.
+        page:
+            zuerich: Zürich
+            am-see: Am See
+            luzern: Luzern
+            bern: Bern
+            schloss: 'Schloss & Burg'
+    tab_bar:
+        label: Schnellnavigation
+        discover: Entdecken
+        nearby: Karte
+        guides: Tipps
     footer:
         label: Fusszeile
         tagline: Hochzeitslocations in der ganzen Schweiz, direkt bei der Location anfragen.

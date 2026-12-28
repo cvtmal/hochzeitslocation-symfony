@@ -11,17 +11,17 @@ filter:
     bar_label: Filter
     region: Region
     guests: Anzahl Gäste
-    guests_title: Wie viele Gäste erwartest du?
     # #51: GuestBand's labels, keyed by its case value (the canonical `guests` parameter).
     guests_band:
         50: 'bis 50 Gäste'
         100: 'bis 100 Gäste'
         150: 'bis 150 Gäste'
         151: 'über 150 Gäste'
-    more: weitere Filter +
-    more_title: Wähle weitere Filter und Möglichkeiten
-    more_active: 'weitere Filter ({count})'
-    more_remove: Weitere Filter entfernen
+    more: Filter
+    more_title: Filter
+    more_active: 'Filter ({count})'
+    # The number in the phone's search button; its unit is for screen readers.
+    more_active_unit: '{count, plural, one {Filter aktiv} other {Filter aktiv}}'
     more_name_title: Suche eine konkrete Location
     more_name_placeholder: Name eingeben
     more_access: Erreichbarkeit
@@ -42,23 +42,52 @@ filter:
         kids: kinderfreundlich
         station: ÖV-Anbindung
         party: Party möglich
-    reset: Filter löschen
+    more_setting: Umgebung
+    advanced: Erweiterte Filter
+    reset: Alle löschen
     merkliste: Merkliste
-    region_title: Wo soll deine Hochzeit stattfinden?
-    region_tab_canton: Kanton
-    region_tab_place: Ort/PLZ
-    canton_placeholder: Kanton eingeben
-    canton_all: Alle Kantone
-    place_placeholder: Ort oder PLZ eingeben
+    where_title: Wo möchtest du feiern?
+    where_label: Ort, Region oder See
+    where_placeholder: 'z.B. Zürich, Thurgau, Bodensee'
+    where_nearby: In meiner Nähe
+    where_regions: Beliebte Regionen
+    where_lakes: An einem See
+    # The region chips, keyed by the region's slug (the `region` parameter).
+    where_region:
+        zuerich: Zürich
+        luzern: Luzern
+        bern: Bern
+        basel: Basel
+        solothurn: Solothurn
+        thurgau: Thurgau
+        aargau: Aargau
+        ostschweiz: Ostschweiz
+        bodensee: Bodensee
+        zuerichsee: Zürichsee
+        vierwaldstaettersee: Vierwaldstättersee
+        murtensee: Murtensee
+        sempachersee: Sempachersee
+        hallwilersee: Hallwilersee
     radius_label: Umkreis
     # formatted = the radius, or %n for JS
     radius_value: '{radius, plural, =0 {0 km} other {+{formatted} km}}'
-    no_places: Kein Ort gefunden
+    # The row of one-tap filters: home page header and listing.
+    quick:
+        label: Schnellfilter
+        all: Alle
+        hall: Saal
+        castle: Schloss
+        farm_barn: Bauernhof
+        restaurant: Restaurant
+        winery: Weingut
+        lake: Am See
+        overnight: Mit Übernachtung
+        free_ceremony: Freie Trauung
+        outdoor: Draussen
+        mountains: In den Bergen
     # formatted = count|swiss_number, or %n for live-count.js
     show_results: '{count, plural, =0 {Keine Resultate} one {# Resultat anzeigen} other {{formatted} Resultate anzeigen}}'
     show_results_plain: Resultate anzeigen
-    map_label: Karte der Schweizer Kantone
-    map_credit: 'Quelle: Bundesamt für Statistik (BFS), GEOSTAT'
 chip:
     remove: 'Filter {label} entfernen'
     place_generic: Ort
@@ -70,12 +99,6 @@ card:
     # Visually hidden before the price tag, so "Mittel" is not read alone.
     price_level: 'Preisniveau:'
     photos_label: 'Bilder von {name}'
-    # #74: the selection checkbox; the venue's name follows, visually hidden.
-    pick: Auswählen
-# #74: the selection form under a list's cards (#anfrage-auswahl, GET /anfrage).
-pick:
-    submit: Ausgewählte anfragen
-    hint: Wähle bis zu 10 Locations aus und frag sie mit einem Formular an.
 pagination:
     label: Seiten
     range: '{from} - {to} von {total} Resultaten'
@@ -112,13 +135,16 @@ home:
         heading: 'Hochzeit feiern in den schönsten Locations der Schweiz'
     search:
         label: 'Location suchen'
-        where: 'Wo?'
-        where_placeholder: 'Region, See, Ort oder PLZ'
-        type: Location-Art
-        type_all: 'Alle Arten'
-        guests: 'Anzahl Gäste'
-        guests_all: 'Alle Gästezahlen'
-        submit: Suche
+        open: 'Wo möchtest du feiern?'
+        where: Wo
+        where_placeholder: 'Ort, Region oder See'
+        type: Art
+        type_all: 'Alle Locations'
+        guests: Gäste
+        guests_all: 'Anzahl wählen'
+        guests_any: 'Alle Gästezahlen'
+        nearby_hint: 'Locations rund um deinen Standort'
+        submit: 'Suche starten'
         hint:
             region: Region
             lake: See
@@ -132,6 +158,24 @@ home:
     categories:
         heading: 'Kategorien durchsuchen'
         all: 'Alle Locations'
+    # Keys are landing page slugs.
+    rows:
+        all: 'Alle anzeigen'
+        all_of: ': {name}'
+    teasers:
+        nearby:
+            title: 'Finde Locations in deiner Nähe'
+            button: 'Karte öffnen'
+        pros:
+            title: 'Tipps von Hochzeitsprofis für deine Planung'
+            button: 'Beiträge lesen'
+        favorites:
+            title: 'Merke dir deine Favoriten und vergleiche sie'
+            button: 'Zur Merkliste'
+    pros:
+        heading: 'Empfehlungen von Hochzeitsprofis'
+        text: 'Fotografinnen, Planer, Caterer und Floristinnen aus der Branche verraten dir, worauf es ankommt.'
+        all: 'Alle Beiträge'
     steps:
         heading: 'In vier Schritten zur Traumlocation'
         filter:

@@ -1,0 +1,26 @@
+{#
+    "Auf einen Blick": up to four tiles with the figures couples ask first: guests, price level, rooms to stay in and
+    parking. Each renders only when the venue stated it (the package already cut what it hides, S19). With fewer than two
+    tiles nothing renders: the head's line gives the guests. Params: venue.
+#}
+{% set wedding = venue.wedding %}
+{% set tiles = [{icon: 'user', value: 'detail.glance.guests'|trans({range: swiss_range(venue.capacityMin ?? venue.capacityMax, venue.capacityMax)}, 'venues'), label: 'detail.glance.guests_label'|trans({}, 'venues')}] %}
+{% if wedding.priceLevel %}
+    {% set tiles = tiles|merge([{icon: 'coins', value: wedding.priceLevel|trans, label: 'detail.wedding.price_level'|trans({}, 'venues')}]) %}
+{% endif %}
+{% if wedding.overnightRooms %}
+    {% set tiles = tiles|merge([{icon: 'bed', value: 'detail.glance.rooms'|trans({n: wedding.overnightRooms, count: wedding.overnightRooms|swiss_number}, 'venues'), label: 'detail.glance.rooms_label'|trans({}, 'venues')}]) %}
+{% endif %}
+{% if wedding.parkingSpaces %}
+    {% set tiles = tiles|merge([{icon: 'car', value: 'detail.glance.parking'|trans({n: wedding.parkingSpaces, count: wedding.parkingSpaces|swiss_number}, 'venues'), label: (wedding.parkingFree is same as(true) ? 'detail.glance.parking_free' : (wedding.parkingFree is same as(false) ? 'detail.glance.parking_paid' : 'detail.glance.parking_label'))|trans({}, 'venues')}]) %}
+{% endif %}
+{% if tiles|length > 1 %}
+<section class="venue-section venue-glance" aria-labelledby="venue-glance-title">
+    <h2 id="venue-glance-title" class="venue-section__title">{{ 'detail.glance.heading'|trans({}, 'venues') }}</h2>
+    <ul class="venue-glance__list">
+        {% for tile in tiles %}
+        <li class="venue-glance__tile">{{ icon(tile.icon) }}<strong>{{ tile.value }}</strong><span>{{ tile.label }}</span></li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
