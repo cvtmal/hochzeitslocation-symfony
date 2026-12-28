@@ -71,8 +71,7 @@
             <section id="anfrage" class="venue-inquiry">{% block inquiry %}{{ inquiry_form(venue, inquiry ?? null) }}{% endblock %}</section>
         </div>
     </div>
-    {#- On every profile, paid packages included. Until now only a free listing showed them (Package::showsSimilar()): a product decision that is still open with Damian, so restore the condition if he says no. -#}
-    {{ render(controller('App\\Search\\Controller\\SimilarVenuesController', {venueId: venue.id})) }}
+    {% if venue.package.showsSimilar() %}{{ render(controller('App\\Search\\Controller\\SimilarVenuesController', {venueId: venue.id})) }}{% endif %}
 {% endblock %}
 
 {% block scripts %}

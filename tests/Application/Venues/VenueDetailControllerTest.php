@@ -206,8 +206,8 @@ final class VenueDetailControllerTest extends WebTestCase
         // No own rating or reviews since #53.
         self::assertCount(0, $crawler->filter('#bewertung, .venue-rating, .venue-reviews'));
 
-        // Ähnliche Locations: the redesign shows them on every profile, paid ones included (before: Gratis only, #71). Open with Damian.
-        self::assertCount(1, $crawler->filter('.similar-venues'));
+        // Ähnliche Locations: only a Gratis profile points at other venues (#71); see test_a_gratis_profile_shows_twelve_similar_venues.
+        self::assertCount(0, $crawler->filter('.similar-venues'));
 
         // No empty headings, no inline styles or scripts.
         $this->assertNoEmptyHeadings($crawler);
@@ -328,7 +328,7 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertSelectorExists('.venue-rooms');
         self::assertCount(2, $crawler->filter('.venue-documents a[href$=".pdf"]'));
         self::assertCount(3, $crawler->filter('#bilder .carousel__slide'));
-        self::assertSelectorExists('.similar-venues', 'The redesign shows them on a paid profile too.');
+        self::assertSelectorNotExists('.similar-venues');
     }
 
     public function test_the_venues_own_questions_follow_the_generated_ones_and_gratis_hides_them(): void

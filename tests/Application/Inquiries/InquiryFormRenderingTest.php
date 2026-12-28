@@ -119,9 +119,8 @@ final class InquiryFormRenderingTest extends WebTestCase
 
         $this->page(self::PAGE);
 
-        // 5 since the redesign shows "Ähnliche Locations" on every profile (one query, open with Damian); it was 4 while a
-        // Premium venue rendered no such sub-request (#71). The form itself adds none.
-        self::assertCount(5, $holder->getData()['default']);
+        // 4 since #71: the full venue is Premium, so the page renders no "Ähnliche Locations" sub-request.
+        self::assertCount(4, $holder->getData()['default']);
     }
 
     public function test_a_venue_without_an_address_has_an_empty_section_and_no_primary_link(): void

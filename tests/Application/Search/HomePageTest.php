@@ -84,19 +84,8 @@ final class HomePageTest extends WebTestCase
             [
                 'Hochzeit feiern in den schönsten Locations der Schweiz',
                 'Kategorien durchsuchen',
-                'Hochzeitslocations in Zürich',
-                'Hochzeitslocations am See',
-                'Hochzeitslocations am Bodensee',
-                'Hochzeitslocations in Luzern',
-                'Hochzeitslocations in Bern',
-                'Hochzeitslocations am Zürichsee',
-                'Hochzeitslocations in Basel',
-                'Hochzeit im Schloss',
-                'Hochzeitslocations am Vierwaldstättersee',
-                'Premium-Locations auf der Karte',
                 'In vier Schritten zur Traumlocation',
                 'Locations im Spotlight',
-                'Empfehlungen von Hochzeitsprofis',
                 'Plane deine Hochzeit',
                 'Die passende Hochzeitslocation für deinen Tag',
                 'Hochzeitslocations nach Region',
@@ -105,6 +94,37 @@ final class HomePageTest extends WebTestCase
         );
         self::assertCount(1, $crawler->filter('h1'));
         self::assertCount(1, $crawler->filter('main h1'));
+    }
+
+    public function test_a_landing_page_with_venues_gets_a_row_of_lean_cards_under_its_own_heading(): void
+    {
+        $this->withKind($this->inCanton(Canton::ZH, 5), VenueKind::Castle);
+
+        $crawler = $this->get('/');
+
+        // Only the castle page has venues here: one row, then the teasers (fewer than three rows).
+        self::assertCount(1, $crawler->filter('main section.home-row'));
+        self::assertCount(1, $crawler->filter('main section.home-row + .home-teasers'));
+        self::assertSame('/schloss', $crawler->filter('.home-row .home-section__link')->attr('href'));
+        self::assertStringContainsString('Alle anzeigen: ', $crawler->filter('.home-row .home-section__link')->text());
+
+        // The cards stand under the row's h2, so their titles are h3; each is a real link to its venue.
+        self::assertCount(5, $crawler->filter('.home-row__list > .home-row__card > article.card'));
+        self::assertCount(5, $crawler->filter('.home-row h3.card__title > a.card__link[href^="/location/"]'));
+        self::assertCount(0, $crawler->filter('.home-row h2.card__title'));
+        self::assertCount(0, $crawler->filter('.home-row__list[aria-hidden]'));
+
+        // No published guide: the professionals' section is left out. The map is not part of the page.
+        self::assertCount(0, $crawler->filter('.home-pros'));
+        self::assertCount(0, $crawler->filter('.home-map'));
+    }
+
+    public function test_without_a_row_the_teasers_still_show(): void
+    {
+        $crawler = $this->get('/');
+
+        self::assertCount(0, $crawler->filter('.home-row'));
+        self::assertCount(3, $crawler->filter('.home-teasers > .home-teaser'));
     }
 
     public function test_the_head_is_the_home_pages_own(): void

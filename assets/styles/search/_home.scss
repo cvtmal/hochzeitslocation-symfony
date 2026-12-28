@@ -161,10 +161,10 @@
     }
 }
 
-// A topic's row of venues: scrolls sideways, bleeding to the window's edge on a phone. The cards are drawn until the
-// real ones come: a photo and two lines of text.
+// A landing page's row of venues: the lean cards, scrolling sideways and bleeding to the window's edge on a phone.
+// The block padding keeps a card's focus ring inside the scroll box.
 .home-row {
-    gap: var(--space-16);
+    gap: var(--space-12);
     padding-bottom: var(--space-40);
 }
 
@@ -172,37 +172,19 @@
     display: flex;
     gap: var(--space-16);
     margin: 0 calc(var(--space-24) * -1);
-    padding: 0 var(--space-24);
+    padding: var(--space-4) var(--space-24);
     overflow-x: auto;
     list-style: none;
     scrollbar-width: none;
 }
 
+// min-width: a long tag line must not widen its card past the others.
 .home-row__card {
     flex: 0 0 11rem;
+    min-width: 0;
 
     @include bp.up(md) {
         flex-basis: 14rem;
-    }
-
-    &::before,
-    &::after {
-        content: '';
-        display: block;
-        background: var(--c-placeholder-ground);
-    }
-
-    &::before {
-        aspect-ratio: 1;
-        border-radius: var(--radius-image);
-    }
-
-    &::after {
-        width: 70%;
-        height: 2.25rem;
-        margin-top: var(--space-12);
-        border-radius: var(--radius-small);
-        background: linear-gradient(var(--c-placeholder-ground) 0 40%, transparent 40% 60%, var(--c-surface-alt) 60%);
     }
 }
 
@@ -258,8 +240,7 @@
     font-weight: var(--fw-semibold);
 }
 
-// The professionals' articles: three drawn cards (a photo, the title's two lines, the author's portrait and name)
-// until the real ones come. On a phone they scroll sideways.
+// The professionals' articles: the three newest guides as white cards. On a phone they scroll sideways.
 .home-pros__text {
     max-width: 40rem;
     color: var(--c-ink-muted);
@@ -269,110 +250,29 @@
     display: flex;
     gap: var(--space-24);
     margin: 0 calc(var(--space-24) * -1);
-    padding: 0 var(--space-24);
+    padding: var(--space-4) var(--space-24);
     overflow-x: auto;
     list-style: none;
     scrollbar-width: none;
+
+    // Three columns, so one or two guides keep a card's width.
+    @include bp.up(md) {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 .home-pros__card {
-    display: flex;
-    flex: 0 0 16rem;
-    flex-direction: column;
-
-    @include bp.up(md) {
-        flex: 1 1 0;
-    }
-
-    &::before,
-    &::after {
-        content: '';
-        display: block;
-    }
-
-    &::before {
-        aspect-ratio: 3 / 2;
-        border-radius: var(--radius-image);
-        background: var(--c-placeholder-ground);
-    }
-
-    &::after {
-        height: 3rem;
-        margin-top: var(--space-16);
-        border-radius: var(--radius-small);
-        background: linear-gradient(var(--c-placeholder-ground) 0 40%, transparent 40% 60%, var(--c-placeholder-ground) 60%);
-    }
-}
-
-.home-pros__author {
-    display: block;
-    order: 1;
-    width: 9rem;
-    height: 2.5rem;
-    margin-top: var(--space-16);
-    border-radius: var(--radius-pill);
-    background: radial-gradient(circle 1.25rem at 1.25rem 50%, var(--c-placeholder-ground) 99.5%, transparent), linear-gradient(transparent 0 35%, var(--c-surface-alt) 35% 65%, transparent 65%);
-}
-
-// The map's place: a frame at the map's later size, so nothing moves when the real map takes it.
-.home-map__frame {
-    position: relative;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: var(--space-12);
-    height: 20rem;
-    overflow: hidden;
+    flex: 0 0 18rem;
     padding: var(--space-24);
-    border-radius: var(--radius-card);
-    background:
-        radial-gradient(circle 11rem at 12% 0, var(--c-overlay-circle) 99.5%, transparent),
-        radial-gradient(circle 8rem at 92% 100%, var(--c-overlay-circle) 99.5%, transparent),
-        var(--c-surface-alt);
-    text-align: center;
+    border: 1px solid var(--c-line-soft);
+    border-radius: var(--radius-image);
+    background: var(--c-surface);
 
-    @include bp.up(md) {
-        height: 26rem;
+    .guide-card {
+        padding-bottom: 0;
+        border-bottom: 0;
     }
-
-    > .icon {
-        width: 3.5rem;
-        height: 3.5rem;
-        padding: .875rem;
-        border-radius: var(--radius-pill);
-        background: var(--c-surface-raised);
-        color: var(--c-accent-strong);
-    }
-
-    .btn {
-        background: var(--c-surface-raised);
-    }
-}
-
-.home-map__text {
-    margin: 0;
-    font-weight: var(--fw-semibold);
-}
-
-// Drawn only, until the map is real (home.html.twig).
-.home-map__switch {
-    display: flex;
-    margin: 0;
-    padding: var(--space-4);
-    border-radius: var(--radius-pill);
-    background: var(--c-surface-alt);
-    font-size: var(--fs-small);
-    font-weight: var(--fw-semibold);
-    line-height: var(--lh-small);
-}
-
-.home-map__option {
-    padding: var(--space-8) var(--space-16);
-    border-radius: var(--radius-pill);
-}
-
-.home-map__option--on {
-    background: var(--c-surface-raised);
 }
 
 // The 16 add to the section's 24: the board's 40 under this heading.

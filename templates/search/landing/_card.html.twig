@@ -1,11 +1,13 @@
 {#
     The lean landing card (#66, P7): `search/_card`'s classes and order, cut for a page that lists every match (250
     cards ≤ 60 KB gzip). One photo without the carousel embed. Include with `only`: card (a ListingCard), index (0-based;
-    0 = the LCP image, 1 = eager, default 99 = lazy). The photo link
+    0 = the LCP image, 1 = eager, default 99 = lazy), heading (the title's element, h1 to h6, default h2; the title
+    prints `h` and the level apart, as in `search/_card`). The photo link
     is aria-hidden (the title link is the card's one link), so the image is decorative and does not repeat the name. The
     Premium badge is `search/_card`'s (#65).
 #}
 {%- set index = index|default(99) -%}
+{%- set level = heading|default('h2')|slice(1) -%}
 {%- set photo = card.photos[0] ?? null -%}
 {%- set picture = photo ? card_picture(photo, card.name) : null -%}
 {%- set href = venue_path(card.slug) -%}
@@ -16,12 +18,12 @@
         </a>
     </div>
     <div class="card__body">
-        <h2 class="card__title">
+        <h{{ level }} class="card__title">
             {%- if card.package.hasBadge() -%}
             <span class="card__badges">{{ include('components/_badge.html.twig', {label: card.package|trans, variant: 'premium'}, with_context = false) }}</span>
             {%- endif -%}
             <a class="card__link" href="{{ href }}">{{ card.name }}</a>
-        </h2>
+        </h{{ level }}>
         {{ include('search/_card_facts.html.twig', {place: card.place}, with_context = false) }}
         {%- set style = card.styles[0] ?? null %}
         {%- if card.mainKind is not null or style is not null %}

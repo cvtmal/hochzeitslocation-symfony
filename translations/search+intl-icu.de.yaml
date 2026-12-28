@@ -161,15 +161,7 @@ home:
     # Keys are landing page slugs.
     rows:
         all: 'Alle anzeigen'
-        zuerich: 'Hochzeitslocations in Zürich'
-        am-see: 'Hochzeitslocations am See'
-        bodensee: 'Hochzeitslocations am Bodensee'
-        luzern: 'Hochzeitslocations in Luzern'
-        bern: 'Hochzeitslocations in Bern'
-        zuerichsee: 'Hochzeitslocations am Zürichsee'
-        basel: 'Hochzeitslocations in Basel'
-        schloss: 'Hochzeit im Schloss'
-        vierwaldstaettersee: 'Hochzeitslocations am Vierwaldstättersee'
+        all_of: ': {name}'
     teasers:
         nearby:
             title: 'Finde Locations in deiner Nähe'
@@ -184,12 +176,6 @@ home:
         heading: 'Empfehlungen von Hochzeitsprofis'
         text: 'Fotografinnen, Planer, Caterer und Floristinnen aus der Branche verraten dir, worauf es ankommt.'
         all: 'Alle Beiträge'
-    map:
-        heading: 'Premium-Locations auf der Karte'
-        premium: Premium
-        all: Alle
-        text: 'Sieh auf einen Blick, wo die Locations liegen.'
-        open: 'Karte öffnen'
     steps:
         heading: 'In vier Schritten zur Traumlocation'
         filter:

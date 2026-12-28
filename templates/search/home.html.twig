@@ -54,24 +54,8 @@
         </ul>
     </section>
 
-    {#- One row of venues per most-searched topic (Ahrefs, most searched first), each to its landing page. The cards are
-        drawings (aria-hidden) until the controller passes each page's venues (src): put real cards in their place, or
-        remove the rows, before this goes live. -#}
-    {%- for slug in ['zuerich', 'am-see', 'bodensee', 'luzern', 'bern', 'zuerichsee', 'basel', 'schloss', 'vierwaldstaettersee'] %}
-    {%- set row_title = ('home.rows.' ~ slug)|trans({}, 'search') %}
-    <section class="home-section home-section--flush home-row">
-        <div class="home-section__head">
-            <h2 class="home-section__title">{{ row_title }}</h2>
-            <a class="home-section__link" href="{{ landing_page_path(slug) }}">{{ 'home.rows.all'|trans({}, 'search') }}<span class="visually-hidden">: {{ row_title }}</span>{{ icon('chevron-right') }}</a>
-        </div>
-        <ul class="home-row__list" aria-hidden="true">
-            {%- for i in 1..6 %}
-            <li class="home-row__card"></li>
-            {%- endfor %}
-        </ul>
-    </section>
     {#- A breather between the lists: three pointers to the map near the visitor, the professionals' articles and the Merkliste. -#}
-    {%- if loop.index == 3 %}
+    {%- set teasers %}
     <ul class="home-section home-section--flush home-teasers">
         {%- for teaser in [
             {icon: 'map-pin', title: 'home.teasers.nearby.title'|trans({}, 'search'), label: 'home.teasers.nearby.button'|trans({}, 'search'), href: path('nearby')},
@@ -87,23 +71,26 @@
         </li>
         {%- endfor %}
     </ul>
-    {%- endif %}
-    {%- endfor %}
+    {%- endset %}
 
-    {#- The place of the map of venues, Premium first. Until the home page gets the pins and the Google Maps policy
-        (src and config), the frame links to the near-me page's map, and the Premium/Alle switch is a drawing
-        (aria-hidden, no behaviour): make it a real control together with the map, or remove it, before this goes live. -#}
-    <section class="home-section home-section--flush home-map">
+    {#- One row of venues per most-searched landing page (HomeController::ROW_PAGES), each to its page. A page without
+        a published venue has no row, so the teasers follow the third row or, with fewer, the last one. -#}
+    {%- for row in rows %}
+    <section class="home-section home-section--flush home-row">
         <div class="home-section__head">
-            <h2 class="home-section__title">{{ 'home.map.heading'|trans({}, 'search') }}</h2>
-            <p class="home-map__switch" aria-hidden="true"><span class="home-map__option home-map__option--on">{{ 'home.map.premium'|trans({}, 'search') }}</span><span class="home-map__option">{{ 'home.map.all'|trans({}, 'search') }}</span></p>
+            <h2 class="home-section__title">{{ row.label }}</h2>
+            <a class="home-section__link" href="{{ row.href }}">{{ 'home.rows.all'|trans({}, 'search') }}<span class="visually-hidden">{{ 'home.rows.all_of'|trans({name: row.label}, 'search') }}</span>{{ icon('chevron-right') }}</a>
         </div>
-        <div class="home-map__frame">
-            {{ icon('map-pin') }}
-            <p class="home-map__text">{{ 'home.map.text'|trans({}, 'search') }}</p>
-            {% include 'components/_button.html.twig' with {label: 'home.map.open'|trans({}, 'search'), variant: 'outline', href: path('nearby')} only %}
-        </div>
+        <ul class="home-row__list">
+            {%- for card in row.cards %}
+            <li class="home-row__card">{{ include('search/landing/_card.html.twig', {card: card, heading: 'h3'}, with_context = false) }}</li>
+            {%- endfor %}
+        </ul>
     </section>
+    {%- if loop.index == 3 or (loop.last and loop.length < 3) %}{{ teasers }}{% endif %}
+    {%- else %}
+    {{ teasers }}
+    {%- endfor %}
 
     <section class="home-band">
         <div class="home-section">
@@ -137,20 +124,21 @@
     </section>
     {%- endif %}
 
-    {#- The professionals' articles (the guides). The three cards are drawings (aria-hidden) until the controller
-        passes the newest guides (src): put real ones in their place, or remove them, before this goes live. -#}
+    {#- The professionals' articles: the newest guides. Without a published guide the section is left out. -#}
+    {%- if guides is not empty %}
     <section class="home-section home-section--flush home-pros">
         <div class="home-section__head">
             <h2 class="home-section__title">{{ 'home.pros.heading'|trans({}, 'search') }}</h2>
             <a class="home-section__link" href="{{ path('guides') }}">{{ 'home.pros.all'|trans({}, 'search') }}{{ icon('chevron-right') }}</a>
         </div>
         <p class="home-pros__text">{{ 'home.pros.text'|trans({}, 'search') }}</p>
-        <ul class="home-pros__list" aria-hidden="true">
-            {%- for i in 1..3 %}
-            <li class="home-pros__card"><span class="home-pros__author"></span></li>
+        <ul class="home-pros__list">
+            {%- for guide in guides %}
+            <li class="home-pros__card">{{ include('search/guide/_guide_card.html.twig', {guide: guide, heading: 'h3'}, with_context = false) }}</li>
             {%- endfor %}
         </ul>
     </section>
+    {%- endif %}
 
     <section class="home-section home-section--flush">
         <div class="home-cta">
