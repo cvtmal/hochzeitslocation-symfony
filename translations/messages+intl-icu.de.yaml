@@ -13,6 +13,7 @@ layout:
         favorites: Merkliste
         home: Startseite
         guides: Tipps von Profis
+        expert_reports: Profi-Empfehlungen
         # Keys are landing page slugs.
         page:
             zuerich: Zürich

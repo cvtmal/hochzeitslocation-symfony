@@ -47,7 +47,7 @@ final class GuideQuery
                 <<<'SQL'
                     SELECT g.slug, g.title, g.meta_description, g.h1, g.intro, g.body, g.criteria, g.list_heading, g.faq,
                            g.published_on, g.updated_at, a.slug AS author_slug, a.name AS author_name, a.role AS author_role,
-                           a.photo AS author_photo, g.video_url
+                           a.photo AS author_photo, a.link_url AS author_link_url, g.video_url
                     FROM guides g
                     JOIN authors a ON a.id = g.author_id
                     WHERE g.slug = :slug AND %s
@@ -77,6 +77,7 @@ final class GuideQuery
                 self::string($row['author_name']),
                 self::nullableString($row['author_role']),
                 AuthorPhoto::fromJson($row['author_photo']),
+                self::nullableString($row['author_link_url']),
             ),
             VideoLink::fromInput(self::nullableString($row['video_url'])),
         );

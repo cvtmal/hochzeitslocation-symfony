@@ -1,0 +1,123 @@
+{#
+    One Erfahrungsbericht, new or existing (#22). Context from `ExpertReportEditController`: report
+    (?ExpertReportEditorRow, null for a new one), form, stale (a 409 re-render), last_edit (?AuditLogRow).
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% form_theme form 'admin/form/theme.html.twig' %}
+
+{% set heading = report ? report.h1 : 'expert_reports.editor.new_title'|trans({}, 'cms') %}
+
+{% block title %}{{ heading }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_expert_reports') }}">{{ 'expert_reports.list.title'|trans({}, 'cms') }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ heading }}</li>
+{% endblock %}
+
+{% block page_header %}
+    {%- set subtitle = null -%}
+    {%- if last_edit -%}
+        {%- set when = last_edit.createdAt|swiss_date ~ ', ' ~ last_edit.createdAt|date('H:i', 'Europe/Zurich') -%}
+        {%- set subtitle = last_edit.actorName
+            ? 'editor.meta.edited_by'|trans({name: last_edit.actorName, date: when}, 'cms')
+            : 'editor.meta.edited_at'|trans({date: when}, 'cms') -%}
+    {%- endif -%}
+    {#- The public page answers only from its publication date on (Europe/Zurich); `publishedOn` is `Y-m-d`. -#}
+    {%- set live = report and report.publishedOn is not null and report.publishedOn <= 'now'|date('Y-m-d', 'Europe/Zurich') -%}
+    {% embed 'admin/components/_record_header.html.twig' with {title: heading, subtitle: subtitle, report: report, live: live} only %}
+        {% block actions %}
+            {% if live %}
+                {{ include('admin/components/_button.html.twig', {
+                    label: 'editor.action.website'|trans({}, 'cms'),
+                    icon: 'external-link',
+                    href: path('expert_report', {slug: report.slug}),
+                    attributes: {target: '_blank', rel: 'noopener'},
+                }, with_context = false) }}
+            {% endif %}
+            {% if report %}
+                {{ include('admin/components/_button.html.twig', {
+                    label: 'expert_reports.delete.action'|trans({}, 'cms'),
+                    variant: 'ghost',
+                    attributes: {commandfor: 'expert-report-delete', command: 'show-modal'},
+                }, with_context = false) }}
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}
+
+{% block main %}
+    {{ form_start(form, {attr: {id: 'expert-report-form', class: 'content-editor', novalidate: 'novalidate', 'data-unsaved-guard': ''}}) }}
+        {{ include('admin/components/_required_hint.html.twig', {}, with_context = false) }}
+        {% embed 'admin/components/_card.html.twig' with {title: 'expert_reports.editor.card.content'|trans({}, 'cms'), id: 'expert-report-content', editor_form: form, stale: stale, report: report} only %}
+            {% block body %}
+                {{ form_errors(editor_form) }}
+                {% if stale and report %}
+                    <p class="content-editor__stale"><a href="{{ path('admin_expert_reports_edit', {id: report.id}) }}">{{ 'text.error.stale_reload'|trans({}, 'cms') }}</a></p>
+                {% endif %}
+                <div class="form-grid">
+                    {{ form_row(editor_form.h1) }}
+                    {{ form_row(editor_form.slug) }}
+                    {{ form_row(editor_form.title) }}
+                    {{ form_row(editor_form.metaDescription) }}
+                </div>
+                {{ form_row(editor_form.videoUrl) }}
+                {{ form_row(editor_form.intro) }}
+                {{ form_row(editor_form.body) }}
+                <p class="muted"><a href="{{ path('admin_guides_images') }}" target="_blank" rel="noopener">{{ 'guides.editor.images_link'|trans({}, 'cms') }}</a></p>
+            {% endblock %}
+        {% endembed %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'expert_reports.editor.card.venue'|trans({}, 'cms'), id: 'expert-report-venue', editor_form: form, report: report} only %}
+            {% block body %}
+                {% if report %}
+                    <p><a href="{{ path('admin_locations_edit', {number: report.venueNumber}) }}">{{ report.venueName }}</a></p>
+                {% endif %}
+                {{ form_row(editor_form.venueNumber) }}
+                {{ form_row(editor_form.quote) }}
+            {% endblock %}
+        {% endembed %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'expert_reports.editor.card.cover'|trans({}, 'cms'), id: 'expert-report-cover', editor_form: form, report: report} only %}
+            {% block body %}
+                {% if report and report.hasCover %}
+                    <img src="{{ report.coverUrl }}" alt="{{ 'expert_reports.editor.current_cover'|trans({}, 'cms') }}" width="240">
+                    {{ form_row(editor_form.removeCover) }}
+                {% else %}
+                    <p class="muted">{{ 'expert_reports.editor.no_cover'|trans({}, 'cms') }}</p>
+                    {% do editor_form.removeCover.setRendered %}
+                {% endif %}
+                {{ form_row(editor_form.cover) }}
+            {% endblock %}
+        {% endembed %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'expert_reports.editor.card.publication'|trans({}, 'cms'), id: 'expert-report-publication', editor_form: form} only %}
+            {% block body %}
+                <div class="form-grid">
+                    {{ form_row(editor_form.authorId) }}
+                    {{ form_row(editor_form.publishedOn) }}
+                </div>
+            {% endblock %}
+            {% block foot %}
+                {{ include('admin/components/_button.html.twig', {label: 'editor.save'|trans({}, 'cms'), variant: 'primary', type: 'submit'}, with_context = false) }}
+            {% endblock %}
+        {% endembed %}
+    {{ form_end(form) }}
+
+    {% if report %}
+        {% embed 'admin/components/_modal.html.twig' with {
+            id: 'expert-report-delete',
+            title: 'expert_reports.delete.title'|trans({}, 'cms'),
+            close_label: 'expert_reports.delete.close'|trans({}, 'cms'),
+            danger: true,
+            report: report,
+        } only %}
+            {% block body %}<p>{{ 'expert_reports.delete.text'|trans({name: report.h1}, 'cms') }}</p>{% endblock %}
+            {% block footer %}
+                <form method="dialog"><button class="btn" autofocus>{{ 'expert_reports.delete.cancel'|trans({}, 'cms') }}</button></form>
+                <form method="post" action="{{ path('admin_expert_reports_delete', {id: report.id}) }}" id="expert-report-delete-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete-expert-report-' ~ report.id) }}">
+                    {{ include('admin/components/_button.html.twig', {label: 'expert_reports.delete.confirm'|trans({}, 'cms'), variant: 'danger', type: 'submit'}, with_context = false) }}
+                </form>
+            {% endblock %}
+        {% endembed %}
+    {% endif %}
+{% endblock %}

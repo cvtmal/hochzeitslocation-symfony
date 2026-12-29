@@ -2,7 +2,7 @@
 
 {#-
     An author's page (#80, R-39, D7): photo or initials, name, role, bio (Markdown), external link, their published
-    guides (GuideQuery::byAuthor), a link to /ueber-uns. ProfilePage with Person through author_jsonld().
+    guides (GuideQuery::byAuthor) and Erfahrungsberichte (ExpertReportQuery::byAuthor, #22), a link to /ueber-uns. ProfilePage with Person through author_jsonld().
 -#}
 {% set breadcrumb = [
     {name: 'breadcrumb.home'|trans({}, 'seo'), url: url('home')},
@@ -49,6 +49,16 @@
             <ul class="guides__list">
                 {%- for guide in guides %}
                 <li class="guides__item">{{ include('search/guide/_guide_card.html.twig', {guide: guide, heading: 'h3', show_author: false}, with_context = false) }}</li>
+                {%- endfor %}
+            </ul>
+        </section>
+        {%- endif %}
+        {%- if reports is not empty %}
+        <section class="author__reports" aria-labelledby="author-reports-title">
+            <h2 class="landing__heading" id="author-reports-title">{{ 'author.reports_heading'|trans({name: author.name}, 'search') }}</h2>
+            <ul class="guides__list">
+                {%- for report in reports %}
+                <li class="guides__item">{{ include('search/expert_report/_report_card.html.twig', {report: report, heading: 'h3', show_author: false}, with_context = false) }}</li>
                 {%- endfor %}
             </ul>
         </section>

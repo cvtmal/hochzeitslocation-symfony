@@ -13,7 +13,7 @@ use Symfony\Component\Routing\RouterInterface;
  */
 final class ReservedPaths
 {
-    public const array FIXED = ['konto', 'merkliste', 'impressum', 'datenschutz', 'agb', 'ratgeber', 'location', 'locations', 'in-meiner-naehe', 'fuer-locations', 'api', 'admin'];
+    public const array FIXED = ['konto', 'merkliste', 'impressum', 'datenschutz', 'agb', 'ratgeber', 'profi-empfehlungen', 'location', 'locations', 'in-meiner-naehe', 'fuer-locations', 'api', 'admin'];
 
     /**
      * Directories under public/ that the build, the asset mapper or the image pipeline fill.

@@ -19,7 +19,7 @@ paths:
 
 History and details: `docs/reference/module-history/search.md` (grep it, do not read it whole).
 
-Home page, listing `/locations`, filters, landing pages, near-me page, guides, curated list, similar venues, autocomplete endpoints.
+Home page, listing `/locations`, filters, landing pages, near-me page, guides, Profi-Empfehlungen, curated list, similar venues, autocomplete endpoints.
 
 #### Filter state (`ReadModel\SearchCriteria`)
 
@@ -57,7 +57,7 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, c
 #### Routes and old URLs
 
 - `listing_landing` (`/{slug}`) and `listing_landing_combo` (`/{region}/hochzeitssaal`) have `priority: -100` and must stay the last public routes, the only ones with a placeholder first segment (`LandingRoutesAreLastTest`). A new root route must not take a landing slug: see `ReservedPaths` in `### Shared`.
-- A landing page is a row of Cms's `landing_pages`, read by SQL in `LandingPageQuery` (Search never uses a Cms class; the same holds for `guides`, `authors` and `curated_list_entries`). It lists its stored selection without pagination; the request's query never changes the list, and the page's region wins over the criteria.
+- A landing page is a row of Cms's `landing_pages`, read by SQL in `LandingPageQuery` (Search never uses a Cms class; the same holds for `guides`, `expert_reports`, `authors` and `curated_list_entries`). It lists its stored selection without pagination; the request's query never changes the list, and the page's region wins over the criteria.
 - `LandingPageUrls` is the one slug → route mapping; in Twig `landing_page_path(slug)`.
 - A former slug answers one 301 through `currentSlugFor()` (asked only after `bySlug()` misses), never a chain. A two-segment slug must end in `hochzeitssaal`, or no route reaches it.
 - Only the clean `/locations` is indexable; every query, `page` included, is `noindex, follow` without canonical. A page past the last is a 404, never a redirect (S5).
@@ -118,6 +118,8 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, c
 - A guide whose stored query loses every value shows no venues; else it would list all of them.
 - A guide's body renders through `article_body` (`Search\Twig\ArticleBodyExtension`): `staff_markdown`, then each `bild:<basename>` image as a `<picture>` (`search/guide/_article_image`); an unknown one prints nothing. Its pattern reads CommonMark's own `<img>`, pinned in `ArticleBodyExtensionTest`. `staff_markdown` alone leaves a `bild:` address in the page, so a new article-like page uses `article_body`.
 - The video player is `components/_video.html.twig`, shared with the venue page: wrap it in an element with `data-venue-video` and load `js/venue-video.js`. A new place for videos updates `legal.privacy.videos.text`.
+- `/profi-empfehlungen` and `/profi-empfehlungen/{slug}` (#22, `ExpertReportQuery`) follow the guide: the same date rule, cache and 404s, the guide's classes and `article_body`. The page shows the video above the h1 and the card of its one venue, none while that is unpublished.
+- An author's page, `/ueber-uns` and the author sitemap count guides and Erfahrungsberichte (`AuthorQuery::PUBLISHED_ARTICLES`). The author's own website link is followed, on the author page and in the author box.
 - The curated list always answers 200; an unpublished venue drops its entry.
 - Staff text renders through `staff_markdown` or `content_block()`; style it with the mixin `staff-text.flow`. Without staff text a landing page builds fallbacks from its name.
 - A block with several default paragraphs (`HomeTextBlock`, `AboutTextBlock`) keeps them in `DEFAULT_PARAGRAPHS` (`ContentBlockPageDefault`), read by template and editor: add a paragraph there, not in the template. `listing.intro` shows only on the clean page 1.

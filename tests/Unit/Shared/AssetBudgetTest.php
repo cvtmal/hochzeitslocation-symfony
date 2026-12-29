@@ -29,6 +29,7 @@ final class AssetBudgetTest extends TestCase
         'favorites/merkliste.html.twig',
         'search/nearby.html.twig',
         'search/guide/show.html.twig',
+        'search/expert_report/show.html.twig',
         'site/offer/show.html.twig',
     ];
 

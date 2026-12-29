@@ -27,6 +27,9 @@ final class GuideSchemaTest extends KernelTestCase
 
     private const MEDIA_MIGRATION_FILE = 'migrations/Version20261229202037.php';
 
+    /** Its expert_reports (#22) point at authors, so it goes first and comes back last. */
+    private const REPORTS_MIGRATION_FILE = 'migrations/Version20261229220111.php';
+
     private const AUTHOR_ID = '019b1a00-0000-7000-8000-000000000001';
 
     private const GUIDE_ID = '019b1a00-0000-7000-8000-000000000002';
@@ -154,6 +157,7 @@ final class GuideSchemaTest extends KernelTestCase
      */
     public function test_down_reverses_up(): void
     {
+        $this->runMigration('down', self::REPORTS_MIGRATION_FILE);
         $this->runMigration('down', self::MEDIA_MIGRATION_FILE);
         self::assertNull($this->connection->fetchOne("SELECT to_regclass('article_images')"));
         $this->runMigration('up', self::MEDIA_MIGRATION_FILE);
@@ -166,6 +170,7 @@ final class GuideSchemaTest extends KernelTestCase
         $this->runMigration('up');
         self::assertSame('guides', $this->connection->fetchOne("SELECT to_regclass('guides')::text"));
         self::assertSame('authors', $this->connection->fetchOne("SELECT to_regclass('authors')::text"));
+        $this->runMigration('up', self::REPORTS_MIGRATION_FILE);
     }
 
     private function runMigration(string $direction, string $path = self::MIGRATION_FILE): void

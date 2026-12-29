@@ -15,6 +15,7 @@ final readonly class AuthorListRow
         public string $name,
         public ?string $role,
         public int $guideCount,
+        public int $reportCount,
     ) {
     }
 }

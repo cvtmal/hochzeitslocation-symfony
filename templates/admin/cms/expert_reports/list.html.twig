@@ -1,0 +1,57 @@
+{#
+    Profi-Empfehlungen (#22). Context from `ExpertReportListController`: rows list<ExpertReportListRow>, the last edited first.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ 'expert_reports.list.title'|trans({}, 'cms') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'expert_reports.list.title'|trans({}, 'cms') }}</li>
+{% endblock %}
+
+{% block page_actions %}
+    {{ include('admin/components/_button.html.twig', {label: 'expert_reports.list.authors'|trans({}, 'cms'), icon: 'users', href: path('admin_authors')}, with_context = false) }}
+    {{ include('admin/components/_button.html.twig', {label: 'article_images.title'|trans({}, 'cms'), href: path('admin_guides_images')}, with_context = false) }}
+    {{ include('admin/components/_button.html.twig', {label: 'expert_reports.list.new'|trans({}, 'cms'), variant: 'primary', icon: 'plus', href: path('admin_expert_reports_new')}, with_context = false) }}
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'expert_reports.list.title'|trans({}, 'cms') }} <span class="muted">{{ rows|length|swiss_number }}</span></h1>
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    {% embed 'admin/components/_table.html.twig' with {
+        label: 'expert_reports.list.table_label'|trans({}, 'cms'),
+        id: 'expert-report-list',
+        columns: [
+            {label: 'expert_reports.list.column.h1'|trans({}, 'cms')},
+            {label: 'expert_reports.list.column.venue'|trans({}, 'cms')},
+            {label: 'expert_reports.list.column.author'|trans({}, 'cms')},
+            {label: 'expert_reports.list.column.published_on'|trans({}, 'cms')},
+            {label: 'expert_reports.list.column.status'|trans({}, 'cms')},
+        ],
+        rows: rows,
+    } only %}
+        {% block rows %}
+            {% for row in rows %}
+                {% embed 'admin/components/_table_row.html.twig' with {row: row} only %}
+                    {% block cells %}
+                        <td><a class="block-list__link" href="{{ path('admin_expert_reports_edit', {id: row.id}) }}">{{ row.h1 }}</a></td>
+                        <td>{{ row.venueName }}</td>
+                        <td>{{ row.authorName }}</td>
+                        <td>{{ row.publishedOn ? row.publishedOn|swiss_date : '–' }}</td>
+                        <td>{{ include('admin/components/_pill.html.twig', {label: row.status|trans, tone: row.status.tone}, with_context = false) }}</td>
+                    {% endblock %}
+                {% endembed %}
+            {% endfor %}
+        {% endblock %}
+        {% block empty %}
+            {{ include('admin/components/_empty.html.twig', {icon: 'file-text', title: 'expert_reports.list.empty.title'|trans({}, 'cms')}, with_context = false) }}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

@@ -7,14 +7,17 @@ namespace App\Search\ReadModel;
 use Doctrine\DBAL\Connection;
 
 /**
- * The guides' authors (#80) on Cms's table `authors`, read by SQL (S21). An author's page exists
- * with or without a published guide; `/ueber-uns` and the sitemap list only authors with one
- * (published as GuideQuery means it).
+ * The authors of guides (#80) and Erfahrungsberichte (#22) on Cms's table `authors`, read by SQL
+ * (S21). An author's page exists with or without a published article; `/ueber-uns` and the sitemap
+ * list only authors with one (published as GuideQuery means it).
  */
 final class AuthorQuery
 {
-    private const string WITH_PUBLISHED_GUIDE = <<<'SQL'
-        EXISTS (SELECT 1 FROM guides g WHERE g.author_id = a.id AND g.published_on IS NOT NULL AND g.published_on <= :today)
+    /** Every published article's author and last change. */
+    private const string PUBLISHED_ARTICLES = <<<'SQL'
+        SELECT g.author_id, g.updated_at FROM guides g WHERE g.published_on IS NOT NULL AND g.published_on <= :today
+        UNION ALL
+        SELECT r.author_id, r.updated_at FROM expert_reports r WHERE r.published_on IS NOT NULL AND r.published_on <= :today
         SQL;
 
     public function __construct(private readonly Connection $connection)
@@ -43,14 +46,14 @@ final class AuthorQuery
     }
 
     /**
-     * The authors with at least one published guide, by name, for `/ueber-uns`.
+     * The authors with at least one published guide or Erfahrungsbericht, by name, for `/ueber-uns`.
      *
      * @return list<AuthorSummary>
      */
-    public function withPublishedGuides(\DateTimeImmutable $today): array
+    public function withPublishedArticles(\DateTimeImmutable $today): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            \sprintf('SELECT a.slug, a.name, a.role, a.photo FROM authors a WHERE %s ORDER BY a.name, a.slug', self::WITH_PUBLISHED_GUIDE),
+            \sprintf('SELECT a.slug, a.name, a.role, a.photo FROM authors a WHERE a.id IN (SELECT p.author_id FROM (%s) p) ORDER BY a.name, a.slug', self::PUBLISHED_ARTICLES),
             ['today' => GuideQuery::date($today)],
         );
 
@@ -66,22 +69,25 @@ final class AuthorQuery
     }
 
     /**
-     * The authors with a published guide and their page's last change, for the sitemap, by slug:
-     * the later of the author's `updated_at` and their newest published guide's, because the page
-     * lists those guides.
+     * The authors with a published article and their page's last change, for the sitemap, by slug:
+     * the later of the author's `updated_at` and their newest published article's, because the page
+     * lists those articles.
      *
      * @return list<array{slug: string, updatedAt: \DateTimeImmutable}>
      */
     public function sitemap(\DateTimeImmutable $today): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            <<<'SQL'
-                SELECT a.slug, GREATEST(a.updated_at, max(g.updated_at)) AS updated_at
-                FROM authors a
-                JOIN guides g ON g.author_id = a.id AND g.published_on IS NOT NULL AND g.published_on <= :today
-                GROUP BY a.id, a.slug, a.updated_at
-                ORDER BY a.slug
-                SQL,
+            \sprintf(
+                <<<'SQL'
+                    SELECT a.slug, GREATEST(a.updated_at, max(p.updated_at)) AS updated_at
+                    FROM authors a
+                    JOIN (%s) p ON p.author_id = a.id
+                    GROUP BY a.id, a.slug, a.updated_at
+                    ORDER BY a.slug
+                    SQL,
+                self::PUBLISHED_ARTICLES,
+            ),
             ['today' => GuideQuery::date($today)],
         );
 

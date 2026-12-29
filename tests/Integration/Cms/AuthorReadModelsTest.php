@@ -8,28 +8,36 @@ use App\Cms\ReadModel\AuthorChoices;
 use App\Cms\ReadModel\AuthorEditorQuery;
 use App\Cms\ReadModel\AuthorList;
 use App\Cms\ReadModel\AuthorListRow;
+use App\Factory\VenueFactory;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The back office's author read models (#80) against `app_test`: the list with its guide count, the editor's
+ * The back office's author read models (#80) against `app_test`: the list with its guide and report counts, the editor's
  * row with the stale token and the photo URL from the stored basename, the guide form's choices.
  */
 final class AuthorReadModelsTest extends KernelTestCase
 {
+    use Factories;
     use RollsBackDatabase;
 
     private const string TONI = '01890000-0000-7000-8000-000000000001';
     private const string ANNA = '01890000-0000-7000-8000-000000000002';
 
-    public function test_the_list_is_by_name_with_the_number_of_guides(): void
+    public function test_the_list_is_by_name_with_the_number_of_guides_and_reports(): void
     {
         $this->seed();
+        $venue = VenueFactory::createOne();
+        $this->connection->executeStatement(
+            "INSERT INTO expert_reports (id, slug, h1, venue_id, author_id) VALUES ('01890000-0000-7000-8000-0000000000b1', 'bericht', 'Titel', ?, ?)",
+            [$venue->id(), self::ANNA],
+        );
 
         self::assertEquals(
             [
-                new AuthorListRow(self::ANNA, 'anna', 'Anna', null, 0),
-                new AuthorListRow(self::TONI, 'toni', 'Toni', 'Redaktion', 2),
+                new AuthorListRow(self::ANNA, 'anna', 'Anna', null, 0, 1),
+                new AuthorListRow(self::TONI, 'toni', 'Toni', 'Redaktion', 2, 0),
             ],
             (new AuthorList($this->connection))->all(),
         );

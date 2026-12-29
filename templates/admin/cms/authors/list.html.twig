@@ -32,6 +32,7 @@
             {label: 'authors.list.column.slug'|trans({}, 'cms')},
             {label: 'authors.list.column.role'|trans({}, 'cms')},
             {label: 'authors.list.column.guides'|trans({}, 'cms')},
+            {label: 'authors.list.column.reports'|trans({}, 'cms')},
         ],
         rows: rows,
     } only %}
@@ -43,6 +44,7 @@
                         <td class="muted">{{ row.slug }}</td>
                         <td>{{ row.role }}</td>
                         <td>{{ row.guideCount|swiss_number }}</td>
+                        <td>{{ row.reportCount|swiss_number }}</td>
                     {% endblock %}
                 {% endembed %}
             {% endfor %}

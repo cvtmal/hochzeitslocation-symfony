@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Search\Controller;
 
 use App\Search\ReadModel\AuthorQuery;
+use App\Search\ReadModel\ExpertReportQuery;
 use App\Search\ReadModel\GuideQuery;
 use App\Shared\Http\PublicCache;
 use Psr\Clock\ClockInterface;
@@ -13,9 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * An author of the guides (#80, R-39, D8): photo, role, bio and their published guides. An
- * unknown author is a 404; a 200 is cached until the next Zurich midnight (P2), because the list
- * of guides changes on a guide's publication day.
+ * An author (#80, R-39, D8): photo, role, bio, their published guides and Erfahrungsberichte
+ * (#22). An unknown author is a 404; a 200 is cached until the next Zurich midnight (P2), because
+ * the lists change on an article's publication day.
  */
 final class AuthorController extends AbstractController
 {
@@ -24,6 +25,7 @@ final class AuthorController extends AbstractController
     public function __construct(
         private readonly AuthorQuery $authors,
         private readonly GuideQuery $guides,
+        private readonly ExpertReportQuery $reports,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -40,6 +42,7 @@ final class AuthorController extends AbstractController
         return $this->render('search/guide/author.html.twig', [
             'author' => $author,
             'guides' => $this->guides->byAuthor($author->slug, $now),
+            'reports' => $this->reports->byAuthor($author->slug, $now),
         ])->setCache(PublicCache::listing($now));
     }
 }

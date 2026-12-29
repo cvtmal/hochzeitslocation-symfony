@@ -1,0 +1,21 @@
+{#
+    One Erfahrungsbericht in a list (#22): the cover, its h1 as the link, the meta description as plain text, then
+    author, role and date. Include with `only`: report (ExpertReportSummary), heading (h2 to h6, default h2),
+    show_author (default true; false on the author's own page). The cover is decorative.
+#}
+{%- set level = heading|default('h2')|slice(1) -%}
+<article class="guide-card expert-report-card">
+    {%- if report.cover is not null %}
+    <div class="expert-report-card__cover">{{ include('search/guide/_article_image.html.twig', {image: report.cover, alt: ''}, with_context = false) }}</div>
+    {%- endif %}
+    <h{{ level }} class="guide-card__title"><a class="guide-card__link" href="{{ path('expert_report', {slug: report.slug}) }}">{{ report.h1 }}</a></h{{ level }}>
+    {%- if report.metaDescription is not null and report.metaDescription|trim is not empty %}
+    <p class="guide-card__summary">{{ report.metaDescription }}</p>
+    {%- endif %}
+    <p class="guide-card__meta">
+        {%- if show_author ?? true -%}
+        <span class="guide-card__author">{{ 'guide.by'|trans({name: report.authorName}, 'search') }}{% if report.authorRole is not null %}, {{ report.authorRole }}{% endif %}</span><span class="guide-card__separator" aria-hidden="true">{{ 'guide.separator'|trans({}, 'search') }}</span>
+        {%- endif -%}
+        <time datetime="{{ report.publishedOn.format('Y-m-d') }}">{{ report.publishedOn|swiss_date }}</time>
+    </p>
+</article>

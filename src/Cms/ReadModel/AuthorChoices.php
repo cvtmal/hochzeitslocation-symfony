@@ -7,7 +7,7 @@ namespace App\Cms\ReadModel;
 use Doctrine\DBAL\Connection;
 
 /**
- * The authors a guide may name (#80), for the guide form's select: name → id, by name.
+ * The authors a guide (#80) or an Erfahrungsbericht (#22) may name, for the forms' select: name → id, by name.
  */
 final class AuthorChoices
 {

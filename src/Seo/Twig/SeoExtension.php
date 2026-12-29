@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Seo\Twig;
 
 use App\Search\ReadModel\AuthorView;
+use App\Search\ReadModel\ExpertReportView;
 use App\Search\ReadModel\GuideView;
 use App\Search\ReadModel\LandingFooter;
 use App\Search\ReadModel\LandingPageView;
@@ -13,6 +14,7 @@ use App\Search\ReadModel\SearchCriteria;
 use App\Seo\AboutPageJsonLd;
 use App\Seo\ArticleJsonLd;
 use App\Seo\BreadcrumbJsonLd;
+use App\Seo\ExpertReportMeta;
 use App\Seo\FaqPageJsonLd;
 use App\Seo\GuideMeta;
 use App\Seo\HomeMeta;
@@ -53,6 +55,8 @@ use Twig\Attribute\AsTwigFunction;
  * - `guide_seo(guide)`: the PageMeta of a guide (#80); `guide_jsonld(guide)` its Article,
  *   `author_jsonld(author)` an author page's ProfilePage with the Person, `about_jsonld()` the
  *   AboutPage of `/ueber-uns`. The Organization they reference stays in `site_jsonld()` alone.
+ * - `expert_report_seo(report)`, `expert_report_jsonld(report)`: the same two for an Erfahrungsbericht
+ *   (#22), the Article with the cover as its image.
  */
 final class SeoExtension
 {
@@ -74,6 +78,7 @@ final class SeoExtension
         private readonly LandingFooter $landingFooter,
         private readonly TranslatorInterface $translator,
         private readonly GuideMeta $guideMeta,
+        private readonly ExpertReportMeta $expertReportMeta,
     ) {
     }
 
@@ -196,6 +201,24 @@ final class SeoExtension
             $this->urls->generate('guide', ['slug' => $guide->slug], UrlGeneratorInterface::ABSOLUTE_URL),
             $this->urls->generate('guide_author', ['slug' => $guide->author->slug], UrlGeneratorInterface::ABSOLUTE_URL),
             $this->home(),
+        ));
+    }
+
+    #[AsTwigFunction('expert_report_seo')]
+    public function expertReportSeo(ExpertReportView $report): PageMeta
+    {
+        return $this->expertReportMeta->for($report);
+    }
+
+    #[AsTwigFunction('expert_report_jsonld', isSafe: ['html'])]
+    public function expertReportJsonLd(ExpertReportView $report): string
+    {
+        return JsonLdScript::render(ArticleJsonLd::build(
+            $report,
+            $this->urls->generate('expert_report', ['slug' => $report->slug], UrlGeneratorInterface::ABSOLUTE_URL),
+            $this->urls->generate('guide_author', ['slug' => $report->author->slug], UrlGeneratorInterface::ABSOLUTE_URL),
+            $this->home(),
+            null === $report->cover ? null : $this->urlHelper->getAbsoluteUrl($report->cover->shareImage()->url),
         ));
     }
 

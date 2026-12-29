@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Application\Seo;
 
 use App\Cms\Command\SaveAuthor;
+use App\Cms\Command\SaveExpertReport;
 use App\Cms\Command\SaveGuide;
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
@@ -242,6 +243,37 @@ final class SitemapTest extends WebTestCase
         }
     }
 
+    public function test_published_reports_and_their_authors_are_listed_and_drafts_are_not(): void
+    {
+        $clock = self::getContainer()->get(ClockInterface::class);
+        self::assertInstanceOf(ClockInterface::class, $clock);
+        $today = $clock->now()->setTimezone(new \DateTimeZone('Europe/Zurich'));
+        $venue = DetailVenues::minimal();
+        $dj = $this->saveAuthor('dj-test');
+        foreach (['moschti' => $today->format('Y-m-d'), 'entwurf' => null, 'morgen' => $today->modify('+1 day')->format('Y-m-d')] as $slug => $publishedOn) {
+            $this->bus()->dispatch(new SaveExpertReport(null, $slug, null, null, 'Bericht '.$slug, null, 'Text.', null, null, $venue->number(), $dj, $publishedOn));
+        }
+        $this->connection->executeStatement("UPDATE authors SET updated_at = '2026-01-01 10:00:00+00'");
+        $this->connection->executeStatement("UPDATE expert_reports SET updated_at = '2026-03-01 10:00:00+00'");
+
+        $lastmods = $this->lastmods($this->fetch('/sitemap-pages.xml'));
+
+        $expected = [
+            'http://localhost/ratgeber/autor/dj-test',
+            'http://localhost/profi-empfehlungen',
+            'http://localhost/profi-empfehlungen/moschti',
+        ];
+        foreach ($expected as $loc) {
+            self::assertSame('2026-03-01T10:00:00+00:00', $lastmods[$loc] ?? null, $loc);
+            $this->client->request('GET', $loc);
+            self::assertResponseIsSuccessful($loc);
+        }
+        self::assertArrayNotHasKey('http://localhost/ratgeber', $lastmods);
+        foreach (['entwurf', 'morgen'] as $hidden) {
+            self::assertArrayNotHasKey('http://localhost/profi-empfehlungen/'.$hidden, $lastmods);
+        }
+    }
+
     public function test_without_a_published_guide_the_guide_index_is_not_listed(): void
     {
         $this->saveGuide('entwurf', $this->saveAuthor('vera-entwurf'), null);
@@ -249,6 +281,7 @@ final class SitemapTest extends WebTestCase
         $lastmods = $this->lastmods($this->fetch('/sitemap-pages.xml'));
 
         self::assertArrayNotHasKey('http://localhost/ratgeber', $lastmods);
+        self::assertArrayNotHasKey('http://localhost/profi-empfehlungen', $lastmods);
         self::assertArrayNotHasKey('http://localhost/ratgeber/autor/vera-entwurf', $lastmods);
         self::assertArrayHasKey('http://localhost/ueber-uns', $lastmods);
     }

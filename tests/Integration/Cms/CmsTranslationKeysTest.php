@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Cms;
 
 use App\Admin\ValueObject\AuditActorType;
+use App\Cms\Command\DeleteExpertReport;
 use App\Cms\Command\DeleteGuide;
 use App\Cms\Command\SaveAuthor;
+use App\Cms\Command\SaveExpertReport;
 use App\Cms\Command\SaveGuide;
 use App\Cms\Command\UploadArticleImage;
 use App\Cms\ReadModel\VenueEdit;
@@ -126,6 +128,7 @@ final class CmsTranslationKeysTest extends KernelTestCase
             ChangeVenueGooglePlace::class, AssignVenueGooglePlace::class, ChangeVenueRegions::class,
             ChangeVenuePrices::class, ChangeVenueWeddingPackages::class, ChangeVenueStory::class, ChangeVenuePartners::class,
             SaveGuide::class, DeleteGuide::class, SaveAuthor::class, UploadArticleImage::class,
+            SaveExpertReport::class, DeleteExpertReport::class,
         ];
         foreach ($commands as $command) {
             $keys[] = 'history.command.'.substr($command, strrpos($command, '\\') + 1);

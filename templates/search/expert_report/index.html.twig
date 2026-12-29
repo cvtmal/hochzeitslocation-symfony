@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+
+{#-
+    /profi-empfehlungen (#22): every published Erfahrungsbericht, newest first (ExpertReportQuery::published), as
+    `_report_card`s; an empty state while there is none.
+-#}
+{% set breadcrumb = [
+    {name: 'breadcrumb.home'|trans({}, 'seo'), url: url('home')},
+    {name: 'expert_reports.breadcrumb'|trans({}, 'search')},
+] %}
+
+{% block title %}{{ 'expert_reports.title'|trans({}, 'search') }}{% endblock %}
+
+{% block meta %}<meta name="description" content="{{ 'expert_reports.meta_description'|trans({}, 'search') }}">{% endblock %}
+
+{% block canonical %}<link rel="canonical" href="{{ url('expert_reports') }}">{% endblock %}
+
+{% block jsonld %}{{ parent() }}{{ breadcrumb_jsonld(breadcrumb) }}{% endblock %}
+
+{% block hero %}
+    <section class="listing-hero landing-hero guide-hero" aria-labelledby="expert-reports-title">
+        <div class="container">
+            {{ include('components/_breadcrumb.html.twig', {items: breadcrumb, label: 'landing.breadcrumb_label'|trans({}, 'search')}, with_context = false) }}
+            <h1 class="listing-hero__title" id="expert-reports-title">{{ 'expert_reports.heading'|trans({}, 'search') }}</h1>
+            <div class="listing-hero__intro"><p>{{ 'expert_reports.intro'|trans({}, 'search') }}</p></div>
+        </div>
+    </section>
+{% endblock %}
+
+{% block main %}
+    <div class="guide guides container">
+        {%- if reports is empty %}
+        <p class="guides__empty">{{ 'expert_reports.empty'|trans({}, 'search') }}</p>
+        {%- else %}
+        <ul class="guides__list">
+            {%- for report in reports %}
+            <li class="guides__item">{{ include('search/expert_report/_report_card.html.twig', {report: report}, with_context = false) }}</li>
+            {%- endfor %}
+        </ul>
+        {%- endif %}
+    </div>
+{% endblock %}

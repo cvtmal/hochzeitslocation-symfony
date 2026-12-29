@@ -14,8 +14,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Adds the Ratgeber (#80) to `/sitemap-pages.xml`: `/ratgeber` once a guide is published, with the newest guide's
- * `updated_at`; every published guide; every author with a published guide (the later of the author's and their
- * newest guide's change, since the author page lists the guides); and `/ueber-uns` without `lastmod`, like
+ * `updated_at`; every published guide; every author with a published guide or Erfahrungsbericht (the later of the
+ * author's and their newest article's change, since the author page lists them); and `/ueber-uns` without `lastmod`, like
  * `/fuer-locations`. Drafts and guides dated after today stay out. The priority puts them after the partner pages (-20).
  */
 #[AsTaggedItem(priority: -30)]

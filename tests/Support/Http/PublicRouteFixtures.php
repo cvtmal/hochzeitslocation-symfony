@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Support\Http;
 
 use App\Cms\Command\SaveAuthor;
+use App\Cms\Command\SaveExpertReport;
 use App\Cms\Command\SaveGuide;
 use App\Factory\VenueSlugHistoryFactory;
 use App\Geo\ValueObject\Canton;
@@ -23,7 +24,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 /**
  * The data every public route answers from: a rich venue with a history slug, an unpublished one,
  * and venues enough for the landing pages `zuerich` (region) and `schloss` (kind, #66), their
- * regions assigned through the bus, and an author with a guide published the day before (#80), saved
+ * regions assigned through the bus, and an author with a guide (#80) and a report (#22) published the day before, saved
  * through the Cms commands. Run it inside the test's rolled-back transaction.
  * The clock freezes two hours before a Zurich midnight, so a listing's lifetime is known.
  */
@@ -36,10 +37,11 @@ trait PublicRouteFixtures
     private const FILL_STARTED = '2026-10-30 21:58:00 Europe/Zurich';
     private const HISTORY_SLUG = 'altes-schloss-seeblick';
     private const GUIDE_SLUG = 'trauung-test';
+    private const REPORT_SLUG = 'bericht-test';
     private const AUTHOR_SLUG = 'toni-test';
 
     /**
-     * @return array{number: int, gone: string, kind: string, started: string, guide: string, author: string}
+     * @return array{number: int, gone: string, kind: string, started: string, guide: string, report: string, author: string}
      */
     private function seedPublicRoutes(): array
     {
@@ -68,6 +70,10 @@ trait PublicRouteFixtures
             null, self::GUIDE_SLUG, null, null, 'Trauung im Test', null, "## Ablauf\n\nText.", ['canton' => 'zh'], null, [], $author,
             new \DateTimeImmutable(self::FROZEN_NOW)->modify('-1 day')->format('Y-m-d'),
         ));
+        $bus->dispatch(new SaveExpertReport(
+            null, self::REPORT_SLUG, null, null, 'Bericht im Test', null, 'Text.', null, null, $venue->number(), $author,
+            new \DateTimeImmutable(self::FROZEN_NOW)->modify('-1 day')->format('Y-m-d'),
+        ));
 
         return [
             'number' => $venue->number(),
@@ -75,6 +81,7 @@ trait PublicRouteFixtures
             'kind' => 'schloss',
             'started' => InquiryFormFields::tokenFrom(self::FILL_STARTED),
             'guide' => self::GUIDE_SLUG,
+            'report' => self::REPORT_SLUG,
             'author' => self::AUTHOR_SLUG,
         ];
     }

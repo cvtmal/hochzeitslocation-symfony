@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Seo;
 
 use App\Search\ReadModel\AuthorSummary;
+use App\Search\ReadModel\ExpertReportView;
 use App\Search\ReadModel\GuideView;
 use App\Seo\ArticleJsonLd;
 use PHPUnit\Framework\TestCase;
@@ -41,6 +42,19 @@ final class ArticleJsonLdTest extends TestCase
     {
         self::assertArrayNotHasKey('description', ArticleJsonLd::build(self::guide(null), self::URL, self::AUTHOR_URL, self::HOME));
         self::assertArrayNotHasKey('description', ArticleJsonLd::build(self::guide('  '), self::URL, self::AUTHOR_URL, self::HOME));
+    }
+
+    public function test_an_erfahrungsbericht_carries_its_image(): void
+    {
+        $guide = self::guide(null);
+        $report = new ExpertReportView('moschti', null, null, 'Heiraten in der Moschti', null, 'Text.', null, null, 12, $guide->publishedOn, $guide->updatedAt, $guide->author);
+
+        $data = ArticleJsonLd::build($report, 'https://example.ch/profi-empfehlungen/moschti', self::AUTHOR_URL, self::HOME, 'https://example.ch/media/articles/a-1280.jpg');
+
+        self::assertSame('Heiraten in der Moschti', $data['headline']);
+        self::assertSame('https://example.ch/media/articles/a-1280.jpg', $data['image']);
+        self::assertSame('https://example.ch/profi-empfehlungen/moschti', $data['mainEntityOfPage']);
+        self::assertArrayNotHasKey('image', ArticleJsonLd::build($report, self::URL, self::AUTHOR_URL, self::HOME));
     }
 
     private static function guide(?string $metaDescription): GuideView

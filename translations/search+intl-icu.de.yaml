@@ -286,11 +286,26 @@ guide:
     author_box:
         label: Geschrieben von
         more: 'Mehr über {name}'
+        website: 'Website von {name}'
 author:
     title: '{name} | Ratgeber | Hochzeitslocation'
-    meta_description: '{name} schreibt im Ratgeber von hochzeitslocation.ch.'
+    meta_description: '{name} schreibt auf hochzeitslocation.ch.'
     link: Website
     guides_heading: 'Beiträge von {name}'
+    reports_heading: 'Erfahrungsberichte von {name}'
+# #22: Profi-Empfehlungen; one post is an «Erfahrungsbericht».
+expert_reports:
+    title: 'Profi-Empfehlungen: Hochzeitslocations | Hochzeitslocation'
+    meta_description: 'DJs, Fotograf:innen und andere Hochzeitsprofis stellen Hochzeitslocations in der Schweiz vor, die sie von ihrer Arbeit kennen.'
+    heading: Profi-Empfehlungen
+    intro: 'Hochzeitsprofis stellen Locations vor, die sie von ihrer Arbeit kennen.'
+    breadcrumb: Profi-Empfehlungen
+    empty: 'Hier erscheinen bald die ersten Erfahrungsberichte.'
+    footer_link: Profi-Empfehlungen
+expert_report:
+    video:
+        label: Video zum Erfahrungsbericht
+    venue_heading: Die Location
 about:
     title: 'Über uns | Hochzeitslocation'
     meta_description: 'Wer hinter hochzeitslocation.ch steht, wie die Plattform Geld verdient und wie du uns erreichst.'
