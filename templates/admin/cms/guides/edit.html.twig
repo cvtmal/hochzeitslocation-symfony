@@ -64,7 +64,9 @@
                     {{ form_row(editor_form.metaDescription) }}
                 </div>
                 {{ form_row(editor_form.intro) }}
+                {{ form_row(editor_form.videoUrl) }}
                 {{ form_row(editor_form.body) }}
+                <p class="muted"><a href="{{ path('admin_guides_images') }}" target="_blank" rel="noopener">{{ 'guides.editor.images_link'|trans({}, 'cms') }}</a></p>
             {% endblock %}
         {% endembed %}
         {% embed 'admin/components/_card.html.twig' with {title: 'guides.editor.card.venues'|trans({}, 'cms'), id: 'guide-venues', editor_form: form} only %}

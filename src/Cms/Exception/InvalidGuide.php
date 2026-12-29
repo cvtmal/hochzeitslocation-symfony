@@ -9,7 +9,7 @@ use App\Shared\Exception\DomainException;
 /**
  * A guide (#80) cannot be saved as given. A taken slug has its own exception, GuideSlugTaken.
  * `field` names the value refused (`slug`, `title`, `meta description`, `h1`, `intro`, `body`,
- * `list heading`, `criteria`, `faq`, `author`, `published on`), so the editor can show the
+ * `list heading`, `criteria`, `faq`, `author`, `published on`, `video`), so the editor can show the
  * error beside it.
  */
 final class InvalidGuide extends DomainException
@@ -69,5 +69,10 @@ final class InvalidGuide extends DomainException
     public static function publishedOn(string $value): self
     {
         return new self(\sprintf('The publication date "%s" of a guide is not a date of the form YYYY-MM-DD.', $value), 'published on');
+    }
+
+    public static function videoUrl(): self
+    {
+        return new self('The video of a guide must be a link to a YouTube or Vimeo video.', 'video');
     }
 }

@@ -78,7 +78,7 @@ legal:
         videos:
             title: Videos von YouTube und Vimeo
             # TODO owner: check the YouTube (Google Ireland) and Vimeo controllers and addresses against their privacy policies before go-live (#77); quotes the button detail.video.load, pinned by LegalPagesTest.
-            text: Auf der Seite einer Location kann ein Video von YouTube (Google Ireland Limited) oder Vimeo (Vimeo.com, Inc., USA) erscheinen. Wir laden es erst, wenn du auf «Video abspielen» klickst; vorher wird nichts an YouTube oder Vimeo übertragen. Mit dem Klick ruft dein Browser das Video direkt beim Anbieter ab; dabei erhält er deine IP-Adresse und die Adresse unserer Website und kann Cookies setzen.
+            text: Auf der Seite einer Location oder eines Beitrags kann ein Video von YouTube (Google Ireland Limited) oder Vimeo (Vimeo.com, Inc., USA) erscheinen. Wir laden es erst, wenn du auf «Video abspielen» klickst; vorher wird nichts an YouTube oder Vimeo übertragen. Mit dem Klick ruft dein Browser das Video direkt beim Anbieter ab; dabei erhält er deine IP-Adresse und die Adresse unserer Website und kann Cookies setzen.
         links:
             title: Links zu anderen Anbietern
             text: 'Die Seiten der Locations verlinken auf deren Websites und Instagram-Profile, das Teilen über WhatsApp führt zu WhatsApp. Der Link «Auf Google Maps öffnen» auf der Seite einer Location führt zu Google Maps. Diese Dienste werden erst geladen, wenn du den Link anklickst; ab dann gelten ihre Datenschutzbestimmungen.'

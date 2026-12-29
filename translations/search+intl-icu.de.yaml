@@ -278,6 +278,10 @@ guide:
     list:
         heading: Passende Locations
         all: '{count, plural, one {Die passende Location ansehen} other {Alle {formatted} passenden Locations ansehen}}'
+    # #24.6: the player's own strings are `detail.video.*` in `venues`, as on a venue's page.
+    video:
+        label: Video zum Beitrag
+        frame_title: 'Video zu «{title}»'
     author_box:
         label: Geschrieben von
         more: 'Mehr über {name}'

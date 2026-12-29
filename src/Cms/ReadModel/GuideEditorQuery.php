@@ -16,7 +16,7 @@ final class GuideEditorQuery
     private const string SQL = <<<'SQL'
         SELECT g.id, g.slug, g.title, g.meta_description, g.h1, g.intro, g.body, g.criteria,
                g.list_heading, g.faq, g.author_id, to_char(g.published_on, 'YYYY-MM-DD') AS published_on,
-               EXTRACT(EPOCH FROM g.updated_at)::bigint AS loaded_at
+               g.video_url, EXTRACT(EPOCH FROM g.updated_at)::bigint AS loaded_at
         FROM guides g
         WHERE g.id = :id
         SQL;
@@ -50,6 +50,7 @@ final class GuideEditorQuery
             (string) $row['author_id'],
             self::nullableString($row['published_on']),
             (string) $row['loaded_at'],
+            self::nullableString($row['video_url']),
         );
     }
 

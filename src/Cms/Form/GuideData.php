@@ -30,6 +30,8 @@ final class GuideData
     public const int BODY_MAX = 50000;
     public const int LIST_HEADING_MAX = 120;
     public const int CRITERIA_MAX = 2000;
+    /** Room for a pasted link's other parameters; the stored canonical link is far shorter. */
+    public const int VIDEO_URL_MAX = 500;
     public const int FAQ_MAX = 20;
     /** Blank FAQ rows offered below the stored entries. */
     public const int BLANK_ROWS = 3;
@@ -71,6 +73,10 @@ final class GuideData
     /** `Y-m-d`; empty: a draft. */
     public ?string $publishedOn = null;
 
+    /** Any link VideoLink reads; an unreadable one is `SaveGuideHandler`'s refusal. */
+    #[Assert\Length(max: self::VIDEO_URL_MAX, maxMessage: 'cms.venue.too_long')]
+    public ?string $videoUrl = null;
+
     /** @var array<int, GuideFaqRowData> */
     #[Assert\Valid]
     public array $faqRows = [];
@@ -103,6 +109,7 @@ final class GuideData
         $data->listHeading = $row->listHeading;
         $data->authorId = $row->authorId;
         $data->publishedOn = $row->publishedOn;
+        $data->videoUrl = $row->videoUrl;
 
         return $data;
     }
@@ -146,6 +153,7 @@ final class GuideData
             (string) $this->authorId,
             null === $this->publishedOn || '' === trim($this->publishedOn) ? null : $this->publishedOn,
             null === $id ? null : $this->token(),
+            $this->videoUrl,
         );
     }
 

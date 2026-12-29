@@ -22,6 +22,7 @@ final readonly class SaveGuide implements AuditableCommand
      * @param string       $authorId    `authors.id`
      * @param string|null  $publishedOn `Y-m-d`; null: a draft
      * @param string|null  $loadedAt    `guides.updated_at` in Unix seconds when the guide was read; null: no stale check
+     * @param string|null  $videoUrl    a link to a YouTube or Vimeo video in any form VideoLink::fromInput() reads; empty: none
      */
     public function __construct(
         public ?string $id,
@@ -37,6 +38,7 @@ final readonly class SaveGuide implements AuditableCommand
         public string $authorId,
         public ?string $publishedOn,
         public ?string $loadedAt = null,
+        public ?string $videoUrl = null,
     ) {
     }
 

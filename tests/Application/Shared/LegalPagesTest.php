@@ -258,7 +258,8 @@ final class LegalPagesTest extends WebTestCase
         $translator = self::getContainer()->get(TranslatorInterface::class);
         self::assertInstanceOf(TranslatorInterface::class, $translator);
 
-        // #77: the sentence quotes the video facade's button, so it must follow it.
+        // #77: the sentence quotes the video facade's button, so it must follow it; #24.6: guides show videos too.
+        self::assertStringContainsString('Auf der Seite einer Location oder eines Beitrags kann ein Video von YouTube', $text);
         self::assertStringContainsString('Videos von YouTube und Vimeo', $text);
         self::assertStringContainsString('erst, wenn du auf «'.$translator->trans('detail.video.load', [], 'venues', 'de').'» klickst; vorher wird nichts an YouTube oder Vimeo übertragen.', $text);
     }

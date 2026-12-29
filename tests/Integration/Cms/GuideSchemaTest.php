@@ -13,7 +13,7 @@ use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * The constraints of authors and guides (#80), proven with raw SQL on one author and one guide
+ * The constraints of authors, guides (#80) and article_images (#24.6), proven with raw SQL on one author and one guide
  * inside a rolled-back transaction. test_every_constraint_has_a_rejection_case() fails for a
  * new constraint without a case here.
  */
@@ -24,6 +24,8 @@ final class GuideSchemaTest extends KernelTestCase
      * stays out of PHPStan's sight.
      */
     private const MIGRATION_FILE = 'migrations/Version20261213121632.php';
+
+    private const MEDIA_MIGRATION_FILE = 'migrations/Version20261229202037.php';
 
     private const AUTHOR_ID = '019b1a00-0000-7000-8000-000000000001';
 
@@ -37,6 +39,8 @@ final class GuideSchemaTest extends KernelTestCase
 
     private const INSERT_GUIDE = "INSERT INTO guides (id, slug, h1, author_id) VALUES (%s, '%s', 'Apéro', '".self::AUTHOR_ID."')";
 
+    private const INSERT_IMAGE = "INSERT INTO article_images (id, basename, extension, image) VALUES (%s, '%s', '%s', '{}')";
+
     private Connection $connection;
 
     protected function setUp(): void
@@ -47,6 +51,7 @@ final class GuideSchemaTest extends KernelTestCase
         $this->connection->beginTransaction();
         $this->connection->executeStatement(\sprintf(self::INSERT_AUTHOR, "'".self::AUTHOR_ID."'", 'anna-muster'));
         $this->connection->executeStatement(\sprintf(self::INSERT_GUIDE, "'".self::GUIDE_ID."'", 'freie-trauung'));
+        $this->connection->executeStatement(\sprintf(self::INSERT_IMAGE, "'".self::GUIDE_ID."'", 'bild-1', 'jpg'));
     }
 
     protected function tearDown(): void
@@ -76,6 +81,11 @@ final class GuideSchemaTest extends KernelTestCase
         yield 'criteria that are a list' => ['chk_guides_criteria', \sprintf(self::UPDATE_GUIDE, "criteria = '[]'")];
         yield 'faq that is no list' => ['chk_guides_faq', \sprintf(self::UPDATE_GUIDE, "faq = '{}'")];
         yield 'an unknown author' => ['fk_guides_author_id', \sprintf(self::UPDATE_GUIDE, 'author_id = uuidv7()')];
+        yield 'a video of another host' => ['chk_guides_video_url', \sprintf(self::UPDATE_GUIDE, "video_url = 'https://example.ch/watch?v=dQw4w9WgXcQ'")];
+        yield 'a video link in another form' => ['chk_guides_video_url', \sprintf(self::UPDATE_GUIDE, "video_url = 'https://youtu.be/dQw4w9WgXcQ'")];
+        yield 'an image id twice' => ['pk_article_images', \sprintf(self::INSERT_IMAGE, "'".self::GUIDE_ID."'", 'bild-2', 'jpg')];
+        yield 'an image basename twice' => ['uk_article_images_basename', \sprintf(self::INSERT_IMAGE, 'uuidv7()', 'bild-1', 'jpg')];
+        yield 'an unknown image extension' => ['chk_article_images_extension', \sprintf(self::INSERT_IMAGE, 'uuidv7()', 'bild-2', 'gif')];
         yield 'deleting an author who has a guide' => ['fk_guides_author_id', "DELETE FROM authors WHERE slug = 'anna-muster'"];
     }
 
@@ -93,7 +103,7 @@ final class GuideSchemaTest extends KernelTestCase
     public function test_valid_values_are_accepted(): void
     {
         self::assertSame(1, (int) $this->connection->executeStatement(\sprintf(self::UPDATE_AUTHOR, "photo = '{}', photo_extension = 'webp', role = 'Redaktion', bio = 'Text', link_url = 'https://example.ch'")));
-        self::assertSame(1, (int) $this->connection->executeStatement(\sprintf(self::UPDATE_GUIDE, "slug = 'autor-tipps', criteria = '{\"ceremony\":[\"civil\"]}', faq = '[{}]', title = 'Titel', meta_description = 'Text', intro = 'Text', body = '## Teil', list_heading = 'Locations', published_on = '2026-12-13'")));
+        self::assertSame(1, (int) $this->connection->executeStatement(\sprintf(self::UPDATE_GUIDE, "slug = 'autor-tipps', criteria = '{\"ceremony\":[\"civil\"]}', faq = '[{}]', title = 'Titel', meta_description = 'Text', intro = 'Text', body = '## Teil', list_heading = 'Locations', published_on = '2026-12-13', video_url = 'https://vimeo.com/76979871'")));
         self::assertSame(1, (int) $this->connection->executeStatement(\sprintf(self::INSERT_AUTHOR, 'uuidv7()', 'autor')));
     }
 
@@ -125,7 +135,7 @@ final class GuideSchemaTest extends KernelTestCase
     public function test_every_constraint_has_a_rejection_case(): void
     {
         $names = $this->connection->fetchFirstColumn(
-            "SELECT conname FROM pg_constraint WHERE conrelid::regclass::text IN ('authors', 'guides') AND contype IN ('c', 'u', 'f', 'p')",
+            "SELECT conname FROM pg_constraint WHERE conrelid::regclass::text IN ('authors', 'guides', 'article_images') AND contype IN ('c', 'u', 'f', 'p')",
         );
         $tested = array_values(array_unique(array_map(static fn (array $case): string => $case[0], iterator_to_array(self::rejections()))));
 
@@ -144,6 +154,11 @@ final class GuideSchemaTest extends KernelTestCase
      */
     public function test_down_reverses_up(): void
     {
+        $this->runMigration('down', self::MEDIA_MIGRATION_FILE);
+        self::assertNull($this->connection->fetchOne("SELECT to_regclass('article_images')"));
+        $this->runMigration('up', self::MEDIA_MIGRATION_FILE);
+        self::assertSame('article_images', $this->connection->fetchOne("SELECT to_regclass('article_images')::text"));
+
         $this->runMigration('down');
         self::assertNull($this->connection->fetchOne("SELECT to_regclass('guides')"));
         self::assertNull($this->connection->fetchOne("SELECT to_regclass('authors')"));
@@ -153,9 +168,9 @@ final class GuideSchemaTest extends KernelTestCase
         self::assertSame('authors', $this->connection->fetchOne("SELECT to_regclass('authors')::text"));
     }
 
-    private function runMigration(string $direction): void
+    private function runMigration(string $direction, string $path = self::MIGRATION_FILE): void
     {
-        $file = \dirname(__DIR__, 3).'/'.self::MIGRATION_FILE;
+        $file = \dirname(__DIR__, 3).'/'.$path;
         require_once $file;
         $class = 'DoctrineMigrations\\'.basename($file, '.php');
         $migration = new $class($this->connection, new NullLogger());

@@ -1,0 +1,66 @@
+{#
+    The images for the text of guides (#24.6). Context from `ArticleImageController`: images (list<ArticleImageRow>,
+    the newest first), form (the upload). An image has no page of its own: staff copy its Markdown line into a text.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% form_theme form 'admin/form/theme.html.twig' %}
+
+{% block title %}{{ 'article_images.title'|trans({}, 'cms') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_guides') }}">{{ 'guides.list.title'|trans({}, 'cms') }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'article_images.title'|trans({}, 'cms') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'article_images.title'|trans({}, 'cms') }} <span class="muted">{{ images|length|swiss_number }}</span></h1>
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    {{ form_start(form, {attr: {id: 'article-image-form', class: 'content-editor', novalidate: 'novalidate'}}) }}
+        {% embed 'admin/components/_card.html.twig' with {title: 'article_images.upload.title'|trans({}, 'cms'), id: 'article-image-upload', upload: form} only %}
+            {% block body %}
+                {{ form_errors(upload) }}
+                {{ form_row(upload.file) }}
+            {% endblock %}
+            {% block foot %}
+                {{ include('admin/components/_button.html.twig', {label: 'article_images.upload.submit'|trans({}, 'cms'), variant: 'primary', icon: 'upload', type: 'submit'}, with_context = false) }}
+            {% endblock %}
+        {% endembed %}
+    {{ form_end(form) }}
+
+    <p class="muted">{{ 'article_images.hint'|trans({}, 'cms') }}</p>
+    {% embed 'admin/components/_table.html.twig' with {
+        label: 'article_images.title'|trans({}, 'cms'),
+        id: 'article-images',
+        columns: [
+            {label: 'article_images.column.image'|trans({}, 'cms')},
+            {label: 'article_images.column.markdown'|trans({}, 'cms')},
+            {label: 'article_images.column.size'|trans({}, 'cms')},
+            {label: 'article_images.column.uploaded'|trans({}, 'cms')},
+        ],
+        images: images,
+    } only %}
+        {% block rows %}
+            {% for image in images %}
+                {% embed 'admin/components/_table_row.html.twig' with {image: image} only %}
+                    {% block cells %}
+                        <td><img src="{{ image.thumbnailUrl }}" alt="" width="120" loading="lazy"></td>
+                        <td><code>![{{ 'article_images.alt'|trans({}, 'cms') }}]({{ image.source }})</code></td>
+                        <td class="muted">{{ 'article_images.size'|trans({width: image.width|swiss_number, height: image.height|swiss_number}, 'cms') }}</td>
+                        <td class="muted">{{ image.createdAt|swiss_date }}</td>
+                    {% endblock %}
+                {% endembed %}
+            {% endfor %}
+        {% endblock %}
+        {% block empty %}
+            {{ include('admin/components/_empty.html.twig', {icon: 'upload', title: 'article_images.empty'|trans({}, 'cms')}, with_context = false) }}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

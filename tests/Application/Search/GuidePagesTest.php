@@ -8,13 +8,17 @@ use App\Admin\ValueObject\AdminRole;
 use App\Factory\VenueFactory;
 use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
+use App\Media\MediaPaths;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\AdminSession;
 use App\Tests\Support\Cms\ResetsContentBlocks;
+use App\Tests\Support\Media\MediaFiles;
+use App\Tests\Support\Media\TestImages;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\TermGroup;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\FileFormField;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -40,6 +44,10 @@ final class GuidePagesTest extends WebTestCase
 
     protected function tearDown(): void
     {
+        $paths = self::getContainer()->get(MediaPaths::class);
+        self::assertInstanceOf(MediaPaths::class, $paths);
+        MediaFiles::removeDirectory($paths->mediaRoot().'/articles');
+        MediaFiles::removeDirectory($paths->articleImageDirectory());
         $this->resetContentBlocks();
         $this->endAdminSession();
     }
@@ -93,6 +101,43 @@ final class GuidePagesTest extends WebTestCase
         self::assertIsArray($article['publisher'] ?? null);
         self::assertIsString($article['publisher']['@id'] ?? null);
         self::assertStringEndsWith('#organization', $article['publisher']['@id']);
+    }
+
+    public function test_uploaded_images_and_a_video_show_in_the_guide(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $basename = $this->uploadImage();
+        $this->createGuide($this->createAuthor('toni-muster', 'Toni Muster'), [
+            'guide[body]' => "Vorher.\n\n![Ein \"Saal\" & Garten](bild:{$basename})\n\n![Weg](bild:01890000-0000-7000-8000-000000000000)\n\nNachher.",
+            'guide[videoUrl]' => 'https://youtu.be/dQw4w9WgXcQ',
+        ]);
+
+        $crawler = $this->client->request('GET', '/ratgeber/freie-trauung');
+
+        self::assertResponseIsSuccessful();
+        $image = $crawler->filter('article.guide__body img');
+        self::assertCount(1, $image);
+        self::assertSame('Ein "Saal" & Garten', $image->attr('alt'));
+        self::assertSame(['800', '400', 'lazy'], [$image->attr('width'), $image->attr('height'), $image->attr('loading')]);
+        self::assertSame("/media/articles/{$basename}-640.jpg", $image->attr('src'));
+        self::assertStringNotContainsString('bild:', $crawler->filter('article.guide__body')->html());
+
+        $video = $crawler->filter('section.guide__video[data-venue-video]');
+        self::assertCount(1, $video);
+        self::assertCount(1, $crawler->filter('iframe'));
+        self::assertCount(1, $video->filter('template[data-venue-video-frame] iframe[src^="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"]'));
+        self::assertSame('https://www.youtube.com/watch?v=dQw4w9WgXcQ', $video->filter('.venue-video__open a')->attr('href'));
+        self::assertCount(1, $crawler->filter('script[type="module"][src*="venue-video"]'));
+    }
+
+    public function test_a_guide_without_a_video_loads_no_player(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $this->createGuide($this->createAuthor('toni-muster', 'Toni Muster'));
+
+        $crawler = $this->client->request('GET', '/ratgeber/freie-trauung');
+
+        self::assertCount(0, $crawler->filter('.guide__video, script[src*="venue-video"]'));
     }
 
     public function test_a_draft_a_future_guide_and_an_unknown_slug_are_404(): void
@@ -213,6 +258,26 @@ final class GuidePagesTest extends WebTestCase
         VenueTermFactory::new()->term($group, $code)->create(['venue' => $venue]);
 
         return $venue;
+    }
+
+    /**
+     * Uploads an 800×400 image on the images screen and answers its basename.
+     */
+    private function uploadImage(): string
+    {
+        $upload = (string) tempnam(sys_get_temp_dir(), 'guide-image-');
+        file_put_contents($upload, TestImages::jpeg(800, 400));
+        $form = $this->client->request('GET', '/admin/ratgeber/bilder')->filter('form#article-image-form')->form();
+        $file = $form['article_image[file]'];
+        self::assertInstanceOf(FileFormField::class, $file);
+        $file->upload($upload);
+        $this->client->submit($form);
+        @unlink($upload);
+        self::assertResponseStatusCodeSame(303);
+        $basename = $this->connection->fetchOne('SELECT basename FROM article_images');
+        self::assertIsString($basename);
+
+        return $basename;
     }
 
     /**

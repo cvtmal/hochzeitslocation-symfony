@@ -75,6 +75,19 @@
     }
 }
 
+// The article's column, for the video above it (#24.6). The player is styled with the venue page's.
+.guide__video {
+    max-width: 68ch;
+}
+
+// An uploaded image in the text (#24.6): as wide as the column, never wider than its original.
+.guide__image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius-card);
+}
+
 .guide__all,
 .guide__about,
 .author__link {

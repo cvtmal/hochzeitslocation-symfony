@@ -116,6 +116,8 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, c
 
 - A guide is public from its `published_on` date in Europe/Zurich; drafts and future guides are 404. Guide pages have no `stats_page` block (P8 of #80).
 - A guide whose stored query loses every value shows no venues; else it would list all of them.
+- A guide's body renders through `article_body` (`Search\Twig\ArticleBodyExtension`): `staff_markdown`, then each `bild:<basename>` image as a `<picture>` (`search/guide/_article_image`); an unknown one prints nothing. Its pattern reads CommonMark's own `<img>`, pinned in `ArticleBodyExtensionTest`. `staff_markdown` alone leaves a `bild:` address in the page, so a new article-like page uses `article_body`.
+- The video player is `components/_video.html.twig`, shared with the venue page: wrap it in an element with `data-venue-video` and load `js/venue-video.js`. A new place for videos updates `legal.privacy.videos.text`.
 - The curated list always answers 200; an unpublished venue drops its entry.
 - Staff text renders through `staff_markdown` or `content_block()`; style it with the mixin `staff-text.flow`. Without staff text a landing page builds fallbacks from its name.
 - A block with several default paragraphs (`HomeTextBlock`, `AboutTextBlock`) keeps them in `DEFAULT_PARAGRAPHS` (`ContentBlockPageDefault`), read by template and editor: add a paragraph there, not in the template. `listing.intro` shows only on the clean page 1.

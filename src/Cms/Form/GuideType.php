@@ -61,6 +61,12 @@ final class GuideType extends AbstractType
                 'required' => false,
                 'attr' => ['rows' => 5, 'data-counter-max' => GuideData::INTRO_MAX],
             ])
+            ->add('videoUrl', TextType::class, [
+                'label' => 'guides.field.video_url',
+                'help' => 'guides.help.video_url',
+                'required' => false,
+                'attr' => ['inputmode' => 'url', 'spellcheck' => 'false', 'autocomplete' => 'off'],
+            ])
             ->add('body', MarkdownType::class, [
                 'label' => 'guides.field.body',
                 'help' => 'guides.help.body',

@@ -29,6 +29,7 @@ final readonly class GuideEditorRow
         public string $authorId,
         public ?string $publishedOn,
         public string $loadedAt,
+        public ?string $videoUrl = null,
     ) {
     }
 

@@ -49,6 +49,7 @@ final class GuideEditController extends AbstractController
         'faq' => ['faqRows', 'guides.error.faq'],
         'author' => ['authorId', 'guides.error.author'],
         'published on' => ['publishedOn', 'guides.error.published_on'],
+        'video' => ['videoUrl', 'guides.error.video_url'],
     ];
 
     public function __construct(
