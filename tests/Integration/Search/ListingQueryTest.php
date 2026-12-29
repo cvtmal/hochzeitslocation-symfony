@@ -214,6 +214,20 @@ final class ListingQueryTest extends KernelTestCase
         $this->assertMatches(['Kriens', 'Ohne Region', 'Zürich'], 'region=Luzern');
     }
 
+    public function test_several_regions_match_the_venues_in_any_of_them_once(): void
+    {
+        $this->inRegions($this->venue('Kriens'), ['luzern', 'vierwaldstaettersee']);
+        $this->inRegions($this->venue('Zürich'), ['zuerich']);
+        $this->inRegions($this->venue('Bern', ['capacityMax' => 40]), ['bern']);
+        $this->venue('Ohne Region');
+
+        $this->assertMatches(['Kriens', 'Zürich'], 'region[]=luzern&region[]=zuerich');
+        $this->assertMatches(['Kriens'], 'region[]=luzern&region[]=vierwaldstaettersee');
+        $this->assertMatches(['Zürich'], 'region[]=zuerich&region[]=gibt-es-nicht');
+        // OR among the regions, AND with every other filter.
+        $this->assertMatches(['Bern'], 'region[]=bern&region[]=zuerich&guests=50');
+    }
+
     public function test_a_region_does_not_walk_over_its_children(): void
     {
         self::assertSame('aargau', $this->connection->fetchOne("SELECT p.slug FROM regions r JOIN regions p ON p.id = r.parent_id WHERE r.slug = 'aarau'"));

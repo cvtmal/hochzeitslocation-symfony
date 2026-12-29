@@ -260,7 +260,7 @@ final class ListingControllerTest extends WebTestCase
     /**
      * #66, #78 (D5): `region` and `capacity_min` filter like any parameter and show a chip each, the region's name (its
      * slug if unknown) and «ab N Gästen». A chip's × drops only its own parameter. In the dialog the region is a ticked
-     * radio; `capacity_min` has no control, so it travels as hidden state and only its chip drops it.
+     * checkbox; `capacity_min` has no control, so it travels as hidden state and only its chip drops it.
      */
     public function test_region_and_capacity_min_show_a_chip_each_and_travel_through_the_dialog(): void
     {
@@ -279,15 +279,15 @@ final class ListingControllerTest extends WebTestCase
         self::assertSame(['Zürich', 'Filter (1)'], $this->chips($crawler));
         self::assertSame('/locations', $crawler->filter('.filter-bar a.chip')->attr('href'));
         self::assertSame('Filter Zürich entfernen', $crawler->filter('.filter-bar a.chip')->attr('aria-label'));
-        self::assertSame('zuerich', $crawler->filter('#filter-more-form input[type="radio"][name="region"][checked]')->attr('value'));
-        self::assertCount(0, $crawler->filter('#filter-more-form input[type="hidden"][name="region"], #filter-more-form input[name="capacity_min"]'));
+        self::assertSame('zuerich', $crawler->filter('#filter-more-form input[type="checkbox"][name="region[]"][checked]')->attr('value'));
+        self::assertCount(0, $crawler->filter('#filter-more-form input[type="hidden"][name^="region"], #filter-more-form input[name="capacity_min"]'));
 
         $crawler = $this->get('/locations?capacity_min=80');
         self::assertSame(['Saal Zürich', 'Saal ohne Region'], $this->names($crawler));
         self::assertSame(['ab 80 Gästen'], $this->chips($crawler));
         self::assertSame('/locations', $crawler->filter('.filter-bar a.chip')->attr('href'));
         self::assertSame('80', $crawler->filter('#filter-more-form input[type="hidden"][name="capacity_min"]')->attr('value'));
-        self::assertCount(0, $crawler->filter('#filter-more-form input[name="region"][checked]'));
+        self::assertCount(0, $crawler->filter('#filter-more-form input[name="region[]"][checked]'));
 
         $crawler = $this->get('/locations?region=zuerich&capacity_min=80&guests=150&page=1');
         self::assertSame(['Saal Zürich'], $this->names($crawler));
@@ -299,6 +299,34 @@ final class ListingControllerTest extends WebTestCase
         self::assertSame('/locations?capacity_min=80', $crawler->filter('#filter-more .overlay__footer a')->attr('href'));
     }
 
+    /**
+     * #20: a venue in any of the regions matches; each region has its own chip and its own ticked box, one without a
+     * popular chip included, and the lakes' badge counts the lakes only.
+     */
+    public function test_several_regions_list_the_union_with_a_chip_and_a_ticked_box_each(): void
+    {
+        foreach (['Saal Zürich' => 'zuerich', 'Seehaus Stäfa' => 'zuerichsee', 'Stadthaus Chur' => 'chur', 'Landgut Bern' => 'bern'] as $name => $slug) {
+            $this->connection->executeStatement(
+                "INSERT INTO venue_regions (venue_id, region_id, source, is_primary) SELECT :venue, id, 'rule', TRUE FROM regions WHERE slug = :slug",
+                ['venue' => $this->venue(['name' => $name])->id(), 'slug' => $slug],
+            );
+        }
+
+        $crawler = $this->get('/locations?region[]=zuerichsee&region[]=zuerich&region[]=chur');
+
+        self::assertSame(['Saal Zürich', 'Seehaus Stäfa', 'Stadthaus Chur'], $this->names($crawler));
+        self::assertSame(['Chur', 'Zürich', 'Zürichsee', 'Filter (1)'], $this->chips($crawler));
+        self::assertSame(
+            ['/locations?region%5B0%5D=zuerich&region%5B1%5D=zuerichsee', '/locations?region%5B0%5D=chur&region%5B1%5D=zuerichsee', '/locations?region%5B0%5D=chur&region%5B1%5D=zuerich'],
+            $crawler->filter('.filter-bar a.chip')->each(static fn (Crawler $link): string => (string) $link->attr('href')),
+        );
+        self::assertSame(
+            ['zuerich', 'chur', 'zuerichsee'],
+            $crawler->filter('#filter-more input[name="region[]"][checked]')->each(static fn (Crawler $box): string => (string) $box->attr('value')),
+        );
+        self::assertSame('1', $crawler->filter('#filter-more details[open] summary:contains("See") .count-badge')->text());
+    }
+
     public function test_an_unknown_region_shows_its_slug_and_a_large_capacity_min_is_formatted(): void
     {
         $this->venue(['capacityMax' => 2000]);
@@ -307,7 +335,7 @@ final class ListingControllerTest extends WebTestCase
 
         self::assertSame([], $this->names($crawler));
         self::assertSame(['nirgendwo', 'ab 1\'500 Gästen', 'Filter (1)'], $this->chips($crawler));
-        self::assertSame('nirgendwo', $crawler->filter('#filter-more input[name="region"][checked]')->attr('value'), 'A chip of its own, or the next submit would drop it.');
+        self::assertSame('nirgendwo', $crawler->filter('#filter-more input[name="region[]"][checked]')->attr('value'), 'A chip of its own, or the next submit would drop it.');
     }
 
     public function test_region_filters_narrow_results_through_the_query_string(): void
@@ -375,12 +403,12 @@ final class ListingControllerTest extends WebTestCase
         self::assertSame('5', $radius->attr('value'));
     }
 
-    public function test_the_popular_regions_and_lakes_are_radios_of_existing_regions(): void
+    public function test_the_popular_regions_and_lakes_are_checkboxes_of_existing_regions(): void
     {
         $this->venue([]);
 
         $crawler = $this->get('/locations');
-        $slugs = $crawler->filter('#filter-more input[type="radio"][name="region"]')->each(static fn (Crawler $radio): string => (string) $radio->attr('value'));
+        $slugs = $crawler->filter('#filter-more input[type="checkbox"][name="region[]"]')->each(static fn (Crawler $box): string => (string) $box->attr('value'));
 
         self::assertCount(14, $slugs);
         foreach ($slugs as $slug) {
@@ -457,7 +485,7 @@ final class ListingControllerTest extends WebTestCase
         $form = $this->get('/locations')->filter('#filter-more-form');
 
         self::assertCount(0, $form->filter('[name="place"], [name="radius"]'));
-        self::assertCount(14, $form->filter('[name="region"]'));
+        self::assertCount(14, $form->filter('[name="region[]"]'));
     }
 
     public function test_the_place_field_shows_for_venues_with_coordinates_but_no_town(): void

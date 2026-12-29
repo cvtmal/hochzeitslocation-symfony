@@ -1,6 +1,6 @@
 // "Wo möchtest du feiern?" in the filter dialog (#10): one text field for towns, ZIPs, regions and lakes. home-search.js
 // suggests and writes the pick into #filter-where-value; this script turns a town into the hidden `place` with its radius
-// and a region into its ticked chip. Place and region replace each other and a link's hidden `canton`. live-count.js picks up the `change` events.
+// and a region into its ticked chip, beside the ones already ticked. Place and regions replace each other and a link's hidden `canton`. live-count.js picks up the `change` events.
 (() => {
     const form = document.querySelector('form[data-region-filter]');
     const input = form?.querySelector('#filter-where');
@@ -16,7 +16,7 @@
     const output = get('output');
     const chips = get('[data-where-regions]');
     const { radiusZero, radiusOther } = form.dataset;
-    const regions = () => [...form.querySelectorAll('[name="region"]')];
+    const regions = () => [...form.querySelectorAll('[name="region[]"]')];
     const changed = (control) => control.dispatchEvent(new Event('change', { bubbles: true }));
 
     const sync = () => {
@@ -34,8 +34,8 @@
             canton.value = '';
         }
         if (kind !== 'region') {
-            regions().forEach((radio) => {
-                radio.checked = false;
+            regions().forEach((box) => {
+                box.checked = false;
             });
         }
         sync();
@@ -44,15 +44,15 @@
     // A region without a chip gets one, a copy of the first.
     const addRegion = (slug, label) => {
         const chip = chips.firstElementChild.cloneNode(true);
-        const radio = chip.querySelector('input');
-        radio.id = `filter-more-region-${slug}`;
-        radio.value = slug;
-        radio.removeAttribute('checked');
-        chip.querySelector('label').htmlFor = radio.id;
+        const box = chip.querySelector('input');
+        box.id = `filter-more-region-${slug}`;
+        box.value = slug;
+        box.removeAttribute('checked');
+        chip.querySelector('label').htmlFor = box.id;
         chip.querySelector('label').textContent = label;
         chips.append(chip);
 
-        return radio;
+        return box;
     };
 
     // The no-JS field gives way to the hidden one. The default value is what form.reset() brings back.
@@ -68,9 +68,9 @@
         event.stopPropagation();
         const [type, id] = picked.value.split(':');
         if (type === 'region') {
-            const radio = regions().find(({ value }) => value === id) ?? addRegion(id, input.value);
-            radio.checked = true;
-            changed(radio);
+            const box = regions().find(({ value }) => value === id) ?? addRegion(id, input.value);
+            box.checked = true;
+            changed(box);
         } else {
             radius.value = radius.dataset.default;
             place.value = id;
@@ -91,7 +91,7 @@
     });
     radius.addEventListener('input', sync);
     form.addEventListener('change', ({ target }) => {
-        if (target.checked && target.name === 'region') {
+        if (target.checked && target.name === 'region[]') {
             only('region');
         }
     });
