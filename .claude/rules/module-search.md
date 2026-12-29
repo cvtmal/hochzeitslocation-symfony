@@ -95,7 +95,7 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, c
 
 #### Home page and home search
 
-- The home form goes to the resolver `home_search` (`/_search/suche`), which answers a 302. Every target rule is in `HomeSearchTarget::for()`, never in JS or Twig.
+- The home form goes to the resolver `home_search` (`/_search/suche`), which answers a 302. Every target rule is in `HomeSearchTarget::for()`, never in JS or Twig. It also takes the topics `setting[]`, `ceremony[]` and `amenity[]`, with the listing's codes; a region with a topic goes to `/locations`, not to its landing page.
 - `WhereSuggestionQuery::byValue()` re-checks the posted `ort`; a stale or tampered value falls back to the typed `wo`. A non-UUID must never reach a `uuid` column (SQLSTATE 22P02).
 - Each `HomeCategory` needs a landing page in `HomeController::CATEGORY_PAGES`; `HomeController::SEARCH_KINDS` fixes the kind select.
 - `HomeController` passes `rows` (`HomeRowsQuery`: `slug`, `label` (the page's name), `heading` (its h1, the row's title), `href`, `cards` with one photo each, for the pages in `ROW_PAGES`) and `guides` (the 3 newest). A page without a published venue has no row, and neither has a page whose slug staff changed: update `ROW_PAGES` then. A venue can stand in several rows.

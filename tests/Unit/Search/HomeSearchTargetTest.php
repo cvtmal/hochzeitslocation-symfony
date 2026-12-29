@@ -25,6 +25,29 @@ final class HomeSearchTargetTest extends TestCase
     }
 
     /**
+     * @param array{route: string, parameters: array<string, mixed>, slug: ?string} $expected
+     */
+    #[DataProvider('topicCases')]
+    public function test_a_topic_is_a_filter_beside_every_where(?WhereSuggestion $where, string $text, ?VenueKind $kind, array $expected): void
+    {
+        self::assertSame($expected, HomeSearchTarget::for($where, $text, $kind, null, true, ['setting' => ['lake']]));
+    }
+
+    /**
+     * @return iterable<string, array{?WhereSuggestion, string, ?VenueKind, array{route: string, parameters: array<string, mixed>, slug: ?string}}>
+     */
+    public static function topicCases(): iterable
+    {
+        $zuerich = WhereSuggestion::region('zuerich', 'zuerich', 'Zürich', false);
+
+        yield 'region: not its landing page' => [$zuerich, '', null, self::listing(['region' => 'zuerich', 'setting' => ['lake']])];
+        yield 'region and hall: not the combo page' => [$zuerich, '', VenueKind::Hall, self::listing(['region' => 'zuerich', 'kind' => ['hall'], 'setting' => ['lake']])];
+        yield 'town' => [WhereSuggestion::town(self::TOWN_ID, 'Kriens', '6010'), '', null, self::listing(['place' => self::TOWN_ID, 'setting' => ['lake']])];
+        yield 'text' => [null, 'Seeblick', null, self::listing(['q' => 'Seeblick', 'setting' => ['lake']])];
+        yield 'alone' => [null, '', null, self::listing(['setting' => ['lake']])];
+    }
+
+    /**
      * @return iterable<string, array{?WhereSuggestion, string, ?VenueKind, ?GuestBand, bool, array{route: string, parameters: array<string, mixed>, slug: ?string}}>
      */
     public static function cases(): iterable
