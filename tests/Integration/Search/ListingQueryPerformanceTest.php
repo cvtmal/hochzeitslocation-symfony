@@ -220,9 +220,9 @@ final class ListingQueryPerformanceTest extends KernelTestCase
         if (true === $venue['station']) {
             $parts[] = 'access[]=station';
         }
-        // price[] keeps only moderate, and only a venue that shows prices matches it (D-035).
-        if ('moderate' === $venue['price_level'] && 'free' !== $venue['package']) {
-            $parts[] = 'price[]=moderate';
+        // Only a venue that shows prices matches price[] (D-035).
+        if (\is_string($venue['price_level']) && 'free' !== $venue['package']) {
+            $parts[] = 'price[]='.$venue['price_level'];
         }
         if (false === $venue['has_curfew']) {
             $parts[] = 'curfew=none';

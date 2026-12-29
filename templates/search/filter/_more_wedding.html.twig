@@ -20,6 +20,7 @@
 {%- set prices = constant('App\\Search\\ReadModel\\SearchCriteria::PRICES')|filter(level => filter_has_data('price.' ~ level.value) or level.value in active_price) -%}
 {%- set labels = {
     moderate: 'filter.label.moderate'|trans({}, 'search'),
+    medium: 'filter.label.medium'|trans({}, 'search'),
     exclusive: 'filter.label.exclusive'|trans({}, 'search'),
     external_caterers: 'filter.label.external_caterers'|trans({}, 'search'),
     overnight: 'filter.label.overnight'|trans({}, 'search'),

@@ -495,7 +495,7 @@ final class ListingQueryTest extends KernelTestCase
         $this->assertMatches(['Exklusiv'], 'usage[]=exclusive');
     }
 
-    public function test_the_moderate_price_level_matches_only_venues_that_show_prices(): void
+    public function test_a_price_level_matches_only_venues_that_show_prices(): void
     {
         foreach ([Package::Free, Package::Standard, Package::Premium] as $package) {
             $this->venue('Moderat '.$package->value, change: static function (Venue $venue) use ($package): void {
@@ -503,16 +503,22 @@ final class ListingQueryTest extends KernelTestCase
                 $venue->changePackage($package, null);
             });
         }
-        $this->venue('Mittel', change: static function (Venue $venue): void {
-            $venue->changePriceLevel(PriceLevel::Medium);
-            $venue->changePackage(Package::Standard, null);
-        });
+        foreach (['Mittel' => PriceLevel::Medium, 'Exklusiv' => PriceLevel::Exclusive] as $name => $level) {
+            $this->venue($name, change: static function (Venue $venue) use ($level): void {
+                $venue->changePriceLevel($level);
+                $venue->changePackage(Package::Standard, null);
+            });
+        }
+        $this->venue('Mittel gratis', change: static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Medium));
         $this->venue('Unbekannt', change: static fn (Venue $venue) => $venue->changePackage(Package::Standard, null));
 
         // D-035: a Gratis venue's price level is not shown, so it is no filter value either.
         $this->assertMatches(['Moderat premium', 'Moderat standard'], 'price[]=moderate');
-        // A removed level is dropped: the URL lists every venue.
-        self::assertSame(5, $this->query()->count($this->criteria('price[]=medium')));
+        $this->assertMatches(['Mittel'], 'price[]=medium');
+        $this->assertMatches(['Exklusiv'], 'price[]=exclusive');
+        // OR among the levels: a venue has one.
+        $this->assertMatches(['Exklusiv', 'Mittel'], 'price[]=medium&price[]=exclusive');
+        $this->assertMatches(['Exklusiv', 'Mittel', 'Moderat premium', 'Moderat standard'], 'price[]=moderate&price[]=medium&price[]=exclusive');
     }
 
     public function test_no_curfew_means_the_venue_said_so(): void

@@ -94,11 +94,11 @@ final class WeddingFilterTest extends WebTestCase
             $venue->changePackage(Package::Standard, null);
             $venue->changePriceLevel(PriceLevel::Medium);
         });
-        $this->venue([], static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Moderate)); // Gratis: shows no prices (D-035)
+        $this->venue([], static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Exclusive)); // Gratis: shows no prices (D-035)
 
         $crawler = $this->get('/locations');
 
-        self::assertSame(['moderate'], $this->values($crawler, 'price[]'));
+        self::assertSame(['moderate', 'medium'], $this->values($crawler, 'price[]'));
         self::assertSame(['chapel'], $this->values($crawler, 'ceremony[]'));
         self::assertSame(['overnight'], $this->values($crawler, 'amenity[]'));
         self::assertSame([], $this->values($crawler, 'usage[]'));
@@ -125,7 +125,7 @@ final class WeddingFilterTest extends WebTestCase
 
     public function test_without_facts_the_group_is_absent_and_only_the_name_shows(): void
     {
-        // Facts without a column-E control: a level other than günstig, no party, codes that do not filter.
+        // Facts without a control: the price level of a Gratis venue (D-035), no party, codes that do not filter.
         $venue = $this->venue([], static function (Venue $venue): void {
             $venue->changePriceLevel(PriceLevel::Medium);
             $venue->describePartyRules(PartyAllowed::No, null, null, null);
@@ -255,6 +255,29 @@ final class WeddingFilterTest extends WebTestCase
             ['', '80', '100', '120', '150', '200'],
             $crawler->filter('#filter-more-menu option')->each(static fn (Crawler $option): string => (string) $option->attr('value')),
         );
+    }
+
+    public function test_the_three_price_levels_stand_from_cheap_to_exclusive_and_combine_with_or(): void
+    {
+        foreach (['Gut Günstig' => PriceLevel::Moderate, 'Hof Mittel' => PriceLevel::Medium, 'Villa Exklusiv' => PriceLevel::Exclusive] as $name => $level) {
+            $this->venue(['name' => $name], static function (Venue $venue) use ($level): void {
+                $venue->changePackage(Package::Standard, null);
+                $venue->changePriceLevel($level);
+            });
+        }
+
+        $crawler = $this->get('/locations?price[]=medium&price[]=exclusive');
+
+        $names = $this->names($crawler);
+        sort($names);
+        self::assertSame(['Hof Mittel', 'Villa Exklusiv'], $names);
+        self::assertSame(['Filter (1)'], $this->chips($crawler), 'The button counts params, not values.');
+        self::assertSame(['günstig', 'mittel', 'exklusiv'], $crawler->filter('#filter-more input[name="price[]"] + label')->each(
+            static fn (Crawler $label): string => $label->text(),
+        ));
+        self::assertSame(['medium', 'exclusive'], $crawler->filter('#filter-more input[name="price[]"][checked]')->each(
+            static fn (Crawler $input): string => (string) $input->attr('value'),
+        ));
     }
 
     public function test_external_caterers_lists_exactly_the_venues_that_allow_an_own_caterer(): void

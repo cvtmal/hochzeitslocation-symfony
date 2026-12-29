@@ -35,7 +35,7 @@ final class FilterDataQueryTest extends KernelTestCase
     use Factories;
     use ImportsTownDataset;
 
-    private const KEYS = ['place', 'town', 'access.station', 'price.moderate', 'curfew', 'party', 'kids', 'menu'];
+    private const KEYS = ['place', 'town', 'access.station', 'price.moderate', 'price.medium', 'price.exclusive', 'curfew', 'party', 'kids', 'menu'];
 
     private EntityManagerInterface $em;
     private Connection $connection;
@@ -105,12 +105,12 @@ final class FilterDataQueryTest extends KernelTestCase
      */
     public static function removedKeys(): iterable
     {
-        foreach (['rooms', 'area', 'height', 'access.highway', 'access.airport', 'price.medium', 'price.exclusive'] as $key) {
+        foreach (['rooms', 'area', 'height', 'access.highway', 'access.airport'] as $key) {
             yield $key => [$key];
         }
     }
 
-    public function test_the_moderate_price_needs_a_venue_that_shows_prices(): void
+    public function test_a_price_level_needs_a_venue_that_shows_prices(): void
     {
         $this->venue(static fn (Venue $venue) => $venue->changePriceLevel(PriceLevel::Moderate));
         $this->venue(static function (Venue $venue): void {
@@ -118,6 +118,8 @@ final class FilterDataQueryTest extends KernelTestCase
             $venue->changePackage(Package::Premium, null);
         });
         self::assertFalse($this->query->has('price.moderate'), 'A Gratis venue does not show its price level (D-035).');
+        self::assertTrue($this->query->has('price.medium'));
+        self::assertFalse($this->query->has('price.exclusive'));
 
         $this->venue(static function (Venue $venue): void {
             $venue->changePriceLevel(PriceLevel::Moderate);
