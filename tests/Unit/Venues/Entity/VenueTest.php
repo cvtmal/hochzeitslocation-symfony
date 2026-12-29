@@ -6,6 +6,8 @@ namespace App\Tests\Unit\Venues\Entity;
 
 use App\Geo\Entity\Canton;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\Award;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueStatus;
 use PHPUnit\Framework\TestCase;
 
@@ -89,6 +91,27 @@ final class VenueTest extends TestCase
         self::assertSame(12.0, $venue->distanceHighwayKm());
         self::assertNull($venue->distanceAirportKm());
         self::assertSame(3, $venue->roomCount());
+    }
+
+    /**
+     * Issue #23: a paid package is bought unless it is passed as granted, and Gratis is never granted.
+     */
+    public function test_a_package_is_granted_bought_or_gratis(): void
+    {
+        $venue = VenueObjects::venue();
+        self::assertSame([Package::Free, false], [$venue->package(), $venue->packageGranted()]);
+
+        $venue->changePackage(Package::Premium, Award::Empfehlung, granted: true);
+        self::assertSame([Package::Premium, Award::Empfehlung, true], [$venue->package(), $venue->award(), $venue->packageGranted()]);
+
+        $venue->changePackage(Package::Premium, Award::Empfehlung);
+        self::assertSame([Package::Premium, false], [$venue->package(), $venue->packageGranted()], 'granted to bought');
+
+        $venue->changePackage(Package::Standard, null, granted: true);
+        self::assertSame([Package::Standard, true], [$venue->package(), $venue->packageGranted()], 'bought to granted');
+
+        $venue->changePackage(Package::Free, null, granted: true);
+        self::assertSame([Package::Free, false], [$venue->package(), $venue->packageGranted()], 'Gratis drops the flag');
     }
 
     public function test_publish_and_unpublish(): void

@@ -2121,6 +2121,49 @@ PGURL="$PROD_DATABASE_URL" docker compose exec -T -e PGURL database sh -c \
   'psql "$PGURL" -Atc "SELECT v.number FROM venues v WHERE v.content_key ~ '"'"'-el[1-9][0-9]*\$'"'"' AND NOT EXISTS (SELECT 1 FROM venue_photos p WHERE p.venue_id = v.id) ORDER BY 1"'
 ```
 
+### Granted Premium (#23)
+
+#23 gives every completely filled venue Premium as a granted package (`venues.package_granted`).
+A granted Premium shows and ranks like a bought one. It writes no task "Rechnung stellen", and the
+sales board counts it as «Zugeteilt». "Completely filled" means: published, imported from the
+owner's content folders (not an eventlokale listing), at least one gallery photo. A deploy grants
+nothing. The grant is the commands below. They run like the content import: same checkout, same
+two variables, and the checkout is on the `main` that was deployed.
+
+| Command | What it does |
+|---|---|
+| `sh bin/prod-import grant-dry` | `app:venues:grant-premium --dry-run` against Neon: the counts and the venue numbers. Writes nothing. |
+| `sh bin/prod-import grant` | `app:venues:grant-premium` against Neon, then `purge` |
+| `sh bin/prod-import grant-revoke` | `app:venues:grant-premium --revoke` against Neon, then `purge` |
+
+**Run order:**
+
+1. The deploy that brings migration `Version20261229174251` is done. Before it the column is
+   missing and `grant-dry` fails.
+2. `sh bin/prod-import grant-dry`. **Write down** the line
+   `Dry run: Matched: M. Granted: G, skipped as paid: P.` and the two lists of venue numbers
+   below it. M is the venues the rule finds, G those that would get Premium, P those with a
+   bought package, which stay as they are. What production holds is not verified: the issue
+   says 247, and that matches the local folders only (248 in `content/venues`, 247 of them with
+   photos).
+   - **Outcome A:** M = 247 → go on.
+   - **Outcome B:** another M → stop, do not run step 3. Post M and the difference to 247 on
+     issue #23. The owner decides whether the rule or the number is right.
+3. `sh bin/prod-import grant`. It sets each venue through the audited command (actor `console`)
+   and then empties the server's page cache. A grant does not stamp `cms_edited_at`, so later
+   folder imports still reach these venues.
+4. `sh bin/prod-import grant-dry` again. It must show `Granted: 0`.
+5. **Check.** `/locations` shows venues with the Premium badge first. Open `/guenstig` and write
+   down how many venues it lists: the price filters of issue #24 need that number.
+
+**Going back:** `sh bin/prod-import grant-revoke`. Every granted package among these venues goes
+back to Gratis, the award stays, and a bought package is never touched. Two limits:
+
+- It reads the same selection as the grant. A granted venue that was unpublished or lost its
+  photos since is not reached: take its package back on the card «Paket» in the CMS.
+- It cannot tell the bulk grant from a tick staff set by hand on the card «Paket». Both go back
+  to Gratis, and `grant` raises a Standard that staff granted by hand to Premium.
+
 ## Cron
 
 Enter the three lines of `deploy/crontab.txt` in the panel's Cronjob Manager. All paths are absolute.

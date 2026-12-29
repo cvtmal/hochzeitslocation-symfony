@@ -380,6 +380,9 @@ package:
     field:
         package: Paket
         award: Auszeichnung
+        granted: Vorläufig zugeteilt (nicht bezahlt)
+    help:
+        granted: 'Zeigt und reiht die Location wie mit gekauftem Paket. Es entsteht keine Aufgabe «Rechnung stellen».'
     placeholder:
         award: Keine Auszeichnung
 
@@ -447,6 +450,8 @@ history:
         AnswerVenueFaq: die häufigen Fragen beantwortet
         ChangeVenueTier: den Tier geändert
         ChangeVenuePackage: das Paket geändert
+        GrantVenuePackage: ein Paket vorläufig zugeteilt
+        RevokeGrantedPackage: das zugeteilte Paket zurückgenommen
         PublishVenue: den Eintrag publiziert
         UnpublishVenue: den Eintrag offline genommen
         AddVenuePhoto: ein Foto hochgeladen

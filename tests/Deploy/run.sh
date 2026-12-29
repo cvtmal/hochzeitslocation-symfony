@@ -795,6 +795,7 @@ prod_import_refusals() {
         "import-dry --overwrite-cms-edits" "import-dry --force" "import-dry extra" \
         "customers --force" "customers-dry extra" "crm-bootstrap --limit=1" \
         "places-find --limit=5" "places-apply-dry extra" "places-apply --dry-run" \
+        "grant --dry-run" "grant --revoke" "grant-dry extra" "grant-dry --revoke" "grant-revoke --dry-run" "grant-revoke --venue=1" \
         "listings --prune" "listings-dry --prune" "listings --force" "listings --limit=5" "listings-dry --status=unpublished" \
         "listings-photos --limit=5" "listings-photos --remove" "listings-photos --no-model --no-model" "listings --no-model" "listings-export --prune" "listings-export --dry-run" \
         "listings-export --limit=abc" "listings-export --limit=" "listings-export --status=published" "listings-export --status=" \
@@ -954,6 +955,39 @@ purge" ] || fail "prod-import all ran another order: $steps"
     [ "$steps" = "apply
 purge" ] || fail "places-apply ran another order: $steps"
     ok "places-apply applies, then purges"
+
+    clear_log
+    run prod_import grant-dry
+    expect_exit "prod-import grant-dry exits 0" 0
+    last="$(grep -n 'app:venues:grant-premium' "$STUB_LOG" | tail -n 1)"
+    case "$last" in
+        *"-e APP_ENV=prod -e DATABASE_URL -e MEDIA_ROOT=/var/www/html/var/prod-media/originals -e MEDIA_PUBLIC_DIR=/var/www/html/var/prod-media/public php "*" app:venues:grant-premium --dry-run") ok "grant-dry runs the dry run with the production env" ;;
+        *) fail "grant-dry ran another command or env" ;;
+    esac
+    if grep -q -E '^(rsync|ssh) ' "$STUB_LOG"; then
+        fail "grant-dry synced or purged"
+    fi
+    ok "grant-dry neither syncs nor purges"
+
+    grant_steps='s/.*app:venues:grant-premium --dry-run.*/dry-run/p; s/.*app:venues:grant-premium --revoke$/revoke/p; s/.*app:venues:grant-premium$/grant/p; s/^rsync .*/sync/p; s/^ssh .*app:http-cache:clear.*/purge/p'
+    clear_log
+    run prod_import grant
+    expect_exit "prod-import grant exits 0" 0
+    steps="$(sed -n "$grant_steps" "$STUB_LOG")"
+    [ "$steps" = "grant
+purge" ] || fail "grant ran another order: $steps"
+    ok "grant grants, then purges"
+
+    clear_log
+    run prod_import grant-revoke
+    expect_exit "prod-import grant-revoke exits 0" 0
+    steps="$(sed -n "$grant_steps" "$STUB_LOG")"
+    [ "$steps" = "revoke
+purge" ] || fail "grant-revoke ran another order: $steps"
+    ok "grant-revoke revokes, then purges"
+
+    run prod_import help
+    expect_output "help states the grant order" 'grant-dry and compare "Matched"'
 
     clear_log
     run prod_import listings-export --limit=5 --status=unpublished

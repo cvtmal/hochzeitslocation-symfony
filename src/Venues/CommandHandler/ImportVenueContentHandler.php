@@ -388,9 +388,10 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
         }
         // A key the folder leaves out changes nothing (D10): a new venue stays Gratis without an award, an existing
         // one keeps what staff or a deal set, also under --overwrite-cms-edits. No PaidPackageSet either: the
-        // import is not a sale.
+        // import is not a sale. A granted package (issue #23) stays granted unless the folder names another one.
         if (null !== $content->package || null !== $content->award) {
-            $venue->changePackage($content->package ?? $venue->package(), $content->award ?? $venue->award());
+            $package = $content->package ?? $venue->package();
+            $venue->changePackage($package, $content->award ?? $venue->award(), $venue->packageGranted() && $package === $venue->package());
         }
         $venue->changeContact($content->phone, $content->inquiryEmail, $content->website, $content->contactPerson);
         $venue->changeDistances($content->stationKm, $content->stationName, $content->highwayKm, $content->highwayName, $content->airportKm, $content->airportName);

@@ -115,7 +115,15 @@ final class VenueFactory extends PersistentObjectFactory
      */
     public function award(?Award $award): self
     {
-        return $this->afterInstantiate(static fn (Venue $venue) => $venue->changePackage($venue->package(), $award));
+        return $this->afterInstantiate(static fn (Venue $venue) => $venue->changePackage($venue->package(), $award, $venue->packageGranted()));
+    }
+
+    /**
+     * A paid package the venue was given, not sold (issue #23): it shows and ranks like a bought one.
+     */
+    public function grantedPackage(Package $package = Package::Premium): self
+    {
+        return $this->afterInstantiate(static fn (Venue $venue) => $venue->changePackage($package, $venue->award(), granted: true));
     }
 
     /**

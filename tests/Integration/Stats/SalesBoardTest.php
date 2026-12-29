@@ -46,6 +46,9 @@ final class SalesBoardTest extends KernelTestCase
     {
         $number = VenueFactory::new()->package(Package::Premium)->create(['name' => 'Schlösschen Übersee am Zürichsee'])->number();
         VenueFactory::new()->package(Package::Standard)->create();
+        // A package the venue was given is no sale: it counts as «Zugeteilt», not as Premium or Standard (issue #23).
+        VenueFactory::new()->grantedPackage(Package::Premium)->create();
+        VenueFactory::new()->grantedPackage(Package::Standard)->create();
         VenueFactory::createOne();
         VenueFactory::new()->package(Package::Premium)->create(['status' => VenueStatus::Unpublished]);
         $this->connection->executeStatement("UPDATE venues SET created_at = '2026-12-01 10:00+00' WHERE number = ?", [$number]);
@@ -69,7 +72,7 @@ final class SalesBoardTest extends KernelTestCase
         self::assertSame([
             ' HOCHZEITSLOCATION.CH ',
             '                      ',
-            ' 🟦 LOCATIONS        3 ',
+            ' 🟦 LOCATIONS        5 ',
             " 🟨 KLICKS       2'310 ",
             ' 🟧 ANFRAGEN        14 ',
             " 🟩 2026    CHF 25'650 ",
@@ -80,9 +83,9 @@ final class SalesBoardTest extends KernelTestCase
             '                      ',
             ' PREMIUM            1 ',
             ' STANDARD           1 ',
+            ' ZUGETEILT          2 ',
             ' GRATIS             1 ',
             ' NEU IN 30 TAGEN    1 ',
-            '                      ',
         ], $screens[2]);
         self::assertSame([
             '🟨🟨🟨🟨🟨🟨🟨 KLICKS 🟨🟨🟨🟨🟨🟨🟨',

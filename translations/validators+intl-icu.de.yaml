@@ -15,6 +15,7 @@ cms:
             format: Nur Kleinbuchstaben, Ziffern und einzelne Bindestriche, zum Beispiel «schloss-seeblick».
         package:
             required: Bitte ein Paket wählen.
+            granted_needs_paid: Gratis lässt sich nicht zuteilen. Bitte Standard oder Premium wählen.
         capacity:
             range: Bitte eine Zahl zwischen {min} und {max} eingeben.
             max_required: Bitte die maximale Anzahl Gäste eingeben.

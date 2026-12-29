@@ -39,6 +39,9 @@ Usage: bin/prod-import <command>
   places-find              app:venues:find-google-places against Neon: the place ID report, no writes
   places-apply-dry         app:venues:apply-google-places --dry-run against Neon: the summary, no writes
   places-apply             app:venues:apply-google-places against Neon, then purge
+  grant-dry                app:venues:grant-premium --dry-run against Neon: counts and venue numbers, no writes
+  grant                    app:venues:grant-premium against Neon, then purge
+  grant-revoke             app:venues:grant-premium --revoke against Neon, then purge
   listings-export [--limit=N] [--status=unpublished]
                            app:crm:export-eventlokale-venues: reads Neon, writes the local listing folders
   listings-dry             app:venues:import --dry-run of the listing folders against Neon, no writes
@@ -56,6 +59,10 @@ customers, then customers-dry shows 0 new.
 
 Google place IDs (#53, #57): places-find (needs GOOGLE_PLACES_API_KEY in the shell; confident rows
 come pre-marked apply=yes), check the report, then places-apply-dry until right, then places-apply.
+
+Granted Premium (#23): grant-dry and compare "Matched" with the number the owner expects, then
+grant, then grant-dry shows "Granted: 0". grant-revoke takes the granted packages of these venues
+back to Gratis. A bought package is never touched. docs/operations.md §Granted Premium (#23).
 
 eventlokale listings: listings-export --status=unpublished, listings-dry, listings (the venues exist,
 hidden); places-find, keep apply=yes only on this batch, places-apply-dry, places-apply;
@@ -205,6 +212,7 @@ main() {
             ;;
         export | import | import-dry | regenerate | sync | purge | all | crm-bootstrap | customers-dry | customers) ;;
         places-find | places-apply-dry | places-apply) ;;
+        grant-dry | grant | grant-revoke) ;;
         listings-export | listings-dry | listings-photos | listings) ;;
         *)
             usage >&2
@@ -240,6 +248,16 @@ main() {
         places-apply)
             # The handlers purge only the local container's cache store.
             prod_console app:venues:apply-google-places
+            purge_cache
+            ;;
+        grant-dry) prod_console app:venues:grant-premium --dry-run ;;
+        grant)
+            # The command purges only the local container's cache store.
+            prod_console app:venues:grant-premium
+            purge_cache
+            ;;
+        grant-revoke)
+            prod_console app:venues:grant-premium --revoke
             purge_cache
             ;;
         listings-export) prod_console app:crm:export-eventlokale-venues "$@" ;;

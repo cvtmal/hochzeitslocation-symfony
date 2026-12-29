@@ -17,6 +17,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -62,7 +63,7 @@ final class VenuePackageCardTest extends WebTestCase
         self::assertSame(1, $this->purger()->listings);
         // assertEquals: jsonb returns the keys in its own order.
         self::assertEquals(
-            [['command' => ChangeVenuePackage::class, 'changes' => ['changed' => ['package', 'award'], 'package' => 'standard', 'award' => null]]],
+            [['command' => ChangeVenuePackage::class, 'changes' => ['changed' => ['package', 'award', 'granted'], 'package' => 'standard', 'award' => null, 'granted' => false]]],
             $this->auditRows($venue),
         );
         // Due the same day by Zurich's calendar, on the company the listener made for the venue.
@@ -88,7 +89,7 @@ final class VenuePackageCardTest extends WebTestCase
         self::assertResponseRedirects($this->url($venue).'#paket');
         self::assertSame(['package' => 'standard', 'award' => 'beliebte_location'], $this->connection->fetchAssociative('SELECT package, award FROM venues WHERE id = ?', [$venue->id()]));
         self::assertEquals(
-            [['command' => ChangeVenuePackage::class, 'changes' => ['changed' => ['package', 'award'], 'package' => 'standard', 'award' => 'beliebte_location']]],
+            [['command' => ChangeVenuePackage::class, 'changes' => ['changed' => ['package', 'award', 'granted'], 'package' => 'standard', 'award' => 'beliebte_location', 'granted' => false]]],
             $this->auditRows($venue),
         );
         self::assertSame(0, $this->invoiceTasks());
@@ -140,6 +141,72 @@ final class VenuePackageCardTest extends WebTestCase
         self::assertSame(0, $this->invoiceTasks());
         self::assertSame([], $this->purger()->venues);
         self::assertSame('Keine Änderungen in «Paket».', $this->client->followRedirect()->filter('.toast')->text());
+    }
+
+    /**
+     * Issue #23: a package the venue was given is stored with its flag, audited, and writes no invoice task.
+     */
+    public function test_a_granted_premium_is_stored_and_writes_no_task(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        AdminUserFactory::createOne(['role' => AdminRole::Admin]);
+        $venue = $this->venue();
+
+        $crawler = $this->editor($venue);
+        self::assertSame('Vorläufig zugeteilt (nicht bezahlt)', $crawler->filter('label[for="venue_package_granted"]')->text());
+        self::assertNull($crawler->filter('#venue_package_granted')->attr('checked'));
+
+        $this->save($venue, ['package' => 'premium', 'granted' => '1']);
+
+        self::assertResponseRedirects($this->url($venue).'#paket');
+        self::assertSame(
+            ['package' => 'premium', 'package_granted' => true, 'package_rank' => 1],
+            $this->connection->fetchAssociative('SELECT package, package_granted, package_rank FROM venues WHERE id = ?', [$venue->id()]),
+        );
+        self::assertEquals(
+            [['command' => ChangeVenuePackage::class, 'changes' => ['changed' => ['package', 'award', 'granted'], 'package' => 'premium', 'award' => null, 'granted' => true]]],
+            $this->auditRows($venue),
+        );
+        self::assertSame(0, $this->invoiceTasks());
+        self::assertSame('checked', $this->client->followRedirect()->filter('#venue_package_granted')->attr('checked'));
+    }
+
+    /**
+     * G15: the tick taken away makes the same package a bought one, and the invoice is due.
+     */
+    public function test_a_granted_package_that_becomes_a_bought_one_writes_the_invoice_task(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        AdminUserFactory::createOne(['role' => AdminRole::Admin]);
+        $venue = $this->venue();
+        $this->save($venue, ['package' => 'premium', 'granted' => '1']);
+        self::assertSame(0, $this->invoiceTasks());
+
+        $form = $this->editor($venue)->filter('form[name="venue_package"]')->form();
+        $tick = $form['venue_package[granted]'];
+        self::assertInstanceOf(ChoiceFormField::class, $tick);
+        $tick->untick();
+        $this->client->submit($form);
+
+        self::assertResponseRedirects($this->url($venue).'#paket');
+        self::assertSame(
+            ['package' => 'premium', 'package_granted' => false],
+            $this->connection->fetchAssociative('SELECT package, package_granted FROM venues WHERE id = ?', [$venue->id()]),
+        );
+        self::assertSame(1, $this->invoiceTasks());
+    }
+
+    public function test_gratis_cannot_be_granted(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = $this->venue();
+
+        $this->save($venue, ['granted' => '1']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Gratis lässt sich nicht zuteilen.', $this->client->getCrawler()->filter('#paket')->text());
+        self::assertFalse($this->connection->fetchOne('SELECT package_granted FROM venues WHERE id = ?', [$venue->id()]));
+        self::assertSame([], $this->auditRows($venue));
     }
 
     public function test_an_unknown_package_is_a_422_on_the_card(): void

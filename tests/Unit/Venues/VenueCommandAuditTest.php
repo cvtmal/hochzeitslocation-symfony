@@ -28,6 +28,7 @@ use App\Venues\Command\ChangeVenueWeddingFacts;
 use App\Venues\Command\ChangeVenueWeddingPackages;
 use App\Venues\Command\DeleteVenue;
 use App\Venues\Command\DescribeVenuePhoto;
+use App\Venues\Command\GrantVenuePackage;
 use App\Venues\Command\MoveVenuePhotoToRoom;
 use App\Venues\Command\PublishVenue;
 use App\Venues\Command\RecordVenueCreated;
@@ -39,6 +40,7 @@ use App\Venues\Command\ReorderRooms;
 use App\Venues\Command\ReorderVenueDocuments;
 use App\Venues\Command\ReorderVenuePhotos;
 use App\Venues\Command\RetitleVenueDocument;
+use App\Venues\Command\RevokeGrantedPackage;
 use App\Venues\Command\UnpublishVenue;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Catering;
@@ -99,6 +101,8 @@ final class VenueCommandAuditTest extends TestCase
         yield 'google_place_assign' => [new AssignVenueGooglePlace(self::NUMBER, 'ChIJGEHEIM12345')];
         yield 'created' => [new RecordVenueCreated(self::NUMBER, 'Schloss Muster')];
         yield 'package' => [new ChangeVenuePackage(self::NUMBER, Package::Premium, Award::Empfehlung)];
+        yield 'grant package' => [new GrantVenuePackage(self::NUMBER, Package::Premium)];
+        yield 'revoke granted package' => [new RevokeGrantedPackage(self::NUMBER)];
         yield 'publish' => [new PublishVenue(self::NUMBER)];
         yield 'unpublish' => [new UnpublishVenue(self::NUMBER)];
         yield 'delete' => [new DeleteVenue(self::NUMBER, 'Schloss Muster', 'schloss-muster')];
@@ -135,17 +139,34 @@ final class VenueCommandAuditTest extends TestCase
     }
 
     /**
-     * The command writes both values, so it names both, and their vocabulary values say what the venue has now.
+     * The command writes all three values, so it names them, and their vocabulary values say what the venue has now.
+     * Gratis is never granted, so the summary says so too.
      */
-    public function test_the_package_command_names_the_package_and_the_award(): void
+    public function test_the_package_command_names_the_package_the_award_and_the_grant(): void
     {
         self::assertSame(
-            ['changed' => ['package', 'award'], 'package' => 'premium', 'award' => 'empfehlung'],
+            ['changed' => ['package', 'award', 'granted'], 'package' => 'premium', 'award' => 'empfehlung', 'granted' => false],
             new ChangeVenuePackage(self::NUMBER, Package::Premium, Award::Empfehlung)->auditSummary(),
         );
         self::assertSame(
-            ['changed' => ['package', 'award'], 'package' => 'free', 'award' => null],
-            new ChangeVenuePackage(self::NUMBER, Package::Free, null)->auditSummary(),
+            ['changed' => ['package', 'award', 'granted'], 'package' => 'standard', 'award' => null, 'granted' => true],
+            new ChangeVenuePackage(self::NUMBER, Package::Standard, null, granted: true)->auditSummary(),
+        );
+        self::assertSame(
+            ['changed' => ['package', 'award', 'granted'], 'package' => 'free', 'award' => null, 'granted' => false],
+            new ChangeVenuePackage(self::NUMBER, Package::Free, null, granted: true)->auditSummary(),
+        );
+    }
+
+    public function test_grant_and_revoke_name_the_package_the_venue_has_afterwards(): void
+    {
+        self::assertSame(
+            ['changed' => ['package', 'granted'], 'package' => 'premium', 'granted' => true],
+            new GrantVenuePackage(self::NUMBER, Package::Premium)->auditSummary(),
+        );
+        self::assertSame(
+            ['changed' => ['package', 'granted'], 'package' => 'free', 'granted' => false],
+            new RevokeGrantedPackage(self::NUMBER)->auditSummary(),
         );
     }
 
