@@ -45,6 +45,7 @@ final readonly class VenueDetail
      * @param list<string>               $regionNames               every region's name, the primary first, then by name
      * @param ?DetailOffer               $offer                     null without a text, after its end, or when the package hides the "Standard" fields (#79, D12)
      * @param list<DetailFaqEntry>       $faqEntries                the venue's own questions in position order, empty when the package hides the FAQ (showsFaq())
+     * @param bool                       $expertRecommended         a published Erfahrungsbericht is about this venue (#22); every package shows it
      */
     public function __construct(
         public string $id,
@@ -92,6 +93,7 @@ final readonly class VenueDetail
         public array $regionNames,
         public ?DetailOffer $offer,
         public array $faqEntries,
+        public bool $expertRecommended,
     ) {
     }
 

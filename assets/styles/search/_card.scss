@@ -100,9 +100,12 @@
 .card__badges {
     position: absolute;
     top: var(--space-8);
+    right: 2.75rem; // the heart's corner stays free
     left: var(--space-8);
     z-index: 2;
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
     pointer-events: none;
 
     @include bp.up(md) {
@@ -110,9 +113,13 @@
         left: var(--space-12);
     }
 
+    // «Von Profis empfohlen» is wider than a phone's two-column card leaves: it takes two lines there.
     .badge {
+        padding-block: var(--space-4);
+        border-radius: .8125rem;
         background: var(--c-surface-raised);
         color: var(--c-ink);
+        white-space: normal;
     }
 }
 

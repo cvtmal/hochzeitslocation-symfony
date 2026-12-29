@@ -22,6 +22,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -49,7 +50,7 @@ final class VenueFaqTest extends KernelTestCase
         $translator = self::getContainer()->get('translator');
         self::assertInstanceOf(TranslatorInterface::class, $translator);
         $locale = ListingQueryTest::enabledLocale();
-        $this->query = new VenueDetailQuery($this->connection, new TranslationJoin($locale), $locale, $translator);
+        $this->query = new VenueDetailQuery($this->connection, new TranslationJoin($locale), $locale, $translator, new MockClock('2026-10-30 10:00:00', 'UTC'));
         $faq = self::getContainer()->get(VenueFaqExtension::class);
         self::assertInstanceOf(VenueFaqExtension::class, $faq);
         $this->faq = $faq;

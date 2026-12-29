@@ -32,6 +32,7 @@ final class ListingQuery
      * cannot drift. The town is optional (#21), hence the LEFT JOIN, in one place for both.
      * The styles (#59) are a correlated sub-select, not a query of their own: codes match
      * `^[a-z][a-z0-9_]*$`, so the comma separates them safely, in vocabulary order.
+     * `expert_recommended` (#22) needs `:today`, see today().
      */
     private const CARD_COLUMNS = <<<'SQL'
         v.id, v.number, v.name, v.package, v.award, v.capacity_min, v.capacity_max,
@@ -40,8 +41,8 @@ final class ListingQuery
             (SELECT COALESCE(string_agg(st.term_code, ',' ORDER BY tt.position), '')
                FROM venue_terms st
                JOIN taxonomy_terms tt ON tt.term_group = st.term_group AND tt.code = st.term_code
-              WHERE st.venue_id = v.id AND st.term_group = 'style') AS styles
-        SQL;
+              WHERE st.venue_id = v.id AND st.term_group = 'style') AS styles,
+        SQL.' '.ExpertReportQuery::VENUE_IS_RECOMMENDED.' AS expert_recommended';
     private const CARD_TOWN_JOIN = 'LEFT JOIN towns tw ON tw.id = v.town_id';
 
     public function __construct(
@@ -157,7 +158,7 @@ final class ListingQuery
                 {$translation}
                 WHERE {$filter->where} AND v.number IN (:numbers)
                 SQL,
-            $filter->params + $this->translationJoin->parameters($locale) + ['numbers' => $numbers],
+            $filter->params + $this->translationJoin->parameters($locale) + ['numbers' => $numbers, 'today' => $this->today()],
             $filter->types + ['numbers' => ArrayParameterType::INTEGER],
         );
 
@@ -211,7 +212,7 @@ final class ListingQuery
 
         return new SqlStatement(
             $sql,
-            $filter->params + $this->translationJoin->parameters($locale) + ['seed' => $this->seed()] + $paging,
+            $filter->params + $this->translationJoin->parameters($locale) + ['seed' => $this->today(), 'today' => $this->today()] + $paging,
             $filter->types,
         );
     }
@@ -231,9 +232,13 @@ final class ListingQuery
         );
     }
 
-    private function seed(): string
+    /**
+     * Today's date in Europe/Zurich: the seed of the day's order (S6), and the day a report's
+     * `published_on` is compared with.
+     */
+    private function today(): string
     {
-        return $this->clock->now()->setTimezone(new \DateTimeZone('Europe/Zurich'))->format('Y-m-d');
+        return GuideQuery::date($this->clock->now());
     }
 
     /**
@@ -328,6 +333,7 @@ final class ListingQuery
         \assert(null === $row['ambience'] || \is_string($row['ambience']));
         \assert(null === $row['main_kind'] || \is_string($row['main_kind']));
         \assert(\is_string($row['styles']));
+        \assert(\is_bool($row['expert_recommended']));
 
         return new ListingCard(
             $row['id'],
@@ -345,6 +351,7 @@ final class ListingQuery
             $row['main_kind'],
             '' === $row['styles'] ? [] : explode(',', $row['styles']),
             $photos[$row['id']] ?? [],
+            $row['expert_recommended'],
         );
     }
 }

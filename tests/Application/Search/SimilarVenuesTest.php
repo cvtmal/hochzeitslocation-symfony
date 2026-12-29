@@ -7,7 +7,9 @@ namespace App\Tests\Application\Search;
 use App\Factory\VenueFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Tests\Integration\Geo\ImportsTownDataset;
+use App\Tests\Support\Search\ExpertReports;
 use App\Tests\Support\Venues\DetailVenues;
+use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueStatus;
@@ -115,6 +117,20 @@ final class SimilarVenuesTest extends WebTestCase
         self::assertSame(['Premium'], $badges('Premium mit Auszeichnung'), 'An award shows on the detail page only.');
         self::assertSame([], $badges('Standard ohne'));
         self::assertSame([], $badges('Gratis mit Auszeichnung'));
+    }
+
+    public function test_a_recommended_venue_carries_its_badge_after_premium(): void
+    {
+        $this->venue('ich-selbst', 'Ich Selbst', 'Zürich', 20, 60);
+        $this->venue('empfohlen', 'Empfohlen', 'Zürich', 50, 100, Package::Premium);
+        $venue = $this->em->getRepository(Venue::class)->findOneBy(['name' => 'Empfohlen']);
+        self::assertInstanceOf(Venue::class, $venue);
+        ExpertReports::insert($this->connection, $venue, ExpertReports::day());
+
+        $crawler = $this->client->request('GET', '/location/ich-selbst');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Premium', 'Von Profis empfohlen'], $crawler->filter('.similar-card .card__badges > .badge')->each(static fn (Crawler $badge): string => $badge->text()));
     }
 
     public function test_the_band_links_to_every_location(): void

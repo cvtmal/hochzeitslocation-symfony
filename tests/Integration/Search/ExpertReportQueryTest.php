@@ -9,6 +9,7 @@ use App\Search\ReadModel\AuthorQuery;
 use App\Search\ReadModel\AuthorSummary;
 use App\Search\ReadModel\ExpertReportQuery;
 use App\Search\ReadModel\ExpertReportSummary;
+use App\Search\ReadModel\VenueExpertReport;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
@@ -65,6 +66,21 @@ final class ExpertReportQueryTest extends KernelTestCase
         $bare = (new ExpertReportQuery($this->connection))->bySlug('gestern-b', $this->today());
         self::assertNotNull($bare);
         self::assertSame([null, null, null, null], [$bare->title, $bare->video, $bare->cover, $bare->author->linkUrl]);
+    }
+
+    public function test_a_venues_published_reports_newest_first(): void
+    {
+        $this->seed();
+        $this->connection->executeStatement("UPDATE expert_reports SET quote = 'Voll bis zum Schluss.' WHERE slug = 'gestern-a'");
+        $query = new ExpertReportQuery($this->connection);
+
+        $reports = $query->forVenue($this->venueNumber, $this->today());
+
+        self::assertSame(['heute', 'gestern-a', 'gestern-b'], array_map(static fn (VenueExpertReport $report): string => $report->slug, $reports));
+        self::assertSame(['Heute', null, true, 'DJ Junus', 'Hochzeits-DJ'], [$reports[0]->h1, $reports[0]->quote, $reports[0]->hasVideo, $reports[0]->authorName, $reports[0]->authorRole]);
+        self::assertSame(self::COVER, $reports[0]->cover?->basename);
+        self::assertSame(['Voll bis zum Schluss.', null, false], [$reports[1]->quote, $reports[1]->cover, $reports[1]->hasVideo]);
+        self::assertSame([], $query->forVenue(VenueFactory::createOne()->number(), $this->today()));
     }
 
     public function test_a_cover_of_another_shape_is_no_cover(): void

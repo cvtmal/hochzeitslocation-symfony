@@ -9,6 +9,7 @@ use App\Factory\VenueReviewFactory;
 use App\Factory\VenueSlugHistoryFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Tests\Integration\Geo\ImportsTownDataset;
+use App\Tests\Support\Search\ExpertReports;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Package;
@@ -243,6 +244,59 @@ final class VenueDetailControllerTest extends WebTestCase
 
         self::assertSame($expected, $this->headBadges($crawler));
         self::assertStringStartsWith('Gartenhaus Minimal', $crawler->filter('h1')->text());
+    }
+
+    public function test_a_published_report_gives_the_badge_and_the_section(): void
+    {
+        $venue = DetailVenues::minimal();
+        $venue->changePackage(Package::Premium, Award::Empfehlung);
+        $this->em->flush();
+        ExpertReports::insert($this->connection, $venue, ExpertReports::day(), 'heiraten-hier', quote: 'Voll bis zum <Schluss>.');
+
+        $crawler = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);
+
+        self::assertSame(['Premium', 'Empfehlung', 'Von Profis empfohlen'], $this->headBadges($crawler));
+        $section = $crawler->filter('.venue-content > section.venue-experts');
+        self::assertCount(1, $section);
+        self::assertSame('Das sagen Hochzeitsprofis', $section->filter('h2')->text());
+        self::assertSame('Voll bis zum <Schluss>.', $section->filter('blockquote')->text());
+        self::assertSame('DJ Junus, Hochzeits-DJ', $section->filter('.venue-experts__author')->text());
+        self::assertSame(['/profi-empfehlungen/heiraten-hier'], $section->filter('a')->each(static fn (Crawler $link): string => (string) $link->attr('href')));
+    }
+
+    public function test_a_draft_or_future_report_gives_neither_badge_nor_section(): void
+    {
+        $venue = DetailVenues::minimal();
+        ExpertReports::insert($this->connection, $venue, null, 'entwurf');
+        ExpertReports::insert($this->connection, $venue, ExpertReports::day('+1 day'), 'morgen');
+
+        $crawler = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);
+
+        self::assertSame([], $this->headBadges($crawler));
+        self::assertSelectorNotExists('.venue-experts');
+    }
+
+    /**
+     * Without a quote the cover stands in, with a play mark for a video: our own image, no player and no video host.
+     */
+    public function test_a_report_without_a_quote_shows_its_cover_with_a_play_mark(): void
+    {
+        $venue = DetailVenues::minimal();
+        ExpertReports::insert($this->connection, $venue, ExpertReports::day(), 'mit-video', videoUrl: 'https://vimeo.com/76979871');
+        ExpertReports::insert($this->connection, $venue, ExpertReports::day('-1 day'), 'ohne-video');
+        $this->connection->executeStatement(
+            "UPDATE expert_reports SET cover = ?, cover_extension = 'jpg'",
+            [json_encode(['width' => 1600, 'height' => 800, 'dominantColor' => '#aabbcc', 'variants' => ['widths' => [360, 1280], 'formats' => ['webp', 'jpg']], 'basename' => '01890000-0000-7000-8000-0000000000f1'], \JSON_THROW_ON_ERROR)],
+        );
+
+        $items = $this->page('/location/'.DetailVenues::MINIMAL_SLUG)->filter('.venue-experts__item');
+
+        self::assertCount(2, $items);
+        self::assertCount(0, $items->filter('blockquote, iframe, template'));
+        self::assertCount(2, $items->filter('a[tabindex="-1"][aria-hidden="true"] img[alt=""]'));
+        self::assertCount(1, $items->eq(0)->filter('.venue-video__play'));
+        self::assertCount(0, $items->eq(1)->filter('.venue-video__play'));
+        self::assertSame('mit-video', $items->eq(0)->filter('.venue-experts__link')->text());
     }
 
     public function test_a_gratis_profile_shows_twelve_similar_venues(): void

@@ -88,6 +88,7 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, P
 - Index 0 is the LCP image (priority), index 1 is eager at low priority, the rest lazy. Do not raise the second one: it counts in the LCP.
 - Pass `scrollable: false` to `_carousel` for one photo, or its track is a nameless tab stop. Test the flag with `??`, never `|default` (it turns `false` into the default).
 - `heading` must be h1 to h6; the template prints `h` and the level apart because `RawTextScanner` reads a tag that starts with an expression as copy. `stats_page` blocks set a variable first for the same reason.
+- The badges leave the heart's corner free and may take two lines (`.card__badges`): at 390 px a card is 173 px wide, so check a new badge there. The similar-venues card uses the same class.
 - The price tag renders only through `card.package.showsPrices()`.
 - `data-stats-venue` on the card counts impressions (`### Stats`): keep it on every list card.
 - Optional card inputs (`distance`, `pick_form`) leave the markup unchanged when absent. `pick_form: 'anfrage-auswahl'` joins the checkboxes to `search/_pick_bar`, which must directly follow `.listing__results` (the sticky rule is a sibling selector). Ticks do not survive pagination.
@@ -119,6 +120,7 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, P
 - A guide's body renders through `article_body` (`Search\Twig\ArticleBodyExtension`): `staff_markdown`, then each `bild:<basename>` image as a `<picture>` (`search/guide/_article_image`); an unknown one prints nothing. Its pattern reads CommonMark's own `<img>`, pinned in `ArticleBodyExtensionTest`. `staff_markdown` alone leaves a `bild:` address in the page, so a new article-like page uses `article_body`.
 - The video player is `components/_video.html.twig`, shared with the venue page: wrap it in an element with `data-venue-video` and load `js/venue-video.js`. A new place for videos updates `legal.privacy.videos.text`.
 - `/profi-empfehlungen` and `/profi-empfehlungen/{slug}` (#22, `ExpertReportQuery`) follow the guide: the same date rule, cache and 404s, the guide's classes and `article_body`. The page shows the video above the h1 and the card of its one venue, none while that is unpublished.
+- «Von Profis empfohlen» is derived, never stored: a venue has it while a report about it is published, whatever its package. The rule is `ExpertReportQuery::VENUE_IS_RECOMMENDED` (bind `:today`) for every card, repeated in `VenueDetailQuery` for the profile: keep both equal. The profile embeds `VenueExpertReportsController` (no route), only for a recommended venue.
 - An author's page, `/ueber-uns` and the author sitemap count guides and Erfahrungsberichte (`AuthorQuery::PUBLISHED_ARTICLES`). The author's own website link is followed, on the author page and in the author box.
 - The curated list always answers 200; an unpublished venue drops its entry.
 - Staff text renders through `staff_markdown` or `content_block()`; style it with the mixin `staff-text.flow`. Without staff text a landing page builds fallbacks from its name.

@@ -132,6 +132,17 @@ final class CardPartialTest extends KernelTestCase
         self::assertCount(0, (new Crawler($this->render()))->filter('.card__tags'));
     }
 
+    public function test_a_recommended_venue_carries_its_badge_after_premium(): void
+    {
+        foreach ([[Package::Premium, true, ['Premium', 'Von Profis empfohlen']], [Package::Free, true, ['Von Profis empfohlen']], [Package::Premium, false, ['Premium']], [Package::Free, false, []]] as [$package, $recommended, $expected]) {
+            foreach ($this->bothCards($this->card(package: $package, expertRecommended: $recommended)) as $template => $html) {
+                $card = new Crawler($html);
+                self::assertSame($expected, $card->filter('.card__title > .card__badges > .badge')->each(static fn (Crawler $badge): string => $badge->text()), $template);
+                self::assertCount([] === $expected ? 0 : 1, $card->filter('.card__badges'), $template);
+            }
+        }
+    }
+
     /**
      * Couples collect with the heart and ask from the Merkliste, so a card has no checkbox (#74 had one).
      */
@@ -180,7 +191,7 @@ final class CardPartialTest extends KernelTestCase
     /**
      * @param list<string> $styles
      */
-    private function card(int $photos = 0, ?string $mainKind = null, array $styles = [], ?PriceLevel $priceLevel = null, ?string $ambience = null, Package $package = Package::Premium): ListingCard
+    private function card(int $photos = 0, ?string $mainKind = null, array $styles = [], ?PriceLevel $priceLevel = null, ?string $ambience = null, Package $package = Package::Premium, bool $expertRecommended = false): ListingCard
     {
         return new ListingCard(
             id: '0190b7a0-0000-7000-8000-000000000001',
@@ -198,6 +209,7 @@ final class CardPartialTest extends KernelTestCase
             mainKind: $mainKind,
             styles: $styles,
             photos: $photos > 0 ? array_map($this->photo(...), range(1, $photos)) : [],
+            expertRecommended: $expertRecommended,
         );
     }
 

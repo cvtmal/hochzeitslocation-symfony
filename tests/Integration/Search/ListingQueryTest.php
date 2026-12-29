@@ -21,6 +21,7 @@ use App\Search\ReadModel\SearchCriteria;
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\TranslationJoin;
 use App\Tests\Integration\Geo\ImportsTownDataset;
+use App\Tests\Support\Search\ExpertReports;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueTranslation;
@@ -733,6 +734,26 @@ final class ListingQueryTest extends KernelTestCase
         self::assertSame('Stäfa', $card->place->townName);
         self::assertSame('Am Zürichsee.', $card->summary);
         self::assertSame([], $card->photos);
+    }
+
+    public function test_a_card_is_recommended_while_a_report_about_the_venue_is_published(): void
+    {
+        $today = $this->venue('Heute');
+        $drafts = $this->venue('Entwurf');
+        $tomorrow = $this->venue('Morgen');
+        ExpertReports::insert($this->connection, $today, '2026-10-30', 'heute');
+        ExpertReports::insert($this->connection, $today, null, 'heute-entwurf');
+        ExpertReports::insert($this->connection, $drafts, null, 'entwurf');
+        ExpertReports::insert($this->connection, $tomorrow, '2026-10-31', 'morgen');
+        $recommended = static fn (array $cards): array => array_map(
+            static fn (ListingCard $card): string => $card->name,
+            array_values(array_filter($cards, static fn (ListingCard $card): bool => $card->expertRecommended)),
+        );
+
+        self::assertSame(['Heute'], $recommended($this->query()->results(SearchCriteria::none(), 'de')->cards));
+        // 23:30 UTC on 30 October is already 31 October in Zurich.
+        $numbers = [$today->number(), $drafts->number(), $tomorrow->number()];
+        self::assertSame(['Heute', 'Morgen'], $recommended($this->query('2026-10-30 23:30:00')->cardsByNumbers($numbers, 'de')));
     }
 
     public function test_photos_are_the_first_eight_venue_photos(): void

@@ -141,6 +141,9 @@ award:
     empfehlung: Empfehlung
     beliebte_location: Beliebte Location
 
+badge:
+    expert_recommended: Von Profis empfohlen
+
 rating_highlight:
     food: Feines Essen
     atmosphere: Stilvolle Atmosphäre

@@ -8,6 +8,7 @@ use App\Admin\ValueObject\AdminRole;
 use App\Factory\VenueSlugHistoryFactory;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\AdminSession;
+use App\Tests\Support\Search\ExpertReports;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,10 +28,12 @@ final class VenuePreviewTest extends WebTestCase
         $venue = DetailVenues::full($this->em());
         $this->em()->flush();
         $this->unpublish($venue);
+        ExpertReports::insert($this->connection, $venue, ExpertReports::day());
 
         $crawler = $this->client->request('GET', $this->url($venue));
 
         self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('.venue-experts'), 'The section shows as on the public page (#22).');
         self::assertSame('Vorschau: Schloss Seeblick', $crawler->filter('title')->text());
         self::assertStringContainsString('Gäste sehen sie nur, wenn die Location publiziert ist.', $crawler->filter('.preview-banner')->text());
         self::assertSame($this->editorUrl($venue), $crawler->filter('.preview-banner a')->attr('href'));

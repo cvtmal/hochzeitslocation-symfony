@@ -1,0 +1,26 @@
+{#
+    «Das sagen Hochzeitsprofis» on a venue's profile (#22), rendered by App\Search\Controller\VenueExpertReportsController.
+    Per report: the quote, or without one the cover (with a play mark when the report has a video), then who says it and
+    the link to the report. The cover repeats that link for the pointer only, as a card's photo does. The quotation marks
+    are CSS. Params: reports (list<VenueExpertReport>, never empty).
+#}
+<section class="venue-section venue-experts" aria-labelledby="venue-experts-title">
+    <h2 id="venue-experts-title" class="venue-section__title">{{ 'expert_report.venue_section.heading'|trans({}, 'search') }}</h2>
+    <ul class="venue-experts__list">
+        {%- for report in reports %}
+        {%- set href = path('expert_report', {slug: report.slug}) %}
+        <li class="venue-experts__item">
+            {%- if report.quote is not null %}
+            <blockquote class="venue-experts__quote"><p>{{ report.quote }}</p></blockquote>
+            {%- elseif report.cover is not null %}
+            <a class="venue-experts__cover" href="{{ href }}" tabindex="-1" aria-hidden="true">
+                {{- include('search/guide/_article_image.html.twig', {image: report.cover, alt: ''}, with_context = false) -}}
+                {%- if report.hasVideo %}<span class="venue-video__play"></span>{% endif -%}
+            </a>
+            {%- endif %}
+            <p class="venue-experts__author"><span class="venue-experts__name">{{ report.authorName }}</span>{% if report.authorRole is not null %}, {{ report.authorRole }}{% endif %}</p>
+            <a class="venue-experts__link" href="{{ href }}">{{ report.h1 }}</a>
+        </li>
+        {%- endfor %}
+    </ul>
+</section>

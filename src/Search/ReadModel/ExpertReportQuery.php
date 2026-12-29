@@ -15,6 +15,12 @@ use Doctrine\DBAL\Connection;
  */
 final class ExpertReportQuery
 {
+    /**
+     * «Von Profis empfohlen» of the venue `v` in a card query: true while at least one of its
+     * reports is published. Derived, nothing is stored. Bind `:today` with GuideQuery::date().
+     * VenueDetailQuery repeats it for the profile, because Venues may not use Search (S2).
+     */
+    public const string VENUE_IS_RECOMMENDED = 'EXISTS (SELECT 1 FROM expert_reports r WHERE r.venue_id = v.id AND '.self::PUBLISHED.')';
     private const string SUMMARY = <<<'SQL'
         SELECT r.slug, r.h1, r.meta_description, r.published_on, r.cover, a.name AS author_name, a.role AS author_role
         FROM expert_reports r
@@ -53,6 +59,44 @@ final class ExpertReportQuery
         );
 
         return array_map(self::summary(...), $rows);
+    }
+
+    /**
+     * The published reports about one venue, for the section «Das sagen Hochzeitsprofis» of its
+     * profile. The venue itself may be unpublished (the previews).
+     *
+     * @return list<VenueExpertReport>
+     */
+    public function forVenue(int $number, \DateTimeImmutable $today): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            \sprintf(
+                <<<'SQL'
+                    SELECT r.slug, r.h1, r.quote, r.cover, r.video_url IS NOT NULL AS has_video, a.name AS author_name, a.role AS author_role
+                    FROM expert_reports r
+                    JOIN venues v ON v.id = r.venue_id
+                    JOIN authors a ON a.id = r.author_id
+                    WHERE v.number = :number AND %s
+                    %s
+                    SQL,
+                self::PUBLISHED,
+                self::ORDER,
+            ),
+            ['number' => $number, 'today' => GuideQuery::date($today)],
+        );
+
+        return array_map(
+            static fn (array $row): VenueExpertReport => new VenueExpertReport(
+                self::string($row['slug']),
+                self::string($row['h1']),
+                self::nullableString($row['quote']),
+                ArticleImage::fromJson($row['cover']),
+                true === $row['has_video'],
+                self::string($row['author_name']),
+                self::nullableString($row['author_role']),
+            ),
+            $rows,
+        );
     }
 
     public function bySlug(string $slug, \DateTimeImmutable $today): ?ExpertReportView

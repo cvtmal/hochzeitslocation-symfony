@@ -12,12 +12,14 @@ use App\Search\ReadModel\SimilarVenue;
 use App\Search\ReadModel\SimilarVenuesQuery;
 use App\Shared\Translation\TranslationJoin;
 use App\Tests\Integration\Geo\ImportsTownDataset;
+use App\Tests\Support\Search\ExpertReports;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Uid\Uuid;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -41,7 +43,7 @@ final class SimilarVenuesQueryTest extends KernelTestCase
         $this->connection = $em->getConnection();
         $this->connection->beginTransaction();
         $locale = ListingQueryTest::enabledLocale();
-        $this->query = new SimilarVenuesQuery($this->connection, new TranslationJoin($locale), $locale);
+        $this->query = new SimilarVenuesQuery($this->connection, new TranslationJoin($locale), $locale, new MockClock('2026-10-30 10:00:00', 'UTC'));
         $this->zurich = $this->town('Zürich');
     }
 
@@ -152,6 +154,18 @@ final class SimilarVenuesQueryTest extends KernelTestCase
         self::assertSame($withPhotos->number(), $similar[0]->number);
         self::assertSame('Zürich', $similar[0]->place->townName);
         self::assertNull($similar[1]->photo);
+    }
+
+    public function test_a_venue_with_a_published_report_is_recommended(): void
+    {
+        $me = $this->venue('Ich', $this->zurich);
+        ExpertReports::insert($this->connection, $this->venue('Heute', $this->zurich), '2026-10-30', 'heute');
+        ExpertReports::insert($this->connection, $this->venue('Morgen', $this->zurich), '2026-10-31', 'morgen');
+        ExpertReports::insert($this->connection, $this->venue('Entwurf', $this->zurich), null, 'entwurf');
+
+        $recommended = array_filter($this->query->forVenue($me->id(), 'de'), static fn (SimilarVenue $v): bool => $v->expertRecommended);
+
+        self::assertSame(['Heute'], array_values(array_map(static fn (SimilarVenue $v): string => $v->name, $recommended)));
     }
 
     /**

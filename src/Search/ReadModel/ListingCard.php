@@ -14,6 +14,7 @@ use App\Venues\ValueObject\VenuePlace;
  * eight venue-level photos in position order, and its tags: the Haupt-Art and the Stile
  * (#59; a VenueKind value, NULL only without one, and `style` codes in vocabulary order),
  * then the owner's price level and ambience (LP-7, both NULL when not stated).
+ * `expertRecommended` is the badge «Von Profis empfohlen» (#22): a published report about the venue.
  */
 final readonly class ListingCard
 {
@@ -37,6 +38,7 @@ final readonly class ListingCard
         public ?string $mainKind,
         public array $styles,
         public array $photos,
+        public bool $expertRecommended,
     ) {
     }
 }
