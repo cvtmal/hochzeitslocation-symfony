@@ -35,7 +35,7 @@ final class VenueHeaderQuery
 
         $row = $this->connection->fetchAssociative(
             <<<'SQL'
-                SELECT v.id, v.number, v.name, v.package, v.award, v.status, v.street, v.zip, v.content_key, v.cms_edited_at, v.updated_at,
+                SELECT v.id, v.number, v.name, v.package, v.package_granted, v.award, v.status, v.street, v.zip, v.content_key, v.cms_edited_at, v.updated_at,
                        v.canton_code, tw.name AS town_name, t.slug, t.region,
                        cover.id AS cover_id, cover.width AS cover_width, cover.height AS cover_height,
                        cover.dominant_color AS cover_color, cover.variants AS cover_variants,
@@ -94,6 +94,7 @@ final class VenueHeaderQuery
             name: (string) $row['name'],
             package: Package::from((string) $row['package']),
             award: null === $row['award'] ? null : Award::from((string) $row['award']),
+            packageGranted: (bool) $row['package_granted'],
             status: $status,
             isPublished: VenueStatus::Published === $status,
             place: VenuePlace::of(self::string($row['town_name']), self::string($row['canton_code']), self::string($row['region'])),

@@ -47,7 +47,7 @@ final class ChangeVenuePackageTest extends KernelTestCase
         self::assertSame(2, $saved->packageRank());
         self::assertSame('2026-11-01 09:00:00+00', $this->stamp($venue->number()));
         self::assertSame(
-            [['command' => ChangeVenuePackage::class, 'changes' => ['award' => 'empfehlung', 'changed' => ['package', 'award'], 'package' => 'standard']]],
+            [['command' => ChangeVenuePackage::class, 'changes' => ['award' => 'empfehlung', 'changed' => ['package', 'award', 'granted'], 'granted' => false, 'package' => 'standard']]],
             $this->auditRows($venue->number()),
         );
         self::assertSame([$venue->number()], $purger->venues);
@@ -89,6 +89,54 @@ final class ChangeVenuePackageTest extends KernelTestCase
         yield 'an award only, on a free venue' => [Package::Free, null, Package::Free, Award::BeliebteLocation, false];
         yield 'another award' => [Package::Premium, Award::Empfehlung, Package::Premium, Award::BeliebteLocation, false];
         yield 'the award taken away' => [Package::Premium, Award::Empfehlung, Package::Premium, null, false];
+    }
+
+    /**
+     * Issue #23: a granted package is no sale, so it asks for no invoice; the same package bought later does.
+     */
+    #[DataProvider('grants')]
+    public function test_a_granted_package_asks_for_no_invoice_and_becoming_bought_does(Package $from, bool $wasGranted, Package $to, bool $granted, bool $expected, bool $storedGranted): void
+    {
+        $venue = (Package::Free === $from ? VenueFactory::new() : ($wasGranted ? VenueFactory::new()->grantedPackage($from) : VenueFactory::new()->package($from)))->create();
+        $purger = $this->purger();
+
+        $answer = $this->dispatch(new ChangeVenuePackage($venue->number(), $to, null, $granted));
+
+        self::assertSame($expected, $answer);
+        $saved = $this->reload($venue);
+        self::assertSame([$to, $storedGranted], [$saved->package(), $saved->packageGranted()]);
+        self::assertSame($to->rank(), $saved->packageRank());
+        self::assertSame([$venue->number()], $purger->venues);
+        self::assertSame(1, $purger->listings);
+        self::assertSame($storedGranted, $this->auditRows($venue->number())[0]['changes']['granted']);
+    }
+
+    /**
+     * @return iterable<string, array{Package, bool, Package, bool, bool, bool}> from, was granted, to, granted, answer, stored flag
+     */
+    public static function grants(): iterable
+    {
+        yield 'free to granted premium' => [Package::Free, false, Package::Premium, true, false, true];
+        yield 'granted premium to bought premium' => [Package::Premium, true, Package::Premium, false, true, false];
+        yield 'granted premium to bought standard' => [Package::Premium, true, Package::Standard, false, true, false];
+        yield 'bought premium to granted premium' => [Package::Premium, false, Package::Premium, true, false, true];
+        yield 'granted premium to granted standard' => [Package::Premium, true, Package::Standard, true, false, true];
+        yield 'granted premium back to free' => [Package::Premium, true, Package::Free, false, false, false];
+        yield 'granted premium to free with the tick left' => [Package::Premium, true, Package::Free, true, false, false];
+    }
+
+    public function test_the_same_granted_package_changes_nothing_and_purges_nothing(): void
+    {
+        $venue = VenueFactory::new()->grantedPackage(Package::Premium)->create();
+        $purger = $this->purger();
+
+        $answer = $this->dispatch(new ChangeVenuePackage($venue->number(), Package::Premium, null, granted: true));
+
+        self::assertFalse($answer);
+        self::assertTrue($this->reload($venue)->packageGranted());
+        self::assertNull($this->stamp($venue->number()));
+        self::assertSame([], $purger->venues);
+        self::assertSame(0, $purger->listings);
     }
 
     public function test_the_same_package_and_award_change_nothing_and_purge_nothing(): void

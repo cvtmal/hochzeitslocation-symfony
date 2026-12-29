@@ -6,6 +6,7 @@ namespace App\Cms\Form;
 
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Package;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -23,6 +24,11 @@ final class VenuePackageType extends VenueCardType
                 'label' => 'package.field.award',
                 'required' => false,
                 'placeholder' => 'package.placeholder.award',
+            ])
+            ->add('granted', CheckboxType::class, [
+                'label' => 'package.field.granted',
+                'help' => 'package.help.granted',
+                'required' => false,
             ]);
     }
 

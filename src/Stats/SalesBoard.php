@@ -77,6 +77,7 @@ final class SalesBoard
             $this->detail('board.listings', self::LISTINGS, [
                 self::row($this->text('board.premium'), self::number($venues->premium)),
                 self::row($this->text('board.standard'), self::number($venues->standard)),
+                self::row($this->text('board.granted'), self::number($venues->granted)),
                 self::row($this->text('board.free'), self::number($venues->free)),
                 self::row($this->text('board.new'), self::number($venues->new)),
             ]),

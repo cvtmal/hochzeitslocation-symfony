@@ -54,7 +54,7 @@ final class ApplyDealPackageTest extends KernelTestCase
             $this->auditRows('deal', $deal->id()),
         );
         self::assertEquals(
-            [['command' => ChangeVenuePackage::class, 'changes' => ['changed' => ['package', 'award'], 'package' => 'premium', 'award' => 'empfehlung']]],
+            [['command' => ChangeVenuePackage::class, 'changes' => ['changed' => ['package', 'award', 'granted'], 'package' => 'premium', 'award' => 'empfehlung', 'granted' => false]]],
             $this->auditRows('venue', (string) $venue->number()),
         );
         self::assertSame([$venue->number()], $purger->venues);
@@ -69,7 +69,7 @@ final class ApplyDealPackageTest extends KernelTestCase
 
         self::assertSame(['package' => 'standard', 'award' => 'empfehlung'], $this->packageOf($venue));
         self::assertEquals(
-            [['command' => ChangeVenuePackage::class, 'changes' => ['changed' => ['package', 'award'], 'package' => 'standard', 'award' => 'empfehlung']]],
+            [['command' => ChangeVenuePackage::class, 'changes' => ['changed' => ['package', 'award', 'granted'], 'package' => 'standard', 'award' => 'empfehlung', 'granted' => false]]],
             $this->auditRows('venue', (string) $venue->number()),
         );
     }
@@ -90,6 +90,24 @@ final class ApplyDealPackageTest extends KernelTestCase
         self::assertTrue($this->dispatch(new ApplyDealPackage($deal->id(), Package::Premium)), 'Standard is a paid package too.');
 
         self::assertSame(['package' => 'standard', 'award' => null], $this->packageOf($venue));
+    }
+
+    /**
+     * Issue #23: a deal sells, so a granted package becomes a bought one and the invoice is due.
+     */
+    public function test_a_standard_deal_makes_a_granted_premium_venue_a_bought_standard_one(): void
+    {
+        $venue = VenueFactory::new()->withoutLocation(null)->grantedPackage(Package::Premium)->create();
+        $company = CompanyFactory::new()->withVenue($venue)->create();
+        $deal = DealFactory::new()->inStage('won')->create(['company' => $company, 'venue' => $venue, 'package' => Package::Standard]);
+        $this->em->clear();
+
+        self::assertTrue($this->dispatch(new ApplyDealPackage($deal->id(), Package::Premium)));
+
+        self::assertSame(
+            ['package' => 'standard', 'package_granted' => false],
+            $this->connection->fetchAssociative('SELECT package, package_granted FROM venues WHERE number = ?', [$venue->number()]),
+        );
     }
 
     public function test_the_change_shows_on_the_company_timeline(): void

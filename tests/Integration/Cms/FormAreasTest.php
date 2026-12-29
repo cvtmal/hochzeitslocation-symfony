@@ -67,6 +67,7 @@ final class FormAreasTest extends KernelTestCase
         'package' => [
             'package' => 'the paid package, admin only; «Sichtbar ab Paket» is a column of the tab, no field',
             'award' => 'the award badge, admin only',
+            'granted' => 'staff switch: the package was given, not bought (issue #23); no fact of the venue',
         ],
         'capacity' => [
             'capacityMax' => "/konto's own card for «Gäste Bankett max.», the same column as basics.capacityMax",

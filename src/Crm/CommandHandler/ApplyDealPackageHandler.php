@@ -19,7 +19,8 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  * purpose, like `CreateVenueHandler`'s: both commands commit together, or neither, and the venue's stamped purges wait
  * for the end of this root dispatch, so they run after the commit (D19).
  *
- * The venue gets the deal's package and keeps its award (D6).
+ * The venue gets the deal's package and keeps its award (D6). A deal sells, so the package is a bought one
+ * (`granted: false`), also on a venue whose package was granted (issue #23).
  */
 final class ApplyDealPackageHandler implements CommandHandlerInterface
 {
@@ -51,7 +52,7 @@ final class ApplyDealPackageHandler implements CommandHandlerInterface
             throw StaleProperty::forField('package');
         }
 
-        $envelope = $this->commandBus->dispatch(new ChangeVenuePackage($venue->number(), $package, $venue->award()));
+        $envelope = $this->commandBus->dispatch(new ChangeVenuePackage($venue->number(), $package, $venue->award(), granted: false));
 
         return true === $envelope->last(HandledStamp::class)?->getResult();
     }

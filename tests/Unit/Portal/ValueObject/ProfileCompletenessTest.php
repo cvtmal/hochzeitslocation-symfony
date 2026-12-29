@@ -231,6 +231,7 @@ final class ProfileCompletenessTest extends TestCase
             name: 'Schloss',
             package: $package,
             award: null,
+            packageGranted: false,
             status: VenueStatus::Unpublished,
             isPublished: false,
             place: new VenuePlace(null, null, null),

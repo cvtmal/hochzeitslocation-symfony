@@ -524,6 +524,21 @@ final class VenueCardFormsTest extends KernelTestCase
         $command = $awardOnly->getData()->toCommand($edit->number(), $edit, ['award']);
         self::assertInstanceOf(ChangeVenuePackage::class, $command);
         self::assertSame([Package::Premium, Award::Empfehlung], [$command->package, $command->award]);
+        self::assertFalse($command->granted);
+
+        // The tick «Vorläufig zugeteilt» (issue #23) travels with the pair; with Gratis it is a field error.
+        $granted = $this->card(VenueCard::Package, $edit);
+        $granted->submit(self::merge(self::values($granted->createView()), ['granted' => '1']));
+        self::assertTrue($granted->isValid(), (string) $granted->getErrors(true));
+        self::assertSame(['granted'], ChangedFields::between(VenueCard::Package->dataClass()::from($edit), $granted->getData()));
+        $command = $granted->getData()->toCommand($edit->number(), $edit, ['granted']);
+        self::assertInstanceOf(ChangeVenuePackage::class, $command);
+        self::assertSame([Package::Premium, Award::BeliebteLocation, true], [$command->package, $command->award, $command->granted]);
+
+        $gratis = $this->card(VenueCard::Package, $edit);
+        $gratis->submit(self::merge(self::values($gratis->createView()), ['package' => 'free', 'granted' => '1']));
+        self::assertFalse($gratis->isValid());
+        self::assertSame(['granted' => ['cms.venue.package.granted_needs_paid']], self::errors($gratis));
     }
 
     public function test_a_new_slug_is_passed_only_when_it_differs(): void

@@ -99,6 +99,11 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         // The NOT NULL of the generated package_rank (CASE without ELSE) fires before chk_venues_package;
         // either way an unknown package is rejected. VocabularyChecksTest pins the IN list.
         yield 'unknown package' => ['chk_venues_package', ["UPDATE venues SET package = 'gold' WHERE id = '{venue}'"], '"package_rank"'];
+        yield 'Gratis granted (issue #23)' => ['chk_venues_package_granted', ["UPDATE venues SET package_granted = TRUE WHERE id = '{venue}'"]];
+        yield 'a granted package back to Gratis with the flag left' => ['chk_venues_package_granted', [
+            "UPDATE venues SET package = 'premium', package_granted = TRUE WHERE id = '{venue}'",
+            "UPDATE venues SET package = 'free' WHERE id = '{venue}'",
+        ]];
         yield 'unknown award' => ['chk_venues_award', ["UPDATE venues SET award = 'premium' WHERE id = '{venue}'"]];
         yield 'unknown status' => ['chk_venues_status', ["UPDATE venues SET status = 'draft' WHERE id = '{venue}'"]];
         yield 'unknown main kind' => ['chk_venues_main_kind', ["UPDATE venues SET main_kind = 'palace' WHERE id = '{venue}'"]];
@@ -318,6 +323,7 @@ final class VenueSchemaMigrationTest extends KernelTestCase
     public static function acceptances(): iterable
     {
         yield 'a paid package with an award' => [["UPDATE venues SET package = 'premium', award = 'beliebte_location' WHERE id = '{venue}'", "UPDATE venues SET package = 'standard', award = 'empfehlung' WHERE id = '{venue}'"]];
+        yield 'a granted paid package (issue #23)' => [["UPDATE venues SET package = 'premium', package_granted = TRUE WHERE id = '{venue}'", "UPDATE venues SET package = 'standard' WHERE id = '{venue}'"]];
         yield 'an award on a free venue' => [["UPDATE venues SET package = 'free', award = 'empfehlung' WHERE id = '{venue}'"]];
         yield 'capacity 1 to 50000' => [["UPDATE venues SET capacity_min = 1, capacity_max = 50000 WHERE id = '{venue}'"]];
         yield 'capacity min equals max' => [["UPDATE venues SET capacity_min = 100 WHERE id = '{venue}'"]];

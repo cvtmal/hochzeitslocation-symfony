@@ -14,7 +14,7 @@ use App\Venues\ValueObject\VenueStatus;
  * Everything `templates/admin/cms/venue/_layout.html.twig` shows above a venue's tabs, so #25's pages pass
  * this one object (P20). `slug` is the default locale's, null without that translation; `cover` is the first
  * gallery photo (`room_id IS NULL`), with an empty alt because the name stands next to it. The header shows
- * `package` and `award` (#65).
+ * `package` and `award` (#65); `packageGranted` says the package was given, not bought (issue #23).
  */
 final readonly class VenueHeader
 {
@@ -24,6 +24,7 @@ final readonly class VenueHeader
         public string $name,
         public Package $package,
         public ?Award $award,
+        public bool $packageGranted,
         public VenueStatus $status,
         public bool $isPublished,
         public VenuePlace $place,
