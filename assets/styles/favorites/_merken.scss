@@ -1,6 +1,26 @@
 // The heart (favorites/_merken_button.html.twig; created by #7, owned by #13). On a card it lies on the photo's corner
 // without its word; its name comes from the aria-label. On a detail page venues/detail/_actions.scss hides the word on
 // narrow screens, because .merken__text has no hide of its own there.
+// The water level of a card's heart; registered as a length so that it can ease from empty to full.
+@property --merken-level {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@keyframes merken-pop {
+    40% {
+        scale: 1.25;
+    }
+}
+
+// The water layer is drawn at 26/24 of its box, so its swell starts from there.
+@keyframes merken-pop-fill {
+    40% {
+        scale: 1.354;
+    }
+}
+
 .merken {
     margin: 0;
 }
@@ -55,15 +75,54 @@
             box-shadow: inset 0 0 0 4px var(--c-surface-raised);
         }
 
+        // Unsaved it is an outline only: a filled heart reads as chosen. The soft shadow keeps the white line
+        // visible on a bright photo.
         .icon {
+            position: relative;
             width: 1.625rem;
             height: 1.625rem;
-            fill: var(--c-heart);
+            fill: transparent;
             color: var(--c-on-accent);
+            filter: drop-shadow(0 0 2px var(--c-heart));
+            transition: scale .16s var(--ease-out);
         }
 
-        .icon {
-            transition: scale .16s var(--ease-out);
+        // Saved, the colour rises in it like water, slowly, and drains again when the venue leaves the list: a
+        // layer cut to the sprite's heart (its path, 24 px, drawn at the icon's size). Its ground is the water,
+        // a block that grows from the bottom with two rows of small crests on its surface. The crests' place
+        // follows the level, one row to each side, so the surface rolls while it moves and rests when it is
+        // full or empty: no animation runs on a still heart. Empty, the crests lie in the 3 px under the heart's tip,
+        // out of sight, so the water shows at once; it starts without a slow run-up for the same reason.
+        position: relative;
+
+        &::before {
+            --wave: radial-gradient(ellipse 4.5px 3px at 50% 100%, var(--c-accent) 96%, transparent);
+            --swell: radial-gradient(ellipse 6px 2px at 50% 100%, var(--c-accent) 96%, transparent);
+
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 24px;
+            height: 24px;
+            margin: -12px 0 0 -12px;
+            background:
+                var(--wave) left calc(var(--merken-level) * 1.4) bottom var(--merken-level) / 14px 3px repeat-x,
+                var(--swell) left calc(var(--merken-level) * -1.1) bottom var(--merken-level) / 18px 2px repeat-x,
+                linear-gradient(var(--c-accent), var(--c-accent)) left bottom / 100% var(--merken-level) no-repeat;
+            clip-path: path('M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5');
+            scale: 1.0833;
+            transition: --merken-level 2s cubic-bezier(.3, .45, .4, 1), scale .16s var(--ease-out);
+        }
+
+        &[aria-pressed='true']::before {
+            --merken-level: 24px;
+            animation: merken-pop-fill .5s var(--ease-in-out);
+        }
+
+        // Saved, it swells for a moment, outline and water together.
+        &[aria-pressed='true'] .icon {
+            animation: merken-pop .5s var(--ease-in-out);
         }
 
         // A tap must not leave the heart enlarged, so only a real pointer's hover grows it.
@@ -71,10 +130,10 @@
             &:hover .icon {
                 scale: 1.1;
             }
-        }
 
-        &[aria-pressed='true'] .icon {
-            fill: var(--c-accent);
+            &:hover::before {
+                scale: 1.1917;
+            }
         }
     }
 

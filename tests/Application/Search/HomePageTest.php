@@ -245,11 +245,12 @@ final class HomePageTest extends WebTestCase
         // "Art": radios in a <details>, so the panel opens and submits without JS.
         $kinds = $crawler->filter('.home-search details input[type="radio"][name="kind"]');
         self::assertSame(
-            ['', 'hall', 'restaurant', 'hotel', 'castle', 'farm_barn', 'winery', 'villa', 'ship', 'garden_pavilion', 'mountain_lodge'],
+            // Most searched first (Ahrefs); Saal and Restaurant last, as parts of the search word.
+            ['', 'castle', 'farm_barn', 'hotel', 'mountain_lodge', 'villa', 'winery', 'ship', 'garden_pavilion', 'hall', 'restaurant'],
             $kinds->each(static fn (Crawler $option): string => (string) $option->attr('value')),
         );
         self::assertSame(
-            ['Alle Locations', 'Hochzeitssaal & Eventlokal', 'Restaurant & Gasthof', 'Hotel', 'Schloss & Burg', 'Bauernhof & Scheune', 'Weingut', 'Villa & Herrenhaus', 'Schiff', 'Garten & Pavillon', 'Berghaus & Alp'],
+            ['Alle Locations', 'Schloss & Burg', 'Bauernhof & Scheune', 'Hotel', 'Berghaus & Alp', 'Villa & Herrenhaus', 'Weingut', 'Schiff', 'Garten & Pavillon', 'Hochzeitssaal & Eventlokal', 'Restaurant & Gasthof'],
             $kinds->each(static fn (Crawler $option): string => $option->closest('label')?->text() ?? ''),
         );
         self::assertCount(1, $crawler->filter('.home-search input[name="kind"][value=""][checked]'));
@@ -275,7 +276,19 @@ final class HomePageTest extends WebTestCase
             [['Alle', '/locations'], ['Am See', '/am-see'], ['Schloss', '/schloss'], ['Bauernhof', '/bauernhof-scheune'], ['In den Bergen', '/berge'], ['Freie Trauung', '/locations?ceremony[0]=free_ceremony'], ['Draussen', '/im-freien'], ['Mit Übernachtung', '/mit-uebernachtung'], ['Weingut', '/weingut'], ['Saal', '/hochzeitssaal'], ['Restaurant', '/restaurant']],
             $crawler->filter('.site-header__quick a.quick-filter')->each(static fn (Crawler $link): array => [$link->text(), urldecode((string) $link->attr('href'))]),
         );
-        self::assertSame('/locations#filter-more', $crawler->filter('.site-header__quick > a.btn')->attr('href'));
+        // From md the row is hidden: the search's "Art" panel carries the topics as links, and the search the link to the dialog.
+        self::assertSame(
+            [['Am See', '/am-see'], ['In den Bergen', '/berge'], ['Freie Trauung', '/locations?ceremony[0]=free_ceremony'], ['Draussen', '/im-freien'], ['Mit Übernachtung', '/mit-uebernachtung']],
+            $crawler->filter('.home-dock .search-panel--tiles a.search-option')->each(static fn (Crawler $link): array => [$link->text(), urldecode((string) $link->attr('href'))]),
+        );
+        self::assertSame(['Themen', 'Gebäudeart'], $crawler->filter('.home-dock .search-panel--tiles .search-panel__title')->each(static fn (Crawler $title): string => $title->text()));
+        $filter = $crawler->filter('.home-dock a.home-search__filter');
+        self::assertSame('/locations#filter-more', $filter->attr('href'));
+        self::assertSame('Filter', $filter->attr('aria-label'));
+        // Only the home page's search has them: every other page's header keeps the kinds alone.
+        $imprint = $this->get('/impressum');
+        self::assertCount(0, $imprint->filter('.home-search a.search-option, .home-search__filter'));
+        self::assertCount(11, $imprint->filter('.home-search input[name="kind"]'));
         self::assertCount(0, $this->get('/impressum')->filter('.site-header__quick'));
     }
 

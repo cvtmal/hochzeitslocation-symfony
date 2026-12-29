@@ -107,7 +107,8 @@
                 display: none;
             }
 
-            .btn.home-search__submit {
+            .btn.home-search__submit,
+            .btn.home-search__filter {
                 width: 2rem;
                 min-height: 2rem;
 
@@ -136,16 +137,14 @@
     }
 }
 
+// The home page's one-tap row is the phone's: from md the search's "Art" panel holds the topics.
 .site-header__quick {
     padding-block: 0 var(--space-40);
+}
 
-    > .btn {
+.filter-bar.site-header__quick {
+    @include bp.up(md) {
         display: none;
-        flex: none;
-
-        @include bp.up(md) {
-            display: inline-flex;
-        }
     }
 }
 
@@ -302,12 +301,19 @@
     flex-grow: 1.4;
 }
 
-.btn.home-search__submit {
+.btn.home-search__submit,
+.btn.home-search__filter {
     flex: none;
     width: 3rem;
     min-height: 3rem;
     padding: 0;
+}
 
+.btn.home-search__filter {
+    margin-right: var(--space-8);
+}
+
+.btn.home-search__submit {
     span {
         position: absolute;
         width: 1px;
@@ -349,6 +355,52 @@
     from {
         opacity: 0;
         translate: 0 -.75rem;
+    }
+}
+
+// "Art": tiles in a grid, a title over each group. Topics are links, kinds radios.
+.search-panel--tiles {
+    // Centred under "Art", the pill's middle part, so the wide panel stays inside the page.
+    left: 50%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    width: 24rem;
+    max-height: min(80vh, 40rem);
+    margin-left: -12rem;
+
+    // Five in a row: the topics take one line. The home page's search is drawn larger there, so less of
+    // the window's height is the panel's.
+    @include bp.up(lg) {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        width: 36rem;
+        max-width: 36rem;
+        max-height: min(60vh, 40rem);
+        margin-left: -18rem;
+    }
+
+    .search-panel__title {
+        grid-column: 1 / -1;
+    }
+
+    .search-option {
+        flex-direction: column;
+        gap: var(--space-8);
+        height: 100%;
+        padding: var(--space-8) var(--space-4);
+        color: inherit;
+        text-align: center;
+        text-decoration: none;
+    }
+
+    .search-option__tile {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+
+    .search-option__text strong {
+        font-size: var(--fs-small);
+        hyphens: auto;
     }
 }
 

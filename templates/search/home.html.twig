@@ -31,13 +31,11 @@
     </section>
 
     {#- The search, from md: big here, slim while it sticks. On a phone the header's button opens the filter dialog. -#}
-    <div class="home-dock"><div class="site-search">{{ include('search/_home_search.html.twig', with_context = false) }}</div></div>
+    <div class="home-dock"><div class="site-search">{{ include('search/_home_search.html.twig', {home: true}, with_context = false) }}</div></div>
 
-    {#- The one-tap filters. -#}
+    {#- The one-tap filters, on a phone only: from md the search's "Art" holds the topics and its own link to the filter dialog. -#}
     <nav class="filter-bar site-header__quick" aria-label="{{ 'filter.quick.label'|trans({}, 'search') }}">
         <ul class="filter-bar__list">{{ include('search/_quick_filters.html.twig', with_context = false) }}</ul>
-        {# overlay-form.js opens the listing's filter dialog for this fragment. #}
-        {{ include('components/_button.html.twig', {label: 'filter.more'|trans({}, 'search'), variant: 'outline', icon: 'sliders-horizontal', href: path('listing') ~ '#filter-more'}, with_context = false) }}
     </nav>
 
     <section class="home-section home-section--flush">
