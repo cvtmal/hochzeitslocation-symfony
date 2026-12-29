@@ -183,6 +183,24 @@ final class GuideEditorTest extends WebTestCase
         self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM guides'));
     }
 
+    public function test_a_video_link_is_saved_shown_and_refused_on_its_field(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $id = $this->create($this->createAuthor());
+
+        $crawler = $this->client->submit($this->form('/admin/ratgeber/'.$id), ['guide[videoUrl]' => 'https://example.ch/film']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Nur Links zu einem Video auf YouTube oder Vimeo.', $crawler->filter('#guide_videoUrl')->ancestors()->first()->text());
+
+        $this->client->submit($this->form('/admin/ratgeber/'.$id), ['guide[videoUrl]' => 'https://youtu.be/dQw4w9WgXcQ']);
+        self::assertResponseRedirects('/admin/ratgeber/'.$id, 303);
+        self::assertSame('https://www.youtube.com/watch?v=dQw4w9WgXcQ', $this->client->followRedirect()->filter('#guide_videoUrl')->attr('value'));
+
+        // The stored link sent back unchanged is no change.
+        $this->client->submit($this->form('/admin/ratgeber/'.$id));
+        self::assertSame(2, $this->auditRows());
+    }
+
     public function test_delete_with_a_good_token_removes_the_guide_and_a_bad_token_keeps_it(): void
     {
         $this->logInAs(AdminRole::Editor);

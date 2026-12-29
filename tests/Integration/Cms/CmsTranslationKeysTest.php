@@ -8,6 +8,7 @@ use App\Admin\ValueObject\AuditActorType;
 use App\Cms\Command\DeleteGuide;
 use App\Cms\Command\SaveAuthor;
 use App\Cms\Command\SaveGuide;
+use App\Cms\Command\UploadArticleImage;
 use App\Cms\ReadModel\VenueEdit;
 use App\Cms\ReadModel\VenueListRow;
 use App\Cms\ValueObject\GuideStatus;
@@ -124,7 +125,7 @@ final class CmsTranslationKeysTest extends KernelTestCase
             AddVenueDocument::class, RetitleVenueDocument::class, ReorderVenueDocuments::class, RemoveVenueDocument::class,
             ChangeVenueGooglePlace::class, AssignVenueGooglePlace::class, ChangeVenueRegions::class,
             ChangeVenuePrices::class, ChangeVenueWeddingPackages::class, ChangeVenueStory::class, ChangeVenuePartners::class,
-            SaveGuide::class, DeleteGuide::class, SaveAuthor::class,
+            SaveGuide::class, DeleteGuide::class, SaveAuthor::class, UploadArticleImage::class,
         ];
         foreach ($commands as $command) {
             $keys[] = 'history.command.'.substr($command, strrpos($command, '\\') + 1);

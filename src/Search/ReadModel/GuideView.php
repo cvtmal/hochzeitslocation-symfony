@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Search\ReadModel;
 
+use App\Venues\ValueObject\VideoLink;
+
 /**
  * One published guide `/ratgeber/{slug}` (#80, R-38).
  */
@@ -28,6 +30,7 @@ final readonly class GuideView
         public \DateTimeImmutable $publishedOn,
         public \DateTimeImmutable $updatedAt,
         public AuthorSummary $author,
+        public ?VideoLink $video = null,
     ) {
     }
 }

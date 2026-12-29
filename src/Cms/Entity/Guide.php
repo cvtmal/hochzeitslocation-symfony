@@ -6,6 +6,7 @@ namespace App\Cms\Entity;
 
 use App\Cms\Repository\GuideRepository;
 use App\Shared\Uid\EntityId;
+use App\Venues\ValueObject\VideoLink;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -71,6 +72,10 @@ class Guide
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $publishedOn;
 
+    /** The canonical link of a YouTube or Vimeo video (VideoLink::url(), chk_guides_video_url) */
+    #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
+    private ?string $videoUrl;
+
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTimeImmutable $createdAt;
 
@@ -93,6 +98,7 @@ class Guide
         ?string $listHeading = null,
         array $faq = [],
         ?\DateTimeImmutable $publishedOn = null,
+        ?VideoLink $video = null,
     ) {
         $this->id = EntityId::generate();
         $this->slug = $slug;
@@ -106,6 +112,7 @@ class Guide
         $this->listHeading = $listHeading;
         $this->faq = $faq;
         $this->publishedOn = $publishedOn;
+        $this->videoUrl = $video?->url();
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = new \DateTimeImmutable();
     }
@@ -126,6 +133,7 @@ class Guide
         ?string $listHeading,
         array $faq,
         ?\DateTimeImmutable $publishedOn,
+        ?VideoLink $video,
     ): void {
         $this->slug = $slug;
         $this->h1 = $h1;
@@ -138,6 +146,7 @@ class Guide
         $this->listHeading = $listHeading;
         $this->faq = $faq;
         $this->publishedOn = $publishedOn;
+        $this->videoUrl = $video?->url();
         $this->updatedAt = new \DateTimeImmutable();
     }
 
@@ -210,6 +219,11 @@ class Guide
     public function publishedOn(): ?\DateTimeImmutable
     {
         return $this->publishedOn;
+    }
+
+    public function videoUrl(): ?string
+    {
+        return $this->videoUrl;
     }
 
     public function createdAt(): \DateTimeImmutable

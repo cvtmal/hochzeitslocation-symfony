@@ -1,0 +1,12 @@
+{#
+    One uploaded image in an article's text (#24.6), rendered by the filter `article_body`: a `<picture>` of the stored
+    formats, JPEG in the `<img>`. Params: image (ArticleImage), alt (the Markdown's description). It may stand inside a
+    paragraph, so only phrasing content. `sizes`: the article column is 68ch wide, a phone's page has 24 px on each side.
+#}
+{%- set sizes = '(min-width: 48rem) 44rem, calc(100vw - 48px)' -%}
+<picture>
+    {%- for format in image.sourceFormats() -%}
+    <source type="{{ format.mimeType() }}" srcset="{{ image.srcset(format) }}" sizes="{{ sizes }}">
+    {%- endfor -%}
+    <img class="guide__image" src="{{ image.fallbackUrl() }}" srcset="{{ image.srcset(constant('App\\Media\\ValueObject\\ImageFormat::Jpeg')) }}" sizes="{{ sizes }}" width="{{ image.image.width }}" height="{{ image.image.height }}" alt="{{ alt }}" loading="lazy" decoding="async">
+</picture>

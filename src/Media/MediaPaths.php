@@ -113,6 +113,31 @@ final class MediaPaths
         return \sprintf('%s/authors/%s-%d.%s', self::URL_PREFIX, $basename, $width, $format->value);
     }
 
+    /**
+     * The original of an article's image (#24.6): `<media_root>/articles/<basename>.<ext>`, the
+     * basename fresh per upload.
+     */
+    public function articleImageOriginal(string $basename, string $extension): string
+    {
+        return \sprintf('%s/articles/%s.%s', rtrim($this->mediaRoot, '/'), $basename, $extension);
+    }
+
+    /**
+     * Where an article image's variants live: `<public dir>/articles`, served as `/media/articles/…`.
+     */
+    public function articleImageDirectory(): string
+    {
+        return rtrim($this->publicDirectory, '/').'/articles';
+    }
+
+    /**
+     * The URL of one variant ImageVariantGenerator::generate() wrote into articleImageDirectory() under `$basename`.
+     */
+    public static function articleImageUrl(string $basename, int $width, ImageFormat $format): string
+    {
+        return \sprintf('%s/articles/%s-%d.%s', self::URL_PREFIX, $basename, $width, $format->value);
+    }
+
     public function mediaRoot(): string
     {
         return $this->mediaRoot;

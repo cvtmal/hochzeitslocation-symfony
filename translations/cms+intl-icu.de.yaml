@@ -473,6 +473,7 @@ history:
         SaveGuide: einen Ratgeber gespeichert
         DeleteGuide: einen Ratgeber gelöscht
         SaveAuthor: eine Autor:in gespeichert
+        UploadArticleImage: ein Bild für Beiträge hochgeladen
         # Retired in #53; old audit rows still name them.
         RateVenue: die Bewertung geändert
         AddVenueReview: eine Bewertung hinzugefügt
@@ -1003,12 +1004,14 @@ guides:
             publication: Veröffentlichung
         faq_hint: Leere Zeilen werden nicht gespeichert. Für mehr Fragen speichern; danach erscheinen neue leere Zeilen (höchstens 20).
         faq_row: 'Frage {n}'
+        images_link: Bilder hochladen und einfügen (neuer Tab)
     field:
         h1: Überschrift (H1)
         slug: Slug
         title: Seitentitel
         meta_description: Meta-Beschreibung
         intro: Einleitung
+        video_url: Video-Link
         body: Text
         criteria: Filter
         list_heading: Überschrift der Liste
@@ -1023,7 +1026,8 @@ guides:
         title: Für Suchmaschinen und den Browser-Tab. Leer lassen, dann gilt die Überschrift.
         meta_description: Kurze Zusammenfassung für Suchmaschinen und die Ratgeber-Übersicht.
         markdown: 'Markdown: **fett**, *kursiv*, Links und Listen, keine Bilder.'
-        body: 'Markdown mit Zwischentiteln: ## für H2, ### für H3.'
+        video_url: Ein Link zu einem Video auf YouTube oder Vimeo. Es erscheint unter der Einleitung.
+        body: 'Markdown mit Zwischentiteln: ## für H2, ### für H3. Bilder als ![Beschreibung](bild:…); die Vorschau zeigt nur die Beschreibung.'
         criteria: Filter auf /locations setzen und die Adresse hier einfügen. Leer lassen für keine Liste.
         list_heading: 'Zum Beispiel «Locations mit freier Trauung».'
         published_on: Leer lassen für einen Entwurf. Ein Datum in der Zukunft veröffentlicht den Ratgeber an diesem Tag.
@@ -1044,11 +1048,34 @@ guides:
         faq: Jede Frage braucht eine Antwort, höchstens 20 Fragen.
         author: Bitte eine Autor:in wählen.
         published_on: Bitte ein gültiges Datum eingeben.
+        video_url: Nur Links zu einem Video auf YouTube oder Vimeo.
         invalid: Dieser Wert lässt sich nicht speichern.
     flash:
         saved: '«{name}» gespeichert.'
         unchanged: 'Keine Änderungen an «{name}».'
         deleted: '«{name}» gelöscht.'
+
+# Issue #24, point 6: the images for the text of guides.
+article_images:
+    title: Bilder für Beiträge
+    hint: 'Kopiere die Zeile unter «Markdown» in den Text eines Ratgebers und ersetze «Beschreibung» durch das, was auf dem Bild zu sehen ist.'
+    alt: Beschreibung
+    size: '{width} × {height} Pixel'
+    empty: Noch keine Bilder
+    upload:
+        title: Bild hochladen
+        submit: Hochladen
+    field:
+        file: Bild
+    help:
+        file: 'JPEG, PNG oder WebP, höchstens 10 MB. Am besten mindestens 1280 Pixel breit.'
+    column:
+        image: Bild
+        markdown: Markdown
+        size: Grösse
+        uploaded: Hochgeladen am
+    flash:
+        uploaded: 'Bild hochgeladen. Die Zeile für den Text steht in der Liste zuoberst.'
 
 # #81 (curated-list): Die schönsten, the hand-ordered list of /die-schoensten-hochzeitslocations.
 curated:

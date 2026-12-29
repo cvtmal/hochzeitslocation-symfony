@@ -16,6 +16,7 @@ use App\Cms\Repository\GuideRepository;
 use App\Cms\ValueObject\StoredCriteria;
 use App\Shared\Messenger\CommandHandlerInterface;
 use App\Venues\Command\PurgeListingsCache;
+use App\Venues\ValueObject\VideoLink;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -80,6 +81,7 @@ final class SaveGuideHandler implements CommandHandlerInterface
         $listHeading = $this->text('list heading', $command->listHeading, self::MAX_LIST_HEADING_LENGTH);
         $faq = $this->faq($command->faq);
         $publishedOn = $this->date($command->publishedOn);
+        $video = $this->video($command->videoUrl);
         $author = $this->author($command->authorId) ?? throw InvalidGuide::unknownAuthor($command->authorId);
 
         $guide = null;
@@ -95,10 +97,10 @@ final class SaveGuideHandler implements CommandHandlerInterface
         }
 
         if (null === $guide) {
-            $guide = new Guide($slug, $h1, $author, $title, $metaDescription, $intro, $body, $criteria, $listHeading, $faq, $publishedOn);
+            $guide = new Guide($slug, $h1, $author, $title, $metaDescription, $intro, $body, $criteria, $listHeading, $faq, $publishedOn, $video);
             $this->em->persist($guide);
         } else {
-            $guide->revise($slug, $h1, $author, $title, $metaDescription, $intro, $body, $criteria, $listHeading, $faq, $publishedOn);
+            $guide->revise($slug, $h1, $author, $title, $metaDescription, $intro, $body, $criteria, $listHeading, $faq, $publishedOn, $video);
         }
 
         try {
@@ -196,6 +198,15 @@ final class SaveGuideHandler implements CommandHandlerInterface
         }
 
         return $date;
+    }
+
+    private function video(?string $link): ?VideoLink
+    {
+        try {
+            return VideoLink::fromInput($link);
+        } catch (\InvalidArgumentException) {
+            throw InvalidGuide::videoUrl();
+        }
     }
 
     /**

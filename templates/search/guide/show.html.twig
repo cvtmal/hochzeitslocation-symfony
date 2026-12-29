@@ -3,7 +3,8 @@
 {#-
     One guide (#80, R-38, D3, D4, D7, D15): breadcrumb, h1, introduction and byline in the hero; the article; at most
     GuideController::LIMIT lean cards of the stored query with a link to all of them; the FAQ; the author box.
-    Staff texts are Markdown (`staff_markdown`). No script of its own: merkliste.js comes with base.html.twig.
+    Staff texts are Markdown (`staff_markdown`); the article's also shows uploaded images (`article_body`, #24.6). The
+    video under the introduction loads on click (`components/_video.html.twig`), with the one script of this page.
 -#}
 {% set seo = guide_seo(guide) %}
 {% set breadcrumb = [
@@ -37,7 +38,12 @@
 
 {% block main %}
     <div class="guide landing container">
-        <article class="guide__body">{{ guide.body|staff_markdown }}</article>
+        {%- if guide.video is not null %}
+        <section class="guide__video" aria-label="{{ 'guide.video.label'|trans({}, 'search') }}" data-venue-video>
+            {{ include('components/_video.html.twig', {video: guide.video, frame_title: 'guide.video.frame_title'|trans({title: guide.h1}, 'search')}, with_context = false) }}
+        </section>
+        {%- endif %}
+        <article class="guide__body">{{ guide.body|article_body }}</article>
         {%- if listing is not null and listing.cards is not empty %}
         <section class="guide__venues" aria-labelledby="guide-venues-title">
             <h2 class="landing__heading" id="guide-venues-title">{{ guide.listHeading ?? 'guide.list.heading'|trans({}, 'search') }}</h2>
@@ -53,3 +59,5 @@
         {{ include('search/guide/_author_box.html.twig', {author: guide.author}, with_context = false) }}
     </div>
 {% endblock %}
+
+{% block scripts %}{% if guide.video is not null %}<script type="module" src="{{ asset('js/venue-video.js') }}"></script>{% endif %}{% endblock %}

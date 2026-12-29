@@ -12,6 +12,7 @@
 
 {% block page_actions %}
     {{ include('admin/components/_button.html.twig', {label: 'guides.list.authors'|trans({}, 'cms'), icon: 'users', href: path('admin_authors')}, with_context = false) }}
+    {{ include('admin/components/_button.html.twig', {label: 'article_images.title'|trans({}, 'cms'), href: path('admin_guides_images')}, with_context = false) }}
     {{ include('admin/components/_button.html.twig', {label: 'guides.list.new'|trans({}, 'cms'), variant: 'primary', icon: 'plus', href: path('admin_guides_new')}, with_context = false) }}
 {% endblock %}
 

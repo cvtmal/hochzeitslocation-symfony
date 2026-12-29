@@ -89,10 +89,12 @@ final class GuideQueryTest extends KernelTestCase
         self::assertSame('2026-06-14T10:00:00+00:00', $guide->updatedAt->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM));
         self::assertSame(['toni', 'Toni Muster', 'Redaktion', 'TM'], [$guide->author->slug, $guide->author->name, $guide->author->role, $guide->author->initials()]);
         self::assertNotNull($guide->author->photo);
+        self::assertSame('https://vimeo.com/76979871', $guide->video?->url());
 
         $bare = (new GuideQuery($this->connection))->bySlug('alt', $this->today());
         self::assertNotNull($bare);
         self::assertSame([[], [], null, null, ''], [$bare->criteria, $bare->faq, $bare->title, $bare->intro, $bare->body]);
+        self::assertNull($bare->video);
 
         $anna = (new GuideQuery($this->connection))->bySlug('gestern-b', $this->today());
         self::assertNotNull($anna);
@@ -226,12 +228,13 @@ final class GuideQueryTest extends KernelTestCase
             'Heute',
             self::TONI,
             '2026-06-15',
-            'title, meta_description, intro, body, criteria, list_heading, faq',
+            'title, meta_description, intro, body, criteria, list_heading, faq, video_url',
             [
                 'Titel', 'Ein Ratgeber', 'Intro', "## Teil\n\n### Unterteil",
                 '{"ceremony": ["free_ceremony"], "canton": "zh", "bad": {"nested": 1}, "mixed": ["a", 2]}',
                 'Passende Locations',
                 '[{"question": "Wie?", "answer": "So."}, {"question": "Nur Frage"}, "text", {"question": 1, "answer": "x"}]',
+                'https://vimeo.com/76979871',
             ],
         );
     }

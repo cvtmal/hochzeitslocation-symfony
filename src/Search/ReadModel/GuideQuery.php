@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Search\ReadModel;
 
+use App\Venues\ValueObject\VideoLink;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -46,7 +47,7 @@ final class GuideQuery
                 <<<'SQL'
                     SELECT g.slug, g.title, g.meta_description, g.h1, g.intro, g.body, g.criteria, g.list_heading, g.faq,
                            g.published_on, g.updated_at, a.slug AS author_slug, a.name AS author_name, a.role AS author_role,
-                           a.photo AS author_photo
+                           a.photo AS author_photo, g.video_url
                     FROM guides g
                     JOIN authors a ON a.id = g.author_id
                     WHERE g.slug = :slug AND %s
@@ -77,6 +78,7 @@ final class GuideQuery
                 self::nullableString($row['author_role']),
                 AuthorPhoto::fromJson($row['author_photo']),
             ),
+            VideoLink::fromInput(self::nullableString($row['video_url'])),
         );
     }
 

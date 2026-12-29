@@ -228,6 +228,25 @@ final class SaveGuideHandlerTest extends KernelTestCase
         }
     }
 
+    public function test_a_video_link_is_stored_in_its_canonical_form_and_cleared_again(): void
+    {
+        $id = $this->answer($this->guide('a', videoUrl: ' https://youtu.be/dQw4w9WgXcQ?t=10 '));
+        self::assertIsString($id);
+        self::assertSame('https://www.youtube.com/watch?v=dQw4w9WgXcQ', $this->videoUrl($id));
+
+        $this->answer($this->guide('a', $id, videoUrl: ''));
+        self::assertNull($this->videoUrl($id));
+    }
+
+    public function test_a_video_of_another_host_is_refused_on_its_field(): void
+    {
+        $refusal = $this->refusal($this->guide('a', videoUrl: 'https://example.ch/film.mp4'), InvalidGuide::class);
+
+        self::assertInstanceOf(InvalidGuide::class, $refusal);
+        self::assertSame('video', $refusal->field);
+        self::assertSame(0, $this->rows('a'));
+    }
+
     public function test_each_save_purges_the_listings_once_and_a_refusal_never(): void
     {
         $purges = $this->purger()->listings;
@@ -285,9 +304,14 @@ final class SaveGuideHandlerTest extends KernelTestCase
      * @param array<mixed> $criteria
      * @param array<mixed> $faq
      */
-    private function guide(string $slug, ?string $id = null, array $criteria = ['ceremony' => ['free_ceremony']], array $faq = [], ?string $publishedOn = null, ?string $loadedAt = null, string $h1 = 'Freie Trauung'): SaveGuide
+    private function guide(string $slug, ?string $id = null, array $criteria = ['ceremony' => ['free_ceremony']], array $faq = [], ?string $publishedOn = null, ?string $loadedAt = null, string $h1 = 'Freie Trauung', ?string $videoUrl = null): SaveGuide
     {
-        return new SaveGuide($id, $slug, null, null, $h1, null, 'Ein Text.', $criteria, null, $faq, $this->authorId, $publishedOn, $loadedAt);
+        return new SaveGuide($id, $slug, null, null, $h1, null, 'Ein Text.', $criteria, null, $faq, $this->authorId, $publishedOn, $loadedAt, $videoUrl);
+    }
+
+    private function videoUrl(string $id): mixed
+    {
+        return $this->connection->fetchOne('SELECT video_url FROM guides WHERE id = :id', ['id' => $id]);
     }
 
     private function token(string $id): string
