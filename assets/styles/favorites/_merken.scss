@@ -8,16 +8,25 @@
     initial-value: 0px;
 }
 
+// The pop on saving: up well past its size, a little under on the way back, then at rest.
 @keyframes merken-pop {
-    40% {
-        scale: 1.25;
+    35% {
+        scale: 1.45;
+    }
+
+    65% {
+        scale: .94;
     }
 }
 
-// The water layer is drawn at 26/24 of its box, so its swell starts from there.
+// The water layer is drawn at 26/24 of its box, so its pop is the same one from there.
 @keyframes merken-pop-fill {
-    40% {
-        scale: 1.354;
+    35% {
+        scale: 1.571;
+    }
+
+    65% {
+        scale: 1.018;
     }
 }
 
@@ -117,12 +126,12 @@
 
         &[aria-pressed='true']::before {
             --merken-level: 24px;
-            animation: merken-pop-fill .5s var(--ease-in-out);
+            animation: merken-pop-fill .55s var(--ease-in-out);
         }
 
-        // Saved, it swells for a moment, outline and water together.
+        // Saved, it pops for a moment, outline and water together.
         &[aria-pressed='true'] .icon {
-            animation: merken-pop .5s var(--ease-in-out);
+            animation: merken-pop .55s var(--ease-in-out);
         }
 
         // A tap must not leave the heart enlarged, so only a real pointer's hover grows it.
