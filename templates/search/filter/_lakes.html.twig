@@ -1,13 +1,14 @@
 {#
-    "An einem See" in the filter dialog, after the kinds: the lakes as chips that fold away, open while one is chosen.
-    They are radios of the same `region` group as the popular regions in filter/_where (the `region` parameter holds one).
+    "An einem See" in the filter dialog, after the kinds: the lakes as chips that fold away, open while one is chosen;
+    the badge counts the chosen ones. They are checkboxes of the same `region[]` group as the popular regions in filter/_where.
     Include with `only`: criteria (SearchCriteria), lakes (slugs, most searched first).
 #}
-<details class="filter-more__fold"{% if criteria.region in lakes %} open{% endif %}>
-    <summary class="filter-more__summary"><span id="filter-where-lakes">{{ 'filter.where_lakes'|trans({}, 'search') }}</span>{% if criteria.region in lakes %}<span class="count-badge">1</span>{% endif %}{{ icon('chevron-down') }}</summary>
+{%- set chosen = criteria.regions|filter(slug => slug in lakes)|length -%}
+<details class="filter-more__fold"{% if chosen > 0 %} open{% endif %}>
+    <summary class="filter-more__summary"><span id="filter-where-lakes">{{ 'filter.where_lakes'|trans({}, 'search') }}</span>{% if chosen > 0 %}<span class="count-badge">{{ chosen }}</span>{% endif %}{{ icon('chevron-down') }}</summary>
     <ul class="filter-more__chips" aria-labelledby="filter-where-lakes">
         {%- for slug in lakes %}
-        <li class="filter-more__chip"><input class="visually-hidden" type="radio" id="filter-more-region-{{ slug }}" name="region" value="{{ slug }}"{% if slug == criteria.region %} checked{% endif %}><label for="filter-more-region-{{ slug }}">{{ ('filter.where_region.' ~ slug)|trans({}, 'search') }}</label></li>
+        <li class="filter-more__chip"><input class="visually-hidden" type="checkbox" id="filter-more-region-{{ slug }}" name="region[]" value="{{ slug }}"{% if slug in criteria.regions %} checked{% endif %}><label for="filter-more-region-{{ slug }}">{{ ('filter.where_region.' ~ slug)|trans({}, 'search') }}</label></li>
         {%- endfor %}
     </ul>
 </details>

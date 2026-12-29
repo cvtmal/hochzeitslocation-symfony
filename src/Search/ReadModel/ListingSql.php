@@ -117,9 +117,10 @@ final readonly class ListingSql
             }
         }
 
-        if (null !== $criteria->region) {
-            $where[] = 'EXISTS (SELECT 1 FROM venue_regions vr JOIN regions r ON r.id = vr.region_id WHERE vr.venue_id = v.id AND r.slug = :region)';
-            $params['region'] = $criteria->region;
+        if ([] !== $criteria->regions) {
+            $where[] = 'EXISTS (SELECT 1 FROM venue_regions vr JOIN regions r ON r.id = vr.region_id WHERE vr.venue_id = v.id AND r.slug IN (:regions))';
+            $params['regions'] = $criteria->regions;
+            $types['regions'] = ArrayParameterType::STRING;
         }
         if (null !== $criteria->capacityMin) {
             $where[] = 'v.capacity_max >= :capacity_min';

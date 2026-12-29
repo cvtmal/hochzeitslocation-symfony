@@ -90,6 +90,17 @@ final class ListingExtensionTest extends KernelTestCase
         self::assertSame(['river'], $this->extension->filterTerms(TermGroup::Setting, $this->criteria(['setting' => ['river']])));
     }
 
+    public function test_removing_a_region_keeps_the_canonical_form_of_the_others(): void
+    {
+        $three = $this->criteria(['region' => ['zuerichsee', 'zuerich', 'luzern'], 'page' => '2']);
+        self::assertSame('/locations?region%5B0%5D=luzern&region%5B1%5D=zuerichsee', $this->extension->listingPathWithout($three, 'region', 'zuerich'));
+
+        $two = $this->criteria(['region' => ['zuerich', 'luzern']]);
+        self::assertSame('/locations?region=luzern', $this->extension->listingPathWithout($two, 'region', 'zuerich'), 'One region is a string again.');
+        self::assertSame('/locations', $this->extension->listingPathWithout($two, 'region'));
+        self::assertSame('/locations', $this->extension->listingPathWithout($this->criteria(['region' => 'luzern']), 'region', 'luzern'));
+    }
+
     public function test_listing_path_without(): void
     {
         $criteria = $this->criteria([

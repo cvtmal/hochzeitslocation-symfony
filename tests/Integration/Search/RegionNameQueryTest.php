@@ -41,6 +41,25 @@ final class RegionNameQueryTest extends KernelTestCase
         self::assertNull($this->query->name('atlantis'));
     }
 
+    public function test_names_several_regions_and_leaves_an_unknown_slug_out(): void
+    {
+        self::assertSame(
+            ['zuerich' => 'Zürich', 'zuerichsee' => 'Zürichsee'],
+            $this->query->names(['zuerich', 'atlantis', 'zuerichsee']),
+        );
+        self::assertSame([], $this->query->names(['atlantis']));
+        self::assertSame([], $this->query->names([]));
+    }
+
+    public function test_names_and_name_share_the_memo(): void
+    {
+        $this->query->names(['zuerich', 'atlantis']);
+        $this->connection->executeStatement("UPDATE regions SET name = 'Zürich und Umgebung' WHERE slug = 'zuerich'");
+
+        self::assertSame('Zürich', $this->query->name('zuerich'));
+        self::assertSame(['zuerich' => 'Zürich', 'luzern' => 'Luzern'], $this->query->names(['zuerich', 'luzern']));
+    }
+
     public function test_is_memoized_per_slug_until_reset(): void
     {
         self::assertSame('Zürich', $this->query->name('zuerich'));

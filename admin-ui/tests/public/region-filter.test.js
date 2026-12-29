@@ -16,7 +16,8 @@ function page({ zip = '', place = '', display = '', canton = '' } = {}) {
                 ${canton ? `<input type="hidden" name="canton" value="${canton}">` : ''}
                 <div data-where-radius><output hidden></output><input type="range" name="radius" min="0" max="50" value="5" data-default="5"></div>
                 <ul data-where-regions>
-                    <li><input type="radio" id="filter-more-region-bern" name="region" value="bern"><label for="filter-more-region-bern">Bern</label></li>
+                    <li><input type="checkbox" id="filter-more-region-bern" name="region[]" value="bern"><label for="filter-more-region-bern">Bern</label></li>
+                    <li><input type="checkbox" id="filter-more-region-luzern" name="region[]" value="luzern"><label for="filter-more-region-luzern">Luzern</label></li>
                 </ul>
             </form>
             <a data-overlay-clear></a>
@@ -26,7 +27,7 @@ function page({ zip = '', place = '', display = '', canton = '' } = {}) {
     return document.querySelector('form');
 }
 
-const sent = (form) => new URLSearchParams([...new FormData(form)].filter(([, value]) => value !== '')).toString();
+const sent = (form) => decodeURIComponent(new URLSearchParams([...new FormData(form)].filter(([, value]) => value !== '')).toString());
 const input = () => document.querySelector('#filter-where');
 const change = (control) => control.dispatchEvent(new Event('change', { bubbles: true }));
 const pick = (value, label) => {
@@ -34,6 +35,11 @@ const pick = (value, label) => {
     input().value = label;
     picked.value = value;
     change(picked);
+};
+const tick = (slug, checked = true) => {
+    const box = document.querySelector(`[value="${slug}"]`);
+    box.checked = checked;
+    change(box);
 };
 const type = (text) => {
     input().value = text;
@@ -61,7 +67,7 @@ describe('"Wo" in the filter dialog (#10)', () => {
         const form = page();
         pick('region:bern', 'Bern');
 
-        expect(sent(form)).toBe('region=bern');
+        expect(sent(form)).toBe('region[]=bern');
         expect(input().value).toBe('');
     });
 
@@ -69,7 +75,7 @@ describe('"Wo" in the filter dialog (#10)', () => {
         const form = page();
         pick('region:chur', 'Chur');
 
-        expect(sent(form)).toBe('region=chur');
+        expect(sent(form)).toBe('region[]=chur');
         expect(document.querySelector('label[for="filter-more-region-chur"]').textContent).toBe('Chur');
     });
 
@@ -77,13 +83,25 @@ describe('"Wo" in the filter dialog (#10)', () => {
         const form = page();
         pick('town:0193-kriens', '6010 Kriens');
 
-        const radio = document.querySelector('[value="bern"]');
-        radio.checked = true;
-        change(radio);
-        expect(sent(form)).toBe('region=bern');
+        tick('bern');
+        expect(sent(form)).toBe('region[]=bern');
 
         type('8712');
         expect(sent(form)).toBe('place=8712&radius=5');
+    });
+
+    it('sends every ticked region, a picked one beside the ticked ones, and a place clears them all', () => {
+        const form = page();
+        tick('luzern');
+        tick('bern');
+        pick('region:chur', 'Chur');
+        expect(sent(form)).toBe('region[]=bern&region[]=luzern&region[]=chur');
+
+        tick('bern', false);
+        expect(sent(form)).toBe('region[]=luzern&region[]=chur');
+
+        pick('town:0193-kriens', '6010 Kriens');
+        expect(sent(form)).toBe('place=0193-kriens&radius=5');
     });
 
     it('keeps a link\'s canton until a place, a region or "Alle löschen" replaces it', () => {
@@ -91,7 +109,7 @@ describe('"Wo" in the filter dialog (#10)', () => {
 
         const region = page({ canton: 'zh' });
         pick('region:bern', 'Bern');
-        expect(sent(region)).toBe('region=bern');
+        expect(sent(region)).toBe('region[]=bern');
 
         const cleared = page({ canton: 'zh' });
         document.querySelector('[data-overlay-clear]').dispatchEvent(new MouseEvent('click', { cancelable: true }));

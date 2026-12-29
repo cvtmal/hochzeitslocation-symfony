@@ -7,10 +7,11 @@
     region's chip; it also keeps place, canton and region apart, because together they would narrow each other.
     A region that is active but no popular one gets a chip of its own, or the next submit would drop it.
     Without any venue pin there is no radius search, so the text field is left out; without any venue town the Umkreis
-    starts at 1 km, because 0 means "only that town or ZIP". Only one region at a time: the `region` parameter holds one.
+    starts at 1 km, because 0 means "only that town or ZIP". Regions and lakes are the checkboxes of one group `region[]`:
+    a venue in any ticked one matches (#20).
 #}
 {%- macro region(slug, label, checked) -%}
-    <li class="filter-more__chip"><input class="visually-hidden" type="radio" id="filter-more-region-{{ slug }}" name="region" value="{{ slug }}"{% if checked %} checked{% endif %}><label for="filter-more-region-{{ slug }}">{{ label }}</label></li>
+    <li class="filter-more__chip"><input class="visually-hidden" type="checkbox" id="filter-more-region-{{ slug }}" name="region[]" value="{{ slug }}"{% if checked %} checked{% endif %}><label for="filter-more-region-{{ slug }}">{{ label }}</label></li>
 {%- endmacro -%}
 {%- import _self as where -%}
 {#- Most searched first (Ahrefs, searches a month in CH, 2026-12): Zürich 710, Luzern 360, Bern 300, Basel 240, Solothurn 220,
@@ -47,7 +48,7 @@
         <a class="filter-where__nearby" href="{{ path('nearby') }}">{{ icon('map-pin') }}{{ 'filter.where_nearby'|trans({}, 'search') }}</a>
     </div>
     <ul class="filter-more__chips" aria-labelledby="filter-where-regions" data-where-regions>
-        {%- for slug in regions %}{{ where.region(slug, ('filter.where_region.' ~ slug)|trans({}, 'search'), slug == criteria.region) }}{% endfor -%}
-        {%- if criteria.region is not null and criteria.region not in regions and criteria.region not in lakes %}{{ where.region(criteria.region, region_name(criteria.region) ?? criteria.region, true) }}{% endif -%}
+        {%- for slug in regions %}{{ where.region(slug, ('filter.where_region.' ~ slug)|trans({}, 'search'), slug in criteria.regions) }}{% endfor -%}
+        {%- for slug in criteria.regions|filter(slug => slug not in regions and slug not in lakes) %}{{ where.region(slug, region_name(slug) ?? slug, true) }}{% endfor -%}
     </ul>
 </fieldset>

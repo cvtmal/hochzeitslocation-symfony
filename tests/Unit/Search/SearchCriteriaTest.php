@@ -50,7 +50,7 @@ final class SearchCriteriaTest extends TestCase
         self::assertSame(self::TOWN, $criteria->place);
         self::assertSame(12, $criteria->radius);
         self::assertSame(GuestBand::UpTo100, $criteria->guests);
-        self::assertSame('zuerich', $criteria->region);
+        self::assertSame(['zuerich'], $criteria->regions);
         self::assertSame(80, $criteria->capacityMin);
         self::assertSame('Gasthof Müller', $criteria->q);
         self::assertSame(['countryside', 'lake'], $criteria->termCodes(TermGroup::Setting));
@@ -179,7 +179,7 @@ final class SearchCriteriaTest extends TestCase
     {
         $criteria = $this->fromUrl('q=See&capacity_min=80&region=zuerich&guests=100&canton=zh');
 
-        self::assertSame('zuerich', $criteria->region);
+        self::assertSame(['zuerich'], $criteria->regions);
         self::assertSame(80, $criteria->capacityMin);
         self::assertSame(
             ['canton' => 'zh', 'guests' => '100', 'region' => 'zuerich', 'capacity_min' => '80', 'q' => 'See'],
@@ -190,8 +190,45 @@ final class SearchCriteriaTest extends TestCase
         self::assertSame(['region' => str_repeat('a', 64)], $this->fromUrl('region='.str_repeat('a', 64))->toQuery());
         self::assertSame(['capacity_min' => '1'], $this->fromUrl('capacity_min=1')->toQuery());
         self::assertSame(['capacity_min' => '5000'], $this->fromUrl('capacity_min=5000')->toQuery());
-        self::assertNull(SearchCriteria::none()->region);
+        self::assertSame([], SearchCriteria::none()->regions);
         self::assertNull(SearchCriteria::none()->capacityMin);
+    }
+
+    public function test_one_region_is_a_string_and_several_are_a_sorted_list(): void
+    {
+        self::assertSame(['region' => 'zuerich'], $this->fromUrl('region[]=zuerich')->toQuery());
+        self::assertSame(['region' => 'zuerich'], $this->fromUrl('region[]=zuerich&region[]=zuerich')->toQuery());
+
+        $criteria = $this->fromUrl('guests=100&region[]=zuerichsee&region[]=luzern&region[]=zuerich&region[]=luzern&capacity_min=80');
+        self::assertSame(['luzern', 'zuerich', 'zuerichsee'], $criteria->regions);
+        self::assertSame(
+            ['guests' => '100', 'region' => ['luzern', 'zuerich', 'zuerichsee'], 'capacity_min' => '80'],
+            $criteria->toQuery(),
+        );
+        self::assertSame($criteria->toQuery() + ['page' => '2'], $criteria->withPage(2)->toQuery());
+        self::assertSame(['canton' => 'zh'] + $criteria->toQuery(), $criteria->withCanton(Canton::ZH)->toQuery());
+
+        /** @var InputBag<string> $bag the shape Request::$query has */
+        $bag = new InputBag($criteria->toQuery());
+        self::assertEquals($criteria, SearchCriteria::fromQuery($bag, $this->known));
+    }
+
+    public function test_a_malformed_region_of_a_list_is_dropped_and_the_others_kept(): void
+    {
+        self::assertSame(
+            ['region' => ['luzern', 'zuerich']],
+            $this->fromUrl('region[]=zuerich&region[]=Z%C3%BCrich&region[]=&region[][]=bern&region[]='.str_repeat('a', 65).'&region[]=luzern')->toQuery(),
+        );
+    }
+
+    public function test_at_most_ten_regions_are_kept_and_malformed_ones_do_not_count(): void
+    {
+        $slugs = array_map(static fn (int $i): string => \sprintf('region-%02d', $i), range(1, 11));
+
+        self::assertSame(
+            \array_slice($slugs, 0, SearchCriteria::MAX_REGIONS),
+            $this->fromUrl('region[]=-a&region[]='.implode('&region[]=', array_reverse($slugs)))->regions,
+        );
     }
 
     public function test_region_and_capacity_min_survive_the_query_bag_round_trip(): void
@@ -379,7 +416,8 @@ final class SearchCriteriaTest extends TestCase
         foreach (['', 'Zuerich', 'z%C3%BCrich', '-zuerich', 'zuerich-', 'am--rhein', 'am_rhein', 'am%20rhein', 'zuerich%0A', str_repeat('a', 65)] as $region) {
             yield 'region='.$region => ['region='.$region];
         }
-        yield 'region[]' => ['region[]=zuerich'];
+        yield 'region[]' => ['region[]=Zuerich'];
+        yield 'region nested' => ['region[][]=zuerich'];
         foreach (['', '0', '5001', '-5', 'abc', '80.5', '1e3', '50000'] as $capacity) {
             yield 'capacity_min='.$capacity => ['capacity_min='.$capacity];
         }

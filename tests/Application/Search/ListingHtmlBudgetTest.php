@@ -134,7 +134,7 @@ final class ListingHtmlBudgetTest extends WebTestCase
         self::assertCount(ListingQuery::PER_PAGE, $crawler->filter('.card'));
         self::assertCount(ListingQuery::PER_PAGE * 8, $crawler->filter('.listing__results img'));
         self::assertCount(ListingQuery::PER_PAGE * 2, $crawler->filter('.card__tags li'));
-        self::assertCount(50, $crawler->filter('#filter-more input[type="checkbox"]'));
+        self::assertCount(64, $crawler->filter('#filter-more input[type="checkbox"]'));
         self::assertCount(\count(SearchCriteria::MENU_STEPS) + 1, $crawler->filter('#filter-more-menu option'));
 
         $html = (string) $client->getResponse()->getContent();

@@ -33,7 +33,8 @@ use Twig\Attribute\AsTwigFunction;
  * - `selected_place(criteria)`: the filter's `place` resolved to its town, null without a place or for an unknown one.
  * - `filter_has_data(filter)`: whether a published venue carries the filter's data (FilterDataQuery).
  * - `filter_terms(group, criteria)`: the group's codes with data or active, in vocabulary order.
- * - `region_name(slug)`: the region's name for the `region` chip, null for an unknown slug (#78).
+ * - `region_name(slug)`: a region's name, null for an unknown slug (#78).
+ * - `region_names(slugs)`: slug → name for the `region` chips in one query, without unknown slugs (#20).
  */
 final class ListingExtension
 {
@@ -75,7 +76,8 @@ final class ListingExtension
                 if ([] === $rest) {
                     unset($query[$param]);
                 } else {
-                    $query[$param] = $rest;
+                    // One region is a string, as in SearchCriteria::toQuery().
+                    $query[$param] = 'region' === $param && 1 === \count($rest) ? $rest[0] : $rest;
                 }
             } elseif ($current === $value) {
                 unset($query[$param]);
@@ -152,5 +154,16 @@ final class ListingExtension
     public function regionName(string $slug): ?string
     {
         return $this->regionNames->name($slug);
+    }
+
+    /**
+     * @param list<string> $slugs
+     *
+     * @return array<string, string>
+     */
+    #[AsTwigFunction('region_names')]
+    public function regionNames(array $slugs): array
+    {
+        return $this->regionNames->names($slugs);
     }
 }

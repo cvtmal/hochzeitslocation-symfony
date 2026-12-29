@@ -490,6 +490,18 @@ final class MoreFilterTest extends WebTestCase
         self::assertSame(7, $this->queriesOf('/locations?region=zuerich'));
     }
 
+    public function test_several_regions_run_seven_queries_too(): void
+    {
+        $venue = $this->venue();
+        $this->connection->executeStatement(
+            "INSERT INTO venue_regions (venue_id, region_id, source, is_primary) SELECT :venue, id, 'rule', TRUE FROM regions WHERE slug = 'chur'",
+            ['venue' => $venue->id()],
+        );
+
+        // One region_names() for all chips; `chur` has no popular chip and gets one in the dialog from the same memo.
+        self::assertSame(7, $this->queriesOf('/locations?region[]=zuerich&region[]=chur'));
+    }
+
     private function assertOnlyTheFixedControls(Crawler $crawler): void
     {
         self::assertSame(['Wo möchtest du feiern?', 'Anzahl Gäste'], $crawler->filter('#filter-more legend')->each(static fn (Crawler $legend): string => $legend->text()));

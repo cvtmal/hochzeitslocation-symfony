@@ -30,7 +30,8 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, c
 - `FILTER_CODES` lists the only codes that filter in a group; `offers()` is the one check. A code the URL accepts must have a control, or it narrows the results invisibly.
 - `ALIAS_CODES`: `amenity=external_caterers` has no `taxonomy_terms` row; it matches `venues.catering` through `ListingSql::alias()`, so saved URLs keep working (#83). An alias needs a predicate there and a place in `FilterDataQuery::aliasBefore()`.
 - `guests` takes any count 1–50000 and buckets it into a `GuestBand` on `capacity_max` alone; the column `capacity_min` is not read. The parameter `capacity_min` means `capacity_max >= N`.
-- `region` and `capacity_min` have a chip but no control (landing pages and the home search set them). `region` matches a `venue_regions` row of exactly that region: do not walk children, the region rules already give a venue both rows.
+- `region` is a string for one region (`region=zuerich`) and a list for several (`region[]=…`, sorted, at most `MAX_REGIONS`): OR among them, AND with every other filter; a lake is a region too (#20). It matches a `venue_regions` row of exactly that region: do not walk children, the region rules already give a venue both rows. Each region has its own chip; the controls are the checkboxes `region[]` in `filter/_where` and `filter/_lakes`, plus one for an active region without a popular chip.
+- `capacity_min` has a chip but no control (landing pages set it).
 
 #### Filter SQL and order
 
@@ -74,7 +75,7 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, c
 - Filter labels with column-E wording are `filter.label.*` in `search`; the `venues` term labels belong to the detail page.
 - Region form: `region-filter.js` reads its elements unguarded, so hide or disable, never remove one. Without any venue pin the form is canton-only; without any venue town the radius starts at 1, because radius 0 means "this town or ZIP only".
 - Never write "Karte" as visible text in the filter bar (`ListingControllerTest`); the map's name stays in `aria-label`. Liechtenstein is an option but has no map path.
-- `overlay-form.js` (`data-overlay-form`, `data-overlay-clear`): clear empties the visible controls and stays open, closing resets the form, hidden inputs are never touched. So a JS reset keeps a `region` or `capacity_min` that has no control; only its chip's × (or the link without JS) drops it. Live count contract: `.claude/rules/frontend.md` (Overlays).
+- `overlay-form.js` (`data-overlay-form`, `data-overlay-clear`): clear empties the visible controls and stays open, closing resets the form, hidden inputs are never touched. So a JS reset keeps a `capacity_min`, which has no control; only its chip's × (or the link without JS) drops it. Live count contract: `.claude/rules/frontend.md` (Overlays).
 - The guests form has no submit button of its own, and each radio sits inside its label, so a Tab stop scrolls to its bubble.
 - CSP: scripts position through `el.style.left/top`, never `setAttribute('style')`; no `style` attribute in templates.
 

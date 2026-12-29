@@ -3,7 +3,7 @@
     `with_context = false`: criteria (SearchCriteria), part: chips|trigger; `trigger` renders nothing, the controls stand in
     the one filter dialog (_where.html.twig). Place and radius form one chip: a town id shows the town ("Stäfa"), a
     ZIP shows ZIP and town ("8712 Stäfa", because radius 0 filters on that ZIP); unknown values show the ZIP or "Ort".
-    A region's chip shows its name, its slug if unknown (#78).
+    Each region has its own chip with its name, its slug if unknown (#78, #20).
 #}
 {%- if part == 'chips' -%}
     {%- if criteria.canton is not null -%}
@@ -20,8 +20,9 @@
         {%- set label = criteria.radius > 0 ? 'chip.place_radius'|trans({place: place, radius: criteria.radius}, 'search') : 'chip.place'|trans({place: place}, 'search') -%}
         <li class="filter-bar__item">{{ include('components/_chip.html.twig', {label: label, href: listing_path_without(criteria, ['place', 'radius']), remove_label: 'chip.remove'|trans({label: label}, 'search'), variant: 'active'}, with_context = false) }}</li>
     {%- endif -%}
-    {%- if criteria.region is not null -%}
-        {%- set label = region_name(criteria.region) ?? criteria.region -%}
-        <li class="filter-bar__item">{{ include('components/_chip.html.twig', {label: label, href: listing_path_without(criteria, 'region'), remove_label: 'chip.remove'|trans({label: label}, 'search'), variant: 'active'}, with_context = false) }}</li>
-    {%- endif -%}
+    {%- set region_labels = region_names(criteria.regions) -%}
+    {%- for slug in criteria.regions -%}
+        {%- set label = region_labels[slug] ?? slug -%}
+        <li class="filter-bar__item">{{ include('components/_chip.html.twig', {label: label, href: listing_path_without(criteria, 'region', slug), remove_label: 'chip.remove'|trans({label: label}, 'search'), variant: 'active'}, with_context = false) }}</li>
+    {%- endfor -%}
 {%- endif -%}
