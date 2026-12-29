@@ -41,7 +41,7 @@ The venue aggregate (translations, terms, rooms, photos, documents, regions, pri
 **Package gate (S19)**
 
 - What a venue shows depends on `Package` (Gratis, Standard, Premium). Every rule is a method on the enum (`photoLimit()`, `showsContact()`, `showsFaq()`, …; a NULL limit means all). No template and no SQL compares a package value.
-- The cut is made once, in `VenueDetailQuery::detail()`; templates render what they get. Only the FAQ block and "Ähnliche Locations" (Gratis only) ask the package in `show.html.twig`. JSON-LD and the `.md` twin read the same cut object. Also gated: `phone()` (Gratis → 404) and the photos in `VenueSitemapQuery`.
+- The cut is made once, in `VenueDetailQuery::detail()`; templates render what they get. Only the FAQ block and "Ähnliche Locations" (Gratis only) ask the package in `show.html.twig`. «Von Profis empfohlen» and «Das sagen Hochzeitsprofis» (#22, `### Search`) do not depend on the package. JSON-LD and the `.md` twin read the same cut object. Also gated: `phone()` (Gratis → 404) and the photos in `VenueSitemapQuery`.
 - Limits hide, never delete or block: the write side stores everything for every package, editors show a notice, and a hidden PDF stays reachable by its direct URL. The CMS and Portal previews show the package view.
 - A public "Standard" field from «Ausstattung» goes into `STANDARD_FIELD_GROUPS` or `STANDARD_FIELD_TERMS` of `VenueDetailQuery`; a value tied to such a tick (corkage, external caterer fee) is gated with `showsStandardFields()`.
 - `acceptsInquiries` (an inquiry address exists) is independent of the package: the inquiry form shows for all. `VenueDetail::$email` is the contact link and is null on Gratis.

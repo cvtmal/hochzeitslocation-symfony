@@ -306,6 +306,8 @@ expert_report:
     video:
         label: Video zum Erfahrungsbericht
     venue_heading: Die Location
+    venue_section:
+        heading: Das sagen Hochzeitsprofis
 about:
     title: 'Über uns | Hochzeitslocation'
     meta_description: 'Wer hinter hochzeitslocation.ch steht, wie die Plattform Geld verdient und wie du uns erreichst.'

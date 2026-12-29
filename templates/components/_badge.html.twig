@@ -1,6 +1,6 @@
 {#
-    Badge of a venue (R-9): "Premium" or an award. Include with `only`: label (translated),
+    Badge of a venue (R-9): "Premium", an award or «Von Profis empfohlen» (#22, in the award's look). Include with `only`: label (translated),
     variant: premium|award (default award). Whether a venue has one is the caller's job:
-    package.hasBadge() for Premium, then the award when there is one.
+    package.hasBadge() for Premium, then the award when there is one, then expertRecommended.
 #}
 <span class="badge badge--{{ variant|default('award') }}">{{ label }}</span>

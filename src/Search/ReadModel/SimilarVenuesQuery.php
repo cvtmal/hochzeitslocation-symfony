@@ -10,6 +10,7 @@ use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenuePlace;
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -27,6 +28,7 @@ final class SimilarVenuesQuery
         private readonly Connection $connection,
         private readonly TranslationJoin $translationJoin,
         private readonly EnabledLocale $enabledLocale,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -42,6 +44,7 @@ final class SimilarVenuesQuery
         $published = new ListingSql(SearchCriteria::none(), $this->enabledLocale->default());
         $translation = $this->translationJoin->localized('venue_translations', 'venue_id', 'v.id', 't');
         $photoTranslation = $this->translationJoin->localized('venue_photo_translations', 'venue_photo_id', 'ph.id', 'pt');
+        $recommended = ExpertReportQuery::VENUE_IS_RECOMMENDED;
         $limit = self::LIMIT;
 
         $rows = $this->connection->fetchAllAssociative(
@@ -51,7 +54,8 @@ final class SimilarVenuesQuery
                     FROM venues WHERE id = :id
                 )
                 SELECT v.id, v.number, v.name, v.package, v.award, v.capacity_min, v.capacity_max,
-                    tw.name AS town_name, v.canton_code, t.region, t.slug, ph.photo, pt.alt
+                    tw.name AS town_name, v.canton_code, t.region, t.slug, ph.photo, pt.alt,
+                    {$recommended} AS expert_recommended
                 FROM me
                 JOIN venues v ON v.id <> me.id
                 LEFT JOIN towns tw ON tw.id = v.town_id
@@ -70,7 +74,7 @@ final class SimilarVenuesQuery
                     v.id
                 LIMIT {$limit}
                 SQL,
-            ['id' => $venueId] + $published->params + $this->translationJoin->parameters($locale),
+            ['id' => $venueId, 'today' => GuideQuery::date($this->clock->now())] + $published->params + $this->translationJoin->parameters($locale),
             $published->types,
         );
 
@@ -88,6 +92,7 @@ final class SimilarVenuesQuery
             \assert(\is_int($row['capacity_max']));
             \assert(null === $row['photo'] || \is_string($row['photo']));
             \assert(null === $row['alt'] || \is_string($row['alt']));
+            \assert(\is_bool($row['expert_recommended']));
 
             $photo = null;
             if (null !== $row['photo']) {
@@ -107,6 +112,7 @@ final class SimilarVenuesQuery
                 $row['capacity_min'],
                 $row['capacity_max'],
                 $photo,
+                $row['expert_recommended'],
             );
         }, $rows);
     }

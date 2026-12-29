@@ -24,6 +24,7 @@ use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenuePlace;
 use App\Venues\ValueObject\VideoLink;
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -42,6 +43,12 @@ final class VenueDetailQuery
      * listing and the detail page agree on which venues exist.
      */
     private const PUBLISHED = "v.status = 'published' AND EXISTS (SELECT 1 FROM venue_translations dt WHERE dt.venue_id = v.id AND dt.locale = :default_locale)";
+
+    /**
+     * «Von Profis empfohlen» (#22): a report about the venue is published. The same rule as
+     * App\Search\ReadModel\ExpertReportQuery::VENUE_IS_RECOMMENDED, on Cms's table by SQL.
+     */
+    private const EXPERT_RECOMMENDED = 'EXISTS (SELECT 1 FROM expert_reports er WHERE er.venue_id = v.id AND er.published_on <= :today)';
 
     /** DP-7 with S18's classification: Art, Lage, Stil │ Infrastruktur, Technik, Umgebung (#83 struck Geeignet für and Mobiliar). */
     private const FACT_GROUP_ORDER = [
@@ -77,6 +84,7 @@ final class VenueDetailQuery
         private readonly TranslationJoin $translationJoin,
         private readonly EnabledLocale $enabledLocale,
         private readonly TranslatorInterface $translator,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -149,7 +157,9 @@ final class VenueDetailQuery
         $translation = $this->translationJoin->localized('venue_translations', 'venue_id', 'v.id', 't');
         $documentTranslation = $this->translationJoin->localized('venue_document_translations', 'venue_document_id', 'd.id', 'dtr');
         $published = $includeUnpublished ? 'TRUE' : self::PUBLISHED;
-        $params = ['number' => $number] + $this->translationJoin->parameters($locale);
+        $expertRecommended = self::EXPERT_RECOMMENDED;
+        $today = $this->clock->now()->setTimezone(new \DateTimeZone('Europe/Zurich'))->format('Y-m-d');
+        $params = ['number' => $number, 'today' => $today] + $this->translationJoin->parameters($locale);
 
         $row = $this->connection->fetchAssociative(
             <<<SQL
@@ -195,7 +205,8 @@ final class VenueDetailQuery
                     (SELECT COALESCE(jsonb_agg(jsonb_build_object('question', fe.question, 'answer', fe.answer)
                             ORDER BY fe.position), '[]'::jsonb)
                         FROM venue_faq_entries fe
-                        WHERE fe.venue_id = v.id) AS faq_entries
+                        WHERE fe.venue_id = v.id) AS faq_entries,
+                    {$expertRecommended} AS expert_recommended
                 FROM venues v
                 LEFT JOIN towns tw ON tw.id = v.town_id
                 {$translation}
@@ -229,6 +240,7 @@ final class VenueDetailQuery
         \assert(\is_string($row['wedding_packages']));
         \assert(\is_string($row['partners']));
         \assert(\is_string($row['faq_entries']));
+        \assert(\is_bool($row['expert_recommended']));
 
         $venueId = $row['id'];
         // The package decides what the profile shows (S19, R-8): hidden data is never loaded or passed on.
@@ -309,6 +321,7 @@ final class VenueDetailQuery
             regionNames: $regionNames,
             offer: $showsStandardFields ? self::offer($row) : null,
             faqEntries: $package->showsFaq() ? self::faqEntries(self::decode($row['faq_entries'])) : [],
+            expertRecommended: $row['expert_recommended'],
         );
     }
 

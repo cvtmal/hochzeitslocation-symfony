@@ -13,3 +13,55 @@
 .expert-report-card__cover {
     margin-bottom: var(--space-16);
 }
+
+// «Das sagen Hochzeitsprofis» on a venue's profile: one block per report. The play mark is the video facade's.
+.venue-experts__list {
+    display: grid;
+    gap: var(--space-24);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.venue-experts__quote {
+    margin: 0 0 var(--space-8);
+
+    p {
+        margin: 0;
+
+        &::before {
+            content: '«';
+        }
+
+        &::after {
+            content: '»';
+        }
+    }
+}
+
+.venue-experts__cover {
+    position: relative;
+    display: block;
+    max-width: 24rem;
+    margin-bottom: var(--space-8);
+
+    .venue-video__play {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+    }
+}
+
+.venue-experts__author {
+    margin: 0;
+}
+
+.venue-experts__name {
+    font-weight: var(--fw-semibold);
+}
+
+@media print {
+    .page-venue .venue-experts {
+        display: none;
+    }
+}

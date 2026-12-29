@@ -16,6 +16,7 @@ use App\Shared\Extension\FooterNoteBlock;
 use App\Shared\ReadModel\ContentBlocks;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Cms\ResetsContentBlocks;
+use App\Tests\Support\Search\ExpertReports;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueTranslation;
 use App\Venues\ValueObject\Award;
@@ -103,6 +104,7 @@ final class ListingHtmlBudgetTest extends WebTestCase
                 VenueTranslationFactory::new()
                     ->afterInstantiate(static fn (VenueTranslation $translation) => $translation->describeWedding($ambience, null))
                     ->create(['venue' => $venue, 'summary' => mb_substr(str_repeat('Hochzeit am See mit Garten. ', 8), 0, 200)]);
+                ExpertReports::insert($connection, $venue, ExpertReports::day(), 'bericht-'.$i);
                 for ($position = 1; $position <= 8; ++$position) {
                     VenuePhotoFactory::createOne(['venue' => $venue, 'position' => $position]);
                 }
@@ -132,6 +134,7 @@ final class ListingHtmlBudgetTest extends WebTestCase
         $crawler = $client->request('GET', $path.'?_profile=0');
         self::assertResponseIsSuccessful($path);
         self::assertCount(ListingQuery::PER_PAGE, $crawler->filter('.card'));
+        self::assertCount(ListingQuery::PER_PAGE * 2, $crawler->filter('.card__badges .badge'));
         self::assertCount(ListingQuery::PER_PAGE * 8, $crawler->filter('.listing__results img'));
         self::assertCount(ListingQuery::PER_PAGE * 2, $crawler->filter('.card__tags li'));
         self::assertCount(66, $crawler->filter('#filter-more input[type="checkbox"]'));

@@ -7,6 +7,7 @@ namespace App\Tests\Application\Portal;
 use App\Factory\PortalVenueAccessFactory;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Portal\PortalSession;
+use App\Tests\Support\Search\ExpertReports;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -23,10 +24,12 @@ final class LocationPreviewTest extends WebTestCase
     {
         $venue = $this->managedVenue();
         $this->connection->executeStatement("UPDATE venues SET status = 'unpublished' WHERE id = ?", [$venue->id()]);
+        ExpertReports::insert($this->connection, $venue, ExpertReports::day());
 
         $crawler = $this->client->request('GET', '/konto/locations/'.$venue->number().'/vorschau');
 
         self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('.venue-experts'), 'The section shows as on the public page (#22).');
         self::assertStringContainsString($venue->name(), $crawler->filter('main h1')->text());
         self::assertSame('/konto/locations/'.$venue->number(), $crawler->filter('.preview-banner a')->attr('href'));
         self::assertSelectorNotExists('form.inquiry-form__form');

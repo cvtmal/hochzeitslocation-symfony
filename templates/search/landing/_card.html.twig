@@ -4,7 +4,7 @@
     0 = the LCP image, 1 = eager, default 99 = lazy), heading (the title's element, h1 to h6, default h2; the title
     prints `h` and the level apart, as in `search/_card`). The photo link
     is aria-hidden (the title link is the card's one link), so the image is decorative and does not repeat the name. The
-    Premium badge is `search/_card`'s (#65).
+    badges are `search/_card`'s (#65, #22).
 #}
 {%- set index = index|default(99) -%}
 {%- set level = heading|default('h2')|slice(1) -%}
@@ -19,8 +19,11 @@
     </div>
     <div class="card__body">
         <h{{ level }} class="card__title">
-            {%- if card.package.hasBadge() -%}
-            <span class="card__badges">{{ include('components/_badge.html.twig', {label: card.package|trans, variant: 'premium'}, with_context = false) }}</span>
+            {%- if card.package.hasBadge() or card.expertRecommended -%}
+            <span class="card__badges">
+                {%- if card.package.hasBadge() %}{{ include('components/_badge.html.twig', {label: card.package|trans, variant: 'premium'}, with_context = false) }}{% endif -%}
+                {%- if card.expertRecommended %}{{ include('components/_badge.html.twig', {label: 'badge.expert_recommended'|trans({}, 'venues')}, with_context = false) }}{% endif -%}
+            </span>
             {%- endif -%}
             <a class="card__link" href="{{ href }}">{{ card.name }}</a>
         </h{{ level }}>

@@ -9,6 +9,7 @@ use App\Factory\VenuePhotoFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Geo\Entity\Town;
 use App\Tests\Integration\Geo\ImportsTownDataset;
+use App\Tests\Support\Search\ExpertReports;
 use App\Venues\Entity\Venue;
 use App\Venues\Entity\VenueTranslation;
 use App\Venues\ValueObject\Package;
@@ -25,7 +26,7 @@ use function Zenstruck\Foundry\Persistence\repository;
 /**
  * #66, P7: the largest landing page holds 60 KB gzip. 250 venues of one region in the fixture of the Step 3.3 probe
  * (one photo, a 60-character name, 200-character summary and ambience that the lean card leaves out, a price level,
- * a Haupt-Art; every tenth a Premium badge) over 40 towns, plus staff texts at a realistic maximum: an intro of
+ * a Haupt-Art; every tenth a Premium badge, every one «Von Profis empfohlen», #22) over 40 towns, plus staff texts at a realistic maximum: an intro of
  * 1,500 characters, three sections of 2,500, ten FAQ entries with 800-character answers. The page is requested
  * without a query string, so it is the indexable shape with canonical, hreflang and the 250-item ItemList.
  * (The test environment renders no toolbar, so `?_profile=0` is not needed and would make the page `noindex`.)
@@ -64,7 +65,9 @@ final class LandingHtmlBudgetTest extends WebTestCase
             for ($i = 0; $i < self::CARDS; ++$i) {
                 $town = repository(Town::class)->find($towns[$i % self::TOWNS]);
                 self::assertInstanceOf(Town::class, $town);
-                $ids[] = $this->fullVenue($i, $town);
+                $venue = $this->fullVenue($i, $town);
+                ExpertReports::insert($connection, $venue, ExpertReports::day(), 'bericht-'.$i);
+                $ids[] = $venue->id();
             }
             // The rules give every Zürich venue the region; SQL, as 250 dispatches would only cost time.
             $connection->executeStatement(
@@ -80,6 +83,7 @@ final class LandingHtmlBudgetTest extends WebTestCase
             $crawler = $client->request('GET', '/zuerich');
             self::assertResponseIsSuccessful();
             self::assertCount(self::CARDS, $crawler->filter('.listing__results > .listing__item > .card'));
+            self::assertCount(self::CARDS, $crawler->filter('.card__badges .badge--award'));
             self::assertCount(3, $crawler->filter('.landing__section'));
             self::assertCount(10, $crawler->filter('.landing__faq details'));
             self::assertCount(1, $crawler->filter('link[rel="canonical"]'), 'The indexable shape.');
@@ -95,7 +99,7 @@ final class LandingHtmlBudgetTest extends WebTestCase
         }
     }
 
-    private function fullVenue(int $i, Town $town): string
+    private function fullVenue(int $i, Town $town): Venue
     {
         $ambience = mb_substr(str_repeat('Romantisch und ländlich am See. ', 2), 0, 60);
         $venue = VenueFactory::new()
@@ -109,7 +113,7 @@ final class LandingHtmlBudgetTest extends WebTestCase
             ->create(['venue' => $venue, 'summary' => $this->text(200, $i)]);
         VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
 
-        return $venue->id();
+        return $venue;
     }
 
     private function sections(): string

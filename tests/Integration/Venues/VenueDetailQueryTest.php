@@ -20,6 +20,7 @@ use App\Shared\Translation\TranslationJoin;
 use App\Shared\Uid\EntityId;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Integration\Search\ListingQueryTest;
+use App\Tests\Support\Search\ExpertReports;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
 use App\Venues\ReadModel\DetailDocument;
@@ -50,6 +51,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -72,7 +74,7 @@ final class VenueDetailQueryTest extends KernelTestCase
         $translator = self::getContainer()->get('translator');
         self::assertInstanceOf(TranslatorInterface::class, $translator);
         $locale = ListingQueryTest::enabledLocale();
-        $this->query = new VenueDetailQuery($this->connection, new TranslationJoin($locale), $locale, $translator);
+        $this->query = new VenueDetailQuery($this->connection, new TranslationJoin($locale), $locale, $translator, new MockClock('2026-10-30 10:00:00', 'UTC'));
     }
 
     protected function tearDown(): void
@@ -895,6 +897,29 @@ final class VenueDetailQueryTest extends KernelTestCase
 
         self::assertSame('Im Winter günstiger.', $this->query->detail($venue->number(), 'de')?->offer?->text);
         self::assertNull($this->query->detail($venue->number(), 'fr')?->offer, 'the fr row has no offer text, and the row is not mixed with de');
+    }
+
+    #[DataProvider('reportDays')]
+    public function test_a_venue_is_recommended_while_a_report_about_it_is_published(?string $publishedOn, bool $recommended): void
+    {
+        $venue = DetailVenues::minimal();
+        DetailVenues::minimal('andere-location', 'Andere Location');
+        ExpertReports::insert($this->connection, $venue, $publishedOn);
+
+        self::assertSame($recommended, $this->query->detail($venue->number(), 'de')?->expertRecommended);
+        self::assertSame($recommended, $this->query->detail($venue->number(), 'de', includeUnpublished: true)?->expertRecommended);
+    }
+
+    /**
+     * The query's clock stands at 30 October 2026.
+     *
+     * @return iterable<string, array{?string, bool}>
+     */
+    public static function reportDays(): iterable
+    {
+        yield 'today' => ['2026-10-30', true];
+        yield 'tomorrow' => ['2026-10-31', false];
+        yield 'a draft' => [null, false];
     }
 
     public function test_verlaengerbar_is_no_fact_without_a_curfew(): void

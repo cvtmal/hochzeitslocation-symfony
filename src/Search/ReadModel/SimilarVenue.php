@@ -9,7 +9,7 @@ use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenuePlace;
 
 /**
- * One card of "Ähnliche Locations" on the detail page (DP-15): photo, badge, name, town,
+ * One card of "Ähnliche Locations" on the detail page (DP-15): photo, badges, name, town,
  * capacity.
  */
 final readonly class SimilarVenue
@@ -25,6 +25,7 @@ final readonly class SimilarVenue
         public ?int $capacityMin,
         public int $capacityMax,
         public ?CardPhoto $photo,
+        public bool $expertRecommended,
     ) {
     }
 }

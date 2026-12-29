@@ -146,15 +146,6 @@
     }
 }
 
-// On the photo, as the listing card's.
-.similar-card__body .badge {
-    position: absolute;
-    top: var(--space-12);
-    left: var(--space-12);
-    background: var(--c-surface-raised);
-    color: var(--c-ink);
-}
-
 .similar-card__name {
     font-size: .9375rem;
     line-height: 1.3125rem;
