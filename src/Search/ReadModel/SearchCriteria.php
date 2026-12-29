@@ -99,7 +99,7 @@ final readonly class SearchCriteria
     public const MAX_PAGE = 1000;
     public const MAX_GUESTS = 50000;
     public const MAX_CAPACITY_MIN = 5000;
-    public const MAX_REGIONS = 10;
+    public const MAX_REGIONS = 20;
     private const REGION_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/D';
     private const MAX_REGION = 64;
     private const MAX_Q = 100;

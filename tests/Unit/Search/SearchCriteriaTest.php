@@ -221,9 +221,9 @@ final class SearchCriteriaTest extends TestCase
         );
     }
 
-    public function test_at_most_ten_regions_are_kept_and_malformed_ones_do_not_count(): void
+    public function test_at_most_twenty_regions_are_kept_and_malformed_ones_do_not_count(): void
     {
-        $slugs = array_map(static fn (int $i): string => \sprintf('region-%02d', $i), range(1, 11));
+        $slugs = array_map(static fn (int $i): string => \sprintf('region-%02d', $i), range(1, 21));
 
         self::assertSame(
             \array_slice($slugs, 0, SearchCriteria::MAX_REGIONS),
