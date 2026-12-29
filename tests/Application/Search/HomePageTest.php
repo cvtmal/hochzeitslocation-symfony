@@ -102,9 +102,11 @@ final class HomePageTest extends WebTestCase
 
         $crawler = $this->get('/');
 
-        // Only the castle page has venues here: one row, then the teasers (fewer than three rows).
+        // Only the castle page has venues here: one row, then the kinds (they follow the second row, or the last
+        // of fewer), then the teasers (they follow the fourth, or the last of fewer).
         self::assertCount(1, $crawler->filter('main section.home-row'));
-        self::assertCount(1, $crawler->filter('main section.home-row + .home-teasers'));
+        self::assertSame('Kategorien durchsuchen', $crawler->filter('main section.home-row + section h2')->text());
+        self::assertCount(1, $crawler->filter('main section.home-row + section + .home-teasers'));
         self::assertSame('Schloss & Burg: Hochzeitslocations', $crawler->filter('.home-row h2')->text());
         self::assertSame('/schloss', $crawler->filter('.home-row .home-section__link')->attr('href'));
         self::assertStringContainsString('Alle anzeigen: ', $crawler->filter('.home-row .home-section__link')->text());
