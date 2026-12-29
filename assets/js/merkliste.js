@@ -192,6 +192,8 @@
             toast(link.dataset.toastFull, true);
         } else {
             change([...numbers, number], number, true);
+            // The heart's pop (_merken.scss). It stays: the pop needs `aria-pressed` too, so a removal ends it.
+            button.classList.add('is-added');
             // For stats.js (#47). A DOM event, so Favorites knows nothing of Stats.
             document.dispatchEvent(new CustomEvent('merkliste:add', { detail: number }));
             render();

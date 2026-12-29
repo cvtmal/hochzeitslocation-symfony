@@ -74,13 +74,10 @@
     </ul>
     {%- endset %}
 
-    {#- One row of venues per most-searched landing page (HomeController::ROW_PAGES), each to its page. Zürich and
-        Vierwaldstättersee lead, the others keep the controller's order. The kinds follow the second row and the
-        teasers the fourth. A page without a published venue has no row: with fewer rows each follows the last one,
-        and without any they stand alone. -#}
-    {%- set lead = ['zuerich', 'vierwaldstaettersee'] %}
-    {%- set ordered = rows|filter(row => row.slug == lead[0])|merge(rows|filter(row => row.slug == lead[1]))|merge(rows|filter(row => row.slug not in lead)) %}
-    {%- for row in ordered %}
+    {#- One row of venues per most-searched landing page (HomeController::ROW_PAGES), each to its page, in that
+        order. The kinds follow the second row and the teasers the fourth. A page without a published venue has no row:
+        with fewer rows each follows the last one, and without any they stand alone. -#}
+    {%- for row in rows %}
     <section class="home-section home-section--flush home-row">
         <div class="home-section__head">
             <h2 class="home-section__title">{{ row.heading }}</h2>

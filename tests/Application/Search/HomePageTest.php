@@ -122,6 +122,27 @@ final class HomePageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.home-map'));
     }
 
+    public function test_zuerich_and_vierwaldstaettersee_lead_the_rows_then_the_kinds_and_after_the_fourth_the_teasers(): void
+    {
+        $venue = $this->withKind($this->inCanton(Canton::ZH, 1), VenueKind::Castle)[0];
+        $inserted = $this->connection->executeStatement(
+            "INSERT INTO venue_regions (venue_id, region_id, source) SELECT :venue, id, 'rule' FROM regions WHERE slug IN ('bern', 'luzern', 'vierwaldstaettersee', 'zuerich')",
+            ['venue' => $venue->id()],
+        );
+        self::assertSame(4, $inserted);
+
+        $crawler = $this->get('/');
+
+        self::assertSame(
+            ['/zuerich', '/vierwaldstaettersee', 'Kategorien durchsuchen', '/luzern', '/bern', 'teasers', '/schloss', 'In vier Schritten zur Traumlocation'],
+            $crawler->filter('main .home-row, main .home-row + section:not(.home-row), main .home-teasers')->each(static fn (Crawler $block): string => match (true) {
+                str_contains((string) $block->attr('class'), 'home-row') => (string) $block->filter('.home-section__link')->attr('href'),
+                str_contains((string) $block->attr('class'), 'home-teasers') => 'teasers',
+                default => $block->filter('h2')->text(),
+            }),
+        );
+    }
+
     public function test_without_a_row_the_teasers_still_show(): void
     {
         $crawler = $this->get('/');

@@ -126,11 +126,15 @@
 
         &[aria-pressed='true']::before {
             --merken-level: 24px;
+        }
+
+        // On saving it pops for a moment, outline and water together. merkliste.js sets the class on the pressed button
+        // only: `aria-pressed` alone would pop every saved heart on each page load.
+        &.is-added[aria-pressed='true']::before {
             animation: merken-pop-fill .55s var(--ease-in-out);
         }
 
-        // Saved, it pops for a moment, outline and water together.
-        &[aria-pressed='true'] .icon {
+        &.is-added[aria-pressed='true'] .icon {
             animation: merken-pop .55s var(--ease-in-out);
         }
 

@@ -39,9 +39,13 @@ final class HomeController extends AbstractController
     private const int CARDS_PER_ROW = 8;
     private const int GUIDES = 3;
 
-    /** The landing pages with a row of venues, most searched first (Ahrefs, December 2026). */
+    /**
+     * The landing pages with a row of venues, in the page's order: Zürich and Vierwaldstättersee lead, the others
+     * stand most searched first (Ahrefs, December 2026).
+     */
     private const array ROW_PAGES = [
         'zuerich',
+        'vierwaldstaettersee',
         'am-see',
         'bodensee',
         'luzern',
@@ -49,7 +53,6 @@ final class HomeController extends AbstractController
         'zuerichsee',
         'basel',
         'schloss',
-        'vierwaldstaettersee',
     ];
 
     /**

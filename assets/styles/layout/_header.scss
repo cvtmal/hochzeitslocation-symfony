@@ -71,7 +71,9 @@
 
         // Slim: the three names only. A click on one focuses its field or opens its panel, and the search is big
         // again while it is in use (hence the :has). The text field stays in the page, so it can take the focus.
-        &[data-compact]:not(:has(.home-search :focus, .home-search [open], .suggestions:not([hidden]))) {
+        // Only the parts count, not the two buttons: a press focuses a button, and a bar that grew then would move it
+        // away before the release, so the click would be lost.
+        &[data-compact]:not(:has(.home-search__part :focus, .home-search [open], .suggestions:not([hidden]))) {
             // In the middle of the slim header's row (60px high): the 42px pill, 9px from the top.
             .site-search {
                 flex-basis: 19rem;
@@ -384,6 +386,9 @@
     }
 
     .search-option {
+        // Holds its unseen radio: `.home-search input` makes that as wide as its container, which else is the whole
+        // panel, and the panel would scroll sideways.
+        position: relative;
         flex-direction: column;
         gap: var(--space-8);
         height: 100%;
