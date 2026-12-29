@@ -8,8 +8,8 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Where a guide (#80) stands on the back office's list: a draft has no publication date, a
- * scheduled guide one after today (Zurich), a live guide one up to today.
+ * Where a guide (#80) or an Erfahrungsbericht (#22) stands on the back office's list: a draft has
+ * no publication date, a scheduled one a date after today (Zurich), a live one a date up to today.
  */
 enum GuideStatus: string implements TranslatableInterface
 {

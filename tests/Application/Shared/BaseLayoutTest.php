@@ -67,7 +67,7 @@ final class BaseLayoutTest extends WebTestCase
         $crawler = $this->home();
 
         self::assertSame(
-            ['/', '/locations', '/zuerich', '/am-see', '/luzern', '/bern', '/schloss', '/in-meiner-naehe', '/ratgeber', '/merkliste'],
+            ['/', '/locations', '/zuerich', '/am-see', '/luzern', '/bern', '/schloss', '/in-meiner-naehe', '/ratgeber', '/profi-empfehlungen', '/merkliste'],
             $crawler->filter('.main-menu__list a')->each(static fn (Crawler $a): ?string => $a->attr('href')),
         );
         self::assertSelectorExists('.main-menu__list [data-merkliste-count][hidden]');

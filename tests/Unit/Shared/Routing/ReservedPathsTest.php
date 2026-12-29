@@ -86,10 +86,10 @@ final class ReservedPathsTest extends TestCase
         self::assertSame(1, \count(array_keys($all, 'merkliste', true)));
     }
 
-    public function test_fixed_is_the_twelve_names(): void
+    public function test_fixed_is_the_thirteen_names(): void
     {
         self::assertSame(
-            ['konto', 'merkliste', 'impressum', 'datenschutz', 'agb', 'ratgeber', 'location', 'locations', 'in-meiner-naehe', 'fuer-locations', 'api', 'admin'],
+            ['konto', 'merkliste', 'impressum', 'datenschutz', 'agb', 'ratgeber', 'profi-empfehlungen', 'location', 'locations', 'in-meiner-naehe', 'fuer-locations', 'api', 'admin'],
             ReservedPaths::FIXED,
         );
     }

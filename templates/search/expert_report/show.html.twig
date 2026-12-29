@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+
+{#-
+    One Erfahrungsbericht (#22): breadcrumb, the video on top, h1, introduction and byline in the hero; the article;
+    the author box; the card of its venue (null while the venue is unpublished). Staff texts are Markdown
+    (`staff_markdown`), the article's with uploaded images (`article_body`). The video loads on click
+    (`components/_video.html.twig`), with the one script of this page.
+-#}
+{% set seo = expert_report_seo(report) %}
+{% set breadcrumb = [
+    {name: 'breadcrumb.home'|trans({}, 'seo'), url: url('home')},
+    {name: 'expert_reports.breadcrumb'|trans({}, 'search'), url: url('expert_reports')},
+    {name: report.h1},
+] %}
+
+{% block title %}{{ seo.title }}{% endblock %}
+
+{% block meta %}{{ include('seo/_meta.html.twig', {seo: seo, picture: report.cover}, with_context = false) }}{% endblock %}
+
+{% block canonical %}{% if seo.canonical is not null %}<link rel="canonical" href="{{ seo.canonical }}">{% endif %}{% endblock %}
+
+{% block jsonld %}{{ parent() }}{{ breadcrumb_jsonld(breadcrumb) }}{{ expert_report_jsonld(report) }}{% endblock %}
+
+{% block hero %}
+    <section class="listing-hero landing-hero guide-hero" aria-labelledby="expert-report-title">
+        <div class="container">
+            {{ include('components/_breadcrumb.html.twig', {items: breadcrumb, label: 'landing.breadcrumb_label'|trans({}, 'search')}, with_context = false) }}
+            {%- if report.video is not null %}
+            <section class="expert-report__video" aria-label="{{ 'expert_report.video.label'|trans({}, 'search') }}" data-venue-video>
+                {{ include('components/_video.html.twig', {video: report.video, frame_title: 'guide.video.frame_title'|trans({title: report.h1}, 'search')}, with_context = false) }}
+            </section>
+            {%- endif %}
+            <h1 class="listing-hero__title" id="expert-report-title">{{ report.h1 }}</h1>
+            {%- if report.intro is not null and report.intro|trim is not empty %}
+            <div class="listing-hero__intro">{{ report.intro|staff_markdown }}</div>
+            {%- endif %}
+            <p class="guide-hero__byline">
+                <span>{{ 'guide.by_prefix'|trans({}, 'search') }}</span> <a href="{{ path('guide_author', {slug: report.author.slug}) }}">{{ report.author.name }}</a>{% if report.author.role is not null %}, {{ report.author.role }}{% endif %}<span class="guide-hero__separator" aria-hidden="true">{{ 'guide.separator'|trans({}, 'search') }}</span><time datetime="{{ report.publishedOn.format('Y-m-d') }}">{{ report.publishedOn|swiss_date }}</time>
+            </p>
+        </div>
+    </section>
+{% endblock %}
+
+{% block main %}
+    <div class="guide landing expert-report container">
+        <article class="guide__body">{{ report.body|article_body }}</article>
+        {{ include('search/guide/_author_box.html.twig', {author: report.author}, with_context = false) }}
+        {%- if card is not null %}
+        <section aria-labelledby="expert-report-venue-title">
+            <h2 class="landing__heading" id="expert-report-venue-title">{{ 'expert_report.venue_heading'|trans({}, 'search') }}</h2>
+            <div class="expert-report__venue">{{ include('search/landing/_card.html.twig', {card: card, heading: 'h3'}, with_context = false) }}</div>
+        </section>
+        {%- endif %}
+    </div>
+{% endblock %}
+
+{% block scripts %}{% if report.video is not null %}<script type="module" src="{{ asset('js/venue-video.js') }}"></script>{% endif %}{% endblock %}

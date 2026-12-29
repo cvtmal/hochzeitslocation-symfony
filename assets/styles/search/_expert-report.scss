@@ -1,0 +1,15 @@
+// Profi-Empfehlungen (#22): the guide's page and cards (_guide.scss) plus what only a report has.
+
+.expert-report__video {
+    width: 100%;
+    max-width: 48rem;
+}
+
+// One card, as wide as a column of the landing page's grid.
+.expert-report__venue {
+    max-width: 20rem;
+}
+
+.expert-report-card__cover {
+    margin-bottom: var(--space-16);
+}

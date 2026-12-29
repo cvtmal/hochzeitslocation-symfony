@@ -16,7 +16,7 @@ paths:
 
 History and details: `docs/reference/module-history/cms.md` (grep it, do not read it whole).
 
-Back-office screens for venues, photos, rooms, documents, text blocks, landing pages, regions, guides and their images, authors, the curated list and statistics. Venue writes live in `### Venues` (Cms dispatches `Venues` commands), regions in `### Geo`, figures in `### Stats`, the public pages in `### Search`. Portal reuses the venue cards, forms, photo island and upload code on `/konto` (`### Portal`), so check both editors after a change there.
+Back-office screens for venues, photos, rooms, documents, text blocks, landing pages, regions, guides and their images, Erfahrungsberichte, authors, the curated list and statistics. Venue writes live in `### Venues` (Cms dispatches `Venues` commands), regions in `### Geo`, figures in `### Stats`, the public pages in `### Search`. Portal reuses the venue cards, forms, photo island and upload code on `/konto` (`### Portal`), so check both editors after a change there.
 
 #### Wording and strings
 
@@ -110,6 +110,8 @@ Back-office screens for venues, photos, rooms, documents, text blocks, landing p
 - There is no `DeleteAuthor`. An author photo gets a fresh basename per upload; replaced files stay on disk on purpose.
 - Article images (#24.6): `/admin/ratgeber/bilder` uploads one (`UploadArticleImage`, limits through `VenuePhotoUpload`) and shows its line `![Beschreibung](bild:<basename>)`. Nothing links an image to a guide and there is no delete, so a text may name any of them. The Markdown preview in the editor does not resolve `bild:`.
 - A guide's video is any link `Venues\ValueObject\VideoLink` reads, stored in its canonical form (`chk_guides_video_url`).
+- Erfahrungsberichte (#22, `expert_reports`, screens at `/admin/profi-empfehlungen`) follow the guide: draft and scheduled dates, `loadedAt`, `InvalidExpertReport::$field`. Each belongs to exactly one venue, typed by its number, published or not; a deleted venue takes its reports along. A save or delete purges the venue's page beside the listings, on a change of venue both pages.
+- A report's cover goes through `ArticleImageStore`, as the article images do, with their limits, and is named only in `expert_reports.cover`. The back office calls the section «Profi-Empfehlungen», one post an «Erfahrungsbericht».
 - Curated list: `ReorderCuratedList` needs exactly the stored ids, else `CuratedListStale`. Removing an entry leaves a gap in the positions, which is harmless. Unpublished venues can be added.
 - Every write here and of landing pages dispatches `PurgeListingsCache` with `DispatchAfterCurrentBusStamp`.
 

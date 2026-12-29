@@ -187,6 +187,20 @@ cms:
         faq:
             question_required: Bitte eine Frage eingeben.
             answer_required: Bitte eine Antwort eingeben.
+    expert_report:
+        slug:
+            required: Bitte einen Slug eingeben.
+        h1:
+            required: Bitte eine Überschrift eingeben.
+        body:
+            required: Bitte einen Text eingeben.
+        venue:
+            required: Bitte die Nummer eines Eintrags eingeben.
+            unknown: Bitte die Nummer eines Eintrags eingeben, nur Ziffern.
+        author:
+            required: Bitte eine Autor:in wählen.
+        published_on:
+            invalid: Bitte ein gültiges Datum eingeben.
     curated:
         too_long: Bitte höchstens {limit} Zeichen eingeben.
         venue:

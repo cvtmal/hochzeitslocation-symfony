@@ -52,7 +52,7 @@ final class LlmsTxtTest extends WebTestCase
         self::assertStringStartsWith("# Hochzeitslocation\n\n> Hochzeitslocations in der ganzen Schweiz", $body);
         self::assertStringEndsWith("](http://localhost/datenschutz)\n- [AGB](http://localhost/agb)\n", $body);
         self::assertSame(
-            ['## Suche', '## Regionen', '## Location-Arten', '## Locations', '## Ratgeber', '## Optional'],
+            ['## Suche', '## Regionen', '## Location-Arten', '## Locations', '## Ratgeber', '## Profi-Empfehlungen', '## Optional'],
             array_values(preg_grep('/^## /', explode("\n", $body)) ?: []),
         );
         self::assertStringContainsString("\n- [Startseite](http://localhost/): ", $body);
@@ -66,6 +66,7 @@ final class LlmsTxtTest extends WebTestCase
         );
         self::assertStringContainsString("\n## Ratgeber\n\n- [Ratgeber](http://localhost/ratgeber): ", $body);
         self::assertStringContainsString("\n- [Über uns](http://localhost/ueber-uns): ", $body);
+        self::assertStringContainsString("\n## Profi-Empfehlungen\n\n- [Profi-Empfehlungen](http://localhost/profi-empfehlungen): ", $body);
         self::assertStringContainsString("\n## Optional\n\n- [Für Locations](http://localhost/fuer-locations): ", $body);
         self::assertStringContainsString("\n- [Sitemap](http://localhost/sitemap.xml): ", $body);
     }
@@ -100,10 +101,10 @@ final class LlmsTxtTest extends WebTestCase
 
         preg_match_all('~\]\((http://localhost[^)]*)\)~', $body, $links);
         self::assertCount(\count(array_unique($links[1])), $links[1], 'no link twice');
-        // Home, listing, the price page, sitemap, the three legal pages (#81: AGB), `/ratgeber` and `/ueber-uns` (#80); the region pages Zürich (11), Zürichsee (Stäfa's 5 and the
+        // Home, listing, the price page, sitemap, the three legal pages (#81: AGB), `/ratgeber` and `/ueber-uns` (#80), `/profi-empfehlungen` (#22); the region pages Zürich (11), Zürichsee (Stäfa's 5 and the
         // city venue) and Rapperswil (Stäfa's 5), the castle page (Bern's one venue is unpublished) and `am-see` (the same 6, whose
         // `setting.lake` the lake rule adds, #68); 11 venues.
-        self::assertCount(25, $links[1], implode("\n", $links[1]));
+        self::assertCount(26, $links[1], implode("\n", $links[1]));
         foreach ($links[1] as $link) {
             $this->client->request('GET', $link);
             self::assertSame(200, $this->client->getResponse()->getStatusCode(), $link);

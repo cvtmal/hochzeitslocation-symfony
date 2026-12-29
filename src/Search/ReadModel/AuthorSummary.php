@@ -5,15 +5,20 @@ declare(strict_types=1);
 namespace App\Search\ReadModel;
 
 /**
- * An author as a guide's author box and the author cards of `/ueber-uns` show them (#80).
+ * An author as the author box of a guide or an Erfahrungsbericht (#22) and the author cards of
+ * `/ueber-uns` show them (#80).
  */
 final readonly class AuthorSummary
 {
+    /**
+     * @param string|null $linkUrl an `http`/`https` URL (SaveAuthorHandler), for the author box
+     */
     public function __construct(
         public string $slug,
         public string $name,
         public ?string $role,
         public ?AuthorPhoto $photo,
+        public ?string $linkUrl = null,
     ) {
     }
 

@@ -13,8 +13,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * `/ueber-uns` (#80, D8): the text block `ueber_uns.text` (`AboutTextBlock`) and the authors with
- * a published guide. Cached until the next Zurich midnight (P2), because an author appears on the
- * publication day of their first guide.
+ * a published guide or Erfahrungsbericht. Cached until the next Zurich midnight (P2), because an
+ * author appears on the publication day of their first article.
  */
 final class AboutController extends AbstractController
 {
@@ -30,7 +30,7 @@ final class AboutController extends AbstractController
         $now = $this->clock->now();
 
         return $this->render('search/guide/about.html.twig', [
-            'authors' => $this->authors->withPublishedGuides($now),
+            'authors' => $this->authors->withPublishedArticles($now),
         ])->setCache(PublicCache::listing($now));
     }
 }

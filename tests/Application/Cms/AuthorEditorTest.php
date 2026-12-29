@@ -76,7 +76,7 @@ final class AuthorEditorTest extends WebTestCase
         $list = $this->client->request('GET', '/admin/ratgeber/autoren');
         self::assertResponseIsSuccessful();
         self::assertSame(
-            [['Anna Muster', 'anna-muster', 'Hochzeitsplanerin', '0']],
+            [['Anna Muster', 'anna-muster', 'Hochzeitsplanerin', '0', '0']],
             $list->filter('#author-list tbody tr')->each(static fn (Crawler $row): array => $row->filter('td')->each(static fn (Crawler $cell): string => $cell->text())),
         );
         self::assertSame('/admin/ratgeber/autoren/'.$id, $list->filter('#author-list a')->attr('href'));

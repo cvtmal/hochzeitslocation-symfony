@@ -89,6 +89,7 @@ final class GuideQueryTest extends KernelTestCase
         self::assertSame('2026-06-14T10:00:00+00:00', $guide->updatedAt->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM));
         self::assertSame(['toni', 'Toni Muster', 'Redaktion', 'TM'], [$guide->author->slug, $guide->author->name, $guide->author->role, $guide->author->initials()]);
         self::assertNotNull($guide->author->photo);
+        self::assertSame('https://example.ch/toni', $guide->author->linkUrl);
         self::assertSame('https://vimeo.com/76979871', $guide->video?->url());
 
         $bare = (new GuideQuery($this->connection))->bySlug('alt', $this->today());
@@ -126,7 +127,7 @@ final class GuideQueryTest extends KernelTestCase
         $this->seed();
         $query = new AuthorQuery($this->connection);
 
-        self::assertSame(['anna', 'toni'], array_map(static fn (AuthorSummary $author): string => $author->slug, $query->withPublishedGuides($this->today())));
+        self::assertSame(['anna', 'toni'], array_map(static fn (AuthorSummary $author): string => $author->slug, $query->withPublishedArticles($this->today())));
         self::assertSame(['anna', 'toni'], array_column($query->sitemap($this->today()), 'slug'));
 
         $draftsOnly = $query->bySlug('nur-entwuerfe');

@@ -1,0 +1,152 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Search\ReadModel;
+
+use App\Venues\ValueObject\VideoLink;
+use Doctrine\DBAL\Connection;
+
+/**
+ * The published Erfahrungsberichte (#22) on Cms's tables `expert_reports` and `authors`, read by
+ * SQL (S21: Search never uses Cms in PHP). Published means what it means for a guide:
+ * `published_on` is set and not after `$today`'s date in Europe/Zurich (GuideQuery::date()).
+ * Newest `published_on` first, then `h1`.
+ */
+final class ExpertReportQuery
+{
+    private const string SUMMARY = <<<'SQL'
+        SELECT r.slug, r.h1, r.meta_description, r.published_on, r.cover, a.name AS author_name, a.role AS author_role
+        FROM expert_reports r
+        JOIN authors a ON a.id = r.author_id
+        SQL;
+    private const string PUBLISHED = 'r.published_on IS NOT NULL AND r.published_on <= :today';
+    private const string ORDER = 'ORDER BY r.published_on DESC, r.h1, r.slug';
+
+    public function __construct(private readonly Connection $connection)
+    {
+    }
+
+    /**
+     * @return list<ExpertReportSummary>
+     */
+    public function published(\DateTimeImmutable $today): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            \sprintf('%s WHERE %s %s', self::SUMMARY, self::PUBLISHED, self::ORDER),
+            ['today' => GuideQuery::date($today)],
+        );
+
+        return array_map(self::summary(...), $rows);
+    }
+
+    /**
+     * The published reports of one author, for their page.
+     *
+     * @return list<ExpertReportSummary>
+     */
+    public function byAuthor(string $authorSlug, \DateTimeImmutable $today): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            \sprintf('%s WHERE a.slug = :author AND %s %s', self::SUMMARY, self::PUBLISHED, self::ORDER),
+            ['author' => $authorSlug, 'today' => GuideQuery::date($today)],
+        );
+
+        return array_map(self::summary(...), $rows);
+    }
+
+    public function bySlug(string $slug, \DateTimeImmutable $today): ?ExpertReportView
+    {
+        $row = $this->connection->fetchAssociative(
+            \sprintf(
+                <<<'SQL'
+                    SELECT r.slug, r.title, r.meta_description, r.h1, r.intro, r.body, r.video_url, r.cover, v.number AS venue_number,
+                           r.published_on, r.updated_at, a.slug AS author_slug, a.name AS author_name, a.role AS author_role,
+                           a.photo AS author_photo, a.link_url AS author_link_url
+                    FROM expert_reports r
+                    JOIN venues v ON v.id = r.venue_id
+                    JOIN authors a ON a.id = r.author_id
+                    WHERE r.slug = :slug AND %s
+                    SQL,
+                self::PUBLISHED,
+            ),
+            ['slug' => $slug, 'today' => GuideQuery::date($today)],
+        );
+        if (false === $row) {
+            return null;
+        }
+
+        return new ExpertReportView(
+            self::string($row['slug']),
+            self::nullableString($row['title']),
+            self::nullableString($row['meta_description']),
+            self::string($row['h1']),
+            self::nullableString($row['intro']),
+            self::string($row['body']),
+            VideoLink::fromInput(self::nullableString($row['video_url'])),
+            ArticleImage::fromJson($row['cover']),
+            (int) self::string($row['venue_number']),
+            self::day($row['published_on']),
+            new \DateTimeImmutable(self::string($row['updated_at'])),
+            new AuthorSummary(
+                self::string($row['author_slug']),
+                self::string($row['author_name']),
+                self::nullableString($row['author_role']),
+                AuthorPhoto::fromJson($row['author_photo']),
+                self::nullableString($row['author_link_url']),
+            ),
+        );
+    }
+
+    /**
+     * Every published report's slug and last change, for the sitemap, by slug.
+     *
+     * @return list<array{slug: string, updatedAt: \DateTimeImmutable}>
+     */
+    public function sitemap(\DateTimeImmutable $today): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            \sprintf('SELECT r.slug, r.updated_at FROM expert_reports r WHERE %s ORDER BY r.slug', self::PUBLISHED),
+            ['today' => GuideQuery::date($today)],
+        );
+
+        return array_map(
+            static fn (array $row): array => ['slug' => self::string($row['slug']), 'updatedAt' => new \DateTimeImmutable(self::string($row['updated_at']))],
+            $rows,
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private static function summary(array $row): ExpertReportSummary
+    {
+        return new ExpertReportSummary(
+            self::string($row['slug']),
+            self::string($row['h1']),
+            self::nullableString($row['meta_description']),
+            self::day($row['published_on']),
+            self::string($row['author_name']),
+            self::nullableString($row['author_role']),
+            ArticleImage::fromJson($row['cover']),
+        );
+    }
+
+    /**
+     * A DATE column as midnight in Europe/Zurich.
+     */
+    private static function day(mixed $value): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable(self::string($value).' 00:00:00', new \DateTimeZone('Europe/Zurich'));
+    }
+
+    private static function string(mixed $value): string
+    {
+        return \is_scalar($value) ? (string) $value : '';
+    }
+
+    private static function nullableString(mixed $value): ?string
+    {
+        return \is_string($value) ? $value : null;
+    }
+}

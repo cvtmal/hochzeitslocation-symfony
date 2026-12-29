@@ -1,5 +1,6 @@
 {#
-    The author box under a guide (#80, R-39): photo or initials, name, role, link to the author's page.
+    The author box under a guide (#80, R-39) or an Erfahrungsbericht (#22): photo or initials, name, role, the link to
+    their own website when set (followed, as on the author page) and to the author's page.
     Include with `only`: author (AuthorSummary).
 #}
 <aside class="author-box" aria-labelledby="author-box-name">
@@ -9,6 +10,9 @@
         <p class="author-box__name" id="author-box-name">{{ author.name }}</p>
         {%- if author.role is not null and author.role|trim is not empty %}
         <p class="author-box__role">{{ author.role }}</p>
+        {%- endif %}
+        {%- if author.linkUrl is not null %}
+        <p><a class="author-box__link" href="{{ author.linkUrl }}" rel="noopener">{{ 'guide.author_box.website'|trans({name: author.name}, 'search') }}</a></p>
         {%- endif %}
         <a class="author-box__link" href="{{ path('guide_author', {slug: author.slug}) }}">{{ 'guide.author_box.more'|trans({name: author.name}, 'search') }}</a>
     </div>

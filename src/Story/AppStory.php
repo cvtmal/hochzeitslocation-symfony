@@ -20,6 +20,7 @@ final class AppStory extends Story
         CuratedListStory::load();
         ProfilePackagesStory::load();
         GuideStory::load();
+        ExpertReportStory::load();
         TransportPointsStory::load();
     }
 }

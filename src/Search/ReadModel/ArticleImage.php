@@ -7,11 +7,12 @@ namespace App\Search\ReadModel;
 use App\Media\MediaPaths;
 use App\Media\ValueObject\GeneratedImage;
 use App\Media\ValueObject\ImageFormat;
+use App\Media\ValueObject\ShareImage;
 
 /**
  * An uploaded image in an article's text (#24.6) as the public pages render it: the S9 variants
- * under `article_images.basename`, and the original's size for the aspect ratio. The shape of
- * AuthorPhoto.
+ * under `article_images.basename`, and the original's size for the aspect ratio. The cover of an
+ * Erfahrungsbericht (#22) is one too. The shape of AuthorPhoto.
  */
 final readonly class ArticleImage
 {
@@ -22,6 +23,37 @@ final readonly class ArticleImage
         public string $basename,
         public GeneratedImage $image,
     ) {
+    }
+
+    /**
+     * The image of `expert_reports.cover` (GeneratedImage::toArray() plus `basename`); null when
+     * the column is empty or its shape is not that.
+     */
+    public static function fromJson(mixed $json): ?self
+    {
+        $data = \is_string($json) ? json_decode($json, true) : null;
+        if (!\is_array($data) || !\is_string($data['basename'] ?? null) || '' === $data['basename']) {
+            return null;
+        }
+        try {
+            return new self($data['basename'], GeneratedImage::fromArray($data));
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+    }
+
+    /**
+     * The JPEG for `og:image` and JSON-LD, as `Picture::shareImage()`.
+     */
+    public function shareImage(): ShareImage
+    {
+        $width = $this->image->variants->shareWidth();
+
+        return new ShareImage(
+            MediaPaths::articleImageUrl($this->basename, $width, ImageFormat::Jpeg),
+            $width,
+            (int) round($this->image->height * $width / $this->image->width),
+        );
     }
 
     /**
