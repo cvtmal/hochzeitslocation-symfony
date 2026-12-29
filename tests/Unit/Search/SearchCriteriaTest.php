@@ -256,14 +256,15 @@ final class SearchCriteriaTest extends TestCase
         self::assertSame(['region' => 'zuerich'], $this->fromUrl('region=zuerich&capacity_min=5001')->toQuery());
     }
 
-    public function test_only_the_moderate_price_level_filters_and_is_deduplicated(): void
+    public function test_every_price_level_filters_sorted_and_deduplicated(): void
     {
-        $a = $this->fromUrl('price[]=moderate&price[]=exclusive&price[]=moderate&price[]=medium');
-        $b = $this->fromUrl('price[]=exclusive&price[]=moderate');
+        $a = $this->fromUrl('price[]=moderate&price[]=exclusive&price[]=moderate&price[]=medium&price[]=cheap');
+        $b = $this->fromUrl('price[]=medium&price[]=moderate&price[]=exclusive');
 
-        self::assertSame(['price' => ['moderate']], $a->toQuery());
+        self::assertSame(['price' => ['exclusive', 'medium', 'moderate']], $a->toQuery());
         self::assertSame($a->toQuery(), $b->toQuery());
-        self::assertSame([], $this->fromUrl('price[]=medium&price[]=exclusive')->toQuery());
+        self::assertSame(['price' => ['medium']], $this->fromUrl('price[]=medium')->toQuery());
+        self::assertSame([], $this->fromUrl('price[]=cheap')->toQuery());
     }
 
     public function test_a_scalar_price_is_a_one_element_list(): void
@@ -309,7 +310,7 @@ final class SearchCriteriaTest extends TestCase
     {
         $criteria = $this->fromUrl(
             'infra[]=wifi&furniture[]=chairs&tech[]=projector_screen&rooms=3&area=100&height=3'
-            .'&access[]=airport&access[]=highway&price[]=exclusive&price[]=medium&surroundings[]=spa_wellness&surroundings[]=playground'
+            .'&access[]=airport&access[]=highway&surroundings[]=spa_wellness&surroundings[]=playground'
             .'&ceremony[]=church_nearby&amenity[]=panorama',
         );
 
@@ -445,7 +446,6 @@ final class SearchCriteriaTest extends TestCase
         yield 'price unknown' => ['price[]=cheap'];
         yield 'price upper case' => ['price[]=MODERATE'];
         yield 'price nested' => ['price[][]=moderate'];
-        yield 'price medium' => ['price[]=medium'];
         yield 'curfew unknown' => ['curfew=late'];
         yield 'rooms (removed)' => ['rooms=2'];
         yield 'area (removed)' => ['area=100'];

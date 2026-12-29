@@ -89,8 +89,8 @@ final readonly class SearchCriteria
     ];
     /** The only Access values that filter (`access[]`). */
     public const ACCESS = [Access::Station];
-    /** The only PriceLevel values that filter (`price[]`). */
-    public const PRICES = [PriceLevel::Moderate];
+    /** The PriceLevel values that filter (`price[]`), in the order the dialog shows them. */
+    public const PRICES = [PriceLevel::Moderate, PriceLevel::Medium, PriceLevel::Exclusive];
     /** The steps of the `menu` select (CHF per guest); the URL takes any value 1–MAX_MENU. */
     public const MENU_STEPS = [80, 100, 120, 150, 200];
     public const MAX_MENU = 1000;

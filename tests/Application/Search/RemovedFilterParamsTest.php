@@ -8,8 +8,6 @@ use App\Factory\VenueFactory;
 use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Venues\Entity\Venue;
-use App\Venues\ValueObject\Package;
-use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -70,9 +68,6 @@ final class RemovedFilterParamsTest extends WebTestCase
         foreach (['highway', 'airport'] as $code) {
             yield 'access '.$code => ['access[]='.$code, 'access'];
         }
-        foreach (['medium', 'exclusive'] as $code) {
-            yield 'price '.$code => ['price[]='.$code, 'price'];
-        }
     }
 
     #[DataProvider('removedFilters')]
@@ -82,13 +77,13 @@ final class RemovedFilterParamsTest extends WebTestCase
 
         $crawler = $this->get('/locations?'.$query);
 
-        self::assertSame(['Gut Ohne', 'Schloss Alles', 'Villa Exklusiv'], $this->names($crawler));
+        self::assertSame(['Gut Ohne', 'Schloss Alles'], $this->names($crawler));
         self::assertSame([], $this->chips($crawler));
         self::assertSame('Filter', $crawler->filter('.filter-bar [popovertarget="filter-more"]:not([popovertargetaction])')->text());
         self::assertCount(0, $crawler->filter('#filter-more input[checked], #filter-more option[selected]'));
         $this->assertNoTrace($crawler, $param);
         $this->client->request('GET', '/_search/count?'.$query);
-        self::assertSame(['count' => 3], json_decode((string) $this->client->getResponse()->getContent(), true));
+        self::assertSame(['count' => 2], json_decode((string) $this->client->getResponse()->getContent(), true));
     }
 
     #[DataProvider('removedFilters')]
@@ -98,7 +93,7 @@ final class RemovedFilterParamsTest extends WebTestCase
 
         $crawler = $this->get('/locations?guests=150&'.$query);
 
-        self::assertSame(['Gut Ohne', 'Schloss Alles', 'Villa Exklusiv'], $this->names($crawler));
+        self::assertSame(['Gut Ohne', 'Schloss Alles'], $this->names($crawler));
         self::assertSame(['bis 150 Gäste'], $this->chips($crawler));
         self::assertSame('/locations', $crawler->filter('.filter-bar a.chip')->attr('href'));
         self::assertSame('/locations', $crawler->filter('#filter-more .overlay__footer a')->attr('href'));
@@ -124,14 +119,11 @@ final class RemovedFilterParamsTest extends WebTestCase
     }
 
     /**
-     * Three published venues in the band "bis 150 Gäste": one carries every removed value, one a removed price level,
-     * one nothing.
+     * Two published venues in the band "bis 150 Gäste": one carries every removed value, one nothing.
      */
     private function venues(): void
     {
         $all = $this->venue('Schloss Alles', static function (Venue $venue): void {
-            $venue->changePackage(Package::Standard, null);
-            $venue->changePriceLevel(PriceLevel::Medium);
             $venue->changeDistances('0.5', 'Bahnhof', '1.0', null, '2.0', null);
             $venue->summariseRooms(3, 150);
         });
@@ -150,10 +142,6 @@ final class RemovedFilterParamsTest extends WebTestCase
         foreach ($terms as [$group, $code]) {
             VenueTermFactory::new()->term($group, $code)->create(['venue' => $all]);
         }
-        $this->venue('Villa Exklusiv', static function (Venue $venue): void {
-            $venue->changePackage(Package::Standard, null);
-            $venue->changePriceLevel(PriceLevel::Exclusive);
-        });
         $this->venue('Gut Ohne');
     }
 

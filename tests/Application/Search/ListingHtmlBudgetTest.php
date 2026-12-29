@@ -38,8 +38,8 @@ use function Zenstruck\Foundry\Persistence\repository;
  * S11: the listing HTML stays ≤ 60 KB gzip in the worst case, a full page of 48 cards with
  * eight photos (three widths × three formats each), the line of Haupt-Art (every kind across the page) and
  * first Stil (every style across the page) and the Premium
- * badge, with the filter dialog full: one venue carries every value, so 50 checkboxes (#78's filter
- * set plus #79's two: 6 Lage, 1 access, 13 kinds, 9 Stil, 1 Umgebung, 3 Ernährung, 1 price, 5 Trauung, 1 curfew,
+ * badge, with the filter dialog full: one venue carries every value, so 66 checkboxes (#78's filter
+ * set, #79's two and the price levels of issue #24: 14 regions and lakes, 6 Lage, 1 access, 13 kinds, 9 Stil, 1 Umgebung, 3 Ernährung, 3 price, 5 Trauung, 1 curfew,
  * 1 party, 1 usage, 7 amenities, 1 kids) and the menu select's 6 options render. All 48 venues sit in
  * different towns of one canton. Staff texts (#26) are at their maximum: a 600-character
  * listing intro and a 300-character footer note. The landing pages have their own budget
@@ -134,7 +134,7 @@ final class ListingHtmlBudgetTest extends WebTestCase
         self::assertCount(ListingQuery::PER_PAGE, $crawler->filter('.card'));
         self::assertCount(ListingQuery::PER_PAGE * 8, $crawler->filter('.listing__results img'));
         self::assertCount(ListingQuery::PER_PAGE * 2, $crawler->filter('.card__tags li'));
-        self::assertCount(64, $crawler->filter('#filter-more input[type="checkbox"]'));
+        self::assertCount(66, $crawler->filter('#filter-more input[type="checkbox"]'));
         self::assertCount(\count(SearchCriteria::MENU_STEPS) + 1, $crawler->filter('#filter-more-menu option'));
 
         $html = (string) $client->getResponse()->getContent();

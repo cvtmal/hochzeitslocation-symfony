@@ -40,7 +40,8 @@ final readonly class FilterSet
         'Catering' => ['amenity=external_caterers'],
         'Ernährung' => ['dining=vegan', 'dining=halal', 'dining=kosher'],
         'Menü ab pro Gast' => ['menu'],
-        'Preisniveau' => ['price=moderate'],
+        // The sheet asks for «günstig» only; medium and exclusive come from issue #24, not from the workbook.
+        'Preisniveau' => ['price=moderate', 'price=medium', 'price=exclusive'],
         // The tick, which a number of rooms sets too (#83, venues.overnight_rooms).
         'Zimmer vor Ort' => ['amenity=overnight'],
         'Garten' => ['surroundings=garden'],
