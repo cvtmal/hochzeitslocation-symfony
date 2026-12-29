@@ -27,7 +27,8 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  * - `--revoke` reads the same selection, so it reaches a granted venue only while it is still published with a
  *   photo; the card «Paket» takes back any other one.
  * - The listings are purged once after a run that changed a venue. That empties this process's cache store only:
- *   after a run from another machine, purge the server (`bin/prod-import purge`).
+ *   a run against production goes through `bin/prod-import grant-dry | grant | grant-revoke`, which purges the
+ *   server after a real run.
  * - Prints counts and venue numbers.
  */
 #[AsCommand(name: 'app:venues:grant-premium', description: 'Grant Premium to every completely filled venue, or revoke it')]
