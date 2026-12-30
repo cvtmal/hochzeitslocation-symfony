@@ -154,3 +154,35 @@
         display: none;
     }
 }
+
+// The saved heart on its way to Merkliste (merkliste.js `fly`): a box at the window's corner that the script moves.
+.merken-fly {
+    position: fixed;
+    z-index: 60;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+
+    .icon {
+        display: block;
+        width: 1.5rem;
+        height: 1.5rem;
+        margin: -.75rem 0 0 -.75rem;
+        color: var(--c-accent-strong);
+        fill: currentcolor;
+    }
+}
+
+// It lands: Merkliste's heart and number answer with one small bump.
+.is-landed {
+    .icon,
+    .count-badge {
+        animation: merken-land .5s var(--ease-in-out);
+    }
+}
+
+@keyframes merken-land {
+    40% {
+        scale: 1.35;
+    }
+}

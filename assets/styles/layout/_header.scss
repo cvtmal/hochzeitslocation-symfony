@@ -4,19 +4,30 @@
 // below. On a phone the search button and the menu; Merkliste and the rest stand in the bottom bar (_tab-bar.scss).
 .site-header {
     border-bottom: 1px solid var(--c-line-soft);
-}
 
-// —— The home page from md: the header sticks. The search stands big under the hero; once the page brings it up to the
-// header it turns slim and comes to rest in the header's row, between the logo and Merkliste, and the header turns slim
-// with it. search-dock.js sets `data-compact` on both and `is-live` (the motion). The dock keeps its height and the
-// header's margin takes what its row loses, so the page below never jumps.
-.site-header--home {
+    // From md it stays at the top on every page, so Merkliste and the menu are always in reach (and the first saved
+    // heart has somewhere to fly). On a phone the bottom bar does that.
     @include bp.up(md) {
         position: sticky;
         top: 0;
         z-index: 29;
         background: var(--c-surface);
+    }
+}
 
+// A jump to an anchor stops below the header.
+:root {
+    @include bp.up(md) {
+        scroll-padding-top: var(--header-h);
+    }
+}
+
+// —— The home page from md: the search stands big under the hero; once the page brings it up to the
+// header it turns slim and comes to rest in the header's row, between the logo and Merkliste, and the header turns slim
+// with it. search-dock.js sets `data-compact` on both and `is-live` (the motion). The dock keeps its height and the
+// header's margin takes what its row loses, so the page below never jumps.
+.site-header--home {
+    @include bp.up(md) {
         &.is-live,
         &.is-live .site-header__inner {
             transition: padding .45s var(--ease-in-out), margin .45s var(--ease-in-out);
@@ -159,6 +170,42 @@
         flex: none;
         align-items: center;
         gap: var(--space-16);
+    }
+}
+
+// From md Merkliste stands next to the menu button, at the row's right end.
+@include bp.up(md) {
+    // A grid, so the search keeps its place when Merkliste appears beside the menu button.
+    .site-header__inner {
+        display: grid;
+        grid-template-columns: minmax(max-content, 1fr) minmax(0, 38rem) minmax(max-content, 1fr) auto;
+    }
+
+    .site-header__wordmark {
+        grid-column: 1;
+        justify-self: start;
+    }
+
+    .site-search {
+        grid-column: 2;
+    }
+
+    .site-header__actions {
+        grid-column: 3;
+        justify-self: end;
+    }
+
+    .btn.site-header__menu {
+        grid-column: 4;
+    }
+
+    // Nothing saved yet: Merkliste is in the menu only. merkliste.js unhides the badge with the first saved venue.
+    .site-header__favorites:has([data-merkliste-count][hidden]) {
+        display: none;
+    }
+
+    .btn.site-header__menu {
+        margin-left: calc(var(--space-16) * -1);
     }
 }
 
