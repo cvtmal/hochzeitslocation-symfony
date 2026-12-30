@@ -235,7 +235,7 @@
         if (numbers.includes(number)) {
             change(numbers.filter((saved) => saved !== number), number, false);
             render();
-            toast(withName(link.dataset.toastRemoved, name), false, true);
+            toast(withName(link.dataset.toastRemoved, name), true);
         } else if (numbers.length >= MAX_ENTRIES) {
             // Refused, not evicted: the oldest entry is the one a couple saved first.
             toast(link.dataset.toastFull, true);
@@ -281,7 +281,7 @@
         }
         updatePage();
         render();
-        toast(withName(link.dataset.toastRemoved, button.dataset.merkenName), false, true);
+        toast(withName(link.dataset.toastRemoved, button.dataset.merkenName), false);
         next.focus();
     };
 
