@@ -17,7 +17,7 @@
             {{ venue.name }}
             {% if venue.package.hasBadge() %}{{ include('components/_badge.html.twig', {label: venue.package|trans, variant: 'premium'}, with_context = false) }}{% endif %}
             {% if venue.award %}{{ include('components/_badge.html.twig', {label: venue.award|trans, variant: 'award'}, with_context = false) }}{% endif %}
-            {% if venue.expertRecommended %}{{ include('components/_badge.html.twig', {label: 'badge.expert_recommended'|trans({}, 'venues')}, with_context = false) }}{% endif %}
+            {% if venue.expertRecommended %}{{ include('components/_badge.html.twig', {label: 'badge.expert_recommended'|trans({}, 'venues'), image: 'images/badges/profi-empfehlung.svg'}, with_context = false) }}{% endif %}
         </h1>
     </div>
     <div class="venue-title__actions">

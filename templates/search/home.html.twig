@@ -56,16 +56,16 @@
     </section>
     {%- endset %}
 
-    {#- A breather between the lists: three pointers to the map near the visitor, the professionals' articles and the Merkliste. -#}
+    {#- A breather between the lists: three pointers to the map near the visitor, the professionals' articles and the Merkliste. The pictures are illustrations beside the text (empty alt); each moves a little every 5.5 s and stands still under reduced motion (inside the SVG). -#}
     {%- set teasers %}
     <ul class="home-section home-section--flush home-teasers">
         {%- for teaser in [
-            {icon: 'map-pin', title: 'home.teasers.nearby.title'|trans({}, 'search'), label: 'home.teasers.nearby.button'|trans({}, 'search'), href: path('nearby')},
-            {icon: 'file-text', title: 'home.teasers.pros.title'|trans({}, 'search'), label: 'home.teasers.pros.button'|trans({}, 'search'), href: path('guides')},
-            {icon: 'heart', title: 'home.teasers.favorites.title'|trans({}, 'search'), label: 'home.teasers.favorites.button'|trans({}, 'search'), href: path('merkliste')},
+            {icon: 'karte', title: 'home.teasers.nearby.title'|trans({}, 'search'), label: 'home.teasers.nearby.button'|trans({}, 'search'), href: path('nearby')},
+            {icon: 'ratgeber', title: 'home.teasers.pros.title'|trans({}, 'search'), label: 'home.teasers.pros.button'|trans({}, 'search'), href: path('guides')},
+            {icon: 'merkliste', title: 'home.teasers.favorites.title'|trans({}, 'search'), label: 'home.teasers.favorites.button'|trans({}, 'search'), href: path('merkliste')},
         ] %}
         <li class="home-teaser">
-            <span class="home-teaser__icon">{{ icon(teaser.icon) }}</span>
+            <img class="home-teaser__icon" src="{{ asset('images/teasers/' ~ teaser.icon ~ '.svg') }}" alt="" width="64" height="64" loading="lazy">
             <div class="home-teaser__body">
                 <p class="home-teaser__title">{{ teaser.title }}</p>
                 {% include 'components/_button.html.twig' with {label: teaser.label, variant: 'outline', href: teaser.href} only %}

@@ -262,7 +262,8 @@
 .home-teasers {
     flex-direction: row;
     gap: var(--space-16);
-    padding-block: var(--space-8) var(--space-64);
+    // Room for the tiles' shadow, which the sideways scroll would cut off.
+    padding-block: var(--space-16) var(--space-64);
     overflow-x: auto;
     list-style: none;
     scrollbar-width: none;
@@ -273,10 +274,15 @@
     flex: 0 0 18rem;
     align-items: center;
     gap: var(--space-16);
-    padding: var(--space-24);
-    border: 1px solid var(--c-line-soft);
+    padding: var(--space-16) var(--space-24);
     border-radius: var(--radius-image);
     background: var(--c-surface);
+    // Three layers instead of a line: a hairline that draws the edge, a close shadow that sets the tile on the page and
+    // a wide soft one that lifts it. Each is faint; together they read as depth, not as a grey smear.
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--c-ink) 3.5%, transparent),
+        0 .125rem .25rem color-mix(in srgb, var(--c-ink) 7%, transparent),
+        0 .75rem 1.75rem -.25rem color-mix(in srgb, var(--c-ink) 14%, transparent);
 
     @include bp.up(lg) {
         flex: 1 1 0;
@@ -284,30 +290,26 @@
 }
 
 .home-teaser__icon {
-    display: grid;
     flex: none;
-    place-items: center;
     width: 4rem;
     height: 4rem;
-    border-radius: var(--radius-small);
-    background: var(--c-accent-soft);
-    color: var(--c-accent-strong);
-
-    .icon {
-        width: 1.75rem;
-        height: 1.75rem;
-    }
 }
 
 .home-teaser__body {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--space-12);
+    gap: var(--space-8);
 }
 
 .home-teaser__title {
     font-weight: var(--fw-semibold);
+    line-height: var(--lh-small);
+}
+
+.home-teaser .btn {
+    min-height: 2.25rem;
+    padding-block: var(--space-4);
 }
 
 // The professionals' articles: the three newest guides as white cards. On a phone they scroll sideways.
