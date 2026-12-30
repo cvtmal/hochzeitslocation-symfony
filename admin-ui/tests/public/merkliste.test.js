@@ -428,6 +428,24 @@ describe('merkliste.js', () => {
         });
     });
 
+    describe('the pop of the heart', () => {
+        const pops = (number) => document.querySelector(`[data-merken="${number}"]`).matches('.is-added[aria-pressed="true"]');
+
+        it('marks the button that adds, not the hearts a page load finds saved', () => {
+            setCookie('15');
+            page([15, 38]);
+            expect(pressed(15)).toBe('true');
+            expect(pops(15)).toBe(false);
+
+            heart(38);
+            expect(pops(38)).toBe(true);
+            expect(pops(15)).toBe(false);
+
+            heart(38);
+            expect(pops(38)).toBe(false);
+        });
+    });
+
     describe('the add event', () => {
         // The spied addEventListener records the listener, so afterEach removes it.
         function added() {

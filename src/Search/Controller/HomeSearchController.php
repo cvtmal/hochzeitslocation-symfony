@@ -6,30 +6,38 @@ namespace App\Search\Controller;
 
 use App\Search\HomeSearchTarget;
 use App\Search\LandingPageUrls;
+use App\Search\ReadModel\KnownTermsQuery;
 use App\Search\ReadModel\LandingPageQuery;
+use App\Search\ReadModel\SearchCriteria;
 use App\Search\ReadModel\WhereSuggestion;
 use App\Search\ReadModel\WhereSuggestionQuery;
 use App\Search\ValueObject\GuestBand;
 use App\Shared\Http\PublicCache;
 use App\Venues\ValueObject\VenueKind;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\Cache;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * The home search's target (#72, D1): `GET /_search/suche?ort=&wo=&kind=&guests=` answers a 302 to
- * a landing page or to `/locations` (rules in HomeSearchTarget). `ort` is the chosen suggestion's
+ * The home search's target (#72, D1): `GET /_search/suche?ort=&wo=&kind=&guests=` plus the topics
+ * `setting[]`, `ceremony[]` and `amenity[]` answers a 302 to a landing page or to `/locations`
+ * (rules in HomeSearchTarget). `ort` is the chosen suggestion's
  * value; without a valid one the typed `wo` takes its first suggestion, so the form works without
- * JS. A parameter that is not a string, an unknown kind or band, counts as absent: never a 4xx.
+ * JS. A parameter that is not a string, an unknown kind, band or topic, counts as absent: never a 4xx.
  */
 final class HomeSearchController extends AbstractController
 {
+    /** The parameters of `/locations` that the search passes on as topics ("Am See", "Freie Trauung", "Draussen"). */
+    private const array TOPICS = ['setting', 'ceremony', 'amenity'];
+
     public function __construct(
         private readonly WhereSuggestionQuery $suggestions,
         private readonly LandingPageQuery $landingPages,
         private readonly LandingPageUrls $landingPageUrls,
+        private readonly KnownTermsQuery $knownTerms,
     ) {
     }
 
@@ -50,12 +58,33 @@ final class HomeSearchController extends AbstractController
         $guestsRaw = self::string($query['guests'] ?? null);
         $guests = 1 === preg_match('/^\d{1,6}$/D', $guestsRaw) ? GuestBand::tryFrom((int) $guestsRaw) : null;
 
-        $target = HomeSearchTarget::for($where, $text, $kind, $guests, $this->hallCombo($where, $kind, $guests));
+        $topics = $this->topics($query);
+
+        $target = HomeSearchTarget::for($where, $text, $kind, $guests, $this->hallCombo($where, $kind, $guests), $topics);
         $url = null !== $target['slug']
             ? $this->landingPageUrls->path($target['slug'])
             : $this->generateUrl($target['route'], $target['parameters']);
 
         return new RedirectResponse($url, 302, ['X-Robots-Tag' => 'noindex']);
+    }
+
+    /**
+     * The topics as the listing's codec reads and writes them, so a value it would drop never reaches the URL.
+     *
+     * @param array<mixed> $query
+     *
+     * @return array<string, string|list<string>>
+     */
+    private function topics(array $query): array
+    {
+        $raw = array_intersect_key($query, array_flip(self::TOPICS));
+        if ([] === $raw) {
+            return [];
+        }
+        /** @var InputBag<string> $selection a query of `/locations` (texts and lists of texts), as the request's would be */
+        $selection = new InputBag($raw);
+
+        return SearchCriteria::fromQuery($selection, $this->knownTerms->all())->toQuery();
     }
 
     private function hallCombo(?WhereSuggestion $where, ?VenueKind $kind, ?GuestBand $guests): bool

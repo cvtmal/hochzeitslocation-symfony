@@ -11,7 +11,12 @@
     - "Art" and "Gäste" are <details> with radios, exclusive by their shared name, so they open and submit without JS;
       home-search.js writes the choice into the summary and closes the panel.
     _suggest_icons gives home-search.js the icon of a fetched suggestion's type.
+    `home` (the home page's own include) adds what its one-tap row gave from md: the topics as links above the kinds of
+    "Art", each to its landing page as that row's links ("Freie Trauung" has none), and the link to the listing's
+    filter dialog. The resolver takes one kind and no topic, so a topic is a link, not a radio.
+    The kinds stand most searched first (Ahrefs); Saal and Restaurant last, as parts of the search word.
 #}
+{%- set home = home|default(false) -%}
 {%- macro option(icon_name, label, hint, attributes) -%}
     <li class="search-option" role="option"{% for key, value in attributes %} {{ key }}="{{ value }}"{% endfor %}><span class="search-option__tile">{{ icon(icon_name) }}</span><span class="search-option__text"><strong>{{ label }}</strong>{% if hint %}<span class="suggestions__hint">{{ hint }}</span>{% endif %}</span></li>
 {%- endmacro -%}
@@ -41,9 +46,22 @@
     </div>
     <details class="home-search__part home-search__pick" name="site-search">
         <summary><span class="home-search__label">{{ 'home.search.type'|trans({}, 'search') }}</span><span class="home-search__value" data-pick-value>{{ 'home.search.type_all'|trans({}, 'search') }}</span></summary>
-        <ul class="search-panel">
+        <ul class="search-panel search-panel--tiles">
+            {%- if home %}
+            <li class="search-panel__title">{{ 'home.search.topics'|trans({}, 'search') }}</li>
+            {%- for topic in [
+                {icon: 'waves', href: landing_page_path('am-see'), label: 'filter.quick.lake'|trans({}, 'search')},
+                {icon: 'mountain-snow', href: landing_page_path('berge'), label: 'filter.quick.mountains'|trans({}, 'search')},
+                {icon: 'heart', href: path('listing', {ceremony: ['free_ceremony']}), label: 'filter.quick.free_ceremony'|trans({}, 'search')},
+                {icon: 'trees', href: landing_page_path('im-freien'), label: 'filter.quick.outdoor'|trans({}, 'search')},
+                {icon: 'bed', href: landing_page_path('mit-uebernachtung'), label: 'filter.quick.overnight'|trans({}, 'search')},
+            ] %}
+            <li><a class="search-option" href="{{ topic.href }}"><span class="search-option__tile">{{ icon(topic.icon) }}</span><span class="search-option__text"><strong>{{ topic.label }}</strong></span></a></li>
+            {%- endfor %}
+            <li class="search-panel__title">{{ 'home.search.kinds'|trans({}, 'search') }}</li>
+            {%- endif %}
             {{- search.radio('kind', '', 'layout-grid', 'home.search.type_all'|trans({}, 'search'), true) -}}
-            {%- for kind in ['hall', 'restaurant', 'hotel', 'castle', 'farm_barn', 'winery', 'villa', 'ship', 'garden_pavilion', 'mountain_lodge'] %}
+            {%- for kind in ['castle', 'farm_barn', 'hotel', 'mountain_lodge', 'villa', 'winery', 'ship', 'garden_pavilion', 'hall', 'restaurant'] %}
             {{- search.radio('kind', kind, kind_icons[kind], ('term.kind.' ~ kind)|trans({}, 'venues'), false) -}}
             {%- endfor %}
         </ul>
@@ -57,5 +75,9 @@
             {%- endfor %}
         </ul>
     </details>
+    {%- if home %}
+    {# overlay-form.js opens the listing's filter dialog for this fragment. #}
+    <a class="btn btn--outline home-search__filter" href="{{ path('listing') }}#filter-more" aria-label="{{ 'filter.more'|trans({}, 'search') }}">{{ icon('sliders-horizontal') }}</a>
+    {%- endif %}
     <button type="submit" class="btn btn--primary home-search__submit">{{ icon('search') }}<span>{{ 'home.search.submit'|trans({}, 'search') }}</span></button>
 </form>

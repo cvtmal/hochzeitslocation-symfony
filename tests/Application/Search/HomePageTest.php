@@ -102,9 +102,11 @@ final class HomePageTest extends WebTestCase
 
         $crawler = $this->get('/');
 
-        // Only the castle page has venues here: one row, then the teasers (fewer than three rows).
+        // Only the castle page has venues here: one row, then the kinds (they follow the second row, or the last
+        // of fewer), then the teasers (they follow the fourth, or the last of fewer).
         self::assertCount(1, $crawler->filter('main section.home-row'));
-        self::assertCount(1, $crawler->filter('main section.home-row + .home-teasers'));
+        self::assertSame('Kategorien durchsuchen', $crawler->filter('main section.home-row + section h2')->text());
+        self::assertCount(1, $crawler->filter('main section.home-row + section + .home-teasers'));
         self::assertSame('Schloss & Burg: Hochzeitslocations', $crawler->filter('.home-row h2')->text());
         self::assertSame('/schloss', $crawler->filter('.home-row .home-section__link')->attr('href'));
         self::assertStringContainsString('Alle anzeigen: ', $crawler->filter('.home-row .home-section__link')->text());
@@ -118,6 +120,27 @@ final class HomePageTest extends WebTestCase
         // No published guide: the professionals' section is left out. The map is not part of the page.
         self::assertCount(0, $crawler->filter('.home-pros'));
         self::assertCount(0, $crawler->filter('.home-map'));
+    }
+
+    public function test_zuerich_and_vierwaldstaettersee_lead_the_rows_then_the_kinds_and_after_the_fourth_the_teasers(): void
+    {
+        $venue = $this->withKind($this->inCanton(Canton::ZH, 1), VenueKind::Castle)[0];
+        $inserted = $this->connection->executeStatement(
+            "INSERT INTO venue_regions (venue_id, region_id, source) SELECT :venue, id, 'rule' FROM regions WHERE slug IN ('bern', 'luzern', 'vierwaldstaettersee', 'zuerich')",
+            ['venue' => $venue->id()],
+        );
+        self::assertSame(4, $inserted);
+
+        $crawler = $this->get('/');
+
+        self::assertSame(
+            ['/zuerich', '/vierwaldstaettersee', 'Kategorien durchsuchen', '/luzern', '/bern', 'teasers', '/schloss', 'In vier Schritten zur Traumlocation'],
+            $crawler->filter('main .home-row, main .home-row + section:not(.home-row), main .home-teasers')->each(static fn (Crawler $block): string => match (true) {
+                str_contains((string) $block->attr('class'), 'home-row') => (string) $block->filter('.home-section__link')->attr('href'),
+                str_contains((string) $block->attr('class'), 'home-teasers') => 'teasers',
+                default => $block->filter('h2')->text(),
+            }),
+        );
     }
 
     public function test_without_a_row_the_teasers_still_show(): void
@@ -245,11 +268,12 @@ final class HomePageTest extends WebTestCase
         // "Art": radios in a <details>, so the panel opens and submits without JS.
         $kinds = $crawler->filter('.home-search details input[type="radio"][name="kind"]');
         self::assertSame(
-            ['', 'hall', 'restaurant', 'hotel', 'castle', 'farm_barn', 'winery', 'villa', 'ship', 'garden_pavilion', 'mountain_lodge'],
+            // Most searched first (Ahrefs); Saal and Restaurant last, as parts of the search word.
+            ['', 'castle', 'farm_barn', 'hotel', 'mountain_lodge', 'villa', 'winery', 'ship', 'garden_pavilion', 'hall', 'restaurant'],
             $kinds->each(static fn (Crawler $option): string => (string) $option->attr('value')),
         );
         self::assertSame(
-            ['Alle Locations', 'Hochzeitssaal & Eventlokal', 'Restaurant & Gasthof', 'Hotel', 'Schloss & Burg', 'Bauernhof & Scheune', 'Weingut', 'Villa & Herrenhaus', 'Schiff', 'Garten & Pavillon', 'Berghaus & Alp'],
+            ['Alle Locations', 'Schloss & Burg', 'Bauernhof & Scheune', 'Hotel', 'Berghaus & Alp', 'Villa & Herrenhaus', 'Weingut', 'Schiff', 'Garten & Pavillon', 'Hochzeitssaal & Eventlokal', 'Restaurant & Gasthof'],
             $kinds->each(static fn (Crawler $option): string => $option->closest('label')?->text() ?? ''),
         );
         self::assertCount(1, $crawler->filter('.home-search input[name="kind"][value=""][checked]'));
@@ -275,7 +299,19 @@ final class HomePageTest extends WebTestCase
             [['Alle', '/locations'], ['Am See', '/am-see'], ['Schloss', '/schloss'], ['Bauernhof', '/bauernhof-scheune'], ['In den Bergen', '/berge'], ['Freie Trauung', '/locations?ceremony[0]=free_ceremony'], ['Draussen', '/im-freien'], ['Mit Übernachtung', '/mit-uebernachtung'], ['Weingut', '/weingut'], ['Saal', '/hochzeitssaal'], ['Restaurant', '/restaurant']],
             $crawler->filter('.site-header__quick a.quick-filter')->each(static fn (Crawler $link): array => [$link->text(), urldecode((string) $link->attr('href'))]),
         );
-        self::assertSame('/locations#filter-more', $crawler->filter('.site-header__quick > a.btn')->attr('href'));
+        // From md the row is hidden: the search's "Art" panel carries the topics as links, and the search the link to the dialog.
+        self::assertSame(
+            [['Am See', '/am-see'], ['In den Bergen', '/berge'], ['Freie Trauung', '/locations?ceremony[0]=free_ceremony'], ['Draussen', '/im-freien'], ['Mit Übernachtung', '/mit-uebernachtung']],
+            $crawler->filter('.home-dock .search-panel--tiles a.search-option')->each(static fn (Crawler $link): array => [$link->text(), urldecode((string) $link->attr('href'))]),
+        );
+        self::assertSame(['Themen', 'Gebäudeart'], $crawler->filter('.home-dock .search-panel--tiles .search-panel__title')->each(static fn (Crawler $title): string => $title->text()));
+        $filter = $crawler->filter('.home-dock a.home-search__filter');
+        self::assertSame('/locations#filter-more', $filter->attr('href'));
+        self::assertSame('Filter', $filter->attr('aria-label'));
+        // Only the home page's search has them: every other page's header keeps the kinds alone.
+        $imprint = $this->get('/impressum');
+        self::assertCount(0, $imprint->filter('.home-search a.search-option, .home-search__filter'));
+        self::assertCount(11, $imprint->filter('.home-search input[name="kind"]'));
         self::assertCount(0, $this->get('/impressum')->filter('.site-header__quick'));
     }
 

@@ -141,6 +141,8 @@ home:
         where_placeholder: 'Ort, Region oder See'
         type: Art
         type_all: 'Alle Locations'
+        topics: Themen
+        kinds: Gebäudeart
         guests: Gäste
         guests_all: 'Anzahl wählen'
         guests_any: 'Alle Gästezahlen'

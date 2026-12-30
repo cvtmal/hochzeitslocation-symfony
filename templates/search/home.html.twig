@@ -31,15 +31,15 @@
     </section>
 
     {#- The search, from md: big here, slim while it sticks. On a phone the header's button opens the filter dialog. -#}
-    <div class="home-dock"><div class="site-search">{{ include('search/_home_search.html.twig', with_context = false) }}</div></div>
+    <div class="home-dock"><div class="site-search">{{ include('search/_home_search.html.twig', {home: true}, with_context = false) }}</div></div>
 
-    {#- The one-tap filters. -#}
+    {#- The one-tap filters, on a phone only: from md the search's "Art" holds the topics and its own link to the filter dialog. -#}
     <nav class="filter-bar site-header__quick" aria-label="{{ 'filter.quick.label'|trans({}, 'search') }}">
         <ul class="filter-bar__list">{{ include('search/_quick_filters.html.twig', with_context = false) }}</ul>
-        {# overlay-form.js opens the listing's filter dialog for this fragment. #}
-        {{ include('components/_button.html.twig', {label: 'filter.more'|trans({}, 'search'), variant: 'outline', icon: 'sliders-horizontal', href: path('listing') ~ '#filter-more'}, with_context = false) }}
     </nav>
 
+    {#- The kinds as icon tiles. They have no photos, so they stand after the first two rows of venues. -#}
+    {%- set kinds %}
     <section class="home-section home-section--flush">
         <div class="home-section__head">
             <h2 class="home-section__title">{{ 'home.categories.heading'|trans({}, 'search') }}</h2>
@@ -53,6 +53,7 @@
             {%- endfor %}
         </ul>
     </section>
+    {%- endset %}
 
     {#- A breather between the lists: three pointers to the map near the visitor, the professionals' articles and the Merkliste. -#}
     {%- set teasers %}
@@ -73,8 +74,9 @@
     </ul>
     {%- endset %}
 
-    {#- One row of venues per most-searched landing page (HomeController::ROW_PAGES), each to its page. A page without
-        a published venue has no row, so the teasers follow the third row or, with fewer, the last one. -#}
+    {#- One row of venues per most-searched landing page (HomeController::ROW_PAGES), each to its page, in that
+        order. The kinds follow the second row and the teasers the fourth. A page without a published venue has no row:
+        with fewer rows each follows the last one, and without any they stand alone. -#}
     {%- for row in rows %}
     <section class="home-section home-section--flush home-row">
         <div class="home-section__head">
@@ -87,8 +89,10 @@
             {%- endfor %}
         </ul>
     </section>
-    {%- if loop.index == 3 or (loop.last and loop.length < 3) %}{{ teasers }}{% endif %}
+    {%- if loop.index == 2 or (loop.last and loop.length < 2) %}{{ kinds }}{% endif %}
+    {%- if loop.index == 4 or (loop.last and loop.length < 4) %}{{ teasers }}{% endif %}
     {%- else %}
+    {{ kinds }}
     {{ teasers }}
     {%- endfor %}
 

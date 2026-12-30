@@ -56,6 +56,11 @@ final class HomeSearchControllerTest extends WebTestCase
         yield 'text without a suggestion' => ['wo=Qxzqxz', '/locations', ['q' => 'Qxzqxz']];
         yield 'tampered ort falls back to the text' => ['ort=region:nope&wo=Luzern', '/luzern', []];
         yield 'unknown kind and guests are ignored' => ['kind=nonsense&guests=7', '/locations', []];
+        yield 'region with a topic' => ['ort=region:zuerich&setting[]=lake', '/locations', ['region' => 'zuerich', 'setting' => ['lake']]];
+        yield 'region with hall and a topic' => ['ort=region:zuerich&kind=hall&amenity[]=overnight', '/locations', ['region' => 'zuerich', 'kind' => ['hall'], 'amenity' => ['overnight']]];
+        yield 'topics of every group' => ['setting[]=mountains&setting[]=lake&ceremony[]=free_ceremony&amenity[]=outdoor_dining', '/locations', ['setting' => ['lake', 'mountains'], 'ceremony' => ['free_ceremony'], 'amenity' => ['outdoor_dining']]];
+        yield 'unknown topics keep the landing page' => ['ort=region:zuerich&setting[]=nonsense&ceremony[][]=x&amenity=', '/zuerich', []];
+        yield 'other listing parameters are not passed on' => ['setting[]=lake&style[]=rustic&page=3', '/locations', ['setting' => ['lake']]];
         yield 'array parameters count as absent' => ['wo[]=x&ort[]=region:luzern&kind[]=hall&guests[]=100', '/locations', []];
     }
 
