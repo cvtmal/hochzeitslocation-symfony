@@ -116,6 +116,14 @@ final class HomePageTest extends WebTestCase
         self::assertCount(5, $crawler->filter('.home-row h3.card__title > a.card__link[href^="/location/"]'));
         self::assertCount(0, $crawler->filter('.home-row h2.card__title'));
         self::assertCount(0, $crawler->filter('.home-row__list[aria-hidden]'));
+        // The arrows page the list they name (js/home-rows.js); "back" leads nowhere at the start.
+        self::assertSame('home-row-schloss', $crawler->filter('.home-row__list')->attr('id'));
+        self::assertSame(
+            [['Vorherige Locations: Schloss & Burg', 'home-row-schloss'], ['Weitere Locations: Schloss & Burg', 'home-row-schloss']],
+            $crawler->filter('.home-row .home-section__head .home-row__nav > button[type="button"]')->extract(['aria-label', 'aria-controls']),
+        );
+        self::assertCount(1, $crawler->filter('.home-row__nav > button[data-row-prev][disabled]'));
+        self::assertCount(1, $crawler->filter('.home-row__nav > button[data-row-next]:not([disabled])'));
 
         // No published guide: the professionals' section is left out. The map is not part of the page.
         self::assertCount(0, $crawler->filter('.home-pros'));
@@ -168,7 +176,7 @@ final class HomePageTest extends WebTestCase
         );
     }
 
-    /** Demand 3: carousel.js stays off the page; #72 adds the search module, the redesign search-dock.js for the search that sticks under the hero. */
+    /** Demand 3: carousel.js stays off the page; #72 adds the search module, the redesign search-dock.js for the search that sticks under the hero and home-rows.js for the rows' arrows. */
     public function test_the_page_loads_the_layout_scripts_and_the_search_module(): void
     {
         $this->inCanton(Canton::ZH, 3);
@@ -176,8 +184,9 @@ final class HomePageTest extends WebTestCase
         $crawler = $this->get('/');
 
         $scripts = $crawler->filter('script[src]')->each(static fn (Crawler $script): string => (string) $script->attr('src'));
-        self::assertCount(6, $scripts);
+        self::assertCount(7, $scripts);
         self::assertCount(1, array_filter($scripts, static fn (string $src): bool => str_contains($src, 'search-dock')));
+        self::assertCount(1, array_filter($scripts, static fn (string $src): bool => str_contains($src, 'home-rows')));
         self::assertCount(1, array_filter($scripts, static fn (string $src): bool => str_contains($src, 'page-transition')));
         self::assertCount(1, array_filter($scripts, static fn (string $src): bool => str_contains($src, 'home-search')));
         self::assertCount(1, array_filter($scripts, static fn (string $src): bool => str_contains($src, 'overlay')));

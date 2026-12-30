@@ -168,23 +168,93 @@
     padding-bottom: var(--space-40);
 }
 
+// Below lg the next card always shows a tenth of itself, so the row reads as one that goes on: 2.1 cards on a phone, 3.1
+// from sm, and the row runs to the screen's edge (the bleed is the page's side padding, which the cut card fills too:
+// `--row-extra`). From lg five whole cards fill the content's width and the arrows say that the row goes on; the 4 px
+// only leave room for a card's focus ring.
 .home-row__list {
+    --row-shown: 2.1;
+    --row-whole: 2;
+    --row-gap: var(--space-8);
+    --row-bleed: var(--space-24);
+    --row-extra: var(--row-bleed);
+
     display: flex;
-    gap: var(--space-16);
-    margin: 0 calc(var(--space-24) * -1);
-    padding: var(--space-4) var(--space-24);
+    gap: var(--row-gap);
+    margin: 0 calc(var(--row-bleed) * -1);
+    padding: var(--space-4) var(--row-bleed);
     overflow-x: auto;
     list-style: none;
+    scroll-padding-inline: var(--row-bleed);
+    scroll-snap-type: x mandatory;
     scrollbar-width: none;
+
+    @include bp.up(sm) {
+        --row-shown: 3.1;
+        --row-whole: 3;
+        --row-gap: var(--space-16);
+    }
+
+    @include bp.up(lg) {
+        --row-shown: 5;
+        --row-whole: 4;
+        --row-bleed: var(--space-4);
+        --row-extra: 0px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        scroll-behavior: smooth;
+    }
 }
 
-// min-width: a long tag line must not widen its card past the others.
+// The width follows from the cards in view: the whole ones, their gaps and, below lg, the cut one fill the row up to
+// its right edge. min-width: a long tag line must not widen its card past the others.
 .home-row__card {
-    flex: 0 0 11rem;
+    flex: 0 0 calc((100% + var(--row-extra) - var(--row-gap) * var(--row-whole)) / var(--row-shown));
     min-width: 0;
+    scroll-snap-align: start;
+}
 
-    @include bp.up(md) {
-        flex-basis: 14rem;
+.home-row__tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-16);
+}
+
+// The arrows (js/home-rows.js): from lg, and only on a row that has more cards than fit. Below lg the row is swiped.
+.home-row__nav {
+    display: none;
+    gap: var(--space-8);
+
+    @include bp.up(lg) {
+        .home-row[data-scrollable] & {
+            display: flex;
+        }
+    }
+
+    .btn {
+        width: 2rem;
+        min-height: 2rem;
+        height: 2rem;
+        box-shadow: inset 0 0 0 1px var(--c-line);
+        transition: box-shadow .2s var(--ease-out), scale .16s var(--ease-out);
+
+        .icon {
+            width: 1rem;
+            height: 1rem;
+        }
+
+        &:not([disabled]):hover {
+            box-shadow: inset 0 0 0 1px var(--c-line), var(--shadow-float);
+        }
+
+        &:not([disabled]):active {
+            scale: .94;
+        }
+
+        &[disabled] {
+            box-shadow: inset 0 0 0 1px var(--c-line-soft);
+        }
     }
 }
 
