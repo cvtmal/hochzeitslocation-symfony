@@ -13,9 +13,16 @@ document.querySelectorAll('.home-row').forEach((row) => {
     const update = () => {
         frame = 0;
         const { scrollLeft, clientWidth, scrollWidth } = list;
+        const focused = document.activeElement;
         row.toggleAttribute('data-scrollable', scrollWidth > clientWidth + 1);
         prev.disabled = scrollLeft < 1;
         next.disabled = scrollLeft + clientWidth >= scrollWidth - 1;
+        // A button that is switched off drops the keyboard focus to the page: the other arrow takes it.
+        if (focused === next && next.disabled) {
+            prev.focus({ preventScroll: true });
+        } else if (focused === prev && prev.disabled) {
+            next.focus({ preventScroll: true });
+        }
     };
     const queue = () => {
         frame ||= requestAnimationFrame(update);

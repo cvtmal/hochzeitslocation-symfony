@@ -2,7 +2,8 @@
 
 {#-
     The home page (#36), boards Main (1440) and Home-390. The search and the one-tap filters stand under the hero;
-    from md the search sticks to the top once the page reaches it (search-dock.js). It has no script of its own: one photo per Spotlight card keeps the carousel's controls hidden, so carousel.js is not needed. `index` is never passed to
+    from md the search sticks to the top once the page reaches it (search-dock.js); home-rows.js
+    drives the arrows of the venue rows. One photo per Spotlight card keeps the carousel's controls hidden, so carousel.js is not needed. `index` is never passed to
     search/_card: its default keeps the cards lazy, and the hero is the page's one LCP image.
 -#}
 {% set seo = home_seo() %}
@@ -84,8 +85,8 @@
             <div class="home-row__tools">
                 <a class="home-section__link" href="{{ row.href }}">{{ 'home.rows.all'|trans({}, 'search') }}<span class="visually-hidden">{{ 'home.rows.all_of'|trans({name: row.label}, 'search') }}</span>{{ icon('chevron-right') }}</a>
                 <div class="home-row__nav">
-                    <button type="button" class="btn btn--icon" data-row-prev aria-controls="home-row-{{ row.slug }}" aria-label="{{ 'home.rows.previous'|trans({}, 'search') }}" disabled>{{ icon('chevron-left') }}</button>
-                    <button type="button" class="btn btn--icon" data-row-next aria-controls="home-row-{{ row.slug }}" aria-label="{{ 'home.rows.next'|trans({}, 'search') }}">{{ icon('chevron-right') }}</button>
+                    <button type="button" class="btn btn--icon" data-row-prev aria-controls="home-row-{{ row.slug }}" aria-label="{{ 'home.rows.previous'|trans({name: row.label}, 'search') }}" disabled>{{ icon('chevron-left') }}</button>
+                    <button type="button" class="btn btn--icon" data-row-next aria-controls="home-row-{{ row.slug }}" aria-label="{{ 'home.rows.next'|trans({name: row.label}, 'search') }}">{{ icon('chevron-right') }}</button>
                 </div>
             </div>
         </div>

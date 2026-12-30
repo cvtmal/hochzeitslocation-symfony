@@ -119,7 +119,7 @@ final class HomePageTest extends WebTestCase
         // The arrows page the list they name (js/home-rows.js); "back" leads nowhere at the start.
         self::assertSame('home-row-schloss', $crawler->filter('.home-row__list')->attr('id'));
         self::assertSame(
-            [['Vorherige Locations', 'home-row-schloss'], ['Weitere Locations', 'home-row-schloss']],
+            [['Vorherige Locations: Schloss & Burg', 'home-row-schloss'], ['Weitere Locations: Schloss & Burg', 'home-row-schloss']],
             $crawler->filter('.home-row .home-section__head .home-row__nav > button[type="button"]')->extract(['aria-label', 'aria-controls']),
         );
         self::assertCount(1, $crawler->filter('.home-row__nav > button[data-row-prev][disabled]'));
