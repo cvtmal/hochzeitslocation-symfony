@@ -142,6 +142,7 @@ home:
         type: Art
         type_all: 'Alle Locations'
         topics: Themen
+        settings: Lage
         kinds: Gebäudeart
         guests: Gäste
         guests_all: 'Anzahl wählen'
@@ -158,9 +159,29 @@ home:
         restaurant: 'Restaurant & Gasthof'
         winery: Weingut
         hotel: Hotel
+    # One word per kind for the small tiles of the home page; everywhere else the kind keeps its full name (venues: term.kind).
+    kind_tile:
+        hall: Saal
+        restaurant: Restaurant
+        farm_barn: Bauernhof
+        castle: Schloss
+        ship: Schiff
+        industrial_loft: Loft
+        winery: Weingut
+        hotel: Hotel
+        villa: Villa
+        garden_pavilion: Garten
+        mountain_lodge: Berghaus
+        monastery_chapel: Kloster
+        special: Besonderes
     categories:
         heading: 'Kategorien durchsuchen'
-        all: 'Alle Locations'
+        all: 'Alle Kategorien'
+        previous: 'Vorherige Kategorien'
+        next: 'Weitere Kategorien'
+    settings:
+        heading: 'Nach Lage suchen'
+        nearby: 'In meiner Nähe'
     # Keys are landing page slugs.
     rows:
         all: 'Alle anzeigen'

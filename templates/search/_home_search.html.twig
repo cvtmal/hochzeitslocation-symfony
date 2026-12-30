@@ -6,8 +6,9 @@
     Each part opens a panel of rows (icon tile, title, second line):
     - "Wo" is a text field. home-search.js turns it into a combobox over `_search_where` (it adds the role and aria-*
       itself), writes the chosen suggestion into the hidden `ort`, and shows the rows below while the field is empty:
-      "In der Nähe" (data-href: a link) and the most searched regions and lakes (Ahrefs: Zürich, Luzern, Bern, Basel;
-      Bodensee, Zürichsee). Without JS the list stays hidden and the field is plain text.
+      "In der Nähe" (data-href: a link) and the most searched regions and lakes (Ahrefs CH, "hochzeitslocation …" a
+      month, 30.12.2026: Zürich 350, Luzern 200, Bern 200, Thurgau 200, Aargau 150, Basel 150; Bodensee 150,
+      Vierwaldstättersee 150, Hallwilersee 70. Zürichsee has 50). Without JS the list stays hidden and the field is plain text.
     - "Art" and "Gäste" are <details> with radios, exclusive by their shared name, so they open and submit without JS;
       home-search.js writes the choice into the summary and closes the panel.
     _suggest_icons gives home-search.js the icon of a fetched suggestion's type.
@@ -35,11 +36,11 @@
         <ul class="suggestions search-panel" id="home-where-list" role="listbox" hidden>
             {{- search.option('map-pin', 'nearby.nav'|trans({}, 'search'), 'home.search.nearby_hint'|trans({}, 'search'), {id: 'home-where-option-0', 'data-href': path('nearby')}) -}}
             <li class="search-panel__title" role="presentation">{{ 'filter.where_regions'|trans({}, 'search') }}</li>
-            {%- for slug in ['zuerich', 'luzern', 'bern', 'basel'] %}
-            {{- search.option('landmark', ('filter.where_region.' ~ slug)|trans({}, 'search'), region_hint, {id: 'home-where-option-' ~ loop.index, 'data-label': ('filter.where_region.' ~ slug)|trans({}, 'search'), 'data-value': 'region:' ~ slug}) -}}
+            {%- for slug in ['zuerich', 'luzern', 'bern', 'thurgau', 'aargau', 'basel'] %}
+            {{- search.option('region-' ~ slug, ('filter.where_region.' ~ slug)|trans({}, 'search'), region_hint, {id: 'home-where-option-' ~ loop.index, 'data-label': ('filter.where_region.' ~ slug)|trans({}, 'search'), 'data-value': 'region:' ~ slug}) -}}
             {%- endfor %}
-            {%- for slug in ['bodensee', 'zuerichsee'] %}
-            {{- search.option('waves', ('filter.where_region.' ~ slug)|trans({}, 'search'), lake_hint, {id: 'home-where-option-' ~ (loop.index + 4), 'data-label': ('filter.where_region.' ~ slug)|trans({}, 'search'), 'data-value': 'region:' ~ slug}) -}}
+            {%- for slug in ['bodensee', 'vierwaldstaettersee', 'hallwilersee'] %}
+            {{- search.option('region-' ~ slug, ('filter.where_region.' ~ slug)|trans({}, 'search'), lake_hint, {id: 'home-where-option-' ~ (loop.index + 6), 'data-label': ('filter.where_region.' ~ slug)|trans({}, 'search'), 'data-value': 'region:' ~ slug}) -}}
             {%- endfor %}
         </ul>
         {{ include('search/_suggest_icons.html.twig', with_context = false) }}
@@ -50,13 +51,17 @@
             {%- if home %}
             <li class="search-panel__title">{{ 'home.search.topics'|trans({}, 'search') }}</li>
             {%- for topic in [
-                {icon: 'waves', href: landing_page_path('am-see'), label: 'filter.quick.lake'|trans({}, 'search')},
-                {icon: 'mountain-snow', href: landing_page_path('berge'), label: 'filter.quick.mountains'|trans({}, 'search')},
                 {icon: 'heart', href: path('listing', {ceremony: ['free_ceremony']}), label: 'filter.quick.free_ceremony'|trans({}, 'search')},
                 {icon: 'trees', href: landing_page_path('im-freien'), label: 'filter.quick.outdoor'|trans({}, 'search')},
                 {icon: 'bed', href: landing_page_path('mit-uebernachtung'), label: 'filter.quick.overnight'|trans({}, 'search')},
             ] %}
             <li><a class="search-option" href="{{ topic.href }}"><span class="search-option__tile">{{ icon(topic.icon) }}</span><span class="search-option__text"><strong>{{ topic.label }}</strong></span></a></li>
+            {%- endfor %}
+            {#- The six settings, most searched first (Ahrefs); See and Berge have a landing page. Plain line icons here. -#}
+            <li class="search-panel__title">{{ 'home.search.settings'|trans({}, 'search') }}</li>
+            {%- for code, setting_icon in {lake: 'sailboat', mountains: 'mountain-snow', forest: 'tree-pine', river: 'waves', city: 'building-2', countryside: 'trees'} %}
+            {%- set href = code == 'lake' ? landing_page_path('am-see') : (code == 'mountains' ? landing_page_path('berge') : path('listing', {setting: [code]})) %}
+            <li><a class="search-option" href="{{ href }}"><span class="search-option__tile">{{ icon(setting_icon) }}</span><span class="search-option__text"><strong>{{ ('term.setting.' ~ code)|trans({}, 'venues') }}</strong></span></a></li>
             {%- endfor %}
             <li class="search-panel__title">{{ 'home.search.kinds'|trans({}, 'search') }}</li>
             {%- endif %}
@@ -69,9 +74,11 @@
     <details class="home-search__part home-search__pick" name="site-search">
         <summary><span class="home-search__label">{{ 'home.search.guests'|trans({}, 'search') }}</span><span class="home-search__value" data-pick-value>{{ 'home.search.guests_all'|trans({}, 'search') }}</span></summary>
         <ul class="search-panel">
-            {{- search.radio('guests', '', 'user', 'home.search.guests_any'|trans({}, 'search'), true) -}}
+            {#- The more guests, the more people in the icon. -#}
+            {%- set guest_icons = {50: 'user', 100: 'guests-2', 150: 'guests-3', 151: 'guests-4'} %}
+            {{- search.radio('guests', '', 'layout-grid', 'home.search.guests_any'|trans({}, 'search'), true) -}}
             {%- for band in enum_cases('App\\Search\\ValueObject\\GuestBand') %}
-            {{- search.radio('guests', band.value, 'user', band|trans, false) -}}
+            {{- search.radio('guests', band.value, guest_icons[band.value] ?? 'user', band|trans, false) -}}
             {%- endfor %}
         </ul>
     </details>

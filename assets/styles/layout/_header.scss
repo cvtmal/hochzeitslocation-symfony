@@ -334,7 +334,7 @@
     left: 0;
     width: max-content;
     min-width: 100%;
-    max-width: min(24rem, calc(100vw - 2rem));
+    max-width: min(22rem, calc(100vw - 2rem));
     max-height: min(70vh, 32rem);
     margin: 0;
     padding: var(--space-8);
@@ -360,58 +360,38 @@
     }
 }
 
-// "Art": tiles in a grid, a title over each group. Topics are links, kinds radios.
+// "Art": a list like "Wo", a title over each group; topics and settings are links, kinds radios. It is never taller
+// than "Wo": both take `.search-panel`'s max-height and scroll inside it.
 .search-panel--tiles {
-    // Centred under "Art", the pill's middle part, so the wide panel stays inside the page.
-    left: 50%;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-4);
-    width: 24rem;
-    max-height: min(80vh, 40rem);
-    margin-left: -12rem;
-
-    // Five in a row: the topics take one line. The home page's search is drawn larger there, so less of
-    // the window's height is the panel's.
-    @include bp.up(lg) {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        width: 36rem;
-        max-width: 36rem;
-        max-height: min(60vh, 40rem);
-        margin-left: -18rem;
-    }
-
-    .search-panel__title {
-        grid-column: 1 / -1;
-    }
+    min-width: 19rem;
 
     .search-option {
         // Holds its unseen radio: `.home-search input` makes that as wide as its container, which else is the whole
         // panel, and the panel would scroll sideways.
         position: relative;
-        flex-direction: column;
-        gap: var(--space-8);
-        height: 100%;
-        padding: var(--space-8) var(--space-4);
         color: inherit;
-        text-align: center;
         text-decoration: none;
     }
+}
 
-    .search-option__tile {
-        width: 2.5rem;
-        height: 2.5rem;
+// The home page's search is drawn a quarter larger from lg. Its panels are not: they keep the size they have in the
+// header of the other pages.
+.home-dock .search-panel {
+    @include bp.up(lg) {
+        transform-origin: top left;
+        scale: .8;
     }
+}
 
-    .search-option__text strong {
-        font-size: var(--fs-small);
-        hyphens: auto;
+.home-dock .home-search__pick:last-of-type .search-panel {
+    @include bp.up(lg) {
+        transform-origin: top right;
     }
 }
 
 // "Wo" is the widest part; the last panel opens towards the pill's middle.
 .home-search__where .search-panel {
-    min-width: 22rem;
+    min-width: 19rem;
 }
 
 .home-search__pick:last-of-type .search-panel {
@@ -430,9 +410,9 @@
 .search-option {
     display: flex;
     align-items: center;
-    gap: var(--space-16);
-    padding: var(--space-8);
-    border-radius: 1rem;
+    gap: var(--space-12);
+    padding: .375rem var(--space-8);
+    border-radius: var(--radius-small);
     cursor: pointer;
     transition: background-color .15s ease;
 
@@ -460,15 +440,16 @@
     display: grid;
     flex: none;
     place-content: center;
-    width: 3rem;
-    height: 3rem;
-    border-radius: var(--radius-small);
-    background: var(--c-surface-alt);
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: .625rem;
+    // A light ground: the icon leads, not its tile.
+    background: color-mix(in srgb, var(--c-surface-alt) 50%, var(--c-surface));
     color: var(--c-accent-strong);
 
     .icon {
-        width: 1.5rem;
-        height: 1.5rem;
+        width: 1.25rem;
+        height: 1.25rem;
     }
 
     &:empty {
@@ -487,14 +468,15 @@
     line-height: var(--lh-small);
 
     strong {
-        font-size: var(--fs-body);
+        font-size: var(--fs-small);
         font-weight: var(--fw-semibold);
     }
 }
 
 .suggestions__hint {
     color: var(--c-ink-muted);
-    font-size: var(--fs-small);
+    font-size: var(--fs-tag);
+    line-height: var(--lh-tag);
 }
 
 // "Art" and "Gäste": the summary reads like the "Wo" field, label above value.

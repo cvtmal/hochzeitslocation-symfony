@@ -83,6 +83,7 @@ final class HomePageTest extends WebTestCase
         self::assertSame(
             [
                 'Hochzeit feiern in den schönsten Locations der Schweiz',
+                'Nach Lage suchen',
                 'Kategorien durchsuchen',
                 'In vier Schritten zur Traumlocation',
                 'Locations im Spotlight',
@@ -102,11 +103,12 @@ final class HomePageTest extends WebTestCase
 
         $crawler = $this->get('/');
 
-        // Only the castle page has venues here: one row, then the kinds (they follow the second row, or the last
-        // of fewer), then the teasers (they follow the fourth, or the last of fewer).
+        // Only the castle page has venues here: one row, then the settings (they follow the third row, or the last
+        // of fewer), the kinds (the sixth) and the teasers (the ninth).
         self::assertCount(1, $crawler->filter('main section.home-row'));
-        self::assertSame('Kategorien durchsuchen', $crawler->filter('main section.home-row + section h2')->text());
-        self::assertCount(1, $crawler->filter('main section.home-row + section + .home-teasers'));
+        self::assertSame('Nach Lage suchen', $crawler->filter('main section.home-row + section h2')->text());
+        self::assertSame('Kategorien durchsuchen', $crawler->filter('main section.home-row + section + section h2')->text());
+        self::assertCount(1, $crawler->filter('main section.home-row + section + section + .home-teasers'));
         self::assertSame('Schloss & Burg: Hochzeitslocations', $crawler->filter('.home-row h2')->text());
         self::assertSame('/schloss', $crawler->filter('.home-row .home-section__link')->attr('href'));
         self::assertStringContainsString('Alle anzeigen: ', $crawler->filter('.home-row .home-section__link')->text());
@@ -122,15 +124,20 @@ final class HomePageTest extends WebTestCase
             [['Vorherige Locations: Schloss & Burg', 'home-row-schloss'], ['Weitere Locations: Schloss & Burg', 'home-row-schloss']],
             $crawler->filter('.home-row .home-section__head .home-row__nav > button[type="button"]')->extract(['aria-label', 'aria-controls']),
         );
-        self::assertCount(1, $crawler->filter('.home-row__nav > button[data-row-prev][disabled]'));
-        self::assertCount(1, $crawler->filter('.home-row__nav > button[data-row-next]:not([disabled])'));
+        self::assertCount(1, $crawler->filter('.home-row .home-row__nav > button[data-row-prev][disabled]'));
+        self::assertCount(1, $crawler->filter('.home-row .home-row__nav > button[data-row-next]:not([disabled])'));
+        // The kinds are a row of their own with the same arrows.
+        self::assertSame(
+            [['Vorherige Kategorien', 'home-row-kinds'], ['Weitere Kategorien', 'home-row-kinds']],
+            $crawler->filter('.home-tiles .home-row__nav > button[type="button"]')->extract(['aria-label', 'aria-controls']),
+        );
 
         // No published guide: the professionals' section is left out. The map is not part of the page.
         self::assertCount(0, $crawler->filter('.home-pros'));
         self::assertCount(0, $crawler->filter('.home-map'));
     }
 
-    public function test_zuerich_and_vierwaldstaettersee_lead_the_rows_then_the_kinds_and_after_the_fourth_the_teasers(): void
+    public function test_zuerich_and_vierwaldstaettersee_lead_the_rows_and_a_special_block_follows_every_third_row(): void
     {
         $venue = $this->withKind($this->inCanton(Canton::ZH, 1), VenueKind::Castle)[0];
         $inserted = $this->connection->executeStatement(
@@ -142,7 +149,8 @@ final class HomePageTest extends WebTestCase
         $crawler = $this->get('/');
 
         self::assertSame(
-            ['/zuerich', '/vierwaldstaettersee', 'Kategorien durchsuchen', '/luzern', '/bern', 'teasers', '/schloss', 'In vier Schritten zur Traumlocation'],
+            // Five rows here: the settings after the third, the kinds and the teasers after the last.
+            ['/zuerich', '/vierwaldstaettersee', '/luzern', 'Nach Lage suchen', '/bern', '/schloss', 'Kategorien durchsuchen', 'teasers'],
             $crawler->filter('main .home-row, main .home-row + section:not(.home-row), main .home-teasers')->each(static fn (Crawler $block): string => match (true) {
                 str_contains((string) $block->attr('class'), 'home-row') => (string) $block->filter('.home-section__link')->attr('href'),
                 str_contains((string) $block->attr('class'), 'home-teasers') => 'teasers',
@@ -268,7 +276,7 @@ final class HomePageTest extends WebTestCase
         self::assertCount(1, $crawler->filter('ul#home-where-list[role="listbox"][hidden]'));
         // The rows of the empty field: "In der Nähe" as a link, then the most searched regions and lakes.
         self::assertSame(
-            ['In der Nähe', 'Zürich', 'Luzern', 'Bern', 'Basel', 'Bodensee', 'Zürichsee'],
+            ['In der Nähe', 'Zürich', 'Luzern', 'Bern', 'Thurgau', 'Aargau', 'Basel', 'Bodensee', 'Vierwaldstättersee', 'Hallwilersee'],
             $crawler->filter('#home-where-list [role="option"] strong')->each(static fn (Crawler $name): string => $name->text()),
         );
         self::assertSame('/in-meiner-naehe', $crawler->filter('#home-where-list [role="option"]')->first()->attr('data-href'));
@@ -310,10 +318,10 @@ final class HomePageTest extends WebTestCase
         );
         // From md the row is hidden: the search's "Art" panel carries the topics as links, and the search the link to the dialog.
         self::assertSame(
-            [['Am See', '/am-see'], ['In den Bergen', '/berge'], ['Freie Trauung', '/locations?ceremony[0]=free_ceremony'], ['Draussen', '/im-freien'], ['Mit Übernachtung', '/mit-uebernachtung']],
+            [['Freie Trauung', '/locations?ceremony[0]=free_ceremony'], ['Draussen', '/im-freien'], ['Mit Übernachtung', '/mit-uebernachtung'], ['Am See', '/am-see'], ['In den Bergen', '/berge'], ['Im Wald', '/locations?setting[0]=forest'], ['Am Fluss', '/locations?setting[0]=river'], ['In der Stadt', '/locations?setting[0]=city'], ['Auf dem Land', '/locations?setting[0]=countryside']],
             $crawler->filter('.home-dock .search-panel--tiles a.search-option')->each(static fn (Crawler $link): array => [$link->text(), urldecode((string) $link->attr('href'))]),
         );
-        self::assertSame(['Themen', 'Gebäudeart'], $crawler->filter('.home-dock .search-panel--tiles .search-panel__title')->each(static fn (Crawler $title): string => $title->text()));
+        self::assertSame(['Themen', 'Lage', 'Gebäudeart'], $crawler->filter('.home-dock .search-panel--tiles .search-panel__title')->each(static fn (Crawler $title): string => $title->text()));
         $filter = $crawler->filter('.home-dock a.home-search__filter');
         self::assertSame('/locations#filter-more', $filter->attr('href'));
         self::assertSame('Filter', $filter->attr('aria-label'));
@@ -330,7 +338,12 @@ final class HomePageTest extends WebTestCase
 
         $links = $this->get('/')->filter('.home-category')->each(static fn (Crawler $tile): string => (string) $tile->attr('href'));
 
-        self::assertSame(['/hochzeitssaal', '/restaurant', '/schloss', '/weingut', '/mit-uebernachtung'], $links);
+        // All thirteen kinds, most searched first: the five with a landing page of the controller, Bauernhof with its
+        // own, the others as a filter of the listing.
+        self::assertSame(
+            ['/hochzeitssaal', '/restaurant', '/bauernhof-scheune', '/schloss', '/locations?kind[0]=ship', '/locations?kind[0]=industrial_loft', '/weingut', '/mit-uebernachtung', '/locations?kind[0]=villa', '/locations?kind[0]=garden_pavilion', '/locations?kind[0]=mountain_lodge', '/locations?kind[0]=monastery_chapel', '/locations?kind[0]=special'],
+            array_map(urldecode(...), $links),
+        );
     }
 
     public function test_spotlight_shows_the_head_of_the_listing_with_one_photo_each(): void
