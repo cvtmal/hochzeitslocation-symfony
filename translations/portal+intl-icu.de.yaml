@@ -170,6 +170,7 @@ onboarding:
         kontakt: Kontakt
         pruefen: Prüfen
     next: Weiter
+    back: Zurück
     photos:
         intro: Lade Fotos deiner Location hoch. Das erste Foto ist das Titelbild.
         fallback_title: Foto hochladen
