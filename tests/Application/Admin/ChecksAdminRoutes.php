@@ -74,6 +74,8 @@ trait ChecksAdminRoutes
 
     public function test_the_code_step_reaches_nothing_but_the_code_form(): void
     {
+        $this->requireTotp();
+
         $staff = $this->createStaff();
 
         $this->walk(
@@ -89,6 +91,8 @@ trait ChecksAdminRoutes
 
     public function test_an_unenrolled_user_reaches_nothing_but_enrolment(): void
     {
+        $this->requireTotp();
+
         $staff = $this->createStaff(enrolled: false);
 
         $this->walk(
@@ -113,8 +117,20 @@ trait ChecksAdminRoutes
         $this->walkFullyAuthenticated(AdminRole::Admin);
     }
 
+    public function test_with_2fa_off_a_password_alone_reaches_what_an_admin_reaches(): void
+    {
+        $staff = $this->createStaff(enrolled: false);
+
+        $this->walk(
+            fn () => $this->startOver($staff['user']->email()),
+            fn (array $endpoint): ?array => $this->expectedWhenLoggedIn(AdminRole::Admin, $endpoint),
+        );
+    }
+
     public function test_a_trailing_slash_passes_the_same_guards(): void
     {
+        $this->requireTotp();
+
         $turnedAwayBy = static fn (string $target): \Closure => static fn (array $endpoint): array => [Response::HTTP_FOUND, $target];
         $enrolled = $this->createStaff();
         $unenrolled = $this->createStaff(enrolled: false, displayName: 'Beat Meier');
@@ -309,16 +325,28 @@ trait ChecksAdminRoutes
 
         $this->walk(
             fn () => $this->startOverLoggedIn($staff['user'], $staff['secret']),
-            fn (array $endpoint): ?array => match (true) {
-                // Without the CSRF header, which is all a walk can say about a JSON write. A JSON read needs none.
-                self::isJsonEndpoint($endpoint) && 'GET' !== $endpoint['method'] => [Response::HTTP_FORBIDDEN, null],
-                \in_array($endpoint['name'], ['_logout_admin', 'admin_2fa_login', 'admin_2fa_check'], true) => [Response::HTTP_FORBIDDEN, null],
-                'admin_login' === $endpoint['name'] => null,
-                'admin_totp_enrol' === $endpoint['name'] => [Response::HTTP_FOUND, '/admin'],
-                AdminRole::Editor === $role && 'ROLE_ADMIN' === $this->requiredRole($endpoint['name'], $endpoint['route']) => [Response::HTTP_FORBIDDEN, null],
-                default => null,
-            },
+            fn (array $endpoint): ?array => $this->expectedWhenLoggedIn($role, $endpoint),
         );
+    }
+
+    /**
+     * What a complete login of that role gets: the same whether it came from a token or, with 2FA off, a password.
+     *
+     * @param Endpoint $endpoint
+     *
+     * @return Expected|null null: any answer that is not a guard's
+     */
+    private function expectedWhenLoggedIn(AdminRole $role, array $endpoint): ?array
+    {
+        return match (true) {
+            // Without the CSRF header, which is all a walk can say about a JSON write. A JSON read needs none.
+            self::isJsonEndpoint($endpoint) && 'GET' !== $endpoint['method'] => [Response::HTTP_FORBIDDEN, null],
+            \in_array($endpoint['name'], ['_logout_admin', 'admin_2fa_login', 'admin_2fa_check'], true) => [Response::HTTP_FORBIDDEN, null],
+            'admin_login' === $endpoint['name'] => null,
+            'admin_totp_enrol' === $endpoint['name'] => [Response::HTTP_FOUND, '/admin'],
+            AdminRole::Editor === $role && 'ROLE_ADMIN' === $this->requiredRole($endpoint['name'], $endpoint['route']) => [Response::HTTP_FORBIDDEN, null],
+            default => null,
+        };
     }
 
     /**

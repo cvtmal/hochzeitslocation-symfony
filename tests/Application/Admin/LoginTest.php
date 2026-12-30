@@ -16,6 +16,8 @@ final class LoginTest extends WebTestCase
 
     public function test_a_valid_password_leads_to_the_code_form(): void
     {
+        $this->requireTotp();
+
         $staff = $this->createStaff();
 
         $this->submitPassword($staff['user']->email());
@@ -28,6 +30,8 @@ final class LoginTest extends WebTestCase
 
     public function test_the_dashboard_stays_closed_before_the_code(): void
     {
+        $this->requireTotp();
+
         $staff = $this->createStaff();
         $this->submitPassword($staff['user']->email());
 
@@ -38,6 +42,8 @@ final class LoginTest extends WebTestCase
 
     public function test_a_valid_code_leads_to_the_dashboard_and_records_the_login(): void
     {
+        $this->requireTotp();
+
         $staff = $this->createStaff();
         self::assertIsString($staff['secret']);
 
@@ -52,11 +58,51 @@ final class LoginTest extends WebTestCase
 
     public function test_the_password_step_alone_records_no_login(): void
     {
+        $this->requireTotp();
+
         $staff = $this->createStaff();
 
         $this->submitPassword($staff['user']->email());
 
         self::assertFalse($this->connection->fetchOne('SELECT id FROM admin_users WHERE id = ? AND last_login_at IS NOT NULL', [$staff['user']->id()]));
+    }
+
+    public function test_with_2fa_off_a_valid_password_leads_to_the_dashboard_and_records_the_login(): void
+    {
+        $staff = $this->createStaff();
+
+        $this->submitPassword($staff['user']->email());
+
+        self::assertResponseRedirects('/admin');
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Guten Tag, Andrea');
+        self::assertNotFalse($this->connection->fetchOne('SELECT last_login_at FROM admin_users WHERE id = ? AND last_login_at IS NOT NULL', [$staff['user']->id()]));
+    }
+
+    public function test_with_2fa_off_a_user_without_a_secret_is_not_sent_to_enrolment(): void
+    {
+        $staff = $this->createStaff(enrolled: false);
+
+        $this->submitPassword($staff['user']->email());
+
+        self::assertResponseRedirects('/admin');
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+
+        $this->client->request('GET', '/admin/2fa/einrichten');
+        self::assertResponseRedirects('/admin');
+        self::assertNull($this->connection->fetchOne('SELECT totp_secret_encrypted FROM admin_users WHERE id = ?', [$staff['user']->id()]));
+    }
+
+    public function test_with_2fa_off_the_code_form_stays_closed(): void
+    {
+        $staff = $this->createStaff();
+        $this->submitPassword($staff['user']->email());
+
+        $this->client->request('GET', '/admin/2fa');
+
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function test_a_wrong_password_shows_the_error(): void

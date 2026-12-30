@@ -25,7 +25,7 @@ login:
     team_only: Nur für das Team von Hochzeitslocation.
     email: E-Mail
     password: Passwort
-    submit: Weiter
+    submit: Anmelden
     forgot: Passwort vergessen? Ein Admin setzt es zurück.
     error:
         invalid: E-Mail oder Passwort ist falsch.

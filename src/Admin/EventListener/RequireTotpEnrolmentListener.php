@@ -6,6 +6,7 @@ namespace App\Admin\EventListener;
 
 use App\Admin\Security\AdminArea;
 use App\Admin\Security\AdminIdentity;
+use App\Admin\Security\TotpRequirement;
 use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -18,8 +19,9 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * TOTP is mandatory (S12), but a new user has no secret yet: the password alone gets them in, and from
- * then on every back-office request leads to the enrolment page until they have confirmed a code.
+ * While TOTP is required (`ADMIN_TOTP_REQUIRED`, S12), a new user has no secret yet: the password alone gets
+ * them in, and from then on every back-office request leads to the enrolment page until they have confirmed
+ * a code. While it is switched off, nobody is sent there.
  */
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 0)]
 final class RequireTotpEnrolmentListener
@@ -31,11 +33,16 @@ final class RequireTotpEnrolmentListener
         private readonly UrlGeneratorInterface $urls,
         private readonly TranslatorInterface $translator,
         private readonly AdminArea $adminArea,
+        private readonly TotpRequirement $totp,
     ) {
     }
 
     public function __invoke(RequestEvent $event): void
     {
+        if (!$this->totp->required()) {
+            return;
+        }
+
         $request = $event->getRequest();
         if (!$event->isMainRequest() || !$this->adminArea->contains($request)) {
             return;

@@ -12,8 +12,16 @@ use Zenstruck\Foundry\Test\Factories;
 
 final class TotpEnrolmentTest extends WebTestCase
 {
-    use AdminSession;
+    use AdminSession {
+        setUp as private startAdminSession;
+    }
     use Factories;
+
+    protected function setUp(): void
+    {
+        $this->startAdminSession();
+        $this->requireTotp();
+    }
 
     public function test_every_admin_url_leads_to_enrolment(): void
     {

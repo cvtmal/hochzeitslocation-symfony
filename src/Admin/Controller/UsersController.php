@@ -21,6 +21,7 @@ use App\Admin\Form\ResetAdminPasswordType;
 use App\Admin\ReadModel\AdminUserListQuery;
 use App\Admin\ReadModel\AdminUserRow;
 use App\Admin\Security\AdminIdentity;
+use App\Admin\Security\TotpRequirement;
 use App\Admin\ValueObject\AdminRole;
 use App\Shared\Translation\LocalizedRoutes;
 use App\Shared\Uid\EntityId;
@@ -56,13 +57,17 @@ final class UsersController extends AbstractController
         private readonly MessageBusInterface $commandBus,
         private readonly FormFactoryInterface $forms,
         private readonly TranslatorInterface $translator,
+        private readonly TotpRequirement $totp,
     ) {
     }
 
     #[Route('', name: 'admin_users', methods: ['GET'])]
     public function index(): Response
     {
-        return $this->render('admin/users/index.html.twig', ['users' => $this->users->all()]);
+        return $this->render('admin/users/index.html.twig', [
+            'users' => $this->users->all(),
+            'totp_required' => $this->totp->required(),
+        ]);
     }
 
     #[Route('/neu', name: 'admin_users_new', methods: ['GET', 'POST'])]
@@ -224,6 +229,7 @@ final class UsersController extends AbstractController
             'deactivate_form' => $this->actionForm('deactivate', $user->id),
             'reactivate_form' => $this->actionForm('reactivate', $user->id),
             'reset_totp_form' => $this->actionForm('reset_totp', $user->id),
+            'totp_required' => $this->totp->required(),
         ], new Response(status: $failed ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 }

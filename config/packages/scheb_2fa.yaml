@@ -1,8 +1,10 @@
 # Two-factor authentication for /admin (#22, S12): TOTP only. Form login's token alone is challenged,
 # so the dev auto-login (DevAutoLoginAuthenticator) and the test client's loginUser() are not.
+# The code step runs only while ADMIN_TOTP_REQUIRED=1 (Security\TotpRequirement); it is 0 since 2026-12-30.
 scheb_two_factor:
     security_tokens:
         - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
+    two_factor_condition: App\Admin\Security\TotpRequirement
     # Replay protection: a code that was accepted once is refused for the rest of its window.
     code_reuse_cache: cache.app
     code_reuse_cache_duration: 60

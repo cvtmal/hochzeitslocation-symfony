@@ -6,6 +6,7 @@ namespace App\Tests\Application\Admin;
 
 use App\Admin\EventListener\IdleTimeoutListener;
 use App\Tests\Support\Admin\AdminSession;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Cookie;
 use Zenstruck\Foundry\Test\Factories;
@@ -22,8 +23,13 @@ final class AdminSessionCookieTest extends WebTestCase
     /** The back office's cookie under `session.storage.factory.mock_file`; PHPSESSID on a real session. */
     private const string SESSION_COOKIE = 'MOCKSESSID';
 
-    public function test_a_full_login_gets_a_cookie_for_thirty_days(): void
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function test_a_full_login_gets_a_cookie_for_thirty_days(bool $totpRequired): void
     {
+        if ($totpRequired) {
+            $this->requireTotp();
+        }
         $staff = $this->createStaff();
         self::assertIsString($staff['secret']);
 
@@ -51,6 +57,8 @@ final class AdminSessionCookieTest extends WebTestCase
 
     public function test_the_code_step_keeps_a_browser_session_cookie(): void
     {
+        $this->requireTotp();
+
         $staff = $this->createStaff();
 
         $this->submitPassword($staff['user']->email());

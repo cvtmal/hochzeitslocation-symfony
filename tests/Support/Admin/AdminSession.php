@@ -30,8 +30,13 @@ trait AdminSession
 {
     private const string STAFF_PASSWORD = 'correct-horse-battery';
 
+    private const string TOTP_SWITCH = 'ADMIN_TOTP_REQUIRED';
+
     private KernelBrowser $client;
     private Connection $connection;
+
+    /** @var array{mixed, mixed}|null the switch's server and env values from before requireTotp() */
+    private ?array $totpSwitchBefore = null;
 
     protected function setUp(): void
     {
@@ -51,7 +56,42 @@ trait AdminSession
         if ($this->connection->isTransactionActive()) {
             $this->connection->rollBack();
         }
+        $this->restoreTotpSwitch();
         parent::tearDown();
+    }
+
+    /**
+     * Turns the second factor on for this test (`ADMIN_TOTP_REQUIRED`, off by default since 2026-12-30). Call it
+     * before the test's first request: the client does not reboot, and the container reads the value once.
+     */
+    private function requireTotp(): void
+    {
+        if (null !== $this->totpSwitchBefore) {
+            return;
+        }
+
+        $this->totpSwitchBefore = [$_SERVER[self::TOTP_SWITCH] ?? null, $_ENV[self::TOTP_SWITCH] ?? null];
+        $_SERVER[self::TOTP_SWITCH] = $_ENV[self::TOTP_SWITCH] = '1';
+    }
+
+    private function restoreTotpSwitch(): void
+    {
+        if (null === $this->totpSwitchBefore) {
+            return;
+        }
+
+        [$server, $env] = $this->totpSwitchBefore;
+        if (null === $server) {
+            unset($_SERVER[self::TOTP_SWITCH]);
+        } else {
+            $_SERVER[self::TOTP_SWITCH] = $server;
+        }
+        if (null === $env) {
+            unset($_ENV[self::TOTP_SWITCH]);
+        } else {
+            $_ENV[self::TOTP_SWITCH] = $env;
+        }
+        $this->totpSwitchBefore = null;
     }
 
     private function forgetThrottling(): void
@@ -113,7 +153,7 @@ trait AdminSession
     {
         // The GET first gives the POST a same-origin Referer, which the stateless CSRF check needs.
         $this->client->request('GET', '/admin/login');
-        $this->client->submitForm('Weiter', ['_username' => $email, '_password' => $password]);
+        $this->client->submitForm('Anmelden', ['_username' => $email, '_password' => $password]);
     }
 
     private function submitCode(string $code): void
@@ -122,10 +162,15 @@ trait AdminSession
         $this->client->submitForm('Bestätigen', ['_auth_code' => $code]);
     }
 
+    /**
+     * A real login: the password, and the code when the test has turned the second factor on.
+     */
     private function logInFully(AdminUser $user, string $secret): void
     {
         $this->submitPassword($user->email());
-        $this->submitCode(self::totpCode($secret));
+        if (null !== $this->totpSwitchBefore) {
+            $this->submitCode(self::totpCode($secret));
+        }
     }
 
     /**

@@ -36,6 +36,8 @@ final class LimiterLockNamesTest extends WebTestCase
 
     public function test_a_wrong_code_leaves_only_the_user_id_in_a_lock_file_name(): void
     {
+        $this->requireTotp();
+
         $staff = $this->createStaff();
         $email = $staff['user']->email();
         $this->client->setServerParameter('REMOTE_ADDR', self::IP);

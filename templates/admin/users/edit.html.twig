@@ -62,12 +62,14 @@
                     {{ form_end(reactivate_form) }}
                 </div>
             {% endif %}
-            <div class="user-action">
-                <p class="user-action__hint">{{ 'users.action.reset_totp_hint'|trans({}, 'admin') }}</p>
-                {{ form_start(reset_totp_form) }}
-                    <button class="btn btn--danger" type="submit">{{ 'users.action.reset_totp'|trans({}, 'admin') }}</button>
-                {{ form_end(reset_totp_form) }}
-            </div>
+            {% if totp_required %}
+                <div class="user-action">
+                    <p class="user-action__hint">{{ 'users.action.reset_totp_hint'|trans({}, 'admin') }}</p>
+                    {{ form_start(reset_totp_form) }}
+                        <button class="btn btn--danger" type="submit">{{ 'users.action.reset_totp'|trans({}, 'admin') }}</button>
+                    {{ form_end(reset_totp_form) }}
+                </div>
+            {% endif %}
         </div>
     </section>
 {% endblock %}
