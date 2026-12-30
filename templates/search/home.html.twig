@@ -17,7 +17,7 @@
 {#- The page type for stats.js (#47), set as a variable so the raw-text scanner does not read it as copy. -#}
 {% block stats_page %}{% set page_type = 'home' %}{{ page_type }}{% endblock %}
 
-{% block scripts %}<script type="module" src="{{ asset('js/search-dock.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('js/search-dock.js') }}"></script><script type="module" src="{{ asset('js/home-rows.js') }}"></script>{% endblock %}
 {% block main %}
     <section class="home-hero">
         <div class="home-hero__intro">
@@ -81,9 +81,15 @@
     <section class="home-section home-section--flush home-row">
         <div class="home-section__head">
             <h2 class="home-section__title">{{ row.heading }}</h2>
-            <a class="home-section__link" href="{{ row.href }}">{{ 'home.rows.all'|trans({}, 'search') }}<span class="visually-hidden">{{ 'home.rows.all_of'|trans({name: row.label}, 'search') }}</span>{{ icon('chevron-right') }}</a>
+            <div class="home-row__tools">
+                <a class="home-section__link" href="{{ row.href }}">{{ 'home.rows.all'|trans({}, 'search') }}<span class="visually-hidden">{{ 'home.rows.all_of'|trans({name: row.label}, 'search') }}</span>{{ icon('chevron-right') }}</a>
+                <div class="home-row__nav">
+                    <button type="button" class="btn btn--icon" data-row-prev aria-controls="home-row-{{ row.slug }}" aria-label="{{ 'home.rows.previous'|trans({}, 'search') }}" disabled>{{ icon('chevron-left') }}</button>
+                    <button type="button" class="btn btn--icon" data-row-next aria-controls="home-row-{{ row.slug }}" aria-label="{{ 'home.rows.next'|trans({}, 'search') }}">{{ icon('chevron-right') }}</button>
+                </div>
+            </div>
         </div>
-        <ul class="home-row__list">
+        <ul class="home-row__list" id="home-row-{{ row.slug }}">
             {%- for card in row.cards %}
             <li class="home-row__card">{{ include('search/landing/_card.html.twig', {card: card, heading: 'h3'}, with_context = false) }}</li>
             {%- endfor %}

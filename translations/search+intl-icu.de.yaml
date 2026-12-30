@@ -164,6 +164,8 @@ home:
     rows:
         all: 'Alle anzeigen'
         all_of: ': {name}'
+        previous: 'Vorherige Locations'
+        next: 'Weitere Locations'
     teasers:
         nearby:
             title: 'Finde Locations in deiner Nähe'
