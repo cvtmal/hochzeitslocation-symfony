@@ -541,8 +541,14 @@
 .btn.site-header__menu {
     flex: none;
 
+    // From md it stands bare at the row's end, after Merkliste.
     @include bp.up(md) {
-        display: none;
+        background: none;
+        anchor-name: --menu-button;
+
+        &:hover {
+            background: var(--c-surface-alt);
+        }
     }
 }
 
@@ -729,3 +735,102 @@
     }
 }
 
+
+// —— From md the menu is a small panel that drops out of its button, and the button's own bars turn into the ×.
+@include bp.up(md) {
+    .main-menu[popover] {
+        --menu-time: .3s;
+
+        &:popover-open {
+            --menu-time: .4s;
+        }
+
+        inset: var(--header-h) max(var(--space-24), calc((100vw - 75rem) / 2 + var(--space-24))) auto auto;
+        width: 17.5rem;
+        height: auto;
+        overflow: visible;
+
+        @supports (top: anchor(bottom)) {
+            position-anchor: --menu-button;
+            top: calc(anchor(bottom) + var(--space-8));
+            right: anchor(right);
+        }
+    }
+
+    .main-menu__nav,
+    :popover-open > .main-menu__nav {
+        height: auto;
+        padding: var(--space-8);
+        border-radius: var(--radius-image);
+        background: var(--c-surface-raised);
+        box-shadow: var(--shadow-float);
+        transition: translate var(--menu-time) var(--ease-in-out), opacity var(--menu-time) var(--ease-in-out);
+    }
+
+    .main-menu__nav {
+        translate: 0 -.75rem;
+    }
+
+    .btn.main-menu__close,
+    .main-menu__phone {
+        display: none;
+    }
+
+    .main-menu__list {
+        gap: 0;
+
+        a {
+            min-height: 2.75rem;
+            padding: 0 var(--space-16);
+            border-radius: var(--radius-small);
+            font-size: var(--fs-body);
+            font-weight: var(--fw-semibold);
+            line-height: var(--lh-h3);
+            transition: background-color .2s ease;
+        }
+
+        a:hover,
+        a[aria-current='page'] {
+            background: var(--c-surface-alt);
+            text-decoration: none;
+        }
+    }
+
+    .site-header__menu.menu-bars {
+        &::before,
+        &::after {
+            transition: rotate .2s var(--ease-in-out), translate .15s var(--ease-in-out) .2s;
+        }
+    }
+
+    .site-header:has(.main-menu:popover-open) .site-header__menu {
+        &::before,
+        &::after {
+            opacity: 1;
+            translate: 0;
+            transition: translate .2s var(--ease-in-out), rotate .3s var(--ease-in-out) .2s;
+        }
+
+        &::before {
+            rotate: 45deg;
+        }
+
+        &::after {
+            rotate: -45deg;
+        }
+    }
+
+    @starting-style {
+        .main-menu:popover-open > .main-menu__nav {
+            translate: 0 -.75rem;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .main-menu__nav,
+        .site-header__menu.menu-bars::before,
+        .site-header__menu.menu-bars::after {
+            transition: none;
+        }
+    }
+}
