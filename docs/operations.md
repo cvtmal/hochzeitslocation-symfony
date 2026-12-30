@@ -172,7 +172,7 @@ rules, especially for Neon's connection string.
    ```sh
    ssh -t "$PROD_SSH" 'cd www/hochzeitslocation.ch && /usr/local/php85/bin/php bin/console app:admin:create-user <e-mail> --role=admin'
    ```
-   Then sign in at `/admin`; the first login enrols the authenticator app.
+   Then sign in at `/admin` with e-mail and password. With `ADMIN_TOTP_REQUIRED=1` the first login enrols the authenticator app.
 5. Set up mail, monitoring and backups: see [Mail](#mail), [Monitoring](#monitoring) and
    [Backups and restore](#backups-and-restore).
 
@@ -289,6 +289,7 @@ nothing while the file fails `app:prod:check-env`. The command prints variable n
 | `MAILER_FROM` | `Hochzeitslocation <hallo@hochzeitslocation.ch>` |
 | `INQUIRY_RECIPIENT_OVERRIDE` | **Must stay empty.** Any value sends every venue's inquiries and every CRM mail to that one address. |
 | `ADMIN_TOTP_KEY` | Base64 of 32 bytes, different from the dev key in `.env` |
+| `ADMIN_TOTP_REQUIRED` | Not set (default `0` from `.env`): password only. `1` in `.env.local` brings 2FA back; staff who enrolled before keep their app entry. `ADMIN_TOTP_KEY` stays required either way. |
 | `ADMIN_DEV_AUTOLOGIN` | Must stay empty |
 | `MEDIA_ROOT` | `/home/djweddin/www/hochzeitslocation.ch/var/media`, absolute, inside `var/` so it survives a deploy |
 | `MEDIA_MAX_PIXELS`, `MEDIA_MAX_PORTRAIT_RATIO` | `20000000` and `2` for a CMS photo. Raise the pixels only together with `memory_limit` in `public/.user.ini`. |

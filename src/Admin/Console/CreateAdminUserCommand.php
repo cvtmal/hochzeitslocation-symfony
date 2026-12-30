@@ -21,8 +21,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Creates a staff account; the password is asked twice and never passed as an argument. The user enrols
- * in 2FA at the first login.
+ * Creates a staff account; the password is asked twice and never passed as an argument. While
+ * `ADMIN_TOTP_REQUIRED` is `1` the user enrols in 2FA at the first login.
  */
 #[AsCommand(name: 'app:admin:create-user', description: 'Create a back-office user')]
 final class CreateAdminUserCommand

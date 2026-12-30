@@ -159,6 +159,18 @@ final class ExtensionPointsTest extends WebTestCase
         self::assertSame(['name' => 'Anna'], json_decode((string) $this->client->getResponse()->getContent(), true));
     }
 
+    public function test_with_2fa_off_json_accepts_a_user_without_a_secret(): void
+    {
+        $staff = $this->createStaff(enrolled: false);
+        $this->logIn($staff['user'], null);
+        $token = $this->token();
+
+        $this->post('/admin/api/probe/echo', ['name' => 'Anna'], $token);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['name' => 'Anna'], json_decode((string) $this->client->getResponse()->getContent(), true));
+    }
+
     public function test_invalid_json_input_is_a_422_with_field_errors(): void
     {
         $this->logInAs();
@@ -182,6 +194,8 @@ final class ExtensionPointsTest extends WebTestCase
 
     public function test_an_unenrolled_user_gets_a_json_403(): void
     {
+        $this->requireTotp();
+
         $staff = $this->createStaff(enrolled: false);
         $this->logIn($staff['user'], null);
 
@@ -213,6 +227,8 @@ final class ExtensionPointsTest extends WebTestCase
     #[DataProvider('encodedJsonUrls')]
     public function test_an_encoded_url_is_still_json_for_an_unenrolled_user(string $url): void
     {
+        $this->requireTotp();
+
         $staff = $this->createStaff(enrolled: false);
         $this->logIn($staff['user'], null);
 

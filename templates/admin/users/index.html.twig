@@ -24,7 +24,9 @@
                     <th scope="col">{{ 'users.table.name'|trans({}, 'admin') }}</th>
                     <th scope="col">{{ 'users.table.email'|trans({}, 'admin') }}</th>
                     <th scope="col">{{ 'users.table.role'|trans({}, 'admin') }}</th>
-                    <th scope="col">{{ 'users.table.totp'|trans({}, 'admin') }}</th>
+                    {% if totp_required %}
+                        <th scope="col">{{ 'users.table.totp'|trans({}, 'admin') }}</th>
+                    {% endif %}
                     <th scope="col">{{ 'users.table.status'|trans({}, 'admin') }}</th>
                     <th scope="col">{{ 'users.table.last_login'|trans({}, 'admin') }}</th>
                     <th scope="col">{{ 'users.table.actions'|trans({}, 'admin') }}</th>
@@ -36,13 +38,15 @@
                         <td>{{ user.displayName }}</td>
                         <td>{{ user.email }}</td>
                         <td><span class="pill pill--{{ user.role.value == 'admin' ? 'dark' : 'grey' }}">{{ user.role.label|trans }}</span></td>
-                        <td>
-                            {% if user.totpEnrolled %}
-                                <span class="pill pill--green">{{ 'users.totp.enrolled'|trans({}, 'admin') }}</span>
-                            {% else %}
-                                <span class="pill pill--amber">{{ 'users.totp.pending'|trans({}, 'admin') }}</span>
-                            {% endif %}
-                        </td>
+                        {% if totp_required %}
+                            <td>
+                                {% if user.totpEnrolled %}
+                                    <span class="pill pill--green">{{ 'users.totp.enrolled'|trans({}, 'admin') }}</span>
+                                {% else %}
+                                    <span class="pill pill--amber">{{ 'users.totp.pending'|trans({}, 'admin') }}</span>
+                                {% endif %}
+                            </td>
+                        {% endif %}
                         <td>
                             {% if user.active %}
                                 <span class="pill pill--green">{{ 'users.status.active'|trans({}, 'admin') }}</span>
@@ -54,7 +58,7 @@
                         <td><a href="{{ path('admin_users_edit', {id: user.id}) }}" aria-label="{{ 'users.edit_label'|trans({name: user.displayName}, 'admin') }}">{{ 'users.edit_link'|trans({}, 'admin') }}</a></td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="7">{{ 'users.empty'|trans({}, 'admin') }}</td></tr>
+                    <tr><td colspan="{{ totp_required ? 7 : 6 }}">{{ 'users.empty'|trans({}, 'admin') }}</td></tr>
                 {% endfor %}
             </tbody>
         </table>

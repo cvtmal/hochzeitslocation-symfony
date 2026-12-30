@@ -30,7 +30,7 @@ It is not an eventlokale clone: no magazine, no provider listings, no event type
 - SEO basics (meta, structured data, sitemap), legal pages, own cookieless statistics.
 - Googlebot is currently blocked in `robots.txt`.
 
-**Back office (`/admin`, staff only, 2FA)**
+**Back office (`/admin`, staff only; 2FA switched off, kept)**
 - CMS: venues, photos, rooms, documents, landing pages, text blocks.
 - CRM: companies, contacts, deals pipeline, tasks, timeline, e-mail sending, inquiries, customer import, statistics.
 

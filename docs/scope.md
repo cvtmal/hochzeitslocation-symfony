@@ -16,7 +16,7 @@ The owner needs an MVP that shows investors both: a site structured for what cou
 |---|---|---|---|
 | Couple | Public visitor, no login | Phone first, desktop | Finds venues by region, kind and style; asks several venues at once; states a budget |
 | Location manager | Venue staff, `/konto` login | Desktop, phone | Sees the packages and prices; maintains a wedding-specific form; sees what the package unlocks |
-| Staff | At most 2 users, `/admin` with 2FA | Desktop | Sets package and award; maintains regions, landing pages and texts; imports texts |
+| Staff | At most 2 users, `/admin`, password login (2FA built, switched off since 2026-12-30) | Desktop | Sets package and award; maintains regions, landing pages and texts; imports texts |
 | Junus | Decides the product (Pick n Roll GmbH) | — | Reads the result; owns the move from the old domain |
 | Toni | Writes the texts | — | Delivers texts in the workbook tab "Toni Texte" |
 | Investors | Audience of the demo | — | See the public site and the price page |

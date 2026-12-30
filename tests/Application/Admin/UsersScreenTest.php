@@ -48,9 +48,45 @@ final class UsersScreenTest extends WebTestCase
         self::assertSame(['Andrea Keller', 'Zoe Zweit'], $crawler->filter('tbody tr td:first-child')->each(static fn (Crawler $cell): string => $cell->text()));
         $zoe = $crawler->filter('tbody tr')->eq(1)->text();
         self::assertStringContainsString('Redaktion', $zoe);
-        self::assertStringContainsString('Ausstehend', $zoe);
         self::assertStringContainsString('Aktiv', $zoe);
         self::assertStringContainsString('Noch nie', $zoe);
+    }
+
+    public function test_with_2fa_on_the_list_shows_who_has_enrolled(): void
+    {
+        $this->requireTotp();
+        $this->logInAs(displayName: 'Andrea Keller');
+        $this->createStaff(AdminRole::Editor, enrolled: false, displayName: 'Zoe Zweit');
+
+        $crawler = $this->client->request('GET', '/admin/benutzer');
+
+        self::assertResponseIsSuccessful();
+        self::assertContains('2FA', $crawler->filter('thead th')->each(static fn (Crawler $cell): string => $cell->text()));
+        $rows = $crawler->filter('tbody tr');
+        self::assertStringContainsString('Eingerichtet', $rows->eq(0)->text());
+        self::assertStringContainsString('Ausstehend', $rows->eq(1)->text());
+    }
+
+    public function test_with_2fa_off_the_screen_shows_no_2fa(): void
+    {
+        $this->logInAs(displayName: 'Andrea Keller');
+        $other = $this->createStaff(AdminRole::Editor, enrolled: false, displayName: 'Zoe Zweit');
+
+        $crawler = $this->client->request('GET', '/admin/benutzer');
+
+        self::assertResponseIsSuccessful();
+        $headers = $crawler->filter('thead th')->each(static fn (Crawler $cell): string => $cell->text());
+        self::assertCount(6, $headers);
+        self::assertNotContains('2FA', $headers);
+        $table = $crawler->filter('table')->text();
+        self::assertStringNotContainsString('Ausstehend', $table);
+        self::assertStringNotContainsString('Eingerichtet', $table);
+
+        $crawler = $this->client->request('GET', '/admin/benutzer/'.$other['user']->id());
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->selectButton('2FA zurücksetzen'));
+        self::assertCount(1, $crawler->selectButton('Deaktivieren'));
     }
 
     public function test_creating_a_user_writes_an_audit_row_with_the_actor(): void
@@ -171,6 +207,8 @@ final class UsersScreenTest extends WebTestCase
 
     public function test_reset_2fa(): void
     {
+        $this->requireTotp();
+
         $this->logInAs();
         $other = $this->createStaff(AdminRole::Editor);
 

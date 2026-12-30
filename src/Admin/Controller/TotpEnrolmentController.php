@@ -10,6 +10,7 @@ use App\Admin\Form\TotpEnrolmentType;
 use App\Admin\Security\AdminIdentity;
 use App\Admin\Security\AdminUserProvider;
 use App\Admin\Security\TotpQrCode;
+use App\Admin\Security\TotpRequirement;
 use App\Admin\Security\TotpSecretCipher;
 use App\Shared\Translation\LocalizedRoutes;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\Totp\TotpAuthenticatorInterface;
@@ -45,8 +46,10 @@ final class TotpEnrolmentController extends AbstractController
         AdminUserProvider $users,
         TokenStorageInterface $tokenStorage,
         TranslatorInterface $translator,
+        TotpRequirement $requirement,
     ): Response {
-        if ($identity->isTotpAuthenticationEnabled()) {
+        // While the switch is off a typed URL must not enrol anybody.
+        if (!$requirement->required() || $identity->isTotpAuthenticationEnabled()) {
             return $this->redirectToRoute('admin_dashboard');
         }
 

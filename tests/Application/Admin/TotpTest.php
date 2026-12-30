@@ -10,8 +10,16 @@ use Zenstruck\Foundry\Test\Factories;
 
 final class TotpTest extends WebTestCase
 {
-    use AdminSession;
+    use AdminSession {
+        setUp as private startAdminSession;
+    }
     use Factories;
+
+    protected function setUp(): void
+    {
+        $this->startAdminSession();
+        $this->requireTotp();
+    }
 
     public function test_a_wrong_code_shows_the_error_and_grants_nothing(): void
     {

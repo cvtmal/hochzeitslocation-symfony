@@ -232,7 +232,7 @@ Unchanged, and no budget is raised: mobile Lighthouse ≥ 95 in all four categor
 
 ### S12. Back office (`/admin`)
 
-Unchanged: staff only, 2FA, roles `admin` and `editor`, server pages with Vue islands where interaction pays off, extension points in `Admin\Extension` (navigation item, dashboard widget, record tab, record panel, search provider, timeline activity type), the audit log for every `AuditableCommand`, stale-edit checks. A new screen plugs in through an extension point and does not edit the shell. Details: `.claude/rules/module-admin.md`.
+Unchanged: staff only, 2FA switched off but kept (`ADMIN_TOTP_REQUIRED`, owner 2026-12-30), roles `admin` and `editor`, server pages with Vue islands where interaction pays off, extension points in `Admin\Extension` (navigation item, dashboard widget, record tab, record panel, search provider, timeline activity type), the audit log for every `AuditableCommand`, stale-edit checks. A new screen plugs in through an extension point and does not edit the shell. Details: `.claude/rules/module-admin.md`.
 
 ### S13. CRM model
 
