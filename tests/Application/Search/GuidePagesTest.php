@@ -245,7 +245,7 @@ final class GuidePagesTest extends WebTestCase
         $crawler = $this->client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('Ratgeber', $crawler->filter('.site-footer a[href="/ratgeber"]')->text());
+        self::assertSame('Hochzeitstipps', $crawler->filter('.site-footer a[href="/ratgeber"]')->text());
     }
 
     /**
