@@ -38,6 +38,7 @@ Staff turn a sent Hochzeitstipp into an unpublished guide with one click, in the
 
 - #109: both take-overs share `DraftParts`; the acceptance run should click both.
 - Not scheduled: deleting the invitation of a published guide removes the link, so the topic falls back to its stored state; a body above 50,000 characters is refused as `invalid`; image files stay on disk when a batch is rolled back.
+- Review, minor, not scheduled: a photo above 40 megapixels (PNG: 25) is left out and named like a HEIC file, and the sentence then advises saving it as JPEG although it may be one; it should say «verkleinere sie».
 
 ## Verification
 
@@ -45,4 +46,5 @@ Staff turn a sent Hochzeitstipp into an unpublished guide with one click, in the
 - Migration down and up in the dev database; `make db-fresh`, `make seed` twice, the second adds nothing.
 - F-6 in headless Chrome at 390 and 1440 px, no sideways scrolling, no script error: Iris before the click, 10 lines and «(2)» after it, 12 after the button; the guide editor; the 12 pictures under `/admin/ratgeber/bilder`; the public address 404 as a draft; with today's date and one pasted line the public page shows the picture, and the topic says «Veröffentlicht» in the list and on its screen, without the state form.
 - `make validate-html`: no errors on the invitation and the topic screen. Lighthouse, invitation screen: 100 / 100 / 100, SEO 58 (a back-office page in dev, not meant for search engines).
+- Review, by HTTP with a questionnaire filled and sent through its form (200-character title, 9,990-character FAQ answer, 14 photos: HEIC, 45, 39, 24 megapixels, PNG, WebP): two clicks at once gave one guide, one author and 10 images in 14 s within 256 MB; the button took the last 2; HEIC and the 45-megapixel photo were named; guide and author answered 404.
 - Pending for a human: nothing.
