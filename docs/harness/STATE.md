@@ -35,8 +35,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #106 `expert-draft` | review | c106-review | B · 8002 | 12-31 21:50 | background session; critical path; draft pull request open; then `landafter.sh`, GH-38 comment (stays open until #107); lands before #103 and #105, which then sync |
-| #92 `inquiry-prefill` | plan (lane being initialised) | c92-plan | C · 8003 | 12-31 21:54 | background session; starts at Plan; GH-24 closes with it |
+| #106 `expert-draft` | rework 1 | c106-impl-3 | B · 8002 | 12-31 21:58 | background session; critical path; the review's only finding is F-C1 (translation domain hidden by a helper, `tests 5/8` red); then push, a short `c106-review-2` on that diff, `landafter.sh expert-draft 71`, GH-38 comment (stays open until #107); lands before #103 and #105 |
+| #92 `inquiry-prefill` | plan | c92-plan | C · 8003 | 12-31 21:58 | background session; starts at Plan; GH-24 closes with it |
 | #103 `questionnaire-guide` | review | c103-review | D · 8004 | 12-31 21:52 | background session; draft pull request open; lands after #106 (same lines in the step type, the validators file and `_submission.html.twig`: keep both sides), then GH-45 comment (stays open until #108); #108 waits for it |
 | #105 `video-upload` | review, with step 6.4 | c105-review | A · 8001 | 12-31 21:54 | background session, D-061; draft pull request open; lands last of the three, after #106 and #103; then GH-38 comment; #107 waits for it |
 
