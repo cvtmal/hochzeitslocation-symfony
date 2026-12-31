@@ -103,7 +103,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 94 | `home-tile-photos` | W0 | R-59 | — | — | G18 | Research | M | ✅ Done |
 | 95 | `invitations` | W0 | R-87, R-88, R-89, R-90, R-99 | — | creates `contribution_invitations` | — | Research | L | ✅ Done |
 | 96 | `venue-contact-extras` | W1 | R-71, R-72, R-81 | 90 | `venues`, `venue_translations` | — | Research | M | Open |
-| 97 | `entry-flow-base` | W1 | R-73, R-74, R-75, R-76, R-77, R-78, R-80, R-86 | 89, 90 | creates `portal_entry_drafts`; `portal_submissions` (current screen) | — | Research | L | Open |
+| 97 | `entry-flow-base` | W1 | R-73, R-74, R-75, R-76, R-77, R-78, R-80, R-86 | 89, 90 | creates `portal_entry_drafts`; `portal_submissions` (current screen) | — | Research | L | ✅ Done |
 | 98 | `questionnaire-expert` | W1 | R-91, R-94, R-95, R-100, R-101 | 95 | creates `contribution_submissions` | — | Research | L | Open |
 | 99 | `guide-topics` | W1 | R-103, R-104, R-105 | 95 | creates `contribution_topics`; `contribution_invitations` (topic) | — | Research | M | Open |
 | 100 | `entry-content` | W2 | R-74, R-75, R-79, R-80, R-84, R-86 | 97 | — | — | Research | L | Open |

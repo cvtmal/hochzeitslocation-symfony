@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 15
 - **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) written and reviewed on 2026-12-31; no cycle started. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
-- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). In review: #97, #98. In implementation: #96. Not started of W0: #88, #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
+- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). Of W1: #97 (`5219cf7f`, pull request #60). In rework: #98. In implementation: #96, `fix-parallel-tests`. Not started of W0: #88, #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
 
 ## Mechanics
 
@@ -36,9 +36,9 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #98 `questionnaire-expert` | rework 1 of the review (F-M1, F-M2 by D-054, 4 minors) | c98-impl-4 | B · 8002 | 12-31 19:26 | background session; critical path; then `c98-review-2` (short), then `prland.sh`; comment file for GH-38; tell #103: the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», it needs its own text |
-| fix `fix-parallel-tests` | implement | fix-parallel-tests-impl | C · 8003 | 12-31 19:29 | background session; no outcome file, no comment |
-| #97 `entry-flow-base` | review Complete; pull request, CI running (`prland.sh`) | — | D · 8004 | 12-31 19:21 | comment file for GH-49; then #100 and #101 |
-| #96 `venue-contact-extras` | implement, segment C (phases 6–8, the last) | c96-impl-4 | A · 8001 | 12-31 19:29 | background session; then review; closes GH-43 |
+| fix `fix-parallel-tests` | implement | fix-parallel-tests-impl | C · 8003 | 12-31 19:26 | background session; no outcome file, no comment |
+| (free) | next: #100 `entry-content`, research | — | D · 8004 | — | when the `main` run of `5219cf7f` (#97) is green; #101 takes the next free lane |
+| #96 `venue-contact-extras` | implement, segment C (phases 6–8, the last) | c96-impl-4 | A · 8001 | 12-31 19:26 | background session; then review; closes GH-43 |
 
 ## Next actions
 
