@@ -35,8 +35,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #108 `guide-draft` | landing, pull request #76 | (none) | D · 8004 | 12-31 22:45 | review Complete, 1 minor; `landafter.sh` running (merges #107 in first); `main` green: post `108-gh-45.md`, close GH-45, overview row, close the lane; then #109 |
-| #109 `acceptance` | lane open, `make init` running | (none) | A · 8001 | 12-31 22:47 | research starts when #107 and #108 are on a green `main`: `harness lane sync acceptance`, `make db-migrate`, then `spawn.sh 109 acceptance research c109-research` |
+| #108 `guide-draft` | landed (`0ccfd64e`, pull request #76) | (none) | D · 8004 | 12-31 22:51 | `main` run pending (watched by `ci.sh`); green: post `108-gh-45.md`, close GH-45, overview row, close the lane |
+| #109 `acceptance` | research | c109-research | A · 8001 | 12-31 22:52 | background session; then plan, implement, review; S26 checked by CTO-18 with `gh`: all cycles' comments are posted and all issues closed except GH-45 (#108's comment pending); tell the plan session |
 
 ## Next actions
 
