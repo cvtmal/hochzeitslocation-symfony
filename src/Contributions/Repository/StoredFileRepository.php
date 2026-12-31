@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contributions\Repository;
+
+use App\Contributions\Entity\StoredFile;
+use App\Contributions\ValueObject\FileKind;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * @extends ServiceEntityRepository<StoredFile>
+ */
+class StoredFileRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, StoredFile::class);
+    }
+
+    /**
+     * @return StoredFile|null null also for another invitation's file and for an id that is no UUID
+     */
+    public function ofInvitation(string $invitationId, string $fileId): ?StoredFile
+    {
+        return Uuid::isValid($fileId) ? $this->findOneBy(['id' => $fileId, 'invitation' => $invitationId]) : null;
+    }
+
+    /**
+     * @return list<StoredFile>
+     */
+    public function ofKind(string $invitationId, FileKind $kind): array
+    {
+        return $this->findBy(['invitation' => $invitationId, 'kind' => $kind]);
+    }
+
+    /**
+     * What an invitation holds; call it under `InvitationRepository::lock()`.
+     *
+     * @return array{photos: int, bytes: int} the bytes of every kind
+     */
+    public function usage(string $invitationId): array
+    {
+        $row = $this->getEntityManager()->getConnection()->fetchAssociative(<<<'SQL'
+            SELECT COUNT(*) FILTER (WHERE kind = :photo) AS photos, COALESCE(SUM(size), 0)::bigint AS bytes
+            FROM contribution_files
+            WHERE invitation_id = :invitation
+            SQL, ['photo' => FileKind::Photo->value, 'invitation' => $invitationId]);
+        \assert(\is_array($row) && is_numeric($row['photos']) && is_numeric($row['bytes']));
+
+        return ['photos' => (int) $row['photos'], 'bytes' => (int) $row['bytes']];
+    }
+
+    /**
+     * Persists a new file; the bus transaction flushes it.
+     */
+    public function save(StoredFile $file): void
+    {
+        $this->getEntityManager()->persist($file);
+    }
+
+    /**
+     * Removes the row only; the bytes go with `RemoveStoredFiles` after the commit.
+     */
+    public function remove(StoredFile $file): void
+    {
+        $this->getEntityManager()->remove($file);
+    }
+}

@@ -11,7 +11,9 @@ use App\Factory\InvitationFactory;
 use App\Factory\VenueSlugHistoryFactory;
 use App\Geo\ValueObject\Canton;
 use App\Tests\Integration\Geo\ImportsTownDataset;
+use App\Tests\Support\Contributions\QuestionnaireFiles;
 use App\Tests\Support\Inquiries\InquiryFormFields;
+use App\Tests\Support\Media\TestImages;
 use App\Tests\Support\Search\LandingFixtures;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Command\RecomputeVenueRegions;
@@ -26,7 +28,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  * The data every public route answers from: a rich venue with a history slug, an unpublished one,
  * and venues enough for the landing pages `zuerich` (region) and `schloss` (kind, #66), their
  * regions assigned through the bus, and an author with a guide (#80) and a report (#22) published the day before, saved
- * through the Cms commands, and an open invitation (#95). Run it inside the test's rolled-back transaction.
+ * through the Cms commands, and an open invitation (#95) with one photo (#102). Run it inside the test's rolled-back transaction.
  * The clock freezes two hours before a Zurich midnight, so a listing's lifetime is known.
  */
 trait PublicRouteFixtures
@@ -43,7 +45,7 @@ trait PublicRouteFixtures
     private const INVITATION_TOKEN = 'test-einladung-aaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
     /**
-     * @return array{number: int, gone: string, kind: string, started: string, guide: string, report: string, author: string, invitation: string}
+     * @return array{number: int, gone: string, kind: string, started: string, guide: string, report: string, author: string, invitation: string, file: string}
      */
     private function seedPublicRoutes(): array
     {
@@ -77,7 +79,7 @@ trait PublicRouteFixtures
             new \DateTimeImmutable(self::FROZEN_NOW)->modify('-1 day')->format('Y-m-d'),
         ));
 
-        InvitationFactory::createOne(['token' => self::INVITATION_TOKEN, 'at' => new \DateTimeImmutable(self::FROZEN_NOW)]);
+        $invitation = InvitationFactory::createOne(['token' => self::INVITATION_TOKEN, 'at' => new \DateTimeImmutable(self::FROZEN_NOW)]);
 
         return [
             'number' => $venue->number(),
@@ -88,6 +90,7 @@ trait PublicRouteFixtures
             'report' => self::REPORT_SLUG,
             'author' => self::AUTHOR_SLUG,
             'invitation' => self::INVITATION_TOKEN,
+            'file' => QuestionnaireFiles::store(self::getContainer(), $invitation->id(), 'Foto.jpg', TestImages::jpeg()),
         ];
     }
 }

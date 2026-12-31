@@ -31,6 +31,7 @@ final class AssetBudgetTest extends TestCase
         'search/guide/show.html.twig',
         'search/expert_report/show.html.twig',
         'site/offer/show.html.twig',
+        'contributions/questionnaire/step.html.twig',
     ];
 
     /** Templates outside PAGES that load public scripts, which count as measured there. */

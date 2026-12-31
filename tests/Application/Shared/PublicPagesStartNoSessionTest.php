@@ -45,7 +45,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     private const COOKIE_ROUTES = ['merkliste', 'merkliste_toggle', 'merkliste_sync'];
 
     /** The routes outside the shared cache. Every other 2xx/3xx GET is `public` with an `s-maxage`. */
-    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'inquiry_batch_submit', 'portal_offer_request', 'portal_backlink_submit', 'health', '_stats_collect', 'invitation', 'invitation_step', 'invitation_thanks', 'invitation_fallback'];
+    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'inquiry_batch_submit', 'portal_offer_request', 'portal_backlink_submit', 'health', '_stats_collect', 'invitation', 'invitation_step', 'invitation_file', 'invitation_thanks', 'invitation_fallback'];
 
     public function test_no_public_page_starts_a_session_or_sets_a_cookie(): void
     {
@@ -70,6 +70,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
             'guide_author' => [['slug' => $data['author']]],
             'invitation' => [['token' => $data['invitation']]],
             'invitation_step' => [['token' => $data['invitation'], 'step' => 1]],
+            'invitation_file' => [['token' => $data['invitation'], 'file' => $data['file'], 'variant' => 'original']],
             'invitation_thanks' => [['token' => $data['invitation']]],
             'invitation_fallback' => [['token' => $data['invitation'], 'rest' => 'x']],
             // #66: v1's landing paths: a canton, a kind without a page, a town of the dataset.

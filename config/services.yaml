@@ -45,6 +45,8 @@ parameters:
     seo.robots_block_google: true
     # #47: the beacon's day files and the visitor-hash salts (Stats\StatsPaths). var/ survives a deploy.
     stats.dir: '%kernel.project_dir%/var/stats'
+    # #102: the files invited people upload (Contributions\FileStore), one directory per invitation.
+    app.contributions_root: '%kernel.project_dir%/var/contributions'
 
 services:
     # default configuration for services in *this* file
@@ -108,6 +110,7 @@ when@test:
         app.import_staging_dir: '%kernel.cache_dir%/import-staging'
         # tests/bootstrap.php empties that directory, so every run starts with an empty spool.
         stats.dir: '%kernel.cache_dir%/stats'
+        app.contributions_root: '%kernel.cache_dir%/contributions'
 
     services:
         # Tests assert the Venues handlers' purges (S10, #9 P24) through the real container;

@@ -19,7 +19,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 final class ExpertReportQuestionnaireTest extends TestCase
 {
     private const array STEPS = [
-        ['full_name', 'company', 'email', 'phone', 'website', 'instagram', 'profession', 'profession_other', 'portrait'],
+        ['full_name', 'company', 'email', 'phone', 'website', 'instagram', 'profession', 'profession_other', 'portrait', 'author_photo'],
         ['location', 'assignment_count', 'why_special', 'suited_for', 'not_suited_for'],
         ['where_each_part', 'rain_plan', 'best_time', 'getting_there', 'overnight_stay'],
         ['top_tips', 'common_mistake', 'memorable_wedding', 'frequent_questions'],
@@ -30,7 +30,7 @@ final class ExpertReportQuestionnaireTest extends TestCase
             'planning_catering_choice', 'planning_kitchen', 'planning_setup_teardown', 'planning_decoration_rules',
             'other_expert_view',
         ],
-        ['links', 'photo_credit'],
+        ['photos', 'links', 'photo_credit'],
         ['media_rights', 'text_exclusivity'],
     ];
 
@@ -42,7 +42,11 @@ final class ExpertReportQuestionnaireTest extends TestCase
         $all = array_merge(...self::STEPS);
         self::assertSame($all, array_values(array_unique($all)));
         self::assertSame('contributions/questionnaire/_uploads.html.twig', $steps[5]->template);
-        self::assertSame(FieldType::Links, $steps[5]->fields[0]->type);
+        self::assertSame(FieldType::Links, $steps[5]->fields[1]->type);
+        self::assertSame(
+            ['author_photo', null, null, null, null, 'photos', null],
+            array_map(static fn (Step $step): ?string => $step->fileField()?->code, $steps),
+        );
     }
 
     public function test_the_required_fields(): void

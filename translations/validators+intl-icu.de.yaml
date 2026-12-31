@@ -226,6 +226,18 @@ contributions:
         link: Bitte gib eine vollständige Adresse an, zum Beispiel https://www.youtube.com/…
         media_rights: Bitte bestätige die Bild- und Videorechte.
         text_exclusivity: Bitte bestätige diesen Punkt.
+    file:
+        too_large: "{name} ist grösser als 10 MB."
+        refused_size: Eine Datei ist grösser als 10 MB.
+        photo_type: "{name} geht nicht. Möglich sind JPEG, PNG, WebP und HEIC."
+        author_type: "{name} geht nicht. Möglich sind JPEG, PNG und WebP."
+        empty: "{name} ist leer."
+        failed: Eine Datei kam nicht richtig an. Bitte lade sie nochmals hoch.
+        too_small: Dein Autorenbild muss mindestens {min_width} Pixel breit sein.
+        too_many_pixels: Dein Autorenbild darf höchstens 40 Megapixel haben.
+        request_too_large: Auf einmal gehen höchstens 25 MB. Bitte wähle weniger Fotos.
+        limit_photos: Du kannst höchstens 30 Fotos hochladen.
+        limit_total: Alle Dateien zusammen dürfen höchstens 12 GB gross sein.
 crm:
     property:
         unknown_field: Dieses Feld lässt sich nicht bearbeiten.

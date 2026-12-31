@@ -7,8 +7,8 @@ namespace App\Contributions\Questionnaire;
 use App\Contributions\ReadModel\VenueChoiceQuery;
 
 /**
- * Between the stored answers and the data of a step's form. Only the venue and the links differ. The venue's id is
- * looked up here, after the validation, so that a NUL never reaches SQL.
+ * Between the stored answers and the data of a step's form. Only the venue and the links differ, and
+ * files are left out. The venue's id is looked up here, after the validation, so that a NUL never reaches SQL.
  */
 final readonly class StepAnswers
 {
@@ -26,7 +26,7 @@ final readonly class StepAnswers
     {
         $data = [];
         foreach ($step->fields as $field) {
-            if (!\array_key_exists($field->code, $answers)) {
+            if (null !== $field->type->fileKind() || !\array_key_exists($field->code, $answers)) {
                 continue;
             }
 
@@ -46,7 +46,7 @@ final readonly class StepAnswers
     {
         $answers = [];
         foreach ($step->fields as $field) {
-            if (\array_key_exists($field->code, $data)) {
+            if (null === $field->type->fileKind() && \array_key_exists($field->code, $data)) {
                 $answers[$field->code] = $this->stored($field->type, $data[$field->code], $ownVenueId);
             }
         }
@@ -67,6 +67,7 @@ final readonly class StepAnswers
                 \is_array($value) ? $value : [],
                 static fn (mixed $link): bool => \is_string($link) && '' !== trim($link),
             )),
+            FieldType::Photos, FieldType::AuthorPhoto => throw new \LogicException('A file is no answer.'),
         };
     }
 }

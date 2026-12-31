@@ -1,7 +1,7 @@
 {#
     The answers of a questionnaire, step by step (#98). Include with `with_context = false`: submission
     (SubmissionDetail), steps (list of Questionnaire\Step). A question that is no longer asked shows only when it was
-    answered, with the profession it belongs to.
+    answered, with the profession it belongs to. The files have their own card.
 #}
 {% embed 'admin/components/_card.html.twig' with {title: 'submission.card'|trans({}, 'contributions'), id: 'submission-card', submission: submission, steps: steps} only %}
     {% block body %}
@@ -15,7 +15,7 @@
         </p>
         {% for step in steps %}
             <h3>{{ step.title|trans }}</h3>
-            {% for field in step.fields|filter(field => field.isAsked(answers) or not field.isEmpty(answers)) %}
+            {% for field in step.fields|filter(field => field.type.fileKind is null and (field.isAsked(answers) or not field.isEmpty(answers))) %}
                 {% set label = field.label|trans %}
                 {% if not field.isAsked(answers) %}
                     {% set label = 'submission.other_profession'|trans({label: label, profession: ('profession.' ~ field.profession.value)|trans({}, 'contributions')}, 'contributions') %}
