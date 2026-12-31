@@ -36,11 +36,12 @@ None from the plan.
 
 - Nobody is told before something is deleted. Not asked, not scheduled.
 - Bytes whose row is gone after a server death between commit and delete stay on disk. Accepted in #105.
+- Minor review findings, not scheduled: in the runbook, «To free space» now reads as if the nightly job, too, deleted answers at once ("This" means deleting an invitation); the test helper `purge()` in `PurgeContributionsCommandTest` has a parameter `$now` that nobody passes.
 
 ## Verification
 
 - `make cs-check`, `make phpstan`, `make lint-translations`, `make admin-lint` (the four parts of `make lint`): passed. ShellCheck and `dash -n` with the file list of the CI job `ops-lint`: passed.
-- `PurgeContributionsCommandTest`, `InvitationFilesTest::test_a_deleted_video_shows_its_date_and_opens_nowhere` and `HostingFilesTest::test_the_nightly_chain_names_its_commands`: passed. The full suite and `make deploy-test` are left to the CI of the pull request.
+- `PurgeContributionsCommandTest`, `InvitationFilesTest::test_a_deleted_video_shows_its_date_and_opens_nowhere` and `HostingFilesTest::test_the_nightly_chain_names_its_commands`: passed. The full suite and `make deploy-test` passed in the CI of pull request #75 (commit 3103b46a, all 11 checks).
 - By hand on the seeded database: Dario's questionnaire moved back 91 days. The dry run counted 1 video and changed nothing; the real run deleted `Trauung.mp4` and kept its row, both photos and all invitations; a second run found nothing.
 - The panel «Dateien» of that invitation in a headless Chrome at 390 and 1440 px, from the saved HTML of the page: "gelöscht am 31.12.2026", no player, no link, no horizontal scroll. `make validate-html` on the page: no errors.
 - Pending for a human: nothing.
