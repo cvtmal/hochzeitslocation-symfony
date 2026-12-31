@@ -1,8 +1,8 @@
 {#
     The GET form of the filter dialog (FI-4). Include with `only`: criteria (SearchCriteria), params (the param names of
-    _more.html.twig). The sections stand in the order couples search in: where, kind, guests, surroundings, style, price,
-    ceremony and party, food, access, and the search for one venue's name last; where and kind show, guests, surroundings and style
-    fold away one by one, the rest is the advanced part.
+    _more.html.twig). The sections stand in the order couples search in: where, kind, surroundings, style, then guests, price,
+    ceremony and party, food, access, and the search for one venue's name last; where and kind show, surroundings and style
+    fold away one by one, the rest, from the guests on, is the advanced part.
     Hiding rule: a control shows when it has data or is active. Data means a published venue carries that one value
     (FilterDataQuery), so nothing is faceted; active is needed because _hidden_state skips these params, and a hidden
     active value would be dropped on the next submit. A section without controls disappears with its title. "Wo", the
@@ -27,25 +27,22 @@
         items: filter_terms(groups.kind, criteria)|map(code => {value: code, label: ('term.kind.' ~ code)|trans({}, 'venues'), icon: kind_icons[code], checked: code in active_kind}),
     }, with_context = false) }}
     {{ include('search/filter/_lakes.html.twig', {criteria: criteria, lakes: lakes}, with_context = false) }}
-    {#- Guests, Umgebung and Stil fold away, each open while it has a choice. The summary shows the name; the legend names the group for a screen reader. -#}
-    <details class="filter-more__fold"{% if criteria.guests is not null %} open{% endif %}>
-        <summary class="filter-more__summary"><span>{{ 'filter.guests'|trans({}, 'search') }}</span>{% if criteria.guests is not null %}<span class="count-badge">1</span>{% endif %}{{ icon('chevron-down') }}</summary>
+    {#- Umgebung and Stil fold away, each open while it has a choice. The summary shows the name; the legend names the group for a screen reader. -#}
+    {{ include('search/filter/_more_terms.html.twig', {param: 'setting', group: groups.setting, criteria: criteria, title: 'filter.more_setting'|trans({}, 'search'), more_param: 'surroundings', more_group: groups.surroundings, fold: true}, with_context = false) }}
+    {{ include('search/filter/_more_terms.html.twig', {param: 'style', group: groups.style, criteria: criteria, fold: true}, with_context = false) }}
+    {#- Everything after Stil is rarely searched (Ahrefs), and the guest count matters less to couples than place and kind: it all waits behind "Erweiterte Filter", open when one of them is active. A closed <details> still submits its fields. -#}
+    {%- set query = criteria.toQuery() -%}
+    {%- set advanced = ['guests', 'price', 'ceremony', 'curfew', 'party', 'usage', 'amenity', 'kids', 'menu', 'dining', 'access', 'q']|filter(param => query[param] is defined)|length -%}
+    <details class="filter-more__advanced"{% if advanced > 0 %} open{% endif %}>
+        <summary class="filter-more__summary"><span>{{ 'filter.advanced'|trans({}, 'search') }}</span>{% if advanced > 0 %}<span class="count-badge">{{ advanced }}</span>{% endif %}{{ icon('chevron-down') }}</summary>
         <fieldset class="filter-more__section">
-            <legend class="visually-hidden">{{ 'filter.guests'|trans({}, 'search') }}</legend>
+            <legend class="filter-more__title">{{ 'filter.guests'|trans({}, 'search') }}</legend>
             <ul class="filter-more__tiles filter-more__tiles--guests">
                 {%- for band in enum_cases('App\\Search\\ValueObject\\GuestBand') %}
                 <li class="filter-more__tile"><input class="visually-hidden" type="radio" id="filter-more-guests-{{ band.value }}" name="guests" value="{{ band.value }}"{% if criteria.guests is same as(band) %} checked{% endif %}><label for="filter-more-guests-{{ band.value }}">{{ band|trans }}</label></li>
                 {%- endfor %}
             </ul>
         </fieldset>
-    </details>
-    {{ include('search/filter/_more_terms.html.twig', {param: 'setting', group: groups.setting, criteria: criteria, title: 'filter.more_setting'|trans({}, 'search'), more_param: 'surroundings', more_group: groups.surroundings, fold: true}, with_context = false) }}
-    {{ include('search/filter/_more_terms.html.twig', {param: 'style', group: groups.style, criteria: criteria, fold: true}, with_context = false) }}
-    {#- Everything after Stil is rarely searched (Ahrefs): it waits behind "Erweiterte Filter", open when one of them is active. A closed <details> still submits its fields. -#}
-    {%- set query = criteria.toQuery() -%}
-    {%- set advanced = ['price', 'ceremony', 'curfew', 'party', 'usage', 'amenity', 'kids', 'menu', 'dining', 'access', 'q']|filter(param => query[param] is defined)|length -%}
-    <details class="filter-more__advanced"{% if advanced > 0 %} open{% endif %}>
-        <summary class="filter-more__summary"><span>{{ 'filter.advanced'|trans({}, 'search') }}</span>{% if advanced > 0 %}<span class="count-badge">{{ advanced }}</span>{% endif %}{{ icon('chevron-down') }}</summary>
         {{ include('search/filter/_more_wedding.html.twig', {criteria: criteria}, with_context = false) }}
         {{ include('search/filter/_more_terms.html.twig', {param: 'dining', group: groups.dining, criteria: criteria, title: 'filter.more_dining'|trans({}, 'search')}, with_context = false) }}
         {%- set access = constant('App\\Search\\ReadModel\\SearchCriteria::ACCESS')|filter(access => filter_has_data('access.' ~ access.value) or access.value in active_access) %}

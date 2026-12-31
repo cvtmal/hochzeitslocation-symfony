@@ -14,7 +14,6 @@ use App\Search\ReadModel\KnownTermsQuery;
 use App\Search\ReadModel\ListingCard;
 use App\Search\ReadModel\ListingQuery;
 use App\Search\ReadModel\SearchCriteria;
-use App\Search\ValueObject\GuestBand;
 use App\Shared\ReadModel\ContentBlocks;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Cms\ResetsContentBlocks;
@@ -243,21 +242,21 @@ final class HomePageTest extends WebTestCase
         self::assertSame('/vierwaldstaettersee', $this->client->getRequest()->getPathInfo());
     }
 
-    public function test_a_kind_and_guests_reach_the_listing_criteria(): void
+    public function test_a_kind_reaches_the_listing_criteria(): void
     {
         foreach ($this->inCanton(Canton::ZH, 5) as $venue) {
             VenueTermFactory::new()->term(TermGroup::Kind, 'castle')->create(['venue' => $venue]);
         }
 
         $this->client->followRedirects();
-        $this->client->submit($this->get('/')->filter('form.home-search')->form(), ['wo' => '', 'kind' => 'castle', 'guests' => '100']);
+        $this->client->submit($this->get('/')->filter('form.home-search')->form(), ['wo' => '', 'kind' => 'castle']);
 
         self::assertResponseIsSuccessful();
         self::assertSame('/locations', $this->client->getRequest()->getPathInfo());
         $terms = self::getContainer()->get(KnownTermsQuery::class);
         self::assertInstanceOf(KnownTermsQuery::class, $terms);
         $criteria = SearchCriteria::fromQuery($this->client->getRequest()->query, $terms->all());
-        self::assertSame(GuestBand::UpTo100, $criteria->guests);
+        self::assertNull($criteria->guests);
         self::assertSame(['kind' => ['castle']], $criteria->terms);
     }
 
@@ -310,15 +309,12 @@ final class HomePageTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.home-search input[name="kind"][value=""][checked]'));
     }
 
-    public function test_the_guests_panel_offers_all_and_the_four_bands(): void
+    public function test_the_search_has_no_guest_count(): void
     {
-        $options = $this->get('/')->filter('.home-search details input[type="radio"][name="guests"]');
+        $crawler = $this->get('/');
 
-        self::assertSame(['', '50', '100', '150', '151'], $options->each(static fn (Crawler $option): string => (string) $option->attr('value')));
-        self::assertSame(
-            ['Alle Gästezahlen', 'bis 50 Gäste', 'bis 100 Gäste', 'bis 150 Gäste', 'über 150 Gäste'],
-            $options->each(static fn (Crawler $option): string => $option->closest('label')?->text() ?? ''),
-        );
+        self::assertCount(0, $crawler->filter('.home-search [name="guests"]'), 'The guest count stands in the filter dialog only.');
+        self::assertSame(['Art'], $crawler->filter('.home-search details.home-search__pick > summary .home-search__label')->each(static fn (Crawler $label): string => $label->text()), 'The kind is the one panel beside "Wo".');
     }
 
     public function test_the_header_row_links_the_quick_filters_and_the_listings_dialog(): void
