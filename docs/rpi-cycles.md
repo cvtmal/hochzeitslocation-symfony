@@ -543,7 +543,7 @@ The gates (`make lint`, `make test`) and the CI workflow exist and have the shap
 - Trauung, Essen and Stil are chips (checkboxes); Stil takes at most three of the nine values, refused beyond that with a sentence. Essen has the options of R-68 and «Alles möglich». Ausstattung asks the feature groups the old step `ausstattung` asked.
 - Text: the proposed text of R-79 from Art, Lage, the Stil words and the guest number, shown when the field is still empty; free to change; a character counter. No meta description.
 - R-84: the flow asks nothing the table of R-73 does not name. Rules, service, table layouts, languages, rooms, documents and FAQ are not in it.
-- **Done when:** the five screens save and can each be left empty; a fourth Stil word is refused; the proposal for a demo entry (Schloss, am See, romantisch and elegant, 150) reads as a sentence and is replaced by what the manager types; after the Text screen the flow reaches the Fotos screen if #101 has landed, else the old wizard.
+- **Done when:** the five screens save and can each be left empty; a fourth Stil word is refused; the proposal for a demo entry (Schloss, am See, romantisch and elegant, 150) reads as a sentence and is replaced by what the manager types; the screens stand in the order of R-73 (Fotos before the Stil and Text screens); a screen that is not built yet is skipped, and after the last built one the flow hands over to the old wizard.
 
 ### 101. `entry-photos`
 
