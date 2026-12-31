@@ -230,6 +230,7 @@ contributions:
         location: Bitte nenne die Location.
         link: Bitte gib eine vollständige Adresse an, zum Beispiel https://www.youtube.com/…
         media_rights: Bitte bestätige die Bild- und Videorechte.
+        persons_agree: Bitte bestätige, dass die erkennbaren Personen einverstanden sind.
         text_exclusivity: Bitte bestätige diesen Punkt.
     file:
         too_large: "{name} ist grösser als 10 MB."

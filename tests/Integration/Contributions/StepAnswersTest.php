@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Contributions;
 
 use App\Contributions\Questionnaire\ExpertReportQuestionnaire;
+use App\Contributions\Questionnaire\Field;
+use App\Contributions\Questionnaire\FieldType;
+use App\Contributions\Questionnaire\Step;
 use App\Contributions\Questionnaire\StepAnswers;
 use App\Contributions\ReadModel\VenueChoiceQuery;
 use App\Factory\VenueFactory;
@@ -13,6 +16,7 @@ use App\Shared\Translation\EnabledLocale;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Translation\StaticMessage;
 use Zenstruck\Foundry\Test\Factories;
 
 final class StepAnswersTest extends KernelTestCase
@@ -53,6 +57,11 @@ final class StepAnswersTest extends KernelTestCase
         self::assertSame(['profession' => null, 'profession_other' => ''], $this->answers()->fromForm($steps[0], ['profession' => null, 'profession_other' => null], null));
         self::assertSame(['profession' => 'other'], $this->answers()->fromForm($steps[0], ['profession' => 'other'], null));
         self::assertSame(['media_rights' => true, 'text_exclusivity' => false], $this->answers()->fromForm($steps[6], ['media_rights' => true, 'text_exclusivity' => false], null));
+
+        $text = new StaticMessage('Text');
+        $step = new Step($text, $text, [new Field('writing', FieldType::WritingMode, $text)]);
+        self::assertSame(['writing' => 'free'], $this->answers()->fromForm($step, ['writing' => 'free'], null));
+        self::assertSame(['writing' => null], $this->answers()->fromForm($step, ['writing' => null], null));
     }
 
     public function test_files_are_no_answers(): void

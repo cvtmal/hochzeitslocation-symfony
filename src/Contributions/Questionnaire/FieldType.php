@@ -8,7 +8,7 @@ use App\Contributions\ValueObject\FileKind;
 
 /**
  * How a field is asked, and with it the stored value: string for text, email and textarea, bool for a checkbox, the
- * enum value for the profession, a list of non-empty strings for links, `{"text", "venue"}` for the venue. Uploaded
+ * enum value for the profession and the way of writing, a list of non-empty strings for links, `{"text", "venue"}` for the venue. Uploaded
  * files are no answers: they lie in `contribution_files`.
  */
 enum FieldType: string
@@ -17,6 +17,7 @@ enum FieldType: string
     case Email = 'email';
     case Textarea = 'textarea';
     case Profession = 'profession';
+    case WritingMode = 'writing_mode';
     case Venue = 'venue';
     case Links = 'links';
     case Checkbox = 'checkbox';
@@ -35,7 +36,7 @@ enum FieldType: string
             self::Email => 180,
             self::Textarea => 10_000,
             self::Links => 500,
-            self::Profession, self::Checkbox, self::Photos, self::AuthorPhoto => null,
+            self::Profession, self::WritingMode, self::Checkbox, self::Photos, self::AuthorPhoto => null,
         };
     }
 

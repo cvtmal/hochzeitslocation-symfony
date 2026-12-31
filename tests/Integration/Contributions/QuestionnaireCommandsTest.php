@@ -11,7 +11,6 @@ use App\Contributions\Exception\QuestionnaireIncomplete;
 use App\Contributions\Exception\SubmissionClosed;
 use App\Contributions\ReadModel\SubmissionDetail;
 use App\Contributions\ReadModel\SubmissionQuery;
-use App\Contributions\ValueObject\InvitationKind;
 use App\Factory\InvitationFactory;
 use App\Factory\QuestionnaireSubmissionFactory;
 use App\Tests\Support\Admin\RollsBackDatabase;
@@ -82,13 +81,9 @@ final class QuestionnaireCommandsTest extends KernelTestCase
         self::assertNull($this->submissions()->byInvitation($id)?->submittedAt);
     }
 
-    public function test_an_invitation_without_answers_or_without_questionnaire_is_not_sent(): void
+    public function test_an_invitation_without_answers_is_not_sent(): void
     {
         $this->assertRefused(QuestionnaireIncomplete::class, new SubmitQuestionnaire(InvitationFactory::createOne()->id()));
-
-        $guide = InvitationFactory::new()->started()->create(['kind' => InvitationKind::Guide]);
-        QuestionnaireSubmissionFactory::new()->answers(self::COMPLETE, 7)->create(['invitation' => $guide]);
-        $this->assertRefused(QuestionnaireIncomplete::class, new SubmitQuestionnaire($guide->id()));
     }
 
     public function test_a_complete_questionnaire_is_sent_once_and_then_closed(): void

@@ -51,7 +51,30 @@ final class SubmissionMailerTest extends KernelTestCase
         $html = (string) $mail->getHtmlBody();
         self::assertStringContainsString('DJ und Musik', $html);
         self::assertStringContainsString('Unser &lt;b&gt;Garten&lt;/b&gt;, Stäfa', $html);
+        self::assertStringNotContainsString('Thema', $html);
         self::assertMatchesRegularExpression('~href="https?://[^"/]+/admin/einladungen/'.self::ID.'"~', $html);
+    }
+
+    public function test_the_confirmation_of_a_guide_speaks_of_the_hochzeitstipp(): void
+    {
+        self::assertTrue(self::mailer()->sendConfirmation(self::guide(), self::ANSWERS));
+
+        $mail = self::sent();
+        self::assertSame('Dein Hochzeitstipp ist angekommen', $mail->getSubject());
+        $html = (string) $mail->getHtmlBody();
+        self::assertStringContainsString('danke für deinen Hochzeitstipp', $html);
+        self::assertStringNotContainsString('Empfehlung', $html);
+        self::assertStringNotContainsString('Erfahrungsbericht', $html);
+    }
+
+    public function test_the_notice_of_a_guide_names_the_topic(): void
+    {
+        self::assertTrue(self::mailer()->sendNotice(self::guide(), ['location' => null] + self::ANSWERS));
+
+        $html = (string) self::sent()->getHtmlBody();
+        self::assertStringContainsString('Thema', $html);
+        self::assertStringContainsString('Regen &amp; Zelt', $html);
+        self::assertStringNotContainsString('Location', $html);
     }
 
     public function test_a_refused_address_gives_false_and_a_log_line_without_personal_data(): void
@@ -72,6 +95,11 @@ final class SubmissionMailerTest extends KernelTestCase
     private static function invitation(): UsableInvitation
     {
         return new UsableInvitation(self::ID, InvitationKind::ExpertReport, 'Anna Muster', InvitationState::Submitted, Profession::DjMusic, null, null);
+    }
+
+    private static function guide(): UsableInvitation
+    {
+        return new UsableInvitation(self::ID, InvitationKind::Guide, 'Anna Muster', InvitationState::Submitted, Profession::DjMusic, null, null, 'Regen & Zelt');
     }
 
     private static function mailer(): SubmissionMailer

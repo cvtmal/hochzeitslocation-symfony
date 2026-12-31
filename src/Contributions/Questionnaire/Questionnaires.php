@@ -18,10 +18,7 @@ final readonly class Questionnaires
     ) {
     }
 
-    /**
-     * Null for a kind without a questionnaire.
-     */
-    public function for(InvitationKind $kind): ?Questionnaire
+    public function for(InvitationKind $kind): Questionnaire
     {
         foreach ($this->questionnaires as $questionnaire) {
             if ($questionnaire->kind() === $kind) {
@@ -29,6 +26,6 @@ final readonly class Questionnaires
             }
         }
 
-        return null;
+        throw new \LogicException("No questionnaire for {$kind->value}.");
     }
 }

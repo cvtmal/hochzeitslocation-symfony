@@ -35,10 +35,10 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #106 `expert-draft` | rework 1 | c106-impl-3 | B · 8002 | 12-31 21:58 | background session; critical path; the review's only finding is F-C1 (translation domain hidden by a helper, `tests 5/8` red); then push, a short `c106-review-2` on that diff, `landafter.sh expert-draft 71`, GH-38 comment (stays open until #107); lands before #103 and #105 |
-| #92 `inquiry-prefill` | plan | c92-plan | C · 8003 | 12-31 21:58 | background session; starts at Plan; GH-24 closes with it |
-| #103 `questionnaire-guide` | review | c103-review | D · 8004 | 12-31 21:52 | background session; draft pull request open; lands after #106 (same lines in the step type, the validators file and `_submission.html.twig`: keep both sides), then GH-45 comment (stays open until #108); #108 waits for it |
-| #105 `video-upload` | review, with step 6.4 | c105-review | A · 8001 | 12-31 21:54 | background session, D-061; draft pull request open; lands last of the three, after #106 and #103; then GH-38 comment; #107 waits for it |
+| #106 `expert-draft` | reviewed; merge of `main` | c106-impl-4 | B · 8002 | 12-31 22:06 | background session; critical path; resolves two conflicts with #103; then `landafter.sh expert-draft 71`, GH-38 comment (stays open until #107) |
+| #92 `inquiry-prefill` | implement | c92-impl | C · 8003 | 12-31 22:02 | background session, one session; the venue page has about 22 bytes of its JS budget left afterwards; GH-24 closes with it |
+| #103 `questionnaire-guide` | landed (`9ac0b47c`, pull request #72) | (none) | D · 8004 | 12-31 22:06 | `main` run pending; when green: GH-45 comment (stays open until #108), close the lane, then #108 research in lane D |
+| #105 `video-upload` | reviewed, waits for its landing | (none) | A · 8001 | 12-31 22:03 | review Complete, 8 minor (skipped, in the outcome file); pull request #73; after #103 and #106 are on `main`, `c105-impl-3` merges `main` (conflicts in `module-contributions.md` and `FileStore.php`) and makes the guide's upload text name the videos; then `landafter.sh video-upload 73`, GH-38 comment; #107 waits for it |
 
 ## Next actions
 
@@ -47,7 +47,7 @@ Written by CTO-16 at its handover, 2026-12-31 21:27. Every phase runs as a backg
 1. Work on harness files in `.claude/worktrees/cto-harness` (detached at `origin/main`): commit there, `git push origin HEAD:main`, then `git -C <main checkout> pull --ff-only`. Run `cd` into that worktree once at the start and into no other.
 2. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 195` in the background for each session on the board. If its report file already exists, it is printed at once. After "OVER LIMIT" run `hard.sh <slug> <name>`.
 3. #104 is done (landed, `main` green, GH-49 closed, lane closed).
-4. Landing order: #106, #103, #105, one after the other. `landafter.sh` merges `main` into the lane first; on MERGE CONFLICT a short `-impl-3` session merges and resolves (keep both sides' lines). #105 needs no new form field in the guide's step 3 (the variable `videos` comes from the controller), but once both are on one branch the text `questionnaire.guide.start.upload.text` should name the videos: the lane that lands second does it.
+4. Landing order: #103, #106, #105, one after the other. `landafter.sh` merges `main` into the lane first; on MERGE CONFLICT a short `-impl-3` session merges and resolves (keep both sides' lines). #105 needs no new form field in the guide's step 3 (the variable `videos` comes from the controller), but once both are on one branch the text `questionnaire.guide.start.upload.text` should name the videos: the lane that lands second does it.
 5. #103: research, then plan, implement, review; it waits for nothing. #108 needs #103 and #106; #107 needs #105 (starts at Plan). #92 `inquiry-prefill` (S, starts at Plan; read what #58 changed in the header search first) takes the first lane that is free while nothing on the critical path is ready. #109 last.
 6. Landing (L-11): implement DONE → `stop.sh`, `review.sh` in the background → review Complete → `stop.sh`, `landafter.sh <slug> <pr> "<slug>: <subject>"` in the background, one landing after the other, so that the checks always cover the merged state (P-2, and the red `main` of `c99d37f7`). Its last line is the verdict of the `main` run: read it before you act on it. Red: save `gh run view <id> --log-failed` to a file, `fails.sh <file>`, fix lane first.
 7. After each green `main` run: comment file posted, `docker compose -p <slug> down -v` from the lane, `harness lane close <slug> --force`, overview row to `✅ Done`, STATE, then refill the lane. #104 comments on GH-49 and closes it, #106 on GH-38 (stays open until #107), #103 on GH-45 (stays open until #108), #105 on GH-38.
@@ -141,6 +141,9 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-16, open human checks after a deploy: #99 a real phone; #104 a real phone through chapter 3; #105 iPhone and Android uploads, HEVC playback, a second choice of the same video. No guide invitation is sent before #103 is live.
 
 - CTO-17, from #103's research: the guide's step 3 uses `_uploads.html.twig`. If #105 makes that template read a new form field, whichever of #103 and #105 lands second adds the field to the guide's step (tell `c105-impl-2`). #108: `SaveGuide` takes shorter titles (120) and FAQ answers (5,000) than the questionnaire stores (200 and 10,000).
+
+- CTO-17, for #107's spawn prompt (from #105's review): `RemoveFile` refuses once the questionnaire is sent and `RemoveStoredFiles` deletes only the bytes, so unfinished videos of sent questionnaires need a command of their own. Deploy #102 and #105 together (between migration and code switch the old code cannot store a photo). Known minors of #105, not scheduled: a video name with `\` or `/` gives staff a 500 on playback; an MP4 with the brand MSNV is refused.
+- CTO-17: #108's research may start before #106 lands: a lane reads another branch with `git show expert-draft:<path>`. Preview merge conflicts with `git merge-tree --write-tree --name-only <a> <b>`.
 
 ## CTO log
 
