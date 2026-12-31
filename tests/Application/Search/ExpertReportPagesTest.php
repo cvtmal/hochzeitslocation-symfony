@@ -148,7 +148,7 @@ final class ExpertReportPagesTest extends WebTestCase
 
     public function test_the_footer_links_the_overview(): void
     {
-        self::assertSame('Profi-Empfehlungen', $this->client->request('GET', '/')->filter('.site-footer a[href="/profi-empfehlungen"]')->text());
+        self::assertSame('Location-Empfehlungen', $this->client->request('GET', '/')->filter('.site-footer a[href="/profi-empfehlungen"]')->text());
     }
 
     private function venue(string $name, VenueStatus $status = VenueStatus::Published): Venue

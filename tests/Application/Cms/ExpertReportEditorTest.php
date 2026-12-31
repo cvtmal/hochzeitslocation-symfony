@@ -79,7 +79,7 @@ final class ExpertReportEditorTest extends WebTestCase
             $list->filter('#expert-report-list tbody tr')->each(static fn (Crawler $tr): array => $tr->filter('td')->each(static fn (Crawler $cell): string => $cell->text())),
         );
         self::assertSame(self::LIST.'/'.$id, $list->filter('#expert-report-list a')->attr('href'));
-        self::assertSame('Profi-Empfehlungen', $list->filter('.sidebar__item[aria-current="page"] .sidebar__label')->text());
+        self::assertSame('Location-Empfehlungen', $list->filter('.sidebar__item[aria-current="page"] .sidebar__label')->text());
     }
 
     public function test_an_unchanged_save_writes_no_audit_row(): void

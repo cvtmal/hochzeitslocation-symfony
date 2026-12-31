@@ -17,11 +17,11 @@ landing:
 # Guides (#80), see Seo\GuideMeta: used when staff left title or meta description empty. {name} is the guide's h1.
 guide:
     title: '{name} | {site}'
-    description: '{name}: Tipps für deine Hochzeit in der Schweiz aus dem Ratgeber von {site}.'
+    description: '{name}: Tipps für deine Hochzeit in der Schweiz aus den Hochzeitstipps von {site}.'
 # Erfahrungsberichte (#22), see Seo\ExpertReportMeta: as the guides'. {name} is the report's h1.
 expert_report:
     title: '{name} | {site}'
-    description: '{name}: ein Erfahrungsbericht aus den Profi-Empfehlungen von {site}.'
+    description: '{name}: ein Erfahrungsbericht aus den Location-Empfehlungen von {site}.'
 # /llms.txt and the venues' Markdown views (seo-llms-txt). Numbers arrive pre-formatted ({formatted}, {count} in capacity).
 llms:
     summary: 'Hochzeitslocations in der ganzen Schweiz: Schlösser, Scheunen, Restaurants und Locations am See mit Platz für Gäste, Lage und Ausstattung.'
@@ -33,8 +33,8 @@ llms:
         kinds: Location-Arten
         modifiers: Weitere Themen
         venues: Locations
-        guides: Ratgeber
-        expert_reports: Profi-Empfehlungen
+        guides: Hochzeitstipps
+        expert_reports: Location-Empfehlungen
         optional: Optional
     home: Startseite
     home_note: 'Suche nach Region, Location-Art und Gästezahl'
@@ -44,12 +44,12 @@ llms:
     capacity: 'bis {count} Personen'
     sitemap: Sitemap
     sitemap_note: Alle Seiten als XML-Sitemap
-    guides: Ratgeber
+    guides: Hochzeitstipps
     guides_note: 'Artikel rund um die Hochzeit: Trauung, Planung und die passende Location'
-    expert_reports: Profi-Empfehlungen
+    expert_reports: Location-Empfehlungen
     expert_reports_note: 'Erfahrungsberichte: Hochzeitsprofis wie DJs und Fotograf:innen stellen je eine Location vor'
     about_page: Über uns
-    about_note: 'Wer hinter hochzeitslocation.ch steht und wer die Artikel im Ratgeber schreibt'
+    about_note: 'Wer hinter hochzeitslocation.ch steht und wer die Hochzeitstipps schreibt'
     offer: Für Locations
     offer_note: 'Pakete und Preise für Locations, die sich auf der Seite eintragen möchten'
     curated_note: 'Unsere Auswahl der schönsten Hochzeitslocations, jede mit einem kurzen Text, warum sie dabei ist'

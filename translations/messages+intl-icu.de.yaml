@@ -12,8 +12,8 @@ layout:
         regions: Regionen
         favorites: Merkliste
         home: Startseite
-        guides: Tipps von Profis
-        expert_reports: Profi-Empfehlungen
+        guides: Hochzeitstipps
+        expert_reports: Location-Empfehlungen
         # Keys are landing page slugs.
         page:
             zuerich: Zürich
