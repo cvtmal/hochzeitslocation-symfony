@@ -111,3 +111,9 @@ What went wrong with the harness itself (not with the application) in this proje
 **Why.** A fresh teammate starts at about 80k here (O-1), and a subagent's report enters the teammate's context whole; nothing stops several from arriving in one turn.
 **What changed.** Local rule L-3. The CTO repeats it in spawn prompts until every lane is synced.
 **Sign for next time.** An idle notification that says "five subagents are running" from a session above 110k.
+
+### P-2 · A pull request merged on the checks of its previous commit
+**What happened.** On 2026-12-31 #96 (pull request #63) merged ten seconds after its last push. The CI had not tested the merged code; the run on `main` (`c99d37f7`, the same tree) was the first to do it.
+**Why.** `prland.sh` read `gh pr checks` right after the push, when the pull request still listed the eleven green checks of the commit before. The case arose because the pull request had been opened early, as a draft, so that the CI ran beside the review.
+**What changed.** `prland.sh` counts the check runs of the pushed commit only and compares the pull request's head before it merges.
+**Sign for next time.** "GREEN after ~0 min" in the output of `prland.sh`.
