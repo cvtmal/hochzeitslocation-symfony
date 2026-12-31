@@ -144,6 +144,22 @@ accounts:
         label: Seiten
         previous: Zurück
         next: Weiter
+entry:
+    field:
+        kind: Art der Location
+        setting: Lage der Location
+        name: Name der Location
+        street: Strasse und Hausnummer
+        town: PLZ / Ort
+        canton: Kanton
+        capacity_min: Mindestens
+        capacity_ideal_min: Ideal von
+        capacity_ideal_max: Ideal bis
+        capacity_max: Höchstens
+        usage: Nutzung
+    placeholder:
+        canton: Bitte wählen
+        usage: Keine Angabe
 onboarding:
     new:
         title: Neue Location eintragen
