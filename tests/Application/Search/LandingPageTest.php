@@ -116,6 +116,7 @@ final class LandingPageTest extends WebTestCase
         self::assertSame('', $picture->attr('alt'));
         self::assertMatchesRegularExpression('#/images/regions/zuerich-[^/ ]*\.webp$#', (string) $picture->attr('src'));
         self::assertMatchesRegularExpression('#/images/regions/zuerich-400-[^/ ]*\.webp 400w, \S+ 800w$#', (string) $picture->attr('srcset'));
+        self::assertSame('(min-width: 768px) min(34vw, 21rem), 5rem', $picture->attr('sizes'));
         self::assertNull($picture->attr('loading'));
         // "Filter anpassen" is a button beside the count; the areas of "Verwandte Seiten" stand as chips under it.
         self::assertCount(1, $crawler->filter('.landing-hero__meta > .listing-hero__count + .landing-hero__adjust > a.btn'));
@@ -123,6 +124,18 @@ final class LandingPageTest extends WebTestCase
         self::assertNotEmpty($areas);
         self::assertContains('/zuerichsee', $areas);
         self::assertNotContains('/schloss', $areas, 'The kind pages cover the whole country and stay in "Verwandte Seiten".');
+
+        // The combination is a child of /zuerich and a sibling of /winterthur, but no area: only "Verwandte Seiten" links it.
+        foreach (['/zuerich', '/winterthur'] as $path) {
+            $region = $this->get($path);
+            self::assertCount(1, $region->filter('.landing__related a[href="/zuerich/hochzeitssaal"]'), $path);
+            self::assertCount(0, $region->filter('.landing-hero__areas a[href="/zuerich/hochzeitssaal"]'), $path);
+        }
+
+        // Zentralschweiz has no picture of its own yet and borrows the lake's.
+        $borrowed = $this->get('/zentralschweiz')->filter('img.landing-hero__picture');
+        self::assertCount(1, $borrowed);
+        self::assertStringContainsString('/images/regions/vierwaldstaettersee-', (string) $borrowed->attr('src'));
 
         // A kind's page and a region's combination with a kind have neither.
         foreach (['/schloss', '/zuerich/hochzeitssaal'] as $path) {
