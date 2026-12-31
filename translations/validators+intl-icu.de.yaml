@@ -243,6 +243,9 @@ contributions:
         request_too_large: Auf einmal gehen höchstens 25 MB. Bitte wähle weniger Fotos.
         limit_photos: Du kannst höchstens 30 Fotos hochladen.
         limit_total: Alle Dateien zusammen dürfen höchstens 12 GB gross sein.
+        limit_videos: Du kannst höchstens 10 Videos hochladen.
+        video_too_large: Ein Video darf höchstens 2 GB gross sein.
+        video_type: Dieses Format geht nicht. Möglich sind MP4, MOV und WebM.
 crm:
     property:
         unknown_field: Dieses Feld lässt sich nicht bearbeiten.
