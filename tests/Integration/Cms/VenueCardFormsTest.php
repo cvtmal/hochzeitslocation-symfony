@@ -27,6 +27,7 @@ use App\Tests\Integration\Search\ListingQueryTest;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Command\ChangeVenueBasics;
 use App\Venues\Command\ChangeVenueBilling;
+use App\Venues\Command\ChangeVenueContact;
 use App\Venues\Command\ChangeVenueFaqEntries;
 use App\Venues\Command\ChangeVenueGooglePlace;
 use App\Venues\Command\ChangeVenueOffer;
@@ -45,6 +46,7 @@ use App\Venues\CommandHandler\ChangeVenueWeddingFactsHandler;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\TermGroup;
@@ -118,6 +120,7 @@ final class VenueCardFormsTest extends KernelTestCase
         yield 'with the numbers of #83 and a usage' => ['form cleanup'];
         yield 'with parking that is not free' => ['paid parking'];
         yield 'with frequent questions' => ['faq'];
+        yield 'with a salutation, a free kind and further languages (#96)' => ['contact extras'];
     }
 
     #[DataProvider('venues')]
@@ -231,6 +234,8 @@ final class VenueCardFormsTest extends KernelTestCase
         yield 'four weitere Arten' => [['mainKind' => 'castle', 'kind' => ['hall', 'hotel', 'villa', 'winery']], 'kind', 'cms.venue.terms.too_many_kinds'];
         yield 'the Haupt-Art among the weitere Arten' => [['mainKind' => 'castle', 'kind' => ['castle', 'villa']], 'kind', 'cms.venue.terms.main_kind_among_kinds'];
         yield 'no Haupt-Art' => [['mainKind' => ''], 'mainKind', 'cms.venue.terms.main_kind_required'];
+        yield 'a free kind with another Haupt-Art (#96)' => [['mainKind' => 'castle', 'texts' => ['de' => ['customKind' => 'Zirkuszelt']]], 'customKind', 'cms.venue.terms.custom_kind_needs_special'];
+        yield 'a free kind without a Haupt-Art' => [['mainKind' => '', 'texts' => ['de' => ['customKind' => 'Zirkuszelt']]], 'mainKind', 'cms.venue.terms.main_kind_required'];
     }
 
     /**
@@ -244,6 +249,81 @@ final class VenueCardFormsTest extends KernelTestCase
         $form->submit(self::merge(self::values($form->createView()), $changes));
 
         self::assertSame([$field => [$message]], self::errors($form));
+    }
+
+    /** #96: the cards load the salutation, the free kind and the further languages, and send them back as they were. */
+    public function test_the_contact_terms_and_wedding_cards_send_back_the_texts_they_loaded(): void
+    {
+        $edit = $this->edit($this->withContactExtras(DetailVenues::full($this->em)));
+        self::assertSame('ms', $this->card(VenueCard::Contact, $edit)->createView()['salutation']->vars['value']);
+        $command = static fn (VenueCard $card): object => $card->dataClass()::from($edit)->toCommand($edit->number(), $edit, ['x']);
+
+        $contact = $command(VenueCard::Contact);
+        self::assertInstanceOf(ChangeVenueContact::class, $contact);
+        self::assertSame([ContactSalutation::Ms, 'Anna Muster'], [$contact->salutation, $contact->contactPerson]);
+
+        $terms = $command(VenueCard::Terms);
+        self::assertInstanceOf(ChangeVenueTerms::class, $terms);
+        self::assertSame([VenueKind::Special, ['de' => 'Zirkuszelt']], [$terms->mainKind, $terms->customKinds]);
+
+        $wedding = $command(VenueCard::Wedding);
+        self::assertInstanceOf(ChangeVenueWeddingFacts::class, $wedding);
+        self::assertSame('Portugiesisch', $wedding->texts['de']['languagesOther'] ?? null);
+    }
+
+    public function test_a_changed_salutation_and_further_languages_are_named_and_reach_their_commands(): void
+    {
+        $edit = $this->edit(DetailVenues::full($this->em));
+
+        $contact = $this->card(VenueCard::Contact, $edit);
+        $contact->submit(self::merge(self::values($contact->createView()), ['salutation' => 'mr']));
+        self::assertTrue($contact->isValid(), (string) $contact->getErrors(true));
+        $changed = ChangedFields::between(VenueCard::Contact->dataClass()::from($edit), $contact->getData());
+        self::assertSame(['salutation'], $changed);
+        $command = $contact->getData()->toCommand($edit->number(), $edit, $changed);
+        self::assertInstanceOf(ChangeVenueContact::class, $command);
+        self::assertSame(ContactSalutation::Mr, $command->salutation);
+
+        $wedding = $this->card(VenueCard::Wedding, $edit);
+        $wedding->submit(self::merge(self::values($wedding->createView()), ['texts' => ['de' => ['languagesOther' => ' Portugiesisch, Kroatisch ']]]));
+        self::assertTrue($wedding->isValid(), (string) $wedding->getErrors(true));
+        $changed = ChangedFields::between(VenueWeddingData::from($edit), $wedding->getData());
+        self::assertSame(['texts.de.languagesOther'], $changed);
+        $command = $wedding->getData()->toCommand($edit->number(), $edit, $changed);
+        self::assertInstanceOf(ChangeVenueWeddingFacts::class, $command);
+        self::assertSame(
+            ['ambience' => 'Romantisch am Wasser', 'partyNote' => 'Musik im Saal bis 2 Uhr.', 'languagesOther' => 'Portugiesisch, Kroatisch'],
+            $command->texts['de'],
+        );
+    }
+
+    public function test_a_free_kind_goes_with_the_haupt_art_special(): void
+    {
+        $edit = $this->edit($this->withMainKind(DetailVenues::full($this->em)));
+        $form = $this->card(VenueCard::Terms, $edit);
+        $form->submit(self::merge(self::values($form->createView()), ['mainKind' => 'special', 'texts' => ['de' => ['customKind' => 'Zirkuszelt']]]));
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        $changed = ChangedFields::between(VenueTermsData::from($edit), $form->getData());
+        self::assertSame(['mainKind', 'texts.de.customKind'], $changed);
+        $command = $form->getData()->toCommand($edit->number(), $edit, $changed);
+        self::assertInstanceOf(ChangeVenueTerms::class, $command);
+        self::assertSame([VenueKind::Special, ['de' => 'Zirkuszelt']], [$command->mainKind, $command->customKinds]);
+    }
+
+    /** The message stands at the text, not at the Haupt-Art: `texts[de].customKind`. */
+    public function test_a_free_kind_with_another_haupt_art_is_refused_at_its_field(): void
+    {
+        $edit = $this->edit($this->withContactExtras(DetailVenues::full($this->em)));
+        $form = $this->card(VenueCard::Terms, $edit);
+        $form->submit(self::merge(self::values($form->createView()), ['mainKind' => 'castle']));
+
+        self::assertSame(['customKind' => ['cms.venue.terms.custom_kind_needs_special']], self::errors($form));
+        self::assertCount(1, $form->get('texts')->get('de')->get('customKind')->getErrors());
+
+        $emptied = $this->card(VenueCard::Terms, $edit);
+        $emptied->submit(self::merge(self::values($emptied->createView()), ['mainKind' => 'castle', 'texts' => ['de' => ['customKind' => '']]]));
+        self::assertTrue($emptied->isValid(), (string) $emptied->getErrors(true));
     }
 
     public function test_every_card_builds_its_command(): void
@@ -364,7 +444,7 @@ final class VenueCardFormsTest extends KernelTestCase
         self::assertSame(['yes', 'no', 'unknown'], array_values(array_map(static fn (FormView $radio): string => $radio->vars['value'], $view['parkingFree']->children)));
         self::assertArrayNotHasKey('capacitySeated', $view->children);
         self::assertArrayNotHasKey('vendor', $view->children);
-        self::assertSame(['ambience', 'partyNote'], array_keys($view['texts']['de']->children));
+        self::assertSame(['ambience', 'partyNote', 'languagesOther'], array_keys($view['texts']['de']->children));
 
         $values = self::values($view);
         $values['catering'] = 'own_only';
@@ -585,6 +665,8 @@ final class VenueCardFormsTest extends KernelTestCase
         yield 'distance name without km' => [VenueCard::Address, ['highwayKm' => '', 'highwayName' => 'A3'], 'highwayKm'];
         yield 'unknown term' => [VenueCard::Terms, ['kind' => ['palace-on-the-moon']], 'kind'];
         yield 'unknown Haupt-Art' => [VenueCard::Terms, ['mainKind' => 'palace'], 'mainKind'];
+        yield 'free kind too long' => [VenueCard::Terms, ['mainKind' => 'special', 'texts' => ['de' => ['customKind' => str_repeat('a', 61)]]], 'texts'];
+        yield 'free kind with a NUL' => [VenueCard::Terms, ['mainKind' => 'special', 'texts' => ['de' => ['customKind' => "Zirkus\0zelt"]]], 'texts'];
         yield 'main setting not selected' => [VenueCard::Terms, ['setting' => [], 'mainSetting' => 'lake'], 'mainSetting'];
         yield 'unknown catering' => [VenueCard::Wedding, ['catering' => 'sometimes'], 'catering'];
         yield 'corkage above the cap' => [VenueCard::Wedding, ['corkageChf' => '10000001'], 'corkageChf'];
@@ -600,6 +682,7 @@ final class VenueCardFormsTest extends KernelTestCase
         yield 'curfew of invalid UTF-8' => [VenueCard::Wedding, ['hasCurfew' => 'yes', 'curfewAt' => "23:\xff"], 'curfewAt'];
         yield 'unknown party value' => [VenueCard::Wedding, ['party' => 'always'], 'party'];
         yield 'ambience too long' => [VenueCard::Wedding, ['texts' => ['de' => ['ambience' => str_repeat('a', 61)]]], 'texts'];
+        yield 'further languages too long' => [VenueCard::Wedding, ['texts' => ['de' => ['languagesOther' => str_repeat('a', 121)]]], 'texts'];
         yield 'curfew extendable without Ja' => [VenueCard::Wedding, ['hasCurfew' => 'unknown', 'curfewAt' => '', 'curfewExtendable' => 'yes'], 'curfewExtendable'];
         yield 'hotel 500.1 km' => [VenueCard::Wedding, ['hotelNearbyKm' => '500.1'], 'hotelNearbyKm'];
         yield 'hotel with two decimals' => [VenueCard::Wedding, ['hotelNearbyKm' => '1.25'], 'hotelNearbyKm'];
@@ -618,6 +701,7 @@ final class VenueCardFormsTest extends KernelTestCase
         yield 'website too long' => [VenueCard::Contact, ['website' => 'https://example.ch/'.str_repeat('a', 482)], 'website'];
         yield 'Instagram naming no profile' => [VenueCard::Contact, ['instagram' => 'https://example.ch'], 'instagram'];
         yield 'Instagram with a NUL' => [VenueCard::Contact, ['instagram' => "re\0mise"], 'instagram'];
+        yield 'unknown salutation' => [VenueCard::Contact, ['salutation' => 'dr'], 'salutation'];
         yield 'contact person with a NUL' => [VenueCard::Contact, ['contactPerson' => "An\0na"], 'contactPerson'];
         yield 'faq question without answer' => [VenueCard::Faq, ['rows' => ['0' => ['question' => 'Parkplätze?']]], 'rows'];
         yield 'faq answer without question' => [VenueCard::Faq, ['rows' => ['0' => ['answer' => 'Ja.']]], 'rows'];
@@ -851,8 +935,23 @@ final class VenueCardFormsTest extends KernelTestCase
             'form cleanup' => DetailVenues::withFormCleanup($this->em, DetailVenues::full($this->em)),
             'paid parking' => DetailVenues::withFormCleanup($this->em, DetailVenues::full($this->em), parkingFree: false),
             'faq' => DetailVenues::withFaqEntries($this->em, DetailVenues::full($this->em)),
+            'contact extras' => $this->withContactExtras(DetailVenues::full($this->em)),
             default => throw new \LogicException($shape),
         };
+    }
+
+    /** #96: `special` with a free kind, a salutation and further languages. */
+    private function withContactExtras(Venue $venue): Venue
+    {
+        $venue->changeMainKind(VenueKind::Special);
+        $venue->changeContactSalutation(ContactSalutation::Ms);
+        $this->em->flush();
+        $this->connection->executeStatement(
+            "UPDATE venue_translations SET custom_kind = 'Zirkuszelt', languages_other = 'Portugiesisch' WHERE venue_id = ? AND locale = 'de'",
+            [$venue->id()],
+        );
+
+        return $venue;
     }
 
     /** The Haupt-Art the Merkmale card asks for, so that a case fails for its own rule only. */

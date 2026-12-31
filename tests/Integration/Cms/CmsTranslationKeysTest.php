@@ -34,6 +34,7 @@ use App\Venues\Command\ChangeVenuePartners;
 use App\Venues\Command\ChangeVenuePrices;
 use App\Venues\Command\ChangeVenueRegions;
 use App\Venues\Command\ChangeVenueStory;
+use App\Venues\Command\ChangeVenueTeamNote;
 use App\Venues\Command\ChangeVenueTerms;
 use App\Venues\Command\ChangeVenueTexts;
 use App\Venues\Command\ChangeVenueWeddingFacts;
@@ -74,7 +75,7 @@ final class CmsTranslationKeysTest extends KernelTestCase
             'create.flash', 'delete.flash', 'editor.saved', 'editor.unchanged', 'error.stale', 'history.command.fallback',
             'publish.error.missing', 'publish.flash.published', 'publish.flash.unpublished',
             'publish.flash.already_published', 'publish.flash.already_unpublished', 'list.status.incomplete',
-            'editor.card.capacity',
+            'editor.card.capacity', 'editor.card.team_note',
         ];
         foreach (VenueRuleViolation::all() as $violation) {
             $keys[] = $violation->translationKey();
@@ -127,6 +128,7 @@ final class CmsTranslationKeysTest extends KernelTestCase
             AddVenueDocument::class, RetitleVenueDocument::class, ReorderVenueDocuments::class, RemoveVenueDocument::class,
             ChangeVenueGooglePlace::class, AssignVenueGooglePlace::class, ChangeVenueRegions::class,
             ChangeVenuePrices::class, ChangeVenueWeddingPackages::class, ChangeVenueStory::class, ChangeVenuePartners::class,
+            ChangeVenueTeamNote::class,
             SaveGuide::class, DeleteGuide::class, SaveAuthor::class, UploadArticleImage::class,
             SaveExpertReport::class, DeleteExpertReport::class,
         ];

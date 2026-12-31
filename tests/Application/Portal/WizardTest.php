@@ -95,6 +95,17 @@ final class WizardTest extends WebTestCase
         }
     }
 
+    /** #96: the wizard renders the shared Merkmale card, so its text per locale must be there too. */
+    public function test_the_ausstattung_step_stores_a_free_kind(): void
+    {
+        $venue = $this->location($this->logInAsManager());
+
+        $this->save($venue, 'ausstattung', 'venue_terms', ['venue_terms[mainKind]' => 'special', 'venue_terms[texts][de][customKind]' => 'Zirkuszelt']);
+
+        self::assertResponseRedirects($this->url($venue, 'hochzeit'), Response::HTTP_SEE_OTHER);
+        self::assertSame('Zirkuszelt', $this->connection->fetchOne("SELECT custom_kind FROM venue_translations WHERE venue_id = ? AND locale = 'de'", [$venue->id()]));
+    }
+
     public function test_an_unchanged_form_moves_on_and_dispatches_nothing(): void
     {
         $venue = $this->location($this->logInAsManager());

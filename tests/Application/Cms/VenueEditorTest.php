@@ -144,6 +144,33 @@ final class VenueEditorTest extends WebTestCase
         self::assertStringEndsWith('zuletzt importiert am 12.10.2026', $crawler->filter('.record-header__subtitle')->text());
     }
 
+    public function test_the_managers_note_stands_first_in_the_aside_as_escaped_text(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = DetailVenues::minimal();
+        $this->connection->executeStatement('UPDATE venues SET team_note = ? WHERE id = ?', ["Bitte <b>zuerst</b> anrufen.\nDanke & Gruss", $venue->id()]);
+
+        $crawler = $this->client->request('GET', $this->url($venue));
+
+        self::assertResponseIsSuccessful();
+        $card = $crawler->filter('section[aria-labelledby="venue-team-note"]');
+        self::assertCount(1, $card);
+        self::assertSame('Hinweis ans Team', $card->filter('h2')->text());
+        self::assertSame("Bitte &lt;b&gt;zuerst&lt;/b&gt; anrufen.<br>\nDanke &amp; Gruss", $card->filter('p.field__static')->html());
+        self::assertSame('venue-checklist', $card->nextAll()->filter('section')->first()->attr('aria-labelledby'));
+    }
+
+    public function test_there_is_no_note_card_without_a_note(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+
+        $this->client->request('GET', $this->url(DetailVenues::minimal()));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('section[aria-labelledby="venue-checklist"]');
+        self::assertSelectorNotExists('section[aria-labelledby="venue-team-note"]');
+    }
+
     public function test_the_town_centre_hint(): void
     {
         $this->logInAs(AdminRole::Editor);

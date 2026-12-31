@@ -68,6 +68,31 @@ final class SubmissionReviewTest extends WebTestCase
         self::assertSame('1', trim($tab->filter('.pill')->text()));
     }
 
+    public function test_the_tab_shows_the_note_to_the_team_as_escaped_text(): void
+    {
+        $this->logInAs();
+        $venue = $this->waiting();
+        $this->connection->executeStatement('UPDATE venues SET team_note = ? WHERE id = ?', ["Bitte <b>zuerst</b> anrufen.\nDanke & Gruss", $venue->id()]);
+
+        $crawler = $this->client->request('GET', self::QUEUE);
+
+        self::assertResponseIsSuccessful();
+        $cell = $crawler->filter('#review-submissions tbody tr td')->first();
+        self::assertSame('Seehaus', $cell->filter('a.table__name')->text());
+        self::assertSame("Hinweis ans Team:<br>Bitte &lt;b&gt;zuerst&lt;/b&gt; anrufen.<br>\nDanke &amp; Gruss", $cell->filter('div.muted')->html());
+    }
+
+    public function test_the_tab_has_no_note_line_without_a_note(): void
+    {
+        $this->logInAs();
+        $this->waiting();
+
+        $crawler = $this->client->request('GET', self::QUEUE);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Seehaus', $crawler->filter('#review-submissions tbody tr td')->first()->text());
+    }
+
     public function test_the_queue_opens_on_the_only_tab_with_items(): void
     {
         $this->logInAs();

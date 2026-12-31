@@ -67,11 +67,15 @@ final class VenueCardsValidationTest extends WebTestCase
         yield 'no Haupt-Art' => ['venue_terms', ['mainKind' => ''], '#venue_terms_mainKind'];
         yield 'unknown Haupt-Art' => ['venue_terms', ['mainKind' => 'palace'], '#venue_terms_mainKind'];
 
+        yield 'free kind too long (#96)' => ['venue_terms', ['mainKind' => 'special', 'texts][de][customKind' => $long(61)], '#venue_terms_texts_de_customKind'];
+        yield 'free kind with another Haupt-Art' => ['venue_terms', ['mainKind' => 'castle', 'texts][de][customKind' => 'Zirkuszelt'], '#venue_terms_texts_de_customKind'];
+
         yield 'standing capacity 50001' => ['venue_wedding', ['capacityStanding' => '50001'], '#venue_wedding_capacityStanding'];
         yield 'unknown party rule' => ['venue_wedding', ['party' => 'always'], '#venue_wedding_party_error'];
         yield 'curfew time without a curfew' => ['venue_wedding', ['hasCurfew' => 'no'], '#venue_wedding_curfewAt'];
         yield 'ambience too long' => ['venue_wedding', ['texts][de][ambience' => $long(61)], '#venue_wedding_texts_de_ambience'];
         yield 'party note too long' => ['venue_wedding', ['texts][de][partyNote' => $long(251)], '#venue_wedding_texts_de_partyNote'];
+        yield 'further languages too long (#96)' => ['venue_wedding', ['texts][de][languagesOther' => $long(121)], '#venue_wedding_texts_de_languagesOther'];
         yield 'unknown catering' => ['venue_wedding', ['catering' => 'sometimes'], '#venue_wedding_catering'];
         yield 'corkage with centimes' => ['venue_wedding', ['corkageChf' => '15.50'], '#venue_wedding_corkageChf'];
         yield 'corkage above CHF 10\'000\'000' => ['venue_wedding', ['corkageChf' => '10000001'], '#venue_wedding_corkageChf'];
@@ -90,6 +94,7 @@ final class VenueCardsValidationTest extends WebTestCase
         yield 'instagram post, not a profile' => ['venue_contact', ['instagram' => 'https://www.instagram.com/p/C0abc123/'], '#venue_contact_instagram'];
         yield 'instagram handle with a space' => ['venue_contact', ['instagram' => '@schloss seeblick'], '#venue_contact_instagram'];
         yield 'instagram handle of 31 characters' => ['venue_contact', ['instagram' => str_repeat('a', 31)], '#venue_contact_instagram'];
+        yield 'unknown salutation (#96)' => ['venue_contact', ['salutation' => 'dr'], '#venue_contact_salutation'];
         yield 'contact person too long' => ['venue_contact', ['contactPerson' => $long(151)], '#venue_contact_contactPerson'];
 
         yield 'unknown package' => ['venue_package', ['package' => 'gold'], '#venue_package_package'];
@@ -160,6 +165,9 @@ final class VenueCardsValidationTest extends WebTestCase
         yield 'catering' => ['venue_wedding', ['catering' => 'fixed_partner'], 'SELECT catering FROM venues WHERE id = ?', 'fixed_partner', '#venue_wedding_catering'];
         yield 'usage' => ['venue_wedding', ['usage' => 'exclusive'], "SELECT string_agg(term_code, ',') FROM venue_terms WHERE venue_id = ? AND term_group = 'usage'", 'exclusive', 'input[name="venue_wedding[usage]"][value="exclusive"]'];
         yield 'contact' => ['venue_contact', ['website' => 'https://neu.seeblick.example'], 'SELECT website FROM venues WHERE id = ?', 'https://neu.seeblick.example', '#venue_contact_website'];
+        yield 'salutation (#96)' => ['venue_contact', ['salutation' => 'mr'], 'SELECT contact_salutation FROM venues WHERE id = ?', 'mr', '#venue_contact_salutation'];
+        yield 'free kind (#96)' => ['venue_terms', ['texts][de][customKind' => 'Zirkuszelt', 'mainKind' => 'special'], "SELECT custom_kind FROM venue_translations WHERE venue_id = ? AND locale = 'de'", 'Zirkuszelt', '#venue_terms_texts_de_customKind'];
+        yield 'further languages (#96)' => ['venue_wedding', ['texts][de][languagesOther' => 'Portugiesisch'], "SELECT languages_other FROM venue_translations WHERE venue_id = ? AND locale = 'de'", 'Portugiesisch', '#venue_wedding_texts_de_languagesOther'];
         yield 'prices' => ['venue_prices', ['menuFrom' => '150'], 'SELECT menu_from_rappen::text FROM venues WHERE id = ?', '15000', '#venue_prices_menuFrom'];
         yield 'wedding packages' => ['venue_wedding_packages', ['rows][0][title' => 'Ganztag', 'rows][0][price' => '185', 'rows][0][priceUnit' => 'per_guest'], 'SELECT title FROM venue_wedding_packages WHERE venue_id = ?', 'Ganztag', '#venue_wedding_packages_rows_0_title'];
         yield 'story' => ['venue_story', ['videoUrl' => 'https://vimeo.com/123'], 'SELECT video_url FROM venues WHERE id = ?', 'https://vimeo.com/123', '#venue_story_videoUrl'];

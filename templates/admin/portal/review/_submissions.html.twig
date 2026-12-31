@@ -18,7 +18,12 @@
         {% for row in rows %}
             {% embed 'admin/components/_table_row.html.twig' with {actions_column: true, row: row} only %}
                 {% block cells %}
-                    <td><a class="table__name" href="{{ path('admin_locations_edit', {number: row.number}) }}">{{ row.name }}</a></td>
+                    <td>
+                        <a class="table__name" href="{{ path('admin_locations_edit', {number: row.number}) }}">{{ row.name }}</a>
+                        {% if row.teamNote is not empty %}
+                            <div class="muted">{{ 'editor.card.team_note'|trans({}, 'cms') }}:<br>{{ row.teamNote|nl2br }}</div>
+                        {% endif %}
+                    </td>
                     <td>{{ row.place|trans }}</td>
                     <td>{{ row.managerEmail is null ? '—' : row.managerFirstName ~ ' ' ~ row.managerLastName }}</td>
                     <td class="muted">{{ row.submittedAt|swiss_date }}</td>

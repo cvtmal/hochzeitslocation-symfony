@@ -29,6 +29,14 @@
 {% endblock %}
 
 {% block record_aside_start %}
+    {# The manager's note, first so that nobody edits the entry without having read it. #}
+    {% if edit.teamNote is not empty %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'editor.card.team_note'|trans({}, 'cms'), id: 'venue-team-note', note: edit.teamNote} only %}
+            {% block body %}
+                <p class="field__static">{{ note|nl2br }}</p>
+            {% endblock %}
+        {% endembed %}
+    {% endif %}
     {% embed 'admin/components/_card.html.twig' with {title: 'editor.checklist.title'|trans({}, 'cms'), id: 'venue-checklist', missing: missing} only %}
         {% block body %}
             <ul class="venue-checklist">
