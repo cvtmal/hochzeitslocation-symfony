@@ -40,7 +40,7 @@ use App\Portal\Form\VenueCapacityType;
  * no `basics` and no `google` (#53: the Google place ID stays with staff), and every card is one part of the page's
  * single form (#86, `portal_location_save`). Thirteen cards reuse staff's form, data class and template (#70 added
  * prices, wedding packages, story and partners, #79 billing and offer, #86 regions with `staff: false`: the stated
- * regions only); `Capacity` is the manager's own, the maximum alone, and opens the page as «Grunddaten» (#86, R-43).
+ * regions only); `Capacity` is the manager's own, the guest numbers, and opens the page as «Grunddaten» (#86, R-43).
  */
 enum LocationCard: string
 {

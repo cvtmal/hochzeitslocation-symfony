@@ -27,6 +27,10 @@ venue:
         offer_period: 'Das Angebot kann nicht enden, bevor es beginnt: «bis» liegt nicht vor «ab».'
         parking_free_without_parking: 'Gratis-Parkplätze brauchen Parkplätze: Kreuze «Parkplätze» an oder gib ihre Anzahl ein.'
         more_than_one_usage: 'Wähle bei «Nutzung» höchstens eine Angabe.'
+        capacity_range: 'Die maximale Anzahl Gäste ist kleiner als die minimale.'
+        capacity_ideal_incomplete: '«Ideal für» braucht zwei Zahlen: von und bis.'
+        capacity_ideal_range: '«Ideal für»: «bis» ist kleiner als «von».'
+        capacity_ideal_outside: '«Ideal für» muss zwischen der minimalen und der maximalen Anzahl Gäste liegen.'
 
 nav:
     section: CMS
@@ -153,6 +157,8 @@ basics:
         name: Name
         slug: Adresse der Seite
         capacity_min: Gäste min.
+        capacity_ideal_min: 'Ideal für: von'
+        capacity_ideal_max: 'Ideal für: bis'
         capacity_max: Gäste Bankett max.
     help:
         slug: Ändert sich die Adresse, leitet die alte mit 301 weiter.
@@ -222,6 +228,7 @@ terms:
     selected: '{count, plural, =0 {nichts ausgewählt} one {# ausgewählt} other {# ausgewählt}}'
 
 wedding:
+    dining_all: Alles möglich
     field:
         capacity_standing: Gäste Apéro max.
         party: Party
@@ -439,7 +446,7 @@ history:
         ChangeVenueTexts: die Texte geändert
         RelocateVenue: Adresse und Lage geändert
         ChangeVenueTerms: die Merkmale geändert
-        ChangeVenueCapacity: die maximale Gästezahl geändert
+        ChangeVenueCapacity: die Gästezahlen geändert
         ChangeVenueWeddingFacts: die Hochzeitsangaben geändert
         ChangeVenuePrices: die Preise geändert
         ChangeVenueWeddingPackages: die Hochzeitspakete geändert

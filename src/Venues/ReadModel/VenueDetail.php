@@ -64,6 +64,8 @@ final readonly class VenueDetail
         public ?float $lng,
         public ?int $capacityMin,
         public int $capacityMax,
+        public ?int $capacityIdealMin,
+        public ?int $capacityIdealMax,
         public ?VenueKind $mainKind,
         public ?Term $mainSetting,
         public array $factGroups,

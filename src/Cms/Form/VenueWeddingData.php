@@ -42,6 +42,9 @@ final class VenueWeddingData implements VenueCardData
         TermGroup::Service,
     ];
 
+    /** The `dining` codes the button «Alles möglich» ticks (#90). The button itself is never stored. */
+    public const array DIET_CODES = ['vegetarian', 'vegan', 'gluten_free', 'lactose_free', 'allergy_friendly', 'halal', 'kosher', 'organic', 'diabetic', 'no_pork'];
+
     #[Assert\Range(notInRangeMessage: 'cms.venue.capacity.range', min: 1, max: 50000)]
     public ?int $capacityStanding = null;
 

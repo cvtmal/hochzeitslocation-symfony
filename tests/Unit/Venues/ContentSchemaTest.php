@@ -30,7 +30,7 @@ final class ContentSchemaTest extends TestCase
             'price_level' => 'medium',
             'apero_location' => true,
             'prices' => ['external_caterer_fee' => 500, 'corkage' => 15],
-            'capacity' => ['min' => 20, 'max' => 180, 'standing' => 180],
+            'capacity' => ['min' => 20, 'ideal_min' => 60, 'ideal_max' => 90, 'max' => 180, 'standing' => 180],
             'address' => ['street' => 'Seestrasse 1', 'zip' => '8001', 'town' => 'Zürich', 'canton' => 'zh'],
             'geo' => ['lat' => 47.37, 'lng' => 8.54],
             'distances' => [
@@ -70,6 +70,12 @@ final class ContentSchemaTest extends TestCase
     public function test_a_complete_document_is_valid(): void
     {
         self::assertSame([], self::schema()->validate(self::object(self::full())));
+    }
+
+    /** #90: null for both clears the range, so the schema lets it through. */
+    public function test_an_ideal_range_of_nulls_is_valid(): void
+    {
+        self::assertSame([], self::schema()->validate(self::object(['capacity' => ['max' => 180, 'ideal_min' => null, 'ideal_max' => null]] + self::full())));
     }
 
     /**
@@ -133,13 +139,16 @@ final class ContentSchemaTest extends TestCase
             'technology' => ['interpreting_system', 'tv_screens'],
             'surroundings' => ['spa_wellness', 'golf', 'barbecue'],
             'amenity' => ['parking_area', 'own_kitchen', 'catering_available', 'external_caterers'],
-            'dining' => ['organic', 'diabetic', 'anything_possible'],
+            'dining' => ['anything_possible'],
             'language' => ['es', 'pt', 'nl', 'cs', 'ru', 'hu', 'ro'],
         ] as $group => $codes) {
             foreach ($codes as $code) {
                 yield \sprintf('%s.%s, removed in #83', $group, $code) => [$set($full, 'terms.'.$group, [$code]), \sprintf('/terms/%s/0: "%s" is not an allowed value', $group, $code)];
             }
         }
+        yield 'an ideal range from 0 (#90)' => [$set($full, 'capacity.ideal_min', 0), '/capacity/ideal_min:'];
+        yield 'an ideal range from 50001' => [$set($full, 'capacity.ideal_min', 50001), '/capacity/ideal_min:'];
+        yield 'an ideal range in quotes' => [$set($full, 'capacity.ideal_min', '60'), '/capacity/ideal_min:'];
         yield 'two usages, one since #83' => [$set($full, 'terms.usage', ['exclusive', 'multiple_weddings']), '/terms/usage:'];
         yield 'a summary of 161 characters, 160 since #83' => [$set($full, 'translations.de.summary', str_repeat('a', 161)), '/translations/de/summary:'];
         yield 'unknown catering' => [$set($full, 'catering', 'allowed'), '/catering: "allowed" is not an allowed value'];

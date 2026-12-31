@@ -12,7 +12,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * Stammdaten (D15, D17): name, slug of the default locale, capacity.
+ * Stammdaten (D15, D17): name, slug of the default locale, capacity. How the ideal range fits minimum and maximum is the handler's rule (App\Venues\CapacityRange).
  */
 final class VenueBasicsData implements VenueCardData
 {
@@ -29,6 +29,12 @@ final class VenueBasicsData implements VenueCardData
     #[Assert\Range(notInRangeMessage: 'cms.venue.capacity.range', min: 1, max: 50000)]
     public ?int $capacityMin = null;
 
+    #[Assert\Range(notInRangeMessage: 'cms.venue.capacity.range', min: 1, max: 50000)]
+    public ?int $capacityIdealMin = null;
+
+    #[Assert\Range(notInRangeMessage: 'cms.venue.capacity.range', min: 1, max: 50000)]
+    public ?int $capacityIdealMax = null;
+
     #[Assert\NotNull(message: 'cms.venue.capacity.max_required')]
     #[Assert\Range(notInRangeMessage: 'cms.venue.capacity.range', min: 1, max: 50000)]
     public ?int $capacityMax = null;
@@ -44,6 +50,8 @@ final class VenueBasicsData implements VenueCardData
         $data->slug = $edit->header->slug;
         $data->loadedSlug = $edit->header->slug;
         $data->capacityMin = $edit->capacityMin;
+        $data->capacityIdealMin = $edit->capacityIdealMin;
+        $data->capacityIdealMax = $edit->capacityIdealMax;
         $data->capacityMax = $edit->capacityMax;
 
         return $data;
@@ -60,6 +68,8 @@ final class VenueBasicsData implements VenueCardData
             (string) $this->name,
             null === $edit->header->slug ? null : $slug,
             $this->capacityMin,
+            $this->capacityIdealMin,
+            $this->capacityIdealMax,
             $this->capacityMax ?? throw new \LogicException('Validate the form before building its command.'),
         );
     }

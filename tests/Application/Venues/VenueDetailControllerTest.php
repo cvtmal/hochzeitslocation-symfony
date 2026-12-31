@@ -461,6 +461,35 @@ final class VenueDetailControllerTest extends WebTestCase
         $this->assertNoEmptyHeadings($crawler);
     }
 
+    /** #90: the ideal range stands right after the capacity; equal numbers give the short sentence. */
+    public function test_the_head_shows_the_ideal_guest_range(): void
+    {
+        $venue = DetailVenues::minimal();
+        foreach ([[60, 90, 'Ideal für 60 bis 90 Gäste'], [80, 80, 'Ideal für 80 Gäste']] as [$min, $max, $sentence]) {
+            $venue->changeCapacity(150, 30, $min, $max);
+            $this->em->flush();
+
+            $facts = $this->page('/location/'.DetailVenues::MINIMAL_SLUG)->filter('.venue-head__facts li')->each(static fn (Crawler $li): string => $li->text());
+
+            self::assertSame(['30 - 150 Personen', $sentence], $facts);
+        }
+    }
+
+    public function test_the_food_options_the_kitchen_and_a_furniture_partner_show(): void
+    {
+        DetailVenues::withFoodAndFurniture($this->em, DetailVenues::full($this->em));
+
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
+
+        $wedding = $crawler->filter('.venue-wedding')->text();
+        foreach (DetailVenues::FOOD_LABELS as $label) {
+            self::assertStringContainsString($label, $wedding);
+        }
+        self::assertStringContainsString('Eigene Küche', $crawler->filter('.venue-facts')->text());
+        self::assertSame('Mobiliar', $crawler->filter('.venue-partner__category')->text());
+        self::assertSame('Stuhl und Tisch', $crawler->filter('.venue-partner__name')->text());
+    }
+
     public function test_a_venue_with_no_place_renders_without_a_location(): void
     {
         DetailVenues::withoutPlace();

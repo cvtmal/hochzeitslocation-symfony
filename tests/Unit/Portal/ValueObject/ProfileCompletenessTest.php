@@ -249,6 +249,8 @@ final class ProfileCompletenessTest extends TestCase
             'header' => $header,
             'loadedAt' => 'token',
             'capacityMin' => null,
+            'capacityIdealMin' => null,
+            'capacityIdealMax' => null,
             'capacityMax' => 100,
             'town' => null,
             'cantonCode' => null,

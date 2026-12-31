@@ -36,7 +36,7 @@ final class VenueEditQuery
         $row = $this->connection->fetchAssociative(
             <<<'SQL'
                 SELECT EXTRACT(EPOCH FROM v.updated_at)::bigint::text AS loaded_at,
-                       v.capacity_min, v.capacity_max, v.zip, tw.name AS town_name, v.canton_code,
+                       v.capacity_min, v.capacity_ideal_min, v.capacity_ideal_max, v.capacity_max, v.zip, tw.name AS town_name, v.canton_code,
                        v.lat::text AS lat, v.lng::text AS lng, v.coordinates_from_town,
                        v.distance_station_km::text AS station_km, v.station_name,
                        v.distance_highway_km::text AS highway_km, v.highway_name,
@@ -99,6 +99,8 @@ final class VenueEditQuery
             header: $header,
             loadedAt: (string) $row['loaded_at'],
             capacityMin: self::int($row['capacity_min']),
+            capacityIdealMin: self::int($row['capacity_ideal_min']),
+            capacityIdealMax: self::int($row['capacity_ideal_max']),
             capacityMax: (int) $row['capacity_max'],
             town: null === $row['zip'] || null === $row['town_name'] ? null : TownText::format((string) $row['zip'], (string) $row['town_name']),
             cantonCode: self::string($row['canton_code']),

@@ -27,6 +27,9 @@
 - {{ venue.mainSetting|trans|md }}
 {% endif %}
 - {{ 'detail.head.capacity'|trans({range: swiss_range(venue.capacityMin ?? venue.capacityMax, venue.capacityMax)}, 'venues')|md }}
+{% if venue.capacityIdealMax is not null %}
+- {{ (venue.capacityIdealMin == venue.capacityIdealMax ? 'detail.head.ideal_one' : 'detail.head.ideal')|trans({min: venue.capacityIdealMin|swiss_number, max: venue.capacityIdealMax|swiss_number}, 'venues')|md }}
+{% endif %}
 
 {{ venue.descriptionText()|md_block }}
 

@@ -23,6 +23,8 @@ final class VenueBasicsType extends VenueCardType
                 'required' => null !== $options['venue']->header->slug,
             ])
             ->add('capacityMin', IntegerType::class, ['label' => 'basics.field.capacity_min', 'required' => false, 'attr' => ['min' => 1, 'max' => 50000]])
+            ->add('capacityIdealMin', IntegerType::class, ['label' => 'basics.field.capacity_ideal_min', 'required' => false, 'attr' => ['min' => 1, 'max' => 50000]])
+            ->add('capacityIdealMax', IntegerType::class, ['label' => 'basics.field.capacity_ideal_max', 'required' => false, 'attr' => ['min' => 1, 'max' => 50000]])
             ->add('capacityMax', IntegerType::class, ['label' => 'basics.field.capacity_max', 'attr' => ['min' => 1, 'max' => 50000]]);
     }
 

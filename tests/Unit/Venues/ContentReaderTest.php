@@ -13,6 +13,7 @@ use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\Content\FaqEntryContent;
 use App\Venues\ValueObject\Content\PartnerContent;
+use App\Venues\ValueObject\Content\VenueContent;
 use App\Venues\ValueObject\Content\WeddingPackageContent;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory;
@@ -323,6 +324,36 @@ final class ContentReaderTest extends TestCase
 
             return 'a-venue';
         }, '/capacity: min (200) is greater than max (100)'];
+        yield 'ideal range without an end' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue')->edit('a-venue', static fn (array $venue): array => ['capacity' => ['max' => 150, 'ideal_min' => 60]] + $venue);
+
+            return 'a-venue';
+        }, '/capacity: ideal_min and ideal_max come together'];
+        yield 'ideal range with one null' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue')->edit('a-venue', static fn (array $venue): array => ['capacity' => ['max' => 150, 'ideal_min' => 60, 'ideal_max' => null]] + $venue);
+
+            return 'a-venue';
+        }, '/capacity: ideal_min and ideal_max come together'];
+        yield 'one ideal key, null' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue')->edit('a-venue', static fn (array $venue): array => ['capacity' => ['max' => 150, 'ideal_max' => null]] + $venue);
+
+            return 'a-venue';
+        }, '/capacity: ideal_min and ideal_max come together'];
+        yield 'ideal range 100 to 90' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue')->edit('a-venue', static fn (array $venue): array => ['capacity' => ['max' => 150, 'ideal_min' => 100, 'ideal_max' => 90]] + $venue);
+
+            return 'a-venue';
+        }, '/capacity: ideal_min (100) is greater than ideal_max (90)'];
+        yield 'ideal range below min' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue')->edit('a-venue', static fn (array $venue): array => ['capacity' => ['min' => 30, 'max' => 150, 'ideal_min' => 10, 'ideal_max' => 90]] + $venue);
+
+            return 'a-venue';
+        }, '/capacity: ideal_min (10) is lower than min (30)'];
+        yield 'ideal range above max' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue')->edit('a-venue', static fn (array $venue): array => ['capacity' => ['max' => 150, 'ideal_min' => 60, 'ideal_max' => 200]] + $venue);
+
+            return 'a-venue';
+        }, '/capacity: ideal_max (200) is greater than max (150)'];
         yield 'seating min above max' => [static function (ContentFolder $c): string {
             $c->venue('a-venue', ['rooms' => [['key' => 'saal', 'translations' => ['de' => ['name' => 'Saal']], 'seating' => ['banquet' => ['min' => 90, 'max' => 10]]]]]);
 
@@ -581,6 +612,25 @@ final class ContentReaderTest extends TestCase
         $this->content->venue('a-venue')->file('a-venue', 'photos/.DS_Store', 'x')->file('a-venue', 'documents/._a.pdf', 'x');
 
         self::assertSame('a-venue', $this->reader->read($this->content->folder('a-venue'))->key);
+    }
+
+    /** #90: set, null for both and no keys are three different things, and a null changes the hash. */
+    public function test_an_ideal_range_is_set_cleared_or_not_stated(): void
+    {
+        $read = function (array $ideal): VenueContent {
+            $this->content->venue('a-venue')->edit('a-venue', static fn (array $venue): array => ['capacity' => ['max' => 150] + $ideal] + $venue);
+
+            return $this->reader->read($this->content->folder('a-venue'));
+        };
+
+        $set = $read(['ideal_min' => 60, 'ideal_max' => 90]);
+        $cleared = $read(['ideal_min' => null, 'ideal_max' => null]);
+        $absent = $read([]);
+
+        self::assertSame([60, 90, true], [$set->capacityIdealMin, $set->capacityIdealMax, $set->statesCapacityIdeal]);
+        self::assertSame([null, null, true], [$cleared->capacityIdealMin, $cleared->capacityIdealMax, $cleared->statesCapacityIdeal]);
+        self::assertSame([null, null, false], [$absent->capacityIdealMin, $absent->capacityIdealMax, $absent->statesCapacityIdeal]);
+        self::assertNotSame($absent->contentHash, $cleared->contentHash);
     }
 
     public function test_several_violations_come_back_together(): void

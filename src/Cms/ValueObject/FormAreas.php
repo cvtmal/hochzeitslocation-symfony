@@ -64,6 +64,8 @@ final readonly class FormAreas
         2 => [
             ['Gäste Bankett max.', 'basics', 'capacityMax'],
             ['Gäste Bankett min.', 'basics', 'capacityMin'],
+            ['Ideal für', 'basics', 'capacityIdealMin'],
+            ['Ideal für', 'basics', 'capacityIdealMax'],
             ['Gäste Apéro max.', 'wedding', 'capacityStanding'],
             // Name, Beschreibung, Fläche, Bankett min./max., Apéro max., Tageslicht: the rooms island (#25, #83).
             ['Räume', self::PAGE.'admin_locations_rooms', ''],
@@ -103,12 +105,20 @@ final readonly class FormAreas
             ['Eigene Hochzeitstorte erlaubt', 'wedding', 'dining:wedding_cake'],
             ['Buffet möglich', 'wedding', 'dining:buffet'],
             ['Grill / BBQ', 'wedding', 'dining:grill'],
+            ['Regional und saisonal', 'wedding', 'dining:regional_seasonal'],
+            ['Flying Dinner / Fingerfood', 'wedding', 'dining:flying_dinner'],
+            ['Mitternachtssnack', 'wedding', 'dining:midnight_snack'],
+            ['Brunch am Tag danach', 'wedding', 'dining:next_day_brunch'],
             ['Ernährung', 'wedding', 'dining:vegetarian'],
             ['Ernährung', 'wedding', 'dining:vegan'],
             ['Ernährung', 'wedding', 'dining:gluten_free'],
             ['Ernährung', 'wedding', 'dining:allergy_friendly'],
             ['Ernährung', 'wedding', 'dining:halal'],
             ['Ernährung', 'wedding', 'dining:kosher'],
+            ['Ernährung', 'wedding', 'dining:lactose_free'],
+            ['Ernährung', 'wedding', 'dining:organic'],
+            ['Ernährung', 'wedding', 'dining:diabetic'],
+            ['Ernährung', 'wedding', 'dining:no_pork'],
             ['Kindermenü', 'wedding', 'dining:kids_menu'],
         ],
         6 => [
@@ -152,6 +162,7 @@ final readonly class FormAreas
             ['WLAN', 'terms', 'infrastructure:wifi'],
             ['Klimaanlage', 'terms', 'infrastructure:air_conditioning'],
             ['Garderobe', 'terms', 'infrastructure:cloakroom'],
+            ['Eigene Küche', 'terms', 'infrastructure:own_kitchen'],
         ],
         11 => [
             ['Kinderraum / Spielecke', 'wedding', 'amenity:kids_room'],

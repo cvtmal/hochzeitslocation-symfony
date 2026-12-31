@@ -12,6 +12,7 @@ use App\Story\DemoMedia;
 use App\Story\DemoStory;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Media\MediaFiles;
+use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Repository\TaxonomyTermRepository;
 use App\Venues\Repository\VenueRepository;
 use Doctrine\DBAL\Connection;
@@ -188,6 +189,14 @@ final class DemoStoryTest extends KernelTestCase
             self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE '.$field), $field);
         }
         self::assertSame(0, $this->rows("SELECT count(*) FROM venues WHERE package = 'free' AND (offer_from IS NOT NULL OR offer_until IS NOT NULL)"));
+
+        // #90: an ideal range on some published venues, each new code on some venues but not all.
+        self::assertGreaterThan(0, $this->rows("SELECT count(*) FROM venues WHERE status = 'published' AND capacity_ideal_min IS NOT NULL"));
+        foreach ([...array_keys(DetailVenues::FOOD_LABELS), 'own_kitchen'] as $code) {
+            $venues = $this->rows(\sprintf("SELECT count(DISTINCT venue_id) FROM venue_terms WHERE term_code = '%s'", $code));
+            self::assertGreaterThan(0, $venues, $code);
+            self::assertLessThan(DemoStory::VENUES, $venues, $code);
+        }
 
         // #83: every catering value, a corkage, overnight rooms, parking spaces free and not on some venues; a number
         // goes with its tick, as the wedding card's tick rule; room daylight in all three states.

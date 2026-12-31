@@ -73,7 +73,7 @@ Location managers' accounts, their access to venues, `/konto`, the staff screens
 
 - One form, one save (`portal_location_save`, `LocationFormSaver`): only touched cards are judged and saved. One invalid touched card stops everything. Otherwise cards save in `LocationCard` case order up to the first refusal; saved ones stay saved (no outer transaction, D3).
 - A failed save re-renders with 422 (409 when stale). The bound cards get the fresh stale token only when this request already saved a card, so a real conflict stays one.
-- `LocationCard` deliberately has no `basics`, `google` or `package`: name, slug, minimum capacity, Google place ID, package and award stay with staff. `allow_extra_fields` stays off, so a crafted field is a 422. Address and Regions get `staff: false`; a staff-locked primary region survives.
+- `LocationCard` deliberately has no `basics`, `google` or `package`: name, slug, Google place ID, package and award stay with staff. The capacity card asks all four numbers (minimum, ideal from and to, maximum). `allow_extra_fields` stays off, so a crafted field is a 422. Address and Regions get `staff: false`; a staff-locked primary region survives.
 - All other cards reuse Cms's form, data class and template: a change there changes `/konto` (`### Cms`). Saves go through `Cms\Form\VenueCardSaver`, uploads through `Cms\VenuePhotoUpload` with `roomsAllowed: false`, towns through `Cms\TownOptions`.
 - Rooms stay with staff. The order route takes the gallery's photos only; a location holds `AddVenuePhoto::MAX_PHOTOS`, checked under the row lock.
 - `LocationEditController`'s routes carry the CSP `ContentSecurityPolicy::PIN_MAP` (address map). The preview loads nothing from Google.

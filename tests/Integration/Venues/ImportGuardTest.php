@@ -123,6 +123,58 @@ final class ImportGuardTest extends KernelTestCase
      * #25: a gallery photo assigned to a hand-added room. It has no room key, so it used to match the
      * folder's gallery photo and stay, and the removal of its room then failed the venue.
      */
+    public function test_an_import_without_overwrite_keeps_the_ideal_range(): void
+    {
+        $this->importedAndEditedWithRange();
+
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+        self::assertStringNotContainsString('updated    '.self::KEY, $this->display());
+        self::assertSame([30, 60, 90, 150], $this->guestNumbers());
+
+        $this->content->change(self::KEY, ['capacity' => ['max' => 200]]);
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+        self::assertStringContainsString('cms_edited  '.self::KEY, $this->display());
+        self::assertSame([30, 60, 90, 150], $this->guestNumbers());
+    }
+
+    /** #90 (D1): the range is no part of a folder without its keys; the minimum still follows "omitted = cleared". */
+    public function test_overwrite_without_the_ideal_keys_keeps_the_ideal_range(): void
+    {
+        $this->importedAndEditedWithRange();
+
+        self::assertSame(Command::SUCCESS, $this->import(['--overwrite-cms-edits' => true]), $this->display());
+
+        self::assertStringContainsString('updated    '.self::KEY, $this->display());
+        self::assertSame('Gasthaus Schloss beispiel', $this->row()['name']);
+        self::assertSame([null, 60, 90, 120], $this->guestNumbers());
+    }
+
+    public function test_overwrite_with_two_nulls_clears_the_ideal_range(): void
+    {
+        $this->importedAndEditedWithRange();
+        $this->content->edit(self::KEY, static fn (array $venue): array => ['capacity' => ['max' => 120, 'ideal_min' => null, 'ideal_max' => null]] + $venue);
+
+        self::assertSame(Command::SUCCESS, $this->import(['--overwrite-cms-edits' => true]), $this->display());
+
+        self::assertStringContainsString('updated    '.self::KEY, $this->display());
+        self::assertSame([null, null, null, 120], $this->guestNumbers());
+    }
+
+    /** #90 (D1b): a kept range outside the folder's maximum fails that folder instead of breaking the run on the CHECK. */
+    public function test_a_kept_ideal_range_that_does_not_fit_fails_the_folder(): void
+    {
+        $this->importedAndEditedWithRange();
+        $this->content->change(self::KEY, ['capacity' => ['max' => 80]]);
+        $before = $this->row();
+
+        foreach ([['--dry-run' => true], []] as $options) {
+            self::assertSame(Command::FAILURE, $this->import(['--overwrite-cms-edits' => true] + $options), $this->display());
+            self::assertStringContainsString('the stored ideal range (60–90) does not fit', $this->display());
+            self::assertSame($before, $this->row());
+            self::assertSame([30, 60, 90, 150], $this->guestNumbers());
+        }
+    }
+
     public function test_overwrite_replaces_a_folder_photo_moved_into_a_hand_room(): void
     {
         $this->content->venue(self::KEY)->photo(self::KEY, 'haus.jpg');
@@ -375,6 +427,23 @@ final class ImportGuardTest extends KernelTestCase
     /**
      * A CMS save as the Cms commands make it: lock, change, close(), commit.
      */
+    private function importedAndEditedWithRange(): void
+    {
+        $this->importedAndEdited();
+        $this->connection->executeStatement('UPDATE venues SET capacity_min = 30, capacity_ideal_min = 60, capacity_ideal_max = 90, capacity_max = 150 WHERE content_key = ?', [self::KEY]);
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function guestNumbers(): array
+    {
+        $row = $this->connection->fetchNumeric('SELECT capacity_min, capacity_ideal_min, capacity_ideal_max, capacity_max FROM venues WHERE content_key = ?', [self::KEY]);
+        self::assertIsArray($row);
+
+        return $row;
+    }
+
     private function edit(?string $key, ?int $number = null): void
     {
         $bus = self::getContainer()->get(MessageBusInterface::class);

@@ -129,7 +129,7 @@ final class ContentReader
     {
         $errors = [];
 
-        $errors = [...$errors, ...self::rangeErrors('/capacity', $data->capacity)];
+        $errors = [...$errors, ...self::rangeErrors('/capacity', $data->capacity), ...self::idealRangeErrors($data->capacity)];
 
         foreach (get_object_vars($data->main_terms ?? new \stdClass()) as $group => $code) {
             if (!\in_array($code, $data->terms->{$group} ?? [], true)) {
@@ -431,6 +431,9 @@ final class ContentReader
             status: VenueStatus::from($data->status ?? VenueStatus::Published->value),
             capacityMax: $data->capacity->max,
             capacityMin: $data->capacity->min ?? null,
+            capacityIdealMin: $data->capacity->ideal_min ?? null,
+            capacityIdealMax: $data->capacity->ideal_max ?? null,
+            statesCapacityIdeal: property_exists($data->capacity, 'ideal_min'),
             street: $data->address->street ?? null,
             zip: $data->address->zip ?? null,
             townName: $data->address->town ?? null,
@@ -522,6 +525,34 @@ final class ContentReader
             if (!$this->locales->isEnabled((string) $locale)) {
                 $errors[] = \sprintf('%s/%s: locale "%s" is not enabled (enabled: %s)', $pointer, $locale, $locale, implode(', ', $this->locales->all()));
             }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function idealRangeErrors(\stdClass $capacity): array
+    {
+        $min = $capacity->ideal_min ?? null;
+        $max = $capacity->ideal_max ?? null;
+        if (property_exists($capacity, 'ideal_min') !== property_exists($capacity, 'ideal_max') || (null === $min) !== (null === $max)) {
+            return ['/capacity: ideal_min and ideal_max come together'];
+        }
+        if (null === $min) {
+            return [];
+        }
+
+        $errors = [];
+        if ($min > $max) {
+            $errors[] = \sprintf('/capacity: ideal_min (%d) is greater than ideal_max (%d)', $min, $max);
+        }
+        if (isset($capacity->min) && $min < $capacity->min) {
+            $errors[] = \sprintf('/capacity: ideal_min (%d) is lower than min (%d)', $min, $capacity->min);
+        }
+        if ($max > $capacity->max) {
+            $errors[] = \sprintf('/capacity: ideal_max (%d) is greater than max (%d)', $max, $capacity->max);
         }
 
         return $errors;

@@ -115,6 +115,49 @@ final class LocationCardsTest extends WebTestCase
         self::assertSame([40, 95], $this->connection->fetchNumeric('SELECT capacity_min, capacity_max FROM venues WHERE id = ?', [$venue->id()]));
     }
 
+    public function test_minimum_ideal_range_and_maximum_are_stored_and_shown(): void
+    {
+        $venue = $this->managedVenue($this->logInAsManager());
+        $numbers = ['capacityMin' => '30', 'capacityIdealMin' => '60', 'capacityIdealMax' => '90', 'capacityMax' => '150'];
+
+        $this->post(LocationCard::Capacity, $venue, $numbers);
+
+        self::assertResponseRedirects($this->url($venue));
+        self::assertSame([30, 60, 90, 150], $this->guestNumbers($venue));
+        $crawler = $this->client->followRedirect();
+        foreach ($numbers as $field => $value) {
+            self::assertSame($value, $crawler->filter('#venue_capacity_'.$field)->attr('value'), $field);
+        }
+        self::assertSame('Mindestens', $crawler->filter('label[for="venue_capacity_capacityMin"]')->text());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>, string, string}> values, field marked, its message
+     */
+    public static function refusedNumbers(): iterable
+    {
+        yield 'minimum above maximum' => [['capacityMin' => '200', 'capacityMax' => '150'], 'capacityMax', 'Die maximale Anzahl Gäste ist kleiner als die minimale.'];
+        yield 'ideal range 100 to 90' => [['capacityMin' => '', 'capacityIdealMin' => '100', 'capacityIdealMax' => '90', 'capacityMax' => '150'], 'capacityIdealMax', '«Ideal für»: «bis» ist kleiner als «von».'];
+        yield 'ideal range 10 to 200' => [['capacityMin' => '', 'capacityIdealMin' => '10', 'capacityIdealMax' => '200', 'capacityMax' => '150'], 'capacityIdealMax', '«Ideal für» muss zwischen der minimalen und der maximalen Anzahl Gäste liegen.'];
+    }
+
+    /**
+     * @param array<string, string> $values
+     */
+    #[DataProvider('refusedNumbers')]
+    public function test_guest_numbers_that_do_not_fit_are_a_422_with_a_sentence(array $values, string $field, string $message): void
+    {
+        $venue = $this->managedVenue($this->logInAsManager());
+        $before = $this->guestNumbers($venue);
+
+        $crawler = $this->post(LocationCard::Capacity, $venue, $values);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSame('true', $crawler->filter('#venue_capacity_'.$field)->attr('aria-invalid'));
+        self::assertStringContainsString($message, $crawler->filter('#venue_capacity_'.$field.'_error')->text());
+        self::assertSame($before, $this->guestNumbers($venue));
+    }
+
     public function test_an_unchanged_save_leaves_no_trace(): void
     {
         $venue = $this->managedVenue($this->logInAsManager());
@@ -169,7 +212,7 @@ final class LocationCardsTest extends WebTestCase
         yield 'package' => [LocationCard::Texts, self::TEXTS_CHANGE, ['package' => 'premium']];
         yield 'award' => [LocationCard::Texts, self::TEXTS_CHANGE, ['award' => 'empfehlung']];
         yield 'the slug of a language' => [LocationCard::Texts, self::TEXTS_CHANGE, ['texts' => ['de' => ['slug' => 'neuer-slug']]]];
-        yield 'minimum' => [LocationCard::Capacity, self::CAPACITY_CHANGE, ['capacityMin' => '10']];
+        yield 'name of the capacity card' => [LocationCard::Capacity, self::CAPACITY_CHANGE, ['name' => 'Neuer Name']];
     }
 
     /**
@@ -354,6 +397,17 @@ final class LocationCardsTest extends WebTestCase
                 SQL,
             [$venue->id()],
         );
+        self::assertIsArray($row);
+
+        return $row;
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function guestNumbers(Venue $venue): array
+    {
+        $row = $this->connection->fetchNumeric('SELECT capacity_min, capacity_ideal_min, capacity_ideal_max, capacity_max FROM venues WHERE id = ?', [$venue->id()]);
         self::assertIsArray($row);
 
         return $row;

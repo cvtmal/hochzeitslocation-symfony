@@ -65,6 +65,8 @@ prices:                               # optional, whole CHF; each field optional
 apero_location: true                  # optional: true or false (default)
 capacity:
   min: 20                             # optional, 1–50000, at most max
+  ideal_min: 60                       # optional, «Ideal für» from; comes with ideal_max, at least min
+  ideal_max: 90                       # optional, «Ideal für» to; at most max; null for both = none
   max: 180                            # required, 1–50000
   standing: 180                       # optional, 1–50000, guests at a standing reception
 address:                              # optional
@@ -198,6 +200,7 @@ faq_entries:                          # optional, at most 20, in display order
 | `prices.corkage` | whole CHF 0–10000000 | Zapfengeld per bottle. Needs `corkage` under `terms.amenity`. |
 | `apero_location` | true, false | Apéro-Location. Missing means `false`. |
 | `capacity.min`, `capacity.max` | 1–50000 | `max` required; `min` ≤ `max`. |
+| `capacity.ideal_min`, `capacity.ideal_max` | 1–50000 or null | «Ideal für». Both or neither; `min` ≤ `ideal_min` ≤ `ideal_max` ≤ `max`. Missing keeps the stored range, null for both clears it. |
 | `capacity.standing` | 1–50000 | The venue's own number; not compared with `max`. |
 | `address.street` | text ≤ 150 | Needs `zip` and `town`. |
 | `address.zip` | `'NNNN'` | Quote it. Any ZIP of the town works, not only the lowest. `zip` and `town` come together. |
@@ -230,7 +233,7 @@ faq_entries:                          # optional, at most 20, in display order
 | `documents[]` | `file` (`.pdf`), `title.<locale>` ≤ 200 | `title.de` is required. |
 | `video` | URL ≤ 500 | YouTube (`youtube.com/watch?v=`, `youtu.be/`, `/embed/`, `/shorts/`) or Vimeo (`vimeo.com/<number>`, `player.vimeo.com/video/<number>`) only, `http://` or `https://`; another host fails the venue. Stored as `https://www.youtube.com/watch?v=<id>` or `https://vimeo.com/<id>`. |
 | `wedding_packages[]` | at most 20; `title` ≤ 120, `price` whole CHF, `price_unit` (`per_guest`, `flat`) required; `content` ≤ 2000, `min_guests` 1–5000 | Order = display order. A per-guest price is at most 10000, a flat one at most 10000000. |
-| `partners[]` | at most 30; `category`, `name` ≤ 120 required; `website` ≤ 500 | Order = display order. Categories: `flowers_decor`, `photography`, `videography`, `officiant`, `dj`, `musicians`, `wedding_planner`. `website` starts with `http://` or `https://`. |
+| `partners[]` | at most 30; `category`, `name` ≤ 120 required; `website` ≤ 500 | Order = display order. Categories: `flowers_decor`, `photography`, `videography`, `officiant`, `dj`, `musicians`, `wedding_planner`, `furniture`. `website` starts with `http://` or `https://`. |
 | `faq_entries[]` | at most 20; `question` ≤ 200 and `answer` ≤ 1000 required | Order = display order. Plain text, not blank; the profile shows them after the generated questions of «Häufige Fragen» (Standard and Premium only). Not translated. |
 
 The wedding facts (`price_level`, `capacity.standing`, `party`,
@@ -238,7 +241,7 @@ The wedding facts (`price_level`, `capacity.standing`, `party`,
 and `party_note`) are all optional. A missing one is unknown
 and the detail page shows nothing for it. Nothing is inferred: set a fact only when the
 venue stated it. The import applies a folder as a whole, so a field omitted on an update
-resets to unknown.
+resets to unknown (exceptions: `package`, `award` and the ideal guest range, see below).
 
 The prices, the video, the three answers and the two lists (#70) follow the same rule:
 omitted means empty, so a field missing on an update is cleared and a missing
@@ -257,7 +260,13 @@ fields of #83: `catering`, `prices.corkage`, `overnight.rooms`, `parking` and
 folder lists the tick as well (`corkage`, `overnight`, `parking` under `terms.amenity`);
 without it the venue fails, e.g. `/parking/spaces: needs parking under terms.amenity`.
 
-`package` and `award` are the one exception (#65): the import changes them only when the
+The ideal guest range (`capacity.ideal_min`, `capacity.ideal_max`, #90) is an exception: a
+folder without the two keys keeps the stored range of an existing venue, also with
+`--overwrite-cms-edits` or `--force`; `null` for both clears it. When the kept range does not
+fit the folder's `min` and `max`, that folder fails and nothing of the venue changes: state
+the two keys, or null for both.
+
+`package` and `award` are the other exception (#65): the import changes them only when the
 key is in the file, each on its own. A new venue without the keys is `free` and has no
 award. An existing venue without them keeps its package and its award, also with
 `--overwrite-cms-edits`, so a paid package never falls back to Gratis through an import.
@@ -281,7 +290,7 @@ removes the ones it wrote itself, see [Generated folders](#generated-folders)):
 | `translations.<locale>.opening_hours`, `.capacity_note` | `/translations/de: Unknown properties: …` | the text at the end of `description` |
 | `terms.suitable_for`, `terms.furniture`, `terms.vendor`, `main_terms.suitable_for` | `/terms: Unknown properties: …` | none (`furniture.chairs`, `.tables` and `vendor.furniture` → `service.furniture_included`; vendors → `partners`) |
 | `rooms[].capacity`, `rooms[].height_m`, `rooms[].floor_material`, `rooms[].seating.seminar`, `.concert`, `seating.apero.min` | `/rooms/0: Unknown properties: …` | `rooms[].seating.banquet` |
-| codes `infrastructure` `shower`, `heating_ventilation`, `kitchen`, `backstage_rooms`, `lectern`; `technology` `interpreting_system`, `tv_screens`; `surroundings` `spa_wellness`, `golf`; `dining` `organic`, `diabetic`, `anything_possible`; `language` `es`, `pt`, `nl`, `cs`, `ru`, `hu`, `ro` | `"<code>" is not an allowed value` | none |
+| codes `infrastructure` `shower`, `heating_ventilation`, `kitchen`, `backstage_rooms`, `lectern`; `technology` `interpreting_system`, `tv_screens`; `surroundings` `spa_wellness`, `golf`; `dining` `anything_possible`; `language` `es`, `pt`, `nl`, `cs`, `ru`, `hu`, `ro` | `"<code>" is not an allowed value` | none |
 | codes `surroundings.barbecue`, `amenity.parking_area` | the same | `dining.grill`, `amenity.parking` |
 | codes `amenity.own_kitchen`, `catering_available`, `external_caterers` | the same | `catering` |
 | a second `terms.usage` code | `/terms/usage:` | one code |
@@ -294,12 +303,12 @@ removes the ones it wrote itself, see [Generated folders](#generated-folders)):
 | `setting` | `river`, `lake`, `countryside`, `mountains`, `city`, `forest` |
 | `kind` (at most three, without the `main_kind`; the same codes are the values of `main_kind`) | `hall`, `restaurant`, `hotel`, `castle`, `farm_barn`, `winery`, `villa`, `ship`, `industrial_loft`, `garden_pavilion`, `mountain_lodge`, `monastery_chapel`, `special` |
 | `style` | `romantic`, `rustic`, `elegant`, `modern`, `industrial`, `historic`, `natural`, `boho`, `vintage` |
-| `infrastructure` | `wifi`, `air_conditioning`, `stage`, `cloakroom` |
+| `infrastructure` | `wifi`, `air_conditioning`, `stage`, `cloakroom`, `own_kitchen` |
 | `technology` | `sound_system`, `projector_screen`, `lighting_system`, `microphone` |
 | `surroundings` | `garden`, `terrace`, `playground`, `outdoor_apero` |
 | `ceremony` | `civil_ceremony`, `free_ceremony`, `church_nearby`, `rain_alternative`, `registry_office`, `chapel`, `free_ceremony_outdoor` |
 | `amenity` | `overnight`, `panorama`, `lake_view`, `dance_floor`, `kids_room`, `outdoor_dining`, `parking`, `corkage`, `wheelchair_access`, `tent`, `dogs_allowed`, `wedding_suite`, `childcare`, `shuttle` |
-| `dining` | `vegetarian`, `vegan`, `gluten_free`, `allergy_friendly`, `halal`, `kosher`, `kids_menu`, `wedding_cake`, `buffet`, `grill`, `drinks_flat_rate` |
+| `dining` | `vegetarian`, `vegan`, `gluten_free`, `allergy_friendly`, `halal`, `kosher`, `kids_menu`, `wedding_cake`, `buffet`, `grill`, `drinks_flat_rate`, `lactose_free`, `organic`, `diabetic`, `no_pork`, `regional_seasonal`, `flying_dinner`, `midnight_snack`, `next_day_brunch` |
 | `usage` (at most one) | `exclusive`, `multiple_weddings`, `wedding_and_regular` |
 | `language` | `de`, `en`, `fr`, `it`, `gsw` |
 | `table_shape` | `round_tables`, `square_tables`, `long_table` |
@@ -369,7 +378,7 @@ make sf c="app:venues:import [path] [--dry-run] [--only=key] [--prune] [--force]
 | `--only=<key>` | Imports one folder. |
 | `--prune` | Unpublishes content venues whose folder is gone (files kept; the folder coming back publishes an unedited venue again). A folder that exists but is invalid is not pruned. A venue edited in the CMS is kept published and listed, unless `--overwrite-cms-edits` is given too. Not combinable with `--only`. |
 | `--force` | Applies every folder even when unchanged (photos are still not regenerated). It never overwrites a venue edited in the CMS. |
-| `--overwrite-cms-edits` | Also applies the folders of venues edited in the CMS since their last import, even when the folder is unchanged, and recreates venues deleted in the CMS (with a new number). **Every CMS edit of those venues is lost**, including photos, rooms and documents added by hand. With `--prune` it also unpublishes edited venues whose folder is gone. |
+| `--overwrite-cms-edits` | Also applies the folders of venues edited in the CMS since their last import, even when the folder is unchanged, and recreates venues deleted in the CMS (with a new number). **Every CMS edit of those venues is lost** (except the package, the award and the ideal guest range, when the folder does not state them), including photos, rooms and documents added by hand. With `--prune` it also unpublishes edited venues whose folder is gone. |
 | `-v` | Also lists the unchanged venues. |
 
 The exit code is `1` when any folder failed (the message lists `<key>: <problem>` for each),

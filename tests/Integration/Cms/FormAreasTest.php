@@ -70,6 +70,9 @@ final class FormAreasTest extends KernelTestCase
             'granted' => 'staff switch: the package was given, not bought (issue #23); no fact of the venue',
         ],
         'capacity' => [
+            'capacityMin' => "/konto's own card for «Gäste Bankett min.», the same column as basics.capacityMin",
+            'capacityIdealMin' => "/konto's own card for «Ideal für», the same column as basics.capacityIdealMin",
+            'capacityIdealMax' => "/konto's own card for «Ideal für», the same column as basics.capacityIdealMax",
             'capacityMax' => "/konto's own card for «Gäste Bankett max.», the same column as basics.capacityMax",
         ],
     ];
@@ -337,7 +340,7 @@ final class FormAreasTest extends KernelTestCase
             $rows[] = ['area' => (int) $number, 'areaName' => $name, 'field' => rtrim($row[1], '*'), 'values' => $values];
         }
         fclose($handle);
-        self::assertCount(93, $rows);
+        self::assertCount(99, $rows);
 
         return $rows;
     }

@@ -98,7 +98,8 @@ The venue aggregate (translations, terms, rooms, photos, documents, regions, pri
 
 **Content import (`app:venues:import`)**
 
-- It reads `<CONTENT_ROOT>/venues/<key>/`. `content/` is git-ignored: never commit or quote it. Format: `docs/content-format.md` and its schema. A new field needs the schema, `ContentReader`, the handler and the docs. Omitted = cleared, except `package` and `award`, which keep the stored value.
+- It reads `<CONTENT_ROOT>/venues/<key>/`. `content/` is git-ignored: never commit or quote it. Format: `docs/content-format.md` and its schema. A new field needs the schema, `ContentReader`, the handler and the docs. Omitted = cleared, except `package`, `award` and the ideal range (`capacity.ideal_min`/`ideal_max`, null for both clears it), which keep the stored value.
+- `CapacityRange::check()` is the one rule for minimum ≤ ideal range ≤ maximum: `ChangeVenueBasics`, `ChangeVenueCapacity` and the import call it, and two CHECKs repeat it in the database. The ideal range is two numbers or none.
 - Raising `ContentFormat::VERSION` changes every hash, so the next import applies every folder again.
 - One transaction per folder; `ContentReader` validates everything before any write; an unchanged hash skips the venue.
 - Import guard (S8): a venue with `cms_edited_at` is skipped whole, also under `--force` and `--prune`, and a tombstoned key is not recreated. `--overwrite-cms-edits` replaces staff work: never put it in a deploy script.

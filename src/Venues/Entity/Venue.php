@@ -120,6 +120,13 @@ class Venue
     #[ORM\Column(type: Types::INTEGER)]
     private int $capacityMax;
 
+    /** The guests the venue suits best: both numbers or none, inside minimum and maximum (#90). */
+    #[ORM\Column(type: Types::INTEGER, nullable: true)]
+    private ?int $capacityIdealMin = null;
+
+    #[ORM\Column(type: Types::INTEGER, nullable: true)]
+    private ?int $capacityIdealMax = null;
+
     #[ORM\Column(type: Types::STRING, length: 150, nullable: true)]
     private ?string $street;
 
@@ -392,10 +399,12 @@ class Venue
         $this->touch();
     }
 
-    public function changeCapacity(int $max, ?int $min): void
+    public function changeCapacity(int $max, ?int $min, ?int $idealMin, ?int $idealMax): void
     {
         $this->capacityMax = $max;
         $this->capacityMin = $min;
+        $this->capacityIdealMin = $idealMin;
+        $this->capacityIdealMax = $idealMax;
         $this->touch();
     }
 
@@ -708,6 +717,16 @@ class Venue
     public function capacityMax(): int
     {
         return $this->capacityMax;
+    }
+
+    public function capacityIdealMin(): ?int
+    {
+        return $this->capacityIdealMin;
+    }
+
+    public function capacityIdealMax(): ?int
+    {
+        return $this->capacityIdealMax;
     }
 
     public function street(): ?string

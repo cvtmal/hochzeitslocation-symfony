@@ -78,7 +78,8 @@ final class StruckFieldsTest extends KernelTestCase
             ['ownCatering'],
             [],
         )];
-        yield 'line 111 Essen: Bio, Diabetiker, Alles möglich' => [self::line(['dining.organic', 'dining.diabetic', 'dining.anything_possible'], [], [], [])];
+        // Bio and Diabetiker came back with R-68 (#90); «Alles möglich» is a button there, never a stored code.
+        yield 'line 111 Essen: Alles möglich' => [self::line(['dining.anything_possible'], [], [], [])];
         yield 'line 112 Räume: Seminar, Konzert, Raumhöhe, Bodenbelag' => [self::line(
             [],
             ['rooms.capacity_seminar_min', 'rooms.capacity_seminar_max', 'rooms.capacity_concert_min', 'rooms.capacity_concert_max', 'rooms.height_m', 'rooms.floor_material', 'venues.max_room_height_m'],

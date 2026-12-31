@@ -45,6 +45,7 @@ Back-office screens for venues, photos, rooms, documents, text blocks, landing p
 - The address card has a nameless hidden default submit before "Ortsmitte übernehmen", or Enter would press it. The town lookup reads Geo's `PlaceLookup`, no external call.
 - List cards (wedding packages, partners, FAQ) use fixed row children (stored + 3 blank, up to the maximum), no `CollectionType` and no JS. A blank row is skipped, a partly filled one is a field error.
 - **Merkmale:** the card cannot be saved without a Haupt-Art (422), published or not, on `/konto` too. At most three further kinds, without the Haupt-Art. `VenueTermsData::GROUPS` and `VenueWeddingData::GROUPS` must equal their handlers' `GROUPS`.
+- **«Alles möglich»** above the Essen chips ticks `VenueWeddingData::DIET_CODES` in the browser and is never stored; without JS it stays hidden.
 - `TermChoices::add()` renders a term group; above `COLLAPSE_ABOVE` options it becomes a `<details>`. A single choice has "Keine Angabe" with the value `''`.
 - **Instagram:** an old stored value that names no profile stays as it is when sent back unchanged; only a changed value is checked, so an untouched field never blocks the card.
 - **Google:** the rating switch shows only with a stored place ID. Google's element never loads in the previews, which keep the back-office CSP. A save does not stamp `cms_edited_at`.

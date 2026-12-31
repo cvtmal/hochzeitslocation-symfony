@@ -392,6 +392,23 @@ final class VenueDetailQueryTest extends KernelTestCase
         self::assertNotNull($detail->lat, 'the coordinates stay; the page decides what to show');
     }
 
+    /** #90: a Gratis venue shows its ideal guest range as a paid one does (D3). */
+    public function test_the_ideal_range_is_read_on_a_gratis_venue(): void
+    {
+        $venue = DetailVenues::minimal();
+        $without = $this->query->detail($venue->number(), 'de');
+        $venue->changeCapacity(150, 30, 60, 90);
+        $this->em->flush();
+        $with = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($without);
+        self::assertSame(Package::Free, $without->package);
+        self::assertNull($without->capacityIdealMin);
+        self::assertNull($without->capacityIdealMax);
+        self::assertNotNull($with);
+        self::assertSame([30, 60, 90, 150], [$with->capacityMin, $with->capacityIdealMin, $with->capacityIdealMax, $with->capacityMax]);
+    }
+
     public function test_a_minimal_venue_has_empty_sections(): void
     {
         $venue = DetailVenues::minimal();

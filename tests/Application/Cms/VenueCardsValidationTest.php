@@ -38,6 +38,11 @@ final class VenueCardsValidationTest extends WebTestCase
         yield 'capacity max 50001' => ['venue_basics', ['capacityMax' => '50001'], '#venue_basics_capacityMax'];
         yield 'capacity min 0' => ['venue_basics', ['capacityMin' => '0'], '#venue_basics_capacityMin'];
         yield 'capacity min above max' => ['venue_basics', ['capacityMin' => '400'], '#venue_basics_capacityMax'];
+        yield 'ideal range 100 to 90 (#90)' => ['venue_basics', ['capacityIdealMin' => '100', 'capacityIdealMax' => '90'], '#venue_basics_capacityIdealMax'];
+        yield 'ideal range above the maximum' => ['venue_basics', ['capacityIdealMin' => '60', 'capacityIdealMax' => '400'], '#venue_basics_capacityIdealMax'];
+        yield 'ideal range below the minimum of 50' => ['venue_basics', ['capacityIdealMin' => '10', 'capacityIdealMax' => '90'], '#venue_basics_capacityIdealMin'];
+        yield 'ideal range without an end' => ['venue_basics', ['capacityIdealMin' => '60'], '#venue_basics_capacityIdealMax'];
+        yield 'ideal range from 0' => ['venue_basics', ['capacityIdealMin' => '0', 'capacityIdealMax' => '90'], '#venue_basics_capacityIdealMin'];
         yield 'name too long' => ['venue_basics', ['name' => $long(151)], '#venue_basics_name'];
         yield 'slug with capitals' => ['venue_basics', ['slug' => 'Schloss-Seeblick'], '#venue_basics_slug'];
         yield 'slug too long' => ['venue_basics', ['slug' => $long(161)], '#venue_basics_slug'];
@@ -159,6 +164,7 @@ final class VenueCardsValidationTest extends WebTestCase
         yield 'wedding packages' => ['venue_wedding_packages', ['rows][0][title' => 'Ganztag', 'rows][0][price' => '185', 'rows][0][priceUnit' => 'per_guest'], 'SELECT title FROM venue_wedding_packages WHERE venue_id = ?', 'Ganztag', '#venue_wedding_packages_rows_0_title'];
         yield 'story' => ['venue_story', ['videoUrl' => 'https://vimeo.com/123'], 'SELECT video_url FROM venues WHERE id = ?', 'https://vimeo.com/123', '#venue_story_videoUrl'];
         yield 'partners' => ['venue_partners', ['rows][0][name' => 'DJ Beat', 'rows][0][category' => 'dj'], 'SELECT name FROM venue_partners WHERE venue_id = ?', 'DJ Beat', '#venue_partners_rows_0_name'];
+        yield 'furniture partner (#90)' => ['venue_partners', ['rows][0][category' => 'furniture', 'rows][0][name' => 'Tisch und Stuhl'], 'SELECT category FROM venue_partners WHERE venue_id = ?', 'furniture', '#venue_partners_rows_0_category'];
         yield 'hotel nearby' => ['venue_wedding', ['hotelNearbyKm' => '3.5'], 'SELECT hotel_nearby_km::text FROM venues WHERE id = ?', '3.5', '#venue_wedding_hotelNearbyKm'];
         yield 'billing' => ['venue_billing', ['legalName' => 'Seeblick Gastro AG'], 'SELECT legal_name FROM venues WHERE id = ?', 'Seeblick Gastro AG', '#venue_billing_legalName'];
         yield 'billing address' => ['venue_billing', ['billingAddress' => 'Postfach 12, 8001 Zürich'], 'SELECT billing_address FROM venues WHERE id = ?', 'Postfach 12, 8001 Zürich', '#venue_billing_billingAddress'];
@@ -192,6 +198,46 @@ final class VenueCardsValidationTest extends WebTestCase
             'venue_wedding' => 'usage' === array_key_first($values) ? 'checked' : array_values($values)[0],
             default => array_values($values)[0],
         }, $shown);
+    }
+
+    public function test_minimum_ideal_range_and_maximum_are_stored_and_shown(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = $this->venue();
+        $numbers = ['capacityMin' => '30', 'capacityIdealMin' => '60', 'capacityIdealMax' => '90', 'capacityMax' => '150'];
+
+        $this->post($venue, 'venue_basics', $numbers);
+
+        self::assertResponseRedirects();
+        self::assertSame([30, 60, 90, 150], $this->connection->fetchNumeric('SELECT capacity_min, capacity_ideal_min, capacity_ideal_max, capacity_max FROM venues WHERE id = ?', [$venue->id()]));
+        $crawler = $this->client->followRedirect();
+        foreach ($numbers as $field => $value) {
+            self::assertSame($value, $crawler->filter('#venue_basics_'.$field)->attr('value'), $field);
+        }
+    }
+
+    /** #90: the eight new food options and «Eigene Küche» are chips like the others. */
+    public function test_the_new_food_options_and_the_own_kitchen_are_stored_and_shown(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = $this->venue();
+
+        foreach ([
+            ['venue_wedding', 'dining', ['diabetic', 'flying_dinner', 'lactose_free', 'midnight_snack', 'next_day_brunch', 'no_pork', 'organic', 'regional_seasonal']],
+            ['venue_terms', 'infrastructure', ['own_kitchen']],
+        ] as [$formName, $group, $codes]) {
+            $form = $this->client->request('GET', '/admin/locations/'.$venue->number())->filter('form[name="'.$formName.'"]')->form();
+            $shown = $form->getPhpValues()[$formName];
+            \assert(\is_array($shown));
+            $this->client->request('POST', $form->getUri(), [$formName => [$group => $codes] + $shown]);
+
+            self::assertResponseRedirects();
+            self::assertSame($codes, $this->connection->fetchFirstColumn('SELECT term_code FROM venue_terms WHERE venue_id = ? AND term_group = ? ORDER BY term_code', [$venue->id(), $group]));
+            $crawler = $this->client->followRedirect();
+            foreach ($codes as $code) {
+                self::assertSame('checked', $crawler->filter('input[name="'.$formName.'['.$group.'][]"][value="'.$code.'"]')->attr('checked'), $code);
+            }
+        }
     }
 
     /**

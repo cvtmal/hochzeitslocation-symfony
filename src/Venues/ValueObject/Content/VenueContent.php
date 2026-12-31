@@ -49,6 +49,10 @@ final readonly class VenueContent
         public VenueStatus $status,
         public int $capacityMax,
         public ?int $capacityMin,
+        public ?int $capacityIdealMin,
+        public ?int $capacityIdealMax,
+        /** The folder names the ideal range, null for "none" included; without the keys the import keeps the stored one. */
+        public bool $statesCapacityIdeal,
         public ?string $street,
         public ?string $zip,
         public ?string $townName,

@@ -114,8 +114,9 @@ final class VenueKindsMigrationTest extends KernelTestCase
         $this->connection->executeStatement("DELETE FROM content_blocks WHERE key LIKE 'landing.building.%'");
         // The vocabulary of this migration's time: #79 (Version20261213150938) added three groups and terms
         // after it, which its down() check would refuse; #83 (Version20261213180346) added
-        // `service.furniture_included`, which goes with the group `service`.
-        $this->connection->executeStatement("DELETE FROM taxonomy_terms WHERE term_group IN ('table_shape', 'rules', 'service') OR (term_group, code) IN (('ceremony', 'free_ceremony_outdoor'), ('amenity', 'dogs_allowed'), ('amenity', 'wedding_suite'), ('amenity', 'childcare'), ('amenity', 'shuttle'), ('dining', 'drinks_flat_rate'), ('surroundings', 'outdoor_apero'), ('technology', 'microphone'))");
+        // `service.furniture_included`, which goes with the group `service`; #90 added eight `dining` terms and
+        // `infrastructure.own_kitchen`.
+        $this->connection->executeStatement("DELETE FROM taxonomy_terms WHERE term_group IN ('table_shape', 'rules', 'service') OR (term_group, code) IN (('ceremony', 'free_ceremony_outdoor'), ('amenity', 'dogs_allowed'), ('amenity', 'wedding_suite'), ('amenity', 'childcare'), ('amenity', 'shuttle'), ('dining', 'drinks_flat_rate'), ('surroundings', 'outdoor_apero'), ('technology', 'microphone'), ('dining', 'lactose_free'), ('dining', 'organic'), ('dining', 'diabetic'), ('dining', 'no_pork'), ('dining', 'regional_seasonal'), ('dining', 'flying_dinner'), ('dining', 'midnight_snack'), ('dining', 'next_day_brunch'), ('infrastructure', 'own_kitchen'))");
     }
 
     protected function tearDown(): void

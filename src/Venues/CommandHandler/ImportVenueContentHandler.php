@@ -8,6 +8,7 @@ use App\Geo\Entity\Canton;
 use App\Geo\Entity\Town;
 use App\Media\MediaPublisher;
 use App\Shared\Messenger\CommandHandlerInterface;
+use App\Venues\CapacityRange;
 use App\Venues\Command\AssignVenueRegions;
 use App\Venues\Command\ImportVenueContent;
 use App\Venues\Command\PurgeVenueCache;
@@ -27,6 +28,7 @@ use App\Venues\Entity\VenueTerm;
 use App\Venues\Entity\VenueTranslation;
 use App\Venues\Exception\InvalidContent;
 use App\Venues\Exception\UnresolvedTown;
+use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\FaqEntrySet;
 use App\Venues\PartnerSet;
 use App\Venues\PhotoPipeline;
@@ -141,6 +143,16 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
                 $exception->isAmbiguous()
                     ? \sprintf('/address: ambiguous town "%s" (%d towns); add address.canton', $exception->place(), $exception->townCount())
                     : \sprintf('/address: unknown town "%s"', $exception->place()),
+            ]);
+        }
+
+        [$idealMin, $idealMax] = self::idealRange($content, $venue);
+        try {
+            CapacityRange::check($content->capacityMin, $idealMin, $idealMax, $content->capacityMax);
+        } catch (VenueRuleViolation) {
+            // The reader checked what the folder states, so only a range the venue keeps gets here.
+            return VenueImportOutcome::failed($content->key, $command->dryRun, [
+                \sprintf('/capacity: the stored ideal range (%d–%d) does not fit min and max; state ideal_min and ideal_max, or null for both', $idealMin, $idealMax),
             ]);
         }
 
@@ -371,8 +383,22 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
             : VenueImportOutcome::updated($content->key, false, \count($photoPlan['new']), \count($photoPlan['removed']), \count($documentPlan['new']), \count($documentPlan['removed']));
     }
 
+    /**
+     * The ideal range after the import: the folder's when it names the keys (null for both clears it), else the one the
+     * venue has, also under --overwrite-cms-edits (#90).
+     *
+     * @return array{int|null, int|null}
+     */
+    private static function idealRange(VenueContent $content, ?Venue $venue): array
+    {
+        return $content->statesCapacityIdeal || null === $venue
+            ? [$content->capacityIdealMin, $content->capacityIdealMax]
+            : [$venue->capacityIdealMin(), $venue->capacityIdealMax()];
+    }
+
     private function applyVenueFields(VenueContent $content, ?Venue $venue, ?Town $town): Venue
     {
+        [$idealMin, $idealMax] = self::idealRange($content, $venue);
         // The code passed the schema's enum, so the reference can never miss the FK.
         $canton = null === $town && null !== $content->cantonCode ? $this->em->getReference(Canton::class, $content->cantonCode) : null;
 
@@ -382,10 +408,10 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
         } else {
             $venue->rename($content->name);
             VenueStatus::Published === $content->status ? $venue->publish() : $venue->unpublish();
-            $venue->changeCapacity($content->capacityMax, $content->capacityMin);
             // A folder's coordinates are the venue's own point, so a town centre set in the CMS goes.
             $venue->relocate($town, $content->zip, $content->street, $content->lat, $content->lng, $canton, coordinatesFromTown: false);
         }
+        $venue->changeCapacity($content->capacityMax, $content->capacityMin, $idealMin, $idealMax);
         // A key the folder leaves out changes nothing (D10): a new venue stays Gratis without an award, an existing
         // one keeps what staff or a deal set, also under --overwrite-cms-edits. No PaidPackageSet either: the
         // import is not a sale. A granted package (issue #23) stays granted unless the folder names another one.

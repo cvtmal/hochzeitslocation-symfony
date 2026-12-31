@@ -28,8 +28,8 @@ final class TermOptionsQueryTest extends KernelTestCase
         $byGroup = $this->query->byGroup();
 
         self::assertSame(array_map(static fn (TermGroup $group): string => $group->value, TermGroup::cases()), array_keys($byGroup));
-        // 91 since #85 (TaxonomyTermsTest).
-        self::assertSame(91, array_sum(array_map(\count(...), $byGroup)));
+        // 100 since #90 (TaxonomyTermsTest).
+        self::assertSame(100, array_sum(array_map(\count(...), $byGroup)));
     }
 
     public function test_each_group_is_in_position_order(): void

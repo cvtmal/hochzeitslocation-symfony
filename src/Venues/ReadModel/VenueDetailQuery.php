@@ -164,7 +164,7 @@ final class VenueDetailQuery
         $row = $this->connection->fetchAssociative(
             <<<SQL
                 SELECT v.id, v.number, v.name, v.package, v.award, v.main_kind, v.apero_location,
-                    v.capacity_min, v.capacity_max, v.street, v.zip,
+                    v.capacity_min, v.capacity_max, v.capacity_ideal_min, v.capacity_ideal_max, v.street, v.zip,
                     tw.name AS town_name, v.canton_code, v.lat, v.lng,
                     v.distance_station_km, v.station_name, v.distance_highway_km, v.highway_name,
                     v.distance_airport_km, v.airport_name,
@@ -233,6 +233,8 @@ final class VenueDetailQuery
         \assert(null === $row['region'] || \is_string($row['region']));
         \assert(\is_int($row['capacity_max']));
         \assert(null === $row['capacity_min'] || \is_int($row['capacity_min']));
+        \assert(null === $row['capacity_ideal_min'] || \is_int($row['capacity_ideal_min']));
+        \assert(null === $row['capacity_ideal_max'] || \is_int($row['capacity_ideal_max']));
         \assert(\is_bool($row['has_phone']));
         \assert(\is_string($row['terms']));
         \assert(\is_string($row['documents']));
@@ -285,6 +287,8 @@ final class VenueDetailQuery
             lng: self::nullableFloat($row['lng']),
             capacityMin: $row['capacity_min'],
             capacityMax: $row['capacity_max'],
+            capacityIdealMin: $row['capacity_ideal_min'],
+            capacityIdealMax: $row['capacity_ideal_max'],
             mainKind: $mainKind,
             mainSetting: $mainSetting,
             factGroups: $factGroups,

@@ -24,7 +24,7 @@ final class KnownTermsQueryTest extends KernelTestCase
     {
         $terms = $this->query->all();
 
-        self::assertSame(91, $terms->count()); // 149 until #83 deleted the struck codes and groups, 92 until #85 deleted amenity.public_transport
+        self::assertSame(100, $terms->count()); // 149 until #83 deleted the struck codes and groups, 92 until #85 deleted amenity.public_transport, 91 until #90 added nine
         self::assertTrue($terms->has(TermGroup::Setting, 'lake'));
         self::assertTrue($terms->has(TermGroup::Infrastructure, 'wifi'));
         self::assertFalse($terms->has(TermGroup::Infrastructure, 'lake'));

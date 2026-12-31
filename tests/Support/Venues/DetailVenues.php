@@ -172,6 +172,32 @@ final class DetailVenues
         return $venue;
     }
 
+    /** The food options of #90 in list order, code => German label. */
+    public const array FOOD_LABELS = [
+        'lactose_free' => 'Laktosefrei',
+        'organic' => 'Bio',
+        'diabetic' => 'Diabetiker',
+        'no_pork' => 'Ohne Schweinefleisch',
+        'regional_seasonal' => 'Regional und saisonal',
+        'flying_dinner' => 'Flying Dinner / Fingerfood',
+        'midnight_snack' => 'Mitternachtssnack',
+        'next_day_brunch' => 'Brunch am Tag danach',
+    ];
+
+    /**
+     * Gives a venue the food options of #90 (FOOD_LABELS), «Eigene Küche» and the «Mobiliar» partner Stuhl und Tisch.
+     */
+    public static function withFoodAndFurniture(EntityManagerInterface $em, Venue $venue): Venue
+    {
+        foreach (array_keys(self::FOOD_LABELS) as $code) {
+            VenueTermFactory::new()->term(TermGroup::Dining, $code)->create(['venue' => $venue]);
+        }
+        VenueTermFactory::new()->term(TermGroup::Infrastructure, 'own_kitchen')->create(['venue' => $venue]);
+        $em->getConnection()->insert('venue_partners', ['id' => EntityId::generate(), 'venue_id' => $venue->id(), 'position' => 1, 'category' => 'furniture', 'name' => 'Stuhl und Tisch', 'website' => null]);
+
+        return $venue;
+    }
+
     public const BILLING_NAME = 'Seeblick Betriebs AG';
     public const BILLING_ADDRESS = "Seeblick Betriebs AG\nPostfach 4711\n8001 Zürich";
 

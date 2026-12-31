@@ -710,3 +710,8 @@ location:
             catering: Catering
     basics:
         name: Name der Location
+        capacity_min: Mindestens
+        capacity_ideal_min: 'Ideal für: von'
+        capacity_ideal_max: 'Ideal für: bis'
+        capacity_max: Höchstens
+        capacity_max_help: 'Gäste am Bankett, sitzend.'

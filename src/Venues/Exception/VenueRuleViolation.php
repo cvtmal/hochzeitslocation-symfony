@@ -227,6 +227,26 @@ final class VenueRuleViolation extends DomainException
         return new self('venue.error.more_than_one_usage', 'usage');
     }
 
+    public static function capacityRange(): self
+    {
+        return new self('venue.error.capacity_range', 'capacityMax');
+    }
+
+    public static function capacityIdealIncomplete(string $emptyField): self
+    {
+        return new self('venue.error.capacity_ideal_incomplete', $emptyField);
+    }
+
+    public static function capacityIdealRange(): self
+    {
+        return new self('venue.error.capacity_ideal_range', 'capacityIdealMax');
+    }
+
+    public static function capacityIdealOutside(string $field): self
+    {
+        return new self('venue.error.capacity_ideal_outside', $field);
+    }
+
     /**
      * The bus wraps what a handler throws. Returns the rule violation inside, or rethrows the original.
      */
@@ -273,6 +293,10 @@ final class VenueRuleViolation extends DomainException
             self::offerPeriod(),
             self::parkingFreeWithoutParking(),
             self::moreThanOneUsage(),
+            self::capacityRange(),
+            self::capacityIdealIncomplete('capacityIdealMax'),
+            self::capacityIdealRange(),
+            self::capacityIdealOutside('capacityIdealMin'),
         ];
     }
 

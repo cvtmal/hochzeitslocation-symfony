@@ -79,7 +79,7 @@ use function Zenstruck\Foundry\Persistence\save;
  *   second wedding-facts venue answers the three questions, and the Premium ones among them
  *   have a video. All of it draws from a seeded RNG of its own (PRICE_SEED), so the terms
  *   above keep their draws.
- * - Ausstattung (#79): the older draws run on the vocabulary without the #79 codes
+ * - Ausstattung (#79): the older draws run on the vocabulary without the #79 and #90 codes
  *   (AUSSTATTUNG_CODES), so no venue moved. Then, from a seeded RNG of its own
  *   (AUSSTATTUNG_SEED), the wedding-facts venues get picks of the groups table_shape, rules and
  *   service, and index-based shares get the #79 codes of the older groups (Hund erlaubt on a
@@ -87,6 +87,8 @@ use function Zenstruck\Foundry\Persistence\save;
  *   (some venues with prices), a hotel distance, a curfew extension (some venues with a curfew)
  *   and, on paid venues, an offer (some of them long expired). Mikrofon and Platz für Apéro draussen
  *   go to every fifth and seventh venue of all 60.
+ * - Ideal guest range, food options and «Eigene Küche» (#90): index-based, no draw. Every third venue with a
+ *   minimum has an ideal range inside its capacity.
  * - Form cleanup (#83): no struck field, group or code is written; the summary is at most 160
  *   characters; a room has a banquet range (the first room's maximum is the venue's), sometimes an
  *   apéro maximum and daylight. Index-based shares of the wedding-facts venues get each catering
@@ -131,7 +133,7 @@ final class DemoStory extends Story
     /** The RNG of the #79 term groups, apart from every earlier RNG. */
     private const AUSSTATTUNG_SEED = 20261214;
     /**
-     * The codes #79 added to older groups. The draws of #4–#70 skip them, so the demo venues keep
+     * The codes #79 and #90 added to older groups. The draws of #4–#70 skip them, so the demo venues keep
      * their terms; createAusstattung() hands them out.
      */
     private const AUSSTATTUNG_CODES = [
@@ -139,7 +141,8 @@ final class DemoStory extends Story
         'surroundings' => ['outdoor_apero'],
         'ceremony' => ['free_ceremony_outdoor'],
         'amenity' => ['dogs_allowed', 'wedding_suite', 'childcare', 'shuttle'],
-        'dining' => ['drinks_flat_rate'],
+        'dining' => ['drinks_flat_rate', 'lactose_free', 'organic', 'diabetic', 'no_pork', 'regional_seasonal', 'flying_dinner', 'midnight_snack', 'next_day_brunch'],
+        'infrastructure' => ['own_kitchen'],
     ];
     /** The #79 groups the wedding-facts venues pick from, with the most picks of each. */
     private const AUSSTATTUNG_GROUPS = ['table_shape' => 2, 'rules' => 3, 'service' => 2];
@@ -469,6 +472,12 @@ final class DemoStory extends Story
             if (3 === $i % 7) {
                 $add($venue, 'surroundings.outdoor_apero');
             }
+            $min = $venue->capacityMin();
+            if (0 === $i % 3 && null !== $min) {
+                $max = $venue->capacityMax();
+                $quarter = intdiv($max - $min, 4);
+                $venue->changeCapacity($max, $min, $min + $quarter, $max - $quarter);
+            }
             if (0 !== $i % 2) {
                 continue;
             }
@@ -487,6 +496,15 @@ final class DemoStory extends Story
                 'amenity.childcare' => 3 === $step % 6,
                 'amenity.shuttle' => 4 === $step % 7,
                 'dining.drinks_flat_rate' => 1 === $step % 3,
+                'dining.lactose_free' => 0 === $step % 4,
+                'dining.organic' => 1 === $step % 5,
+                'dining.diabetic' => 0 === $step % 8,
+                'dining.no_pork' => 4 === $step % 8,
+                'dining.regional_seasonal' => 0 === $step % 3,
+                'dining.flying_dinner' => 1 === $step % 6,
+                'dining.midnight_snack' => 0 === $step % 5,
+                'dining.next_day_brunch' => 1 === $step % 7,
+                'infrastructure.own_kitchen' => 0 === $step % 3,
             ] as $key => $has) {
                 if ($has) {
                     $add($venue, $key);

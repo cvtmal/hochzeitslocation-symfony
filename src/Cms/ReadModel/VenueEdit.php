@@ -57,6 +57,8 @@ final readonly class VenueEdit
         public VenueHeader $header,
         public string $loadedAt,
         public ?int $capacityMin,
+        public ?int $capacityIdealMin,
+        public ?int $capacityIdealMax,
         public int $capacityMax,
         public ?string $town,
         public ?string $cantonCode,

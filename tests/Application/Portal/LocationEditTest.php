@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Application\Portal;
 
+use App\Cms\Form\VenueWeddingData;
 use App\Factory\PortalVenueAccessFactory;
 use App\Portal\ValueObject\LocationCard;
 use App\Tests\Integration\Geo\ImportsTownDataset;
@@ -139,6 +140,22 @@ final class LocationEditTest extends WebTestCase
         self::assertSame([null, null, null, null], $collapsible->each(static fn (Crawler $group): ?string => $group->attr('open')));
         self::assertSame('nichts ausgewählt', $collapsible->filter('.field__summary-count')->first()->text());
         self::assertNotNull($crawler->filter('#venue_terms_setting')->closest('fieldset.field--group'));
+    }
+
+    public function test_the_essen_chips_carry_the_button_that_ticks_every_diet(): void
+    {
+        $crawler = $this->client->request('GET', $this->url($this->managedVenue()));
+
+        self::assertResponseIsSuccessful();
+        $field = $crawler->filter('#venue_wedding_dining')->closest('.field');
+        self::assertNotNull($field);
+        $button = $field->filter('button[type="button"][hidden][data-tick-values]');
+        self::assertCount(1, $button);
+        self::assertSame('Alles möglich', $button->text());
+        self::assertSame(VenueWeddingData::DIET_CODES, explode(' ', (string) $button->attr('data-tick-values')));
+        foreach (VenueWeddingData::DIET_CODES as $code) {
+            self::assertCount(1, $field->filter('input[type="checkbox"][value="'.$code.'"]'), $code);
+        }
     }
 
     private function managedVenue(): Venue

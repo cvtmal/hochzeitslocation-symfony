@@ -204,6 +204,24 @@
                     "description": "Fewest guests (1–50000); at most max.",
                     "maximum": 50000
                 },
+                "ideal_min": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 50000,
+                    "description": "Ideal für, from (1–50000); at least min. Comes with ideal_max. Missing = no change for an existing venue; null for both = none."
+                },
+                "ideal_max": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 50000,
+                    "description": "Ideal für, to (1–50000); at least ideal_min, at most max. Comes with ideal_min; see there for missing and null."
+                },
                 "max": {
                     "type": "integer",
                     "minimum": 1,
@@ -558,7 +576,8 @@
                             "wifi",
                             "air_conditioning",
                             "stage",
-                            "cloakroom"
+                            "cloakroom",
+                            "own_kitchen"
                         ]
                     }
                 },
@@ -648,7 +667,15 @@
                             "wedding_cake",
                             "buffet",
                             "grill",
-                            "drinks_flat_rate"
+                            "drinks_flat_rate",
+                            "lactose_free",
+                            "organic",
+                            "diabetic",
+                            "no_pork",
+                            "regional_seasonal",
+                            "flying_dinner",
+                            "midnight_snack",
+                            "next_day_brunch"
                         ]
                     }
                 },
@@ -1054,7 +1081,8 @@
                             "officiant",
                             "dj",
                             "musicians",
-                            "wedding_planner"
+                            "wedding_planner",
+                            "furniture"
                         ],
                         "type": "string",
                         "description": "Kind of service."

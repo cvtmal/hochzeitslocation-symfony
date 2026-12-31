@@ -73,7 +73,7 @@ final class VenueEditQueryTest extends KernelTestCase
 
         self::assertSame($venue->number(), $edit->number());
         self::assertSame((string) $this->connection->fetchOne('SELECT EXTRACT(EPOCH FROM updated_at)::bigint FROM venues WHERE id = ?', [$venue->id()]), $edit->loadedAt);
-        self::assertSame([50, 300], [$edit->capacityMin, $edit->capacityMax]);
+        self::assertSame([50, null, null, 300], [$edit->capacityMin, $edit->capacityIdealMin, $edit->capacityIdealMax, $edit->capacityMax]);
         self::assertSame('8001 Zürich', $edit->town);
         self::assertSame('zh', $edit->cantonCode);
         self::assertSame(['47.366512', '8.548023'], [$edit->lat, $edit->lng]);

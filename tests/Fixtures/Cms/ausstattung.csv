@@ -14,6 +14,7 @@ Bereich,Feld,Typ,Werte / Optionen,Suchfilter,Sichtbar ab Paket,Herkunft,Änderun
 1 Grunddaten,Sprachen des Teams,Mehrfach,Deutsch · Schweizerdeutsch · Französisch · Italienisch · Englisch,nein,Standard,heute,gekürzt (heute 12 Sprachen)
 2 Kapazität und Räume,Gäste Bankett max.*,Zahl,,ja (bis 50 / 100 / 150 / über 150),Gratis,"alt, heute («sitzend»)",umbenannt
 2 Kapazität und Räume,Gäste Bankett min.,Zahl,,nein,Gratis,heute,behalten
+2 Kapazität und Räume,Ideal für,Zahl,von–bis,nein,Gratis,neu,neu
 2 Kapazität und Räume,Gäste Apéro max.,Zahl,,nein,Gratis,"alt, heute («stehend»)",umbenannt
 2 Kapazität und Räume,Räume,Liste,"je Raum: Name, Beschreibung, Fläche m², Bankett min./max., Apéro max., Tageslicht ja/nein",nein,Standard,"heute, eventlokale","vereinfacht (ohne Seminar, Konzert, Raumhöhe, Boden)"
 2 Kapazität und Räume,Tischformen,Mehrfach,Runde Tische · Eckige Tische · Lange Tafel,nein,Standard,h-l.info,neu
@@ -41,7 +42,11 @@ Bereich,Feld,Typ,Werte / Optionen,Suchfilter,Sichtbar ab Paket,Herkunft,Änderun
 5 Essen und Getränke,Eigene Hochzeitstorte erlaubt,Checkbox,,nein,Gratis,"alt («Torte»), heute",umbenannt
 5 Essen und Getränke,Buffet möglich,Checkbox,,nein,Gratis,"alt, heute, h-l.info",behalten
 5 Essen und Getränke,Grill / BBQ,Checkbox,,nein,Gratis,"alt, heute",nur noch hier (heute doppelt)
-5 Essen und Getränke,Ernährung,Mehrfach,Vegetarisch · Vegan · Glutenfrei · Allergien · Halal · Koscher,"ja (halal, koscher, vegan)",Gratis,"alt, heute","gekürzt (ohne Bio, Diabetiker, «alles möglich»)"
+5 Essen und Getränke,Regional und saisonal,Checkbox,,nein,Gratis,neu,neu
+5 Essen und Getränke,Flying Dinner / Fingerfood,Checkbox,,nein,Gratis,neu,neu
+5 Essen und Getränke,Mitternachtssnack,Checkbox,,nein,Gratis,neu,neu
+5 Essen und Getränke,Brunch am Tag danach,Checkbox,,nein,Gratis,neu,neu
+5 Essen und Getränke,Ernährung,Mehrfach,Vegetarisch · Vegan · Glutenfrei · Allergien · Halal · Koscher · Laktosefrei · Bio · Diabetiker · Ohne Schweinefleisch,"ja (halal, koscher, vegan)",Gratis,"alt, heute","«alles möglich» ist ein Knopf, kein Wert"
 5 Essen und Getränke,Kindermenü,Checkbox,,nein,Gratis,heute,behalten
 6 Preise,Saalmiete von–bis,2 Zahlen (CHF),leer = keine Saalmiete,nein,Standard,Bridebook,neu
 6 Preise,Menü ab pro Gast,Zahl (CHF),,ja (Budgetfilter),Standard,"h-l.info, WeddyPlace, Bridebook",neu
@@ -71,6 +76,7 @@ Bereich,Feld,Typ,Werte / Optionen,Suchfilter,Sichtbar ab Paket,Herkunft,Änderun
 10 Technik und Ausstattung,WLAN,Checkbox,,nein,Gratis,heute,behalten
 10 Technik und Ausstattung,Klimaanlage,Checkbox,,nein,Gratis,heute,behalten
 10 Technik und Ausstattung,Garderobe,Checkbox,,nein,Gratis,heute,behalten
+10 Technik und Ausstattung,Eigene Küche,Checkbox,,nein,Gratis,neu,neu
 11 Kinder,Kinderraum / Spielecke,Checkbox,,ja (kinderfreundlich),Gratis,"alt, heute",behalten
 11 Kinder,Spielplatz,Checkbox,,ja (kinderfreundlich),Gratis,heute,behalten
 11 Kinder,Kinderbetreuung möglich,Checkbox,,nein,Gratis,"h-l.info, Bridebook",neu
