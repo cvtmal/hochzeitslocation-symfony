@@ -35,8 +35,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #102 `questionnaire-photos` | implement, phase 3 (phases 1 and 2 done) | c102-impl-2 | B · 8002 | 12-31 20:29 | background session; critical path; then `c102-impl-3` for the rest up to phase 6 |
-| #101 `entry-photos` | review | c101-review | C · 8003 | 12-31 20:30 | starts when the fix (pull request #65) has merged; draft pull request open beside it; #104 waits for it and #96 |
+| #102 `questionnaire-photos` | implement, phases 4–6 (1–3 done) | c102-impl-3 | B · 8002 | 12-31 20:35 | background session; critical path; then review |
+| #101 `entry-photos` | review | c101-review | C · 8003 | 12-31 20:30 | draft pull request #66 open beside it; #104 waits for it and #96 |
 | #99 `guide-topics` | implement (6 phases, cut after 3 if needed) | c99-impl | D · 8004 | 12-31 20:34 | background session; #103 and #108 wait for it |
 | fix `fix-venue-edit-args` | merged as `414e72b3` (pull request #65), `main` run pending | — | A · 8001 | 12-31 20:34 | when green: post `docs/outcomes/comments/96-gh-43.md` on GH-43, close GH-43, overview row of #96, close the lane, then #88 here |
 
