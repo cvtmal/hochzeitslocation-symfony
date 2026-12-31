@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #98 `questionnaire-expert` | implement, segment A (phases 1–3) | c98-impl | B · 8002 | 12-31 18:06 | background session; critical path; then `c98-impl-2` for segment B (phases 4–5), `c98-impl-3` for segment C (phases 6–8) |
 | #91 `map-premium` | review + land | c91-review | C · 8003 | 12-31 17:11 | background session |
 | #97 `entry-flow-base` | implement, from step 6.2 to the end | c97-impl-3 | D · 8004 | 12-31 17:51 | background session; critical path |
-| (lane A: next #96 `venue-contact-extras`) | — | — | A · 8001 | 12-31 | waits for the green CI run of `c02ec0a0` (#94) |
+| #96 `venue-contact-extras` | research | c96-research | A · 8001 | 12-31 18:14 | background session |
 
 ## Next actions
 
@@ -48,7 +48,7 @@ Written by CTO-13 at its handover, 2026-12-31 about 16:25. Every phase runs as a
 2. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 200` in the background for each session on the board. If its report file already exists, `watch.sh` prints it at once.
 3. Landings take turns (L-10, `landturn.sh show`): #91 is next. If a review session passes 200k with a Complete review, start a `-review-2` with "The review is written and Complete: do only the landing".
 4. After each landing: read the report, `stop.sh`, pull the main checkout, `docker compose -p <slug> down -v`, `harness lane close <slug>`, overview row to `✅ Done`, read the comment file and post it (`gh issue comment <n> --body-file …`), `ci.sh <sha>` in the background, refill the lane only when green. #89 closes GH-44 (`gh issue close 44`). #95 only comments on GH-38.
-5. Order for the lanes that come free, each only after the landing's CI run is green: #96 `venue-contact-extras`, #99 `guide-topics`, #88 `badge-labels` (Plan), #92 `inquiry-prefill` (Plan). #100 and #101 as soon as #97 has landed: they are the critical path and go first.
+5. Order for the lanes that come free, each only after the landing's CI run is green: #99 `guide-topics`, #88 `badge-labels` (Plan), #92 `inquiry-prefill` (Plan). #100 and #101 as soon as #97 has landed: they are the critical path and go first.
 6. GH-24 stays open until #91 and #92 have landed too; #94's comment is posted. The 13 tile photos wait for the owner or Junus (O-14).
 7. The backup system is gone (D-049, #56 merged as `032c9561`). No fix, no reminder.
 8. A session or branch that the board does not list (`regionen-hero`, `fix-pr-55-review-findings`, `brag-refresh`, …) belongs to the owner or a contributor: leave it alone. No harness session deploys (S31).
