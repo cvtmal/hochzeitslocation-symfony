@@ -4,7 +4,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 15
+- **CTO generation:** 16
 - **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) in progress since 2026-12-31 13:03. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
 - **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64). Of W1: #96 (`c99d37f7`, pull request #63, `main` run pending). In implementation: #101, #102. In research: #99. Not started of W0: #88, #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
 
@@ -156,3 +156,4 @@ CTO-12 active since 2026-12-13 20:14 · model Opus 5.5 (checked) · finished the
 CTO-13 active since 2026-12-31 13:03 · model Opus 5.6 (checked) · handed over 16:25 at 232k · landed #93 `zentralschweiz` (`b128e66`), #90 `venue-capacity-food` (`00390b62`) (in flight, all as background sessions: the review and landing of #89, #95 and `fix-backup-restore`)
 CTO-14 active since 2026-12-31 16:16 · model Opus 5.6 (checked) · handed over 19:11 at 246k · landed #89 `meta-description` (`a5cca990`), #95 `invitations` (`93c96f03`), #94 `home-tile-photos` (`c02ec0a0`) (in flight: #91 as pull request #59; as background sessions #97 review, #98 implement 3, #96 implement 2)
 CTO-15 active since 2026-12-31 19:11 · model Opus 5.6 (checked) · handed over 20:23 at 259k · landed #91 `map-premium` (`d3e6bd8b`), #97 `entry-flow-base` (`5219cf7f`), #98 `questionnaire-expert` (`a04873e3`), `fix-parallel-tests` (`1c27b856`), #100 `entry-content` (`3a42e7ae`), #96 `venue-contact-extras` (`c99d37f7`, `main` run pending) (in flight, all as background sessions: #101 implement, #102 implement 1, #99 research)
+CTO-16 active since 2026-12-31 20:23 · model Opus 5.6 (checked)
