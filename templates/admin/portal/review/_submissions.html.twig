@@ -21,7 +21,7 @@
                     <td>
                         <a class="table__name" href="{{ path('admin_locations_edit', {number: row.number}) }}">{{ row.name }}</a>
                         {% if row.teamNote is not empty %}
-                            <div class="muted">{{ 'editor.card.team_note'|trans({}, 'cms') }}:<br>{{ row.teamNote|nl2br }}</div>
+                            <div class="table__note muted">{{ 'editor.card.team_note'|trans({}, 'cms') }}:<br>{{ row.teamNote|nl2br }}</div>
                         {% endif %}
                     </td>
                     <td>{{ row.place|trans }}</td>

@@ -63,6 +63,14 @@
     }
 }
 
+// A longer text under the name: it wraps, where the cells of a list do not.
+.table__note {
+    width: max-content;
+    max-width: min(300px, 70vw);
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
 .table__sort {
     display: inline-flex;
     align-items: center;
