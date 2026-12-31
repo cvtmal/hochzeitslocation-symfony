@@ -36,8 +36,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #106 `expert-draft` | landing | (none) | B · 8002 | 12-31 22:10 | review Complete, merged with #103; `landafter.sh expert-draft 71` runs; when merged: `c105-impl-3`; after a green `main` run: GH-38 comment (`106-gh-38.md`, stays open until #107), close the lane |
-| #92 `inquiry-prefill` | review | c92-review | C · 8003 | 12-31 22:07 | background session; draft pull request open; no shared files with the others, lands as soon as it is Complete; then GH-24 comment and close |
-| #108 `guide-draft` | research (lane being initialised) | c108-research | D · 8004 | 12-31 22:11 | background session; critical path; reads #106 from the branch `expert-draft` until it is on `main`; implements only after #106 has landed |
+| #92 `inquiry-prefill` | rework 1, then landing | c92-impl-2 | C · 8003 | 12-31 22:13 | background session; the review's only finding is one selector in a new test (D-062: no second review); then `landafter.sh inquiry-prefill 74 … 71`, GH-24 comment and close |
+| #108 `guide-draft` | research | c108-research | D · 8004 | 12-31 22:13 | background session; critical path; reads #106 from the branch `expert-draft` until it is on `main`; implements only after #106 has landed |
 | #105 `video-upload` | reviewed, waits for its landing | (none) | A · 8001 | 12-31 22:03 | review Complete, 8 minor (skipped, in the outcome file); pull request #73; after #103 and #106 are on `main`, `c105-impl-3` merges `main` (conflicts in `module-contributions.md` and `FileStore.php`) and makes the guide's upload text name the videos; then `landafter.sh video-upload 73`, GH-38 comment; #107 waits for it |
 
 ## Next actions
