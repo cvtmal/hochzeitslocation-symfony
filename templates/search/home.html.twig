@@ -26,7 +26,7 @@
 {% block scripts %}<script type="module" src="{{ asset('js/search-dock.js') }}"></script><script type="module" src="{{ asset('js/home-rows.js') }}"></script>{% endblock %}
 {% block main %}
     <section class="home-hero home-hero--plain">
-        <h1 class="home-hero__title">{{ 'home.hero.heading'|trans({}, 'search') }}</h1>
+        <h1 class="home-hero__title">{{ 'home.hero.heading'|trans({count: venue_count, formatted: venue_count|swiss_number}, 'search') }}</h1>
         <p class="home-hero__lead">{{ 'home.hero.lead'|trans({}, 'search') }}</p>
     </section>
 

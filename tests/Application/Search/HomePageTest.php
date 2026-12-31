@@ -82,7 +82,7 @@ final class HomePageTest extends WebTestCase
 
         self::assertSame(
             [
-                'Über 900 Hochzeitslocations in der Schweiz',
+                'Hochzeitslocations in der Schweiz',
                 'Kategorien durchsuchen',
                 'In vier Schritten zur Traumlocation',
                 'Locations im Spotlight',
@@ -94,6 +94,18 @@ final class HomePageTest extends WebTestCase
         );
         self::assertCount(1, $crawler->filter('h1'));
         self::assertCount(1, $crawler->filter('main h1'));
+    }
+
+    public function test_the_hero_counts_published_venues_rounded_down_to_the_hundred(): void
+    {
+        $this->inCanton(Canton::ZH, 99);
+        $this->inCanton(Canton::ZH, 3, VenueStatus::Unpublished);
+
+        self::assertSame('Hochzeitslocations in der Schweiz', $this->get('/')->filter('h1')->text());
+
+        $this->inCanton(Canton::ZH, 2);
+
+        self::assertSame('Über 100 Hochzeitslocations in der Schweiz', $this->get('/')->filter('h1')->text());
     }
 
     public function test_a_landing_page_with_venues_gets_a_row_of_lean_cards_under_its_own_heading(): void
@@ -514,7 +526,7 @@ final class HomePageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('meta[name="robots"]'));
     }
 
-    public function test_the_page_runs_seventeen_queries_warm_and_twenty_one_cold(): void
+    public function test_the_page_runs_eighteen_queries_warm_and_twenty_two_cold(): void
     {
         // A castle, so one row has a card and the rows' photo query runs.
         foreach ($this->withKind($this->inCanton(Canton::ZH, 5), VenueKind::Castle) as $venue) {
@@ -527,17 +539,17 @@ final class HomePageTest extends WebTestCase
         // #26: on an empty pool the first hit adds four statements: begin, try-lock, the SELECT, commit.
         $holder->reset();
         $this->get('/');
-        self::assertCount(21, $holder->getData()['default'] ?? []);
+        self::assertCount(22, $holder->getData()['default'] ?? []);
 
         $blocks = self::getContainer()->get(ContentBlocks::class);
         self::assertInstanceOf(ContentBlocks::class, $blocks);
         $blocks->refresh();
 
-        // Cards, their photos, the hero's hash and the hub landing pages (#72 dropped the cantons with a venue);
+        // The hero's venue count, cards, their photos, the hero's hash and the hub landing pages (#72 dropped the cantons with a venue);
         // for the rows their pages, the terms, nine selections and the photos (a missing page would cost one less); the guides.
         $holder->reset();
         $this->get('/');
-        self::assertCount(17, $holder->getData()['default'] ?? []);
+        self::assertCount(18, $holder->getData()['default'] ?? []);
     }
 
     /**

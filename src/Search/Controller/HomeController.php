@@ -14,6 +14,7 @@ use App\Search\ReadModel\LandingPageQuery;
 use App\Search\ReadModel\LandingPageView;
 use App\Search\ReadModel\ListingCard;
 use App\Search\ReadModel\ListingQuery;
+use App\Search\ReadModel\SearchCriteria;
 use App\Search\ValueObject\GuestBand;
 use App\Search\ValueObject\HomeCategory;
 use App\Shared\Http\PublicCache;
@@ -106,6 +107,8 @@ final class HomeController extends AbstractController
 
         $response = $this->render('search/home.html.twig', [
             'cards' => $cards,
+            // The hero's «Über {n}»: published venues, rounded down to the hundred.
+            'venue_count' => intdiv($this->listing->count(SearchCriteria::none()), 100) * 100,
             'hero' => $this->hero->photo($this->heroPhoto, $locale) ?? HomeHero::fromCards($cards),
             'categories' => $this->categories(),
             'rows' => $this->rows($locale),
