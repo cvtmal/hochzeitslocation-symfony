@@ -91,7 +91,8 @@ html:has(> .entry) {
     font-size: 17px;
 }
 
-.entry__error {
+.entry__error,
+.entry .package-notice {
     margin: 0 0 var(--a-space-4);
 }
 
