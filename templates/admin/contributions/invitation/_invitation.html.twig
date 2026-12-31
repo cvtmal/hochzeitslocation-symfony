@@ -15,7 +15,7 @@
                     'data-copied-label': 'invitation.copied'|trans({}, 'contributions'),
                 },
             }, with_context = false) }}
-            {% if invitation.email and not invitation.locked and not invitation.expired %}
+            {% if invitation.email and not invitation.locked and not invitation.expired and invitation.state.value != 'submitted' %}
                 <form method="post" action="{{ path('admin_invitations_send', {id: invitation.id}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
                     {{ include('admin/components/_button.html.twig', {label: 'invitation.action.send'|trans({}, 'contributions'), icon: 'mail', type: 'submit'}, with_context = false) }}

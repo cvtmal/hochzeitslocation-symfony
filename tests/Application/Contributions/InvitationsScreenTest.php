@@ -348,10 +348,13 @@ final class InvitationsScreenTest extends WebTestCase
     public function test_a_sent_questionnaire_shows_when_it_came(): void
     {
         $this->logInAs(AdminRole::Editor);
-        $invitation = InvitationFactory::new()->submitted()->create();
+        $invitation = InvitationFactory::new()->submitted()->create(['email' => 'anna@example.ch']);
         QuestionnaireSubmissionFactory::new()->answers(['full_name' => 'Anna Muster'], 7)->submitted()->create(['invitation' => $invitation]);
 
-        self::assertStringContainsString('Abgeschickt am ', $this->screen($invitation)->filter('[aria-labelledby="submission-card"]')->text());
+        $page = $this->screen($invitation);
+
+        self::assertStringContainsString('Abgeschickt am ', $page->filter('[aria-labelledby="submission-card"]')->text());
+        self::assertSame(0, $page->selectButton('Einladung per E-Mail senden')->count());
     }
 
     public function test_the_uploaded_files_stand_in_a_panel_of_their_own(): void

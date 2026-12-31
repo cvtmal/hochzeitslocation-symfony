@@ -20,6 +20,7 @@ use App\Contributions\Questionnaire\FieldType;
 use App\Contributions\Questionnaire\Questionnaires;
 use App\Contributions\Questionnaire\Step;
 use App\Contributions\Questionnaire\StepAnswers;
+use App\Contributions\ReadModel\FileDetail;
 use App\Contributions\ReadModel\FileQuery;
 use App\Contributions\ReadModel\InvitationQuery;
 use App\Contributions\ReadModel\SubmissionQuery;
@@ -110,6 +111,8 @@ final class QuestionnaireController extends AbstractController
             'files' => null === $fileKind ? [] : $this->files->ofInvitation($invitation->id, $fileKind),
             // A step with photos takes videos too (#105); they have endpoints of their own, see VideoUploadController.
             'videos' => FileKind::Photo === $fileKind ? $this->files->ofInvitation($invitation->id, FileKind::Video) : [],
+            // Sending closes the upload, so the last step says it before (#109).
+            'unfinished_video' => $step === \count($steps) && [] !== array_filter($this->files->ofInvitation($invitation->id, FileKind::Video), static fn (FileDetail $video): bool => !$video->isComplete()),
         ], new Response(status: $status));
 
         $form->handleRequest($request);

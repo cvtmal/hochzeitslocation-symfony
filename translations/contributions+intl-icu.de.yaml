@@ -70,6 +70,7 @@ questionnaire:
         interrupted: Der Upload ist unterbrochen. Lade die Seite neu und wähle dasselbe Video nochmals aus, dann geht es dort weiter.
         size: "{size} MB"
         unfinished: "{percent} % sind da. Wähle das Video nochmals aus, dann geht es weiter."
+        unfinished_before_sending: Mindestens ein Video ist noch nicht ganz hochgeladen. Geh einen Schritt zurück und wähle es nochmals aus. Nach dem Abschicken geht das nicht mehr.
     error:
         summary: Bitte prüfe die markierten Felder.
         rate_limited: Zu viele Versuche. Bitte warte eine Stunde und versuch es dann nochmals.
@@ -398,7 +399,7 @@ invitation:
             text: Der Link von {name} funktioniert danach nicht mehr. Das Sperren lässt sich nicht rückgängig machen.
         delete:
             title: Einladung löschen?
-            text: Die Einladung von {name} wird gelöscht. Der Link funktioniert danach nicht mehr.
+            text: Die Einladung von {name} wird gelöscht, mit allen Antworten, Fotos und Videos. Das lässt sich nicht rückgängig machen. Ein übernommener Entwurf bleibt.
     empty:
         title: Noch keine Einladungen
         text: Eine neue Einladung ergibt einen persönlichen Link zum Verschicken.
