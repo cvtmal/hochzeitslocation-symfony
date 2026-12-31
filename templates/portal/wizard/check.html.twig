@@ -6,6 +6,7 @@
 {% extends 'portal/wizard/_layout.html.twig' %}
 
 {% set position = 6 %}
+{% set step_key = 'pruefen' %}
 {% set heading = 'onboarding.check.title'|trans({}, 'portal') %}
 
 {% block wizard_main %}
@@ -38,6 +39,7 @@
     {% endif %}
 
     <div class="page-header__actions">
+        {% if back_href %}{{ include('admin/components/_button.html.twig', {label: 'onboarding.back'|trans({}, 'portal'), href: back_href}, with_context = false) }}{% endif %}
         {{ include('admin/components/_button.html.twig', {label: 'onboarding.check.preview'|trans({}, 'portal'), href: path('portal_location_preview', {number: venue.number})}, with_context = false) }}
         {{ include('admin/components/_button.html.twig', {label: 'onboarding.check.edit'|trans({}, 'portal'), href: path('portal_location', {number: venue.number})}, with_context = false) }}
     </div>

@@ -2,7 +2,8 @@
     Frame of a venue editor card: the form sits around the `_card` embed, so body and foot are inside one form (Step 8.7).
     Embed with `{% embed 'admin/cms/venue/_card_shell.html.twig' with {…} only %}`:
       form (the card's FormView), card (`Cms\ValueObject\VenueCard`), number, stale (bool: a 409 re-render of this card),
-      required (bool: the card has required fields, so it shows `_required_hint`).
+      required (bool: the card has required fields, so it shows `_required_hint`),
+      back_href and back_label (optional, the /konto wizard's «Zurück», a link left of the submit).
     Block: fields. The form's id is the card's anchor (`#stammdaten` …), where a save redirects to.
 
     Embedded (#86, /konto's one form): `embedded: true` renders no `<form>` and no submit, the caller's form wraps every
@@ -34,6 +35,8 @@
         required: required|default(false),
         fields_markup: fields_markup,
         submit_label: submit_label|default(null),
+        back_href: back_href|default(null),
+        back_label: back_label|default(null),
         embedded: embedded,
     } only %}
         {% block body %}
@@ -46,6 +49,7 @@
         {% endblock %}
         {% block foot %}
             {% if not embedded %}
+            {% if back_href %}{{ include('admin/components/_button.html.twig', {label: back_label, href: back_href}, with_context = false) }}{% endif %}
             {{ include('admin/components/_button.html.twig', {label: submit_label|default('editor.save'|trans({}, 'cms')), variant: 'primary', type: 'submit'}, with_context = false) }}
             {% endif %}
         {% endblock %}

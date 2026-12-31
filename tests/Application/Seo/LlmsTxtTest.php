@@ -52,7 +52,7 @@ final class LlmsTxtTest extends WebTestCase
         self::assertStringStartsWith("# Hochzeitslocation\n\n> Hochzeitslocations in der ganzen Schweiz", $body);
         self::assertStringEndsWith("](http://localhost/datenschutz)\n- [AGB](http://localhost/agb)\n", $body);
         self::assertSame(
-            ['## Suche', '## Regionen', '## Location-Arten', '## Locations', '## Ratgeber', '## Profi-Empfehlungen', '## Optional'],
+            ['## Suche', '## Regionen', '## Location-Arten', '## Locations', '## Hochzeitstipps', '## Location-Empfehlungen', '## Optional'],
             array_values(preg_grep('/^## /', explode("\n", $body)) ?: []),
         );
         self::assertStringContainsString("\n- [Startseite](http://localhost/): ", $body);
@@ -64,9 +64,9 @@ final class LlmsTxtTest extends WebTestCase
             '~\n- \[Schloss Seeblick\]\(http://localhost/location/'.DetailVenues::FULL_SLUG.'\.md\): \d{4} Zürich, Kanton Zürich, bis 300 Personen\n~',
             $body,
         );
-        self::assertStringContainsString("\n## Ratgeber\n\n- [Ratgeber](http://localhost/ratgeber): ", $body);
+        self::assertStringContainsString("\n## Hochzeitstipps\n\n- [Hochzeitstipps](http://localhost/ratgeber): ", $body);
         self::assertStringContainsString("\n- [Über uns](http://localhost/ueber-uns): ", $body);
-        self::assertStringContainsString("\n## Profi-Empfehlungen\n\n- [Profi-Empfehlungen](http://localhost/profi-empfehlungen): ", $body);
+        self::assertStringContainsString("\n## Location-Empfehlungen\n\n- [Location-Empfehlungen](http://localhost/profi-empfehlungen): ", $body);
         self::assertStringContainsString("\n## Optional\n\n- [Für Locations](http://localhost/fuer-locations): ", $body);
         self::assertStringContainsString("\n- [Sitemap](http://localhost/sitemap.xml): ", $body);
     }

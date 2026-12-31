@@ -170,6 +170,7 @@ onboarding:
         kontakt: Kontakt
         pruefen: Prüfen
     next: Weiter
+    back: Zurück
     photos:
         intro: Lade Fotos deiner Location hoch. Das erste Foto ist das Titelbild.
         fallback_title: Foto hochladen
@@ -438,7 +439,7 @@ offer:
                 rank: 'Platz vor den Gratis-Einträgen, normaler Pin'
                 statistics: Statistik im Konto
                 multi_inquiries: Mehrfachanfragen ähnlicher Locations
-                guides: Verlinkung aus passenden Ratgebern
+                guides: Verlinkung aus passenden Hochzeitstipps
                 special_offer: Sonderangebot für freie Termine
         premium:
             default:

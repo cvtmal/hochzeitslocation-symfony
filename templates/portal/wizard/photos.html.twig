@@ -5,6 +5,7 @@
 {% extends 'portal/wizard/_layout.html.twig' %}
 
 {% set position = 4 %}
+{% set step_key = 'fotos' %}
 {% set heading = 'onboarding.step.fotos'|trans({}, 'portal') %}
 
 {% block wizard_main %}
@@ -36,7 +37,7 @@
         {{ form_end(form) }}
     </noscript>
 
-    <p>{{ include('admin/components/_button.html.twig', {
+    <p class="page-header__actions">{% if back_href %}{{ include('admin/components/_button.html.twig', {label: 'onboarding.back'|trans({}, 'portal'), href: back_href}, with_context = false) }}{% endif %}{{ include('admin/components/_button.html.twig', {
         label: 'onboarding.next'|trans({}, 'portal'),
         variant: 'primary',
         href: path('portal_location_setup_step', {number: venue.number, step: 'kontakt'}),

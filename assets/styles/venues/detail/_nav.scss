@@ -19,7 +19,8 @@
         @include bp.up(md) {
             @include shared.frame;
 
-            top: var(--space-8);
+            // Below the header, which stays at the top; it slides out from behind it.
+            top: var(--venue-nav-top);
         }
     }
 }
@@ -53,7 +54,7 @@
 
     @include bp.up(md) {
         gap: var(--space-32);
-        min-height: 3.75rem;
+        min-height: var(--venue-nav-h);
         padding-inline: var(--space-32);
         border-radius: var(--radius-pill);
     }
