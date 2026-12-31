@@ -94,7 +94,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 
 | # | Slug | Wave | Requirements | Depends on | Schema | Gate | Start at | Size | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| 88 | `badge-labels` | W0 | R-53, R-54, R-55 | — | — | G17 | Plan | S | Open |
+| 88 | `badge-labels` | W0 | R-53, R-54, R-55 | — | — | G17 | Plan | S | ✅ Done |
 | 89 | `meta-description` | W0 | R-60, R-61, R-62, R-63, R-64, R-65, R-66 | — | — | G17 | Research | M | ✅ Done |
 | 90 | `venue-capacity-food` | W0 | R-67, R-68, R-69, R-70 | — | `venues` (ideal range), `taxonomy_terms` (rows), `venue_partners` (category check) | — | Research | L | ✅ Done |
 | 91 | `map-premium` | W0 | R-56 | — | — | — | Research | M | ✅ Done |
@@ -114,7 +114,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 105 | `video-upload` | W3 | R-92, R-93, R-98 | 102 | `contribution_files` (upload progress) | G19 | Research | L | Open |
 | 106 | `expert-draft` | W3 | R-96, R-102 | 98, 102 | `authors` (Instagram), `contribution_submissions` (draft made) | — | Research | M | Open |
 | 107 | `contribution-retention` | W4 | R-97 | 105 | — | — | Plan | S | Open |
-| 108 | `guide-draft` | W4 | R-105, R-107 | 99, 103, 106 | — | — | Research | M | Open |
+| 108 | `guide-draft` | W4 | R-105, R-107 | 99, 103, 106 | `contribution_submissions` (guide made) | — | Research | M | Open |
 | 109 | `acceptance` | W5 | all | all | — | G21 | Research | L | Open |
 
 R-108 (answering the issues) belongs to every cycle and to the CTO: S26.
