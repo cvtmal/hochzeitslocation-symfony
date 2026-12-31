@@ -223,10 +223,11 @@
     // Under an illustration the name stands in the middle (under a venue's photo it stands left).
     text-align: center;
 
-    // A long name takes a second line instead of being cut.
+    // A long name takes a second line instead of being cut; a long word (Vierwaldstättersee) breaks at a syllable.
     .card__title,
     .card__link {
         overflow: visible;
+        hyphens: auto;
         font-size: var(--fs-small);
         line-height: var(--lh-small);
         white-space: normal;
