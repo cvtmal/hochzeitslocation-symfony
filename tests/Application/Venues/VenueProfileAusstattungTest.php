@@ -6,6 +6,7 @@ namespace App\Tests\Application\Venues;
 
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Venues\DetailVenues;
+use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -151,5 +152,65 @@ final class VenueProfileAusstattungTest extends WebTestCase
         }
 
         return $facts;
+    }
+
+    /**
+     * #96 «Done when»: the note to the team is in no public response.
+     */
+    public function test_neither_the_profile_nor_its_twin_shows_the_note_to_the_team(): void
+    {
+        $this->venue(Package::Premium);
+        $this->contactExtras();
+
+        foreach ([self::URL, self::URL.'.md'] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $body = (string) $this->client->getResponse()->getContent();
+            self::assertStringContainsString(DetailVenues::LANGUAGES_OTHER, $body, $url.' is the full profile');
+            self::assertStringNotContainsString('Seerose', $body, $url);
+            self::assertStringNotContainsString('vor dem Aufschalten', $body, $url);
+        }
+    }
+
+    public function test_the_own_words_stand_in_place_of_besondere_location_and_the_meta_description_keeps_the_fixed_kind(): void
+    {
+        $this->venue(Package::Standard);
+        $this->contactExtras();
+        $this->connection->executeStatement('UPDATE venue_translations SET meta_description = NULL');
+
+        $crawler = $this->page();
+
+        self::assertSame(DetailVenues::CUSTOM_KIND, $crawler->filter('.venue-head__facts li')->first()->text());
+        self::assertSame(DetailVenues::CUSTOM_KIND.' Villa & Herrenhaus', $this->facts($crawler->filter('.venue-facts'))['Art']);
+        self::assertStringNotContainsString('Besondere Location', $crawler->filter('.venue-content')->text());
+        self::assertStringContainsString('Besondere Hochzeitslocation', (string) $crawler->filter('meta[name="description"]')->attr('content'));
+        self::assertSame('Deutsch Englisch '.DetailVenues::LANGUAGES_OTHER, $this->facts($crawler->filter('.venue-wedding'))['Sprachen']);
+
+        $card = $this->client->request('GET', '/locations')->filter('article.card')->first()->text();
+        self::assertStringContainsString('Besondere Location', $card);
+        self::assertStringNotContainsString('Seilbahnstation', $card);
+    }
+
+    public function test_the_further_languages_show_alone_and_never_on_a_gratis_profile(): void
+    {
+        $this->venue(Package::Standard);
+        $venue = $this->contactExtras();
+        $this->connection->executeStatement("DELETE FROM venue_terms WHERE term_group = 'language'");
+
+        self::assertSame(DetailVenues::LANGUAGES_OTHER, $this->facts($this->page()->filter('.venue-wedding'))['Sprachen']);
+
+        $venue->changePackage(Package::Free, null);
+        $this->em->flush();
+        $crawler = $this->page();
+        self::assertStringNotContainsString('Rätoromanisch', (string) $this->client->getResponse()->getContent());
+        self::assertSame(DetailVenues::CUSTOM_KIND, $crawler->filter('.venue-head__facts li')->first()->text(), 'the kind shows on every package');
+    }
+
+    private function contactExtras(): Venue
+    {
+        $venue = $this->em->getRepository(Venue::class)->findOneBy(['name' => 'Schloss Seeblick']);
+        self::assertInstanceOf(Venue::class, $venue);
+
+        return DetailVenues::withContactExtras($this->em, $venue);
     }
 }

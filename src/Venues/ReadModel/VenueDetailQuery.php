@@ -178,7 +178,7 @@ final class VenueDetailQuery
                     to_char(v.offer_from, 'YYYY-MM-DD') AS offer_from, to_char(v.offer_until, 'YYYY-MM-DD') AS offer_until,
                     (v.offer_until IS NULL OR v.offer_until >= CURRENT_DATE) AS offer_current, t.offer_text,
                     t.slug, t.summary, t.description, t.meta_description, t.parking_text,
-                    t.ambience, t.party_note, t.region,
+                    t.ambience, t.party_note, t.region, t.custom_kind, t.languages_other,
                     t.answer_unique, t.answer_photo_spot, t.answer_tip,
                     (SELECT COALESCE(jsonb_agg(jsonb_build_object('group', vt.term_group, 'code', vt.term_code, 'main', vt.is_main)
                             ORDER BY tt.position), '[]'::jsonb)
@@ -290,6 +290,7 @@ final class VenueDetailQuery
             capacityIdealMin: $row['capacity_ideal_min'],
             capacityIdealMax: $row['capacity_ideal_max'],
             mainKind: $mainKind,
+            customKind: VenueKind::Special === $mainKind ? self::nullableString($row['custom_kind']) : null,
             mainSetting: $mainSetting,
             factGroups: $factGroups,
             aperoLocation: $row['apero_location'],
@@ -458,6 +459,7 @@ final class VenueDetailQuery
             overnightRooms: self::nullableInt($row['overnight_rooms']),
             parkingSpaces: self::nullableInt($row['parking_spaces']),
             parkingFree: $row['parking_free'],
+            languagesOther: $showsStandardFields ? self::nullableString($row['languages_other']) : null,
         );
     }
 

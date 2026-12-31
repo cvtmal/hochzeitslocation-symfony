@@ -25,6 +25,7 @@ final readonly class VenueDetail
 {
     /**
      * @param ?VenueKind                 $mainKind                  the Haupt-Art (S18); null only on an unpublished venue (the CMS preview)
+     * @param ?string                    $customKind                the venue's own words for the Haupt-Art «Besondere Location» (#96), shown in its place in head and facts; null with any other
      * @param list<DetailFactGroup>      $factGroups                in DP-7 order, empty groups dropped; "Art" leads with the Haupt-Art
      * @param bool                       $aperoLocation             one fact line of its own, shown only when true
      * @param list<DetailDistance>       $distances                 station, highway, airport (those with a distance)
@@ -67,6 +68,7 @@ final readonly class VenueDetail
         public ?int $capacityIdealMin,
         public ?int $capacityIdealMax,
         public ?VenueKind $mainKind,
+        public ?string $customKind,
         public ?Term $mainSetting,
         public array $factGroups,
         public bool $aperoLocation,

@@ -19,6 +19,7 @@ use App\Shared\Uid\EntityId;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
@@ -227,6 +228,29 @@ final class DetailVenues
         $connection = $em->getConnection();
         $connection->executeStatement('UPDATE venues SET offer_from = CAST(? AS DATE), offer_until = CAST(? AS DATE) WHERE id = ?', [$offerFrom, $offerUntil, $venue->id()]);
         $connection->executeStatement("UPDATE venue_translations SET offer_text = 'Nov.–März −20 % auf die Saalmiete' WHERE venue_id = ? AND locale = 'de'", [$venue->id()]);
+
+        return $venue;
+    }
+
+    public const TEAM_NOTE = 'Bitte vor dem Aufschalten anrufen, Codewort Seerose.';
+    public const CUSTOM_KIND = 'Umgebaute *Seilbahnstation*';
+    public const LANGUAGES_OTHER = 'Rätoromanisch, Gebärdensprache';
+
+    /**
+     * Gives a venue the texts of #96: a note to the team (TEAM_NOTE, which no public page may show), the salutation,
+     * the Haupt-Art «Besondere Location» with its own words (CUSTOM_KIND, with Markdown characters) and further
+     * languages (LANGUAGES_OTHER), both in its `de` row.
+     */
+    public static function withContactExtras(EntityManagerInterface $em, Venue $venue): Venue
+    {
+        $venue->changeTeamNote(self::TEAM_NOTE);
+        $venue->changeContactSalutation(ContactSalutation::Ms);
+        $venue->changeMainKind(VenueKind::Special);
+        $em->flush();
+        $em->getConnection()->executeStatement(
+            "UPDATE venue_translations SET custom_kind = ?, languages_other = ? WHERE venue_id = ? AND locale = 'de'",
+            [self::CUSTOM_KIND, self::LANGUAGES_OTHER, $venue->id()],
+        );
 
         return $venue;
     }

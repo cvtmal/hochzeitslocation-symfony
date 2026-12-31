@@ -4,10 +4,10 @@
     capacity, Feier und Regeln after the party, the hotel distance and Paar und Service after the amenities; the Standard
     terms among them arrive already cut by the package. #83: Catering and Zapfengeld before Kulinarik (the amount is a
     Standard field, cut by the package like its tick), the rooms on site in Übernachtung, Parkplätze after Ausstattung;
-    seated capacity, capacity note, Dienstleister and opening hours are gone. Params: venue.
+    seated capacity, capacity note, Dienstleister and opening hours are gone. #96: further languages as one more chip after the fixed ones. Params: venue.
 #}
-{% macro term_row(label, terms) %}
-    {% if terms is not empty %}
+{% macro term_row(label, terms, more = null) %}
+    {% if terms is not empty or more %}
         <div class="venue-facts__row">
             <dt>{{ label }}</dt>
             <dd>
@@ -15,6 +15,7 @@
                     {% for term in terms %}
                         <li>{{ icon('check') }}<span>{{ term|trans }}</span></li>
                     {% endfor %}
+                    {% if more %}<li>{{ icon('check') }}<span>{{ more }}</span></li>{% endif %}
                 </ul>
             </dd>
         </div>
@@ -103,6 +104,6 @@
         {% endif %}
         {{ _self.term_row('term_group.dining'|trans({}, 'venues'), wedding.dining) }}
         {{ _self.term_row('term_group.usage'|trans({}, 'venues'), wedding.usage) }}
-        {{ _self.term_row('term_group.language'|trans({}, 'venues'), wedding.languages) }}
+        {{ _self.term_row('term_group.language'|trans({}, 'venues'), wedding.languages, wedding.languagesOther) }}
     </dl>
 </section>

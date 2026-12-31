@@ -1024,4 +1024,33 @@ final class VenueDetailQueryTest extends KernelTestCase
 
         return $venue;
     }
+
+    /**
+     * #96: the own words for «Besondere Location» are on every package, the further languages are a paid field like the
+     * fixed ones; both come with the venue query.
+     */
+    #[DataProvider('packages')]
+    public function test_the_custom_kind_is_on_every_package_and_the_further_languages_on_the_paid_ones(Package $package, array $photos, array $documents, bool $paid): void
+    {
+        $venue = DetailVenues::withContactExtras($this->em, DetailVenues::minimal());
+        $venue->changePackage($package, null);
+        $this->em->flush();
+
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        self::assertSame(VenueKind::Special, $detail->mainKind, 'the fixed kind stays for meta description and filters');
+        self::assertSame(DetailVenues::CUSTOM_KIND, $detail->customKind);
+        self::assertSame($paid ? DetailVenues::LANGUAGES_OTHER : null, $detail->wedding->languagesOther);
+        self::assertSame($paid, $detail->wedding->hasAny(), 'the text alone makes the section show');
+    }
+
+    public function test_a_custom_kind_left_beside_another_main_kind_is_not_read(): void
+    {
+        $venue = DetailVenues::withContactExtras($this->em, DetailVenues::minimal());
+        $venue->changeMainKind(VenueKind::Castle);
+        $this->em->flush();
+
+        self::assertNull($this->query->detail($venue->number(), 'de')?->customKind);
+    }
 }
