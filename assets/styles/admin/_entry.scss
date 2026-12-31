@@ -333,7 +333,20 @@ html:has(> .entry) {
     width: 88px;
     height: 88px;
     border-radius: 50%;
-    object-fit: cover;
+    overflow: hidden;
+
+    // Laid out without app.css it would sit above the photo and push it out of the circle.
+    .picture__placeholder {
+        display: none;
+    }
+
+    picture,
+    .picture__img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 }
 
 .entry-host__body {
