@@ -434,6 +434,7 @@ submission:
 take_over:
     h1: '{venue}: Empfehlung von {name}'
     empty_body: Keine Antworten im Fragebogen.
+    tips: Kurze Tipps
     card: Erfahrungsbericht
     intro: Aus den Antworten entsteht ein Erfahrungsbericht als Entwurf. Veröffentlicht wird nichts.
     author: Autor:in
