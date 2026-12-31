@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #107 `contribution-retention` | implement, one session | c107-impl | B · 8002 | 12-31 22:27 | background session; then review (it confirms that #108 reads no video file); closes GH-38 |
+| #107 `contribution-retention` | review, draft pull request open | c107-review | B · 8002 | 12-31 22:35 | background session; Complete: `landafter.sh`; then post `107-gh-38.md` and close GH-38 |
 | #108 `guide-draft` | implement, from step 4.1 | c108-impl-2 | D · 8004 | 12-31 22:30 | background session; critical path, D-063; lane synced with #105; then review; closes GH-45 |
 
 ## Next actions
