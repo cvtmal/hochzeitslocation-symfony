@@ -80,6 +80,13 @@ Binds: teammates
 Rule: A teammate reads a file under `src/`, `tests/`, `translations/`, `templates/`, `assets/`, `config/` or `docs/operations.md` only with `git show HEAD:<path>` or through a subagent, never with Read, `cat`, `sed`, `grep` or `head` by path; it edits such files through a subagent or a python script that prints nothing. After every plan step it commits WIP and runs `harness ctx <name>`; at 190k it writes its checkpoint report and stops.
 Upstream: project only
 
+### L-10 · One landing at a time, and no harness push meanwhile
+Date: 2026-12-31
+From: #89: its push was rejected because `main` had moved, so all gates (35 minutes with four busy lanes) ran again; `harness land` gives up after three tries
+Binds: both
+Rule: A review session takes its turn with `.rpi-tracking/cto/landturn.sh take <name>` (main checkout, in the background) before `harness land` and gives it back with `done <name>`; the CTO pushes harness files only when `landturn.sh show` prints `free`, and otherwise keeps the commit local in its worktree.
+Upstream: candidate
+
 ## Incidents
 
 What went wrong with the harness itself (not with the application) in this project, why, and what changed so it does not happen again. Newest last, ids `P-<n>`, in the form of the engine's entries:

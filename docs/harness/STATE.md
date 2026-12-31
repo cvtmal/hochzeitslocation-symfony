@@ -35,10 +35,10 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #95 `invitations` | implement 3 (docs, checks) | c95-impl-3 | B · 8002 | 12-31 13:1x | background session |
-| #90 `venue-capacity-food` | implement 2 of 2 | c90-impl-2 | C · 8003 | 12-31 13:1x | background session |
+| #95 `invitations` | review + land | c95-review | B · 8002 | 12-31 13:1x | background session |
+| #90 `venue-capacity-food` | review + land | c90-review | C · 8003 | 12-31 13:1x | background session |
 | #89 `meta-description` | review + land | c89-review | D · 8004 | 12-31 13:1x | background session |
-| fix `fix-backup-restore` | plan | fix-backup-restore-plan | A · 8001 | 12-31 14:5x | must land before 01-01 10:00; never a plain dump as artifact (O-13) |
+| fix `fix-backup-restore` | review + land | fix-backup-restore-review | A · 8001 | 12-31 14:5x | must land before 01-01 05:00 (nightly run 04:17 UTC); never a plain dump as artifact (O-13) |
 
 ## Next actions
 
