@@ -37,7 +37,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | #107 `contribution-retention` | plan (lane being initialised) | c107-plan | B · 8002 | 12-31 22:21 | background session; starts at Plan; reads #105 from the branch `video-upload` until it is on `main`; implements only after #105 has landed; closes GH-38 |
 | #92 `inquiry-prefill` | landing | (none) | C · 8003 | 12-31 22:19 | `landafter.sh inquiry-prefill 74 … 71` runs; after a green `main` run: GH-24 comment (`92-gh-24.md`) and close, close the lane |
-| #108 `guide-draft` | plan | c108-plan | D · 8004 | 12-31 22:17 | background session; critical path, D-063; closes GH-45 |
+| #108 `guide-draft` | implement, phases 1–3 | c108-impl | D · 8004 | 12-31 22:22 | background session; critical path, D-063; then sync the lane (with #105) and `c108-impl-2` from step 4.1, then review; closes GH-45 |
 | #105 `video-upload` | landing after #92 | (none) | A · 8001 | 12-31 22:19 | merged with #103 and #106; `landafter.sh video-upload 73 … 74` runs; after a green `main` run: GH-38 comment (`105-gh-38.md`), close the lane, #107 may implement |
 
 ## Next actions
