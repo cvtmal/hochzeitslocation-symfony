@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 16
 - **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) in progress since 2026-12-31 13:03. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
-- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64), #101 (`3855d950`, pull request #66). Of W1: #96 (`c99d37f7`, pull request #63; its red `main` run repaired by `fix-venue-edit-args`, `414e72b3`, pull request #65, green; GH-43 closed). In flight: see the board. Not started of W0: #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
+- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64), #101 (`3855d950`, pull request #66), #102 (`4662913a`, pull request #67). Of W1: #96 (`c99d37f7`, pull request #63; its red `main` run repaired by `fix-venue-edit-args`, `414e72b3`, pull request #65, green; GH-43 closed). In flight: see the board. Not started of W0: #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
 
 ## Mechanics
 
@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #102 `questionnaire-photos` | merged as `4662913a` (pull request #67), `main` run pending | — | B · 8002 | 12-31 21:04 | when green: `docs/outcomes/comments/102-gh-38.md` on GH-38 (stays open), overview row, close the lane, #106 here; #105 and #103 next |
+| #106 `expert-draft` | research | c106-research | B · 8002 | 12-31 21:07 | background session; critical path |
 | #104 `entry-finish` | implement, phases 4–7 (1–3 done) | c104-impl-2 | C · 8003 | 12-31 21:06 | background session; critical path (L); then review; comment for GH-49 and close it after the landing |
 | #99 `guide-topics` | rebase conflict with #102, then review | c99-impl-3, then c99-review | D · 8004 | 12-31 21:04 | one background chain of the CTO starts both; then `landafter.sh`; comment for GH-45 (stays open); then #103 |
 | #88 `badge-labels` | landing after #102 (pull request #68, `landafter.sh`) | — | A · 8001 | 12-31 21:00 | then `docs/outcomes/comments/88-gh-20.md` and `88-gh-22.md`, close GH-20 and GH-22, overview row, #92 in this lane |
