@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #102 `questionnaire-photos` | plan | c102-plan | B · 8002 | 12-31 20:10 | background session; critical path; #105 and #106 wait for it |
+| #102 `questionnaire-photos` | implement, phases 1–3 | c102-impl | B · 8002 | 12-31 20:14 | background session; critical path; then `c102-impl-2` for phases 4–6 |
 | #101 `entry-photos` | plan | c101-plan | C · 8003 | 12-31 20:11 | background session; `harness lane sync` after #100 has landed, before implement; #104 waits for it |
 | #100 `entry-content` | review Complete; pull request #64, CI running (`prland.sh`) | — | D · 8004 | 12-31 20:11 | comment file for GH-49 (stays open); then #99 `guide-topics` in this lane |
 | #96 `venue-contact-extras` | review, second session (browser checks, tests); pull request #63 green so far | c96-review-2 | A · 8001 | 12-31 20:09 | background session; when Complete: `gh pr ready 63`, then `prland.sh`; closes GH-43 |
