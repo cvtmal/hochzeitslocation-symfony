@@ -146,9 +146,6 @@ home:
         topics: Themen
         settings: Lage
         kinds: Gebäudeart
-        guests: Gäste
-        guests_all: 'Anzahl wählen'
-        guests_any: 'Alle Gästezahlen'
         nearby_hint: 'Locations rund um deinen Standort'
         submit: 'Suche starten'
         hint:

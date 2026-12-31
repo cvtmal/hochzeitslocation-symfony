@@ -233,7 +233,7 @@ final class MoreFilterTest extends WebTestCase
 
         $crawler = $this->get('/locations');
 
-        self::assertSame(['Wo möchtest du feiern?', 'Art', 'Anzahl Gäste', 'Stil'], $crawler->filter('#filter-more legend')->each(static fn (Crawler $legend): string => $legend->text()));
+        self::assertSame(['Wo möchtest du feiern?', 'Art', 'Stil', 'Anzahl Gäste'], $crawler->filter('#filter-more legend')->each(static fn (Crawler $legend): string => $legend->text()));
         self::assertSame(
             ['romantic', 'vintage'],
             $crawler->filter('#filter-more input[name="style[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')),
@@ -333,16 +333,20 @@ final class MoreFilterTest extends WebTestCase
         $legends = static fn (Crawler $crawler, string $scope): array => $crawler->filter($scope.' legend')->each(static fn (Crawler $legend): string => $legend->text());
 
         $crawler = $this->get('/locations?kind[]=castle');
-        self::assertSame(['An einem See', 'Anzahl Gäste', 'Umgebung', 'Stil', 'Erweiterte Filter'], $crawler->filter('#filter-more-form > details > summary')->each(static fn (Crawler $summary): string => $summary->text()));
+        self::assertSame(['An einem See', 'Umgebung', 'Stil', 'Erweiterte Filter'], $crawler->filter('#filter-more-form > details > summary')->each(static fn (Crawler $summary): string => $summary->text()));
         self::assertNull($crawler->filter('#filter-more-form > details.filter-more__advanced')->attr('open'), 'Closed while only primary filters are active.');
         self::assertSame(['Wo möchtest du feiern?', 'Art'], $legends($crawler, '#filter-more-form > fieldset'));
-        self::assertSame(['Anzahl Gäste', 'Umgebung', 'Stil'], $legends($crawler, '#filter-more-form > details.filter-more__fold'));
-        self::assertSame(['Ernährung', 'Erreichbarkeit'], $legends($crawler, '#filter-more-form > details.filter-more__advanced'));
+        self::assertSame(['Umgebung', 'Stil'], $legends($crawler, '#filter-more-form > details.filter-more__fold'));
+        self::assertSame(['Anzahl Gäste', 'Ernährung', 'Erreichbarkeit'], $legends($crawler, '#filter-more-form > details.filter-more__advanced'));
         self::assertCount(1, $crawler->filter('#filter-more-form > details.filter-more__advanced #filter-more-q'));
 
         $crawler = $this->get('/locations?dining[]=vegan&q=See');
         self::assertNotNull($crawler->filter('#filter-more-form > details.filter-more__advanced')->attr('open'), 'Open while one of its filters is active.');
         self::assertSame('ErweiterteFilter2', preg_replace('/\s+/', '', $crawler->filter('#filter-more-form > details.filter-more__advanced > summary')->text()));
+
+        $crawler = $this->get('/locations?guests=100');
+        self::assertNotNull($crawler->filter('#filter-more-form > details.filter-more__advanced')->attr('open'), 'The guest count stands in the advanced part and opens it.');
+        self::assertSame('ErweiterteFilter1', preg_replace('/\s+/', '', $crawler->filter('#filter-more-form > details.filter-more__advanced > summary')->text()));
     }
 
     public function test_a_quick_filter_adds_its_value_and_an_active_one_removes_it(): void
@@ -421,7 +425,7 @@ final class MoreFilterTest extends WebTestCase
         $crawler = $this->get('/locations');
 
         self::assertSame(
-            ['Wo möchtest du feiern?', 'Art', 'Anzahl Gäste', 'Umgebung', 'Stil', 'Ernährung', 'Erreichbarkeit'],
+            ['Wo möchtest du feiern?', 'Art', 'Umgebung', 'Stil', 'Anzahl Gäste', 'Ernährung', 'Erreichbarkeit'],
             $crawler->filter('#filter-more legend')->each(static fn (Crawler $legend): string => $legend->text()),
         );
         self::assertSame('Filter', $crawler->filter('#filter-more-title')->text());
