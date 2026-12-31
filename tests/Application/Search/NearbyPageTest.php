@@ -10,6 +10,7 @@ use App\Factory\VenueTranslationFactory;
 use App\Geo\Entity\Town;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -206,7 +207,7 @@ final class NearbyPageTest extends WebTestCase
         self::assertSame('http://localhost'.self::URL, $bare->filter('link[rel="canonical"]')->attr('href'));
         self::assertSame('Hochzeitslocations in deiner Nähe | Hochzeitslocation', $bare->filter('title')->text());
 
-        foreach (['?ort=8712', '?ort=', '?lat=47.23&lng=8.67', '?lat=52.52&lng=13.40', '?ort=xyzxyz'] as $query) {
+        foreach (['?ort=8712', '?ort=', '?lat=47.23&lng=8.67', '?lat=52.52&lng=13.40', '?ort=xyzxyz', '?package=premium', '?package=foo'] as $query) {
             $crawler = $this->page(self::URL.$query);
             self::assertSame('noindex, follow', $crawler->filter('meta[name="robots"]')->attr('content'), $query);
             self::assertSame('http://localhost'.self::URL, $crawler->filter('link[rel="canonical"]')->attr('href'), $query);
@@ -270,6 +271,129 @@ final class NearbyPageTest extends WebTestCase
         self::assertMatchesRegularExpression('#^/media/\d+/[0-9a-f-]+-\d+\.(webp|jpg)$#', $pins[0]['v'][0]['f']);
         self::assertSame('#nearby-results', $crawler->filter('a[data-near-me-skip]:not([hidden])')->attr('href'));
         $this->assertNoGoogleScript($crawler, $html);
+    }
+
+    public function test_the_premium_view_has_only_premium_pins(): void
+    {
+        $this->start(self::RAW_KEY);
+        $this->premiumFixtures();
+
+        $map = $this->page(self::URL.'?package=premium')->filter('[data-near-me-map]');
+
+        self::assertSame(['Stäfa am See'], $this->pinNames($map));
+        self::assertSame('Karte: 1 Premium-Location in der Schweiz', $map->attr('aria-label'));
+    }
+
+    public function test_the_premium_view_lists_only_premium_venues(): void
+    {
+        $this->start(self::RAW_KEY);
+        $venues = $this->premiumFixtures();
+
+        $crawler = $this->page(self::URL.'?ort=8712&package=premium');
+        $map = $crawler->filter('[data-near-me-map]');
+
+        self::assertSame(
+            [$venues['stafa']->number()],
+            $crawler->filter('.listing__results .card')->each(static fn (Crawler $card): int => (int) $card->attr('data-stats-venue')),
+        );
+        self::assertSame(['Stäfa am See'], $this->pinNames($map));
+        self::assertSame('1 Premium-Location im Umkreis von 30 km von 8712 Stäfa', $crawler->filter('h2#nearby-results-heading')->text());
+        self::assertSame('Karte: 1 Premium-Location im Umkreis von 30 km', $map->attr('aria-label'));
+    }
+
+    public function test_another_package_value_shows_all_venues(): void
+    {
+        $this->start('');
+        $this->premiumFixtures();
+
+        foreach (['?ort=8712&package=foo', '?ort=8712&package[]=premium'] as $query) {
+            $crawler = $this->page(self::URL.$query);
+            self::assertCount(2, $crawler->filter('.listing__results .card'), $query);
+            self::assertCount(0, $crawler->filter('input[name="package"]'), $query);
+            self::assertSame(['Alle Locations'], $this->markedLinks($crawler), $query);
+        }
+    }
+
+    public function test_the_switch_keeps_the_location_and_marks_the_current_view(): void
+    {
+        $this->start('');
+        $this->premiumFixtures();
+
+        $states = [
+            '' => ['?package=premium', '', 'Alle Locations'],
+            '?package=premium' => ['?package=premium', '', 'Nur Premium'],
+            '?ort=8712&package=premium' => ['?ort=8712&package=premium', '?ort=8712', 'Nur Premium'],
+            // The position is rounded, a refused one is dropped.
+            '?lat=47.239&lng=8.721' => ['?lat=47.24&lng=8.72&package=premium', '?lat=47.24&lng=8.72', 'Alle Locations'],
+            '?lat=52.52&lng=13.40&package=premium' => ['?package=premium', '', 'Nur Premium'],
+        ];
+        foreach ($states as $query => [$premium, $all, $marked]) {
+            $crawler = $this->page(self::URL.$query);
+            $links = $crawler->filter('.nearby .filter-bar a');
+            self::assertSame(['Nur Premium', 'Alle Locations'], $links->each(static fn (Crawler $a): string => $a->text()), $query);
+            self::assertSame([self::URL.$premium, self::URL.$all], $links->each(static fn (Crawler $a): string => (string) $a->attr('href')), $query);
+            self::assertSame([$marked], $this->markedLinks($crawler), $query);
+        }
+    }
+
+    public function test_both_forms_keep_the_premium_view(): void
+    {
+        $this->start('');
+
+        $premium = $this->page(self::URL.'?package=premium');
+        $hidden = 'input[type="hidden"][name="package"][value="premium"]';
+        self::assertCount(1, $premium->filter('main form[role="search"] '.$hidden));
+        self::assertCount(1, $premium->filter('form[data-near-me-geo] '.$hidden));
+
+        self::assertCount(0, $this->page(self::URL)->filter('input[name="package"]'));
+    }
+
+    public function test_no_premium_venue_near_a_position_says_so(): void
+    {
+        $this->start('');
+        $this->premiumFixtures();
+
+        $crawler = $this->page(self::URL.'?lat=46.2&lng=6.15&package=premium');
+
+        self::assertSame('Keine Premium-Location im Umkreis von 30 km.', $crawler->filter('.listing-empty__title')->text());
+        self::assertSame('Locations im Umkreis von 50 km ansehen', $crawler->filter('.listing-empty a')->text());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function markedLinks(Crawler $crawler): array
+    {
+        return $crawler->filter('.nearby .filter-bar a[aria-current="true"]')->each(static fn (Crawler $a): string => $a->text());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function pinNames(Crawler $map): array
+    {
+        $names = [];
+        foreach ($this->pins($map) as $pin) {
+            foreach ($pin['v'] as $venue) {
+                $names[] = $venue['n'];
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * The fixtures with Stäfa as the one Premium venue; Männedorf and Geneva stay Gratis.
+     *
+     * @return array<string, Venue>
+     */
+    private function premiumFixtures(): array
+    {
+        $venues = $this->fixtures();
+        $venues['stafa']->changePackage(Package::Premium, null);
+        $this->em->flush();
+
+        return $venues;
     }
 
     private function assertNoGoogleScript(Crawler $crawler, string $html): void

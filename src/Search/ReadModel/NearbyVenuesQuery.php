@@ -23,6 +23,8 @@ use Doctrine\DBAL\Connection;
  *
  * Both are capped (refuse extreme input). ALL_CAP is above the about 950 venues the site holds since the
  * eventlokale listings; the HTML budget test covers 1,000 pins.
+ *
+ * `$premiumOnly` keeps the Premium venues only, before the cap (#91).
  */
 final class NearbyVenuesQuery
 {
@@ -54,12 +56,13 @@ final class NearbyVenuesQuery
     /**
      * @return list<NearbyVenue>
      */
-    public function within(NearbyPoint $point, string $locale): array
+    public function within(NearbyPoint $point, string $locale, bool $premiumOnly = false): array
     {
         $published = new ListingSql(SearchCriteria::none(), $this->enabledLocale->default());
         $translation = $this->translationJoin->localized('venue_translations', 'venue_id', 'v.id', 't');
         $columns = self::COLUMNS;
         $cover = self::COVER;
+        $package = $premiumOnly ? "AND v.package = 'premium'" : '';
         $limit = self::LIMIT;
 
         $rows = $this->connection->fetchAllAssociative(
@@ -71,6 +74,7 @@ final class NearbyVenuesQuery
                 {$translation}
                 {$cover}
                 WHERE {$published->where} AND v.lat IS NOT NULL
+                  {$package}
                   AND earth_box(c.e, :metres) @> ll_to_earth(v.lat, v.lng)
                   AND earth_distance(c.e, ll_to_earth(v.lat, v.lng)) <= :metres
                 ORDER BY distance_m, v.number
@@ -90,12 +94,13 @@ final class NearbyVenuesQuery
     /**
      * @return list<NearbyVenue>
      */
-    public function all(string $locale): array
+    public function all(string $locale, bool $premiumOnly = false): array
     {
         $published = new ListingSql(SearchCriteria::none(), $this->enabledLocale->default());
         $translation = $this->translationJoin->localized('venue_translations', 'venue_id', 'v.id', 't');
         $columns = self::COLUMNS;
         $cover = self::COVER;
+        $package = $premiumOnly ? "AND v.package = 'premium'" : '';
         $limit = self::ALL_CAP;
 
         $rows = $this->connection->fetchAllAssociative(
@@ -106,6 +111,7 @@ final class NearbyVenuesQuery
                 {$translation}
                 {$cover}
                 WHERE {$published->where} AND v.lat IS NOT NULL
+                  {$package}
                 ORDER BY v.number
                 LIMIT {$limit}
                 SQL,
