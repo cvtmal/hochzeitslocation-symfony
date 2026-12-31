@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #109 `acceptance` | research | c109-research | A · 8001 | 12-31 22:52 | background session; then plan, implement, review; S26 checked by CTO-18 with `gh`: all cycles' comments are posted and all eight issues are closed; tell the plan session |
+| #109 `acceptance` | plan | c109-plan | A · 8001 | 12-31 23:22 | background session; research: all flows work, 2 major and about 9 small fixes here, no migration; then implement (one session), review, landing, then 6a |
 
 ## Next actions
 
