@@ -75,6 +75,8 @@ Location managers' accounts, their access to venues, `/konto`, the staff screens
 - A failed save re-renders with 422 (409 when stale). The bound cards get the fresh stale token only when this request already saved a card, so a real conflict stays one.
 - `LocationCard` deliberately has no `basics`, `google` or `package`: name, slug, Google place ID, package and award stay with staff. The capacity card asks all four numbers (minimum, ideal from and to, maximum). `allow_extra_fields` stays off, so a crafted field is a 422. Address, Regions and Texts get `staff: false`; a staff-locked primary region and the stored meta description (no field here since #89) survive.
 - All other cards reuse Cms's form, data class and template: a change there changes `/konto` (`### Cms`). Saves go through `Cms\Form\VenueCardSaver`, uploads through `Cms\VenuePhotoUpload` with `roomsAllowed: false`, towns through `Cms\TownOptions`.
+- «Hinweis ans Team» (`LocationCard`, `team_note`) exists only here: the back office shows the text on the venue and in `/admin/pruefung`, without a field.
+- The hosts' photo is saved by its own two routes (`…/gastgeber-foto`, `…/entfernen`), not by the form's one save.
 - Rooms stay with staff. The order route takes the gallery's photos only; a location holds `AddVenuePhoto::MAX_PHOTOS`, checked under the row lock.
 - `LocationEditController`'s routes carry the CSP `ContentSecurityPolicy::PIN_MAP` (address map). The preview loads nothing from Google.
 - No card may use a Markdown field yet: the form theme's preview calls the staff route `admin_api_markdown_preview`. `/konto` needs its own first.
