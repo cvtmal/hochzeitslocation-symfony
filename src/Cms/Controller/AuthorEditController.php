@@ -43,6 +43,7 @@ final class AuthorEditController extends AbstractController
         'role' => ['role', 'authors.error.invalid'],
         'bio' => ['bio', 'authors.error.invalid'],
         'link' => ['linkUrl', 'authors.error.link'],
+        'instagram' => ['instagram', 'authors.error.invalid'],
         'photo' => ['photo', 'authors.error.photo'],
     ];
 

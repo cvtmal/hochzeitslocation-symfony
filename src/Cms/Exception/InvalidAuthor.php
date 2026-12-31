@@ -8,7 +8,7 @@ use App\Shared\Exception\DomainException;
 
 /**
  * An author (#80) cannot be saved as given. A taken slug has its own exception, AuthorSlugTaken.
- * `field` names the value refused (`slug`, `name`, `role`, `bio`, `link`, `photo`), so the editor
+ * `field` names the value refused (`slug`, `name`, `role`, `bio`, `link`, `instagram`, `photo`), so the editor
  * can show the error beside it.
  */
 final class InvalidAuthor extends DomainException
@@ -44,6 +44,11 @@ final class InvalidAuthor extends DomainException
     public static function linkUrl(int $max): self
     {
         return self::on('link', \sprintf('The link of an author must be an http or https address with at most %d characters.', $max));
+    }
+
+    public static function instagram(): self
+    {
+        return self::on('instagram', 'The Instagram address of an author must name a profile.');
     }
 
     public static function photo(?\Throwable $previous = null): self

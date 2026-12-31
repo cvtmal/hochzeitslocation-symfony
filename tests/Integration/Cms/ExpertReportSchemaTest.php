@@ -28,6 +28,9 @@ final class ExpertReportSchemaTest extends KernelTestCase
 
     private const MIGRATION_FILE = 'migrations/Version20261229220111.php';
 
+    /** Its reference from contribution_submissions (#106) points at this table, so it goes first and comes back last. */
+    private const DRAFT_MIGRATION_FILE = 'migrations/Version20261231212314.php';
+
     private const AUTHOR_ID = '019b1a00-0000-7000-8000-000000000001';
 
     private const REPORT_ID = '019b1a00-0000-7000-8000-000000000002';
@@ -103,16 +106,18 @@ final class ExpertReportSchemaTest extends KernelTestCase
      */
     public function test_down_reverses_up(): void
     {
+        $this->runMigration('down', self::DRAFT_MIGRATION_FILE);
         $this->runMigration('down');
         self::assertNull($this->connection->fetchOne("SELECT to_regclass('expert_reports')"));
 
         $this->runMigration('up');
         self::assertSame('expert_reports', $this->connection->fetchOne("SELECT to_regclass('expert_reports')::text"));
+        $this->runMigration('up', self::DRAFT_MIGRATION_FILE);
     }
 
-    private function runMigration(string $direction): void
+    private function runMigration(string $direction, string $path = self::MIGRATION_FILE): void
     {
-        $file = \dirname(__DIR__, 3).'/'.self::MIGRATION_FILE;
+        $file = \dirname(__DIR__, 3).'/'.$path;
         require_once $file;
         $class = 'DoctrineMigrations\\'.basename($file, '.php');
         $migration = new $class($this->connection, new NullLogger());

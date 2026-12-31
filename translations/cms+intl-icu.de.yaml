@@ -992,6 +992,7 @@ authors:
         role: Rolle
         bio: Über die Autor:in
         link_url: Link
+        instagram: Instagram
         photo: Neues Foto
         remove_photo: Foto entfernen
     help:
@@ -999,6 +1000,7 @@ authors:
         role: 'Zum Beispiel «Hochzeitsplanerin».'
         bio: 'Markdown: **fett**, *kursiv*, Links und Listen, keine Bilder.'
         link_url: 'Eine Adresse mit https://, zum Beispiel die eigene Website oder ein Profil.'
+        instagram: 'Der Name (zum Beispiel «@remise») oder der Link zum Profil.'
         photo: JPEG, PNG oder WebP, mindestens 360 Pixel breit, höchstens 5 MB. Ersetzt das bisherige Foto.
     error:
         stale: Diese Autor:in wurde inzwischen geändert. Bitte neu laden; die Eingaben auf dieser Seite gehen dabei verloren.
