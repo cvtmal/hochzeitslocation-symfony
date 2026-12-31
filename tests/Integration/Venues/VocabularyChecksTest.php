@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Venues;
 
 use App\Admin\ValueObject\AdminRole;
 use App\Admin\ValueObject\AuditActorType;
+use App\Contributions\ValueObject\FileKind;
 use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\InvitationState;
 use App\Contributions\ValueObject\Profession;
@@ -76,6 +77,7 @@ final class VocabularyChecksTest extends KernelTestCase
         yield 'transport kind' => ['chk_transport_points_kind', TransportKind::class];
         yield 'invitation kind' => ['chk_contribution_invitations_kind', InvitationKind::class];
         yield 'invitation state' => ['chk_contribution_invitations_state', InvitationState::class];
+        yield 'contribution file kind' => ['chk_contribution_files_kind', FileKind::class];
         yield 'invitation profession' => ['chk_contribution_invitations_profession', Profession::class];
     }
 
