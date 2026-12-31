@@ -588,7 +588,12 @@ final class VenueDetailQuery
         foreach (Access::cases() as $access) {
             $km = self::nullableFloat($row['distance_'.$access->value.'_km']);
             if (null !== $km) {
-                $distances[] = new DetailDistance($access, $km, self::nullableString($row[$access->value.'_name']));
+                $name = self::nullableString($row[$access->value.'_name']);
+                if (Access::Airport === $access && null !== $name) {
+                    // The sentence says «bis Flughafen {name}», and the imported airports carry the word too.
+                    $name = preg_replace('/^Flughafen\s+/u', '', $name);
+                }
+                $distances[] = new DetailDistance($access, $km, $name);
             }
         }
 

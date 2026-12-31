@@ -279,6 +279,17 @@ final class VenueDetailControllerTest extends WebTestCase
     /**
      * Without a quote the cover stands in, with a play mark for a video: our own image, no player and no video host.
      */
+    public function test_an_airport_is_named_once(): void
+    {
+        DetailVenues::minimal()->changeDistances(null, null, null, null, '12.0', 'Flughafen Zürich');
+        $this->em->flush();
+
+        $page = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);
+
+        self::assertSame(['12.0 km bis Flughafen Zürich'], $page->filter('.venue-location__distances li')->each(static fn (Crawler $li): string => $li->text()));
+        self::assertStringNotContainsString('Flughafen Flughafen', (string) $this->client->getResponse()->getContent());
+    }
+
     public function test_a_report_without_a_quote_shows_its_cover_with_a_play_mark(): void
     {
         $venue = DetailVenues::minimal();
