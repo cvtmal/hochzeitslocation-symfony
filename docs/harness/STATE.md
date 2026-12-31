@@ -37,7 +37,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | #106 `expert-draft` | implement, phases 1–3 of 6 | c106-impl | B · 8002 | 12-31 21:20 | background session; critical path, D-060; then `c106-impl-2`; #108 waits for it; shares FileStore, the upload step and show.html.twig with #105 |
 | #104 `entry-finish` | implement, phases 6 and 7 | c104-impl-3 | C · 8003 | 12-31 21:21 | background session; critical path; O-18 answered yes (2026-12-31 21:29): CTO-16 deleted the five files (`b5dac540`), no session needed; `make lint` still to run after it; then review |
-| #103 `questionnaire-guide` | plan | c103-plan | D · 8004 | 12-31 21:28 | background session; research accepted; #108 waits for it |
+| #103 `questionnaire-guide` | implement, phases 1–3 of 6 | c103-impl | D · 8004 | 12-31 21:33 | background session; then `c103-impl-2` for phases 4–6; shares the step type, the validators file and `_submission.html.twig` with #106; #108 waits for it |
 | #105 `video-upload` | implement, phases 1–3 of 6 | c105-impl | A · 8001 | 12-31 21:27 | background session, D-061; then `c105-impl-2` from step 4.1; #107 waits for it |
 
 ## Next actions
