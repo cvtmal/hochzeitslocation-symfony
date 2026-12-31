@@ -13,8 +13,8 @@ const props = {
 
 const labels = (list) => list.findAll('.sortable__label').map((label) => label.text());
 
-function mounted() {
-    return mount(UiSortableList, { props, attachTo: document.body });
+function mounted(more = {}) {
+    return mount(UiSortableList, { props: { ...props, ...more }, attachTo: document.body });
 }
 
 describe('UiSortableList', () => {
@@ -53,6 +53,16 @@ describe('UiSortableList', () => {
 
         expect(labels(list)).toEqual(['Eins', 'Zwei', 'Drei']);
         expect(list.emitted('reorder')).toBeUndefined();
+    });
+
+    it('shows arrows unless other icons are given', () => {
+        const icon = (list, move) => list.get(`[data-move="${move}"] use`).attributes('href').split('#')[1];
+
+        const vertical = mounted();
+        expect([icon(vertical, 'up-b'), icon(vertical, 'down-b')]).toEqual(['arrow-up', 'arrow-down']);
+
+        const grid = mounted({ upIcon: 'chevron-left', downIcon: 'chevron-right' });
+        expect([icon(grid, 'up-b'), icon(grid, 'down-b')]).toEqual(['chevron-left', 'chevron-right']);
     });
 
     it('keeps focus on the moved item', async () => {

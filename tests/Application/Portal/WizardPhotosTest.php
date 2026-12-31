@@ -90,7 +90,7 @@ final class WizardPhotosTest extends WebTestCase
         $crawler = $this->uploadThroughForm($venue, $this->photoFile('%PDF-1.7 kein Foto', 'foto.jpg', 'image/jpeg'));
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
-        self::assertSame('Bitte ein Foto als JPEG, PNG oder WebP hochladen.', $crawler->filter('#wizard_photo_file_error')->text());
+        self::assertSame('Bitte ein Foto als JPEG, PNG oder WebP hochladen.', $crawler->filter('#photo_upload_file_error')->text());
         self::assertSame(0, $this->photoCount($venue));
     }
 
@@ -110,7 +110,7 @@ final class WizardPhotosTest extends WebTestCase
         $crawler = $this->uploadThroughForm($venue, $this->photoFile(TestImages::uniformJpeg(100, 201, 10, 20, 30)));
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
-        self::assertStringContainsString('Das Foto ist zu hoch', $crawler->filter('#wizard_photo_file_error')->text());
+        self::assertStringContainsString('Das Foto ist zu hoch', $crawler->filter('#photo_upload_file_error')->text());
         self::assertSame(0, $this->photoCount($venue));
     }
 
@@ -121,7 +121,7 @@ final class WizardPhotosTest extends WebTestCase
         $crawler = $this->uploadThroughForm($venue, $this->photoFile(TestImages::jpegWithScans(400, 300, 101)));
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
-        self::assertStringContainsString('Das Foto lässt sich nicht lesen', $crawler->filter('#wizard_photo_file_error')->text());
+        self::assertStringContainsString('Das Foto lässt sich nicht lesen', $crawler->filter('#photo_upload_file_error')->text());
         self::assertSame(0, $this->photoCount($venue));
     }
 
@@ -135,7 +135,7 @@ final class WizardPhotosTest extends WebTestCase
         $crawler = $this->uploadThroughForm($venue, $this->photoFile());
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
-        self::assertNotSame('', $crawler->filter('#wizard_photo_file_error')->text());
+        self::assertNotSame('', $crawler->filter('#photo_upload_file_error')->text());
         self::assertSame(AddVenuePhoto::MAX_PHOTOS, $this->photoCount($venue));
     }
 
@@ -148,7 +148,7 @@ final class WizardPhotosTest extends WebTestCase
         $crawler = $this->uploadThroughForm($venue, $this->photoFile());
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
-        self::assertSame(self::RATE_LIMITED, $crawler->filter('#wizard_photo_file_error')->text());
+        self::assertSame(self::RATE_LIMITED, $crawler->filter('#photo_upload_file_error')->text());
         self::assertSame(0, $this->photoCount($venue));
     }
 
@@ -174,10 +174,10 @@ final class WizardPhotosTest extends WebTestCase
 
     private function uploadThroughForm(Venue $venue, UploadedFile $file): Crawler
     {
-        $form = $this->client->request('GET', $this->url($venue))->filter('form[name="wizard_photo"]')->form();
+        $form = $this->client->request('GET', $this->url($venue))->filter('form[name="photo_upload"]')->form();
 
         // The crawler's own upload takes a path and no client name, so the file goes in as PHP would hand it over.
-        return $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['wizard_photo' => ['file' => $file]]);
+        return $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['photo_upload' => ['file' => $file]]);
     }
 
     /**

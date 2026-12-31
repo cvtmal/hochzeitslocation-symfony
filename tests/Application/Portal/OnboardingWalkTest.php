@@ -189,7 +189,7 @@ final class OnboardingWalkTest extends WebTestCase
         self::assertIsInt($number);
         // Chapter 2 with every screen left empty, so the wizard starts at its first step.
         $crawler = $this->client->click($crawler->selectLink('Weiter')->link());
-        foreach (['trauung', 'ausstattung', 'essen', 'stil'] as $screen) {
+        foreach (['trauung', 'ausstattung', 'essen', 'fotos', 'stil'] as $screen) {
             self::assertSame('/konto/locations/'.$number.'/eintragen/'.$screen, $this->client->getRequest()->getPathInfo());
             $crawler = $this->next($crawler);
         }
@@ -215,9 +215,9 @@ final class OnboardingWalkTest extends WebTestCase
         self::assertResponseRedirects($this->step($number, 'fotos'));
 
         $crawler = $this->client->followRedirect();
-        $form = $crawler->filter('noscript form[name="wizard_photo"]')->form();
+        $form = $crawler->filter('noscript form[name="photo_upload"]')->form();
         // The crawler's own upload takes a path and no client name, so the file goes in as PHP would hand it over.
-        $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['wizard_photo' => ['file' => $this->photoFile()]]);
+        $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['photo_upload' => ['file' => $this->photoFile()]]);
         self::assertResponseRedirects($this->step($number, 'fotos'), Response::HTTP_SEE_OTHER);
 
         $crawler = $this->client->followRedirect();

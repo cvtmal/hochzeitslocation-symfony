@@ -54,7 +54,7 @@ final class EntryVenueFlowTest extends WebTestCase
         yield 'Gäste' => ['gaeste', '/eintragen/kapitel/2', 'capacityMax', '140'];
         yield 'Trauung' => ['trauung', '/eintragen/ausstattung', 'ceremony', ['chapel']];
         yield 'Ausstattung' => ['ausstattung', '/eintragen/essen', 'amenity', ['parking']];
-        yield 'Essen' => ['essen', '/eintragen/stil', 'dining', ['vegan']];
+        yield 'Essen' => ['essen', '/eintragen/fotos', 'dining', ['vegan']];
         yield 'Stil' => ['stil', '/eintragen/text', 'style', ['modern']];
         yield 'Text' => ['text', '/einrichten', 'summary', 'Ein Haus am See.'];
     }
@@ -124,7 +124,7 @@ final class EntryVenueFlowTest extends WebTestCase
         $location = $this->location($this->logInAsManager());
         $page = $this->open($location.'/eintragen/trauung');
 
-        foreach (['ausstattung', 'essen', 'stil', 'text'] as $next) {
+        foreach (['ausstattung', 'essen', 'fotos', 'stil', 'text'] as $next) {
             $this->press($page, self::NEXT);
             self::assertResponseRedirects($location.'/eintragen/'.$next, Response::HTTP_SEE_OTHER);
             $page = $this->client->followRedirect();

@@ -8,6 +8,7 @@ use App\Cms\ReadModel\VenueEdit;
 use App\Portal\ReadModel\EntryDraftView;
 use App\Portal\ValueObject\EntryScreen;
 use App\Venues\ValueObject\TermGroup;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormTypeInterface;
@@ -66,6 +67,7 @@ final readonly class EntryForms
             EntryScreen::Ceremony => [EntryTermsData::fromVenue($edit), EntryTermsType::class],
             EntryScreen::Features => [EntryTermsData::fromVenue($edit), EntryTermsType::class],
             EntryScreen::Food => [EntryTermsData::fromVenue($edit), EntryTermsType::class],
+            EntryScreen::Photos => [EntryPhotosData::fromVenue($edit), FormType::class],
             EntryScreen::Style => [EntryTermsData::fromVenue($edit), EntryTermsType::class],
             EntryScreen::Text => [$this->text($edit), EntryTextType::class],
             default => throw new \LogicException(\sprintf('The screen "%s" is not built.', $screen->value)),

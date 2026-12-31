@@ -39,9 +39,8 @@ final class EntryScreenTest extends TestCase
         self::assertSame(EntryScreen::Ceremony, EntryScreen::Guests->next());
         self::assertSame(EntryScreen::Features, EntryScreen::Ceremony->next());
         self::assertSame(EntryScreen::Food, EntryScreen::Features->next());
-
-        self::assertSame(EntryScreen::Style, EntryScreen::Food->next());
-
+        self::assertSame(EntryScreen::Photos, EntryScreen::Food->next());
+        self::assertSame(EntryScreen::Style, EntryScreen::Photos->next());
         self::assertSame(EntryScreen::Text, EntryScreen::Style->next());
         self::assertNull(EntryScreen::Text->next());
 
@@ -49,9 +48,8 @@ final class EntryScreenTest extends TestCase
         self::assertSame(EntryScreen::Kind, EntryScreen::Setting->previous());
         self::assertSame(EntryScreen::Address, EntryScreen::Guests->previous());
         self::assertSame(EntryScreen::Guests, EntryScreen::Ceremony->previous());
-
-        self::assertSame(EntryScreen::Food, EntryScreen::Style->previous());
-
+        self::assertSame(EntryScreen::Food, EntryScreen::Photos->previous());
+        self::assertSame(EntryScreen::Photos, EntryScreen::Style->previous());
         self::assertSame(EntryScreen::Text, EntryScreen::Overview->previous());
     }
 
