@@ -35,8 +35,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #107 `contribution-retention` | implement, one session | c107-impl | B · 8002 | 12-31 22:27 | background session; then review (it confirms that #108 reads no video file); closes GH-38 |
-| #108 `guide-draft` | implement, from step 4.1 | c108-impl-2 | D · 8004 | 12-31 22:30 | background session; critical path, D-063; lane synced with #105; then review; closes GH-45 |
+| #107 `contribution-retention` | review, draft pull request #75 | c107-review | B · 8002 | 12-31 22:35 | background session; Complete: `landafter.sh`; then post `107-gh-38.md` and close GH-38 |
+| #108 `guide-draft` | review, draft pull request open | c108-review | D · 8004 | 12-31 22:39 | background session; critical path; lands after #107 (pull request #75): `landafter.sh guide-draft <pr> "…" 75`; then post `108-gh-45.md` and close GH-45 |
 
 ## Next actions
 
@@ -146,6 +146,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-17, from #92, for Junus: with the two fields the card on the venue page is about 177 px taller, so at 1440 x 900 «Verfügbarkeit prüfen» is below the fold on load; the heart in the card's «Merken» button is pink on pink from 1024 px (older than #92). The venue page has 22 bytes of its JS budget left.
 
 - CTO-17, for #109's spawn prompt: videos on step 3 of the guide questionnaire (GUIDE_TOKEN) were never opened in a browser after #103 and #105 were merged together: look at it there.
+
+- CTO-18, open human check after a deploy, from #108: the take-over copies ten photos per click; if that is too slow at Hostpoint, lower `TakeOverPhotosHandler::BATCH`.
 
 ## CTO log
 
