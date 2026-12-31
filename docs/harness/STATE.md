@@ -35,8 +35,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #107 `contribution-retention` | review, draft pull request #75 | c107-review | B · 8002 | 12-31 22:35 | background session; Complete: `landafter.sh`; then post `107-gh-38.md` and close GH-38 |
-| #108 `guide-draft` | review, draft pull request open | c108-review | D · 8004 | 12-31 22:39 | background session; critical path; lands after #107 (pull request #75): `landafter.sh guide-draft <pr> "…" 75`; then post `108-gh-45.md` and close GH-45 |
+| #107 `contribution-retention` | landing, pull request #75 | (none) | B · 8002 | 12-31 22:41 | review Complete, 2 minor; `landafter.sh` running; `main` green: post `107-gh-38.md`, close GH-38, overview row, close the lane |
+| #108 `guide-draft` | review, draft pull request #76 | c108-review | D · 8004 | 12-31 22:39 | background session; critical path; lands after #107 (pull request #75): `landafter.sh guide-draft <pr> "…" 75`; then post `108-gh-45.md` and close GH-45 |
 
 ## Next actions
 
