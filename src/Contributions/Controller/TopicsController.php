@@ -67,7 +67,7 @@ final class TopicsController extends AbstractController
             return $this->render('admin/contributions/topic/edit.html.twig', [
                 'topic' => $topic,
                 'form' => $form,
-                'state_form' => $this->createForm(TopicStateType::class, ['state' => $topic->state], [
+                'state_form' => null !== $topic->liveGuideId ? null : $this->createForm(TopicStateType::class, ['state' => $topic->state], [
                     'action' => $this->generateUrl('admin_topics_state', ['id' => $id]),
                 ]),
             ]);

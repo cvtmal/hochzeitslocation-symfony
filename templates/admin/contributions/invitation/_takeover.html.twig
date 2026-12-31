@@ -1,24 +1,76 @@
 {#
-    A sent Location-Empfehlung becomes the draft of an Erfahrungsbericht (#106). Include with `with_context = false`:
-    submission (SubmissionDetail), form (view of Form\TakeOverType, null once there is a draft), venue (name of the
-    venue the answers chose from the list, or null: the form then asks for it).
+    A sent questionnaire becomes a draft: a Location-Empfehlung an Erfahrungsbericht (#106), a Hochzeitstipp a guide
+    whose photos become article images (#108). Include with `with_context = false`: invitation (InvitationDetail),
+    submission (SubmissionDetail), files (list of FileDetail), form (view of Form\TakeOverType, null once there is a
+    draft), venue (name of the venue the answers chose from the list, or null: the form then asks for it; unused for a
+    Hochzeitstipp).
 #}
-{% if submission.expertReportId %}
-    {% embed 'admin/components/_card.html.twig' with {title: 'take_over.card'|trans({}, 'contributions'), id: 'takeover-card', report: submission.expertReportId} only %}
+{% set is_guide = invitation.kind.value == 'guide' %}
+{% set draft = is_guide ? submission.guideId : submission.expertReportId %}
+{% set title = (is_guide ? 'take_over.guide.card' : 'take_over.card')|trans({}, 'contributions') %}
+{% if draft %}
+    {% set photos = is_guide ? files|filter(file => file.kind.value == 'photo') : [] %}
+    {% embed 'admin/components/_card.html.twig' with {
+        title: title,
+        id: 'takeover-card',
+        invitation: invitation,
+        link: is_guide
+            ? {href: path('admin_guides_edit', {id: draft}), label: 'take_over.guide.open'|trans({}, 'contributions')}
+            : {href: path('admin_expert_reports_edit', {id: draft}), label: 'take_over.open'|trans({}, 'contributions')},
+        images: submission.articleImages,
+        taken: photos|filter(photo => submission.articleImages[photo.id] is defined),
+        waiting: photos|filter(photo => photo.hasPreview and submission.articleImages[photo.id] is not defined),
+        left_out: photos|filter(photo => not photo.hasPreview),
+    } only %}
         {% block body %}
-            <p>{{ 'take_over.done'|trans({}, 'contributions') }} <a href="{{ path('admin_expert_reports_edit', {id: report}) }}">{{ 'take_over.open'|trans({}, 'contributions') }}</a></p>
+            <p>{{ 'take_over.done'|trans({}, 'contributions') }} <a href="{{ link.href }}">{{ link.label }}</a></p>
+            {% if taken %}
+                <p>{{ 'take_over.photos.intro'|trans({}, 'contributions') }}</p>
+                {% embed 'admin/components/_table.html.twig' with {
+                    label: 'take_over.photos.label'|trans({}, 'contributions'),
+                    id: 'takeover-photos',
+                    columns: [
+                        {label: 'take_over.photos.file'|trans({}, 'contributions')},
+                        {label: 'take_over.photos.markdown'|trans({}, 'contributions')},
+                    ],
+                    taken: taken,
+                    images: images,
+                } only %}
+                    {% block rows %}
+                        {% for photo in taken %}
+                            {% embed 'admin/components/_table_row.html.twig' with {photo: photo, basename: images[photo.id]} only %}
+                                {% block cells %}
+                                    <td>{{ photo.originalName }}</td>
+                                    <td><code>![{{ 'article_images.alt'|trans({}, 'cms') }}](bild:{{ basename }})</code></td>
+                                {% endblock %}
+                            {% endembed %}
+                        {% endfor %}
+                    {% endblock %}
+                {% endembed %}
+            {% endif %}
+            {% if left_out %}
+                <p>{{ 'take_over.photos.left_out'|trans({names: left_out|map(photo => photo.originalName)|join(', ')}, 'contributions') }}</p>
+            {% endif %}
+        {% endblock %}
+        {% block foot %}
+            {%- if waiting -%}
+                <form method="post" action="{{ path('admin_invitations_take_over_photos', {id: invitation.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
+                    {{ include('admin/components/_button.html.twig', {label: 'take_over.photos.more'|trans({count: waiting|length}, 'contributions'), type: 'submit'}, with_context = false) }}
+                </form>
+            {%- endif -%}
         {% endblock %}
     {% endembed %}
 {% elseif form %}
     {% form_theme form 'admin/form/theme.html.twig' %}
     {{ form_start(form) }}
-        {% embed 'admin/components/_card.html.twig' with {title: 'take_over.card'|trans({}, 'contributions'), id: 'takeover-card', take_over: form, venue: venue} only %}
+        {% embed 'admin/components/_card.html.twig' with {title: title, id: 'takeover-card', take_over: form, venue: venue, is_guide: is_guide} only %}
             {% block body %}
-                <p>{{ 'take_over.intro'|trans({}, 'contributions') }}</p>
+                <p>{{ (is_guide ? 'take_over.guide.intro' : 'take_over.intro')|trans({}, 'contributions') }}</p>
                 {{ form_row(take_over.author) }}
                 {% if take_over.venue is defined %}
                     {{ form_row(take_over.venue) }}
-                {% else %}
+                {% elseif not is_guide %}
                     {{ include('admin/components/_property.html.twig', {label: 'take_over.venue'|trans({}, 'contributions'), value: venue}, with_context = false) }}
                 {% endif %}
             {% endblock %}

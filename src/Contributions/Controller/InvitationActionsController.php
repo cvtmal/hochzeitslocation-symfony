@@ -8,6 +8,7 @@ use App\Contributions\Command\DeleteInvitation;
 use App\Contributions\Command\ExtendInvitation;
 use App\Contributions\Command\LockInvitation;
 use App\Contributions\Command\SendInvitation;
+use App\Contributions\Command\TakeOverPhotos;
 use App\Contributions\Exception\InvitationNotFound;
 use App\Contributions\Exception\InvitationNotSendable;
 use App\Contributions\ReadModel\InvitationDetail;
@@ -27,8 +28,9 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Extend, lock, delete and send an invitation (R-87, R-89). Each form carries the token `invitation`; a wrong one
- * changes nothing. Locking and deleting end on the list, the other two on the invitation's screen.
+ * Extend, lock, delete and send an invitation (R-87, R-89), and take over the photos the draft of its Hochzeitstipp
+ * left for later (R-107). Each form carries the token `invitation`; a wrong one changes nothing. Locking and deleting
+ * end on the list, the others on the invitation's screen.
  */
 #[IsGranted('ROLE_EDITOR')]
 #[Route('/admin/einladungen/{id}', requirements: ['id' => Requirement::UUID], options: [LocalizedRoutes::UNLOCALIZED => true], methods: ['POST'])]
@@ -100,6 +102,17 @@ final class InvitationActionsController extends AbstractController
             $this->addFlash($sent ? 'success' : 'error', ContributionsFlash::message($sent ? 'flash.sent' : 'flash.send_failed', ['name' => $invitation->name]));
         } catch (InvitationNotSendable) {
             $this->addFlash('error', ContributionsFlash::message('flash.not_sendable', ['name' => $invitation->name]));
+        }
+
+        return $this->toScreen($id);
+    }
+
+    #[Route('/bilder-uebernehmen', name: 'admin_invitations_take_over_photos')]
+    public function takeOverPhotos(string $id, Request $request): Response
+    {
+        $this->invitation($id);
+        if ($this->tokenIsValid($request)) {
+            $this->addFlash('success', ContributionsFlash::message('flash.photos_taken_over', ['count' => $this->dispatch(new TakeOverPhotos($id))]));
         }
 
         return $this->toScreen($id);

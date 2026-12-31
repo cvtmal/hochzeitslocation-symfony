@@ -444,6 +444,17 @@ take_over:
     submit: Als Entwurf übernehmen
     done: Der Entwurf ist angelegt.
     open: Erfahrungsbericht öffnen
+    guide:
+        card: Hochzeitstipp
+        intro: Aus den Antworten entsteht ein Hochzeitstipp als Entwurf. Die Bilder kommen zu den Bildern für Beiträge. Veröffentlicht wird nichts.
+        open: Hochzeitstipp öffnen
+    photos:
+        intro: "Diese Bilder liegen bei den Bildern für Beiträge. Kopiere eine Zeile in den Text, dort erscheint das Bild."
+        label: Bilder für den Text
+        file: Datei
+        markdown: Zeile für den Text
+        more: "Weitere Bilder übernehmen ({count})"
+        left_out: "Nicht übernommen, weil sich die Datei nicht lesen lässt: {names}. Lade sie unter «Dateien» herunter und speichere sie als JPEG."
 flash:
     created: Einladung für {name} erstellt.
     extended: Einladung für {name} verlängert. Der Link ist ab heute wieder 60 Tage gültig.
@@ -455,6 +466,7 @@ flash:
     not_sendable: "Diese Einladung lässt sich nicht senden: Der Link ist gesperrt oder abgelaufen, oder die E-Mail-Adresse fehlt."
     taken_over: Entwurf angelegt. Nichts ist veröffentlicht.
     taken_over_without_photo: "Entwurf angelegt, aber ohne Autorenbild: Es liess sich nicht verarbeiten. Lade es unter «Dateien» herunter, verkleinere es und lade es bei der Autor:in hoch."
+    photos_taken_over: "{count, plural, =0 {Es gibt keine weiteren Bilder.} one {Ein Bild übernommen.} other {# Bilder übernommen.}}"
     take_over:
         venue_missing: Wähle zuerst die Location.
         already_taken_over: Aus dieser Einladung gibt es schon einen Entwurf.
@@ -505,6 +517,9 @@ topic:
         in_progress: In Arbeit
         submitted: Eingereicht
         published: Veröffentlicht
+    live:
+        text: Der Hochzeitstipp zu diesem Thema ist online. Darum steht der Status auf «Veröffentlicht».
+        open: Hochzeitstipp öffnen
     dialog:
         title: Thema löschen?
         text: "Das Thema «{topic}» und seine Fragen werden gelöscht."

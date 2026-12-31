@@ -25,6 +25,6 @@
         {{ include('admin/contributions/invitation/_invitation.html.twig', {invitation: invitation}, with_context = false) }}
         {% if submission %}{{ include('admin/contributions/invitation/_submission.html.twig', {submission: submission, steps: steps}, with_context = false) }}{% endif %}
         {% if files %}{{ include('admin/contributions/invitation/_files.html.twig', {files: files}, with_context = false) }}{% endif %}
-        {% if submission and submission.submittedAt and invitation.kind.value == 'expert_report' %}{{ include('admin/contributions/invitation/_takeover.html.twig', {submission: submission, form: take_over, venue: take_over_venue}, with_context = false) }}{% endif %}
+        {% if submission and submission.submittedAt %}{{ include('admin/contributions/invitation/_takeover.html.twig', {invitation: invitation, files: files, submission: submission, form: take_over, venue: take_over_venue}, with_context = false) }}{% endif %}
     </div>
 {% endblock %}

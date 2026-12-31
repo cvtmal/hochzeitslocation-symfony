@@ -92,16 +92,17 @@ final class InvitationsController extends AbstractController
         $invitation = $this->invitations->byId($id, $this->clock->now()) ?? throw $this->createNotFoundException();
         $submission = $submissions->byInvitation($id);
         $venue = null === $submission ? null : $this->answeredVenue($submission);
+        $isGuide = InvitationKind::Guide === $invitation->kind;
 
         return $this->render('admin/contributions/invitation/show.html.twig', [
             'invitation' => $invitation,
             'submission' => $submission,
             'files' => $files->ofInvitation($id),
             'steps' => null === $submission ? [] : $questionnaires->for($invitation->kind)->steps($submission->answers),
-            'take_over' => InvitationKind::ExpertReport === $invitation->kind && null !== $submission?->submittedAt && null === $submission->expertReportId
+            'take_over' => null !== $submission?->submittedAt && null === ($isGuide ? $submission->guideId : $submission->expertReportId)
                 ? $this->createForm(TakeOverType::class, new TakeOverData(), [
                     'action' => $this->generateUrl('admin_invitations_take_over', ['id' => $id]),
-                    'venue_url' => null === $venue ? $this->generateUrl('admin_api_cms_curated_venues') : null,
+                    'venue_url' => !$isGuide && null === $venue ? $this->generateUrl('admin_api_cms_curated_venues') : null,
                 ])->createView()
                 : null,
             'take_over_venue' => $venue,
