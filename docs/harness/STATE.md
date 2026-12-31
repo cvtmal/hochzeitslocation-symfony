@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #106 `expert-draft` | reviewed; merge of `main` | c106-impl-4 | B · 8002 | 12-31 22:06 | background session; critical path; resolves two conflicts with #103; then `landafter.sh expert-draft 71`, GH-38 comment (stays open until #107) |
+| #106 `expert-draft` | landing | (none) | B · 8002 | 12-31 22:10 | review Complete, merged with #103; `landafter.sh expert-draft 71` runs; when merged: `c105-impl-3`; after a green `main` run: GH-38 comment (`106-gh-38.md`, stays open until #107), close the lane |
 | #92 `inquiry-prefill` | review | c92-review | C · 8003 | 12-31 22:07 | background session; draft pull request open; no shared files with the others, lands as soon as it is Complete; then GH-24 comment and close |
 | #103 `questionnaire-guide` | landed (`9ac0b47c`, pull request #72) | (none) | D · 8004 | 12-31 22:06 | `main` run pending; when green: GH-45 comment (stays open until #108), close the lane, then #108 research in lane D |
 | #105 `video-upload` | reviewed, waits for its landing | (none) | A · 8001 | 12-31 22:03 | review Complete, 8 minor (skipped, in the outcome file); pull request #73; after #103 and #106 are on `main`, `c105-impl-3` merges `main` (conflicts in `module-contributions.md` and `FileStore.php`) and makes the guide's upload text name the videos; then `landafter.sh video-upload 73`, GH-38 comment; #107 waits for it |
