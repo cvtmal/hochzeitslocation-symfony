@@ -58,7 +58,8 @@ final class InvitationPageTest extends WebTestCase
         $this->client->request('GET', '/einladung/'.$token);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('h1', 'Hallo Anna');
+        self::assertSelectorTextSame('h1', 'Empfiehl eine Location, die du aus eigener Erfahrung kennst');
+        self::assertSelectorTextContains('main', 'Hallo Anna');
         self::assertStringNotContainsString('Muster', (string) $this->client->getResponse()->getContent());
         self::assertSelectorTextContains('main', 'Erfahrungsbericht');
         $this->assertPersonal();
