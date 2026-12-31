@@ -36,7 +36,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #102 `questionnaire-photos` | research | c102-research | B · 8002 | 12-31 20:01 | background session; critical path; #105 and #106 wait for it |
-| (free) | next: #101 `entry-photos`, research | — | C · 8003 | — | when the `main` run of `1c27b856` (`fix-parallel-tests`, pull request #62) is green |
+| #101 `entry-photos` | research | c101-research | C · 8003 | 12-31 20:07 | background session; #104 waits for it, #100 and #96 |
 | #100 `entry-content` | review; a draft pull request already runs the CI | c100-review | D · 8004 | 12-31 20:03 | background session; critical path; when Complete: `gh pr ready`, then `prland.sh`; comment file for GH-49 (stays open) |
 | #96 `venue-contact-extras` | review; a draft pull request already runs the CI | c96-review | A · 8001 | 12-31 19:58 | background session; when Complete: `gh pr ready`, then `prland.sh` (reuses the pull request); closes GH-43 |
 
