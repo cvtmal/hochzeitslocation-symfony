@@ -13,6 +13,8 @@
 {% block next_label -%}
     {{ (status == 'submitted' ? 'entry.screen.overview.to_account' : (status in ['draft', 'rejected'] ? 'onboarding.check.submit' : 'onboarding.check.resubmit'))|trans({}, 'portal') }}
 {%- endblock %}
+{# The only field of this form stands at the very bottom. #}
+{% block error_summary %}{{ 'entry.error.rights'|trans({}, 'portal') }}{% endblock %}
 
 {% block screen %}
     {% if status == 'submitted' %}

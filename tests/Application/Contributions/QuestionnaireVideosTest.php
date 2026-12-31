@@ -216,6 +216,23 @@ final class QuestionnaireVideosTest extends WebTestCase
         self::assertResponseRedirects($this->step($invitation, 7), 303);
     }
 
+    public function test_the_last_step_names_an_unfinished_video(): void
+    {
+        $sentence = 'Mindestens ein Video ist noch nicht ganz hochgeladen.';
+        $invitation = $this->atStepSix();
+        $this->client->request('POST', $this->step($invitation, 6), QuestionnaireFields::step(6, []));
+        self::assertResponseRedirects($this->step($invitation, 7), 303);
+
+        StoredFileFactory::new()->video(1000, 1000)->create(['invitation' => $invitation]);
+        $this->client->request('GET', $this->step($invitation, 7));
+        self::assertSelectorTextNotContains('main', $sentence);
+
+        StoredFileFactory::new()->video(1000, 400)->create(['invitation' => $invitation]);
+        $page = $this->client->request('GET', $this->step($invitation, 7));
+        self::assertSelectorTextContains('main', $sentence);
+        self::assertGreaterThan(0, $page->selectButton('Empfehlung absenden')->count(), 'nothing blocks sending');
+    }
+
     private function atStepSix(): Invitation
     {
         $invitation = InvitationFactory::createOne();

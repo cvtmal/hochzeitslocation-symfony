@@ -13,12 +13,14 @@ use App\Factory\VenuePhotoFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Portal\Command\AcceptSubmission;
 use App\Portal\Command\RejectSubmission;
+use App\Portal\Command\RememberPackage;
 use App\Portal\Command\SubmitLocation;
 use App\Portal\Exception\SubmissionNotOpen;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Venues\Entity\Venue;
 use App\Venues\Exception\VenueRuleViolation;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueStatus;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -109,9 +111,11 @@ final class SubmissionCommandsTest extends KernelTestCase
         $staff = $this->staff();
         $venue = $this->complete();
         SubmissionFactory::new()->submitted()->create(['venue' => $venue]);
+        $this->bus()->dispatch(new RememberPackage($venue->number(), Package::Premium));
 
         $this->bus()->dispatch(new AcceptSubmission($venue->number(), $staff->id()));
 
+        self::assertNull($this->connection->fetchOne('SELECT requested_package FROM portal_submissions WHERE venue_id = ?', [$venue->id()]));
         $row = $this->row($venue);
         self::assertSame('accepted', $row['status']);
         self::assertSame($staff->id(), $row['reviewed_by']);

@@ -42,7 +42,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * 7. Geocoding (#85, R-45, P-2): a changed street, ZIP or town with a street and a town, and with
  *    the pin left alone, asks swisstopo for the address. A hit becomes the coordinates; a miss
  *    takes the town centre and flags it, so the card shows its town-centre hint. A moved pin
- *    always wins and asks nothing; so does "Ortsmitte übernehmen".
+ *    always wins and asks nothing; so does "Ortsmitte übernehmen". Without a street nothing is
+ *    asked; a pin on the old town's centre then moves to the centre of the new town (#109).
  */
 final class RelocateVenueHandler implements CommandHandlerInterface
 {
@@ -73,6 +74,8 @@ final class RelocateVenueHandler implements CommandHandlerInterface
             if (null !== $town && null !== $zip && self::asksGeocoder($command)) {
                 $point = $this->geocoder->locate(trim((string) $command->street), $zip, $town->name());
                 [$lat, $lng, $fromTown] = null === $point ? [$town->lat(), $town->lng(), true] : [$point->lat, $point->lng, false];
+            } elseif ($fromTown && null !== $town && $town->id() !== $venue->town()?->id()) {
+                [$lat, $lng] = [$town->lat(), $town->lng()];
             }
         }
         if (null !== $town && (null === $lat || null === $lng)) {

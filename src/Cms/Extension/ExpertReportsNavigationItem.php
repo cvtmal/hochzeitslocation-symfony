@@ -10,7 +10,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
- * "Profi-Empfehlungen" in the CMS section (#22). It stays active on `admin_expert_reports_new`, `_edit` and
+ * "Location-Empfehlungen" in the CMS section (#22). It stays active on `admin_expert_reports_new`, `_edit` and
  * `_delete` (the registry's prefix rule).
  */
 final class ExpertReportsNavigationItem implements NavigationItem

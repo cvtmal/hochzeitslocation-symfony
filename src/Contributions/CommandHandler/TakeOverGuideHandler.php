@@ -31,8 +31,6 @@ final class TakeOverGuideHandler implements CommandHandlerInterface
     private const string RESERVED_SLUG = 'autor';
     private const int MAX_H1 = 120;
     private const int MAX_FAQ_ANSWER = 5000;
-    /** How many tips, and how many questions of couples, the questionnaire asks for. */
-    private const int EXTRAS = 5;
 
     public function __construct(
         private readonly InvitationRepository $invitations,
@@ -114,7 +112,7 @@ final class TakeOverGuideHandler implements CommandHandlerInterface
     private function tips(array $answers): string
     {
         $tips = [];
-        for ($number = 1; $number <= self::EXTRAS; ++$number) {
+        for ($number = 1; $number <= GuideQuestionnaire::EXTRAS; ++$number) {
             $tip = DraftParts::text($answers, 'tip_'.$number);
             if ('' !== $tip) {
                 $tips[] = '- '.$tip;
@@ -134,7 +132,7 @@ final class TakeOverGuideHandler implements CommandHandlerInterface
     private static function faq(array $answers): array
     {
         $faq = [];
-        for ($number = 1; $number <= self::EXTRAS; ++$number) {
+        for ($number = 1; $number <= GuideQuestionnaire::EXTRAS; ++$number) {
             $question = DraftParts::text($answers, 'couple_question_'.$number);
             $answer = DraftParts::text($answers, 'couple_answer_'.$number);
             if ('' !== $question && '' !== $answer) {

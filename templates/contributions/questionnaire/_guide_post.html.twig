@@ -4,9 +4,10 @@
 #}
 {% import 'contributions/questionnaire/_macros.html.twig' as questionnaire %}
 {% set texts = 'questionnaire.guide.post.' %}
+{% set extras = constant('App\\Contributions\\Questionnaire\\GuideQuestionnaire::EXTRAS') %}
 {% set questions = form|filter((child, name) => name starts with 'question_') %}
 {% set couples_open = false %}
-{% for number in 1..5 %}{% for child in [form['couple_question_' ~ number], form['couple_answer_' ~ number]] %}{% if child.vars.value or child.vars.errors|length > 0 %}{% set couples_open = true %}{% endif %}{% endfor %}{% endfor %}
+{% for number in 1..extras %}{% for child in [form['couple_question_' ~ number], form['couple_answer_' ~ number]] %}{% if child.vars.value or child.vars.errors|length > 0 %}{% set couples_open = true %}{% endif %}{% endfor %}{% endfor %}
 <dl class="questionnaire__box questionnaire__topic">
     <dt>{{ (texts ~ 'topic')|trans({}, 'contributions') }}</dt>
     <dd>{{ invitation.topic }}</dd>
@@ -33,13 +34,13 @@
     <fieldset class="questionnaire__field offer-request__packages">
         <legend class="inquiry-form__label">{{ (texts ~ 'tips')|trans({}, 'contributions') }}</legend>
         <div class="questionnaire__fields">
-            {% for number in 1..5 %}{% set child = form['tip_' ~ number] %}{{ questionnaire.input(child, child.vars.label|trans) }}{% endfor %}
+            {% for number in 1..extras %}{% set child = form['tip_' ~ number] %}{{ questionnaire.input(child, child.vars.label|trans) }}{% endfor %}
         </div>
     </fieldset>
     <details class="questionnaire__field questionnaire__more"{% if couples_open %} open{% endif %}>
         <summary>{{ (texts ~ 'couples')|trans({}, 'contributions') }}</summary>
         <div class="questionnaire__fields">
-            {% for number in 1..5 %}
+            {% for number in 1..extras %}
                 {% set child = form['couple_question_' ~ number] %}
                 {{ questionnaire.input(child, child.vars.label|trans) }}
                 {{ questionnaire.input(form['couple_answer_' ~ number]) }}

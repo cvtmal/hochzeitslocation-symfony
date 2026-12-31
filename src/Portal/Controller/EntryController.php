@@ -362,7 +362,7 @@ final class EntryController extends AbstractController
     {
         $context = match ($screen) {
             EntryScreen::Photos => $this->photoContext($edit, $upload ?? $this->createForm(PhotoUploadType::class)),
-            EntryScreen::Contact => ['hosts_photo' => $edit->hostsPhoto],
+            EntryScreen::Contact => ['hosts_photo' => $edit->hostsPhoto, 'venue' => $edit->header],
             EntryScreen::Package => ['requested' => $this->submissions->find($edit->header->id)?->requestedPackage],
             default => [],
         };

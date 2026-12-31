@@ -1,7 +1,7 @@
 {#
     One step (#98). Variables: invitation, step (Questionnaire\Step), number, total, form, venues (labels for the
-    location field), token, files and videos (lists of ReadModel\FileDetail) for a step that takes files. «Weiter» stands
-    first, so that Enter in a text field goes forwards; CSS puts it on the right. The buttons of the files stand before
+    location field), token, files and videos (lists of ReadModel\FileDetail) for a step that takes files, unfinished_video
+    (bool, on the last step only). «Weiter» stands first, so that Enter in a text field goes forwards; CSS puts it on the right. The buttons of the files stand before
     it, so such a step opens with a hidden «Weiter».
 #}
 {% extends 'contributions/questionnaire/_layout.html.twig' %}
@@ -36,6 +36,7 @@
         {{ include(step.template) }}
         {% if is_last %}
             <p class="questionnaire__box"><strong>{{ (texts ~ 'next.title')|trans({}, 'contributions') }}</strong> {{ (texts ~ 'next.text')|trans({}, 'contributions') }}</p>
+            {% if unfinished_video %}<p class="questionnaire__box">{{ 'questionnaire.video.unfinished_before_sending'|trans({}, 'contributions') }}</p>{% endif %}
         {% endif %}
         <div class="questionnaire__actions">
             {{ include('components/_button.html.twig', {label: forward, type: 'submit', size: 'lg'}, with_context = false) }}

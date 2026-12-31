@@ -95,7 +95,7 @@ The venue aggregate (translations, terms, rooms, photos, documents, regions, pri
 - Lake rule: a venue in a lake region gets `setting.lake` at every assignment. Add-only: leaving the region keeps it, and a CMS untick comes back at the next assignment.
 - `RecomputeVenueRegions` clears the entity manager per venue: dispatch it last and read results by SQL.
 - `VenueDistances::recompute()` never touches a pair flagged manual (`distance_*_manual`) and does nothing without coordinates. On the address card a changed pair becomes manual, an emptied pair is computed again. The import writes pairs without a flag, so the next computation replaces them.
-- Address save: street, ZIP or town changed and the pin untouched → `SwisstopoGeocoder`; a miss takes the town centre and flags it. A moved pin and "Ortsmitte übernehmen" win and ask nothing.
+- Address save: street, ZIP or town changed, a street given and the pin untouched → `SwisstopoGeocoder`; a miss takes the town centre and flags it. Without a street nothing is asked, and a pin on the town centre follows a changed town. A moved pin and "Ortsmitte übernehmen" win and ask nothing.
 - `bin/deploy` runs `app:geo:import-transport-points`, `app:venues:compute-distances`, `app:venues:recompute-regions` in this order. Neither recompute stamps `cms_edited_at` or audits. `app:venues:report-place-gaps --fill` is an ordinary CMS write (it stamps); run it by hand only.
 - Every route that renders the address card needs the CSP policy `pinmap`, all routes of both editor controllers included, because a failed card re-renders the whole editor.
 

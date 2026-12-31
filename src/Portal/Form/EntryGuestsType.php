@@ -23,7 +23,7 @@ final class EntryGuestsType extends AbstractType
             ->add('capacityMin', IntegerType::class, ['label' => 'entry.field.capacity_min'] + $number)
             ->add('capacityIdealMin', IntegerType::class, ['label' => 'entry.field.capacity_ideal_min'] + $number)
             ->add('capacityIdealMax', IntegerType::class, ['label' => 'entry.field.capacity_ideal_max'] + $number)
-            ->add('capacityMax', IntegerType::class, ['label' => 'entry.field.capacity_max'] + $number)
+            ->add('capacityMax', IntegerType::class, ['label' => 'entry.field.capacity_max', 'help' => 'location.basics.capacity_max_help'] + $number)
             ->add('usage', ChoiceType::class, [
                 'choices' => ['exclusive', 'multiple_weddings', 'wedding_and_regular'],
                 'choice_label' => static fn (string $code): string => 'term.usage.'.$code,

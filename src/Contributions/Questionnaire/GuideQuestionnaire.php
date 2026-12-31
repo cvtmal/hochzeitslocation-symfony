@@ -25,7 +25,7 @@ final readonly class GuideQuestionnaire implements Questionnaire
     private const string TEMPLATE = 'contributions/questionnaire/_guide_post.html.twig';
 
     /** Of the short tips, and of the questions that couples ask. */
-    private const int EXTRAS = 5;
+    public const int EXTRAS = 5;
 
     public function kind(): InvitationKind
     {

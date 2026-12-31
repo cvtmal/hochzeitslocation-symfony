@@ -150,6 +150,38 @@ final class RelocateVenueGeocodingTest extends KernelTestCase
         self::assertFalse($saved->coordinatesFromTown());
     }
 
+    public function test_without_a_street_a_town_centre_pin_follows_the_town(): void
+    {
+        $venue = $this->venueAtKriensCentre();
+        self::assertNull($venue->street());
+
+        $this->dispatch($this->command($venue, ['town'], town: '6005 Luzern'));
+
+        $saved = $this->reload($venue);
+        $luzern = DetailVenues::town('Luzern');
+        self::assertSame([], SwisstopoSearchResponses::requested());
+        self::assertSame('Luzern', $saved->town()?->name());
+        self::assertSame($luzern->lat(), $saved->lat());
+        self::assertSame($luzern->lng(), $saved->lng());
+        self::assertTrue($saved->coordinatesFromTown());
+        self::assertSame([...$this->nearest(TransportKind::Station, $luzern->lat(), $luzern->lng()), false], $this->storedPairs($venue->number())[0]);
+    }
+
+    public function test_without_a_street_a_pin_set_by_hand_stays(): void
+    {
+        $venue = $this->venueAtKriensCentre();
+        $this->dispatch($this->command($venue, ['lat', 'lng'], lat: self::KRIENS_LAT, lng: self::KRIENS_LNG));
+
+        $this->dispatch($this->command($this->reload($venue), ['town'], town: '6005 Luzern'));
+
+        $saved = $this->reload($venue);
+        self::assertSame([], SwisstopoSearchResponses::requested());
+        self::assertSame('Luzern', $saved->town()?->name());
+        self::assertSame(self::KRIENS_LAT, $saved->lat());
+        self::assertSame(self::KRIENS_LNG, $saved->lng());
+        self::assertFalse($saved->coordinatesFromTown());
+    }
+
     /**
      * A venue in Kriens at its town centre, put there by the button, which asks nothing.
      */

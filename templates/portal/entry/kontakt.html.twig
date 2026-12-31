@@ -1,10 +1,11 @@
-{# Context beside the layout's: hosts_photo (`Media\ValueObject\Picture` or null). #}
+{# Context beside the layout's: hosts_photo (`Media\ValueObject\Picture` or null), venue (`VenueHeader`, for the package). #}
 {% extends 'portal/entry/_layout.html.twig' %}
 
 {% block question %}{{ 'entry.screen.contact.question'|trans({}, 'portal') }}{% endblock %}
 {% block hint %}{{ 'entry.screen.contact.hint'|trans({}, 'portal') }}{% endblock %}
 
 {% block screen %}
+    {{ include('admin/cms/venue/_package_notice.html.twig', {package: venue.package, subject: 'contact'}, with_context = false) }}
     <section class="entry-host" aria-labelledby="entry-host-title">
         {% if hosts_photo %}
             {{ venue_picture(hosts_photo, sizes: '88px', widths: [360], class: 'entry-host__photo') }}

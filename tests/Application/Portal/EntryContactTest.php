@@ -64,6 +64,16 @@ final class EntryContactTest extends WebTestCase
 
         self::assertSame($manager->email(), $page->filter('input[name="entry[inquiryEmail]"]')->attr('value'));
         self::assertNull($this->stored()['inquiry_email'], 'opening the page saves nothing');
+        self::assertStringContainsString('Ansprechperson nicht', $page->filter('.package-notice')->text());
+    }
+
+    public function test_a_mistyped_phone_is_named_above_the_form(): void
+    {
+        $page = $this->press($this->open($this->location($this->logInAsManager())), self::NEXT, ['phone' => '12'] + self::FIELDS);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSame('Bitte prüfe die markierten Felder.', $page->filter('.form-error')->text());
+        self::assertCount(1, $page->filter('#entry_phone_error'));
     }
 
     public function test_a_kept_prefill_is_stored(): void
