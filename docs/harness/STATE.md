@@ -36,7 +36,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #95 `invitations` | review + land | c95-review | B · 8002 | 12-31 13:1x | background session |
-| #91 `map-premium` | research | c91-research | C · 8003 | 12-31 16:22 | background session |
+| #91 `map-premium` | plan | c91-plan | C · 8003 | 12-31 16:31 | background session |
 | #89 `meta-description` | review + land | c89-review | D · 8004 | 12-31 13:1x | background session |
 | #94 `home-tile-photos` | research | c94-research | A · 8001 | 12-31 16:24 | background session |
 
