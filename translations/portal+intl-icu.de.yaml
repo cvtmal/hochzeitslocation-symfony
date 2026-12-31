@@ -185,6 +185,29 @@ entry:
                 exclusive: Nur deine Hochzeit ist an diesem Tag im Haus.
                 multiple_weddings: Andere Feiern finden zur selben Zeit statt.
                 wedding_and_regular: Restaurant oder Hotel laufen daneben weiter.
+        ceremony:
+            question: Kann man bei dir auch heiraten?
+            hint: Wähle alles, was zutrifft. Wenn nichts passt, geh einfach weiter.
+        features:
+            question: Was gibt es bei dir?
+            hint: Tippe an, was vorhanden ist. Nach dem Veröffentlichen kannst du jederzeit mehr ergänzen.
+        food:
+            question: Was ist beim Essen möglich?
+            hint: Paare fragen das fast immer. Mit «Alles möglich» sparst du dir die einzelnen Punkte.
+        style:
+            question: Wie würdest du deine Location beschreiben?
+            hint: Wähle bis zu drei Wörter. Daraus machen wir einen ersten Text.
+        text:
+            question: Dein Text
+            hint: Ein bis zwei Sätze, die Paare zuerst lesen. Ändere alles, wie du willst.
+    # The proposed text (R-79). The Stil words stand after a colon because three of them cannot be inflected.
+    proposal:
+        kind: '{kind, select, villa {eine {label}} special {eine besondere Hochzeitslocation} none {eine Hochzeitslocation} other {ein {label}}}'
+        sentence: '{name} ist {place}.'
+        sentence_words: '{name} ist {place}: {words}.'
+        words_two: '{first} und {second}'
+        words_three: '{first}, {second} und {third}'
+        guests: 'Hier feiern bis zu {guests} Gäste.'
     field:
         kind: Art der Location
         setting: Lage der Location
@@ -197,6 +220,7 @@ entry:
         capacity_ideal_max: Ideal bis
         capacity_max: Höchstens
         usage: Nutzung
+        summary: Kurztext
     placeholder:
         canton: Bitte wählen
         usage: Keine Angabe
