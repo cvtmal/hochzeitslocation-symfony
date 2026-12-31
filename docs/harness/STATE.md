@@ -36,9 +36,9 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #106 `expert-draft` | landed (`306d4332`, pull request #71) | (none) | B · 8002 | 12-31 22:16 | `main` run pending; when green: GH-38 comment (`106-gh-38.md`, stays open until #107), close the lane; #107 may plan in lane B, implements after #105 has landed |
-| #92 `inquiry-prefill` | rework 1, then landing | c92-impl-2 | C · 8003 | 12-31 22:13 | background session; the review's only finding is one selector in a new test (D-062: no second review); then `landafter.sh inquiry-prefill 74 … 71`, GH-24 comment and close |
+| #92 `inquiry-prefill` | landing | (none) | C · 8003 | 12-31 22:19 | `landafter.sh inquiry-prefill 74 … 71` runs; after a green `main` run: GH-24 comment (`92-gh-24.md`) and close, close the lane |
 | #108 `guide-draft` | plan | c108-plan | D · 8004 | 12-31 22:17 | background session; critical path, D-063; closes GH-45 |
-| #105 `video-upload` | reviewed; merge of `main` | c105-impl-3 | A · 8001 | 12-31 22:16 | background session; resolves the conflicts with #103 and #106, the guide's upload text names the videos; then `landafter.sh video-upload 73 … 74`, GH-38 comment; #107 waits for it |
+| #105 `video-upload` | landing after #92 | (none) | A · 8001 | 12-31 22:19 | merged with #103 and #106; `landafter.sh video-upload 73 … 74` runs; after a green `main` run: GH-38 comment (`105-gh-38.md`), close the lane, #107 may implement |
 
 ## Next actions
 
@@ -146,6 +146,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-17: #108's research may start before #106 lands: a lane reads another branch with `git show expert-draft:<path>`. Preview merge conflicts with `git merge-tree --write-tree --name-only <a> <b>`.
 
 - CTO-17, from #92, for Junus: with the two fields the card on the venue page is about 177 px taller, so at 1440 x 900 «Verfügbarkeit prüfen» is below the fold on load; the heart in the card's «Merken» button is pink on pink from 1024 px (older than #92). The venue page has 22 bytes of its JS budget left.
+
+- CTO-17, for #109's spawn prompt: videos on step 3 of the guide questionnaire (GUIDE_TOKEN) were never opened in a browser after #103 and #105 were merged together: look at it there.
 
 ## CTO log
 
