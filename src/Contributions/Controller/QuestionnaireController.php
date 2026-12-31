@@ -11,6 +11,7 @@ use App\Contributions\Event\InvitationStateChanged;
 use App\Contributions\Exception\QuestionnaireIncomplete;
 use App\Contributions\Exception\SubmissionClosed;
 use App\Contributions\Form\QuestionnaireStepType;
+use App\Contributions\Mailer\SubmissionMailer;
 use App\Contributions\Questionnaire\FieldType;
 use App\Contributions\Questionnaire\Questionnaires;
 use App\Contributions\Questionnaire\Step;
@@ -48,6 +49,7 @@ final class QuestionnaireController extends AbstractController
         private readonly StepAnswers $stepAnswers,
         private readonly MessageBusInterface $commandBus,
         private readonly ContributionsEvents $events,
+        private readonly SubmissionMailer $mailer,
         private readonly RateLimiterFactoryInterface $contributionSaveLimiter,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
@@ -121,7 +123,7 @@ final class QuestionnaireController extends AbstractController
         try {
             $this->save($invitation, $new, $isLast ? $step : $target);
             if ($isLast) {
-                $this->send($invitation);
+                $this->send($invitation, [...$answers, ...$new]);
             }
         } catch (HandlerFailedException $exception) {
             // Sent, or an answer taken away, on another device in the meantime.
@@ -170,11 +172,22 @@ final class QuestionnaireController extends AbstractController
     }
 
     /**
+     * The questionnaire counts as sent before the mails go: a failed one changes nothing for the person.
+     *
+     * @param array<string, mixed> $answers all of them
+     *
      * @throws HandlerFailedException
      */
-    private function send(UsableInvitation $invitation): void
+    private function send(UsableInvitation $invitation, array $answers): void
     {
-        if (true === $this->commandBus->dispatch(new SubmitQuestionnaire($invitation->id))->last(HandledStamp::class)?->getResult()) {
+        if (true !== $this->commandBus->dispatch(new SubmitQuestionnaire($invitation->id))->last(HandledStamp::class)?->getResult()) {
+            return;
+        }
+
+        try {
+            $this->mailer->sendConfirmation($invitation, $answers);
+            $this->mailer->sendNotice($invitation, $answers);
+        } finally {
             $this->events->invitationStateChanged(new InvitationStateChanged($invitation->id, InvitationState::Submitted));
         }
     }

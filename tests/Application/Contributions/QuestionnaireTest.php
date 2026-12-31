@@ -18,6 +18,9 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Mailer\Event\MessageEvent;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mime\Email;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -178,6 +181,8 @@ final class QuestionnaireTest extends WebTestCase
 
         $this->post($token, 7);
         self::assertResponseRedirects("/einladung/{$token}/danke", 303);
+        $recipients = array_map(static fn (mixed $mail): string => $mail instanceof Email ? $mail->getTo()[0]->getAddress() : '', self::getMailerMessages());
+        self::assertSame(['anna@example.ch', 'hallo@hochzeitslocation.ch'], $recipients);
         $this->client->followRedirect();
         self::assertSelectorTextSame('h1', 'Danke, Anna, deine Empfehlung ist angekommen');
         self::assertSame('submitted', $this->connection->fetchOne('SELECT state FROM contribution_invitations WHERE token = ?', [$token]));
@@ -189,10 +194,32 @@ final class QuestionnaireTest extends WebTestCase
             $this->client->request('GET', '/einladung/'.$token.$path);
             self::assertResponseRedirects("/einladung/{$token}/danke");
         }
-        $this->post($token, 1, ['full_name' => 'Jemand']);
-        self::assertResponseRedirects("/einladung/{$token}/danke");
+        foreach ([1, 7] as $step) {
+            $this->post($token, $step, ['full_name' => 'Jemand']);
+            self::assertResponseRedirects("/einladung/{$token}/danke");
+            self::assertEmailCount(0);
+        }
         self::assertSame($answers, $this->answers($token));
         self::assertCount(2, $this->published);
+    }
+
+    public function test_a_failed_mail_does_not_undo_the_sending(): void
+    {
+        $token = $this->savedUpTo(6);
+        $attempts = 0;
+        $dispatcher = self::getContainer()->get('event_dispatcher');
+        self::assertInstanceOf(EventDispatcherInterface::class, $dispatcher);
+        $dispatcher->addListener(MessageEvent::class, static function () use (&$attempts): never {
+            ++$attempts;
+            throw new TransportException('The mail server is down.');
+        });
+
+        $this->post($token, 7);
+
+        self::assertResponseRedirects("/einladung/{$token}/danke", 303);
+        self::assertSame(2, $attempts);
+        self::assertSame('submitted', $this->connection->fetchOne('SELECT state FROM contribution_invitations WHERE token = ?', [$token]));
+        self::assertSame([InvitationState::Started, InvitationState::Submitted], $this->published);
     }
 
     public function test_a_post_from_another_site_is_refused(): void

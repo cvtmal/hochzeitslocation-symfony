@@ -260,6 +260,25 @@ invitation:
         label: Seiten
         previous: Zurück
         next: Weiter
+submission:
+    card: Antworten
+    submitted: "Abgeschickt am {date}, {time}"
+    progress: Schritt {step} von {total}
+    yes: Ja
+    unlisted: Nicht aus der Liste gewählt
+    other_profession: "{label} (Frage für {profession})"
+    mail:
+        confirmation:
+            subject: Deine Empfehlung ist angekommen
+            preheader: Danke, deine Antworten sind bei uns.
+            thanks: danke für deine Empfehlung. Deine Antworten sind bei uns.
+            next: Wir schreiben daraus den Erfahrungsbericht und senden ihn dir zum Gegenlesen. Erst nach deinem Okay geht er online.
+            reply: Hast du noch etwas zu ergänzen? Antworte einfach auf diese E-Mail.
+        notice:
+            subject: "Fragebogen abgeschickt: {name}"
+            preheader: Die Antworten liegen im Backoffice.
+            intro: Ein Fragebogen ist fertig ausgefüllt.
+            button: Antworten ansehen
 flash:
     created: Einladung für {name} erstellt.
     extended: Einladung für {name} verlängert. Der Link ist ab heute wieder 60 Tage gültig.

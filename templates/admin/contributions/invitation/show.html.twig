@@ -1,5 +1,6 @@
 {#
-    The screen of one invitation. Context from `InvitationsController`: invitation (InvitationDetail).
+    The screen of one invitation. Context from `InvitationsController`: invitation (InvitationDetail),
+    submission (SubmissionDetail or null), steps (list of Questionnaire\Step).
     One include per panel: whatever comes later adds its own `_<panel>.html.twig` and one line below.
 #}
 {% extends 'admin/base.html.twig' %}
@@ -21,5 +22,6 @@
 {% block main %}
     <div class="content-editor">
         {{ include('admin/contributions/invitation/_invitation.html.twig', {invitation: invitation}, with_context = false) }}
+        {% if submission %}{{ include('admin/contributions/invitation/_submission.html.twig', {submission: submission, steps: steps}, with_context = false) }}{% endif %}
     </div>
 {% endblock %}
