@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #98 `questionnaire-expert` | implement, step 5.10 and segment C (phases 6–8) | c98-impl-3 | B · 8002 | 12-31 18:32 | background session; critical path; segments A and B done |
 | #91 `map-premium` | pull request #59, CI running | — (review Complete) | C · 8003 | 12-31 19:06 | `prland.sh` in CTO-14's session merges it when green; if it is still open and green, or red, run `prland.sh` again: it reuses the open pull request |
 | #97 `entry-flow-base` | review (then `prland.sh`) | c97-review | D · 8004 | 12-31 19:10 | background session; critical path; comment file for GH-49 |
-| #96 `venue-contact-extras` | implement, segment B (phases 4–5) | c96-impl-2 | A · 8001 | 12-31 19:03 | background session; segment A done; then `c96-impl-3` for segment C (phases 6–8) |
+| #96 `venue-contact-extras` | implement, rest of segment B (steps 5.4–5.8) | c96-impl-3 | A · 8001 | 12-31 19:15 | background session; done up to 5.3; then `c96-impl-4` for segment C (phases 6–8) |
 
 ## Next actions
 
