@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| fix `fix-video-cleanup` | implement, with a short plan | fix-video-cleanup-impl | A · 8001 | 2027-01-01 00:33 | background session; task in the lane's `.rpi-tracking/task.md` (D-067): reminder email, date and delete button in the files panel; then draft pull request, a fresh review, landing, comment `fix-video-cleanup-gh-38.md` on GH-38 |
+| fix `fix-video-cleanup` | implement 2 (page and mail checks, documents) | fix-video-cleanup-impl-2 | A · 8001 | 2027-01-01 00:41 | background session; code and tests of steps 1-4 committed; draft pull request #79, its CI runs beside; then a fresh review `fix-video-cleanup-review`, `landafter.sh fix-video-cleanup 79 "…"`, comment `fix-video-cleanup-gh-38.md` on GH-38, deploy (L-13; one additive migration) |
 
 ## Next actions
 
