@@ -37,8 +37,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | #98 `questionnaire-expert` | fix of the red pull request #61 (raw path in `PersonalPageHeadersListener`) | c98-impl-5 | B · 8002 | 12-31 19:42 | review Complete; then sync and `prland.sh` again; critical path; comment file for GH-38; tell #103: the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», it needs its own text |
 | fix `fix-parallel-tests` | implement | fix-parallel-tests-impl | C · 8003 | 12-31 19:26 | background session; no outcome file, no comment |
-| #100 `entry-content` | plan | c100-plan | D · 8004 | 12-31 19:42 | background session; critical path; #101 `entry-photos` takes the next free lane after #102 |
-| #96 `venue-contact-extras` | implement, phases 7–8 (the last) | c96-impl-5 | A · 8001 | 12-31 19:35 | background session; then review; closes GH-43 |
+| #100 `entry-content` | implement, phases 1–2 | c100-impl | D · 8004 | 12-31 19:47 | background session; critical path; then `c100-impl-2` for phases 3–4 |
+| #96 `venue-contact-extras` | implement, phases 7–8 (the last) | c96-impl-5 | A · 8001 | 12-31 19:35 | background session; then review; closes GH-43; before the review: sync with #97, then a short session makes `Portal\EntryKindData` (flow, Art screen) clear a stored free kind when the Haupt-Art is not `special`, with a test, because #96's handler refuses it (c100-plan) |
 
 ## Next actions
 
