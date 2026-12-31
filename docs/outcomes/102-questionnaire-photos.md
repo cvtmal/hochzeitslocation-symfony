@@ -33,7 +33,7 @@ An invited person uploads photos (step 6, several at once: JPEG, PNG, WebP, HEIC
 ## Deviations
 
 - The step form has an explicit `action`. Without it a browser carried `#dateien` on to the next steps.
-- When a refused answer has no error at the file field, the script shows the summary of the page (for example too many saves) and stops only if there is none. The plan named one general sentence.
+- When a refused answer has no error at the file field, the script shows the summary of the page. The plan named one general sentence. Every answer other than 200 or 422, too many saves included, stops it with «Der Upload ist abgebrochen.»
 - After the last photo the status says «Fertig hochgeladen.», so that a screen reader hears the end.
 - `StoredFile` has a getter for every column (PHPStan reports write-only properties).
 
