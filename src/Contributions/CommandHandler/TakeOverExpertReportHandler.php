@@ -133,9 +133,9 @@ final class TakeOverExpertReportHandler implements CommandHandlerInterface
             slug: self::freeSlug($venue->name(), 'erfahrungsbericht', fn (string $slug): bool => null !== $this->reports->findOneBySlug($slug)),
             title: null,
             metaDescription: null,
-            h1: mb_substr($this->trans('take_over.h1', ['venue' => $venue->name(), 'name' => self::text($answers, 'full_name')]), 0, self::MAX_H1),
+            h1: mb_substr($this->translator->trans('take_over.h1', ['venue' => $venue->name(), 'name' => self::text($answers, 'full_name')], 'contributions'), 0, self::MAX_H1),
             intro: null,
-            body: '' === $body ? $this->trans('take_over.empty_body') : $body,
+            body: '' === $body ? $this->translator->trans('take_over.empty_body', [], 'contributions') : $body,
             quote: null,
             videoUrl: self::firstVideo($answers['links'] ?? null),
             venueNumber: $venue->number(),
@@ -169,16 +169,8 @@ final class TakeOverExpertReportHandler implements CommandHandlerInterface
         return match ($profession) {
             null => null,
             Profession::Other => self::text($answers, 'profession_other'),
-            default => $this->trans('profession.'.$profession->value),
+            default => $this->translator->trans('profession.'.$profession->value, [], 'contributions'),
         };
-    }
-
-    /**
-     * @param array<string, string> $parameters
-     */
-    private function trans(string $key, array $parameters = []): string
-    {
-        return $this->translator->trans($key, $parameters, 'contributions');
     }
 
     /**
