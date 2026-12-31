@@ -1,16 +1,21 @@
 @use '../../abstracts/breakpoints' as bp;
 @use 'shared';
 
-// One offset for anchors and keyboard focus: clear of the sticky nav, below lg of the bottom bar, from lg of the fold for the ring.
+// One offset for anchors and keyboard focus: clear of the header and the nav pill that stay at the top, below lg of the bottom bar, from lg of the fold for the ring.
 html:has(body.page-venue) {
     scroll-padding-block: 4.5rem;
 
     @include bp.up(md) {
-        scroll-padding-block: 5.75rem 4.5rem;
+        // What stays at the top from md: the header, then the nav pill. `--venue-top` is the first line free of both.
+        --venue-nav-h: 3.75rem;
+        --venue-nav-top: calc(var(--header-h) + var(--space-16));
+        --venue-top: calc(var(--venue-nav-top) + var(--venue-nav-h) + var(--space-16));
+
+        scroll-padding-block: var(--venue-top) 4.5rem;
     }
 
     @include bp.up(lg) {
-        scroll-padding-block: 5.75rem .5rem;
+        scroll-padding-block: var(--venue-top) .5rem;
     }
 }
 
