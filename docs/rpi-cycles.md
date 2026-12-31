@@ -115,7 +115,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 106 | `expert-draft` | W3 | R-96, R-102 | 98, 102 | `authors` (Instagram), `contribution_submissions` (draft made) | — | Research | M | ✅ Done |
 | 107 | `contribution-retention` | W4 | R-97 | 105 | — | — | Plan | S | ✅ Done |
 | 108 | `guide-draft` | W4 | R-105, R-107 | 99, 103, 106 | `contribution_submissions` (guide made) | — | Research | M | ✅ Done |
-| 109 | `acceptance` | W5 | all | all | — | G21 | Research | L | Open |
+| 109 | `acceptance` | W5 | all | all | — | G21 | Research | L | ✅ Done |
 
 R-108 (answering the issues) belongs to every cycle and to the CTO: S26.
 
