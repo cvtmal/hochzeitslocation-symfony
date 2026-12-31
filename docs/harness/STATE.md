@@ -50,7 +50,7 @@ Written by CTO-13 at its handover, 2026-12-31 about 16:25. Every phase runs as a
 4. After each landing: read the report, `stop.sh`, pull the main checkout, `docker compose -p <slug> down -v`, `harness lane close <slug>`, overview row to `✅ Done`, read the comment file and post it (`gh issue comment <n> --body-file …`), `ci.sh <sha>` in the background, refill the lane only when green. #89 closes GH-44 (`gh issue close 44`). #95 only comments on GH-38.
 5. Lane C is free: wait for the green run of `00390b62` (`ci.sh 00390b62`), then open #91 `map-premium` (Research). Then #94 `home-tile-photos` (Research), #88 `badge-labels` (Plan), #92 `inquiry-prefill` (Plan). On 12-31 Sickyjackson's pull requests #52 to #54 changed the home page (new illustrations on the kind tiles, tile rows): tell #91 and #94 to read the page as it is now. #94: no real venues here, it lands without configured photos (O-14).
 6. #96 needs only #90 and may take a lane at once. #97 needs #89 and #90, #98 and #99 need #95: once those have landed they are the critical path and go before the small W0 cycles that have not started.
-7. The nightly Backup workflow stays broken on the owner's word (D-049): no check, no fix, no reminder. A red "Backup" line in `harness status` is expected and is not CI.
+7. The backup system goes away (D-049): the session "Backup system removal" merges pull request #56 itself, with the landing turn as `remove-backup`. No check, no fix, no reminder. Until then a red "Backup" line in `harness status` is expected and is not CI.
 8. A session or branch that the board does not list (`regionen-hero`, `fix-pr-55-review-findings`, `brag-refresh`, …) belongs to the owner or a contributor: leave it alone. No harness session deploys (S31).
 
 ## Mentor updates waiting
