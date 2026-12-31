@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace App\Tests\Application\Contributions;
 
 use App\Admin\ValueObject\AdminRole;
+use App\Contributions\Command\TakeOverGuide;
 use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\TopicState;
 use App\Factory\InvitationFactory;
+use App\Factory\QuestionnaireSubmissionFactory;
 use App\Factory\TopicFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\AdminSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -160,6 +163,35 @@ final class TopicsScreenTest extends WebTestCase
         self::assertResponseRedirects(self::URL.'/'.$id);
         self::assertSame('open', $this->state($id));
         self::assertCount(1, $this->client->followRedirect()->filter('.toast'));
+    }
+
+    public function test_a_live_guide_sets_the_state_and_hides_its_form(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $topic = TopicFactory::new()->inState(TopicState::Submitted)->create();
+        $invitation = InvitationFactory::new()->submitted()->create(['kind' => InvitationKind::Guide, 'topic' => $topic]);
+        QuestionnaireSubmissionFactory::new()
+            ->answers(['full_name' => 'Anna Muster', 'profession' => 'dj_music', 'portrait' => 'Ich lege auf.'], 4)
+            ->submitted()
+            ->create(['invitation' => $invitation]);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        self::assertInstanceOf(MessageBusInterface::class, $bus);
+        $bus->dispatch(new TakeOverGuide($invitation->id()));
+        $url = self::URL.'/'.$topic->id();
+        self::assertCount(1, $this->client->request('GET', $url)->filter('form[name="topic_state"]'), 'The guide is a draft.');
+
+        $this->connection->executeStatement("UPDATE guides SET published_on = (now() AT TIME ZONE 'Europe/Zurich')::date");
+
+        $crawler = $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('form[name="topic_state"]'));
+        self::assertStringContainsString('Veröffentlicht', $crawler->filter('.record-header')->text());
+        $guide = $this->connection->fetchOne('SELECT id FROM guides');
+        self::assertIsString($guide);
+        self::assertStringContainsString($guide, $crawler->filter('[aria-labelledby="topic-state"] a')->link()->getUri());
+        $row = $this->client->request('GET', self::URL)->filter('#topic-list tbody tr')
+            ->reduce(static fn (Crawler $row): bool => $row->filter('a[href="'.$url.'"]')->count() > 0);
+        self::assertStringContainsString('Veröffentlicht', $row->text());
     }
 
     public function test_only_a_topic_without_invitations_is_deleted(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Contributions\Entity;
 
 use App\Cms\Entity\ExpertReport;
+use App\Cms\Entity\Guide;
 use App\Contributions\Exception\SubmissionClosed;
 use App\Contributions\Repository\SubmissionRepository;
 use Doctrine\DBAL\Types\Types;
@@ -18,6 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'contribution_submissions')]
 #[ORM\UniqueConstraint(name: 'uk_contribution_submissions_invitation_id', columns: ['invitation_id'])]
 #[ORM\Index(name: 'idx_contribution_submissions_expert_report_id', columns: ['expert_report_id'])]
+#[ORM\Index(name: 'idx_contribution_submissions_guide_id', columns: ['guide_id'])]
 class Submission
 {
     #[ORM\Id]
@@ -43,6 +45,15 @@ class Submission
     #[ORM\JoinColumn(name: 'expert_report_id', nullable: true, onDelete: 'SET NULL')]
     private ?ExpertReport $expertReport = null;
 
+    /** The same for a Hochzeitstipp (#108). */
+    #[ORM\ManyToOne(targetEntity: Guide::class)]
+    #[ORM\JoinColumn(name: 'guide_id', nullable: true, onDelete: 'SET NULL')]
+    private ?Guide $guide = null;
+
+    /** @var array<string, string>|\stdClass file id to the basename of its article image; an object when empty, as the answers */
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
+    private array|\stdClass $articleImages;
+
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTimeImmutable $createdAt;
 
@@ -54,6 +65,7 @@ class Submission
         $this->id = $id;
         $this->invitation = $invitation;
         $this->answers = new \stdClass();
+        $this->articleImages = new \stdClass();
         $this->createdAt = $at;
         $this->updatedAt = $at;
     }
@@ -106,6 +118,25 @@ class Submission
         $this->expertReport = $report;
     }
 
+    public function takeOverGuide(Guide $guide): void
+    {
+        $this->guide = $guide;
+    }
+
+    /**
+     * Keeps the ones it has, also after the guide was deleted: the images stay under "Bilder für Beiträge".
+     *
+     * @param array<string, string> $basenames by file id
+     */
+    public function addArticleImages(array $basenames): void
+    {
+        if ([] === $basenames) {
+            return;
+        }
+
+        $this->articleImages = [...$this->articleImages(), ...$basenames];
+    }
+
     public function id(): string
     {
         return (string) $this->id;
@@ -135,6 +166,22 @@ class Submission
     public function expertReport(): ?ExpertReport
     {
         return $this->expertReport;
+    }
+
+    public function guide(): ?Guide
+    {
+        return $this->guide;
+    }
+
+    /**
+     * @return array<string, string> the basename of the article image by file id
+     */
+    public function articleImages(): array
+    {
+        /** @var array<string, string> $basenames */
+        $basenames = (array) $this->articleImages;
+
+        return $basenames;
     }
 
     public function createdAt(): \DateTimeImmutable

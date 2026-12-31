@@ -7,7 +7,7 @@ namespace App\Contributions\Exception;
 use App\Shared\Exception\DomainException;
 
 /**
- * No draft can be made from the answers (#106). `reason` is the last part of the flash key `flash.take_over.*`.
+ * No draft can be made from the answers (#106, #108). `reason` is the last part of the flash key `flash.take_over.*`.
  */
 final class TakeOverRefused extends DomainException
 {
@@ -21,7 +21,7 @@ final class TakeOverRefused extends DomainException
      */
     public static function notSubmitted(string $invitationId): self
     {
-        return new self('not_submitted', \sprintf('The invitation "%s" has no Location-Empfehlung that was sent.', $invitationId));
+        return new self('not_submitted', \sprintf('The invitation "%s" has no answers of this kind that were sent.', $invitationId));
     }
 
     public static function alreadyTakenOver(string $invitationId): self
@@ -35,7 +35,7 @@ final class TakeOverRefused extends DomainException
     }
 
     /**
-     * An answer that the author or the report cannot hold, in practice a text that is too long.
+     * An answer that the author or the draft cannot hold, in practice a text that is too long.
      */
     public static function invalid(string $invitationId, \Throwable $previous): self
     {

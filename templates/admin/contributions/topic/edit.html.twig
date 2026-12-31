@@ -1,6 +1,6 @@
 {#
     A topic, new or stored (R-103). Context from `TopicsController`: topic (TopicRow, null for a new one), form,
-    state_form (null for a new one). The buttons that move or remove a question submit the whole form, so nothing typed
+    state_form (null for a new one and while the guide made from it is live: the state then follows the guide, #108). The buttons that move or remove a question submit the whole form, so nothing typed
     is lost and no script is needed. They stand only below stored questions.
 #}
 {% extends 'admin/base.html.twig' %}
@@ -79,15 +79,23 @@
         {% endembed %}
     {{ form_end(form) }}
     {% if topic %}
-        {% form_theme state_form 'admin/form/theme.html.twig' %}
-        {{ form_start(state_form, {attr: {class: 'content-editor'}}) }}
-            {% embed 'admin/components/_card.html.twig' with {title: 'topic.card.state'|trans({}, 'contributions'), id: 'topic-state', state_form: state_form} only %}
-                {% block body %}{{ form_row(state_form.state) }}{% endblock %}
-                {% block foot %}
-                    {{ include('admin/components/_button.html.twig', {label: 'topic.action.state'|trans({}, 'contributions'), type: 'submit'}, with_context = false) }}
+        {% if topic.liveGuideId %}
+            {% embed 'admin/components/_card.html.twig' with {title: 'topic.card.state'|trans({}, 'contributions'), id: 'topic-state', guide: topic.liveGuideId} only %}
+                {% block body %}
+                    <p>{{ 'topic.live.text'|trans({}, 'contributions') }} <a href="{{ path('admin_guides_edit', {id: guide}) }}">{{ 'topic.live.open'|trans({}, 'contributions') }}</a></p>
                 {% endblock %}
             {% endembed %}
-        {{ form_end(state_form) }}
+        {% else %}
+            {% form_theme state_form 'admin/form/theme.html.twig' %}
+            {{ form_start(state_form, {attr: {class: 'content-editor'}}) }}
+                {% embed 'admin/components/_card.html.twig' with {title: 'topic.card.state'|trans({}, 'contributions'), id: 'topic-state', state_form: state_form} only %}
+                    {% block body %}{{ form_row(state_form.state) }}{% endblock %}
+                    {% block foot %}
+                        {{ include('admin/components/_button.html.twig', {label: 'topic.action.state'|trans({}, 'contributions'), type: 'submit'}, with_context = false) }}
+                    {% endblock %}
+                {% endembed %}
+            {{ form_end(state_form) }}
+        {% endif %}
         {% embed 'admin/components/_modal.html.twig' with {
             id: 'topic-delete',
             title: 'topic.dialog.title'|trans({}, 'contributions'),
