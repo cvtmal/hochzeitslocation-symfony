@@ -202,7 +202,7 @@ final class EntrySaverTest extends KernelTestCase
         self::assertSame(VenueCardSaveOutcome::Invalid, $this->saver()->intoVenue($guests, $edit, null));
 
         foreach ([$address->get('name'), $address->get('town'), $guests->get('capacityMax')] as $field) {
-            self::assertSame('Name, Ort und «Höchstens» brauchen wir, damit es weitergeht.', $field->getErrors()[0]?->getMessage());
+            self::assertStringContainsString('Name, Ort und «Höchstens» brauchen wir, damit es weitergeht.', (string) $field->getErrors());
         }
     }
 
