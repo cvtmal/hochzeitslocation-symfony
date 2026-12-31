@@ -40,6 +40,7 @@ Chapter 2 of the entry flow in `/konto` without Fotos: the screens Trauung, Auss
 
 - Fotos — #101. Chapter 3 and the end of the wizard — #104.
 - A ticked chip turns bold and so a little wider, which can move the chips after it; the back office does the same — not scheduled.
+- Minor review findings, not scheduled: without scripts the hint on Essen names «Alles möglich» although the button stays hidden; `EntryController::urlAfter()` still has a branch for a chapter 2 with nothing built, which #104 can drop with the hand-over.
 
 ## Verification
 
