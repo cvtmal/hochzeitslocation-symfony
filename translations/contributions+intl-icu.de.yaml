@@ -316,6 +316,9 @@ submission:
             title: Ein Fragebogen ist da
             intro: Die Antworten liegen im Backoffice bei der Einladung.
             button: Antworten ansehen
+take_over:
+    h1: '{venue}: Empfehlung von {name}'
+    empty_body: Keine Antworten im Fragebogen.
 flash:
     created: Einladung für {name} erstellt.
     extended: Einladung für {name} verlängert. Der Link ist ab heute wieder 60 Tage gültig.
