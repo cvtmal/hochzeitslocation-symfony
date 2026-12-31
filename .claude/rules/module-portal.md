@@ -49,7 +49,7 @@ Location managers' accounts, their access to venues, `/konto`, the staff screens
 #### Limiters
 
 - `portal_register` (register and forgot, 5/h), `portal_package_request` and `portal_partner_submit` (5/h each) are keyed by `ClientIpKey`, never the raw IP. They count only valid forms; honeypot hits cost nothing. Over the limit: 429 with `Retry-After`.
-- `portal_upload`: 60/h per manager id, every attempt counts, consumed before the file is checked, in the API and the wizard's `<noscript>` form. It answers 422 on `file`, not 429, because the island shows a text only for a 422. Staff are not limited.
+- `portal_upload`: 60/h per manager id, every attempt counts, consumed before the file is checked, in the API and in the `<noscript>` form of the wizard and the entry flow. It answers 422 on `file`, not 429, because the island shows a text only for a 422. Staff are not limited.
 - A new limiter gets its own pool and a row in `RateLimiterLockTest`; a public one is also cleared in `PublicRouteFixtures`. By hand: `make sf c="cache:pool:clear cache.portal_register"`.
 
 #### Access: claims, invitations, staff decisions
@@ -94,6 +94,7 @@ Location managers' accounts, their access to venues, `/konto`, the staff screens
 - After the last built screen the flow hands over to the wizard at its first gap.
 - `portal_submissions.current_screen` NULL means "go on in the wizard". `portal_entry` is the only resume link.
 - The buttons stand outside the form with `form="entry-form"`, and the first one in the document is hidden and nameless: Enter presses a form's first submit button, so without it Enter would mean «Speichern & beenden». Keep it first.
+- Fotos is an empty form plus the photo island in `after_form`, which saves each photo at once. Only the upload without JavaScript branches in `EntryController::screen()`, before the screen's own form: Symfony puts the error for a body above `post_max_size` on the first form asked.
 - Everything works without a script; tiles are radios. The layout is a document of its own (`templates/portal/entry/_layout.html.twig`, `assets/styles/admin/_entry.scss`), not `portal/base.html.twig`.
 - The chapter pictures are SVGs with their own animation and reduced-motion rule, shown in an `<img>`: never inline them, the CSP refuses their style.
 
@@ -105,7 +106,7 @@ Location managers' accounts, their access to venues, `/konto`, the staff screens
 - At most 10 unfinished entries per account (`CreateOwnLocation::MAX_UNFINISHED`): the locations, counted through `portal_venue_access` because a draft submission has no `submitted_by`, plus the rows of `portal_entry_drafts`, an empty one included. A new location is Gratis without an award.
 - The queue shows `submitted` and `unpublished`, so a publish in the CMS empties it without code. A row whose account was deleted mails nobody.
 - Accepting writes no invoice task; that follows a paid package (`### Crm`).
-- The `<noscript>` upload in `WizardController::photos()` dispatches `AddVenuePhoto` itself: a new check in `VenuePhotoUpload::add()` has to be repeated there.
+- The `<noscript>` upload of wizard and entry flow goes through `PhotoUploadSaver`, which dispatches `AddVenuePhoto` itself: a new check in `VenuePhotoUpload::add()` has to be repeated there.
 
 #### Price page and partner pages
 
