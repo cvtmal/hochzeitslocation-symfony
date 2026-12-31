@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #106 `expert-draft` | implement, phases 1–3 of 6 | c106-impl | B · 8002 | 12-31 21:20 | background session; critical path, D-060; then `c106-impl-2`; #108 waits for it; shares FileStore, the upload step and show.html.twig with #105 |
 | #104 `entry-finish` | implement, phases 6 and 7 | c104-impl-3 | C · 8003 | 12-31 21:21 | background session; critical path; **cannot land before the owner answers O-18** (deletion of five wizard test files, refused by the permission check); after the yes a session deletes them, then review |
 | #99 `guide-topics` | merged as `8f328a5a` (pull request #69), `main` run pending | — | D · 8004 | 12-31 21:20 | when green: `docs/outcomes/comments/99-gh-45.md` on GH-45 (stays open), overview row, close the lane, #103 here |
-| #105 `video-upload` | research | c105-research | A · 8001 | 12-31 21:16 | background session; #107 waits for it |
+| #105 `video-upload` | plan | c105-plan | A · 8001 | 12-31 21:22 | background session, D-061; #107 waits for it (unfinished uploads: `completed_at IS NULL` and `updated_at`) |
 
 ## Next actions
 
