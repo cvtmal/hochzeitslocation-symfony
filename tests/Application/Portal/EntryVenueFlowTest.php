@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Application\Portal;
 
+use App\Cms\Form\VenueWeddingData;
 use App\Factory\PortalVenueAccessFactory;
 use App\Portal\Command\CreateOwnLocation;
 use App\Portal\Entity\PortalUser;
@@ -20,7 +21,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The entry flow on a location that exists (#97): the screens of chapter 1, the chapter pages, the hand-over to the
+ * The entry flow on a location that exists (#97): the screens of chapters 1 and 2, the chapter pages, the hand-over to the
  * wizard. What a screen writes is `EntrySaverTest`'s.
  */
 final class EntryVenueFlowTest extends WebTestCase
@@ -31,6 +32,7 @@ final class EntryVenueFlowTest extends WebTestCase
 
     private const string NEXT = 'Weiter';
     private const string LEAVE = 'Speichern & beenden';
+    private const array CHIP_SCREENS = ['trauung', 'ausstattung', 'essen', 'stil'];
 
     public function test_without_a_screen_the_flow_hands_over_to_the_wizard(): void
     {
@@ -42,7 +44,7 @@ final class EntryVenueFlowTest extends WebTestCase
     }
 
     /**
-     * @return iterable<string, array{string, string, string, string}>
+     * @return iterable<string, array{string, string, string, string|list<string>}>
      */
     public static function screens(): iterable
     {
@@ -50,10 +52,18 @@ final class EntryVenueFlowTest extends WebTestCase
         yield 'Lage' => ['lage', '/eintragen/adresse', 'mainSetting', 'forest'];
         yield 'Adresse' => ['adresse', '/eintragen/gaeste', 'name', 'Seehaus am Zürichsee'];
         yield 'Gäste' => ['gaeste', '/eintragen/kapitel/2', 'capacityMax', '140'];
+        yield 'Trauung' => ['trauung', '/eintragen/ausstattung', 'ceremony', ['chapel']];
+        yield 'Ausstattung' => ['ausstattung', '/eintragen/essen', 'amenity', ['parking']];
+        yield 'Essen' => ['essen', '/eintragen/stil', 'dining', ['vegan']];
+        yield 'Stil' => ['stil', '/eintragen/text', 'style', ['modern']];
+        yield 'Text' => ['text', '/einrichten', 'summary', 'Ein Haus am See.'];
     }
 
+    /**
+     * @param string|list<string> $value
+     */
     #[DataProvider('screens')]
-    public function test_both_buttons_save_and_remember_the_screen(string $screen, string $next, string $field, string $value): void
+    public function test_both_buttons_save_and_remember_the_screen(string $screen, string $next, string $field, string|array $value): void
     {
         $location = $this->location($this->logInAsManager());
         $url = $location.'/eintragen/'.$screen;
@@ -68,24 +78,30 @@ final class EntryVenueFlowTest extends WebTestCase
 
         $this->press($page, self::NEXT);
         self::assertResponseRedirects($location.$next, Response::HTTP_SEE_OTHER);
-        $this->client->followRedirect();
+        do {
+            $this->client->followRedirect();
+        } while ($this->client->getResponse()->isRedirection());
         self::assertResponseIsSuccessful();
 
-        // Behind the last built screen the wizard goes on, so the flow remembers none.
+        // A chapter page is not remembered, and behind the last built screen the wizard goes on.
         $this->client->request('GET', $location.'/eintragen');
-        self::assertResponseRedirects('gaeste' === $screen ? $location.'/einrichten' : $location.$next);
+        self::assertResponseRedirects($location.('gaeste' === $screen ? '/eintragen/trauung' : $next));
     }
 
-    public function test_the_chapter_pages_lead_back_to_the_last_screen_and_on_to_the_wizard(): void
+    public function test_the_chapter_pages_lead_back_to_the_last_screen_and_on_to_the_next(): void
     {
         $location = $this->location($this->logInAsManager());
 
-        foreach ([2 => 'Zeig, was deine Location besonders macht', 3 => 'Prüfen und veröffentlichen'] as $chapter => $title) {
+        $pages = [
+            2 => ['Zeig, was deine Location besonders macht', '/eintragen/gaeste', '/eintragen/trauung'],
+            3 => ['Prüfen und veröffentlichen', '/eintragen/text', '/einrichten'],
+        ];
+        foreach ($pages as $chapter => [$title, $back, $next]) {
             $page = $this->open($location.'/eintragen/kapitel/'.$chapter);
 
             self::assertSame($title, $page->filter('h1')->text());
-            self::assertSame($location.'/eintragen/gaeste', $page->selectLink('Zurück')->attr('href'));
-            self::assertSame($location.'/einrichten', $page->selectLink(self::NEXT)->attr('href'));
+            self::assertSame($location.$back, $page->selectLink('Zurück')->attr('href'));
+            self::assertSame($location.$next, $page->selectLink(self::NEXT)->attr('href'));
             self::assertSame('/konto', $page->selectLink(self::LEAVE)->attr('href'));
         }
     }
@@ -94,13 +110,88 @@ final class EntryVenueFlowTest extends WebTestCase
     {
         $location = $this->location($this->logInAsManager());
 
-        foreach (['trauung', 'uebersicht'] as $screen) {
+        foreach (['kontakt', 'uebersicht'] as $screen) {
             $this->client->request('GET', $location.'/eintragen/'.$screen);
             self::assertResponseRedirects($location.'/einrichten', message: $screen);
         }
 
         $this->client->request('GET', $location.'/eintragen/nirgendwo');
         self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+    }
+
+    public function test_weiter_walks_chapter_two_with_every_screen_left_empty(): void
+    {
+        $location = $this->location($this->logInAsManager());
+        $page = $this->open($location.'/eintragen/trauung');
+
+        foreach (['ausstattung', 'essen', 'stil', 'text'] as $next) {
+            $this->press($page, self::NEXT);
+            self::assertResponseRedirects($location.'/eintragen/'.$next, Response::HTTP_SEE_OTHER);
+            $page = $this->client->followRedirect();
+        }
+
+        $this->press($page, self::NEXT, ['summary' => '']);
+        self::assertResponseRedirects($location.'/einrichten', Response::HTTP_SEE_OTHER);
+    }
+
+    public function test_a_fourth_stil_word_is_refused_and_the_ticks_stay(): void
+    {
+        $location = $this->location($this->logInAsManager());
+        $words = ['romantic', 'elegant', 'modern', 'boho'];
+
+        $page = $this->press($this->open($location.'/eintragen/stil'), self::NEXT, ['style' => $words]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        $error = $page->filter('fieldset.entry-chips .field__error');
+        self::assertSame('Wähle höchstens drei Wörter. Bitte eines abwählen.', $error->text());
+        self::assertSame($error->attr('id'), $page->filter('fieldset.entry-chips')->attr('aria-describedby'));
+        self::assertEqualsCanonicalizing($words, $this->value($page, 'style'));
+        self::assertSame(0, $this->connection->fetchOne("SELECT COUNT(*) FROM venue_terms WHERE term_group = 'style'"));
+    }
+
+    public function test_the_chips_are_open_and_only_essen_has_the_button_for_all(): void
+    {
+        $location = $this->location($this->logInAsManager());
+
+        foreach (self::CHIP_SCREENS as $screen) {
+            $page = $this->open($location.'/eintragen/'.$screen);
+            self::assertCount(0, $page->filter('details'), $screen);
+            self::assertGreaterThan(0, $page->filter('.entry-chips .chip-check')->count(), $screen);
+
+            $button = $page->filter('.entry-chips [data-tick-values]');
+            self::assertCount('essen' === $screen ? 1 : 0, $button, $screen);
+            if ('essen' === $screen) {
+                self::assertSame('Alles möglich', $button->text());
+                self::assertSame('button', $button->attr('type'));
+                self::assertNotNull($button->attr('hidden'));
+                self::assertSame(implode(' ', VenueWeddingData::DIET_CODES), $button->attr('data-tick-values'));
+                self::assertCount(1, $page->filter('script[src*="tick-values"]'));
+            }
+        }
+
+        $legends = $this->open($location.'/eintragen/ausstattung')->filter('.entry-chips__legend');
+        self::assertCount(4, $legends);
+        self::assertStringNotContainsString('term_group', implode(' ', $legends->each(static fn (Crawler $legend): string => $legend->text())));
+    }
+
+    public function test_the_text_is_proposed_until_the_manager_writes_one(): void
+    {
+        $location = $this->location($this->logInAsManager());
+        $url = $location.'/eintragen/text';
+        $proposal = 'Seehaus Meilen ist eine Villa am See. Hier feiern bis zu 120 Gäste.';
+
+        $page = $this->open($url);
+        self::assertSame($proposal, $this->value($page, 'summary'));
+        self::assertSame(mb_strlen($proposal).' / 160', $page->filter('.field__counter')->text());
+        self::assertCount(1, $page->filter('script[src*="char-counter"]'));
+        self::assertSame('', $this->summary(), 'a proposal is not saved by opening the page');
+
+        $this->press($page, self::LEAVE, ['summary' => 'Unser Haus am See.']);
+        self::assertSame('Unser Haus am See.', $this->value($this->open($url), 'summary'));
+
+        $this->press($this->open($url), self::LEAVE, ['summary' => '']);
+        self::assertResponseRedirects('/konto', Response::HTTP_SEE_OTHER);
+        self::assertSame('', $this->summary());
     }
 
     public function test_saving_one_screen_leaves_the_others_alone(): void
@@ -111,9 +202,9 @@ final class EntryVenueFlowTest extends WebTestCase
 
         self::assertSame('lake', $this->value($this->open($location.'/eintragen/lage'), 'mainSetting'));
         $page = $this->open($location.'/eintragen/adresse');
-        self::assertSame(['Seehaus Meilen', 'Seestrasse 1', '8706 Meilen'], array_map(fn (string $field): ?string => $this->value($page, $field), ['name', 'street', 'town']));
+        self::assertSame(['Seehaus Meilen', 'Seestrasse 1', '8706 Meilen'], array_map(fn (string $field): string|array|null => $this->value($page, $field), ['name', 'street', 'town']));
         $page = $this->open($location.'/eintragen/gaeste');
-        self::assertSame(['20', '60', '100', '120', 'exclusive'], array_map(fn (string $field): ?string => $this->value($page, $field), ['capacityMin', 'capacityIdealMin', 'capacityIdealMax', 'capacityMax', 'usage']));
+        self::assertSame(['20', '60', '100', '120', 'exclusive'], array_map(fn (string $field): string|array|null => $this->value($page, $field), ['capacityMin', 'capacityIdealMin', 'capacityIdealMax', 'capacityMax', 'usage']));
     }
 
     public function test_an_empty_name_is_refused_because_the_location_has_one(): void
@@ -188,24 +279,35 @@ final class EntryVenueFlowTest extends WebTestCase
         return $page;
     }
 
+    private function summary(): string
+    {
+        return (string) $this->connection->fetchOne("SELECT summary FROM venue_translations WHERE locale = 'de'");
+    }
+
     /**
-     * @param array<string, string> $fields
+     * Sends the form as the browser does, so a field can be a list of ticks.
+     *
+     * @param array<string, string|list<string>> $fields
      */
     private function press(Crawler $page, string $button, array $fields = []): Crawler
     {
-        $values = [];
-        foreach ($fields as $field => $value) {
-            $values['entry['.$field.']'] = $value;
-        }
+        $form = $page->selectButton($button)->form();
+        $values = $form->getPhpValues();
+        self::assertIsArray($values['entry']);
+        $values['entry'] = $fields + $values['entry'];
 
-        return $this->client->submit($page->selectButton($button)->form(), $values);
+        return $this->client->request('POST', $form->getUri(), $values);
     }
 
-    private function value(Crawler $page, string $field): ?string
+    /**
+     * @return string|list<string>|null the ticks of a chip group, without the gaps the unticked boxes leave
+     */
+    private function value(Crawler $page, string $field): string|array|null
     {
-        $values = $page->selectButton(self::NEXT)->form()->getValues();
-        $value = $values['entry['.$field.']'] ?? null;
+        $values = $page->selectButton(self::NEXT)->form()->getPhpValues();
+        self::assertIsArray($values['entry']);
+        $value = $values['entry'][$field] ?? null;
 
-        return null === $value ? null : (string) $value;
+        return \is_array($value) ? array_values(array_map(strval(...), $value)) : $value;
     }
 }

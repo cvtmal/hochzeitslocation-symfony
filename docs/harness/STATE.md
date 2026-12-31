@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 15
 - **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) written and reviewed on 2026-12-31; no cycle started. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
-- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). In review: #96. In implementation: #100. In research: #102. Not started of W0: #88, #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
+- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64). In review: #96. In implementation: #101, #102.  Not started of W0: #88, #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
 
 ## Mechanics
 
@@ -35,10 +35,10 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #102 `questionnaire-photos` | research | c102-research | B · 8002 | 12-31 20:01 | background session; critical path; #105 and #106 wait for it |
-| #101 `entry-photos` | research | c101-research | C · 8003 | 12-31 20:07 | background session; #104 waits for it, #100 and #96 |
-| #100 `entry-content` | review; a draft pull request already runs the CI | c100-review | D · 8004 | 12-31 20:03 | background session; critical path; when Complete: `gh pr ready`, then `prland.sh`; comment file for GH-49 (stays open) |
-| #96 `venue-contact-extras` | review; a draft pull request already runs the CI | c96-review | A · 8001 | 12-31 19:58 | background session; when Complete: `gh pr ready`, then `prland.sh` (reuses the pull request); closes GH-43 |
+| #102 `questionnaire-photos` | implement, phases 1–3 | c102-impl | B · 8002 | 12-31 20:14 | background session; critical path; then `c102-impl-2` for phases 4–6 |
+| #101 `entry-photos` | implement (whole plan) | c101-impl | C · 8003 | 12-31 20:15 | background session; #104 waits for it and #96 |
+| (free) | next: #99 `guide-topics`, research | — | D · 8004 | — | when the `main` run of `3a42e7ae` (#100) is green; then #88, #92 (Plan) |
+| #96 `venue-contact-extras` | review, second session (browser checks, tests); pull request #63 green so far | c96-review-2 | A · 8001 | 12-31 20:09 | background session; when Complete: `gh pr ready 63`, then `prland.sh`; closes GH-43 |
 
 ## Next actions
 
@@ -126,6 +126,10 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-15: more helpers in `.rpi-tracking/cto/`: `hard.sh <slug> <name>` waits for the checkpoint after `watch.sh` hit its limit, and `fails.sh <log>` prints only the PHPUnit failures of a saved `gh run view <id> --log-failed`; a run's log is available only when the whole run has ended. Never `cd` into a lane, not even once.
 
 - CTO-15, for #103's spawn prompt (from #98): the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», the Hochzeitstipp needs its own text. A path is never read with `getPathInfo()` (guard test), use a `PathRequestMatcher`.
+
+- CTO-15: a draft pull request opened when the review starts runs the full suite meanwhile (a red one costs a round after the review otherwise). From then on the branch is on `origin`: bring `main` in with `git merge origin/main`, never with `harness lane sync`, because a rebased branch would need a force push. `prland.sh` reuses the pull request; `gh pr ready <n>` first.
+
+- CTO-15, for spawn prompts, from #102's research: #103 step 3 needs a `photos` field in its definition, because `_uploads.html.twig` reads it. #106: the author form allows 5 MB and 20 MP, the questionnaire 10 MB and 40 MP for the author photo, #106 must handle that. #108: article images are limited to 20 MP, questionnaire photos are not.
 
 ## CTO log
 

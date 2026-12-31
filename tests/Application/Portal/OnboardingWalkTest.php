@@ -162,7 +162,7 @@ final class OnboardingWalkTest extends WebTestCase
     }
 
     /**
-     * Registration, the mail's link, which logs the manager in, then chapter 1 of the entry flow and steps 2 to 5 of the
+     * Registration, the mail's link, which logs the manager in, then chapters 1 and 2 of the entry flow and steps 2 to 5 of the
      * wizard, ending on the check.
      */
     private function walkToTheCheck(): int
@@ -187,7 +187,13 @@ final class OnboardingWalkTest extends WebTestCase
         $crawler = $this->next($crawler, ['entry[capacityMax]' => '120']);
         $number = $this->connection->fetchOne('SELECT number FROM venues WHERE name = ?', [self::NAME]);
         self::assertIsInt($number);
-        $this->client->click($crawler->selectLink('Weiter')->link());
+        // Chapter 2 with every screen left empty, so the wizard starts at its first step.
+        $crawler = $this->client->click($crawler->selectLink('Weiter')->link());
+        foreach (['trauung', 'ausstattung', 'essen', 'stil'] as $screen) {
+            self::assertSame('/konto/locations/'.$number.'/eintragen/'.$screen, $this->client->getRequest()->getPathInfo());
+            $crawler = $this->next($crawler);
+        }
+        $this->next($crawler, ['entry[summary]' => '']);
         self::assertResponseRedirects($this->step($number, 'texte'));
 
         $crawler = $this->client->followRedirect();

@@ -30,7 +30,17 @@ enum EntryScreen: string
     /** Chapter 1: the screens a draft answers, before the location exists. */
     public const string DRAFT_REQUIREMENT = 'art|lage|adresse|gaeste';
 
-    private const array BUILT = [self::Kind, self::Setting, self::Address, self::Guests];
+    private const array BUILT = [
+        self::Kind,
+        self::Setting,
+        self::Address,
+        self::Guests,
+        self::Ceremony,
+        self::Features,
+        self::Food,
+        self::Style,
+        self::Text,
+    ];
 
     public static function firstBuiltOf(int $chapter): ?self
     {
