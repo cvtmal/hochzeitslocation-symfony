@@ -54,7 +54,7 @@ final class SaveAuthorHandlerTest extends KernelTestCase
 
     public function test_a_new_author_is_stored_trimmed(): void
     {
-        $id = $this->answer(new SaveAuthor(null, 'toni', ' Toni ', ' Redaktion ', " Schreibt über **Hochzeiten**.\n", ' https://example.ch/toni '));
+        $id = $this->answer(new SaveAuthor(null, 'toni', ' Toni ', ' Redaktion ', " Schreibt über **Hochzeiten**.\n", ' https://example.ch/toni ', instagram: ' @toni.hochzeit '));
 
         self::assertIsString($id);
         self::assertSame([
@@ -63,6 +63,7 @@ final class SaveAuthorHandlerTest extends KernelTestCase
             'role' => 'Redaktion',
             'bio' => 'Schreibt über **Hochzeiten**.',
             'link_url' => 'https://example.ch/toni',
+            'instagram' => 'https://www.instagram.com/toni.hochzeit',
             'photo' => null,
             'photo_extension' => null,
         ], $this->row($id));
@@ -146,6 +147,26 @@ final class SaveAuthorHandlerTest extends KernelTestCase
         yield 'no host' => ['https:///toni'];
         yield 'a space' => ['https://example.ch/to ni'];
         yield '256 characters' => ['https://example.ch/'.str_repeat('p', 237)];
+    }
+
+    public function test_an_instagram_address_that_names_no_profile_is_refused(): void
+    {
+        $refusal = $this->refusal(new SaveAuthor(null, 'a', 'A', null, null, null, instagram: 'https://www.instagram.com/p/Cabc123/'), InvalidAuthor::class);
+
+        self::assertSame(InvalidAuthor::instagram()->getMessage(), $refusal->getMessage());
+        self::assertSame(0, (int) $this->connection->fetchOne("SELECT COUNT(*) FROM authors WHERE slug = 'a'"));
+    }
+
+    public function test_a_revision_keeps_the_instagram_address_it_carries_and_removes_a_missing_one(): void
+    {
+        $id = $this->answer(new SaveAuthor(null, 'toni', 'Toni', null, null, null, instagram: 'toni'));
+        self::assertIsString($id);
+
+        $this->answer(new SaveAuthor($id, 'toni', 'Toni Neu', null, null, null, instagram: 'https://www.instagram.com/toni'));
+        self::assertSame('https://www.instagram.com/toni', $this->row($id)['instagram']);
+
+        $this->answer(new SaveAuthor($id, 'toni', 'Toni Neu', null, null, null, instagram: ' '));
+        self::assertNull($this->row($id)['instagram']);
     }
 
     public function test_an_unknown_author_is_refused(): void
@@ -261,7 +282,7 @@ final class SaveAuthorHandlerTest extends KernelTestCase
      */
     private function row(string $id): array
     {
-        $row = $this->connection->fetchAssociative('SELECT slug, name, role, bio, link_url, photo, photo_extension FROM authors WHERE id = :id', ['id' => $id]);
+        $row = $this->connection->fetchAssociative('SELECT slug, name, role, bio, link_url, instagram, photo, photo_extension FROM authors WHERE id = :id', ['id' => $id]);
         self::assertIsArray($row);
 
         return $row;

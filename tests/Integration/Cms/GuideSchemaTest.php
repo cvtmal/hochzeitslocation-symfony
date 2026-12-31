@@ -30,6 +30,9 @@ final class GuideSchemaTest extends KernelTestCase
     /** Its expert_reports (#22) point at authors, so it goes first and comes back last. */
     private const REPORTS_MIGRATION_FILE = 'migrations/Version20261229220111.php';
 
+    /** Its reference from contribution_submissions (#106) points at expert_reports, so it goes before them. */
+    private const DRAFT_MIGRATION_FILE = 'migrations/Version20261231212314.php';
+
     private const AUTHOR_ID = '019b1a00-0000-7000-8000-000000000001';
 
     private const GUIDE_ID = '019b1a00-0000-7000-8000-000000000002';
@@ -76,6 +79,7 @@ final class GuideSchemaTest extends KernelTestCase
         yield 'an unknown photo extension' => ['chk_authors_photo_extension', \sprintf(self::UPDATE_AUTHOR, "photo = '{}', photo_extension = 'gif'")];
         yield 'a photo without an extension' => ['chk_authors_photo', \sprintf(self::UPDATE_AUTHOR, "photo = '{}'")];
         yield 'an extension without a photo' => ['chk_authors_photo', \sprintf(self::UPDATE_AUTHOR, "photo_extension = 'jpg'")];
+        yield 'an Instagram address without https' => ['chk_authors_instagram', \sprintf(self::UPDATE_AUTHOR, "instagram = 'http://www.instagram.com/anna'")];
         yield 'a guide id twice' => ['pk_guides', \sprintf(self::INSERT_GUIDE, "'".self::GUIDE_ID."'", 'apero')];
         yield 'a guide slug twice' => ['uk_guides_slug', \sprintf(self::INSERT_GUIDE, 'uuidv7()', 'freie-trauung')];
         yield 'guide slug autor' => ['chk_guides_slug', \sprintf(self::UPDATE_GUIDE, "slug = 'autor'")];
@@ -105,7 +109,7 @@ final class GuideSchemaTest extends KernelTestCase
 
     public function test_valid_values_are_accepted(): void
     {
-        self::assertSame(1, (int) $this->connection->executeStatement(\sprintf(self::UPDATE_AUTHOR, "photo = '{}', photo_extension = 'webp', role = 'Redaktion', bio = 'Text', link_url = 'https://example.ch'")));
+        self::assertSame(1, (int) $this->connection->executeStatement(\sprintf(self::UPDATE_AUTHOR, "photo = '{}', photo_extension = 'webp', role = 'Redaktion', bio = 'Text', link_url = 'https://example.ch', instagram = 'https://www.instagram.com/anna'")));
         self::assertSame(1, (int) $this->connection->executeStatement(\sprintf(self::UPDATE_GUIDE, "slug = 'autor-tipps', criteria = '{\"ceremony\":[\"civil\"]}', faq = '[{}]', title = 'Titel', meta_description = 'Text', intro = 'Text', body = '## Teil', list_heading = 'Locations', published_on = '2026-12-13', video_url = 'https://vimeo.com/76979871'")));
         self::assertSame(1, (int) $this->connection->executeStatement(\sprintf(self::INSERT_AUTHOR, 'uuidv7()', 'autor')));
     }
@@ -128,7 +132,7 @@ final class GuideSchemaTest extends KernelTestCase
             ['unset' => true, 'stamped' => true],
             $this->connection->fetchAssociative(<<<'SQL'
                 SELECT
-                    (role IS NULL AND bio IS NULL AND link_url IS NULL AND photo IS NULL AND photo_extension IS NULL) AS unset,
+                    (role IS NULL AND bio IS NULL AND link_url IS NULL AND instagram IS NULL AND photo IS NULL AND photo_extension IS NULL) AS unset,
                     (created_at IS NOT NULL AND updated_at IS NOT NULL) AS stamped
                 FROM authors WHERE slug = 'anna-muster'
                 SQL),
@@ -157,6 +161,7 @@ final class GuideSchemaTest extends KernelTestCase
      */
     public function test_down_reverses_up(): void
     {
+        $this->runMigration('down', self::DRAFT_MIGRATION_FILE);
         $this->runMigration('down', self::REPORTS_MIGRATION_FILE);
         $this->runMigration('down', self::MEDIA_MIGRATION_FILE);
         self::assertNull($this->connection->fetchOne("SELECT to_regclass('article_images')"));
@@ -171,6 +176,7 @@ final class GuideSchemaTest extends KernelTestCase
         self::assertSame('guides', $this->connection->fetchOne("SELECT to_regclass('guides')::text"));
         self::assertSame('authors', $this->connection->fetchOne("SELECT to_regclass('authors')::text"));
         $this->runMigration('up', self::REPORTS_MIGRATION_FILE);
+        $this->runMigration('up', self::DRAFT_MIGRATION_FILE);
     }
 
     private function runMigration(string $direction, string $path = self::MIGRATION_FILE): void

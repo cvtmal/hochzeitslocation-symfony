@@ -18,6 +18,7 @@ final readonly class AuthorEditorRow
         public ?string $role,
         public ?string $bio,
         public ?string $linkUrl,
+        public ?string $instagram,
         public ?string $photoUrl,
         public string $loadedAt,
     ) {

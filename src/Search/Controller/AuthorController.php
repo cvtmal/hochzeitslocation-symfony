@@ -15,7 +15,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * An author (#80, R-39, D8): photo, role, bio, their published guides and Erfahrungsberichte
- * (#22). An unknown author is a 404; a 200 is cached until the next Zurich midnight (P2), because
+ * (#22). An unknown author is a 404, and so is one without a published article (#106), because a
+ * draft must not show its author; a 200 is cached until the next Zurich midnight (P2), because
  * the lists change on an article's publication day.
  */
 final class AuthorController extends AbstractController
@@ -39,10 +40,16 @@ final class AuthorController extends AbstractController
             throw $this->createNotFoundException();
         }
 
+        $guides = $this->guides->byAuthor($author->slug, $now);
+        $reports = $this->reports->byAuthor($author->slug, $now);
+        if ([] === $guides && [] === $reports) {
+            throw $this->createNotFoundException();
+        }
+
         return $this->render('search/guide/author.html.twig', [
             'author' => $author,
-            'guides' => $this->guides->byAuthor($author->slug, $now),
-            'reports' => $this->reports->byAuthor($author->slug, $now),
+            'guides' => $guides,
+            'reports' => $reports,
         ])->setCache(PublicCache::listing($now));
     }
 }

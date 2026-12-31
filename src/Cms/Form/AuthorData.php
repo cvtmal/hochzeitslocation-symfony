@@ -41,6 +41,10 @@ final class AuthorData
     #[Assert\Length(max: self::LINK_MAX, maxMessage: 'cms.venue.too_long')]
     public ?string $linkUrl = null;
 
+    /** The full address: `AuthorType` turns a name or another form of the address into it. */
+    #[Assert\Length(max: self::LINK_MAX, maxMessage: 'cms.venue.too_long')]
+    public ?string $instagram = null;
+
     /** Checked by `AuthorType`'s `Image` constraint; its client name made safe there (SafeClientName). */
     public ?UploadedFile $photo = null;
 
@@ -58,6 +62,7 @@ final class AuthorData
         $data->role = $row->role;
         $data->bio = $row->bio;
         $data->linkUrl = $row->linkUrl;
+        $data->instagram = $row->instagram;
 
         return $data;
     }
@@ -89,6 +94,7 @@ final class AuthorData
             $this->photo?->getMimeType(),
             $this->removePhoto,
             null === $id ? null : $this->token(),
+            $this->instagram,
         );
     }
 }

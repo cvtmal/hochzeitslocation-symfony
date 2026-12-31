@@ -84,7 +84,7 @@ final class ContributionsStory extends Story
                 'ceremony_place' => 'Unter der grossen Linde im Garten.',
                 'ceremony_acoustics_tech' => 'Ab 60 Gästen braucht es ein Mikrofon.',
                 'ceremony_time_of_day' => 'Am späten Nachmittag, dann liegt der Garten im Schatten.',
-                'links' => ['https://www.youtube.com/watch?v=demo'],
+                'links' => ['https://vimeo.com/76979871'],
                 'photo_credit' => 'Dario Beispiel',
                 'media_rights' => true,
                 'text_exclusivity' => true,
@@ -97,6 +97,21 @@ final class ContributionsStory extends Story
         file_put_contents($heic, pack('N', 24)."ftypheic\0\0\0\0mif1heic");
         $this->file($dario, $heic, 'IMG_4711.HEIC', 'image/heic', FileKind::Photo);
         unlink($heic);
+        // Hanna chose the venue from the list and has a portrait: one click makes her draft (#106).
+        $hanna = InvitationFactory::new()->submitted()->create(['name' => 'Hanna Muster', 'profession' => Profession::PhotoVideo]);
+        QuestionnaireSubmissionFactory::new()
+            ->answers([
+                ...self::answers('Hanna Muster', 'hanna.muster@example.com', Profession::PhotoVideo),
+                'instagram' => '@hanna.muster.demo',
+                'location' => ['text' => $venue->name(), 'venue' => $venue->id()],
+                'photo_spots' => 'Die Treppe vor dem Eingang und der Steg am Wasser.',
+                'photo_light' => 'Eine Stunde vor Sonnenuntergang ist das Licht im Garten am schönsten.',
+                'media_rights' => true,
+                'text_exclusivity' => true,
+            ], 7)
+            ->submitted()
+            ->create(['invitation' => $hanna]);
+        $this->picture($hanna, 5, 'Hanna.jpg', FileKind::AuthorPhoto);
         InvitationFactory::new()->locked()->create(['name' => 'Elena Muster']);
         InvitationFactory::new()->expired()->create(['name' => 'Fabio Beispiel']);
         InvitationFactory::createOne(['kind' => InvitationKind::Guide, 'name' => 'Gina Muster', 'topic' => $topic]);

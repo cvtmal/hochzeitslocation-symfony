@@ -420,6 +420,18 @@ submission:
             title: Ein Fragebogen ist da
             intro: Die Antworten liegen im Backoffice bei der Einladung.
             button: Antworten ansehen
+take_over:
+    h1: '{venue}: Empfehlung von {name}'
+    empty_body: Keine Antworten im Fragebogen.
+    card: Erfahrungsbericht
+    intro: Aus den Antworten entsteht ein Erfahrungsbericht als Entwurf. Veröffentlicht wird nichts.
+    author: Autor:in
+    new_author: Neu anlegen aus den Antworten
+    venue: Location
+    venue_help: Im Fragebogen steht keine Location aus der Liste. Wähle sie hier.
+    submit: Als Entwurf übernehmen
+    done: Der Entwurf ist angelegt.
+    open: Erfahrungsbericht öffnen
 flash:
     created: Einladung für {name} erstellt.
     extended: Einladung für {name} verlängert. Der Link ist ab heute wieder 60 Tage gültig.
@@ -429,6 +441,13 @@ flash:
     sent: Einladung an {name} gesendet.
     send_failed: Die E-Mail an {name} ging nicht raus. Stimmt die Adresse?
     not_sendable: "Diese Einladung lässt sich nicht senden: Der Link ist gesperrt oder abgelaufen, oder die E-Mail-Adresse fehlt."
+    taken_over: Entwurf angelegt. Nichts ist veröffentlicht.
+    taken_over_without_photo: "Entwurf angelegt, aber ohne Autorenbild: Es liess sich nicht verarbeiten. Lade es unter «Dateien» herunter, verkleinere es und lade es bei der Autor:in hoch."
+    take_over:
+        venue_missing: Wähle zuerst die Location.
+        already_taken_over: Aus dieser Einladung gibt es schon einen Entwurf.
+        not_submitted: Der Fragebogen ist noch nicht abgeschickt.
+        invalid: Der Entwurf liess sich nicht anlegen, wahrscheinlich ist ein Text zu lang. Lege die Autor:in von Hand an und wähle sie hier aus.
 topic:
     nav: Themen
     list:
