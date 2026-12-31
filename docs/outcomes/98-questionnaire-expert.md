@@ -48,7 +48,11 @@ Behind `/einladung/{token}` a person from the trade fills in the Location-Empfeh
 
 ## Verification
 
-GATES
+- `make cs-fix`, `make lint`, `make admin-lint`, `make admin-test`: pass.
+- PHPUnit on the 17 test files this cycle touches, plus `PublicCopyAddressTest` and the schema test: 231 tests, pass.
+- **The full suite and the final `make perf-check` were left to the CI of the pull request** (owner's rule of 2026-12-31). A full local run was stopped at 8052 of 8575 tests, with no failure in its progress so far. `make perf-check` was green before the last small additions to `_questionnaire.scss`.
+- `make validate-html`: no errors on the start page, steps 1, 2, 5, 6, 7, the thank-you page, `/datenschutz` and the invitation screen.
+- Lighthouse, mobile, performance / accessibility / best practices: start page 100 / 100 / 100, step 5 96 / 100 / 100, thank-you page 99 / 100 / 100, invitation screen 99 / 100 / 100. The start page and the thank-you page first gave 85 and 77 while the tests ran beside them; the figures are from a second run. SEO is 58 because of `noindex`, by design.
 - In headless Chrome on port 8002, at 390 and 1440 px: start page, steps 1, 2, 5, 6, 7, thank-you page and the invitation screen have no horizontal scroll. `/fuer-locations` was checked the same way.
 - F-4: steps 1 to 4 on a phone width, then the link in a second browser context opened step 5 with the four DJ questions; a change to «Freie Trauung» and back kept the first answers; a link and both ticks; sent. The first device then showed the thank-you page.
 - A missing required field answers with the marked field; both ticks are required.
