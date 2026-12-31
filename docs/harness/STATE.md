@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #102 `questionnaire-photos` | implement, phases 4–6 (1–3 done) | c102-impl-3 | B · 8002 | 12-31 20:35 | background session; critical path; then review |
 | #104 `entry-finish` | research | c104-research | C · 8003 | 12-31 20:45 | background session; critical path (L) |
 | #99 `guide-topics` | implement, from step 5.3 to the end | c99-impl-2 | D · 8004 | 12-31 20:44 | background session; then `review.sh`; #103 and #108 wait for it |
-| #88 `badge-labels` | plan | c88-plan | A · 8001 | 12-31 20:38 | background session; comments for GH-20 and GH-22 |
+| #88 `badge-labels` | implement | c88-impl | A · 8001 | 12-31 20:48 | background session; then `review.sh`; comments for GH-20 and GH-22 |
 
 ## Next actions
 
