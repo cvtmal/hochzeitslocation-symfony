@@ -6,7 +6,9 @@ namespace App\Story;
 
 use App\Contributions\Entity\Invitation;
 use App\Contributions\FileStore;
+use App\Contributions\Repository\TopicRepository;
 use App\Contributions\ValueObject\FileKind;
+use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\Profession;
 use App\Factory\InvitationFactory;
 use App\Factory\QuestionnaireSubmissionFactory;
@@ -19,7 +21,7 @@ use Doctrine\DBAL\Connection;
 use Zenstruck\Foundry\Story;
 
 /**
- * One invitation in each state, one locked and one expired (#95). The tokens are public on purpose: they open
+ * One invitation in each state, one locked and one expired (#95), and one to a guide (#99). The tokens are public on purpose: they open
  * /einladung/{token} for `make lighthouse` and `make validate-html`. `TOKEN` shows the start page, `STARTED_TOKEN`
  * continues at step 5 and has photos on steps 1 and 6, `SUBMITTED_TOKEN` shows the thank-you page (#98). Opening them changes no state. Idempotent.
  */
@@ -31,6 +33,7 @@ final class ContributionsStory extends Story
 
     public function __construct(
         private readonly VenueRepository $venues,
+        private readonly TopicRepository $topics,
         private readonly Connection $connection,
         private readonly FileStore $store,
         private readonly MediaPaths $paths,
@@ -44,6 +47,8 @@ final class ContributionsStory extends Story
         }
         $venue = $this->venues->findOneBy(['status' => VenueStatus::Published], ['number' => 'ASC'])
             ?? throw new \LogicException('ContributionsStory needs a published venue: load DemoStory first.');
+        $topic = $this->topics->findOneBy(['topic' => 'Brautstrauss'])
+            ?? throw new \LogicException('ContributionsStory needs the topic «Brautstrauss»: run the migrations first.');
 
         InvitationFactory::createOne([
             'name' => 'Anna Muster',
@@ -91,6 +96,7 @@ final class ContributionsStory extends Story
         unlink($heic);
         InvitationFactory::new()->locked()->create(['name' => 'Elena Muster']);
         InvitationFactory::new()->expired()->create(['name' => 'Fabio Beispiel']);
+        InvitationFactory::createOne(['kind' => InvitationKind::Guide, 'name' => 'Gina Muster', 'topic' => $topic]);
     }
 
     /**
