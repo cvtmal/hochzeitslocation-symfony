@@ -5,10 +5,7 @@
   "teammateMode": "iterm2",
   "permissions": {
     "ask": [],
-    "deny": [
-      "Bash(gh workflow run deploy*)",
-      "Bash(gh workflow run * deploy*)"
-    ],
+    "deny": [],
     "allow": [
       "Bash(harness *)",
       "Bash(claude agents*)",
