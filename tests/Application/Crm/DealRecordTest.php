@@ -78,7 +78,7 @@ final class DealRecordTest extends WebTestCase
         self::assertSame('Schloss Seeblick', $crawler->filter('#location .crm-side__link')->text());
         self::assertSame('/admin/locations/'.$venue->number(), $crawler->filter('#location .crm-side__link')->attr('href'));
         // The Eintrag's package and award (#65), not the package the deal sells.
-        self::assertSame(['Standard', 'Empfehlung'], $crawler->filter('#location .crm-side__detail .pill')->each(static fn (Crawler $pill): string => $pill->text()));
+        self::assertSame(['Standard', 'Experten-Tipp'], $crawler->filter('#location .crm-side__detail .pill')->each(static fn (Crawler $pill): string => $pill->text()));
         self::assertSame('deal', $this->timelineProps($crawler)['kind']);
         self::assertSame('/admin/api/crm/deals/'.$deal->id().'/timeline', $this->timelineProps($crawler)['urls']['timeline'] ?? null);
         self::assertNull($this->timelineProps($crawler)['email']);

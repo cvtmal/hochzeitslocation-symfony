@@ -169,11 +169,12 @@ package:
     premium: Premium
 
 award:
-    empfehlung: Empfehlung
+    empfehlung: Experten-Tipp
     beliebte_location: Beliebte Location
 
 badge:
     expert_recommended: Von Profis empfohlen
+    expert_recommended_short: Profi-Empfehlung
 
 rating_highlight:
     food: Feines Essen

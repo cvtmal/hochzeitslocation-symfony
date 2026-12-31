@@ -42,9 +42,9 @@ final class VenuePackageCardTest extends WebTestCase
         self::assertStringContainsString('Das Paket bestimmt, was die öffentliche Seite des Eintrags zeigt.', $crawler->filter('#paket')->text());
         self::assertSame(['Gratis', 'Standard', 'Premium'], $crawler->filter('#venue_package_package option')->each(static fn (Crawler $option): string => $option->text()));
         self::assertSame('standard', $crawler->filter('#venue_package_package option[selected]')->attr('value'));
-        self::assertSame(['Keine Auszeichnung', 'Empfehlung', 'Beliebte Location'], $crawler->filter('#venue_package_award option')->each(static fn (Crawler $option): string => $option->text()));
+        self::assertSame(['Keine Auszeichnung', 'Experten-Tipp', 'Beliebte Location'], $crawler->filter('#venue_package_award option')->each(static fn (Crawler $option): string => $option->text()));
         self::assertSame('empfehlung', $crawler->filter('#venue_package_award option[selected]')->attr('value'));
-        self::assertSame(['Standard', 'Empfehlung', 'Publiziert'], $crawler->filter('.record-header__title .pill')->each(static fn (Crawler $pill): string => $pill->text()));
+        self::assertSame(['Standard', 'Experten-Tipp', 'Publiziert'], $crawler->filter('.record-header__title .pill')->each(static fn (Crawler $pill): string => $pill->text()));
     }
 
     public function test_standard_on_a_gratis_venue_is_stored_audited_and_writes_the_invoice_task_due_today(): void
