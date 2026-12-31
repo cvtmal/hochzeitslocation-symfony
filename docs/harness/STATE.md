@@ -119,6 +119,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-14, from #95: no real invitation is sent before #98 is live (the page ends with «Der Fragebogen folgt hier in Kürze.»). Tell #98: a request below a valid link that matches no route (`/einladung/<token>/schritt/1`, or a POST) makes the framework log the address with the token. Open human check after a deploy: paste a link into WhatsApp on a real phone without opening it; the state must stay «offen».
 - CTO-14, from #91: open human check after a deploy: the real Google map with «Nur Premium» (no Maps key in a lane).
 
+- CTO-14: on 2026-12-31 around 18:24 Sickyjackson's pull requests #55 (landing pages: illustration beside the head, chips) and #58 (header search without the guest count, now under «Erweiterte Filter») were merged, and somebody outside the harness started a deploy of `41edc676` at 18:28. Such merges do not take the landing turn: a running `harness land` then rebases and repeats its gates. Sessions on the search header, the landing pages or the home page read those templates as they are on main now (#92 above all).
+
 ## CTO log
 
 One line per CTO, in exactly this form, because a predecessor waits for the first three words of its successor's line:
