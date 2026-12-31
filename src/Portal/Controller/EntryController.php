@@ -50,8 +50,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The entry flow on a location that exists (#97): the bare URL goes on where the manager stopped. A screen that is not
- * built yet, and no stored screen, lead to the old wizard, which derives its own step. A published location has left.
+ * The entry flow on a location that exists (#97): the bare URL goes on where the manager stopped. Without a stored
+ * screen a draft goes to its first empty one and any other location to the Übersicht. A published location has left.
  */
 #[IsGranted(PortalVenueVoter::EDIT, subject: 'number')]
 #[Route('/konto/locations/{number}/eintragen', requirements: ['number' => VenueNumber::REQUIREMENT], options: [LocalizedRoutes::UNLOCALIZED => true])]
@@ -97,8 +97,7 @@ final class EntryController extends AbstractController
             return $this->toLocation($number);
         }
 
-        $first = EntryScreen::firstBuiltOf($chapter);
-        $last = EntryScreen::lastBuiltBefore($chapter);
+        $last = EntryScreen::lastBefore($chapter);
 
         return $this->render('portal/entry/chapter.html.twig', [
             'chapter' => $chapter,
@@ -106,7 +105,7 @@ final class EntryController extends AbstractController
             'starts' => false,
             'error' => null,
             'back_href' => null === $last ? null : $this->screenUrl($number, $last),
-            'next_href' => null === $first ? $this->wizardUrl($number) : $this->screenUrl($number, $first),
+            'next_href' => $this->screenUrl($number, EntryScreen::firstOf($chapter)),
         ]);
     }
 
@@ -116,9 +115,6 @@ final class EntryController extends AbstractController
         $edit = $this->venue($number);
         if ($edit->header->isPublished) {
             return $this->toLocation($number);
-        }
-        if (!$screen->isBuilt()) {
-            return $this->redirect($this->wizardUrl($number));
         }
 
         if (EntryScreen::Package === $screen) {
@@ -336,14 +332,11 @@ final class EntryController extends AbstractController
     }
 
     /**
-     * A chapter ends on the page of the next one, chapter 1 also while nothing of chapter 2 is built.
+     * A chapter ends on the page of the next one.
      */
     private function urlAfter(int $number, EntryScreen $screen): string
     {
-        $next = $screen->next();
-        if (null === $next) {
-            return 1 === $screen->chapter() ? $this->chapterUrl($number, 2) : $this->wizardUrl($number);
-        }
+        $next = $screen->next() ?? $screen;
 
         return $next->chapter() === $screen->chapter() ? $this->screenUrl($number, $next) : $this->chapterUrl($number, $next->chapter());
     }
@@ -425,10 +418,5 @@ final class EntryController extends AbstractController
     private function chapterUrl(int $number, int $chapter): string
     {
         return $this->generateUrl('portal_entry_chapter', ['number' => $number, 'chapter' => $chapter]);
-    }
-
-    private function wizardUrl(int $number): string
-    {
-        return $this->generateUrl('portal_location_setup', ['number' => $number]);
     }
 }

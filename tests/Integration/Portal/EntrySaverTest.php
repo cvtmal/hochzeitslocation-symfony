@@ -158,6 +158,20 @@ final class EntrySaverTest extends KernelTestCase
         self::assertTrue($this->saver()->intoDraft($form, $draft, $manager->id(), EntryScreen::Guests));
     }
 
+    public function test_a_canton_that_does_not_fit_is_ignored_for_an_unambiguous_town(): void
+    {
+        $manager = PortalUserFactory::createOne();
+        $draft = $this->draft($manager);
+
+        $form = $this->form(EntryAddressType::class, new EntryAddressData(), ['town' => '8706 Meilen', 'canton' => 'be']);
+        self::assertTrue($this->saver()->intoDraft($form, $draft, $manager->id(), EntryScreen::Guests));
+
+        $answers = $this->drafts()->find($draft->id, $manager->id())->answers ?? self::fail('The draft exists.');
+        self::assertNotNull($answers->town);
+        $number = $this->bus()->dispatch(new CreateOwnLocation($manager->id(), 'Seehaus', 120, $answers->town, $answers->canton?->value))->last(HandledStamp::class)?->getResult();
+        self::assertSame('zh', $this->connection->fetchOne('SELECT canton_code FROM venues WHERE number = ?', [$number]));
+    }
+
     /**
      * @return iterable<string, array{class-string, class-string<EntryScreenData>, array<string, string|list<string>>, list<string>, 4?: array<string, mixed>}>
      */
@@ -219,7 +233,9 @@ final class EntrySaverTest extends KernelTestCase
     public function test_a_screen_changes_only_its_own_fields_of_a_location(string $type, string $class, array $fields, array $expected, array $options = []): void
     {
         $before = $this->location();
+        $this->connection->executeStatement("UPDATE venues SET cms_edited_at = '2026-01-01 12:00:00+00' WHERE number = ?", [$before->header->number]);
         $audit = $this->auditRows();
+        $editedAt = $this->cmsEditedAt($before->header->number);
 
         $outcome = $this->saver()->intoVenue($this->form($type, $class::fromVenue($before), $fields, $options), $before, EntryScreen::Setting);
 
@@ -231,6 +247,7 @@ final class EntrySaverTest extends KernelTestCase
         }
         self::assertEqualsCanonicalizing($expected, $changed);
         self::assertSame([] === $expected, $audit === $this->auditRows());
+        self::assertSame([] === $expected, $editedAt === $this->cmsEditedAt($before->header->number));
         self::assertSame(EntryScreen::Setting, (new SubmissionQuery($this->connection))->currentScreen($after->header->id));
     }
 
@@ -337,7 +354,7 @@ final class EntrySaverTest extends KernelTestCase
 
     /**
      * Villa, weitere Art Schloss, Lage See and Wald, a distance set by hand, wedding facts, ticks on every chip screen,
-     * the three numbers behind a tick, and texts.
+     * the three numbers behind a tick, and texts with a meta description no screen shows.
      */
     private function location(): VenueEdit
     {
@@ -380,6 +397,7 @@ final class EntrySaverTest extends KernelTestCase
         $texts = VenueTextsData::from($this->edit($number));
         $texts->texts['de']->summary = self::SUMMARY;
         $texts->texts['de']->description = 'Die Villa steht seit 1890 am See.';
+        $texts->texts['de']->metaDescription = 'Von früher.';
         $this->change($number, $texts);
         $contact = VenueContactData::from($this->edit($number));
         $contact->salutation = ContactSalutation::Ms;
@@ -435,6 +453,11 @@ final class EntrySaverTest extends KernelTestCase
     private function styleForm(VenueEdit $edit, array $words): FormInterface
     {
         return $this->form(EntryTermsType::class, EntryTermsData::fromVenue($edit), ['style' => $words], ['groups' => [TermGroup::Style]]);
+    }
+
+    private function cmsEditedAt(int $number): mixed
+    {
+        return $this->connection->fetchOne('SELECT cms_edited_at FROM venues WHERE number = ?', [$number]);
     }
 
     private function auditRows(): int

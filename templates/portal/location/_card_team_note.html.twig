@@ -1,9 +1,9 @@
 {#
     Card «Hinweis ans Team» (#96): what the manager tells our team, on no public page. Only /konto has it; staff read
     the note on their venue page. Include with `with_context = false`: form, card, number, stale; optional embedded,
-    loaded_at (the page's one form, see `_card_shell`) and submit_label.
+    loaded_at (the page's one form, see `_card_shell`).
 #}
-{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, submit_label: submit_label|default(null), embedded: embedded|default(false), loaded_at: loaded_at|default(null)} only %}
+{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, embedded: embedded|default(false), loaded_at: loaded_at|default(null)} only %}
     {% block fields %}
         {{ form_row(form.teamNote) }}
     {% endblock %}

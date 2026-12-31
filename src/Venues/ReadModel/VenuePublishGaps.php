@@ -10,8 +10,8 @@ use Doctrine\DBAL\Connection;
 /**
  * What a venue still lacks to go online (CMS-3, D14; #59): a summary in the default locale, a Haupt-Art
  * (`venues.main_kind`) and at least one gallery photo (`room_id IS NULL`; a room's photo is not on the card). The one
- * rule, shared by `PublishVenue` and the portal's wizard. An inquiry address is no part of it: that is a wizard form
- * rule only (#45).
+ * rule, shared by `PublishVenue` and the portal's entry flow. An inquiry address is no part of it: only the entry flow
+ * insists on one (#45).
  */
 final readonly class VenuePublishGaps
 {

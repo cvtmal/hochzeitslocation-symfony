@@ -11,7 +11,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
 /**
- * Where a location's review stands. A location without a row has never been through the wizard.
+ * Where a location's review stands. A location a manager did not enter has no row until its first submit.
  */
 final readonly class SubmissionQuery
 {

@@ -16,8 +16,8 @@ use Symfony\Component\Form\FormTypeInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Builds the form of one entry screen (#97), filled from the draft or from the location. A screen built later adds one
- * line to `forVenue()`. The form's id is fixed, because the buttons stand outside the form and name it.
+ * Builds the form of one entry screen (#97), filled from the draft or from the location. The form's id is
+ * fixed, because the buttons stand outside the form and name it.
  */
 final readonly class EntryForms
 {
@@ -74,7 +74,7 @@ final readonly class EntryForms
             EntryScreen::Style => [EntryTermsData::fromVenue($edit), EntryTermsType::class],
             EntryScreen::Text => [$this->text($edit), EntryTextType::class],
             EntryScreen::Contact => [self::contact($edit, $accountEmail), EntryContactType::class],
-            default => throw new \LogicException(\sprintf('The screen "%s" is not built.', $screen->value)),
+            default => throw new \LogicException(\sprintf('The screen "%s" has a form of its own.', $screen->value)),
         };
 
         $groups = self::TERM_GROUPS[$screen->value] ?? null;

@@ -1,9 +1,9 @@
 {#
     Card «Grunddaten» (POR-8, #86 R-43): the location's name, read-only (staff's field), and the number of
     guests: minimum, ideal range, maximum (#90). Include with `with_context = false`: form, card, number, stale, venue_name; optional embedded, loaded_at
-    (the page's one form, see `_card_shell`) and submit_label.
+    (the page's one form, see `_card_shell`).
 #}
-{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, required: true, submit_label: submit_label|default(null), venue_name: venue_name|default(null), embedded: embedded|default(false), loaded_at: loaded_at|default(null)} only %}
+{% embed 'admin/cms/venue/_card_shell.html.twig' with {form: form, card: card, number: number, stale: stale, required: true, venue_name: venue_name|default(null), embedded: embedded|default(false), loaded_at: loaded_at|default(null)} only %}
     {% block fields %}
         {% if venue_name %}
             <div class="field">

@@ -6,7 +6,6 @@ namespace App\Tests\Application\Portal;
 
 use App\Cms\ValueObject\VenueNumber;
 use App\Portal\ValueObject\EntryScreen;
-use App\Portal\ValueObject\WizardStep;
 use App\Tests\Support\Portal\PortalSession;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,6 +29,9 @@ final class PortalRoutesAreClosedTest extends WebTestCase
     private const string UUID = '0199f0d0-0000-7000-8000-000000000001';
 
     private const string LOGIN = '/konto/anmelden';
+
+    /** What `portal_entry_old` takes for `{step}`. */
+    private const string OLD_STEPS = 'texte|ausstattung|hochzeit|fotos|kontakt|pruefen';
 
     /** Nothing else under /konto opens without a login. A new page belongs behind it unless it is added here. */
     private const array OPEN_ROUTES = [
@@ -125,14 +127,15 @@ final class PortalRoutesAreClosedTest extends WebTestCase
 
     /**
      * A value the parameter's requirement accepts, as in `ChecksAdminRoutes`: a venue number for
-     * `VenueNumber::REQUIREMENT`, a wizard step for `WizardStep::REQUIREMENT`, a screen or a chapter of the entry flow, a UUID for everything else. Another
-     * strict requirement gets the UUID, its 404 fails the walk, and the parameter has to be taught here.
+     * `VenueNumber::REQUIREMENT`, a step of the old addresses, a screen or a chapter of the entry flow, a UUID for
+     * everything else. Another strict requirement gets the UUID, its 404 fails the walk, and the parameter has to be
+     * taught here.
      */
     private static function routeSample(Route $route, string $parameter): string
     {
         return match ($route->getRequirement($parameter)) {
             VenueNumber::REQUIREMENT => '1',
-            WizardStep::REQUIREMENT => 'texte',
+            self::OLD_STEPS => 'texte',
             EntryScreen::REQUIREMENT, EntryScreen::DRAFT_REQUIREMENT => 'art',
             '2|3' => '2',
             default => self::UUID,

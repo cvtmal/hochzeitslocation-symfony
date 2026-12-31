@@ -10,18 +10,22 @@ use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
 use App\Portal\Entity\PortalUser;
 use App\Tests\Application\Cms\SendsVenueMediaRequests;
+use App\Tests\Support\Media\TestImages;
 use App\Tests\Support\Portal\PortalSession;
+use App\Venues\Command\AddVenuePhoto;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\VenueStatus;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The Fotos screen of the entry flow (#101): the island, the form for a browser without JavaScript, and the two buttons
- * of the flow around them. What an upload refuses besides a bad file is `WizardPhotosTest`'s.
+ * of the flow around them. The form keeps the API's limits.
  */
 final class EntryPhotosTest extends WebTestCase
 {
@@ -30,6 +34,8 @@ final class EntryPhotosTest extends WebTestCase
         tearDown as private endPortalSession;
     }
     use SendsVenueMediaRequests;
+
+    private const string RATE_LIMITED = 'Du hast in der letzten Stunde sehr viele Fotos hochgeladen. Bitte versuche es später noch einmal.';
 
     protected function tearDown(): void
     {
@@ -90,7 +96,56 @@ final class EntryPhotosTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertSame('Bitte ein Foto als JPEG, PNG oder WebP hochladen.', $page->filter('#photo_upload_file_error')->text());
         self::assertCount(1, $page->filter('#entry-form'));
-        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM venue_photos WHERE venue_id = ?', [$venue->id()]));
+        self::assertSame(0, $this->photoCount($venue));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function refusedFiles(): iterable
+    {
+        yield 'a crafted file name' => ['%PDF-1.7 kein Foto', "foto\xFF.jpg", 'Bitte ein Foto als JPEG, PNG oder WebP hochladen.'];
+        yield 'above the portrait limit' => [TestImages::uniformJpeg(100, 201, 10, 20, 30), 'foto.jpg', 'Das Foto ist zu hoch'];
+        yield 'too many scans' => [TestImages::jpegWithScans(400, 300, 101), 'foto.jpg', 'Das Foto lässt sich nicht lesen'];
+    }
+
+    #[DataProvider('refusedFiles')]
+    public function test_a_file_the_api_refuses_is_a_field_error(string $bytes, string $name, string $message): void
+    {
+        $venue = $this->location($this->logInAsManager());
+
+        $page = $this->uploadThroughForm($venue, $this->photoFile($bytes, $name));
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertStringContainsString($message, $page->filter('#photo_upload_file_error')->text());
+        self::assertSame(0, $this->photoCount($venue));
+    }
+
+    public function test_the_thirty_first_photo_is_refused(): void
+    {
+        $venue = $this->location($this->logInAsManager());
+        for ($position = 1; $position <= AddVenuePhoto::MAX_PHOTOS; ++$position) {
+            VenuePhotoFactory::createOne(['venue' => $venue, 'position' => $position]);
+        }
+
+        $page = $this->uploadThroughForm($venue, $this->photoFile());
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertNotSame('', $page->filter('#photo_upload_file_error')->text());
+        self::assertSame(AddVenuePhoto::MAX_PHOTOS, $this->photoCount($venue));
+    }
+
+    public function test_the_upload_limiter_refuses_with_a_form_error(): void
+    {
+        $manager = $this->logInAsManager();
+        $venue = $this->location($manager);
+        $this->limiter()->create($manager->id())->consume(60);
+
+        $page = $this->uploadThroughForm($venue, $this->photoFile());
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSame(self::RATE_LIMITED, $page->filter('#photo_upload_file_error')->text());
+        self::assertSame(0, $this->photoCount($venue));
     }
 
     public function test_a_body_php_dropped_is_an_error_of_the_upload_form(): void
@@ -170,6 +225,19 @@ final class EntryPhotosTest extends WebTestCase
         self::assertIsArray($photos);
 
         return array_column($photos, 'id');
+    }
+
+    private function photoCount(Venue $venue): int
+    {
+        return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM venue_photos WHERE venue_id = ?', [$venue->id()]);
+    }
+
+    private function limiter(): RateLimiterFactoryInterface
+    {
+        $limiter = self::getContainer()->get('limiter.portal_upload');
+        self::assertInstanceOf(RateLimiterFactoryInterface::class, $limiter);
+
+        return $limiter;
     }
 
     private function url(Venue $venue): string

@@ -12,7 +12,7 @@ use Symfony\Component\Mime\Email;
 /**
  * The four mails of the review (#45, POR-12, POR-13), staff's notice of an access request (`portal-b4-followups`)
  * and staff's notice of a package request (#67).
- * The `rejected` row needs Phase 3's route, `portal_location_setup_step`, and both notices need #43's `admin_portal_review`.
+ * The `rejected` row links to the entry flow's `uebersicht`, both notices to #43's `admin_portal_review`.
  */
 final class PortalMailerOnboardingTest extends KernelTestCase
 {
@@ -55,7 +55,7 @@ final class PortalMailerOnboardingTest extends KernelTestCase
             static fn (PortalMailer $mailer): bool => $mailer->sendLocationRejected('anna@example.ch', 'Anna', 'Seehaus Meilen', 1234, 'Die Fotos fehlen.'),
             'anna@example.ch',
             'Deine Location Seehaus Meilen',
-            ['Hallo Anna', 'Die Fotos fehlen.', '/konto/locations/1234/einrichten/pruefen'],
+            ['Hallo Anna', 'Die Fotos fehlen.', '/konto/locations/1234/eintragen/uebersicht'],
         ];
     }
 

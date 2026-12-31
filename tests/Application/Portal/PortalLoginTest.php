@@ -231,7 +231,7 @@ final class PortalLoginTest extends WebTestCase
     }
 
     /**
-     * A pending row: with no row at all `/konto` sends the manager to the wizard, and the page under test is never drawn.
+     * A pending row: with no row at all `/konto` sends the manager to the entry flow, and the page under test is never drawn.
      */
     private function requestAccessFor(PortalUser $manager): void
     {

@@ -16,8 +16,6 @@ use App\Tests\Support\Search\LandingFixtures;
 use App\Venues\Command\RecomputeVenueRegions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
-use Symfony\Component\DomCrawler\Field\ChoiceFormField;
-use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Mime\Email;
@@ -59,7 +57,7 @@ final class OnboardingWalkTest extends WebTestCase
 
     public function test_a_new_location_walks_from_registration_to_a_live_page(): void
     {
-        $number = $this->walkToTheCheck();
+        $number = $this->walkToTheOverview();
         $this->assertPublicPage($number, Response::HTTP_GONE);
 
         $this->pressPublish($number, 'Veröffentlichen');
@@ -81,7 +79,7 @@ final class OnboardingWalkTest extends WebTestCase
 
     public function test_a_resubmitted_offline_location_goes_back_online(): void
     {
-        $number = $this->walkToTheCheck();
+        $number = $this->walkToTheOverview();
         $this->pressPublish($number, 'Veröffentlichen');
         AdminUserFactory::createOne(['role' => AdminRole::Admin]);
         $this->logInAs(AdminRole::Editor);
@@ -95,10 +93,9 @@ final class OnboardingWalkTest extends WebTestCase
         $this->assertPublicPage($number, Response::HTTP_GONE);
 
         $crawler = $this->client->request('GET', '/konto/locations/'.$number);
-        $crawler = $this->client->click($crawler->selectLink('Wieder veröffentlichen')->link());
+        $this->client->click($crawler->selectLink('Wieder veröffentlichen')->link());
         self::assertResponseIsSuccessful();
-        self::assertSame('/konto/locations/'.$number.'/einrichten/pruefen', $this->client->getRequest()->getPathInfo());
-        self::assertSame('Schritt 6 von 6', $crawler->filter('.progress__label')->text());
+        self::assertSame($this->screen($number, 'uebersicht'), $this->client->getRequest()->getPathInfo());
 
         $this->pressPublish($number, 'Wieder veröffentlichen');
         $this->assertPublicPage($number, Response::HTTP_GONE);
@@ -115,7 +112,7 @@ final class OnboardingWalkTest extends WebTestCase
         $bus = self::getContainer()->get(MessageBusInterface::class);
         self::assertInstanceOf(MessageBusInterface::class, $bus);
         $bus->dispatch(new RecomputeVenueRegions());
-        $number = $this->walkToTheCheck();
+        $number = $this->walkToTheOverview();
         $this->pressPublish($number, 'Veröffentlichen');
         $path = '/location/'.$this->slug($number);
 
@@ -162,10 +159,10 @@ final class OnboardingWalkTest extends WebTestCase
     }
 
     /**
-     * Registration, the mail's link, which logs the manager in, then chapters 1 and 2 of the entry flow and steps 2 to 5 of the
-     * wizard, ending on the check.
+     * Registration, the mail's link, which logs the manager in, then the three chapters of the entry flow, ending on the
+     * Übersicht.
      */
-    private function walkToTheCheck(): int
+    private function walkToTheOverview(): int
     {
         // Admin's setUp leaves `cache.portal_register` alone, and every test here registers.
         $this->forgetPortalThrottling();
@@ -187,51 +184,39 @@ final class OnboardingWalkTest extends WebTestCase
         $crawler = $this->next($crawler, ['entry[capacityMax]' => '120']);
         $number = $this->connection->fetchOne('SELECT number FROM venues WHERE name = ?', [self::NAME]);
         self::assertIsInt($number);
-        // Chapter 2 with every screen left empty, so the wizard starts at its first step.
         $crawler = $this->client->click($crawler->selectLink('Weiter')->link());
-        foreach (['trauung', 'ausstattung', 'essen', 'fotos', 'stil'] as $screen) {
-            self::assertSame('/konto/locations/'.$number.'/eintragen/'.$screen, $this->client->getRequest()->getPathInfo());
+        foreach (['trauung', 'ausstattung', 'essen'] as $screen) {
+            self::assertSame($this->screen($number, $screen), $this->client->getRequest()->getPathInfo());
             $crawler = $this->next($crawler);
         }
-        $this->next($crawler, ['entry[summary]' => '']);
-        self::assertResponseRedirects($this->step($number, 'texte'));
 
-        $crawler = $this->client->followRedirect();
-        $this->client->submit($crawler->filter('form[name="venue_texts"]')->form(), ['venue_texts[texts][de][summary]' => self::SUMMARY]);
-        self::assertResponseRedirects($this->step($number, 'ausstattung'), Response::HTTP_SEE_OTHER);
-
-        $crawler = $this->client->followRedirect();
-        $form = $crawler->filter('form[name="venue_terms"]')->form();
-        $this->tick($form, 'venue_terms[kind]', 'villa');
-        $this->client->submit($form, ['venue_terms[mainKind]' => 'castle']);
-        self::assertResponseRedirects($this->step($number, 'hochzeit'), Response::HTTP_SEE_OTHER);
-
-        $crawler = $this->client->followRedirect();
-        $this->client->submit($crawler->filter('form[name="venue_wedding"]')->form(), ['venue_wedding[texts][de][ambience]' => 'Elegant am Wasser']);
-        self::assertResponseRedirects($this->step($number, 'fotos'), Response::HTTP_SEE_OTHER);
-
-        // A manager who leaves here comes back to the first step the location lacks.
-        $this->client->request('GET', '/konto/locations/'.$number.'/einrichten');
-        self::assertResponseRedirects($this->step($number, 'fotos'));
+        // A manager who leaves here comes back to the same screen.
+        $this->client->request('GET', '/konto/locations/'.$number.'/eintragen');
+        self::assertResponseRedirects($this->screen($number, 'fotos'));
 
         $crawler = $this->client->followRedirect();
         $form = $crawler->filter('noscript form[name="photo_upload"]')->form();
         // The crawler's own upload takes a path and no client name, so the file goes in as PHP would hand it over.
         $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['photo_upload' => ['file' => $this->photoFile()]]);
-        self::assertResponseRedirects($this->step($number, 'fotos'), Response::HTTP_SEE_OTHER);
+        self::assertResponseRedirects($this->screen($number, 'fotos'), Response::HTTP_SEE_OTHER);
 
         $crawler = $this->client->followRedirect();
         self::assertSame('1 Foto', $crawler->filter('noscript p.muted')->text());
+        $crawler = $this->next($crawler);
+        self::assertSame($this->screen($number, 'stil'), $this->client->getRequest()->getPathInfo());
+        $crawler = $this->next($crawler);
+        $crawler = $this->next($crawler, ['entry[summary]' => self::SUMMARY]);
+        self::assertSame($this->screen($number, 'kapitel/3'), $this->client->getRequest()->getPathInfo());
 
         $crawler = $this->client->click($crawler->selectLink('Weiter')->link());
-        self::assertResponseIsSuccessful();
-        self::assertSame($this->step($number, 'kontakt'), $this->client->getRequest()->getPathInfo());
-
-        $form = $crawler->filter('form[name="venue_contact"]')->form();
-        self::assertSame(self::EMAIL, $form->getValues()['venue_contact[inquiryEmail]']);
-        $this->client->submit($form);
-        self::assertResponseRedirects($this->step($number, 'pruefen'), Response::HTTP_SEE_OTHER);
+        self::assertSame($this->screen($number, 'kontakt'), $this->client->getRequest()->getPathInfo());
+        self::assertSame(self::EMAIL, $crawler->filter('input[name="entry[inquiryEmail]"]')->attr('value'));
+        $crawler = $this->next($crawler);
         self::assertSame(self::EMAIL, $this->connection->fetchOne('SELECT inquiry_email FROM venues WHERE number = ?', [$number]));
+        self::assertSame($this->screen($number, 'paket'), $this->client->getRequest()->getPathInfo());
+        $this->next($crawler);
+        self::assertResponseIsSuccessful();
+        self::assertSame($this->screen($number, 'uebersicht'), $this->client->getRequest()->getPathInfo());
 
         return $number;
     }
@@ -262,14 +247,14 @@ final class OnboardingWalkTest extends WebTestCase
     }
 
     /**
-     * Step 6 with the rights ticked: "Wird geprüft", a mail to the manager and one to the site's address.
+     * The Übersicht with the rights ticked: "Wird geprüft", a mail to the manager and one to the site's address.
      */
     private function pressPublish(int $number, string $button): void
     {
-        $crawler = $this->client->request('GET', $this->step($number, 'pruefen'));
+        $crawler = $this->client->request('GET', $this->screen($number, 'uebersicht'));
         self::assertResponseIsSuccessful();
-        $this->client->submit($crawler->selectButton($button)->form(), ['submit_location[rights]' => '1']);
-        self::assertResponseRedirects($this->step($number, 'pruefen'), Response::HTTP_SEE_OTHER);
+        $this->client->submit($crawler->selectButton($button)->form(), ['entry[rights]' => '1']);
+        self::assertResponseRedirects($this->screen($number, 'uebersicht'), Response::HTTP_SEE_OTHER);
 
         self::assertEmailCount(2);
         $mails = array_map(static function (mixed $mail): array {
@@ -285,7 +270,7 @@ final class OnboardingWalkTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Wird geprüft', $crawler->filter('p[role="status"]')->text());
-        self::assertCount(0, $crawler->filter('form[name="submit_location"]'));
+        self::assertCount(0, $crawler->filter('form[name="entry"]'));
         self::assertSame('submitted', $this->submissionStatus($number));
         self::assertSame('unpublished', $this->venueStatus($number));
     }
@@ -356,24 +341,9 @@ final class OnboardingWalkTest extends WebTestCase
         return $locs;
     }
 
-    private function tick(Form $form, string $name, string $value): void
+    private function screen(int $number, string $screen): string
     {
-        $boxes = $form->get($name);
-        self::assertIsArray($boxes);
-        foreach ($boxes as $box) {
-            if ($box instanceof ChoiceFormField && [$value] === $box->availableOptionValues()) {
-                $box->tick();
-
-                return;
-            }
-        }
-
-        self::fail(\sprintf('The form has no "%s" box for "%s".', $name, $value));
-    }
-
-    private function step(int $number, string $step): string
-    {
-        return '/konto/locations/'.$number.'/einrichten/'.$step;
+        return '/konto/locations/'.$number.'/eintragen/'.$screen;
     }
 
     private function slug(int $number): string

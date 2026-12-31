@@ -159,6 +159,7 @@ entry:
         unnamed: Noch ohne Namen
     chapter:
         eyebrow: Schritt {chapter}
+        search_link: Deine Location gibt es schon? Suche sie.
         one:
             title: Erzähl uns von deiner Location
             text: Zuerst fragen wir, was für ein Ort es ist und wo er liegt. Danach, wie viele Gäste bei dir feiern können.
@@ -284,40 +285,13 @@ entry:
         usage: Keine Angabe
 onboarding:
     new:
-        title: Neue Location eintragen
-        intro: Drei Angaben reichen für den Anfang. Den Rest ergänzt du in den nächsten Schritten.
-        submit: Weiter
-        search_link: Deine Location gibt es schon? Suche sie.
         create_anyway: Trotzdem neu anlegen
-        field:
-            name: Name der Location
-            capacity: Maximale Gästezahl
-            town: PLZ und Ort
-            canton: Kanton
-        placeholder:
-            canton: Bitte wählen
         matches:
             title: Diese Locations gibt es schon
             ask: Zugriff anfragen
-    progress: Schritt {position} von {total}
-    step:
-        texte: Texte
-        ausstattung: Ausstattung
-        hochzeit: Hochzeit
-        fotos: Fotos
-        kontakt: Kontakt
-        pruefen: Prüfen
-    next: Weiter
-    back: Zurück
-    photos:
-        intro: Lade Fotos deiner Location hoch. Das erste Foto ist das Titelfoto.
     check:
-        title: Prüfen und veröffentlichen
-        missing: Das fehlt noch
         inquiry_email: E-Mail für Anfragen
         hint_inquiry: Für diese Location ist keine E-Mail-Adresse für Anfragen hinterlegt. Trage sie im Kontakt ein.
-        preview: Vorschau
-        edit: Angaben ändern
         rights: Ich darf diese Location vertreten und habe die Rechte an ihren Texten und Fotos.
         submit: Veröffentlichen
         resubmit: Wieder veröffentlichen
@@ -329,7 +303,6 @@ onboarding:
         rejected: Abgelehnt
         in_review: Wird geprüft
     location:
-        resume: Weiter einrichten
         resubmit: Wieder veröffentlichen
         in_review: Wird geprüft
     queue:

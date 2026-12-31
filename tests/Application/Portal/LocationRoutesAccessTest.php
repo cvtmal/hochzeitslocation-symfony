@@ -8,7 +8,6 @@ use App\Factory\PortalVenueAccessFactory;
 use App\Factory\SubmissionFactory;
 use App\Factory\VenueFactory;
 use App\Portal\ValueObject\EntryScreen;
-use App\Portal\ValueObject\WizardStep;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Portal\PortalSession;
 use App\Tests\Support\Venues\DetailVenues;
@@ -38,12 +37,16 @@ final class LocationRoutesAccessTest extends WebTestCase
     private const string UUID = '0199f0d0-0000-7000-8000-000000000001';
 
     /**
-     * The endpoints walked since #97 added the entry flow: an empty walk must not pass.
+     * The endpoints walked since #104 left the entry flow and the redirect of the old addresses: an empty walk must not
+     * pass.
      */
     private const int WALKED = 17;
 
-    /** On a published location they send the manager to the edit page. */
-    private const array WIZARD_ROUTES = ['portal_location_setup', 'portal_location_setup_step', 'portal_entry', 'portal_entry_chapter', 'portal_entry_screen'];
+    /** What `portal_entry_old` takes for `{step}`. */
+    private const string OLD_STEPS = 'texte|ausstattung|hochzeit|fotos|kontakt|pruefen';
+
+    /** On a published location they redirect. */
+    private const array ENTRY_ROUTES = ['portal_entry_old', 'portal_entry', 'portal_entry_chapter', 'portal_entry_screen'];
 
     public function test_another_managers_location_is_refused(): void
     {
@@ -74,7 +77,7 @@ final class LocationRoutesAccessTest extends WebTestCase
 
             if ('GET' === $endpoint['method']) {
                 $this->send($endpoint, $token);
-                $expected = \in_array($endpoint['name'], self::WIZARD_ROUTES, true) ? Response::HTTP_FOUND : Response::HTTP_OK;
+                $expected = \in_array($endpoint['name'], self::ENTRY_ROUTES, true) ? Response::HTTP_FOUND : Response::HTTP_OK;
                 self::assertSame($expected, $this->client->getResponse()->getStatusCode(), $label);
                 ++$opened;
             } elseif (self::isJsonEndpoint($endpoint)) {
@@ -87,7 +90,7 @@ final class LocationRoutesAccessTest extends WebTestCase
     }
 
     /**
-     * The walks above run on a published location, which the wizard only redirects. This one is a draft, so a
+     * The walks above run on a published location, which the entry flow only redirects. This one is a draft, so a
      * refusal here is the voter's and not that redirect.
      */
     public function test_a_manager_without_access_cannot_touch_a_draft(): void
@@ -98,7 +101,7 @@ final class LocationRoutesAccessTest extends WebTestCase
         $this->logInAsManager();
         $rows = $this->draftRows($venue);
 
-        foreach (['einrichten/texte', 'einrichten/fotos', 'einrichten/pruefen', 'eintragen/art', 'eintragen/gaeste'] as $step) {
+        foreach (['eintragen/art', 'eintragen/gaeste', 'eintragen/fotos', 'eintragen/kontakt', 'eintragen/paket', 'eintragen/uebersicht'] as $step) {
             foreach (['GET', 'POST'] as $method) {
                 $this->client->request($method, '/konto/locations/'.$venue->number().'/'.$step);
 
@@ -150,7 +153,7 @@ final class LocationRoutesAccessTest extends WebTestCase
                 '/\{([^}]+)\}/',
                 static fn (array $match): string => match (true) {
                     'number' === $match[1] => (string) $venue->number(),
-                    WizardStep::REQUIREMENT === $route->getRequirement($match[1]) => 'texte',
+                    self::OLD_STEPS === $route->getRequirement($match[1]) => 'texte',
                     EntryScreen::REQUIREMENT === $route->getRequirement($match[1]) => 'art',
                     '2|3' === $route->getRequirement($match[1]) => '2',
                     default => self::UUID,

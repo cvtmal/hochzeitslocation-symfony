@@ -15,8 +15,11 @@ use App\Portal\Entity\PortalUser;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Portal\PortalSession;
 use App\Tests\Support\Venues\DetailVenues;
+use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
+use Doctrine\ORM\Event\PostLoadEventArgs;
+use Doctrine\ORM\Events;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -257,6 +260,26 @@ final class EntryVenueFlowTest extends WebTestCase
         self::assertSame('', $this->summary());
     }
 
+    /** A screen carries no token: it is stale when the location changes between the request's own read and its save. */
+    public function test_a_stale_save_is_a_409_that_keeps_the_input_and_stores_nothing(): void
+    {
+        $url = $this->location($this->logInAsManager()).'/eintragen/text';
+        $this->press($this->open($url), self::LEAVE, ['summary' => 'Unser Haus am See.']);
+        self::assertResponseRedirects('/konto', Response::HTTP_SEE_OTHER);
+        $page = $this->open($url);
+        $audit = $this->auditRows();
+        $this->changeTheLocationBeforeTheNextSave();
+
+        $page = $this->press($page, self::NEXT, ['summary' => 'Ein neuer Kurztext.']);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_CONFLICT);
+        self::assertSame('Ein neuer Kurztext.', $this->value($page, 'summary'));
+        self::assertStringContainsString('Diese Location wurde inzwischen geändert', $page->filter('#entry-form')->text());
+        self::assertSame('Unser Haus am See.', $this->summary());
+        self::assertSame('text', $this->connection->fetchOne('SELECT current_screen FROM portal_submissions'));
+        self::assertSame($audit, $this->auditRows());
+    }
+
     public function test_saving_one_screen_leaves_the_others_alone(): void
     {
         $location = $this->location($this->logInAsManager());
@@ -340,6 +363,33 @@ final class EntryVenueFlowTest extends WebTestCase
         self::assertResponseIsSuccessful($url);
 
         return $page;
+    }
+
+    /**
+     * Somebody else's save, just before the handler reads the location under its lock. The screen itself reads through
+     * DBAL, so the first `Venue` Doctrine loads is the handler's.
+     */
+    private function changeTheLocationBeforeTheNextSave(): void
+    {
+        $this->portalEntityManager()->getEventManager()->addEventListener(Events::postLoad, new class {
+            private bool $done = false;
+
+            public function postLoad(PostLoadEventArgs $event): void
+            {
+                $venue = $event->getObject();
+                if ($this->done || !$venue instanceof Venue) {
+                    return;
+                }
+                $this->done = true;
+                $event->getObjectManager()->getConnection()->executeStatement("UPDATE venues SET updated_at = updated_at + INTERVAL '1 hour' WHERE id = ?", [$venue->id()]);
+                $event->getObjectManager()->refresh($venue);
+            }
+        });
+    }
+
+    private function auditRows(): int
+    {
+        return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM admin_audit_log');
     }
 
     private function summary(): string

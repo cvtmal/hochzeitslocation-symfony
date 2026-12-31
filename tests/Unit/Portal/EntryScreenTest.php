@@ -60,13 +60,13 @@ final class EntryScreenTest extends TestCase
 
     public function test_the_edges_of_a_chapter(): void
     {
-        self::assertSame(EntryScreen::Kind, EntryScreen::firstBuiltOf(1));
-        self::assertSame(EntryScreen::Ceremony, EntryScreen::firstBuiltOf(2));
-        self::assertSame(EntryScreen::Contact, EntryScreen::firstBuiltOf(3));
+        self::assertSame(EntryScreen::Kind, EntryScreen::firstOf(1));
+        self::assertSame(EntryScreen::Ceremony, EntryScreen::firstOf(2));
+        self::assertSame(EntryScreen::Contact, EntryScreen::firstOf(3));
 
-        self::assertNull(EntryScreen::lastBuiltBefore(1));
-        self::assertSame(EntryScreen::Guests, EntryScreen::lastBuiltBefore(2));
-        self::assertSame(EntryScreen::Text, EntryScreen::lastBuiltBefore(3));
+        self::assertNull(EntryScreen::lastBefore(1));
+        self::assertSame(EntryScreen::Guests, EntryScreen::lastBefore(2));
+        self::assertSame(EntryScreen::Text, EntryScreen::lastBefore(3));
     }
 
     public function test_the_progress_counts_the_chapter_page_and_every_screen(): void

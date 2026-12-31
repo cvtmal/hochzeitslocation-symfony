@@ -29,6 +29,7 @@
                 <form id="entry-form" method="post" action="{{ path('portal_entry_start') }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
                 </form>
+                <p><a href="{{ path('portal_claims_search') }}">{{ 'entry.chapter.search_link'|trans({}, 'portal') }}</a></p>
             {% endif %}
         </div>
         <img class="entry__picture" src="{{ asset('images/entry/' ~ chapter ~ '.svg') }}" alt="" width="480" height="480">

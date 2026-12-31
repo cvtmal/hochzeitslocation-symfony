@@ -47,7 +47,7 @@ final class PortalVenueAccessQuery
     }
 
     /**
-     * Any row at all, `pending` included: a manager without one has not started and goes to the wizard (#45).
+     * Any row at all, `pending` included: a manager without one has not started and goes to the entry flow.
      */
     public function hasAnyRow(string $portalUserId): bool
     {
