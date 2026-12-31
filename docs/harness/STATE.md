@@ -35,8 +35,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #106 `expert-draft` | rework 1 | c106-impl-3 | B · 8002 | 12-31 21:58 | background session; critical path; the review's only finding is F-C1 (translation domain hidden by a helper, `tests 5/8` red); then push, a short `c106-review-2` on that diff, `landafter.sh expert-draft 71`, GH-38 comment (stays open until #107); lands after #103: its lane merges `main` and keeps both sides' lines |
-| #92 `inquiry-prefill` | plan | c92-plan | C · 8003 | 12-31 21:58 | background session; starts at Plan; GH-24 closes with it |
+| #106 `expert-draft` | second review of the fix | c106-review-2 | B · 8002 | 12-31 22:02 | background session; critical path; F-C1 fixed (`67eebfd2`), pull request #71; lands after #103: its lane merges `main` and keeps both sides' lines, then `landafter.sh expert-draft 71`, GH-38 comment (stays open until #107) |
+| #92 `inquiry-prefill` | implement | c92-impl | C · 8003 | 12-31 22:02 | background session, one session; the venue page has about 22 bytes of its JS budget left afterwards; GH-24 closes with it |
 | #103 `questionnaire-guide` | landing | (none) | D · 8004 | 12-31 21:59 | review Complete without a finding; `landafter.sh questionnaire-guide 72` runs; after a green `main` run: GH-45 comment (`103-gh-45.md`, stays open until #108), close the lane, then #107 or #108 |
 | #105 `video-upload` | review, with step 6.4 | c105-review | A · 8001 | 12-31 21:54 | background session, D-061; draft pull request open; lands last of the three, after #106 and #103; then GH-38 comment; #107 waits for it |
 
