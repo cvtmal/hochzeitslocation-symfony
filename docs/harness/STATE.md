@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #109 `acceptance` | implement, one session | c109-impl | A · 8001 | 12-31 23:26 | background session; saves screenshots for the owner's summary in the lane's `.rpi-tracking/screens/`; then `review.sh 109 acceptance "acceptance: the flows walked, small faults fixed, the release report"`, `landafter.sh`, post `109-gh-49.md` and `109-gh-38.md` on the closed issues, then 6a |
+| #109 `acceptance` | review, draft pull request open | c109-review | A · 8001 | 12-31 23:41 | background session; Complete: `landafter.sh acceptance <pr> "acceptance: the flows walked, small faults fixed, the release report"`; post `109-gh-49.md` and `109-gh-38.md` on the closed issues; screenshots for the owner in the lane's `.rpi-tracking/screens/` (archived by `lane close`); then 6a |
 
 ## Next actions
 

@@ -94,6 +94,13 @@ Binds: both
 Rule: Nobody runs the full suite locally, neither `make test` nor `make perf-check`, and nobody runs `harness land`: a teammate runs `make lint`, commits, and reports. The CTO syncs the lane and runs `.rpi-tracking/cto/prland.sh <slug> "<subject>"` in the background: it pushes the branch, opens the pull request, waits for its 11 checks (the suite in 8 parallel shards) and squash-merges when all are green. A red check goes back to a teammate with the names of the failed tests. Sharpened by the owner on 2026-12-31 at 21:48, in CTO-17's session ("remember not to run test if you can rely on later tests in PR CI run and if you really have to run tests run them in parallel mode"): a test that the pull request's CI will run anyway is not run locally; one that a session cannot go on without (just written, or being fixed) runs through `make test-parallel ARGS=…`, never serially. The report names the tests that were not run. This replaces the playbook's `harness land`, the gates of S25 that say `make test`, and L-10's landing turn; L-8 applies to nothing any more.
 Upstream: candidate
 
+### L-12 · One validate-html at a time
+Date: 2026-12-31
+From: c109-impl (#109)
+Binds: teammates
+Rule: Run `make validate-html` for one page after the other, never in parallel: every run writes to the same file, so parallel runs check the wrong page.
+Upstream: project only
+
 ## Incidents
 
 What went wrong with the harness itself (not with the application) in this project, why, and what changed so it does not happen again. Newest last, ids `P-<n>`, in the form of the engine's entries:
