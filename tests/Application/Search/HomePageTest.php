@@ -86,6 +86,7 @@ final class HomePageTest extends WebTestCase
                 'Kategorien durchsuchen',
                 'In vier Schritten zur Traumlocation',
                 'Locations im Spotlight',
+                'Nach Lage suchen',
                 'Plane deine Hochzeit',
                 'Die passende Hochzeitslocation für deinen Tag',
                 'Hochzeitslocations nach Region',
@@ -115,11 +116,13 @@ final class HomePageTest extends WebTestCase
         $crawler = $this->get('/');
 
         // Only the castle page has venues here: one row, then the kinds (they follow the third row, or the last of
-        // fewer) and the teasers (the sixth). The settings are no row any more: they are the chips under the head.
+        // fewer) and the teasers (the sixth). The settings are no block between the rows: they are the chips under the
+        // head and, once, a row of tiles further down, after the guides.
         self::assertCount(1, $crawler->filter('main section.home-row'));
         self::assertSame('Kategorien durchsuchen', $crawler->filter('main section.home-row + section h2')->text());
         self::assertCount(1, $crawler->filter('main section.home-row + section + .home-teasers'));
-        self::assertCount(0, $crawler->filter('.home-settings'));
+        self::assertCount(1, $crawler->filter('.home-settings'));
+        self::assertCount(0, $crawler->filter('main section.home-row + .home-settings, main section.home-row + section + .home-settings'));
         self::assertSame('Schloss & Burg: Hochzeitslocations', $crawler->filter('.home-row h2')->text());
         self::assertSame('/schloss', $crawler->filter('.home-row .home-section__link')->attr('href'));
         self::assertStringContainsString('Alle anzeigen: ', $crawler->filter('.home-row .home-section__link')->text());
@@ -140,7 +143,7 @@ final class HomePageTest extends WebTestCase
         // The kinds are a row of their own with the same arrows.
         self::assertSame(
             [['Vorherige Kategorien', 'home-row-kinds'], ['Weitere Kategorien', 'home-row-kinds']],
-            $crawler->filter('.home-tiles .home-row__nav > button[type="button"]')->extract(['aria-label', 'aria-controls']),
+            $crawler->filter('.home-tiles:not(.home-settings) .home-row__nav > button[type="button"]')->extract(['aria-label', 'aria-controls']),
         );
 
         // No published guide: the professionals' section is left out. The map is not part of the page.
@@ -347,6 +350,24 @@ final class HomePageTest extends WebTestCase
         self::assertCount(0, $imprint->filter('.home-search a.search-option, .home-search__filter'));
         self::assertCount(11, $imprint->filter('.home-search input[name="kind"]'));
         self::assertCount(0, $this->get('/impressum')->filter('.site-header__quick'));
+    }
+
+    public function test_the_settings_stand_once_more_as_tiles_after_the_guides(): void
+    {
+        $crawler = $this->get('/');
+
+        // Most searched first; See and Berge lead to their landing pages, the others filter the listing.
+        self::assertSame(
+            [['Am See', '/am-see'], ['In den Bergen', '/berge'], ['Im Wald', '/locations?setting[0]=forest'], ['Am Fluss', '/locations?setting[0]=river'], ['In der Stadt', '/locations?setting[0]=city'], ['Auf dem Land', '/locations?setting[0]=countryside']],
+            $crawler->filter('.home-settings a.home-setting')->each(static fn (Crawler $link): array => [$link->text(), urldecode((string) $link->attr('href'))]),
+        );
+        self::assertCount(6, $crawler->filter('.home-settings .card--tile img[loading="lazy"][src*="/images/settings/"]'));
+        // The kinds' look and arrows; the arrows page the list they name.
+        self::assertCount(1, $crawler->filter('.home-settings.home-tiles .home-row__list--eight'));
+        self::assertSame(
+            [['Vorherige Lagen', 'home-row-settings'], ['Weitere Lagen', 'home-row-settings']],
+            $crawler->filter('.home-settings .home-row__nav > button[type="button"]')->extract(['aria-label', 'aria-controls']),
+        );
     }
 
     public function test_every_tile_links_to_its_landing_page(): void

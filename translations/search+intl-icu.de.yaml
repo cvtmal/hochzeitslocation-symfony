@@ -183,6 +183,8 @@ home:
     settings:
         heading: 'Nach Lage suchen'
         nearby: 'In meiner Nähe'
+        previous: 'Vorherige Lagen'
+        next: 'Weitere Lagen'
     # Keys are landing page slugs.
     rows:
         all: 'Alle anzeigen'
