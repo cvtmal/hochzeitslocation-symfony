@@ -36,18 +36,18 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #98 `questionnaire-expert` | implement, step 5.10 and segment C (phases 6–8) | c98-impl-3 | B · 8002 | 12-31 18:32 | background session; critical path; segments A and B done |
-| #91 `map-premium` | pull request, CI running | — (review Complete) | C · 8003 | 12-31 19:10 | `prland.sh` runs in CTO-14's session |
+| #91 `map-premium` | pull request #59, CI running | — (review Complete) | C · 8003 | 12-31 19:06 | `prland.sh` in CTO-14's session merges it when green; if it is still open and green, or red, run `prland.sh` again: it reuses the open pull request |
 | #97 `entry-flow-base` | review (then `prland.sh`) | c97-review | D · 8004 | 12-31 19:10 | background session; critical path; comment file for GH-49 |
 | #96 `venue-contact-extras` | implement, segment B (phases 4–5) | c96-impl-2 | A · 8001 | 12-31 19:03 | background session; segment A done; then `c96-impl-3` for segment C (phases 6–8) |
 
 ## Next actions
 
-Written by CTO-13 at its handover, 2026-12-31 about 16:25. Every phase runs as a background session, so all of them outlive the CTO; adopt them from the board. Helpers in the main checkout under `.rpi-tracking/cto/` (git-ignored; each explains itself in its first lines): `spawn.sh`, `watch.sh`, `stop.sh`, `initlane.sh`, `ci.sh`, `landturn.sh`.
+Written by CTO-14 at its handover, 2026-12-31 about 19:11. Every phase runs as a background session, so all of them outlive the CTO; adopt them from the board. Helpers in the main checkout under `.rpi-tracking/cto/` (git-ignored; each explains itself in its first lines): `spawn.sh`, `watch.sh`, `stop.sh`, `initlane.sh`, `ci.sh`, `prland.sh`.
 
 1. Work on harness files in `.claude/worktrees/cto-harness` (detached at `origin/main`): commit there, `git push origin HEAD:main`, then `git -C <main checkout> pull --ff-only`. No landing turn any more (L-11).
-2. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 200` in the background for each session on the board. If its report file already exists, `watch.sh` prints it at once.
+2. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 200` in the background for each session on the board. If its report file already exists, `watch.sh` prints it at once. `c98-impl-3` was told at 19:05 to stop its local full test run (L-11); its phpunit in the lane's php container must be gone before its next test.
 3. **Landing (L-11, owner's rule):** when a review reports Complete: `stop.sh`, `harness lane sync <slug>`, then `.rpi-tracking/cto/prland.sh <slug> "<slug>: <subject>"` in the background. It opens the pull request, waits for the 11 checks and merges. Red: a fresh implement session gets the names of the failed tests (`gh run view <id> --log-failed`). Never `harness land`, never a full local test run. `spawn.sh` already tells teammates so.
-4. After each landing: read the report, `stop.sh`, pull the main checkout, `docker compose -p <slug> down -v`, `harness lane close <slug>`, overview row to `✅ Done`, read the comment file and post it (`gh issue comment <n> --body-file …`), `ci.sh <sha>` in the background, refill the lane only when green. #89 closes GH-44 (`gh issue close 44`). #95 only comments on GH-38.
+4. After each merge: read the report, pull the main checkout, `docker compose -p <slug> down -v`, `harness lane close <slug> --force`, overview row to `✅ Done`, read the comment file and post it (`gh issue comment <n> --body-file …`), `ci.sh <merge sha>` in the background, refill the lane only when green. #91 comments on GH-24 (stays open until #92), #97 on GH-49 (stays open until #104), #98 on GH-38 (stays open), #96 closes GH-43.
 5. Order for the lanes that come free, each only after the landing's CI run is green: first the fix lane `fix-parallel-tests` (start at Plan; task: the PHPUnit suite runs in parallel in a lane, for example with ParaTest and one `app_test<token>` database per process, `dbname_suffix` in `config/packages/doctrine.yaml` already reads TEST_TOKEN; `tests/bootstrap.php` deletes `var/cache/test`, which parallel processes must not do to each other; `make test` uses it; CLAUDE.md § Testing, § Order of work and `.claude/rules/code-quality.md` say that the pull request's CI is the gate; measure the time before and after; D-053), then #99 `guide-topics`, #88 `badge-labels` (Plan), #92 `inquiry-prefill` (Plan). #100 and #101 as soon as #97 has landed: they are the critical path and go first.
 6. GH-24 stays open until #91 and #92 have landed too; #94's comment is posted. The 13 tile photos wait for the owner or Junus (O-14).
 7. The backup system is gone (D-049, #56 merged as `032c9561`). No fix, no reminder.
@@ -121,6 +121,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 
 - CTO-14: on 2026-12-31 around 18:24 Sickyjackson's pull requests #55 (landing pages: illustration beside the head, chips) and #58 (header search without the guest count, now under «Erweiterte Filter») were merged, and somebody outside the harness started a deploy of `41edc676` at 18:28. Such merges do not take the landing turn: a running `harness land` then rebases and repeats its gates. Sessions on the search header, the landing pages or the home page read those templates as they are on main now (#92 above all).
 
+- CTO-14: open human checks after a deploy, from #98: the location suggestions (datalist) on a real iPhone and Android phone; from #97: a real phone and a screen reader through chapter 1. #97: `make db-fresh` restarts the lane's php container and kills a test run there.
+
 ## CTO log
 
 One line per CTO, in exactly this form, because a predecessor waits for the first three words of its successor's line:
@@ -140,4 +142,4 @@ CTO-10 active since 2026-12-13 11:46 · model Opus 5.5 (checked) · handed over 
 CTO-11 active since 2026-12-13 14:35 · model Opus 5.5 (checked) · handed over 20:0x at 195k · landed #80 `guides` (`8952620`), #81 `curated-list` (`8e2c999`), #79 `form-ausstattung` (`b29da46`) (in flight as a background session: #83 implement segment 3)
 CTO-12 active since 2026-12-13 20:14 · model Opus 5.5 (checked) · finished the plan 2026-12-14 02:55 at 207k · landed #83 `form-cleanup` (`5689f65`), #85 `geo-auto` (`3e774ca`), #86 `konto-form` (`a7912e2`); all CI green
 CTO-13 active since 2026-12-31 13:03 · model Opus 5.6 (checked) · handed over 16:25 at 232k · landed #93 `zentralschweiz` (`b128e66`), #90 `venue-capacity-food` (`00390b62`) (in flight, all as background sessions: the review and landing of #89, #95 and `fix-backup-restore`)
-CTO-14 active since 2026-12-31 16:16 · model Opus 5.6 (checked)
+CTO-14 active since 2026-12-31 16:16 · model Opus 5.6 (checked) · handed over 19:11 at 246k · landed #89 `meta-description` (`a5cca990`), #95 `invitations` (`93c96f03`), #94 `home-tile-photos` (`c02ec0a0`) (in flight: #91 as pull request #59; as background sessions #97 review, #98 implement 3, #96 implement 2)
