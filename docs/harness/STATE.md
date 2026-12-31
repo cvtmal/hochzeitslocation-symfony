@@ -36,7 +36,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #106 `expert-draft` | reviewed; merge of `main` | c106-impl-4 | B · 8002 | 12-31 22:06 | background session; critical path; resolves two conflicts with #103; then `landafter.sh expert-draft 71`, GH-38 comment (stays open until #107) |
-| #92 `inquiry-prefill` | implement | c92-impl | C · 8003 | 12-31 22:02 | background session, one session; the venue page has about 22 bytes of its JS budget left afterwards; GH-24 closes with it |
+| #92 `inquiry-prefill` | review | c92-review | C · 8003 | 12-31 22:07 | background session; draft pull request open; no shared files with the others, lands as soon as it is Complete; then GH-24 comment and close |
 | #103 `questionnaire-guide` | landed (`9ac0b47c`, pull request #72) | (none) | D · 8004 | 12-31 22:06 | `main` run pending; when green: GH-45 comment (stays open until #108), close the lane, then #108 research in lane D |
 | #105 `video-upload` | reviewed, waits for its landing | (none) | A · 8001 | 12-31 22:03 | review Complete, 8 minor (skipped, in the outcome file); pull request #73; after #103 and #106 are on `main`, `c105-impl-3` merges `main` (conflicts in `module-contributions.md` and `FileStore.php`) and makes the guide's upload text name the videos; then `landafter.sh video-upload 73`, GH-38 comment; #107 waits for it |
 
@@ -144,6 +144,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 
 - CTO-17, for #107's spawn prompt (from #105's review): `RemoveFile` refuses once the questionnaire is sent and `RemoveStoredFiles` deletes only the bytes, so unfinished videos of sent questionnaires need a command of their own. Deploy #102 and #105 together (between migration and code switch the old code cannot store a photo). Known minors of #105, not scheduled: a video name with `\` or `/` gives staff a 500 on playback; an MP4 with the brand MSNV is refused.
 - CTO-17: #108's research may start before #106 lands: a lane reads another branch with `git show expert-draft:<path>`. Preview merge conflicts with `git merge-tree --write-tree --name-only <a> <b>`.
+
+- CTO-17, from #92, for Junus: with the two fields the card on the venue page is about 177 px taller, so at 1440 x 900 «Verfügbarkeit prüfen» is below the fold on load; the heart in the card's «Merken» button is pink on pink from 1024 px (older than #92). The venue page has 22 bytes of its JS budget left.
 
 ## CTO log
 
