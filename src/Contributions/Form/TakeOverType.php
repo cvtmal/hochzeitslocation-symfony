@@ -14,8 +14,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 /**
  * What staff choose before the answers become a draft (#106). `venue_url` answers the options of the venue combobox;
  * without it there is no such field, because the answers name a venue.
- *
- * @extends AbstractType<TakeOverData>
  */
 final class TakeOverType extends AbstractType
 {
