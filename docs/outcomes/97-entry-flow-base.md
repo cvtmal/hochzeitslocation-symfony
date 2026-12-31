@@ -45,7 +45,8 @@ The new entry flow of `/konto` with its shell and chapter 1. "Neue Location", an
 
 ## Verification
 
-@@GATES@@
+- PHPUnit, whole suite: 8517 tests, pass. `make perf-check`: 27 tests, pass. `make lint`: pass. Vitest: 533 tests, pass. All after the last code change; the pull request's CI is the gate and has not run yet.
+- `make db-fresh && make seed`: pass, `/health` ok. It restarts the php container, so it kills a test run in the same lane.
 - Scripted headless Chrome on `:8004` as the dev manager, at exactly 390×844 and 1440×900: chapter pages 1 to 3, the four screens on a draft and on a location, `/konto`. No sideways scrolling, every target at least 44 px, nothing in the browser log.
 - Chapter 1 at 390 px with Tab, arrow keys, Space and Enter only, from the start page to the wizard's «Texte»: all values arrived, the town was chosen from the suggestions, the focus was never behind the bar; the focus ring was looked at on a tile, a row, a field and «Weiter». Enter on a radio and in a field means «Weiter».
 - Scripts disabled at 390 px: «Speichern & beenden» on Lage, «Weiter eintragen», then «Weiter» through to the wizard: works.
