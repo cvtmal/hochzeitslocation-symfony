@@ -3279,3 +3279,22 @@ distances stay as the last run left them. The replaced distances and the deleted
 from the Neon branch `pre-85-<date>` (§Restore production), with the loss of every write since the
 deploy. `Version20261213215533`'s `down()` restores the term (empty) and drops the flags; take it only
 together with the revert.
+
+## Home tile photos (#94)
+
+Each of the 13 kind tiles of the home page can show a venue photo instead of its illustration. The entries are the parameter `home.tile_photos` in `config/services.yaml`: one line per kind, with the SHA-256 of the original file. It ships empty (`{}`). A change needs a commit and a deploy.
+
+1. **Find the photo.** Open the venue's page and copy the photo's address: `/media/<number>/<photo-id>-<width>.<format>`. Ask the database for the original (read-only):
+
+   ```sql
+   SELECT v.number, v.name, v.status, v.main_kind, vp.room_id IS NULL AS venue_level, vp.original_path
+   FROM venue_photos vp
+   JOIN venues v ON v.id = vp.venue_id
+   WHERE vp.id = '<photo-id>';
+   ```
+
+   The hash is the file name in `original_path` without its extension. `status` must be `published` and `venue_level` must be `t`; a photo of a room does not work.
+2. **Enter it.** Replace `{}` by lines such as `castle: '<hash>'`, in quotes. The keys are the kinds listed in the comment above the parameter.
+3. **Check after the deploy.** The tile on `/` shows the photo. A tile that still shows its illustration has a wrong key or hash, or its photo or venue is no longer online: nothing else breaks.
+
+**Undo.** Delete the line; without any line left, write `home.tile_photos: {}`.

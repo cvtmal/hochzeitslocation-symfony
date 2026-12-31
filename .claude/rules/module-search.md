@@ -104,6 +104,7 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, P
 - `HomeController` passes `rows` (`HomeRowsQuery`: `slug`, `label` (the page's name), `heading` (its h1, the row's title), `href`, `cards` with one photo each, for the pages in `ROW_PAGES`) and `guides` (the 3 newest). A page without a published venue has no row, and neither has a page whose slug staff changed: update `ROW_PAGES` then. A venue can stand in several rows.
 - A landing page's heading (staff's `h1`, else `landing.h1.*`) comes from `LandingPageHeading`, in Twig `landing_page_heading(page)`: never repeat the fallback.
 - The hero photo is the parameter `home.hero_photo` (hash of the original file); it shows only while its venue is published, then the first card's photo takes over.
+- The photos of the 13 kind tiles are the parameter `home.tile_photos` (kind => hash, the hero's rule; ships empty), read by `HomeTilePhotosQuery` in one query, none without an entry. A kind without an entry, or whose photo is gone, keeps its illustration. A test sets entries by replacing that service before the first request.
 
 #### Near-me page
 

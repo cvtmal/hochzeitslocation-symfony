@@ -10,6 +10,7 @@ use App\Search\ReadModel\HomeHero;
 use App\Search\ReadModel\HomeHeroQuery;
 use App\Search\ReadModel\HomeRow;
 use App\Search\ReadModel\HomeRowsQuery;
+use App\Search\ReadModel\HomeTilePhotosQuery;
 use App\Search\ReadModel\LandingPageQuery;
 use App\Search\ReadModel\LandingPageView;
 use App\Search\ReadModel\ListingCard;
@@ -88,6 +89,7 @@ final class HomeController extends AbstractController
         private readonly HomeHeroQuery $hero,
         private readonly LandingPageQuery $landingPages,
         private readonly HomeRowsQuery $rows,
+        private readonly HomeTilePhotosQuery $tilePhotos,
         private readonly LandingPageHeading $heading,
         private readonly GuideQuery $guides,
         private readonly ClockInterface $clock,
@@ -111,6 +113,7 @@ final class HomeController extends AbstractController
             'venue_count' => intdiv($this->listing->count(SearchCriteria::none()), 100) * 100,
             'hero' => $this->hero->photo($this->heroPhoto, $locale) ?? HomeHero::fromCards($cards),
             'categories' => $this->categories(),
+            'tile_photos' => $this->tilePhotos->photos(),
             'rows' => $this->rows($locale),
             'guides' => $this->guides->published($now, self::GUIDES),
             'regions' => $this->regions(),

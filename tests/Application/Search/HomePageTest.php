@@ -10,12 +10,14 @@ use App\Factory\VenuePhotoTranslationFactory;
 use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Geo\ValueObject\Canton;
+use App\Search\ReadModel\HomeTilePhotosQuery;
 use App\Search\ReadModel\KnownTermsQuery;
 use App\Search\ReadModel\ListingCard;
 use App\Search\ReadModel\ListingQuery;
 use App\Search\ReadModel\SearchCriteria;
 use App\Search\ValueObject\GuestBand;
 use App\Shared\ReadModel\ContentBlocks;
+use App\Shared\Translation\EnabledLocale;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Tests\Support\Search\LandingFixtures;
@@ -384,6 +386,25 @@ final class HomePageTest extends WebTestCase
         );
     }
 
+    public function test_a_configured_kind_tile_shows_its_photo_and_the_others_their_illustration(): void
+    {
+        [$venue] = $this->inCanton(Canton::ZH, 1);
+        $photo = VenuePhotoFactory::createOne(['venue' => $venue, 'originalPath' => 'cms/7/tile-castle.jpg']);
+        $this->flush();
+        $this->configureTilePhotos(['castle' => 'tile-castle', 'ship' => 'gone']);
+
+        $crawler = $this->get('/');
+
+        $tiles = $crawler->filter('#home-row-kinds .card--tile');
+        self::assertCount(13, $tiles);
+        $castle = $tiles->eq(3);
+        self::assertSame('Schloss', $castle->filter('.card__title')->text());
+        self::assertSame(['image/avif', 'image/webp'], $castle->filter('source')->extract(['type']));
+        self::assertSame([['/media/'.$venue->number().'/'.$photo->id().'-360.jpg', '', 'lazy']], $castle->filter('img')->extract(['src', 'alt', 'loading']));
+        self::assertCount(12, $tiles->filter('img[src*="/images/kinds/"]'));
+        self::assertCount(6, $crawler->filter('.home-settings .card--tile img[src*="/images/settings/"]'));
+    }
+
     public function test_spotlight_shows_the_head_of_the_listing_with_one_photo_each(): void
     {
         $venues = $this->inCanton(Canton::ZH, 4);
@@ -555,6 +576,8 @@ final class HomePageTest extends WebTestCase
             $this->photos($venue, 1);
         }
         $this->flush();
+        // The tiles' photos (#94) cost one query more once services.yaml has an entry.
+        $this->configureTilePhotos([]);
         $holder = self::getContainer()->get('doctrine.debug_data_holder');
         self::assertInstanceOf(BacktraceDebugDataHolder::class, $holder);
 
@@ -583,6 +606,18 @@ final class HomePageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.home-hero__media'));
         self::assertCount(0, $crawler->filter('.home-hero img'));
         self::assertStringContainsString('/'.$photoId.'-', (string) $crawler->filter('meta[property="og:image"]')->attr('content'));
+    }
+
+    /**
+     * Before the first request: a service that exists cannot be replaced.
+     *
+     * @param array<string, string> $hashes
+     */
+    private function configureTilePhotos(array $hashes): void
+    {
+        $locale = self::getContainer()->get(EnabledLocale::class);
+        self::assertInstanceOf(EnabledLocale::class, $locale);
+        self::getContainer()->set(HomeTilePhotosQuery::class, new HomeTilePhotosQuery($this->connection, $locale, $hashes));
     }
 
     private function photos(Venue $venue, int $count): void

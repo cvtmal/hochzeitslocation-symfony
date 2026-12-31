@@ -7,9 +7,11 @@
     image (`index` 0), its second is eager, every other card stays lazy.
 -#}
 {#- A kind or a setting in the venue card's format: the square picture, the name below. A div, not an article: it is
-    a link to a list, and the tests count a row's `article.card`. -#}
-{% macro tile(href, image, label, link_class) -%}
-<div class="card card--tile"><div class="card__media"><a class="card__photo-link card__placeholder" href="{{ href }}" tabindex="-1" aria-hidden="true"><img src="{{ asset(image) }}" alt="" width="256" height="256" loading="lazy"></a></div><div class="card__body"><h3 class="card__title"><a class="card__link {{ link_class }}" href="{{ href }}">{{ label }}</a></h3></div></div>
+    a link to a list, and the tests count a row's `article.card`. `photo` (a CardPhoto, #94) takes the illustration's
+    place; 360 px serve every tile at 2x. -#}
+{% macro tile(href, image, label, link_class, photo = null) -%}
+{%- set picture = photo ? card_picture(photo, label) : null -%}
+<div class="card card--tile"><div class="card__media"><a class="card__photo-link card__placeholder" href="{{ href }}" tabindex="-1" aria-hidden="true">{% if picture %}{{ venue_picture(picture, sizes='180px', widths=[360], class='card__picture', decorative=true) }}{% else %}<img src="{{ asset(image) }}" alt="" width="256" height="256" loading="lazy">{% endif %}</a></div><div class="card__body"><h3 class="card__title"><a class="card__link {{ link_class }}" href="{{ href }}">{{ label }}</a></h3></div></div>
 {%- endmacro %}
 {% set seo = home_seo() %}
 {% set hero_picture = hero ? card_picture(hero.photo, hero.venueName) : null %}
@@ -73,7 +75,7 @@
             {%- for c in categories %}{% set known = known|merge({(c.category.value): {href: c.href}}) %}{% endfor %}
             {%- for kind in ['hall', 'restaurant', 'farm_barn', 'castle', 'ship', 'industrial_loft', 'winery', 'hotel', 'villa', 'garden_pavilion', 'mountain_lodge', 'monastery_chapel', 'special'] %}
             {%- set href = known[kind].href ?? (kind == 'farm_barn' ? landing_page_path('bauernhof-scheune') : path('listing', {kind: [kind]})) %}
-            <li class="home-row__card">{{ _self.tile(href, 'images/kinds/' ~ kind ~ '.webp', ('home.kind_tile.' ~ kind)|trans({}, 'search'), 'home-category') }}</li>
+            <li class="home-row__card">{{ _self.tile(href, 'images/kinds/' ~ kind ~ '.webp', ('home.kind_tile.' ~ kind)|trans({}, 'search'), 'home-category', tile_photos[kind] ?? null) }}</li>
             {%- endfor %}
         </ul>
     </section>

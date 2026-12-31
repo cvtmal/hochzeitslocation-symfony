@@ -9,8 +9,10 @@ use App\Factory\VenuePhotoFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Geo\ValueObject\Canton;
 use App\Search\Extension\HomeTextBlock;
+use App\Search\ReadModel\HomeTilePhotosQuery;
 use App\Shared\Extension\FooterNoteBlock;
 use App\Shared\ReadModel\ContentBlocks;
+use App\Shared\Translation\EnabledLocale;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Tests\Support\Search\LandingFixtures;
@@ -19,6 +21,7 @@ use App\Venues\Entity\VenueTranslation;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PriceLevel;
+use App\Venues\ValueObject\VenueKind;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -27,7 +30,7 @@ use Zenstruck\Foundry\Test\Factories;
 /**
  * S11: the home page's HTML stays ≤ 60 KB gzip in the worst case: the 11 hub region chips (#66), the ten
  * kinds of the search form's select (#72; a published venue in each of the 27 cantons), three
- * Spotlight cards with the Premium badge, the `home.text` block at 1500 characters and the footer note at 300.
+ * Spotlight cards with the Premium badge, a photo on each of the 13 kind tiles (#94), the `home.text` block at 1500 characters and the footer note at 300.
  * SEARCH_PERF_REPORT=1 prints the size.
  */
 #[Group('budget')]
@@ -65,6 +68,7 @@ final class HomeHtmlBudgetTest extends WebTestCase
             for ($i = 1; $i <= 3; ++$i) {
                 $this->spotlightVenue($i);
             }
+            $this->photoOnEveryKindTile($connection);
             $this->storeMaximalBlocks($connection);
 
             $crawler = $client->request('GET', '/?_profile=0');
@@ -72,6 +76,7 @@ final class HomeHtmlBudgetTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertCount(3, $crawler->filter('.home-spotlight .card'));
             self::assertCount(3, $crawler->filter('.home-spotlight .badge'));
+            self::assertCount(13, $crawler->filter('#home-row-kinds .picture__img'));
             self::assertCount(11, $crawler->filter('#regionen a'));
             self::assertCount(11, $crawler->filter('.home-search input[name="kind"]'));
             self::assertCount(1, $crawler->filter('.home-about__staff strong'), 'The staff text renders.');
@@ -106,6 +111,19 @@ final class HomeHtmlBudgetTest extends WebTestCase
             ->afterInstantiate(static fn (VenueTranslation $translation) => $translation->describeWedding($ambience, null))
             ->create(['venue' => $venue, 'summary' => mb_substr(str_repeat('Hochzeit am See mit Garten. ', 8), 0, 200)]);
         VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
+    }
+
+    private function photoOnEveryKindTile(Connection $connection): void
+    {
+        [$venue] = $this->inCanton(Canton::ZH, 1);
+        $hashes = [];
+        foreach (VenueKind::cases() as $i => $kind) {
+            $hashes[$kind->value] = 'tile-'.$kind->value;
+            VenuePhotoFactory::createOne(['venue' => $venue, 'position' => $i + 1, 'originalPath' => 'cms/7/tile-'.$kind->value.'.jpg']);
+        }
+        $locale = self::getContainer()->get(EnabledLocale::class);
+        self::assertInstanceOf(EnabledLocale::class, $locale);
+        self::getContainer()->set(HomeTilePhotosQuery::class, new HomeTilePhotosQuery($connection, $locale, $hashes));
     }
 
     private function storeMaximalBlocks(Connection $connection): void
