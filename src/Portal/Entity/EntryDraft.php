@@ -64,6 +64,21 @@ class EntryDraft
         return $this->user->id() === $portalUserId;
     }
 
+    public function currentScreen(): EntryScreen
+    {
+        return $this->currentScreen;
+    }
+
+    public function createdAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function updatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
     /**
      * @param array<string, scalar|null> $answers the saved screen's own keys; null takes an answer back
      */
