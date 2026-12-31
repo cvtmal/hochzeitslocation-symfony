@@ -340,6 +340,11 @@
     padding-bottom: var(--space-40);
 }
 
+// The footer's link to #regionen: the title does not touch the window's edge on a phone.
+.home-regions {
+    scroll-margin-top: var(--space-16);
+}
+
 // The width follows from the cards in view: the whole ones, their gaps and, below lg, the cut one fill the row up to
 // its right edge. min-width: a long tag line must not widen its card past the others.
 .home-row__card {
