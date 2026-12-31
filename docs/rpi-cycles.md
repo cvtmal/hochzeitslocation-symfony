@@ -110,7 +110,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 101 | `entry-photos` | W2 | R-82, R-86 | 97 | — | — | Research | M | ✅ Done |
 | 102 | `questionnaire-photos` | W2 | R-92, R-93, R-98 | 98 | creates `contribution_files` | G19, G20 | Research | L | Open |
 | 103 | `questionnaire-guide` | W2 | R-106 | 98, 99 | — | — | Research | M | Open |
-| 104 | `entry-finish` | W3 | R-78, R-81, R-83, R-85, R-86 | 96, 100, 101 | — | — | Research | L | Open |
+| 104 | `entry-finish` | W3 | R-78, R-81, R-83, R-85, R-86 | 96, 100, 101 | `portal_submissions` (requested package) | — | Research | L | Open |
 | 105 | `video-upload` | W3 | R-92, R-93, R-98 | 102 | `contribution_files` (upload progress) | G19 | Research | L | Open |
 | 106 | `expert-draft` | W3 | R-96, R-102 | 98, 102 | `authors` (Instagram), `contribution_submissions` (draft made) | — | Research | M | Open |
 | 107 | `contribution-retention` | W4 | R-97 | 105 | — | — | Plan | S | Open |
