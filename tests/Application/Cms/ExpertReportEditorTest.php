@@ -206,6 +206,18 @@ final class ExpertReportEditorTest extends WebTestCase
         }
     }
 
+    public function test_a_saved_record_links_its_preview_and_a_new_one_does_not(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        self::assertCount(0, $this->client->request('GET', self::NEW)->filter('a[href$="/vorschau"]'));
+
+        $url = self::LIST.'/'.$this->create();
+
+        $link = $this->client->request('GET', $url)->filter('a[href$="/vorschau"]');
+        self::assertCount(1, $link);
+        self::assertSame([$url.'/vorschau', 'Vorschau'], [$link->attr('href'), $link->text()]);
+    }
+
     /**
      * Creates a venue, an author and the report through the forms, and answers the report's id.
      */

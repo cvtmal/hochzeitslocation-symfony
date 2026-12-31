@@ -1,0 +1,28 @@
+{#
+    Preview of a saved guide (issue #36), published or not: the public template with a banner above the hero, rendered
+    by `Search\Controller\GuideController::preview`. Nothing here may reach a search engine: no canonical, hreflang, JSON-LD
+    or social tags, robots `noindex` (the `/admin` response headers say the same). It loads the public `app.css`, so
+    the banner is styled by `venues/_preview-banner.scss`.
+    Context: guide, listing, listing_query, id.
+#}
+{% extends 'search/guide/show.html.twig' %}
+
+{% block title %}{{ 'preview.title'|trans({name: guide.h1}, 'cms') }}{% endblock %}
+
+{% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block canonical %}{% endblock %}
+
+{% block hreflang %}{% endblock %}
+
+{% block jsonld %}{% endblock %}
+
+{% block hero %}
+    <div class="preview-banner">
+        <div class="preview-banner__inner container">
+            <p class="preview-banner__text">{{ 'preview.banner_guide'|trans({}, 'cms') }}</p>
+            <a class="preview-banner__link" href="{{ path('admin_guides_edit', {id: id}) }}">{{ 'preview.back'|trans({}, 'cms') }}</a>
+        </div>
+    </div>
+    {{ parent() }}
+{% endblock %}

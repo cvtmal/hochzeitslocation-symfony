@@ -179,6 +179,25 @@ final class GuideQueryTest extends KernelTestCase
         self::assertSame('', AuthorSummary::initialsOf('  '));
     }
 
+    public function test_by_id_finds_a_draft_with_todays_date_a_future_guide_with_its_own_and_no_unknown_id(): void
+    {
+        $this->seed();
+        $query = new GuideQuery($this->connection);
+        $byId = function (string $slug) use ($query) {
+            $id = $this->connection->fetchOne('SELECT id FROM guides WHERE slug = ?', [$slug]);
+            self::assertIsString($id);
+
+            return $query->byId($id, $this->today());
+        };
+
+        self::assertSame('2026-06-15', $byId('entwurf')?->publishedOn->format('Y-m-d'));
+        self::assertSame('2026-06-16', $byId('morgen')?->publishedOn->format('Y-m-d'));
+        self::assertNotNull($byId('heute'));
+        self::assertEquals($query->bySlug('heute', $this->today()), $byId('heute'));
+        self::assertNull($query->byId('01890000-0000-7000-8000-00000000ffff', $this->today()));
+        self::assertNull($query->bySlug('entwurf', $this->today()));
+    }
+
     private function today(): \DateTimeImmutable
     {
         return new \DateTimeImmutable(self::TODAY);

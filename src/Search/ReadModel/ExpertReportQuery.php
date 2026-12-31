@@ -26,6 +26,16 @@ final class ExpertReportQuery
         FROM expert_reports r
         JOIN authors a ON a.id = r.author_id
         SQL;
+    private const string VIEW_COLUMNS = <<<'SQL'
+        r.slug, r.title, r.meta_description, r.h1, r.intro, r.body, r.video_url, r.cover, v.number AS venue_number,
+        r.updated_at, a.slug AS author_slug, a.name AS author_name, a.role AS author_role, a.photo AS author_photo,
+        a.link_url AS author_link_url
+        SQL;
+    private const string VIEW_FROM = <<<'SQL'
+        FROM expert_reports r
+        JOIN venues v ON v.id = r.venue_id
+        JOIN authors a ON a.id = r.author_id
+        SQL;
     private const string PUBLISHED = 'r.published_on IS NOT NULL AND r.published_on <= :today';
     private const string ORDER = 'ORDER BY r.published_on DESC, r.h1, r.slug';
 
@@ -102,24 +112,50 @@ final class ExpertReportQuery
     public function bySlug(string $slug, \DateTimeImmutable $today): ?ExpertReportView
     {
         $row = $this->connection->fetchAssociative(
-            \sprintf(
-                <<<'SQL'
-                    SELECT r.slug, r.title, r.meta_description, r.h1, r.intro, r.body, r.video_url, r.cover, v.number AS venue_number,
-                           r.published_on, r.updated_at, a.slug AS author_slug, a.name AS author_name, a.role AS author_role,
-                           a.photo AS author_photo, a.link_url AS author_link_url
-                    FROM expert_reports r
-                    JOIN venues v ON v.id = r.venue_id
-                    JOIN authors a ON a.id = r.author_id
-                    WHERE r.slug = :slug AND %s
-                    SQL,
-                self::PUBLISHED,
-            ),
+            \sprintf('SELECT %s, r.published_on %s WHERE r.slug = :slug AND %s', self::VIEW_COLUMNS, self::VIEW_FROM, self::PUBLISHED),
             ['slug' => $slug, 'today' => GuideQuery::date($today)],
         );
-        if (false === $row) {
-            return null;
-        }
 
+        return false === $row ? null : self::view($row);
+    }
+
+    /**
+     * For the staff preview only: ignores the publication date, and a draft gets `$today`'s date
+     * in Europe/Zurich. `$id` must be a UUID, which the route requirement guarantees.
+     */
+    public function byId(string $id, \DateTimeImmutable $today): ?ExpertReportView
+    {
+        $row = $this->connection->fetchAssociative(
+            \sprintf('SELECT %s, COALESCE(r.published_on, CAST(:today AS DATE)) AS published_on %s WHERE r.id = :id', self::VIEW_COLUMNS, self::VIEW_FROM),
+            ['id' => $id, 'today' => GuideQuery::date($today)],
+        );
+
+        return false === $row ? null : self::view($row);
+    }
+
+    /**
+     * Every published report's slug and last change, for the sitemap, by slug.
+     *
+     * @return list<array{slug: string, updatedAt: \DateTimeImmutable}>
+     */
+    public function sitemap(\DateTimeImmutable $today): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            \sprintf('SELECT r.slug, r.updated_at FROM expert_reports r WHERE %s ORDER BY r.slug', self::PUBLISHED),
+            ['today' => GuideQuery::date($today)],
+        );
+
+        return array_map(
+            static fn (array $row): array => ['slug' => self::string($row['slug']), 'updatedAt' => new \DateTimeImmutable(self::string($row['updated_at']))],
+            $rows,
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private static function view(array $row): ExpertReportView
+    {
         return new ExpertReportView(
             self::string($row['slug']),
             self::nullableString($row['title']),
@@ -139,24 +175,6 @@ final class ExpertReportQuery
                 AuthorPhoto::fromJson($row['author_photo']),
                 self::nullableString($row['author_link_url']),
             ),
-        );
-    }
-
-    /**
-     * Every published report's slug and last change, for the sitemap, by slug.
-     *
-     * @return list<array{slug: string, updatedAt: \DateTimeImmutable}>
-     */
-    public function sitemap(\DateTimeImmutable $today): array
-    {
-        $rows = $this->connection->fetchAllAssociative(
-            \sprintf('SELECT r.slug, r.updated_at FROM expert_reports r WHERE %s ORDER BY r.slug', self::PUBLISHED),
-            ['today' => GuideQuery::date($today)],
-        );
-
-        return array_map(
-            static fn (array $row): array => ['slug' => self::string($row['slug']), 'updatedAt' => new \DateTimeImmutable(self::string($row['updated_at']))],
-            $rows,
         );
     }
 

@@ -28,6 +28,7 @@
     {%- set live = report and report.publishedOn is not null and report.publishedOn <= 'now'|date('Y-m-d', 'Europe/Zurich') -%}
     {% embed 'admin/components/_record_header.html.twig' with {title: heading, subtitle: subtitle, report: report, live: live} only %}
         {% block actions %}
+            {% if report %}{{ include('admin/components/_button.html.twig', {label: 'editor.action.preview'|trans({}, 'cms'), icon: 'eye', href: path('admin_expert_reports_preview', {id: report.id})}, with_context = false) }}{% endif %}
             {% if live %}
                 {{ include('admin/components/_button.html.twig', {
                     label: 'editor.action.website'|trans({}, 'cms'),

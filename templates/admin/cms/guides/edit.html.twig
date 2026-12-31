@@ -29,6 +29,7 @@
     {%- set live = guide and guide.publishedOn is not null and guide.publishedOn <= 'now'|date('Y-m-d', 'Europe/Zurich') -%}
     {% embed 'admin/components/_record_header.html.twig' with {title: heading, subtitle: subtitle, guide: guide, live: live} only %}
         {% block actions %}
+            {% if guide %}{{ include('admin/components/_button.html.twig', {label: 'editor.action.preview'|trans({}, 'cms'), icon: 'eye', href: path('admin_guides_preview', {id: guide.id})}, with_context = false) }}{% endif %}
             {% if live %}
                 {{ include('admin/components/_button.html.twig', {
                     label: 'editor.action.website'|trans({}, 'cms'),

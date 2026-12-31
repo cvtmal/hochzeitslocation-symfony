@@ -233,6 +233,18 @@ final class GuideEditorTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function test_a_saved_record_links_its_preview_and_a_new_one_does_not(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        self::assertCount(0, $this->client->request('GET', self::NEW)->filter('a[href$="/vorschau"]'));
+
+        $url = '/admin/ratgeber/'.$this->create($this->createAuthor());
+
+        $link = $this->client->request('GET', $url)->filter('a[href$="/vorschau"]');
+        self::assertCount(1, $link);
+        self::assertSame([$url.'/vorschau', 'Vorschau'], [$link->attr('href'), $link->text()]);
+    }
+
     /**
      * Creates Anna Muster through the author form and answers her id.
      */

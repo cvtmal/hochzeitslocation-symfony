@@ -415,6 +415,8 @@ delete:
 preview:
     title: 'Vorschau: {name}'
     banner: 'Vorschau: So sieht die Seite aus. Gäste sehen sie nur, wenn die Location publiziert ist.'
+    banner_guide: 'Vorschau: So sieht der Ratgeber aus. Gäste sehen ihn erst ab dem Publikationsdatum.'
+    banner_expert_report: 'Vorschau: So sieht der Erfahrungsbericht aus. Gäste sehen ihn erst ab dem Publikationsdatum.'
     back: Zurück zum Editor
     inquiry_note: In der Vorschau ist das Anfrageformular ausgeschaltet.
     google_rating: Hier zeigt die Website die Google-Bewertung. Die Vorschau lädt sie nicht.
