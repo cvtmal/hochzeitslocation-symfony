@@ -60,7 +60,7 @@ final readonly class EntryForms
     }
 
     /**
-     * @param class-string<FormTypeInterface<mixed>> $type
+     * @param class-string<FormTypeInterface> $type
      *
      * @return FormInterface<mixed>
      */

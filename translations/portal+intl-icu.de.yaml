@@ -247,7 +247,6 @@ onboarding:
         refused: "Die Location ist noch nicht vollständig. Es fehlt: {missing}"
     overview:
         new: Neue Location
-        resume: Weiter einrichten
         rejected: Abgelehnt
         in_review: Wird geprüft
     location:
