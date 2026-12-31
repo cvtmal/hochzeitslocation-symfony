@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Contributions\EventListener;
 
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\HttpFoundation\RequestMatcher\PathRequestMatcher;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
@@ -15,10 +16,12 @@ use Symfony\Component\HttpKernel\KernelEvents;
 #[AsEventListener(event: KernelEvents::RESPONSE, priority: -1010)]
 final class PersonalPageHeadersListener
 {
+    private const string PATHS = '^/einladung/';
+
     public function __invoke(ResponseEvent $event): void
     {
-        // Decoded, as the router compares it.
-        if (!$event->isMainRequest() || !str_starts_with(rawurldecode($event->getRequest()->getPathInfo()), '/einladung/')) {
+        // The matcher decodes the path, as the router does. A route name would miss unrouted addresses.
+        if (!$event->isMainRequest() || !(new PathRequestMatcher(self::PATHS))->matches($event->getRequest())) {
             return;
         }
 
