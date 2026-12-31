@@ -37,6 +37,7 @@ A venue has five more facts (GH-43, S27): a note to our team, a salutation for t
 - `VenueFactory` has no new state: neither the story nor a test would call it (S25). Tests use `DetailVenues::withContactExtras()` and `withHostsPhoto()`.
 - `Picture::fromStored()` and `HostsPhotoForms` are not in the plan; they keep one copy of what both editors and both read models need.
 - Found in the browser and fixed: a long note stretched the review table to 6,800 px, because list cells do not wrap. It now wraps (`.table__note`, `assets/styles/admin/_table.scss`).
+- After the rebase onto #97: the entry flow's screen «Art» was refused for a location with a free kind; `EntryKindData::cards()` now drops the free kind when the new Haupt-Art is not «Besondere Location» (`EntrySaverTest`).
 - The import's line "Photos: +n -n" does not count the hosts' photo.
 
 ## Carried forward
