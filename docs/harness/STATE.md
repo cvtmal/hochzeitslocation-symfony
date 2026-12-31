@@ -35,7 +35,6 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| fix `fix-video-cleanup` | review | fix-video-cleanup-review | A · 8001 | 2027-01-01 00:47 | background session; built and checked, pull request #79 green; after Complete: `stop.sh`, `landafter.sh fix-video-cleanup 79 "…"`, deploy (L-13; one additive migration), comment `fix-video-cleanup-gh-38.md` on GH-38, close the lane |
 | fix `region-tiles` | implement, with a short plan | fix-region-tiles-impl | B · 8002 | 2027-01-01 00:45 | background session; task in the lane's `.rpi-tracking/task.md` (D-069): the 37 region illustrations as a tile row on the home page; then draft pull request, a fresh review, landing, comment `region-tiles-gh-24.md` on GH-24 (promised there), deploy (L-13) |
 
 ## Next actions
@@ -43,6 +42,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 **Current, 2027-01-01 00:35 (the numbered list below is the finished third plan):** two small lanes on the owner's word, both background sessions, see the board. Arm `watch.sh <slug> <name> 195` for each and a watchdog. `review.sh` names its session `c<nn>-review`, so for a fix lane do its steps by hand: sync, push the branch, `gh pr create --draft`, `spawn.sh fix <slug> review fix-…-review "…"`, `watch.sh`; then `landafter.sh`. Report to the owner in plain words what each lane found or built; for `tile-pictures` the question is "new requirement, change request, or already done?". Deploy after the landing without asking (L-13). The iTerm2 route of the Agent tool failed on 2027-01-01 (the pane opened, the start command never ran): start teammates with `spawn.sh`.
 
 Written by CTO-17 at its handover, 2026-12-31 22:27. Every phase runs as a background session, so all of them outlive the CTO; adopt them from the board. Helpers in the main checkout under `.rpi-tracking/cto/` (git-ignored; each explains itself in its first lines): `spawn.sh`, `watch.sh`, `hard.sh`, `stop.sh`, `initlane.sh`, `ci.sh`, `prland.sh`, `fails.sh`, `review.sh` (sync, draft pull request, review session and its watcher in one), `landafter.sh` (merges `main` into a reviewed lane, optionally after another pull request, then lands it and waits for the `main` run).
+
+`fix-video-cleanup` landed 2027-01-01 00:50 (`026d8e2d`, pull request #79, `main` green), lane closed; deploy run 53058280150 started 00:54; then its comment goes on GH-38.
 
 `tile-pictures` is closed (2027-01-01 00:38): all 58 pictures are already on the site (#52 to #55), nothing changed, nothing landed. The findings and a proposed comment for GH-24 (`tile-pictures-gh-24.md`: photos or illustrations on the kind tiles, a picture for «Besonderes») are in the archived tracking files of the main checkout; posted on GH-24 at 00:45 on the owner's word, with a missing comment on GH-36.
 
