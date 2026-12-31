@@ -285,6 +285,8 @@ final class QuestionnaireTest extends WebTestCase
             foreach ([
                 ['POST', '', 303], ['GET', '/', 301], ['PUT', '/schritt/1', 303], ['GET', '/schritt/99', 302], ['GET', '/schritt/x', 303],
                 ['POST', '/danke', 303], ['GET', '/a/b/c', 303], ['GET', '/a%0Ab', 303],
+                // Not UTF-8: a route with the option utf8 never matches these.
+                ['GET', '/%FF', 303], ['GET', '/schritt/%FF', 303], ['GET', '%FF', 404],
             ] as [$method, $path, $status]) {
                 $this->client->request($method, '/einladung/'.$token.$path);
                 self::assertResponseStatusCodeSame($status, $method.' '.$path);

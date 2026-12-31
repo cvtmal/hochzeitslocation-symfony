@@ -108,6 +108,22 @@ final class QuestionnaireCommandsTest extends KernelTestCase
         self::assertSame('Anna Muster', $this->submissions()->byInvitation($id)?->answers['full_name'] ?? null);
     }
 
+    /**
+     * Two taps on «absenden»: this request holds the submission as it was before the other one sent it.
+     */
+    public function test_a_submission_that_another_request_has_sent_is_not_sent_again(): void
+    {
+        self::mockTime('2027-01-01 10:00:00 UTC');
+        $id = $this->begun([]);
+        $this->dispatch(new SaveStep($id, self::COMPLETE, 7));
+        $this->connection->executeStatement("UPDATE contribution_submissions SET submitted_at = '2027-01-01 09:59:59+00' WHERE invitation_id = ?", [$id]);
+        $this->connection->executeStatement("UPDATE contribution_invitations SET state = 'submitted' WHERE id = ?", [$id]);
+
+        self::assertFalse($this->dispatch(new SubmitQuestionnaire($id)));
+        self::assertEquals(new \DateTimeImmutable('2027-01-01 09:59:59 UTC'), $this->submissions()->byInvitation($id)?->submittedAt);
+        $this->assertRefused(SubmissionClosed::class, new SaveStep($id, ['full_name' => 'Jemand'], 1));
+    }
+
     public function test_neither_command_is_audited(): void
     {
         $id = $this->begun(self::COMPLETE);

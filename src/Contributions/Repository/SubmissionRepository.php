@@ -6,6 +6,7 @@ namespace App\Contributions\Repository;
 
 use App\Contributions\Entity\Submission;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -18,9 +19,21 @@ class SubmissionRepository extends ServiceEntityRepository
         parent::__construct($registry, Submission::class);
     }
 
-    public function ofInvitation(string $invitationId): ?Submission
+    /**
+     * Call it after `InvitationRepository::lock()`. It reads the row again even when this request already holds the
+     * submission: another request may have sent it while this one waited for the lock.
+     */
+    public function ofLockedInvitation(string $invitationId): ?Submission
     {
-        return $this->findOneBy(['invitation' => $invitationId]);
+        $submission = $this->createQueryBuilder('s')
+            ->where('s.invitation = :invitation')
+            ->setParameter('invitation', $invitationId)
+            ->getQuery()
+            ->setHint(Query::HINT_REFRESH, true)
+            ->getOneOrNullResult();
+        \assert(null === $submission || $submission instanceof Submission);
+
+        return $submission;
     }
 
     /**

@@ -25,7 +25,8 @@ final class SubmitQuestionnaireHandler implements CommandHandlerInterface
     }
 
     /**
-     * The lock comes first: of two taps on «absenden» only one returns true, so the mails go out once.
+     * The lock comes first and the submission is read after it: of two taps on «absenden» only one returns true, so the
+     * mails go out once.
      *
      * @return bool whether it was sent just now, so that the controller sends the mails and publishes it
      *
@@ -35,7 +36,7 @@ final class SubmitQuestionnaireHandler implements CommandHandlerInterface
     public function __invoke(SubmitQuestionnaire $command): bool
     {
         $invitation = $this->invitations->lock($command->invitationId);
-        $submission = $this->submissions->ofInvitation($invitation->id());
+        $submission = $this->submissions->ofLockedInvitation($invitation->id());
         if (null !== $submission?->submittedAt()) {
             return false;
         }

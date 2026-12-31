@@ -35,7 +35,7 @@ final class SaveStepHandler implements CommandHandlerInterface
     {
         $now = $this->clock->now();
         $invitation = $this->invitations->lock($command->invitationId);
-        $submission = $this->submissions->ofInvitation($invitation->id())
+        $submission = $this->submissions->ofLockedInvitation($invitation->id())
             ?? Submission::create(EntityId::generate(), $invitation, $now);
 
         $submission->save($command->answers, $command->currentStep, $now);

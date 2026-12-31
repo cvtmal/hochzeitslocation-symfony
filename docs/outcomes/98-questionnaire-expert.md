@@ -6,7 +6,7 @@ Behind `/einladung/{token}` a person from the trade fills in the Location-Empfeh
 
 ## Interfaces
 
-- Routes: `invitation` (start page), `invitation_step` (`/einladung/{token}/schritt/{step}`, GET and POST), `invitation_thanks` (`/einladung/{token}/danke`), `invitation_fallback` (every other address below a link).
+- Routes: `invitation` (start page), `invitation_step` (`/einladung/{token}/schritt/{step}`, GET and POST), `invitation_thanks` (`/einladung/{token}/danke`), `invitation_fallback` (every other address below a link, except dot segments, see Carried forward).
 - Table `contribution_submissions`: one row per invitation, `answers` JSONB by field code, `current_step`, `submitted_at`.
 - `App\Contributions\Questionnaire\`: `Questionnaire` (interface), `Questionnaires::for($kind)`, `Step`, `Field`, `FieldType`, `StepAnswers`, `ExpertReportQuestionnaire`.
 - Commands `SaveStep`, `SubmitQuestionnaire`; both handlers return whether the state changed, and the controller publishes `InvitationStateChanged`.
@@ -26,7 +26,7 @@ Behind `/einladung/{token}` a person from the trade fills in the Location-Empfeh
 ## Decisions
 
 - The start page saves nothing: «geöffnet» and «begonnen» stay apart. Undo: save the prefill in `InvitationPageController`.
-- The invitation's e-mail address is not filled in: it may be a company's. Undo: one line in `ExpertReportQuestionnaire::prefill()`.
+- The invitation's e-mail address is not filled in: it may be a company's. Undo: add the address to `UsableInvitation` and to the SELECT of `InvitationQuery::byToken()`, then set `email` in `ExpertReportQuestionnaire::prefill()`.
 - The location is a text field with a native `<datalist>`; free text is allowed, and the panel marks it «Nicht aus der Liste gewählt». Undo: a search endpoint and a script.
 - `media_rights` is required although nothing can be uploaded yet: links lead to photos and videos too.
 - The promise of proofreading stays, in the wording of the preview; keeping it is staff work.
@@ -35,6 +35,7 @@ Behind `/einladung/{token}` a person from the trade fills in the Location-Empfeh
 
 ## Deviations
 
+- Step 6 has one field for links, «Links zu deinen Videos und Fotos», with its own help text. The preview had two (videos on YouTube, a folder with files).
 - `Referrer-Policy: strict-origin` below `/einladung/`: a dead link clicked on a personal page would have put the token into the log.
 - `/einladung/{token}/` answers 301 (the router removes the slash), not 303.
 - The notice mail has a heading and a line that the plan does not name; without them its text touched the accent line.
@@ -42,7 +43,9 @@ Behind `/einladung/{token}` a person from the trade fills in the Location-Empfeh
 
 ## Carried forward
 
-- A guide link shows «Der Fragebogen folgt hier in Kürze.» until #103, so staff send no guide invitation before that. The text `public.soon` goes with #103.
+- A guide link shows «Der Fragebogen folgt hier in Kürze.» until #103, so staff send no guide invitation before that. The texts `public.soon` and `public.intro.expert_report` go with #103; the second is unused since this cycle, because `invitation.html.twig` serves guides only.
+- #103: `SubmissionMailer` reads the field codes `email`, `full_name`, `profession` and `location`. The guide needs at least `email` and `full_name`, or no mail goes out.
+- Accepted (D-054): dot segments sent as they are (`/einladung/{token}/.`, `/..`, `/schritt/.`) match no route, so the token reaches the log. Browsers resolve them first; only bots or raw clients send them. Not scheduled.
 - #102 puts back the upload point of the start page and the preview's intro of step 6.
 - Retention of the answers: #107.
 
@@ -60,3 +63,4 @@ Behind `/einladung/{token}` a person from the trade fills in the Location-Empfeh
 - Keyboard only: tiles by arrow key, `<details>` by Enter, «Weiter» before «Zurück», Enter in a text field goes forwards.
 - Step 2 weighs 5.1 KB gzip (25.8 KB raw) with the 64 seeded venues. 900 venues are an estimate, not a measurement.
 - Pending for a person: the `<datalist>` of step 2 on a real iPhone and a real Android phone. If it offers nothing, the field is free text and staff pick the venue.
+- Rework after the review: two connections that save and send in turn (`A.save B.save A.submit B.submit`) now give one sending, not two; `%FF` below a link answers 303 or 404 and logs no token. `make lint` and the 222 tests of the module and the two page lists: pass.

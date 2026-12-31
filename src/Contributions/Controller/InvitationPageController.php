@@ -66,9 +66,9 @@ final class InvitationPageController extends AbstractController
 
     /**
      * Every other address below a link, with any method. Without it the router throws, and its message in the log
-     * holds the token.
+     * holds the token. Without `utf8: false` the pattern would not match an address that is not UTF-8 (`%FF`).
      */
-    #[Route(path: ['de' => '/einladung/{token}/{rest}'], name: 'invitation_fallback', requirements: ['rest' => '.*'], defaults: ['rest' => ''], priority: -1)]
+    #[Route(path: ['de' => '/einladung/{token}/{rest}'], name: 'invitation_fallback', requirements: ['rest' => '.*'], defaults: ['rest' => ''], priority: -1, utf8: false)]
     public function fallback(string $token): Response
     {
         return null === $this->invitations->byToken($token, $this->clock->now())
