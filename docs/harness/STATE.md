@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #102 `questionnaire-photos` | review | c102-review | B · 8002 | 12-31 20:50 | background session, draft pull request beside it; critical path; #103, #105, #106 wait for it; comment for GH-38 (stays open) |
 | #104 `entry-finish` | plan | c104-plan | C · 8003 | 12-31 20:51 | background session; critical path (L), D-059 |
 | #99 `guide-topics` | implement, from step 5.3 to the end | c99-impl-2 | D · 8004 | 12-31 20:44 | background session; then `review.sh`; #103 and #108 wait for it |
-| #88 `badge-labels` | implement | c88-impl | A · 8001 | 12-31 20:48 | background session; then `review.sh`; comments for GH-20 and GH-22 |
+| #88 `badge-labels` | review | c88-review | A · 8001 | 12-31 20:54 | background session, draft pull request beside it; after the merge comment on and close GH-20 and GH-22, then #92 in this lane |
 
 ## Next actions
 
