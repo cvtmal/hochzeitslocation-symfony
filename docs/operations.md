@@ -2227,7 +2227,7 @@ Enter the three lines of `deploy/crontab.txt` in the panel's Cronjob Manager. Al
 |---|---|---|
 | `5 0 * * *` | `bin/cron-midnight` | Empties the HTTP cache after listings expire at midnight |
 | `2-59/5 * * * *` | `bin/cron-cache-guard` | Empties it only when it is over its size or file limit |
-| `15 3 * * *` | `bin/cron-daily` | Inquiry purge, CRM stage refresh and renewal tasks, inquiry backfill, stuck-inquiry report, statistics ingest, cache pool prune, staging, session and limiter-lock sweeps |
+| `15 3 * * *` | `bin/cron-daily` | Inquiry purge, questionnaire purge, CRM stage refresh and renewal tasks, inquiry backfill, stuck-inquiry report, statistics ingest, cache pool prune, staging, session and limiter-lock sweeps |
 
 The two cache jobs share a lock, `var/cache-clear.lock`. The midnight clear waits up to 60 s for it,
 and the guard skips a tick when it is held.
@@ -2241,6 +2241,7 @@ prints nothing, so every mail is worth reading.
 | The mail says | Meaning | What to do |
 |---|---|---|
 | `cron-daily: inquiries-purge failed`, or `pool-prune` | The retention promise in the privacy text is at risk. Often Neon was unreachable. | Run `sh bin/cron-daily` in the app directory. If it fails again, read the error in the mail. |
+| `cron-daily: contributions-purge failed` | Old questionnaires, videos or unfinished uploads were not deleted. Often Neon was unreachable. | Nothing at first: the next night does it. If it fails again, read the error in the mail. See [Questionnaire files](#questionnaire-files-102-105-107). |
 | `cron-daily: staging-sweep failed`, `sessions-sweep`, or `lock-sweep` | The sweep could not delete. `bin/cron-daily` creates its directories itself, so a missing directory is not the cause. | Read the step's own output in the mail, fix that, and run `sh bin/cron-daily` in the app directory |
 | `cron-daily: crm-backfill failed`, with lines `<id>: <class>` | One inquiry could not be ingested. The line names the class only. | Nothing at first: the next night retries it. If the same id comes back, read the class and check that row. A `crm-backfill` line with a count only (`1 inquiries ingested, 0 failed.`) and no "failed" line is a repaired inquiry, not an error. |
 | `cron-daily: stats-ingest failed` | The day files were not loaded. Often Neon was unreachable. Nothing is lost: the files stay in `var/stats/spool`. | Nothing at first: the next night or the Statistik button loads them. If it fails again, see [Statistik](#statistik). |
@@ -3299,16 +3300,16 @@ Each of the 13 kind tiles of the home page can show a venue photo instead of its
 
 **Undo.** Delete the line; without any line left, write `home.tile_photos: {}`.
 
-## Questionnaire files (#102, #105)
+## Questionnaire files (#102, #105, #107)
 
 People with an invitation upload photos, videos and an author photo in their questionnaire.
 
 - **Where the files lie.** `var/contributions/<invitation id>/` in the app directory, never below `public/`. The names are ids: `<file id>.<ext>` is the file as it was sent, `<file id>.preview.jpg` a small preview. The original name is in the table `contribution_files`. A deploy leaves `var/` alone, so the files stay. The website serves them only below the person's link and in the back office.
 - **To view or download them** open the invitation in `/admin/einladungen`, panel «Dateien». A HEIC photo has no preview there; download it. A video plays in the panel; the browser may not know the format of a MOV file, then download it.
-- **«unvollständig»** at a video means that its upload has stopped or is still running. The person opens the same link, chooses the same file again, and the upload goes on where it stopped. Nobody can open such a video before that.
+- **«unvollständig»** at a video means that its upload has stopped or is still running. The person opens the same link, chooses the same file again, and the upload goes on where it stopped. This works only before the questionnaire is sent and within 7 days of the last piece; after that the night deletes the upload and the person starts again. Nobody can open such a video before it is complete.
 - **How much space.** At most 30 photos of 10 MB, one author photo of 10 MB and 10 videos of 2 GB, but never more than 12 GB for one invitation, plus the small previews. An unfinished video counts with its full size.
 - **Before you invite many people**, read the free disk: run `sh bin/deploy check` in the app directory. It prints the free space of the server's volume, **not the quota of the hosting account**. The quota and what is used of it are in the Hostpoint control panel.
-- **To free space**, delete invitations that are no longer needed in `/admin/einladungen`. This deletes their answers and files at once and cannot be undone. Download the photos and videos first if a report still needs them.
+- **To free space**, wait for the nightly job (see «What is deleted by itself») or delete invitations that are no longer needed in `/admin/einladungen`. This deletes their answers and files at once and cannot be undone. Download the photos and videos first if a report still needs them.
 - **To find unfinished videos**, run this query. It only reads. `updated_at` is the time of the last piece.
 
   ```sql
@@ -3317,3 +3318,26 @@ People with an invitation upload photos, videos and an author photo in their que
   WHERE f.completed_at IS NULL
   ORDER BY f.updated_at;
   ```
+
+### What is deleted by itself
+
+The step `contributions-purge` of `bin/cron-daily` (03:15) runs `app:contributions:purge`. It deletes:
+
+| What | When | What stays |
+|---|---|---|
+| An invitation that was never sent, with its answers and files | 30 days after its link expired, also when it is locked | Nothing. Extend the link in `/admin/einladungen` to keep it. |
+| The videos of a sent questionnaire | 90 days after it was sent | The row in the panel «Dateien», with «gelöscht am» and the date |
+| An upload that was never finished | 7 days after its last piece, also when the questionnaire was sent | Nothing |
+
+The answers and photos of a sent questionnaire stay until staff delete the invitation. **A deleted video
+cannot be brought back**: download it within the 90 days if a report needs it.
+
+To see what the next night will delete, run this over SSH in the app directory. It changes nothing.
+
+```sh
+/usr/local/php85/bin/php bin/console app:contributions:purge --dry-run
+```
+
+It prints `2 invitations, 1 videos and 3 unfinished uploads would be deleted.`: invitations that go with
+everything in them, videos of sent questionnaires, and unfinished uploads. An unfinished upload of an
+invitation that goes too is in both numbers. The periods are constants in `PurgeContributionsHandler`.
