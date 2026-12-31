@@ -1,0 +1,36 @@
+{#
+    A chapter's page (#97). Context beside the layout's: starts (no draft yet, «Weiter» posts), error (translated).
+#}
+{% extends 'portal/entry/_layout.html.twig' %}
+
+{% set titles = {
+    1: 'entry.chapter.one.title'|trans({}, 'portal'),
+    2: 'entry.chapter.two.title'|trans({}, 'portal'),
+    3: 'entry.chapter.three.title'|trans({}, 'portal'),
+} %}
+{% set texts = {
+    1: 'entry.chapter.one.text'|trans({}, 'portal'),
+    2: 'entry.chapter.two.text'|trans({}, 'portal'),
+    3: 'entry.chapter.three.text'|trans({}, 'portal'),
+} %}
+
+{% block question %}{{ titles[chapter] }}{% endblock %}
+
+{% block main %}
+    <div class="entry__chapter">
+        <div>
+            <p class="entry__eyebrow">{{ 'entry.chapter.eyebrow'|trans({chapter: chapter}, 'portal') }}</p>
+            <h1 class="entry__title">{{ titles[chapter] }}</h1>
+            <p class="entry__text">{{ texts[chapter] }}</p>
+            {% if error %}
+                <p class="form-error entry__error" role="alert">{{ error }}</p>
+            {% endif %}
+            {% if starts %}
+                <form id="entry-form" method="post" action="{{ path('portal_entry_start') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                </form>
+            {% endif %}
+        </div>
+        <img class="entry__picture" src="{{ asset('images/entry/' ~ chapter ~ '.svg') }}" alt="" width="480" height="480">
+    </div>
+{% endblock %}

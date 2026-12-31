@@ -1,0 +1,19 @@
+{% extends 'portal/entry/_layout.html.twig' %}
+
+{% block question %}{{ 'entry.screen.setting.question'|trans({}, 'portal') }}{% endblock %}
+{% block hint %}{{ 'entry.screen.setting.hint'|trans({}, 'portal') }}{% endblock %}
+
+{% block screen %}
+    {{ include('portal/entry/_tiles.html.twig', {
+        field: form.mainSetting,
+        legend: 'entry.screen.setting.question'|trans({}, 'portal'),
+        icons: {
+            lake: 'sailboat',
+            mountains: 'mountain-snow',
+            forest: 'tree-pine',
+            river: 'waves',
+            city: 'building-2',
+            countryside: 'trees',
+        },
+    }, with_context = false) }}
+{% endblock %}
