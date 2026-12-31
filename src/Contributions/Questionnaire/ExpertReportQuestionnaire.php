@@ -36,6 +36,7 @@ final readonly class ExpertReportQuestionnaire implements Questionnaire
                 self::field('profession', FieldType::Profession, required: true, help: true),
                 self::field('profession_other', FieldType::Text, required: true, help: true, profession: Profession::Other),
                 self::field('portrait', FieldType::Textarea, required: true, help: true),
+                self::field('author_photo', FieldType::AuthorPhoto, help: true),
             ]),
             self::step(2, [
                 self::field('location', FieldType::Venue, required: true, help: true, placeholder: true),
@@ -77,6 +78,7 @@ final readonly class ExpertReportQuestionnaire implements Questionnaire
                 self::field('other_expert_view', FieldType::Textarea, profession: Profession::Other),
             ], heading: self::specialistHeading($answers)),
             self::step(6, [
+                self::field('photos', FieldType::Photos, help: true),
                 self::field('links', FieldType::Links, help: true, placeholder: true),
                 self::field('photo_credit', FieldType::Text, placeholder: true),
             ], template: 'contributions/questionnaire/_uploads.html.twig'),

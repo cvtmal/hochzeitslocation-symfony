@@ -53,6 +53,12 @@ questionnaire:
     privacy_link: Datenschutzerklärung
     link: Link {number}
     more_links: Weitere Links
+    upload:
+        button: Hochladen
+        no_script: Auf einmal gehen höchstens 25 MB.
+        remove: Entfernen
+        remove_file: "Entfernen: {name}"
+        no_preview: Keine Vorschau
     error:
         summary: Bitte prüfe die markierten Felder.
         rate_limited: Zu viele Versuche. Bitte warte eine Stunde und versuch es dann nochmals.
@@ -101,7 +107,7 @@ questionnaire:
                 intro: Dein Blick als Profi. Diese Fragen richten sich nach deiner Tätigkeit.
             6:
                 title: Videos und Fotos
-                intro: Sind deine Videos und Fotos schon online, genügen die Links.
+                intro: Lade deine Fotos direkt hoch. Du kannst mehrere auf einmal auswählen.
             7:
                 title: Rechte und Absenden
                 intro: Zwei Bestätigungen, dann ist deine Empfehlung bei uns.
@@ -129,6 +135,9 @@ questionnaire:
             portrait:
                 label: Wer bist du, und was bietest du an?
                 help: Zwei bis drei Sätze für dein Kurzporträt unter dem Bericht.
+            author_photo:
+                label: Dein Autorenbild
+                help: Ein Foto, auf dem man dich gut erkennt. Es steht neben deinem Namen beim Bericht.
             location:
                 label: Um welche Location geht es?
                 help: Wähle sie aus der Liste. Fehlt sie dort, schreib Name und Ort.
@@ -194,6 +203,9 @@ questionnaire:
                 label: Was darf dekoriert werden, und was ist nicht erlaubt (z. B. Kerzen, Konfetti)?
             other_expert_view:
                 label: Was müssen Paare an dieser Location aus deiner fachlichen Sicht wissen?
+            photos:
+                label: Deine Fotos
+                help: 6 bis 10 Fotos im Querformat, mindestens 2000 Pixel breit, ohne Wasserzeichen.
             links:
                 label: Links zu deinen Videos und Fotos
                 help: YouTube, Vimeo, WeTransfer oder Dropbox. Du kannst mehrere angeben.

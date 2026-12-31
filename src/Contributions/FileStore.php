@@ -25,7 +25,7 @@ final class FileStore
     ];
 
     /** gd holds a decoded picture at about 5 bytes a pixel, and a web request has 256 MB. */
-    private const int MAX_PREVIEW_PIXELS = 40_000_000;
+    public const int MAX_PREVIEW_PIXELS = 40_000_000;
 
     private const array PREVIEW_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 

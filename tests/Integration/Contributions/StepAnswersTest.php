@@ -55,6 +55,15 @@ final class StepAnswersTest extends KernelTestCase
         self::assertSame(['media_rights' => true, 'text_exclusivity' => false], $this->answers()->fromForm($steps[6], ['media_rights' => true, 'text_exclusivity' => false], null));
     }
 
+    public function test_files_are_no_answers(): void
+    {
+        $steps = new ExpertReportQuestionnaire()->steps([]);
+
+        self::assertSame(['photo_credit' => 'Anna'], $this->answers()->fromForm($steps[5], ['photos' => ['x'], 'photo_credit' => 'Anna'], null));
+        self::assertSame(['company' => ''], $this->answers()->fromForm($steps[0], ['company' => null, 'author_photo' => null], null));
+        self::assertSame([], $this->answers()->toForm($steps[5], ['photos' => ['x']]));
+    }
+
     private function answers(): StepAnswers
     {
         return new StepAnswers(new VenueChoiceQuery($this->connection, new EnabledLocale(['de'], 'de')));
