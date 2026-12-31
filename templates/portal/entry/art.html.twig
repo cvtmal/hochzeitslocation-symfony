@@ -1,0 +1,26 @@
+{% extends 'portal/entry/_layout.html.twig' %}
+
+{% block question %}{{ 'entry.screen.kind.question'|trans({}, 'portal') }}{% endblock %}
+{% block hint %}{{ 'entry.screen.kind.hint'|trans({}, 'portal') }}{% endblock %}
+
+{% block screen %}
+    {{ include('portal/entry/_tiles.html.twig', {
+        field: form.mainKind,
+        legend: 'entry.screen.kind.question'|trans({}, 'portal'),
+        icons: {
+            hall: 'warehouse',
+            restaurant: 'utensils',
+            farm_barn: 'house',
+            castle: 'castle',
+            ship: 'sailboat',
+            industrial_loft: 'building-2',
+            winery: 'grape',
+            hotel: 'hotel',
+            villa: 'landmark',
+            garden_pavilion: 'trees',
+            mountain_lodge: 'mountain-snow',
+            monastery_chapel: 'heart',
+            special: 'sparkles',
+        },
+    }, with_context = false) }}
+{% endblock %}

@@ -7,6 +7,7 @@ namespace App\Tests\Application\Portal;
 use App\Factory\PortalVenueAccessFactory;
 use App\Factory\SubmissionFactory;
 use App\Factory\VenueFactory;
+use App\Portal\ValueObject\EntryScreen;
 use App\Portal\ValueObject\WizardStep;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Portal\PortalSession;
@@ -37,12 +38,12 @@ final class LocationRoutesAccessTest extends WebTestCase
     private const string UUID = '0199f0d0-0000-7000-8000-000000000001';
 
     /**
-     * The endpoints walked since #86 put the editor's card routes into one save route: an empty walk must not pass.
+     * The endpoints walked since #97 added the entry flow: an empty walk must not pass.
      */
-    private const int WALKED = 13;
+    private const int WALKED = 17;
 
-    /** On a published location both send the manager to the edit page. */
-    private const array WIZARD_ROUTES = ['portal_location_setup', 'portal_location_setup_step'];
+    /** On a published location they send the manager to the edit page. */
+    private const array WIZARD_ROUTES = ['portal_location_setup', 'portal_location_setup_step', 'portal_entry', 'portal_entry_chapter', 'portal_entry_screen'];
 
     public function test_another_managers_location_is_refused(): void
     {
@@ -97,9 +98,9 @@ final class LocationRoutesAccessTest extends WebTestCase
         $this->logInAsManager();
         $rows = $this->draftRows($venue);
 
-        foreach (['texte', 'fotos', 'pruefen'] as $step) {
+        foreach (['einrichten/texte', 'einrichten/fotos', 'einrichten/pruefen', 'eintragen/art', 'eintragen/gaeste'] as $step) {
             foreach (['GET', 'POST'] as $method) {
-                $this->client->request($method, '/konto/locations/'.$venue->number().'/einrichten/'.$step);
+                $this->client->request($method, '/konto/locations/'.$venue->number().'/'.$step);
 
                 self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN, $method.' '.$step);
             }
@@ -150,6 +151,8 @@ final class LocationRoutesAccessTest extends WebTestCase
                 static fn (array $match): string => match (true) {
                     'number' === $match[1] => (string) $venue->number(),
                     WizardStep::REQUIREMENT === $route->getRequirement($match[1]) => 'texte',
+                    EntryScreen::REQUIREMENT === $route->getRequirement($match[1]) => 'art',
+                    '2|3' === $route->getRequirement($match[1]) => '2',
                     default => self::UUID,
                 },
                 $route->getPath(),

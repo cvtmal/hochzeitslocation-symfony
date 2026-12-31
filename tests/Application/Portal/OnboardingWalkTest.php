@@ -149,7 +149,21 @@ final class OnboardingWalkTest extends WebTestCase
     }
 
     /**
-     * Registration, the mail's link, which logs the manager in, then steps 1 to 5 of the wizard, ending on the check.
+     * «Weiter» of the entry flow, and the page it leads to.
+     *
+     * @param array<string, string> $fields
+     */
+    private function next(Crawler $page, array $fields = []): Crawler
+    {
+        $this->client->submit($page->selectButton('Weiter')->form(), $fields);
+        self::assertResponseStatusCodeSame(Response::HTTP_SEE_OTHER);
+
+        return $this->client->followRedirect();
+    }
+
+    /**
+     * Registration, the mail's link, which logs the manager in, then chapter 1 of the entry flow and steps 2 to 5 of the
+     * wizard, ending on the check.
      */
     private function walkToTheCheck(): int
     {
@@ -157,23 +171,24 @@ final class OnboardingWalkTest extends WebTestCase
         $this->forgetPortalThrottling();
         $this->registerWithTheMailsLink();
 
-        // Saving the password logged the manager in, and with no location `/konto` opens the wizard.
+        // Saving the password logged the manager in, and with no location `/konto` opens the entry flow.
         $this->client->followRedirect();
-        self::assertResponseRedirects('/konto/locations/neu');
+        self::assertResponseRedirects('/konto/eintragen');
         $crawler = $this->client->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSame('Schritt 1 von 6', $crawler->filter('.progress__label')->text());
-        // The combobox island's fallback: a plain field, so the town can be typed without JavaScript.
-        self::assertSame('text', $crawler->filter('input[name="new_location[town]"]')->attr('type'));
+        self::assertSame('Schritt 1', $crawler->filter('.entry__eyebrow')->text());
 
-        $this->client->submit($crawler->filter('form[name="new_location"]')->form(), [
-            'new_location[name]' => self::NAME,
-            'new_location[capacityMax]' => '120',
-            'new_location[town]' => self::TOWN,
-        ]);
+        $crawler = $this->next($crawler);
+        $crawler = $this->next($crawler, ['entry[mainKind]' => 'castle']);
+        $crawler = $this->next($crawler, ['entry[mainSetting]' => 'lake']);
+        // The combobox island's fallback: a plain field, so the town can be typed without JavaScript.
+        self::assertSame('text', $crawler->filter('input[name="entry[town]"]')->attr('type'));
+        $crawler = $this->next($crawler, ['entry[name]' => self::NAME, 'entry[town]' => self::TOWN]);
+        $crawler = $this->next($crawler, ['entry[capacityMax]' => '120']);
         $number = $this->connection->fetchOne('SELECT number FROM venues WHERE name = ?', [self::NAME]);
         self::assertIsInt($number);
-        self::assertResponseRedirects($this->step($number, 'texte'), Response::HTTP_SEE_OTHER);
+        $this->client->click($crawler->selectLink('Weiter')->link());
+        self::assertResponseRedirects($this->step($number, 'texte'));
 
         $crawler = $this->client->followRedirect();
         $this->client->submit($crawler->filter('form[name="venue_texts"]')->form(), ['venue_texts[texts][de][summary]' => self::SUMMARY]);

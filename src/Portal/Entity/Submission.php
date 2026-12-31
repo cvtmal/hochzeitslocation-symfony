@@ -6,6 +6,7 @@ namespace App\Portal\Entity;
 
 use App\Admin\Entity\AdminUser;
 use App\Portal\Repository\SubmissionRepository;
+use App\Portal\ValueObject\EntryScreen;
 use App\Portal\ValueObject\SubmissionStatus;
 use App\Venues\Entity\Venue;
 use Doctrine\DBAL\Types\Types;
@@ -49,6 +50,10 @@ class Submission
 
     #[ORM\Column(type: Types::STRING, length: 1000, nullable: true)]
     private ?string $rejectReason = null;
+
+    /** Where the entry flow goes on (#97); null: no screen is known. */
+    #[ORM\Column(type: Types::STRING, length: 12, nullable: true, enumType: EntryScreen::class)]
+    private ?EntryScreen $currentScreen = null;
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTimeImmutable $createdAt;
@@ -101,6 +106,19 @@ class Submission
     public function rejectReason(): ?string
     {
         return $this->rejectReason;
+    }
+
+    public function currentScreen(): ?EntryScreen
+    {
+        return $this->currentScreen;
+    }
+
+    /**
+     * Only a bookmark: `updatedAt` keeps saying when the review last moved.
+     */
+    public function rememberScreen(?EntryScreen $screen): void
+    {
+        $this->currentScreen = $screen;
     }
 
     public function updatedAt(): \DateTimeImmutable

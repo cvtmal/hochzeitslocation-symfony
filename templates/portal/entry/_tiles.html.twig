@@ -1,0 +1,26 @@
+{#
+    One radio per tile: `{{ include('portal/entry/_tiles.html.twig', {…}, with_context = false) }}`. The radio is
+    invisible but stays focusable, so the arrow keys work without a script.
+      field (an expanded single choice), legend (translated), legend_visible (default false: the question says it),
+      icons (map of value to a symbol of icons/sprite.svg), notes (map of value to a translated line under the label),
+      rows (default false: full-width rows instead of the tile grid).
+#}
+{%- set has_errors = field.vars.errors|length > 0 -%}
+{%- set icons = icons|default({}) -%}
+{%- set notes = notes|default({}) -%}
+<fieldset class="entry-tiles{{ rows|default(false) ? ' entry-tiles--rows' }}"{% if has_errors %} aria-describedby="{{ field.vars.id }}_error"{% endif %}>
+    <legend class="{{ legend_visible|default(false) ? 'entry-tiles__legend' : 'visually-hidden' }}">{{ legend }}</legend>
+    <div class="entry-tiles__list">
+        {% for choice in field %}
+            {% set value = choice.vars.value %}
+            <label class="entry-tile">
+                {{ form_widget(choice, {attr: {class: 'entry-tile__input'}}) }}
+                {% if icons[value] is defined %}{{ icon(icons[value], {class: 'entry-tile__icon'}) }}{% endif %}
+                <span class="entry-tile__label">{{ field_label(choice) }}</span>
+                {% if notes[value] is defined %}<span class="entry-tile__note">{{ notes[value] }}</span>{% endif %}
+            </label>
+        {% endfor %}
+    </div>
+    {{ form_errors(field) }}
+</fieldset>
+{% do field.setRendered %}

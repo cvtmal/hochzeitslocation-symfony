@@ -81,12 +81,22 @@ Location managers' accounts, their access to venues, `/konto`, the staff screens
 - No `/konto` route publishes. "Offline nehmen" unpublishes; the way back is the wizard's `pruefen` step and staff's review.
 - `LocationChangesWidget` shows only published venues and subject `venue`: an unpublish shows in the audit log only.
 
+#### Entry flow (`/konto/eintragen`, `/konto/locations/{number}/eintragen`)
+
+- "Neue Location" and an account without a location or draft start here. `/konto/locations/neu` (step 1 of the wizard) still answers, but nothing in `/konto` links to it; #104 removes it with the wizard.
+- Chapter 1 has no location yet: the answers are JSON in `portal_entry_drafts`, read by draft id **and** manager. «Weiter» on `gaeste` makes the location with `CreateOwnLocation` and deletes the draft. From then on every screen saves into the venue through the CMS commands. `EntrySaver` does both (`intoDraft`, `intoVenue`).
+- `EntryScreen` lists all 13 screens; only those in its `BUILT` open. A new screen is a line there, an `Entry<Name>Data` and `Entry<Name>Type`, a line in `EntryForms::forVenue()` and a template named after the enum value. `cards()` returns whole CMS cards, so a screen cannot clear fields it does not show.
+- `portal_submissions.current_screen` NULL means "go on in the wizard". `portal_entry` is the only resume link.
+- The buttons stand outside the form with `form="entry-form"`, and the first one in the document is hidden and nameless: Enter presses a form's first submit button, so without it Enter would mean «Speichern & beenden». Keep it first.
+- Everything works without a script; tiles are radios. The layout is a document of its own (`templates/portal/entry/_layout.html.twig`, `assets/styles/admin/_entry.scss`), not `portal/base.html.twig`.
+- The chapter pictures are SVGs with their own animation and reduced-motion rule, shown in an `<img>`: never inline them, the CSP refuses their style.
+
 #### Wizard and review of new locations
 
 - `portal_submissions.status` says where the review stands, `venues.status` whether the location is online. A claimed location has no row until its first submit.
 - `WizardStep::derive()` serves the bare URL only; after a save use `next()`, or `hochzeit` never appears. A published location redirects to `portal_location`.
 - `VenuePublishGaps` is the publish rule for submit and accept. The missing `inquiry_email` is the wizard's own rule and stops drafts only; do not add it to the gaps.
-- At most 10 unfinished locations per account (`CreateOwnLocation::MAX_UNFINISHED`), counted through `portal_venue_access`, since a draft has no `submitted_by`. A new location is Gratis without an award.
+- At most 10 unfinished entries per account (`CreateOwnLocation::MAX_UNFINISHED`): the locations, counted through `portal_venue_access` because a draft submission has no `submitted_by`, plus the rows of `portal_entry_drafts`, an empty one included. A new location is Gratis without an award.
 - The queue shows `submitted` and `unpublished`, so a publish in the CMS empties it without code. A row whose account was deleted mails nobody.
 - Accepting writes no invoice task; that follows a paid package (`### Crm`).
 - The `<noscript>` upload in `WizardController::photos()` dispatches `AddVenuePhoto` itself: a new check in `VenuePhotoUpload::add()` has to be repeated there.

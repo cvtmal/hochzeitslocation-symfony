@@ -220,7 +220,7 @@ final class ManagerInviteTest extends WebTestCase
         ]);
         self::assertResponseRedirects('/konto', Response::HTTP_SEE_OTHER);
         $this->client->followRedirect();
-        self::assertResponseRedirects('/konto/locations/neu');
+        self::assertResponseRedirects('/konto/eintragen');
     }
 
     public function test_a_new_address_needs_both_names(): void

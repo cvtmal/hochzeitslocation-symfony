@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Portal\ReadModel;
 
+use App\Portal\ValueObject\EntryScreen;
 use App\Portal\ValueObject\SubmissionStatus;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -26,6 +27,16 @@ final readonly class SubmissionQuery
         }
 
         return new SubmissionState(SubmissionStatus::from((string) $row['status']), null === $row['reject_reason'] ? null : (string) $row['reject_reason']);
+    }
+
+    /**
+     * Where the entry flow goes on (#97); null for a location without a row and for one whose screen is not known.
+     */
+    public function currentScreen(string $venueId): ?EntryScreen
+    {
+        $screen = $this->connection->fetchOne('SELECT current_screen FROM portal_submissions WHERE venue_id = ?', [$venueId]);
+
+        return \is_string($screen) ? EntryScreen::from($screen) : null;
     }
 
     /**

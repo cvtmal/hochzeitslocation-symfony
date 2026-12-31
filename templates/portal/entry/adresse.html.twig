@@ -1,0 +1,58 @@
+{#
+    Context beside the layout's: missing (the chapter could not end without name and town), matches
+    (`Cms\ReadModel\VenueListRow` list: published locations of that name; «Trotzdem neu anlegen» goes on).
+#}
+{% extends 'portal/entry/_layout.html.twig' %}
+
+{% block question %}{{ 'entry.screen.address.question'|trans({}, 'portal') }}{% endblock %}
+{% block hint %}{{ 'entry.screen.address.hint'|trans({}, 'portal') }}{% endblock %}
+
+{% block screen %}
+    {% if missing|default(false) %}
+        <p class="form-error entry__error" role="alert">{{ 'portal.entry.needed'|trans({}, 'validators') }}</p>
+    {% endif %}
+    <div class="entry-box">
+        {{ form_row(form.name) }}
+        {{ form_row(form.street) }}
+        {{ form_row(form.town) }}
+        {% if form.vars.data.askCanton or form.vars.data.canton is not null %}
+            {{ form_row(form.canton) }}
+        {% else %}
+            {% do form.canton.setRendered %}
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block after_form %}
+    {% if matches|default([]) is not empty %}
+        <section class="entry-matches" aria-labelledby="entry-matches-title">
+            <h2 id="entry-matches-title">{{ 'onboarding.new.matches.title'|trans({}, 'portal') }}</h2>
+            <ul class="entry-matches__list" id="new-location-matches">
+                {% for row in matches %}
+                    <li class="entry-matches__row">
+                        <span>
+                            <strong>{{ row.name }}</strong><br>
+                            <span class="muted">{{ row.place.isKnown ? row.place|trans : '—' }}</span>
+                        </span>
+                        <form method="post" action="{{ path('portal_claims_ask') }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                            <input type="hidden" name="number" value="{{ row.number }}">
+                            <input type="hidden" name="q" value="{{ form.name.vars.value }}">
+                            {{ include('admin/components/_button.html.twig', {
+                                label: 'onboarding.new.matches.ask'|trans({}, 'portal'),
+                                type: 'submit',
+                                attributes: {'aria-label': 'claims.action.ask_for'|trans({name: row.name}, 'portal')},
+                            }, with_context = false) }}
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+            {{ include('admin/components/_button.html.twig', {
+                label: 'onboarding.new.create_anyway'|trans({}, 'portal'),
+                variant: 'primary',
+                type: 'submit',
+                attributes: {name: 'confirmed', value: '1', form: 'entry-form'},
+            }, with_context = false) }}
+        </section>
+    {% endif %}
+{% endblock %}

@@ -317,6 +317,8 @@ partner_submission:
     region:
         required: Bitte wähle eine Region.
 portal:
+    entry:
+        needed: 'Name, Ort und «Höchstens» brauchen wir, damit es weitergeht.'
     onboarding:
         town_required: Bitte gib PLZ und Ort an.
         inquiry_email_required: Bitte gib eine E-Mail-Adresse für Anfragen an.
