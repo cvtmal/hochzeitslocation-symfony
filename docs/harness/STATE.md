@@ -149,6 +149,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 
 - CTO-18, open human check after a deploy, from #108: the take-over copies ten photos per click; if that is too slow at Hostpoint, lower `TakeOverPhotosHandler::BATCH`.
 
+- CTO-18: a CI run that crosses midnight in Zurich can turn `SitemapTest::test_published_guides_…` red (it dates a guide «tomorrow» from the real clock); seen on pull request #78 at 2027-01-01 00:00, not a fault of the branch: `gh run rerun <id> --failed`. A test with a frozen clock would end it; not scheduled.
+
 ## CTO log
 
 One line per CTO, in exactly this form, because a predecessor waits for the first three words of its successor's line:
