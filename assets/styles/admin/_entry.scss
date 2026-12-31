@@ -293,6 +293,11 @@ html:has(> .entry) {
     min-width: 44px;
 }
 
+.entry input[type='file'] {
+    min-height: 44px;
+    padding-block: 11px;
+}
+
 .entry .dropzone {
     justify-content: center;
     min-height: 200px;
