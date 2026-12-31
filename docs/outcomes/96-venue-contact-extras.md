@@ -48,9 +48,11 @@ A venue has five more facts (GH-43, S27): a note to our team, a salutation for t
 
 ## Verification
 
-- `make lint` and `make admin-test`: green. PHPUnit locally by touched class only (L-11): content and import, forms, both editors, profile, demo data, review queue, asset budgets. **The full suite and `make perf-check` have not run on the finished cycle; the pull request's CI decides.**
+- `make lint` and `make admin-test`: green. PHPUnit locally by touched class only (L-11): 1372 tests after `main` was merged in, green. The full suite was green in the pull request's CI at 5fc55522; the run on the merged branch decides.
+- The migration's `down()` and `up()` ran on a copy of the seeded database: the schema is the same afterwards.
 - `make db-fresh && make seed`: twelve venues with a hosts' photo, all three packages.
 - Headless Chrome at 390 and 1440 px: the profiles of venues 35 and 5, `/admin/locations/35`, `/konto/locations/35`, `/admin/pruefung?tab=neu` with a submitted location. No horizontal scroll of the page; the review table scrolls inside its card at 390 px.
 - Actions, back office at 1440 px (venue 55), `/konto` at 390 px (venue 35): each text saved and still there after a reload; a free kind with Haupt-Art «Villa» answers 422 with its sentence; photo replaced, removed, uploaded again; a file that is no picture answers 422 at the card. The note was in neither the profile nor the twin.
+- The review did the same actions at the other width (back office 390 px, `/konto` 1440 px) and the entry flow's screen «Art» at 390 px: «Besondere Location» keeps the free kind, «Villa» saves and clears it.
 - `make validate-html`: no errors on the profile and both editors. Lighthouse on the profile, dev stack: 98 / 100 / 100, SEO 69.
 - **Pending for a person:** a look on a real phone, with a real photo of people in the round crop.
