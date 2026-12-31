@@ -95,7 +95,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | # | Slug | Wave | Requirements | Depends on | Schema | Gate | Start at | Size | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | 88 | `badge-labels` | W0 | R-53, R-54, R-55 | — | — | G17 | Plan | S | Open |
-| 89 | `meta-description` | W0 | R-60, R-61, R-62, R-63, R-64, R-65, R-66 | — | — | G17 | Research | M | Open |
+| 89 | `meta-description` | W0 | R-60, R-61, R-62, R-63, R-64, R-65, R-66 | — | — | G17 | Research | M | ✅ Done |
 | 90 | `venue-capacity-food` | W0 | R-67, R-68, R-69, R-70 | — | `venues` (ideal range), `taxonomy_terms` (rows), `venue_partners` (category check) | — | Research | L | ✅ Done |
 | 91 | `map-premium` | W0 | R-56 | — | — | — | Research | M | Open |
 | 92 | `inquiry-prefill` | W0 | R-57 | — | — | G17 | Plan | S | Open |

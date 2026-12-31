@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 14
 - **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) written and reviewed on 2026-12-31; no cycle started. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
-- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03. Landed: #93 (`b128e66`), #90 (`00390b62`). In review and landing: #89, #95. In research: #91, #94. Not started: #88, #92. `fix-backup-restore` cancelled by the owner (D-049).
+- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`). In review and landing: #95. In implementation: #91, #94. Not started: #88, #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
 
 ## Mechanics
 
@@ -37,7 +37,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | #95 `invitations` | review + land | c95-review | B · 8002 | 12-31 13:1x | background session |
 | #91 `map-premium` | implement | c91-impl | C · 8003 | 12-31 16:34 | background session |
-| #89 `meta-description` | review + land | c89-review | D · 8004 | 12-31 13:1x | background session |
+| (lane D: next #97 `entry-flow-base`) | — | — | D · 8004 | 12-31 | waits for the green CI run of `a5cca990` (#89) or of a later commit on main |
 | #94 `home-tile-photos` | implement | c94-impl | A · 8001 | 12-31 16:43 | background session |
 
 ## Next actions
@@ -46,11 +46,11 @@ Written by CTO-13 at its handover, 2026-12-31 about 16:25. Every phase runs as a
 
 1. Work on harness files in `.claude/worktrees/cto-harness` (detached at `origin/main`): commit there, `git push origin HEAD:main`, then `git -C <main checkout> pull --ff-only`. Push only when no landing runs (L-10); a dirty main checkout makes every `harness land` exit 8.
 2. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 200` in the background for each session on the board. If its report file already exists, `watch.sh` prints it at once.
-3. Two reviews are landing: `c89-review` (holds the landing turn, L-10) and `c95-review`. Each may have to repeat its gates (35 minutes) because `main` moved; `harness land` gives up after three tries, then start a `-review-2` with "The review is written and Complete: do only the landing".
+3. `c95-review` is landing (turn of L-10). If it passes 200k with a Complete review, start a `-review-2` with "The review is written and Complete: do only the landing".
 4. After each landing: read the report, `stop.sh`, pull the main checkout, `docker compose -p <slug> down -v`, `harness lane close <slug>`, overview row to `✅ Done`, read the comment file and post it (`gh issue comment <n> --body-file …`), `ci.sh <sha>` in the background, refill the lane only when green. #89 closes GH-44 (`gh issue close 44`). #95 only comments on GH-38.
 5. Lane C is free: wait for the green run of `00390b62` (`ci.sh 00390b62`), then open #91 `map-premium` (Research). Then #94 `home-tile-photos` (Research), #88 `badge-labels` (Plan), #92 `inquiry-prefill` (Plan). On 12-31 Sickyjackson's pull requests #52 to #54 changed the home page (new illustrations on the kind tiles, tile rows): tell #91 and #94 to read the page as it is now. #94: no real venues here, it lands without configured photos (O-14).
 6. #96 needs only #90 and may take a lane at once. #97 needs #89 and #90, #98 and #99 need #95: once those have landed they are the critical path and go before the small W0 cycles that have not started.
-7. The backup system goes away (D-049): the session "Backup system removal" merges pull request #56 itself, with the landing turn as `remove-backup`. No check, no fix, no reminder. Until then a red "Backup" line in `harness status` is expected and is not CI.
+7. The backup system is gone (D-049, #56 merged as `032c9561`). No fix, no reminder.
 8. A session or branch that the board does not list (`regionen-hero`, `fix-pr-55-review-findings`, `brag-refresh`, …) belongs to the owner or a contributor: leave it alone. No harness session deploys (S31).
 
 ## Mentor updates waiting
@@ -111,6 +111,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-13: zsh passes the playbook's `${CLAUDE_EFFORT:+--effort "$CLAUDE_EFFORT"}` as one word and `claude --bg` then dies before it starts; `spawn.sh` runs in bash. Upstream candidate.
 - CTO-13: helpers in the main checkout (git-ignored): `.rpi-tracking/cto/spawn.sh <nn> <slug> <phase> <name> ["extra lines"]` starts a phase as a background session with the right ports, limits and model; `.rpi-tracking/cto/watch.sh <slug> <name> [limit]`, run in the background, ends with the report or at the limit.
 - CTO-13, G18: the main checkout's database holds 64 venues (demo data), not the real ones. #94 lands without configured photos and the choice goes to the Owner inbox.
+
+- CTO-14: the seed gives the dev manager no location, so every `/konto` cycle must add access rows by SQL in its lane's database for page checks (c89-review did and removed them). Tell #97, #100, #101 and #104. From #89, for the product owner's `docs/product.md`: `/konto` has no meta description field any more.
 
 ## CTO log
 
