@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 15
 - **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) written and reviewed on 2026-12-31; no cycle started. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
-- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`). In review and landing: #91. In implementation: #97, #98. Not started of W0: #88, #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
+- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). In review: #97. In implementation: #98, #96. Not started of W0: #88, #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
 
 ## Mechanics
 
@@ -36,7 +36,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #98 `questionnaire-expert` | implement, step 5.10 and segment C (phases 6–8) | c98-impl-3 | B · 8002 | 12-31 18:32 | background session; critical path; segments A and B done |
-| #91 `map-premium` | pull request #59, CI running | — (review Complete) | C · 8003 | 12-31 19:06 | `prland.sh` in CTO-14's session merges it when green; if it is still open and green, or red, run `prland.sh` again: it reuses the open pull request |
+| (free) | next: `fix-parallel-tests`, plan | — | C · 8003 | — | when the `main` run of `d3e6bd8b` (#91) is green |
 | #97 `entry-flow-base` | review (then `prland.sh`) | c97-review | D · 8004 | 12-31 19:10 | background session; critical path; comment file for GH-49 |
 | #96 `venue-contact-extras` | implement, rest of segment B (steps 5.4–5.8) | c96-impl-3 | A · 8001 | 12-31 19:15 | background session; done up to 5.3; then `c96-impl-4` for segment C (phases 6–8) |
 
