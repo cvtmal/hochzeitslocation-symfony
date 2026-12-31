@@ -35,9 +35,9 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #98 `questionnaire-expert` | re-review (short), then `prland.sh` | c98-review-2 | B · 8002 | 12-31 19:33 | background session; critical path; comment file for GH-38; tell #103: the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», it needs its own text |
+| #98 `questionnaire-expert` | review Complete; pull request #61 red (tests 1/8, 2/8) | — | B · 8002 | 12-31 19:42 | next: a short implement session with the failed tests, then `prland.sh` again; critical path; comment file for GH-38; tell #103: the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», it needs its own text |
 | fix `fix-parallel-tests` | implement | fix-parallel-tests-impl | C · 8003 | 12-31 19:26 | background session; no outcome file, no comment |
-| #100 `entry-content` | research | c100-research | D · 8004 | 12-31 19:33 | background session; critical path; #101 `entry-photos` takes the next free lane |
+| #100 `entry-content` | plan | c100-plan | D · 8004 | 12-31 19:42 | background session; critical path; #101 `entry-photos` takes the next free lane after #102 |
 | #96 `venue-contact-extras` | implement, phases 7–8 (the last) | c96-impl-5 | A · 8001 | 12-31 19:35 | background session; then review; closes GH-43 |
 
 ## Next actions
