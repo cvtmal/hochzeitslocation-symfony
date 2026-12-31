@@ -22,7 +22,7 @@
             {%- if card.package.hasBadge() or card.expertRecommended -%}
             <span class="card__badges">
                 {%- if card.package.hasBadge() %}{{ include('components/_badge.html.twig', {label: card.package|trans, variant: 'premium'}, with_context = false) }}{% endif -%}
-                {%- if card.expertRecommended %}{{ include('components/_badge.html.twig', {label: 'badge.expert_recommended'|trans({}, 'venues')}, with_context = false) }}{% endif -%}
+                {%- if card.expertRecommended %}{{ include('components/_badge.html.twig', {label: 'badge.expert_recommended_short'|trans({}, 'venues')}, with_context = false) }}{% endif -%}
             </span>
             {%- endif -%}
             <a class="card__link" href="{{ href }}">{{ card.name }}</a>

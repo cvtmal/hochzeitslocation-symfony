@@ -60,7 +60,7 @@ const labels = {
     dealStageChangedAnonymous: 'Deal «__deal__» auf __stage__ verschoben',
     stages: { negotiation: 'Verhandlung' },
     packages: { premium: 'Premium', standard: 'Standard' },
-    awards: { empfehlung: 'Empfehlung' },
+    awards: { empfehlung: 'Experten-Tipp' },
 };
 
 const types = [
@@ -232,7 +232,7 @@ describe('TimelineIsland', () => {
         });
 
         expect(wrapper.findAll('.timeline-item--system').map((item) => item.text())).toEqual([
-            '«Schloss Seeblick»: Paket geändert, neu Premium mit Auszeichnung Empfehlung · Andrea Keller · 28.10.2026, 10:30',
+            '«Schloss Seeblick»: Paket geändert, neu Premium mit Auszeichnung Experten-Tipp · Andrea Keller · 28.10.2026, 10:30',
             '«Schloss Seeblick»: Paket geändert, neu Standard · 27.10.2026, 10:30',
             // A stored value the server does not know arrives as null and reads as nothing, as in the fallback.
             '«Schloss Seeblick»: Paket geändert, neu  · 26.10.2026, 09:00',

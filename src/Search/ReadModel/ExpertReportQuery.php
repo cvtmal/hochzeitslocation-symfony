@@ -16,7 +16,7 @@ use Doctrine\DBAL\Connection;
 final class ExpertReportQuery
 {
     /**
-     * «Von Profis empfohlen» of the venue `v` in a card query: true while at least one of its
+     * «Profi-Empfehlung» of the venue `v` in a card query: true while at least one of its
      * reports is published. Derived, nothing is stored. Bind `:today` with GuideQuery::date().
      * VenueDetailQuery repeats it for the profile, because Venues may not use Search (S2).
      */

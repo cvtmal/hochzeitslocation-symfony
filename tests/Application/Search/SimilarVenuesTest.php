@@ -130,7 +130,7 @@ final class SimilarVenuesTest extends WebTestCase
         $crawler = $this->client->request('GET', '/location/ich-selbst');
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['Premium', 'Von Profis empfohlen'], $crawler->filter('.similar-card .card__badges > .badge')->each(static fn (Crawler $badge): string => $badge->text()));
+        self::assertSame(['Premium', 'Profi-Empfehlung'], $crawler->filter('.similar-card .card__badges > .badge')->each(static fn (Crawler $badge): string => $badge->text()));
     }
 
     public function test_the_band_links_to_every_location(): void
