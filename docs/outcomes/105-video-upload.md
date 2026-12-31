@@ -19,7 +19,7 @@ On the photo step of the questionnaire an invited person also uploads up to 10 v
 ## How to use it
 
 - **Another questionnaire (#103):** a step with a `Photos` field that renders `_uploads.html.twig` takes videos too. The template needs **no new form field**; its new variable `videos` comes from `QuestionnaireController` for every such step. Only the guide's own texts (`questionnaire.guide.start.upload.text`) should name the videos.
-- **Cleaning up (#107):** unfinished = `completed_at IS NULL`, last activity = `updated_at`. Dispatch `RemoveFile` or `RemoveStoredFiles`; an unfinished file is `<id>.part` until its first piece is recognised.
+- **Cleaning up (#107):** unfinished = `completed_at IS NULL`, last activity = `updated_at`. `RemoveFile` deletes the row and the bytes, but only while the questionnaire is not sent (`SubmissionClosed` afterwards, also with an unfinished video); `RemoveStoredFiles` deletes only the bytes. So #107 needs a command of its own for sent questionnaires. An unfinished file is `<id>.part` until its first piece is recognised.
 - **The videos for a draft:** `FileQuery::ofInvitation($id, FileKind::Video)`, and check `isComplete()`.
 
 ## Decisions
@@ -42,11 +42,13 @@ On the photo step of the questionnaire an invited person also uploads up to 10 v
 - A MOV with a codec the browser does not know (HEVC from iPhones in some browsers) does not play in the panel; downloading works. Not scheduled.
 - The demo's unfinished video has no bytes on disk, so it cannot be continued. Not scheduled.
 - If the server dies between writing and recording the first piece and the person then removes the video, `<id>.mp4` stays until the invitation is deleted. Accepted.
+- Minor review findings, not scheduled: a video whose name holds `\` or `/` uploads, but its file address answers 500, so staff can neither play nor download it (`FileResponder`, `makeDisposition`; fix: replace both characters in `VideoUploadController::announce()`); an MP4 with the brand `MSNV` (some Sony cameras and editors) is detected as `audio/mp4` and refused; no test reaches the 429 or a script whose pieces all fail; the runbook's «goes on» for an unfinished video holds only before sending; the module rule says the scripts lock the whole form, they lock only buttons and file fields; between migration and code switch of a deploy a photo upload by the old code fails (`bytes_received` has no default).
 
 ## Verification
 
 - `make lint`: passed. Vitest: passed. PHPUnit, run locally in parts: Contributions (unit, integration, application), `SecurityHeadersTest`, `PublicPagesStartNoSessionTest`, `PublicCacheHeadersTest`, `RateLimiterLockTest`, `AssetBudgetTest`, `LegalPagesTest`, `VocabularyChecksTest`: passed. The full suite is left to the CI of the pull request.
 - `make validate-html` on step 6 and on the staff screen: no errors. Lighthouse: step 6 96/100/100, staff screen 100/100/100 (performance, accessibility, best practices).
 - In a headless Chrome on port 8001 (the browser extension was not connected), at 390 and 1440 px without horizontal scroll: a 40 MB file, nginx stopped in the middle, the bar went on after the start; reloaded in the middle, the same file chosen again, went on; stored bytes equal by hash; a wrong type shows its sentence; removed; the tab order is right; without JavaScript the hint shows and the field does not. Staff: the demo video plays, seeks and downloads, no message in the console.
-- Open: ranges through the production cache (`make perf-up`), left to the review.
+- Review, `make perf-up` (production cache), the demo video on the person's file address: `bytes=100-199` twice 206 with exactly these bytes, without a range 200 with `Accept-Ranges: bytes` and the whole file, a range behind the end 416, always `no-store, private`. The staff route uses the same `FileResponder`.
+- CI of the pull request (full suite, lint, release): green on eb242340.
 - Pending for a human: a video from a real iPhone and a real Android phone, with the screen locked in between.
