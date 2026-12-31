@@ -403,10 +403,16 @@ submission:
     other_profession: "{label} (Frage für {profession})"
     mail:
         confirmation:
-            subject: Deine Empfehlung ist angekommen
+            subject:
+                expert_report: Deine Empfehlung ist angekommen
+                guide: Dein Hochzeitstipp ist angekommen
             preheader: Danke, deine Antworten sind bei uns.
-            thanks: danke für deine Empfehlung. Deine Antworten sind bei uns.
-            next: Wir schreiben daraus den Erfahrungsbericht und senden ihn dir zum Gegenlesen. Erst nach deinem Okay geht er online.
+            thanks:
+                expert_report: danke für deine Empfehlung. Deine Antworten sind bei uns.
+                guide: danke für deinen Hochzeitstipp. Deine Antworten sind bei uns.
+            next:
+                expert_report: Wir schreiben daraus den Erfahrungsbericht und senden ihn dir zum Gegenlesen. Erst nach deinem Okay geht er online.
+                guide: Wir machen daraus den Hochzeitstipp und senden ihn dir zum Gegenlesen. Erst nach deinem Okay geht er online.
             reply: Hast du noch etwas zu ergänzen? Antworte einfach auf diese E-Mail.
         notice:
             subject: "Fragebogen abgeschickt: {name}"
