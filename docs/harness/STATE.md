@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #98 `questionnaire-expert` | implement, segment A (phases 1–3) | c98-impl | B · 8002 | 12-31 18:06 | background session; critical path; then `c98-impl-2` for segment B (phases 4–5), `c98-impl-3` for segment C (phases 6–8) |
+| #98 `questionnaire-expert` | implement, segment B (phases 4–5) | c98-impl-2 | B · 8002 | 12-31 18:15 | background session; critical path; segment A done; then `c98-impl-3` for segment C (phases 6–8) |
 | #91 `map-premium` | review + land | c91-review | C · 8003 | 12-31 17:11 | background session |
 | #97 `entry-flow-base` | implement, from step 6.2 to the end | c97-impl-3 | D · 8004 | 12-31 17:51 | background session; critical path |
 | #96 `venue-contact-extras` | research | c96-research | A · 8001 | 12-31 18:14 | background session |
