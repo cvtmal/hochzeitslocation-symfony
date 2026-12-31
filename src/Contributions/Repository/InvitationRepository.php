@@ -6,8 +6,10 @@ namespace App\Contributions\Repository;
 
 use App\Contributions\Entity\Invitation;
 use App\Contributions\Exception\InvitationNotFound;
+use App\Contributions\ValueObject\InvitationState;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Uuid;
 
@@ -47,6 +49,25 @@ class InvitationRepository extends ServiceEntityRepository
     public function existsForTopic(string $topicId): bool
     {
         return $this->count(['topic' => $topicId]) > 0;
+    }
+
+    /**
+     * Invitations never sent whose link expired before that time, locked ones too (#107).
+     *
+     * @return list<Invitation>
+     */
+    public function unsentExpiredBefore(\DateTimeImmutable $before): array
+    {
+        /** @var list<Invitation> $invitations */
+        $invitations = $this->createQueryBuilder('i')
+            ->where('i.state <> :submitted')
+            ->andWhere('i.expiresAt < :before')
+            ->setParameter('submitted', InvitationState::Submitted)
+            ->setParameter('before', $before, Types::DATETIMETZ_IMMUTABLE)
+            ->getQuery()
+            ->getResult();
+
+        return $invitations;
     }
 
     /**

@@ -30,6 +30,7 @@ files:
         actions: Aktionen
     no_preview: keine Vorschau
     incomplete: unvollständig
+    deleted: "gelöscht am {date}"
     size: "{size} MB"
     view: Ansehen
     download: Herunterladen

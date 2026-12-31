@@ -606,7 +606,8 @@ cron_daily() {
     run sh "$APP/bin/cron-daily"
     expect_exit "cron-daily exits 0 on a good night" 0
     expect_no_output "a good night prints nothing"
-    expect_calls "cron-daily runs its eight commands in order" "app app:inquiries:purge
+    expect_calls "cron-daily runs its nine commands in order" "app app:inquiries:purge
+app app:contributions:purge
 app app:crm:refresh-stages
 app app:crm:renewal-tasks
 app app:crm:backfill-inquiries
@@ -637,6 +638,7 @@ app cache:pool:prune"
     expect_output "the failed step is named" "cron-daily: inquiries-purge failed"
     expect_output "the step's own output follows" "stub: app:inquiries:purge failed"
     expect_calls "the other steps still run" "app app:inquiries:purge
+app app:contributions:purge
 app app:crm:refresh-stages
 app app:crm:renewal-tasks
 app app:crm:backfill-inquiries

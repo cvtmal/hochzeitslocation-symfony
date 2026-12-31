@@ -1,7 +1,8 @@
 {#
     The uploaded files (#102). Include with `with_context = false`: files (non-empty list of ReadModel\FileDetail).
     A file without a preview, every HEIC photo for one, says so instead. A video plays in its cell once
-    it is complete (#105); until then nobody can open it.
+    it is complete (#105); until then nobody can open it. A deleted video (#107) keeps its row, with the
+    date instead of a player and links.
 #}
 {% embed 'admin/components/_card.html.twig' with {title: 'files.card'|trans({}, 'contributions'), id: 'files-card', files: files} only %}
     {% block body %}
@@ -24,7 +25,9 @@
                         {% block cells %}
                             {% set address, is_video = {id: file.invitationId, file: file.id}, file.kind.value == 'video' %}
                             <td>
-                                {%- if not file.isComplete -%}
+                                {%- if file.deletedAt -%}
+                                    <span class="muted">{{ 'files.deleted'|trans({date: file.deletedAt|swiss_date}, 'contributions') }}</span>
+                                {%- elseif not file.isComplete -%}
                                     <span class="muted">{{ 'files.incomplete'|trans({}, 'contributions') }}</span>
                                 {%- elseif is_video -%}
                                     <video controls preload="none" width="320" src="{{ path('admin_invitation_file', address|merge({variant: 'original'})) }}" aria-label="{{ file.originalName }}"></video>
@@ -39,10 +42,10 @@
                             <td class="muted">{{ 'files.size'|trans({size: (file.size / 1000000)|swiss_number(1)}, 'contributions') }}</td>
                             <td class="muted">{{ file.createdAt|swiss_date }}</td>
                             <td>
-                                {% if file.opensInBrowser and file.isComplete and not is_video %}
+                                {% if file.opensInBrowser and file.isComplete and not file.deletedAt and not is_video %}
                                     <a href="{{ path('admin_invitation_file', address|merge({variant: 'original'})) }}" target="_blank" rel="noopener">{{ 'files.view'|trans({}, 'contributions') }}<span class="visually-hidden"> {{ file.originalName }}</span></a>
                                 {% endif %}
-                                {% if file.isComplete %}
+                                {% if file.isComplete and not file.deletedAt %}
                                     <a href="{{ path('admin_invitation_file', address|merge({variant: 'herunterladen'})) }}">{{ 'files.download'|trans({}, 'contributions') }}<span class="visually-hidden"> {{ file.originalName }}</span></a>
                                 {% endif %}
                             </td>

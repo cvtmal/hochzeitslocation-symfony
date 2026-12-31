@@ -7,7 +7,7 @@
 # Every 5 minutes, offset by 2 from the clear above and serialised with it by a lock (#19 n2):
 # empty the cache only when it is over its size or file limit.
 2-59/5 * * * * /bin/sh /home/djweddin/www/hochzeitslocation.ch/bin/cron-cache-guard
-# 03:15 Zurich: inquiry purge, CRM stages and renewal tasks, stuck-inquiry report, pool prune, sweeps.
+# 03:15 Zurich: inquiry and questionnaire purge, CRM stages and renewal tasks, stuck-inquiry report, pool prune, sweeps.
 15 3 * * * /bin/sh /home/djweddin/www/hochzeitslocation.ch/bin/cron-daily
 #
 # If `date` on the server shows UTC (probe check 9), use these two instead of the 00:05 and 03:15 lines.
