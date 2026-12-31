@@ -37,8 +37,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | #102 `questionnaire-photos` | implement, phases 1–3 | c102-impl | B · 8002 | 12-31 20:14 | background session; critical path; then `c102-impl-2` for phases 4–6 |
 | #101 `entry-photos` | implement (whole plan) | c101-impl | C · 8003 | 12-31 20:15 | background session; #104 waits for it and #96 |
-| (free) | next: #99 `guide-topics`, research | — | D · 8004 | — | when the `main` run of `3a42e7ae` (#100) is green; then #88, #92 (Plan) |
-| #96 `venue-contact-extras` | review Complete; pull request #63, CI running (`prland.sh`) | — | A · 8001 | 12-31 20:20 | closes GH-43 (comment file, then `gh issue close 43`); then #88 or #92 (Plan) in this lane |
+| #99 `guide-topics` | research | c99-research | D · 8004 | 12-31 20:21 | background session; #103 and #108 wait for it |
+| #96 `venue-contact-extras` | merged as `c99d37f7` before its CI ran (P-2) | — | A · 8001 | 12-31 20:21 | wait for the `main` run of `c99d37f7`; green: post the comment file, close GH-43, close the lane, overview row, then #88 (Plan) here; red: fix lane first |
 
 ## Next actions
 
