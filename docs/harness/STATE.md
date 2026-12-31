@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #102 `questionnaire-photos` | implement, phases 4–6 (1–3 done) | c102-impl-3 | B · 8002 | 12-31 20:35 | background session; critical path; then review |
+| #102 `questionnaire-photos` | review | c102-review | B · 8002 | 12-31 20:50 | background session, draft pull request beside it; critical path; #103, #105, #106 wait for it; comment for GH-38 (stays open) |
 | #104 `entry-finish` | research | c104-research | C · 8003 | 12-31 20:45 | background session; critical path (L) |
 | #99 `guide-topics` | implement, from step 5.3 to the end | c99-impl-2 | D · 8004 | 12-31 20:44 | background session; then `review.sh`; #103 and #108 wait for it |
 | #88 `badge-labels` | implement | c88-impl | A · 8001 | 12-31 20:48 | background session; then `review.sh`; comments for GH-20 and GH-22 |
@@ -134,6 +134,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-15: `make test-parallel` works in a lane (45 s for 1372 tests). Auto mode refused its copy step to one session and let it through for another: spawn prompts say "if it is refused, plain phpunit with the touched files, nothing else".
 
 - CTO-15, open human checks after a deploy: #96 a real phone and a real photo in the round crop; #100 a real phone and a screen reader through chapter 2; #102 whether an iPhone sends JPEG or HEIC (both accepted). A review session on a large cycle needs "keep your context small, subagents for bulk reading" in its prompt: `c96-review` reached 188k in three minutes.
+
+- CTO-16, for #103's spawn prompt (from #102): its uploads step needs a `photos` field and the texts `questionnaire.guide.start.upload.*`; #105 to #107 have notes under "Carried forward" in `docs/outcomes/102-questionnaire-photos.md`. Open human checks after a deploy: several photos at once from a real iPhone and a real Android phone (#102); dragging photos by touch and a screen reader (#101).
 
 ## CTO log
 
