@@ -5,6 +5,7 @@
 {% block preheader %}{{ 'submission.mail.notice.preheader'|trans({}, 'contributions') }}{% endblock %}
 
 {% block content %}
+{{ blocks.greeting('submission.mail.notice.title'|trans({}, 'contributions')) }}
 {{ blocks.p('submission.mail.notice.intro'|trans({}, 'contributions')) }}
 {{ blocks.facts([
     {label: 'invitation.field.name'|trans({}, 'contributions'), value: name},

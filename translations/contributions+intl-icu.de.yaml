@@ -276,8 +276,9 @@ submission:
             reply: Hast du noch etwas zu ergänzen? Antworte einfach auf diese E-Mail.
         notice:
             subject: "Fragebogen abgeschickt: {name}"
-            preheader: Die Antworten liegen im Backoffice.
-            intro: Ein Fragebogen ist fertig ausgefüllt.
+            preheader: Die Antworten sind bereit.
+            title: Ein Fragebogen ist da
+            intro: Die Antworten liegen im Backoffice bei der Einladung.
             button: Antworten ansehen
 flash:
     created: Einladung für {name} erstellt.
