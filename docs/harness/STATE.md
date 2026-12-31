@@ -35,10 +35,10 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #95 `invitations` | research | c95-research | B · 8002 | 12-31 13:1x | background session |
-| #90 `venue-capacity-food` | research | c90-research | C · 8003 | 12-31 13:1x | background session |
-| #89 `meta-description` | research | c89-research | D · 8004 | 12-31 13:1x | background session |
-| #93 `zentralschweiz` | research | c93-research | A · 8001 | 12-31 13:1x | background session |
+| #95 `invitations` | plan | c95-plan | B · 8002 | 12-31 13:1x | background session |
+| #90 `venue-capacity-food` | plan | c90-plan | C · 8003 | 12-31 13:1x | background session |
+| #89 `meta-description` | implement | c89-impl | D · 8004 | 12-31 13:1x | background session |
+| #93 `zentralschweiz` | plan | c93-plan | A · 8001 | 12-31 13:1x | background session |
 
 ## Next actions
 
