@@ -28,7 +28,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * S11: the home page's HTML stays ≤ 60 KB gzip in the worst case: the 11 hub region chips (#66), the ten
+ * S11: the home page's HTML stays ≤ 60 KB gzip in the worst case: a tile for each of the 38 regions (#66), the ten
  * kinds of the search form's select (#72; a published venue in each of the 27 cantons), three
  * Spotlight cards with the Premium badge, a photo on each of the 13 kind tiles (#94), the `home.text` block at 1500 characters and the footer note at 300.
  * SEARCH_PERF_REPORT=1 prints the size.
@@ -69,6 +69,7 @@ final class HomeHtmlBudgetTest extends WebTestCase
                 $this->spotlightVenue($i);
             }
             $this->photoOnEveryKindTile($connection);
+            $connection->executeStatement("INSERT INTO venue_regions (venue_id, region_id, source) SELECT (SELECT id FROM venues WHERE status = 'published' LIMIT 1), id, 'rule' FROM regions");
             $this->storeMaximalBlocks($connection);
 
             $crawler = $client->request('GET', '/?_profile=0');
@@ -77,7 +78,7 @@ final class HomeHtmlBudgetTest extends WebTestCase
             self::assertCount(3, $crawler->filter('.home-spotlight .card'));
             self::assertCount(3, $crawler->filter('.home-spotlight .badge'));
             self::assertCount(13, $crawler->filter('#home-row-kinds .picture__img'));
-            self::assertCount(11, $crawler->filter('#regionen a'));
+            self::assertCount(38, $crawler->filter('#regionen a.home-region'));
             self::assertCount(11, $crawler->filter('.home-search input[name="kind"]'));
             self::assertCount(1, $crawler->filter('.home-about__staff strong'), 'The staff text renders.');
 
