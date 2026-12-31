@@ -1,10 +1,10 @@
 {% extends 'base.html.twig' %}
 
 {#-
-    The home page (#36), boards Main (1440) and Home-390. The search and the one-tap filters stand under the hero;
-    from md the search sticks to the top once the page reaches it (search-dock.js); home-rows.js
-    drives the arrows of the venue rows. One photo per Spotlight card keeps the carousel's controls hidden, so carousel.js is not needed. `index` is never passed to
-    search/_card: its default keeps the cards lazy, and the hero is the page's one LCP image.
+    The home page (#36). The head is the h1, one line and the search, without a hero photo; the one-tap filters
+    follow (a phone) or the settings as chips (from md). From md the search sticks to the top once the page reaches
+    it (search-dock.js); home-rows.js drives the arrows of the venue rows. The first row's first photo is the LCP
+    image (`index` 0), its second is eager, every other card stays lazy.
 -#}
 {#- A kind or a setting in the venue card's format: the square picture, the name below. A div, not an article: it is
     a link to a list, and the tests count a row's `article.card`. -#}
@@ -25,15 +25,9 @@
 
 {% block scripts %}<script type="module" src="{{ asset('js/search-dock.js') }}"></script><script type="module" src="{{ asset('js/home-rows.js') }}"></script>{% endblock %}
 {% block main %}
-    <section class="home-hero">
-        <div class="home-hero__intro">
-            <h1 class="home-hero__title">{{ 'home.hero.heading'|trans({}, 'search') }}</h1>
-        </div>
-        <div class="home-hero__media">
-            {%- if hero_picture %}
-            {{ venue_picture(hero_picture, sizes='(min-width: 1024px) 840px, calc(100vw - 48px)', priority=true, widths=[640, 960, 1280], class='home-hero__picture') }}
-            {%- endif %}
-        </div>
+    <section class="home-hero home-hero--plain">
+        <h1 class="home-hero__title">{{ 'home.hero.heading'|trans({}, 'search') }}</h1>
+        <p class="home-hero__lead">{{ 'home.hero.lead'|trans({}, 'search') }}</p>
     </section>
 
     {#- The search, from md: big here, slim while it sticks. On a phone the header's button opens the filter dialog. -#}
@@ -44,7 +38,19 @@
         <ul class="filter-bar__list">{{ include('search/_quick_filters.html.twig', with_context = false) }}</ul>
     </nav>
 
-    {#- The kinds as tiles in the venue card's format (macro `tile`), after the sixth row of venues: the settings are
+    {#- From md, right under the head's line: the settings as chips with the plain line icons, most searched first
+        (Ahrefs); "In meiner Nähe" leads, as in the tiles further down. See and Berge have a landing page. -#}
+    <nav class="home-lage" aria-label="{{ 'home.settings.heading'|trans({}, 'search') }}">
+        <ul class="filter-bar__list home-lage__list">
+            <li class="filter-bar__item"><a class="quick-filter" href="{{ path('nearby') }}">{{ icon('map-pin') }}{{ 'home.settings.nearby'|trans({}, 'search') }}</a></li>
+            {%- for code, setting_icon in {lake: 'sailboat', mountains: 'mountain-snow', forest: 'tree-pine', river: 'waves', city: 'building-2', countryside: 'trees'} %}
+            {%- set href = code == 'lake' ? landing_page_path('am-see') : (code == 'mountains' ? landing_page_path('berge') : path('listing', {setting: [code]})) %}
+            <li class="filter-bar__item"><a class="quick-filter" href="{{ href }}">{{ icon(setting_icon) }}{{ ('term.setting.' ~ code)|trans({}, 'venues') }}</a></li>
+            {%- endfor %}
+        </ul>
+    </nav>
+
+    {#- The kinds as tiles in the venue card's format (macro `tile`), after the third row of venues: the settings are
         searched more (Ahrefs CH a month, without Saal and Restaurant, which are parts of the search word: kinds 320,
         settings 540). -#}
     {%- set kinds %}
@@ -92,29 +98,12 @@
     </ul>
     {%- endset %}
 
-    {#- The six settings, as the kinds' tiles, after the third row. Most searched first (Ahrefs, CH a month): See 300,
-        Berge 120, Wald 80, Fluss 40; Stadt and Land have no measurable volume. See and Berge have a landing page. -#}
-    {%- set settings %}
-    <section class="home-section home-section--flush home-settings home-tiles">
-        <div class="home-section__head">
-            <h2 class="home-section__title">{{ 'home.settings.heading'|trans({}, 'search') }}</h2>
-        </div>
-        <ul class="home-row__list home-row__list--seven">
-            {#- First the map around the visitor, which is no setting of a venue but answers the same question: where. -#}
-            <li class="home-row__card">{{ _self.tile(path('nearby'), 'images/settings/nearby.webp', 'home.settings.nearby'|trans({}, 'search'), 'home-setting') }}</li>
-            {%- for code in ['lake', 'mountains', 'forest', 'river', 'city', 'countryside'] %}
-            {%- set href = code == 'lake' ? landing_page_path('am-see') : (code == 'mountains' ? landing_page_path('berge') : path('listing', {setting: [code]})) %}
-            <li class="home-row__card">{{ _self.tile(href, 'images/settings/' ~ code ~ '.webp', ('term.setting.' ~ code)|trans({}, 'venues'), 'home-setting') }}</li>
-            {%- endfor %}
-        </ul>
-    </section>
-    {%- endset %}
-
     {#- One row of venues per most-searched landing page (HomeController::ROW_PAGES), each to its page, in that
-        order. A special block (settings, kinds, teasers) follows every third row at the earliest, so three rows of
-        venues always stand between two of them: settings after the third, kinds after the sixth, teasers after the
-        ninth. A page without a published venue has no row: with fewer rows each follows the last one, and without
-        any they stand alone. -#}
+        order. A special block (kinds, teasers) follows every third row at the earliest, so three rows of
+        venues always stand between two of them: kinds after the third, teasers after the sixth. The settings are
+        the chips under the head (`home-lage`), on a phone part of the quick filters. A page without a published
+        venue has no row: with fewer rows each follows the last one, and without any they stand alone. The first
+        row's first photo is the page's LCP image since the hero photo went (index 0, the second eager). -#}
     {%- for row in rows %}
     <section class="home-section home-section--flush home-row">
         <div class="home-section__head">
@@ -129,15 +118,13 @@
         </div>
         <ul class="home-row__list" id="home-row-{{ row.slug }}">
             {%- for card in row.cards %}
-            <li class="home-row__card">{{ include('search/landing/_card.html.twig', {card: card, heading: 'h3'}, with_context = false) }}</li>
+            <li class="home-row__card">{{ include('search/landing/_card.html.twig', {card: card, heading: 'h3', index: loop.parent.loop.first ? loop.index0 : 99}, with_context = false) }}</li>
             {%- endfor %}
         </ul>
     </section>
-    {%- if loop.index == 3 or (loop.last and loop.length < 3) %}{{ settings }}{% endif %}
-    {%- if loop.index == 6 or (loop.last and loop.length < 6) %}{{ kinds }}{% endif %}
-    {%- if loop.index == 9 or (loop.last and loop.length < 9) %}{{ teasers }}{% endif %}
+    {%- if loop.index == 3 or (loop.last and loop.length < 3) %}{{ kinds }}{% endif %}
+    {%- if loop.index == 6 or (loop.last and loop.length < 6) %}{{ teasers }}{% endif %}
     {%- else %}
-    {{ settings }}
     {{ kinds }}
     {{ teasers }}
     {%- endfor %}

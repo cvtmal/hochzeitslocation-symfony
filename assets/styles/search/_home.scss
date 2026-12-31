@@ -100,19 +100,121 @@
     }
 }
 
-// The frame has a fixed height, so the varying photo ratios cause no layout shift, as `.card__picture`.
-.home-hero__picture {
-    height: 100%;
+// Without a photo: the heading and one line, centred, right above the search.
+.home-hero--plain {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding-block: var(--space-24) var(--space-16);
+    text-align: center;
 
-    picture {
-        display: block;
-        height: 100%;
+    @include bp.up(lg) {
+        display: flex;
+        gap: var(--space-8);
+        padding-block: var(--space-40) var(--space-16);
     }
 
-    .picture__img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
+    // One step under the display size: two lines on a phone, one from md.
+    .home-hero__title {
+        font-size: var(--fs-h2);
+        line-height: var(--lh-h2);
+        text-wrap: balance;
+
+        @include bp.up(md) {
+            font-size: var(--fs-h1);
+            line-height: var(--lh-h1);
+        }
+    }
+}
+
+.home-hero__lead {
+    margin: 0;
+    text-wrap: balance;
+}
+
+// The head has one line, under the search (on a phone under the quick filters); the header's own is off here. From md
+// the line belongs to the dock: it travels up with the page and, once the search is slim, rests under the header.
+.site-header--home {
+    border-bottom: 0;
+}
+
+.home-hero--plain {
+    position: relative;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: auto calc(50% - 50vw) -4.5rem;
+        border-bottom: 1px solid var(--c-line-soft);
+        pointer-events: none;
+
+        @include bp.up(md) {
+            content: none;
+        }
+    }
+}
+
+// The settings as chips, from md: the first thing under the head's line. A phone has its own quick filters above it.
+.home-lage {
+    display: none;
+
+    @include bp.up(md) {
+        display: block;
+        max-width: 75rem;
+        margin-inline: auto;
+        padding: var(--space-8) var(--space-24) var(--space-24);
+    }
+}
+
+// Quieter than a phone's quick filters: ink icons, a hairline, lower. Pink stays with the search button and the heart.
+.home-lage .quick-filter {
+    min-height: 2.25rem;
+    padding-inline: var(--space-12);
+    box-shadow: inset 0 0 0 1px var(--c-line-soft);
+
+    &:hover {
+        box-shadow: inset 0 0 0 1px var(--c-ink);
+        background: none;
+    }
+
+    .icon {
+        width: 1.125rem;
+        height: 1.125rem;
+        color: var(--c-ink);
+    }
+}
+
+.home-dock {
+    @include bp.up(md) {
+        margin-bottom: var(--space-16); // the line lies lower than the dock's own height allows for
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: 6.0625rem; // 37px under the pill
+            right: 0;
+            left: 0;
+            z-index: -1;
+            border-bottom: 1px solid var(--c-line-soft);
+        }
+
+        &.is-live::after {
+            transition: top .45s var(--ease-in-out);
+
+            @media (prefers-reduced-motion: reduce) {
+                transition: none;
+            }
+        }
+
+        &[data-compact]::after {
+            top: 3.75rem;
+        }
+    }
+
+    @include bp.up(lg) {
+        &::after {
+            top: 6.875rem;
+        }
     }
 }
 

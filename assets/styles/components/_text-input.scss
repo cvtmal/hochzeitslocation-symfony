@@ -21,7 +21,8 @@
     background: transparent;
     color: var(--c-ink);
     caret-color: var(--c-ink);
-    font: var(--fw-regular) var(--fs-body) / var(--lh-body) var(--font-sans);
+    // 16 px at every width, not --fs-body: iPads zoom into a focused field below that.
+    font: var(--fw-regular) 1rem / var(--lh-body) var(--font-sans);
 
     &::placeholder {
         color: var(--c-ink-muted);

@@ -80,8 +80,8 @@
 }
 
 .card__body {
-    font-size: .9375rem;
-    line-height: 1.3125rem;
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
 }
 
 .card__title {
@@ -116,8 +116,11 @@
     // «Von Profis empfohlen» is wider than a phone's two-column card leaves: it takes two lines there.
     .badge {
         padding-block: var(--space-4);
+        border: 1px solid var(--c-surface-raised);
         border-radius: .8125rem;
-        background: var(--c-surface-raised);
+        // Light grey with a white rim and a soft shadow: it stands out on a white photo as on a dark one.
+        background: var(--c-tag-ground);
+        box-shadow: 0 1px 4px color-mix(in srgb, var(--c-ink) 20%, transparent);
         color: var(--c-ink);
         white-space: normal;
     }
