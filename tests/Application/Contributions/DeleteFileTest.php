@@ -12,7 +12,6 @@ use App\Factory\InvitationFactory;
 use App\Factory\QuestionnaireSubmissionFactory;
 use App\Factory\StoredFileFactory;
 use App\Tests\Support\Admin\AdminSession;
-use App\Tests\Support\Contributions\QuestionnaireFiles;
 use App\Tests\Support\Media\TestImages;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -56,11 +55,11 @@ final class DeleteFileTest extends WebTestCase
             self::assertResponseStatusCodeSame(404, $variant);
         }
 
-        $audit = $this->connection->fetchAllAssociative("SELECT subject_id, summary FROM admin_audit_log WHERE summary->>'action' = 'delete_file'");
+        $audit = $this->connection->fetchAllAssociative("SELECT subject_id, changes FROM admin_audit_log WHERE changes->>'action' = 'delete_file'");
         self::assertCount(1, $audit);
         self::assertSame($invitation->id(), $audit[0]['subject_id']);
-        self::assertStringContainsString($photo, (string) $audit[0]['summary']);
-        self::assertStringNotContainsString('Fest', (string) $audit[0]['summary']);
+        self::assertStringContainsString($photo, (string) $audit[0]['changes']);
+        self::assertStringNotContainsString('Fest', (string) $audit[0]['changes']);
     }
 
     public function test_a_second_click_changes_nothing(): void
@@ -146,7 +145,17 @@ final class DeleteFileTest extends WebTestCase
 
     private function photo(Invitation $invitation, string $name): string
     {
-        return QuestionnaireFiles::store(self::getContainer(), $invitation->id(), $name, TestImages::jpeg());
+        // Not through `StoreFiles`, which takes nothing after sending.
+        $photo = StoredFileFactory::createOne(['invitation' => $invitation, 'originalName' => $name]);
+        $store = self::getContainer()->get(FileStore::class);
+        self::assertInstanceOf(FileStore::class, $store);
+        $source = tempnam(sys_get_temp_dir(), 'photo-');
+        self::assertIsString($source);
+        file_put_contents($source, TestImages::jpeg());
+        $store->put($invitation->id(), $photo->storedName(), $source, 'image/jpeg');
+        unlink($source);
+
+        return $photo->id();
     }
 
     private function screen(Invitation $invitation): Crawler
