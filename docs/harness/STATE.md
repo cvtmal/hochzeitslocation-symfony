@@ -35,7 +35,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #109 `acceptance` | review, draft pull request open | c109-review | A · 8001 | 12-31 23:41 | background session; Complete: `landafter.sh acceptance <pr> "acceptance: the flows walked, small faults fixed, the release report"`; post `109-gh-49.md` and `109-gh-38.md` on the closed issues; screenshots for the owner in the lane's `.rpi-tracking/screens/` (archived by `lane close`); then 6a |
+| #109 `acceptance` | landing, pull request #77 | (none) | A · 8001 | 12-31 23:47 | review Complete; `landafter.sh` running; `main` green: post `109-gh-49.md` and `109-gh-38.md` on the closed issues, overview row, copy `.rpi-tracking/screens/`, close the lane |
+| fix `fix-guide-topics` | implement | fix-guide-topics-impl | B · 8002 | 12-31 23:49 | background session; GH-45 (reopened): Junus's 22 further topics of 15:00, D-066; then a short review, landing, comment `fix-guide-topics-gh-45.md`, close GH-45; only then 6a (deploy) |
 
 ## Next actions
 
@@ -47,7 +48,7 @@ Written by CTO-17 at its handover, 2026-12-31 22:27. Every phase runs as a backg
 4. #108: done 2026-12-31 22:56 (`main` green, GH-45 closed, lane closed).
 5. #107: done 2026-12-31 22:50 (`main` green, GH-38 closed, lane closed).
 6. #109 `acceptance` last, when #107 and #108 are on a green `main`: research, plan, implement, review. § Notes for the successor has lines for its spawn prompt (search "#109"). It writes the release report. Then finish by the CTO playbook §11.
-6a. **Owner, typed in CTO-18's session on 2026-12-31 at 22:53:** "when you're done with everything you have to trigger deploy action. then i want a brieft /ste summary of your changes with screenshots." So after #109 has landed on a green `main` and the finish is committed: pre-deploy points are checked (D-064), trigger `deploy.yaml` once, wait for its verdict, check the live site, then invoke the skill `ste` for a brief summary of the whole plan with screenshots (SendUserFile). This replaces "no harness session deploys" (S31) for this one deploy by the CTO only; teammates still never deploy.
+6a. **Owner, typed in CTO-18's session on 2026-12-31 at 22:53:** "when you're done with everything you have to trigger deploy action. then i want a brieft /ste summary of your changes with screenshots." So after #109 and `fix-guide-topics` have landed on a green `main` and the finish is committed: pre-deploy points are checked (D-064), trigger `deploy.yaml` once, wait for its verdict, check the live site, then invoke the skill `ste` for a brief summary of the whole plan with screenshots (SendUserFile). This replaces "no harness session deploys" (S31) for this one deploy by the CTO only; teammates still never deploy.
 7. After a review's Complete: `stop.sh`, then `landafter.sh <slug> <pr> "<slug>: <subject>"` in the background, one landing after the other. A review that finds one trivial fault: a short `-impl-<n>` for that finding, then land (D-062).
 8. A failed "Dependabot Updates" in the `ci` line of `harness status` is not the CI. Lanes C and, after step 3, A are free and stay empty: nothing else is ready. Sessions, branches and pull requests the board does not list (#57 for example) belong to the owner or a contributor: leave them alone. No harness session deploys (S31), except the one in 6a. The backup system is gone (D-049): no reminder.
 
