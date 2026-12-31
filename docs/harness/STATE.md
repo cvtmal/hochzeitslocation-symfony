@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #95 `invitations` | implement 1 of 2 | c95-impl | B · 8002 | 12-31 13:1x | background session |
 | #90 `venue-capacity-food` | implement 1 of 2 | c90-impl | C · 8003 | 12-31 13:1x | background session |
 | #89 `meta-description` | implement | c89-impl | D · 8004 | 12-31 13:1x | background session |
-| #93 `zentralschweiz` | plan | c93-plan | A · 8001 | 12-31 13:1x | background session |
+| #93 `zentralschweiz` | implement | c93-impl | A · 8001 | 12-31 13:1x | background session |
 
 ## Next actions
 
@@ -47,6 +47,7 @@ Written on 2026-12-31 by the session that wrote the third plan, on the owner's w
 1. Read `docs/rpi-cycles.md` from the top to the end of **Settled decisions**. It is a new plan: cycles #88–#109, gates G17–G21, settled decisions S26–S31 are new, and S25, S26 and S31 bind every cycle whatever L-4 says.
 2. The engine is 1.1.0 (it was 1.0.0 in the last run): run the preflight of the playbook §3 again and correct § Mechanics.
 3. Clear the board below: all four lanes are free. The directories under `.claude/worktrees/` that `harness status` lists as "unregistered" are the owner's and the guest contributor's: never open, sync or close them.
+   **First free lane: `fix-backup-restore` (D-048, O-13), starts at Plan.**
 4. Start W0, critical path first: #95 `invitations`, #90 `venue-capacity-food`, #89 `meta-description`, #93 `zentralschweiz`; then, in freed lanes, #91, #94, #88, #92.
 5. After every landing: post the cycle's comment files with `gh issue comment <n> --body-file docs/outcomes/comments/<nn>-gh-<n>.md` and close an issue when the table of S26 says so. The allow rule `Bash(gh issue *)` is in `.claude/settings.json`.
 6. G18 (#94): tell the teammate whether the main checkout's database holds the real venues.
