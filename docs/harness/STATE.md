@@ -36,8 +36,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #102 `questionnaire-photos` | implement, phases 4–6 (1–3 done) | c102-impl-3 | B · 8002 | 12-31 20:35 | background session; critical path; then review |
-| #101 `entry-photos` | review | c101-review | C · 8003 | 12-31 20:30 | draft pull request #66 open beside it; #104 waits for it and #96 |
-| #99 `guide-topics` | implement (6 phases, cut after 3 if needed) | c99-impl | D · 8004 | 12-31 20:34 | background session; #103 and #108 wait for it |
+| #101 `entry-photos` | merged as `3855d950` (pull request #66), `main` run pending | — | C · 8003 | 12-31 20:44 | when green: post `docs/outcomes/comments/101-gh-49.md` on GH-49 (stays open), overview row, close the lane, then #104 here |
+| #99 `guide-topics` | implement, from step 5.3 to the end | c99-impl-2 | D · 8004 | 12-31 20:44 | background session; then `review.sh`; #103 and #108 wait for it |
 | #88 `badge-labels` | plan | c88-plan | A · 8001 | 12-31 20:38 | background session; comments for GH-20 and GH-22 |
 
 ## Next actions
