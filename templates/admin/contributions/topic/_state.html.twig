@@ -1,0 +1,7 @@
+{#
+    The state pill of a topic, in the list and on its screen. Include with `with_context = false`: state (TopicState).
+#}
+{{ include('admin/components/_pill.html.twig', {
+    label: ('topic.state.' ~ state.value)|trans({}, 'contributions'),
+    tone: {open: 'grey', requested: 'blue', in_progress: 'pink', submitted: 'amber', published: 'green'}[state.value],
+}, with_context = false) }}

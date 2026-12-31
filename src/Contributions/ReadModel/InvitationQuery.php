@@ -30,11 +30,12 @@ final class InvitationQuery
 
         $row = $this->connection->fetchAssociative(
             <<<'SQL'
-                SELECT i.id, i.kind, i.name, i.email, i.profession, v.name AS venue_name, i.note, i.state, i.token,
+                SELECT i.id, i.kind, i.name, i.email, i.profession, v.name AS venue_name, i.topic_id, t.topic, i.note, i.state, i.token,
                        i.locked_at IS NOT NULL AS locked, i.expires_at <= :now AS expired,
                        i.expires_at, i.last_activity_at, i.created_at
                 FROM contribution_invitations i
                 LEFT JOIN venues v ON v.id = i.venue_id
+                LEFT JOIN contribution_topics t ON t.id = i.topic_id
                 WHERE i.id = :id
                 SQL,
             ['id' => $id, 'now' => $now],
@@ -48,6 +49,8 @@ final class InvitationQuery
             null === $row['email'] ? null : (string) $row['email'],
             null === $row['profession'] ? null : Profession::from((string) $row['profession']),
             null === $row['venue_name'] ? null : (string) $row['venue_name'],
+            null === $row['topic_id'] ? null : (string) $row['topic_id'],
+            null === $row['topic'] ? null : (string) $row['topic'],
             null === $row['note'] ? null : (string) $row['note'],
             InvitationState::from((string) $row['state']),
             (string) $row['token'],

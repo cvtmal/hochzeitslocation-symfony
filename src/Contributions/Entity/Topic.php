@@ -140,8 +140,51 @@ class Topic
         return (string) $this->id;
     }
 
+    public function topic(): string
+    {
+        return $this->topic;
+    }
+
+    public function searchTerm(): ?string
+    {
+        return $this->searchTerm;
+    }
+
+    public function searchesPerMonth(): int
+    {
+        return $this->searchesPerMonth;
+    }
+
+    public function wantedProfession(): string
+    {
+        return $this->wantedProfession;
+    }
+
+    public function workingTitle(): string
+    {
+        return $this->workingTitle;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function questions(): array
+    {
+        return $this->questions;
+    }
+
     public function state(): TopicState
     {
         return $this->state;
+    }
+
+    public function createdAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function updatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
     }
 }

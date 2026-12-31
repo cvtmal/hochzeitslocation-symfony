@@ -74,6 +74,9 @@ final class TopicSeedTest extends KernelTestCase
      */
     private static function topics(): array
     {
-        return self::getContainer()->get(TopicQuery::class)->all();
+        $topics = self::getContainer()->get(TopicQuery::class);
+        self::assertInstanceOf(TopicQuery::class, $topics);
+
+        return $topics->all();
     }
 }

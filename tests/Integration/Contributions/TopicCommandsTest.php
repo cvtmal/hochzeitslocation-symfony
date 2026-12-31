@@ -156,7 +156,10 @@ final class TopicCommandsTest extends KernelTestCase
 
     private function topic(string $id): ?TopicRow
     {
-        return self::getContainer()->get(TopicQuery::class)->find($id);
+        $topics = self::getContainer()->get(TopicQuery::class);
+        self::assertInstanceOf(TopicQuery::class, $topics);
+
+        return $topics->find($id);
     }
 
     /**

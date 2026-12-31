@@ -24,15 +24,17 @@
         </div>
         {% set empty_value = 'invitation.none'|trans({}, 'contributions') %}
         {% set note %}{{ invitation.note|nl2br }}{% endset %}
-        {% for field, value in {
-            email: invitation.email ?? empty_value,
+        {% set topic %}{% if invitation.topicId %}<a href="{{ path('admin_topics_edit', {id: invitation.topicId}) }}">{{ invitation.topic }}</a>{% else %}{{ empty_value }}{% endif %}{% endset %}
+        {% set about = invitation.kind.value == 'guide' ? {topic: topic} : {
             profession: invitation.profession ? ('profession.' ~ invitation.profession.value)|trans({}, 'contributions') : empty_value,
             venue: invitation.venueName ?? empty_value,
+        } %}
+        {% for field, value in {email: invitation.email ?? empty_value}|merge(about)|merge({
             expires_at: invitation.expiresAt|swiss_date,
             last_activity: invitation.lastActivityAt ? invitation.lastActivityAt|swiss_date ~ ', ' ~ invitation.lastActivityAt|date('H:i') : empty_value,
             created_at: invitation.createdAt|swiss_date,
             note: invitation.note ? note : empty_value,
-        } %}
+        }) %}
             {{ include('admin/components/_property.html.twig', {label: ('invitation.field.' ~ field)|trans({}, 'contributions'), value: value}, with_context = false) }}
         {% endfor %}
     {% endblock %}

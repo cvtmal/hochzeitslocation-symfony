@@ -17,6 +17,7 @@ final readonly class InvitationRow
         public InvitationKind $kind,
         public string $name,
         public ?string $venueName,
+        public ?string $topic,
         public InvitationState $state,
         public string $token,
         public bool $locked,

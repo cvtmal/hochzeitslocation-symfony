@@ -42,7 +42,8 @@
                         <td><a href="{{ path('admin_invitations_show', {id: row.id}) }}">{{ row.name }}</a></td>
                         <td>
                             {{ ('kind.' ~ row.kind.value)|trans({}, 'contributions') }}
-                            {% if row.venueName %}<div class="muted">{{ row.venueName }}</div>{% endif %}
+                            {% set about = row.topic ?? row.venueName %}
+                            {% if about %}<div class="muted">{{ about }}</div>{% endif %}
                         </td>
                         <td>{{ include('admin/contributions/invitation/_state.html.twig', {state: row.state, locked: row.locked, expired: row.expired}, with_context = false) }}</td>
                         <td class="muted">{{ row.lastActivityAt ? row.lastActivityAt|swiss_date ~ ', ' ~ row.lastActivityAt|date('H:i') : '–' }}</td>

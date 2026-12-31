@@ -259,6 +259,7 @@ invitation:
         email: E-Mail
         profession: Tätigkeit
         venue: Location
+        topic: Thema
         note: Interne Notiz
         expires_at: Gültig bis
         last_activity: Letzte Aktivität
@@ -324,3 +325,62 @@ flash:
     sent: Einladung an {name} gesendet.
     send_failed: Die E-Mail an {name} ging nicht raus. Stimmt die Adresse?
     not_sendable: "Diese Einladung lässt sich nicht senden: Der Link ist gesperrt oder abgelaufen, oder die E-Mail-Adresse fehlt."
+topic:
+    nav: Themen
+    list:
+        title: Themen
+    new:
+        title: Neues Thema
+    action:
+        new: Neues Thema
+        save: Speichern
+        invite: Einladung erstellen
+        invite_for: "Einladung erstellen: {topic}"
+        delete: Löschen
+        state: Status setzen
+        up: "Frage {number} nach oben"
+        down: "Frage {number} nach unten"
+        remove: Entfernen
+        remove_for: "Frage {number} entfernen"
+    card:
+        details: Angaben
+        questions: Fragen
+        state: Status
+    column:
+        topic: Thema
+        searches: Suchen pro Monat
+        profession: Beruf
+        state: Status
+        actions: Aktionen
+    field:
+        topic: Thema
+        search_term: Suchbegriff
+        searches_per_month: Suchen pro Monat
+        wanted_profession: Gewünschter Beruf
+        working_title: Arbeitstitel
+        question: "Frage {number}"
+        state: Status
+    help:
+        search_term: Nur nötig, wenn er vom Thema abweicht.
+        questions: Leere Zeilen fallen beim Speichern weg, danach stehen wieder freie Zeilen bereit. Verschieben und Entfernen speichern das ganze Formular.
+        state: Der Status folgt den Einladungen von selbst. Hier lässt er sich von Hand setzen.
+    state:
+        open: Offen
+        requested: Angefragt
+        in_progress: In Arbeit
+        submitted: Eingereicht
+        published: Veröffentlicht
+    dialog:
+        title: Thema löschen?
+        text: "Das Thema «{topic}» und seine Fragen werden gelöscht."
+        close: Schliessen
+        cancel: Abbrechen
+    empty:
+        title: Noch keine Themen
+        text: Ein Thema hält fest, worüber ein Profi schreiben soll.
+    flash:
+        created: Thema erstellt.
+        saved: Thema gespeichert.
+        state: Status gesetzt.
+        deleted: Thema gelöscht.
+        has_invitations: Zu diesem Thema gibt es Einladungen, darum lässt es sich nicht löschen. Bitte zuerst die Einladungen löschen.
