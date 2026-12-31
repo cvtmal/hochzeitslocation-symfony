@@ -277,6 +277,8 @@ detail:
         note: 'Deine Anfrage geht direkt an die Location.'
         merken_short: Merken
         check_availability: Verfügbarkeit prüfen
+        event_date: Wunschtermin (optional)
+        guests: Anzahl Gäste (optional)
         merken: Location merken
         share: Teilen
         copy_link: Link kopieren

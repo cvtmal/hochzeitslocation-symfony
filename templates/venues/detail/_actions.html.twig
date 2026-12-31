@@ -4,6 +4,7 @@
     Merken: #7's favorites/_merken_button.html.twig, variant detail (#13 adds the behaviour).
     Teilen: a popover menu without JS; share.js uses the Web Share API when there is one.
     Drucken: hidden without JS; print.js shows it.
+    Date and guests (#92): from lg only, hidden without JS; share.js shows them and the inquiry button copies them into the form.
     The primary link goes to the form, else to Kontakt, else it is left out: neither section exists then (#14).
 #}
 {% set share_url = url('venue_show', {slug: venue.slug}) %}
@@ -19,6 +20,16 @@
     <h2 id="venue-actions-title" class="venue-actions__title">{{ 'detail.actions.label'|trans({}, 'venues') }}</h2>
     {#- Merken comes first and is the filled button from lg; the inquiry is the second choice. -#}
     {{ include('favorites/_merken_button.html.twig', {number: venue.number, name: venue.name, label: 'detail.actions.merken'|trans({}, 'venues'), variant: 'detail'}, with_context = false) }}
+    {% if venue.acceptsInquiries %}
+    <div class="venue-actions__field" hidden>
+        <label class="text-input__label" for="venue-actions-date">{{ 'detail.actions.event_date'|trans({}, 'venues') }}</label>
+        <input class="text-input__field" id="venue-actions-date" type="date" data-prefill="inquiry_eventDate">
+    </div>
+    <div class="venue-actions__field" hidden>
+        <label class="text-input__label" for="venue-actions-guests">{{ 'detail.actions.guests'|trans({}, 'venues') }}</label>
+        <input class="text-input__field" id="venue-actions-guests" type="number" min="1" max="5000" inputmode="numeric" data-prefill="inquiry_guests">
+    </div>
+    {% endif %}
     {% if primary_target %}<a class="btn btn--primary btn--lg venue-actions__primary" href="{{ primary_target }}">{{ icon('calendar') }}<span>{{ 'detail.actions.check_availability'|trans({}, 'venues') }}</span></a>{% endif %}
     {% if primary_target %}<p class="venue-actions__note">{{ 'detail.actions.note'|trans({}, 'venues') }}</p>{% endif %}
     <div class="venue-actions__row">
