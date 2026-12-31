@@ -1,0 +1,30 @@
+{#
+    A sent Location-Empfehlung becomes the draft of an Erfahrungsbericht (#106). Include with `with_context = false`:
+    submission (SubmissionDetail), form (view of Form\TakeOverType, null once there is a draft), venue (name of the
+    venue the answers chose from the list, or null: the form then asks for it).
+#}
+{% if submission.expertReportId %}
+    {% embed 'admin/components/_card.html.twig' with {title: 'take_over.card'|trans({}, 'contributions'), id: 'takeover-card', report: submission.expertReportId} only %}
+        {% block body %}
+            <p>{{ 'take_over.done'|trans({}, 'contributions') }} <a href="{{ path('admin_expert_reports_edit', {id: report}) }}">{{ 'take_over.open'|trans({}, 'contributions') }}</a></p>
+        {% endblock %}
+    {% endembed %}
+{% elseif form %}
+    {% form_theme form 'admin/form/theme.html.twig' %}
+    {{ form_start(form) }}
+        {% embed 'admin/components/_card.html.twig' with {title: 'take_over.card'|trans({}, 'contributions'), id: 'takeover-card', take_over: form, venue: venue} only %}
+            {% block body %}
+                <p>{{ 'take_over.intro'|trans({}, 'contributions') }}</p>
+                {{ form_row(take_over.author) }}
+                {% if take_over.venue is defined %}
+                    {{ form_row(take_over.venue) }}
+                {% else %}
+                    {{ include('admin/components/_property.html.twig', {label: 'take_over.venue'|trans({}, 'contributions'), value: venue}, with_context = false) }}
+                {% endif %}
+            {% endblock %}
+            {% block foot %}
+                {{ include('admin/components/_button.html.twig', {label: 'take_over.submit'|trans({}, 'contributions'), variant: 'primary', type: 'submit'}, with_context = false) }}
+            {% endblock %}
+        {% endembed %}
+    {{ form_end(form) }}
+{% endif %}
