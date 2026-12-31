@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #95 `invitations` | review + land | c95-review | B · 8002 | 12-31 13:1x | background session |
 | #91 `map-premium` | review + land | c91-review | C · 8003 | 12-31 17:11 | background session |
 | #97 `entry-flow-base` | research | c97-research | D · 8004 | 12-31 17:15 | background session; critical path |
-| #94 `home-tile-photos` | implement | c94-impl | A · 8001 | 12-31 16:43 | background session |
+| #94 `home-tile-photos` | review + land | c94-review | A · 8001 | 12-31 17:20 | background session |
 
 ## Next actions
 
