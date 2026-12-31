@@ -37,20 +37,32 @@ class StoredFileRepository extends ServiceEntityRepository
     }
 
     /**
+     * The video a person chose again after an interrupted upload: same name, same size.
+     *
+     * @param string $originalName as `StoredFile::shortName()` returns it
+     */
+    public function video(string $invitationId, string $originalName, int $size): ?StoredFile
+    {
+        return $this->findOneBy(['invitation' => $invitationId, 'kind' => FileKind::Video, 'originalName' => $originalName, 'size' => $size], ['id' => 'ASC']);
+    }
+
+    /**
      * What an invitation holds; call it under `InvitationRepository::lock()`.
      *
-     * @return array{photos: int, bytes: int} the bytes of every kind
+     * @return array{photos: int, videos: int, bytes: int} the bytes of every kind; an unfinished video counts in full
      */
     public function usage(string $invitationId): array
     {
         $row = $this->getEntityManager()->getConnection()->fetchAssociative(<<<'SQL'
-            SELECT COUNT(*) FILTER (WHERE kind = :photo) AS photos, COALESCE(SUM(size), 0)::bigint AS bytes
+            SELECT COUNT(*) FILTER (WHERE kind = :photo) AS photos,
+                COUNT(*) FILTER (WHERE kind = :video) AS videos,
+                COALESCE(SUM(size), 0)::bigint AS bytes
             FROM contribution_files
             WHERE invitation_id = :invitation
-            SQL, ['photo' => FileKind::Photo->value, 'invitation' => $invitationId]);
-        \assert(\is_array($row) && is_numeric($row['photos']) && is_numeric($row['bytes']));
+            SQL, ['photo' => FileKind::Photo->value, 'video' => FileKind::Video->value, 'invitation' => $invitationId]);
+        \assert(\is_array($row) && is_numeric($row['photos']) && is_numeric($row['videos']) && is_numeric($row['bytes']));
 
-        return ['photos' => (int) $row['photos'], 'bytes' => (int) $row['bytes']];
+        return ['photos' => (int) $row['photos'], 'videos' => (int) $row['videos'], 'bytes' => (int) $row['bytes']];
     }
 
     /**

@@ -101,6 +101,46 @@ final class FileStoreTest extends KernelTestCase
         }
     }
 
+    public function test_pieces_are_appended_in_order(): void
+    {
+        self::assertSame(4, $this->append(0, 'abcd'));
+        self::assertSame(3, $this->append(4, 'efg'));
+
+        self::assertStringEqualsFile($this->video(), 'abcdefg');
+    }
+
+    public function test_bytes_behind_the_offset_are_cut_off_first(): void
+    {
+        $this->append(0, 'abcd-never-recorded');
+        $this->append(4, 'ef');
+
+        self::assertStringEqualsFile($this->video(), 'abcdef');
+    }
+
+    public function test_never_more_than_the_allowed_bytes_are_written(): void
+    {
+        self::assertSame(3, $this->append(0, 'abcdef', 3));
+
+        self::assertStringEqualsFile($this->video(), 'abc');
+    }
+
+    public function test_a_piece_that_cannot_be_read_is_an_error(): void
+    {
+        $this->expectException(\RuntimeException::class);
+
+        $this->store->append(self::INVITATION, self::FILE.'.mp4', 0, $this->directory.'/missing', 100);
+    }
+
+    private function append(int $offset, string $bytes, int $maxBytes = 100): int
+    {
+        return $this->store->append(self::INVITATION, self::FILE.'.mp4', $offset, TestImages::write($this->directory, 'piece', $bytes), $maxBytes);
+    }
+
+    private function video(): string
+    {
+        return $this->store->path(self::INVITATION, self::FILE.'.mp4');
+    }
+
     private function put(string $bytes, string $extension, string $mimeType): void
     {
         $this->store->put(self::INVITATION, self::FILE.'.'.$extension, TestImages::write($this->directory, 'source', $bytes), $mimeType);

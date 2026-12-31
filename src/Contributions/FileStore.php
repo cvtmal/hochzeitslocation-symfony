@@ -24,6 +24,14 @@ final class FileStore
         'image/heif' => 'heif',
     ];
 
+    /** By detected type. Apart from `EXTENSIONS`, whose keys the photo field accepts. */
+    public const array VIDEO_EXTENSIONS = [
+        'video/mp4' => 'mp4',
+        'video/x-m4v' => 'mp4',
+        'video/quicktime' => 'mov',
+        'video/webm' => 'webm',
+    ];
+
     /** gd holds a decoded picture at about 5 bytes a pixel, and a web request has 256 MB. */
     public const int MAX_PREVIEW_PIXELS = 40_000_000;
 
@@ -45,10 +53,7 @@ final class FileStore
      */
     public function put(string $invitationId, string $storedName, string $source, string $mimeType): void
     {
-        $directory = $this->directory($invitationId);
-        if (!is_dir($directory) && !@mkdir($directory, 0o775, true) && !is_dir($directory)) {
-            throw new \RuntimeException(\sprintf('Cannot create "%s".', $directory));
-        }
+        $this->makeDirectory($invitationId);
 
         $target = $this->path($invitationId, $storedName);
         $tmp = $target.'.tmp';
@@ -59,6 +64,44 @@ final class FileStore
         }
 
         $this->makePreview($invitationId, $storedName, $mimeType);
+    }
+
+    /**
+     * Writes a piece of a video at its offset (#105). Bytes behind the offset are cut off first: they come from a piece
+     * that was written but never recorded.
+     *
+     * @param int $maxBytes more than that is not taken from the piece
+     *
+     * @return int the bytes written
+     *
+     * @throws \RuntimeException when the piece cannot be read or not be written in full
+     */
+    public function append(string $invitationId, string $storedName, int $offset, string $source, int $maxBytes): int
+    {
+        $this->makeDirectory($invitationId);
+
+        $target = $this->path($invitationId, $storedName);
+        $in = @fopen($source, 'r');
+        $out = @fopen($target, 'c+');
+        try {
+            if (false === $in || false === $out || $offset < 0 || !ftruncate($out, $offset) || 0 !== fseek($out, $offset)) {
+                throw new \RuntimeException(\sprintf('Cannot append "%s" to "%s".', $source, $target));
+            }
+
+            $written = @stream_copy_to_stream($in, $out, $maxBytes);
+            if (!fflush($out) || $written !== min((int) filesize($source), $maxBytes)) {
+                throw new \RuntimeException(\sprintf('Cannot write all of "%s" to "%s".', $source, $target));
+            }
+
+            return $written;
+        } finally {
+            if (false !== $in) {
+                fclose($in);
+            }
+            if (false !== $out) {
+                fclose($out);
+            }
+        }
     }
 
     public function path(string $invitationId, string $storedName): string
@@ -98,6 +141,14 @@ final class FileStore
     private function directory(string $invitationId): string
     {
         return $this->root.'/'.$invitationId;
+    }
+
+    private function makeDirectory(string $invitationId): void
+    {
+        $directory = $this->directory($invitationId);
+        if (!is_dir($directory) && !@mkdir($directory, 0o775, true) && !is_dir($directory)) {
+            throw new \RuntimeException(\sprintf('Cannot create "%s".', $directory));
+        }
     }
 
     private function makePreview(string $invitationId, string $storedName, string $mimeType): void
