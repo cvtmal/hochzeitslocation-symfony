@@ -1,0 +1,48 @@
+{#
+    The uploaded files (#102). Include with `with_context = false`: files (non-empty list of ReadModel\FileDetail).
+    A file without a preview, every HEIC photo for one, says so instead.
+#}
+{% embed 'admin/components/_card.html.twig' with {title: 'files.card'|trans({}, 'contributions'), id: 'files-card', files: files} only %}
+    {% block body %}
+        {% embed 'admin/components/_table.html.twig' with {
+            label: 'files.card'|trans({}, 'contributions'),
+            id: 'invitation-files',
+            columns: [
+                {label: 'files.column.preview'|trans({}, 'contributions')},
+                {label: 'files.column.name'|trans({}, 'contributions')},
+                {label: 'files.column.kind'|trans({}, 'contributions')},
+                {label: 'files.column.size'|trans({}, 'contributions')},
+                {label: 'files.column.uploaded'|trans({}, 'contributions')},
+                {label: 'files.column.actions'|trans({}, 'contributions')},
+            ],
+            files: files,
+        } only %}
+            {% block rows %}
+                {% for file in files %}
+                    {% embed 'admin/components/_table_row.html.twig' with {file: file} only %}
+                        {% block cells %}
+                            {% set address = {id: file.invitationId, file: file.id} %}
+                            <td>
+                                {%- if file.hasPreview -%}
+                                    <img src="{{ path('admin_invitation_file', address|merge({variant: 'vorschau'})) }}" alt="" width="120" loading="lazy">
+                                {%- else -%}
+                                    <span class="muted">{{ 'files.no_preview'|trans({}, 'contributions') }}</span>
+                                {%- endif -%}
+                            </td>
+                            <td>{{ file.originalName }}</td>
+                            <td class="muted">{{ ('file_kind.' ~ file.kind.value)|trans({}, 'contributions') }}</td>
+                            <td class="muted">{{ 'files.size'|trans({size: (file.size / 1000000)|swiss_number(1)}, 'contributions') }}</td>
+                            <td class="muted">{{ file.createdAt|swiss_date }}</td>
+                            <td>
+                                {% if file.opensInBrowser %}
+                                    <a href="{{ path('admin_invitation_file', address|merge({variant: 'original'})) }}" target="_blank" rel="noopener">{{ 'files.view'|trans({}, 'contributions') }}<span class="visually-hidden"> {{ file.originalName }}</span></a>
+                                {% endif %}
+                                <a href="{{ path('admin_invitation_file', address|merge({variant: 'herunterladen'})) }}">{{ 'files.download'|trans({}, 'contributions') }}<span class="visually-hidden"> {{ file.originalName }}</span></a>
+                            </td>
+                        {% endblock %}
+                    {% endembed %}
+                {% endfor %}
+            {% endblock %}
+        {% endembed %}
+    {% endblock %}
+{% endembed %}

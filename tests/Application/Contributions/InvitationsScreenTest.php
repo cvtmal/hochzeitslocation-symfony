@@ -14,6 +14,8 @@ use App\Factory\QuestionnaireSubmissionFactory;
 use App\Factory\VenueFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\AdminSession;
+use App\Tests\Support\Contributions\QuestionnaireFiles;
+use App\Tests\Support\Media\TestImages;
 use App\Venues\Entity\Venue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -330,6 +332,32 @@ final class InvitationsScreenTest extends WebTestCase
         QuestionnaireSubmissionFactory::new()->answers(['full_name' => 'Anna Muster'], 7)->submitted()->create(['invitation' => $invitation]);
 
         self::assertStringContainsString('Abgeschickt am ', $this->screen($invitation)->filter('.card__body')->last()->text());
+    }
+
+    public function test_the_uploaded_files_stand_in_a_panel_of_their_own(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $invitation = InvitationFactory::new()->started()->create();
+        self::assertCount(0, $this->screen($invitation)->filter('#files-card'));
+
+        $jpeg = QuestionnaireFiles::store(self::getContainer(), $invitation->id(), 'Fest.jpg', TestImages::jpeg());
+        $heic = QuestionnaireFiles::store(self::getContainer(), $invitation->id(), 'IMG_1.HEIC', QuestionnaireFiles::heic(), 'image/heic');
+        $crawler = $this->screen($invitation);
+
+        $address = self::URL.'/'.$invitation->id().'/dateien/';
+        $rows = $crawler->filter('[aria-labelledby="files-card"] tbody tr');
+        self::assertCount(2, $rows);
+        $photo = $rows->eq(0);
+        self::assertStringContainsString('Fest.jpg', $photo->text());
+        self::assertSame($address.$jpeg.'/vorschau', $photo->filter('img')->attr('src'));
+        self::assertSame([$address.$jpeg.'/original', $address.$jpeg.'/herunterladen'], $photo->filter('a')->extract(['href']));
+        self::assertStringContainsString('Foto', $photo->text());
+        self::assertStringContainsString('MB', $photo->text());
+        $placeholder = $rows->eq(1);
+        self::assertCount(0, $placeholder->filter('img'));
+        self::assertStringContainsString('keine Vorschau', $placeholder->text());
+        self::assertSame([$address.$heic.'/herunterladen'], $placeholder->filter('a')->extract(['href']));
+        self::assertSame('Herunterladen IMG_1.HEIC', $placeholder->filter('a')->text());
     }
 
     public function test_unknown_invitations_are_404(): void

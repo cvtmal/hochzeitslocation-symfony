@@ -8,6 +8,7 @@ use App\Admin\Entity\AdminUser;
 use App\Admin\ValueObject\AdminRole;
 use App\Cms\ValueObject\TextBlockKey;
 use App\Cms\ValueObject\VenueNumber;
+use App\Contributions\FileResponder;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouterInterface;
@@ -267,7 +268,7 @@ trait ChecksAdminRoutes
 
     /**
      * A value the parameter's requirement accepts, by requirement: a venue number for `VenueNumber::REQUIREMENT`,
-     * a text block for `TextBlockKey::REQUIREMENT` (#26), a UUID for everything else. A route with another
+     * a text block for `TextBlockKey::REQUIREMENT` (#26), a variant of an uploaded file (#102), a UUID for everything else. A route with another
      * strict requirement still gets the UUID, its 404 fails the walk, and the parameter has to be taught here.
      */
     private static function routeSample(Route $route, string $parameter): string
@@ -275,6 +276,7 @@ trait ChecksAdminRoutes
         return match ($route->getRequirement($parameter)) {
             VenueNumber::REQUIREMENT => '1',
             TextBlockKey::REQUIREMENT => 'listing.intro',
+            FileResponder::STAFF_VARIANTS => FileResponder::ORIGINAL,
             default => self::UUID,
         };
     }

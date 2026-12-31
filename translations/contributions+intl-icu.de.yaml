@@ -12,6 +12,23 @@ profession:
     officiant: Freie Trauung
     planning_catering_decor: Planung, Catering und Dekoration
     other: Andere Tätigkeit
+file_kind:
+    photo: Foto
+    video: Video
+    author_photo: Autorenbild
+files:
+    card: Dateien
+    column:
+        preview: Vorschau
+        name: Name
+        kind: Art
+        size: Grösse
+        uploaded: Hochgeladen
+        actions: Aktionen
+    no_preview: keine Vorschau
+    size: "{size} MB"
+    view: Ansehen
+    download: Herunterladen
 public:
     title: Deine Einladung
     greeting: Hallo {name}
@@ -36,6 +53,15 @@ questionnaire:
     privacy_link: Datenschutzerklärung
     link: Link {number}
     more_links: Weitere Links
+    upload:
+        button: Hochladen
+        no_script: Auf einmal gehen höchstens 25 MB.
+        progress: Foto {number} von {total} wird hochgeladen …
+        done: Fertig hochgeladen.
+        interrupted: Der Upload ist abgebrochen. Bitte wähle nochmals aus, was noch fehlt.
+        remove: Entfernen
+        remove_file: "Entfernen: {name}"
+        no_preview: Keine Vorschau
     error:
         summary: Bitte prüfe die markierten Felder.
         rate_limited: Zu viele Versuche. Bitte warte eine Stunde und versuch es dann nochmals.
@@ -50,6 +76,9 @@ questionnaire:
             optional:
                 title: Was du nicht weisst, lässt du leer.
                 text: Pflicht sind nur die Felder mit Stern.
+            upload:
+                title: Bilder gehören dazu.
+                text: Dein Autorenbild und deine Fotos lädst du direkt hoch, auch mehrere auf einmal.
             duration:
                 title: Rund 30 Minuten.
                 text: Du kannst unterbrechen und über deinen Link später weitermachen.
@@ -84,7 +113,7 @@ questionnaire:
                 intro: Dein Blick als Profi. Diese Fragen richten sich nach deiner Tätigkeit.
             6:
                 title: Videos und Fotos
-                intro: Sind deine Videos und Fotos schon online, genügen die Links.
+                intro: Lade deine Fotos direkt hoch. Du kannst mehrere auf einmal auswählen.
             7:
                 title: Rechte und Absenden
                 intro: Zwei Bestätigungen, dann ist deine Empfehlung bei uns.
@@ -112,6 +141,9 @@ questionnaire:
             portrait:
                 label: Wer bist du, und was bietest du an?
                 help: Zwei bis drei Sätze für dein Kurzporträt unter dem Bericht.
+            author_photo:
+                label: Dein Autorenbild
+                help: Ein Foto, auf dem man dich gut erkennt. Es steht neben deinem Namen beim Bericht.
             location:
                 label: Um welche Location geht es?
                 help: Wähle sie aus der Liste. Fehlt sie dort, schreib Name und Ort.
@@ -177,6 +209,9 @@ questionnaire:
                 label: Was darf dekoriert werden, und was ist nicht erlaubt (z. B. Kerzen, Konfetti)?
             other_expert_view:
                 label: Was müssen Paare an dieser Location aus deiner fachlichen Sicht wissen?
+            photos:
+                label: Deine Fotos
+                help: 6 bis 10 Fotos im Querformat, mindestens 2000 Pixel breit, ohne Wasserzeichen.
             links:
                 label: Links zu deinen Videos und Fotos
                 help: YouTube, Vimeo, WeTransfer oder Dropbox. Du kannst mehrere angeben.

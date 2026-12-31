@@ -11,6 +11,7 @@ use App\Contributions\Exception\InvitationVenueNotFound;
 use App\Contributions\Form\InvitationData;
 use App\Contributions\Form\InvitationType;
 use App\Contributions\Questionnaire\Questionnaires;
+use App\Contributions\ReadModel\FileQuery;
 use App\Contributions\ReadModel\InvitationListQuery;
 use App\Contributions\ReadModel\InvitationQuery;
 use App\Contributions\ReadModel\SubmissionQuery;
@@ -82,7 +83,7 @@ final class InvitationsController extends AbstractController
     }
 
     #[Route('/{id}', name: 'admin_invitations_show', requirements: ['id' => Requirement::UUID], methods: ['GET'])]
-    public function show(string $id, SubmissionQuery $submissions, Questionnaires $questionnaires): Response
+    public function show(string $id, SubmissionQuery $submissions, FileQuery $files, Questionnaires $questionnaires): Response
     {
         $invitation = $this->invitations->byId($id, $this->clock->now()) ?? throw $this->createNotFoundException();
         $submission = $submissions->byInvitation($id);
@@ -90,6 +91,7 @@ final class InvitationsController extends AbstractController
         return $this->render('admin/contributions/invitation/show.html.twig', [
             'invitation' => $invitation,
             'submission' => $submission,
+            'files' => $files->ofInvitation($id),
             'steps' => null === $submission ? [] : $questionnaires->for($invitation->kind)?->steps($submission->answers) ?? [],
         ]);
     }

@@ -11,6 +11,8 @@ use App\Factory\InvitationFactory;
 use App\Factory\VenueFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Tests\Support\Contributions\QuestionnaireFields;
+use App\Tests\Support\Contributions\QuestionnaireFiles;
+use App\Tests\Support\Media\TestImages;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Cache\CacheItemPoolInterface;
@@ -254,7 +256,7 @@ final class QuestionnaireTest extends WebTestCase
     {
         $token = 'locked' === $state ? InvitationFactory::new()->locked()->create()->token() : InvitationFactory::new()->expired()->create()->token();
 
-        foreach (['/schritt/1', '/danke', '/anderes'] as $path) {
+        foreach (['/schritt/1', '/danke', '/dateien/0197f000-0000-7000-8000-000000000001/original', '/anderes'] as $path) {
             foreach (['GET', 'POST'] as $method) {
                 $this->client->request($method, '/einladung/'.$token.$path, 'POST' === $method ? QuestionnaireFields::step(1) : []);
                 self::assertResponseStatusCodeSame(404, $method.' '.$path);
@@ -275,7 +277,9 @@ final class QuestionnaireTest extends WebTestCase
 
     public function test_no_address_below_a_link_puts_the_token_into_the_log(): void
     {
-        $token = InvitationFactory::createOne()->token();
+        $invitation = InvitationFactory::createOne();
+        $token = $invitation->token();
+        $file = QuestionnaireFiles::store(self::getContainer(), $invitation->id(), 'Foto.jpg', TestImages::jpeg());
         $log = tempnam(sys_get_temp_dir(), 'questionnaire-log-');
         self::assertIsString($log);
         $before = ini_set('error_log', $log);
@@ -284,6 +288,7 @@ final class QuestionnaireTest extends WebTestCase
         try {
             foreach ([
                 ['POST', '', 303], ['GET', '/', 301], ['PUT', '/schritt/1', 303], ['GET', '/schritt/99', 302], ['GET', '/schritt/x', 303],
+                ['GET', '/dateien/'.$file.'/original', 200], ['GET', '/dateien/x/original', 404], ['GET', '/dateien/'.$file.'/anderes', 303],
                 ['POST', '/danke', 303], ['GET', '/a/b/c', 303], ['GET', '/a%0Ab', 303],
                 // Not UTF-8: a route with the option utf8 never matches these.
                 ['GET', '/%FF', 303], ['GET', '/schritt/%FF', 303], ['GET', '%FF', 404],

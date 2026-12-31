@@ -61,6 +61,14 @@ final readonly class Step
     }
 
     /**
+     * The field that takes files; a step has at most one.
+     */
+    public function fileField(): ?Field
+    {
+        return array_find($this->fields, static fn (Field $field): bool => null !== $field->type->fileKind());
+    }
+
+    /**
      * @param list<Step>           $steps
      * @param array<string, mixed> $answers
      *

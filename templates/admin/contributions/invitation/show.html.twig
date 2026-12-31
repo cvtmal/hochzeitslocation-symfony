@@ -1,6 +1,6 @@
 {#
     The screen of one invitation. Context from `InvitationsController`: invitation (InvitationDetail),
-    submission (SubmissionDetail or null), steps (list of Questionnaire\Step).
+    submission (SubmissionDetail or null), steps (list of Questionnaire\Step), files (list of FileDetail).
     One include per panel: whatever comes later adds its own `_<panel>.html.twig` and one line below.
 #}
 {% extends 'admin/base.html.twig' %}
@@ -23,5 +23,6 @@
     <div class="content-editor">
         {{ include('admin/contributions/invitation/_invitation.html.twig', {invitation: invitation}, with_context = false) }}
         {% if submission %}{{ include('admin/contributions/invitation/_submission.html.twig', {submission: submission, steps: steps}, with_context = false) }}{% endif %}
+        {% if files %}{{ include('admin/contributions/invitation/_files.html.twig', {files: files}, with_context = false) }}{% endif %}
     </div>
 {% endblock %}
