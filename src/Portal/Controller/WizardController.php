@@ -13,14 +13,14 @@ use App\Cms\ValueObject\VenueCardSaveOutcome;
 use App\Cms\ValueObject\VenueNumber;
 use App\Cms\VenueMediaApi;
 use App\Cms\VenuePhotoUpload;
-use App\Media\Exception\UnreadableImage;
 use App\Portal\Command\SubmitLocation;
 use App\Portal\Event\LocationSubmitted;
 use App\Portal\Event\PortalEvents;
+use App\Portal\Form\PhotoUploadSaver;
+use App\Portal\Form\PhotoUploadType;
 use App\Portal\Form\SubmitLocationData;
 use App\Portal\Form\SubmitLocationType;
 use App\Portal\Form\WizardForms;
-use App\Portal\Form\WizardPhotoType;
 use App\Portal\Mailer\PortalMailer;
 use App\Portal\ReadModel\PortalProfileQuery;
 use App\Portal\ReadModel\SubmissionQuery;
@@ -38,14 +38,12 @@ use App\Venues\ReadModel\VenuePublishGaps;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
-use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -68,13 +66,12 @@ final class WizardController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly EnabledLocale $locales,
         private readonly VenuePhotosQuery $photos,
-        private readonly VenuePhotoUpload $upload,
+        private readonly PhotoUploadSaver $uploads,
         private readonly SubmissionQuery $submissions,
         private readonly PortalProfileQuery $profiles,
         private readonly PortalMailer $mailer,
         private readonly PortalEvents $events,
         private readonly MessageBusInterface $commandBus,
-        private readonly RateLimiterFactoryInterface $portalUploadLimiter,
     ) {
     }
 
@@ -120,66 +117,17 @@ final class WizardController extends AbstractController
         };
     }
 
-    /**
-     * The form for a browser without JavaScript; the island talks to `portal_api_photos_*`. The limiter comes first, so
-     * every attempt counts, as in the API controller.
-     */
     private function photos(WizardStep $step, VenueEdit $edit, Request $request, PortalIdentity $identity): Response
     {
-        $form = $this->createForm(WizardPhotoType::class);
+        $form = $this->createForm(PhotoUploadType::class);
         $form->handleRequest($request);
         if (!$form->isSubmitted()) {
             return $this->renderPhotos($edit, $form);
         }
 
-        if (!$this->portalUploadLimiter->create($identity->id())->consume(1)->isAccepted()) {
-            return $this->refusePhoto($edit, $form, $this->translator->trans('portal.photo.rate_limited', [], 'validators'));
-        }
-        if (!$form->isValid()) {
-            return $this->renderPhotos($edit, $form, Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
-        $file = $form->get('file')->getData();
-        \assert($file instanceof UploadedFile);
-        $extension = AddVenuePhoto::EXTENSIONS[(string) $file->getMimeType()] ?? null;
-        if (null === $extension) {
-            return $this->refusePhoto($edit, $form, $this->translator->trans('cms.photo.type', [], 'validators'));
-        }
-        if ($this->upload->isTooTall($file->getPathname())) {
-            return $this->refusePhoto($edit, $form, $this->translator->trans('cms.photo.too_tall', ['ratio' => $this->upload->maxPortraitRatio()], 'validators'));
-        }
-        if ($this->upload->hasTooManyScans($file->getPathname(), (string) $file->getMimeType())) {
-            return $this->refusePhoto($edit, $form, $this->translator->trans('cms.photo.unreadable', [], 'validators'));
-        }
-
-        try {
-            $this->commandBus->dispatch(new AddVenuePhoto($edit->number(), null, $file->getPathname(), $extension));
-        } catch (HandlerFailedException $failure) {
-            return $this->refusePhoto($edit, $form, $this->photoFailure($failure));
-        }
-
-        return $this->toStep($step, $edit->number(), Response::HTTP_SEE_OTHER);
-    }
-
-    private function photoFailure(HandlerFailedException $failure): string
-    {
-        if ([] !== $failure->getWrappedExceptions(UnreadableImage::class)) {
-            return $this->translator->trans('cms.photo.unreadable', [], 'validators');
-        }
-
-        $violation = VenueRuleViolation::unwrap($failure);
-
-        return $this->translator->trans($violation->translationKey(), $violation->parameters, 'cms');
-    }
-
-    /**
-     * @param FormInterface<mixed> $form
-     */
-    private function refusePhoto(VenueEdit $edit, FormInterface $form, string $message): Response
-    {
-        $form->get('file')->addError(new FormError($message));
-
-        return $this->renderPhotos($edit, $form, Response::HTTP_UNPROCESSABLE_ENTITY);
+        return $this->uploads->save($form, $edit->number(), $identity->id())
+            ? $this->toStep($step, $edit->number(), Response::HTTP_SEE_OTHER)
+            : $this->renderPhotos($edit, $form, Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     /**

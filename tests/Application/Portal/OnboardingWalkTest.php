@@ -215,9 +215,9 @@ final class OnboardingWalkTest extends WebTestCase
         self::assertResponseRedirects($this->step($number, 'fotos'));
 
         $crawler = $this->client->followRedirect();
-        $form = $crawler->filter('noscript form[name="wizard_photo"]')->form();
+        $form = $crawler->filter('noscript form[name="photo_upload"]')->form();
         // The crawler's own upload takes a path and no client name, so the file goes in as PHP would hand it over.
-        $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['wizard_photo' => ['file' => $this->photoFile()]]);
+        $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['photo_upload' => ['file' => $this->photoFile()]]);
         self::assertResponseRedirects($this->step($number, 'fotos'), Response::HTTP_SEE_OTHER);
 
         $crawler = $this->client->followRedirect();

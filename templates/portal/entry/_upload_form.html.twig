@@ -1,0 +1,17 @@
+{#
+    The photo form for a browser without JavaScript (#45, #101), for the `<noscript>` of the wizard and the entry flow.
+    Context: upload_form (`PhotoUploadType`), count (the photos the location has).
+#}
+{% form_theme upload_form 'admin/form/theme.html.twig' %}
+{{ form_start(upload_form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
+    {% embed 'admin/components/_card.html.twig' with {title: 'entry.screen.photos.fallback_title'|trans({}, 'portal'), id: 'photo-upload-title', upload_form: upload_form, count: count} only %}
+        {% block body %}
+            <p class="muted">{{ 'entry.screen.photos.count'|trans({count: count}, 'portal') }}</p>
+            {{ form_errors(upload_form) }}
+            {{ form_row(upload_form.file) }}
+        {% endblock %}
+        {% block foot %}
+            {{ include('admin/components/_button.html.twig', {label: 'entry.screen.photos.fallback_submit'|trans({}, 'portal'), type: 'submit'}, with_context = false) }}
+        {% endblock %}
+    {% endembed %}
+{{ form_end(upload_form) }}

@@ -194,6 +194,13 @@ entry:
         food:
             question: Was ist beim Essen möglich?
             hint: Paare fragen das fast immer. Mit «Alles möglich» sparst du dir die einzelnen Punkte.
+        photos:
+            question: Füge ein paar Fotos hinzu
+            hint: Fünf Fotos genügen für den Start. Das erste ist dein Titelfoto.
+            fallback_title: Foto hochladen
+            fallback_label: Foto
+            fallback_submit: Hochladen
+            count: '{count, plural, =0 {Noch keine Fotos} one {# Foto} other {# Fotos}}'
         style:
             question: Wie würdest du deine Location beschreiben?
             hint: Wähle bis zu drei Wörter. Daraus machen wir einen ersten Text.
@@ -252,11 +259,7 @@ onboarding:
     next: Weiter
     back: Zurück
     photos:
-        intro: Lade Fotos deiner Location hoch. Das erste Foto ist das Titelbild.
-        fallback_title: Foto hochladen
-        fallback_label: Foto
-        fallback_submit: Hochladen
-        count: '{count, plural, =0 {Noch keine Fotos} one {# Foto} other {# Fotos}}'
+        intro: Lade Fotos deiner Location hoch. Das erste Foto ist das Titelfoto.
     check:
         title: Prüfen und veröffentlichen
         missing: Das fehlt noch
