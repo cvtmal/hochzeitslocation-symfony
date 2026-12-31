@@ -37,8 +37,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | #106 `expert-draft` | research | c106-research | B · 8002 | 12-31 21:07 | background session; critical path |
 | #104 `entry-finish` | implement, phases 4–7 (1–3 done) | c104-impl-2 | C · 8003 | 12-31 21:06 | background session; critical path (L); then review; comment for GH-49 and close it after the landing |
-| #99 `guide-topics` | rebase conflict with #102, then review | c99-impl-3, then c99-review | D · 8004 | 12-31 21:04 | one background chain of the CTO starts both; then `landafter.sh`; comment for GH-45 (stays open); then #103 |
-| #88 `badge-labels` | landing after #102 (pull request #68, `landafter.sh`) | — | A · 8001 | 12-31 21:00 | then `docs/outcomes/comments/88-gh-20.md` and `88-gh-22.md`, close GH-20 and GH-22, overview row, #92 in this lane |
+| #99 `guide-topics` | landing (pull request #69) | — | D · 8004 | 12-31 21:13 | when `main` is green: `docs/outcomes/comments/99-gh-45.md` on GH-45 (stays open), overview row, close the lane, #103 here |
+| #88 `badge-labels` | merged as `ea7f441b` (pull request #68), `main` run pending | — | A · 8001 | 12-31 21:13 | when green: `docs/outcomes/comments/88-gh-20.md` and `88-gh-22.md`, close GH-20 and GH-22, overview row, close the lane, #105 here (#92 after it) |
 
 ## Next actions
 
