@@ -11,6 +11,7 @@ use App\Contributions\ValueObject\InvitationState;
 use App\Contributions\ValueObject\Profession;
 use App\Geo\ValueObject\RegionType;
 use App\Geo\ValueObject\TransportKind;
+use App\Portal\ValueObject\EntryScreen;
 use App\Portal\ValueObject\PartnerCategory;
 use App\Portal\ValueObject\PartnerLinkState;
 use App\Portal\ValueObject\PartnerStatus;
@@ -61,6 +62,8 @@ final class VocabularyChecksTest extends KernelTestCase
         yield 'audit actor type' => ['chk_admin_audit_log_actor_type', AuditActorType::class];
         yield 'portal venue access status' => ['chk_portal_venue_access_status', PortalVenueAccessStatus::class];
         yield 'portal submission status' => ['chk_portal_submissions_status', SubmissionStatus::class];
+        yield 'portal submission screen' => ['chk_portal_submissions_current_screen', EntryScreen::class];
+        yield 'portal entry draft screen' => ['chk_portal_entry_drafts_current_screen', EntryScreen::class];
         yield 'region type' => ['chk_regions_type', RegionType::class];
         yield 'venue region source' => ['chk_venue_regions_source', VenueRegionSource::class];
         yield 'landing page type' => ['chk_landing_pages_type', LandingPageType::class];
