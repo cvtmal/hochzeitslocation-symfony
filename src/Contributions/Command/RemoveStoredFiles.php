@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contributions\Command;
 
 /**
- * Delete bytes whose row is gone. Dispatched with DispatchAfterCurrentBusStamp, so it runs only after the
+ * Delete bytes whose row is gone or marked deleted. Dispatched with DispatchAfterCurrentBusStamp, so it runs only after the
  * transaction committed.
  */
 final readonly class RemoveStoredFiles

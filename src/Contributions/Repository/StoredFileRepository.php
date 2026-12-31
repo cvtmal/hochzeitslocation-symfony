@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Contributions\Repository;
 
 use App\Contributions\Entity\StoredFile;
+use App\Contributions\Entity\Submission;
 use App\Contributions\ValueObject\FileKind;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Uuid;
 
@@ -63,6 +66,46 @@ class StoredFileRepository extends ServiceEntityRepository
         \assert(\is_array($row) && is_numeric($row['photos']) && is_numeric($row['videos']) && is_numeric($row['bytes']));
 
         return ['photos' => (int) $row['photos'], 'videos' => (int) $row['videos'], 'bytes' => (int) $row['bytes']];
+    }
+
+    /**
+     * Uploads whose last piece came before that time, of sent questionnaires too (#107).
+     *
+     * @return list<StoredFile>
+     */
+    public function unfinishedSince(\DateTimeImmutable $before): array
+    {
+        /** @var list<StoredFile> $files */
+        $files = $this->createQueryBuilder('f')
+            ->where('f.completedAt IS NULL')
+            ->andWhere('f.updatedAt < :before')
+            ->setParameter('before', $before, Types::DATETIMETZ_IMMUTABLE)
+            ->getQuery()
+            ->getResult();
+
+        return $files;
+    }
+
+    /**
+     * Complete videos, not yet deleted, of questionnaires sent before that time (#107).
+     *
+     * @return list<StoredFile>
+     */
+    public function videosSentBefore(\DateTimeImmutable $before): array
+    {
+        /** @var list<StoredFile> $files */
+        $files = $this->createQueryBuilder('f')
+            ->join(Submission::class, 's', Join::WITH, 's.invitation = f.invitation')
+            ->where('f.kind = :video')
+            ->andWhere('f.completedAt IS NOT NULL')
+            ->andWhere('f.deletedAt IS NULL')
+            ->andWhere('s.submittedAt < :before')
+            ->setParameter('video', FileKind::Video)
+            ->setParameter('before', $before, Types::DATETIMETZ_IMMUTABLE)
+            ->getQuery()
+            ->getResult();
+
+        return $files;
     }
 
     /**
