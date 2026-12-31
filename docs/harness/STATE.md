@@ -35,9 +35,9 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #98 `questionnaire-expert` | rework 1 of the review (F-M1, F-M2 by D-054, 4 minors) | c98-impl-4 | B · 8002 | 12-31 19:26 | background session; critical path; then `c98-review-2` (short), then `prland.sh`; comment file for GH-38; tell #103: the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», it needs its own text |
+| #98 `questionnaire-expert` | re-review (short), then `prland.sh` | c98-review-2 | B · 8002 | 12-31 19:33 | background session; critical path; comment file for GH-38; tell #103: the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», it needs its own text |
 | fix `fix-parallel-tests` | implement | fix-parallel-tests-impl | C · 8003 | 12-31 19:26 | background session; no outcome file, no comment |
-| (free) | next: #100 `entry-content`, research | — | D · 8004 | — | when the `main` run of `5219cf7f` (#97) is green; #101 takes the next free lane |
+| #100 `entry-content` | research | c100-research | D · 8004 | 12-31 19:33 | background session; critical path; #101 `entry-photos` takes the next free lane |
 | #96 `venue-contact-extras` | implement, segment C (phases 6–8, the last) | c96-impl-4 | A · 8001 | 12-31 19:26 | background session; then review; closes GH-43 |
 
 ## Next actions
