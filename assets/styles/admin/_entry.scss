@@ -358,6 +358,27 @@ html:has(> .entry) {
     gap: var(--a-space-2);
 }
 
+// A package: the tile is the radio, the services stand under it.
+.entry-packages {
+    display: grid;
+    gap: var(--a-space-4);
+}
+
+.entry-packages__requested {
+    margin-bottom: var(--a-space-4);
+    font-weight: 600;
+}
+
+.entry-package__contents {
+    padding: var(--a-space-3) var(--a-space-4) 0;
+    font-size: 15px;
+
+    ul {
+        margin: 0;
+        padding-left: var(--a-space-4);
+    }
+}
+
 .entry-numbers {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

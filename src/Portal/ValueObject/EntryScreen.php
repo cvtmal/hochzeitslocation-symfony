@@ -42,6 +42,7 @@ enum EntryScreen: string
         self::Style,
         self::Text,
         self::Contact,
+        self::Package,
     ];
 
     public static function firstBuiltOf(int $chapter): ?self

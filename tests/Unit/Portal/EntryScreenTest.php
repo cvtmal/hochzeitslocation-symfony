@@ -43,7 +43,8 @@ final class EntryScreenTest extends TestCase
         self::assertSame(EntryScreen::Style, EntryScreen::Photos->next());
         self::assertSame(EntryScreen::Text, EntryScreen::Style->next());
         self::assertSame(EntryScreen::Contact, EntryScreen::Text->next());
-        self::assertNull(EntryScreen::Contact->next());
+        self::assertSame(EntryScreen::Package, EntryScreen::Contact->next());
+        self::assertNull(EntryScreen::Package->next());
 
         self::assertNull(EntryScreen::Kind->previous());
         self::assertSame(EntryScreen::Kind, EntryScreen::Setting->previous());
@@ -52,7 +53,8 @@ final class EntryScreenTest extends TestCase
         self::assertSame(EntryScreen::Food, EntryScreen::Photos->previous());
         self::assertSame(EntryScreen::Photos, EntryScreen::Style->previous());
         self::assertSame(EntryScreen::Text, EntryScreen::Contact->previous());
-        self::assertSame(EntryScreen::Contact, EntryScreen::Overview->previous());
+        self::assertSame(EntryScreen::Contact, EntryScreen::Package->previous());
+        self::assertSame(EntryScreen::Package, EntryScreen::Overview->previous());
     }
 
     public function test_the_edges_of_a_chapter(): void

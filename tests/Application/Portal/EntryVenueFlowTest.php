@@ -57,7 +57,8 @@ final class EntryVenueFlowTest extends WebTestCase
         yield 'Essen' => ['essen', '/eintragen/fotos', 'dining', ['vegan']];
         yield 'Stil' => ['stil', '/eintragen/text', 'style', ['modern']];
         yield 'Text' => ['text', '/eintragen/kapitel/3', 'summary', 'Ein Haus am See.'];
-        yield 'Kontakt' => ['kontakt', '/einrichten', 'contactPerson', 'Anna Muster'];
+        yield 'Kontakt' => ['kontakt', '/eintragen/paket', 'contactPerson', 'Anna Muster'];
+        yield 'Paket' => ['paket', '/einrichten', 'package', 'free'];
     }
 
     /**
@@ -111,10 +112,8 @@ final class EntryVenueFlowTest extends WebTestCase
     {
         $location = $this->location($this->logInAsManager());
 
-        foreach (['paket', 'uebersicht'] as $screen) {
-            $this->client->request('GET', $location.'/eintragen/'.$screen);
-            self::assertResponseRedirects($location.'/einrichten', message: $screen);
-        }
+        $this->client->request('GET', $location.'/eintragen/uebersicht');
+        self::assertResponseRedirects($location.'/einrichten');
 
         $this->client->request('GET', $location.'/eintragen/nirgendwo');
         self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);

@@ -7,6 +7,7 @@ namespace App\Portal\Form;
 use App\Cms\ReadModel\VenueEdit;
 use App\Portal\ReadModel\EntryDraftView;
 use App\Portal\ValueObject\EntryScreen;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\TermGroup;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -87,6 +88,20 @@ final readonly class EntryForms
     }
 
     /**
+     * @param Package|null $requested the paid package asked for already
+     *
+     * @return FormInterface<mixed>
+     */
+    public function package(VenueEdit $edit, ?Package $requested): FormInterface
+    {
+        return $this->form(
+            EntryPackageType::class,
+            new EntryPackageData($requested ?? $edit->header->package),
+            $this->urls->generate('portal_entry_screen', ['number' => $edit->number(), 'screen' => EntryScreen::Package->value]),
+        );
+    }
+
+    /**
      * The proposal only fills the page: what the manager sends replaces it, an emptied field included.
      */
     private function text(VenueEdit $edit): EntryTextData
@@ -113,7 +128,7 @@ final readonly class EntryForms
      *
      * @return FormInterface<mixed>
      */
-    private function form(string $type, EntryScreenData $data, string $action, array $options = []): FormInterface
+    private function form(string $type, object $data, string $action, array $options = []): FormInterface
     {
         return $this->forms->createNamed(self::NAME, $type, $data, ['action' => $action, 'attr' => ['id' => self::ID, 'novalidate' => 'novalidate']] + $options);
     }

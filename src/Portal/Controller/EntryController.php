@@ -15,19 +15,23 @@ use App\Cms\VenueMediaApi;
 use App\Cms\VenuePhotoUpload;
 use App\Portal\Command\RememberEntryScreen;
 use App\Portal\Form\EntryForms;
+use App\Portal\Form\EntryPackageData;
 use App\Portal\Form\EntrySaver;
 use App\Portal\Form\PhotoUploadSaver;
 use App\Portal\Form\PhotoUploadType;
+use App\Portal\PackageWish;
 use App\Portal\ReadModel\SubmissionQuery;
 use App\Portal\Security\PortalIdentity;
 use App\Portal\Security\PortalVenueVoter;
 use App\Portal\ValueObject\EntryScreen;
+use App\Portal\ValueObject\PackageWishOutcome;
 use App\Portal\ValueObject\PortalFlash;
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\LocalizedRoutes;
 use App\Venues\Command\AddVenuePhoto;
 use App\Venues\Command\RemoveVenueHostsPhoto;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,6 +41,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The entry flow on a location that exists (#97): the bare URL goes on where the manager stopped. A screen that is not
@@ -57,6 +62,8 @@ final class EntryController extends AbstractController
         private readonly HostsPhotoForms $hostsPhoto,
         private readonly RateLimiterFactoryInterface $portalUploadLimiter,
         private readonly MessageBusInterface $commandBus,
+        private readonly PackageWish $wish,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -102,6 +109,10 @@ final class EntryController extends AbstractController
         }
         if (!$screen->isBuilt()) {
             return $this->redirect($this->wizardUrl($number));
+        }
+
+        if (EntryScreen::Package === $screen) {
+            return $this->package($request, $edit, $identity);
         }
 
         $form = $this->forms->forVenue($screen, $edit, $identity->email());
@@ -175,6 +186,42 @@ final class EntryController extends AbstractController
         return $this->goOn($number, $screen, $leaves);
     }
 
+    private function package(Request $request, VenueEdit $edit, PortalIdentity $identity): Response
+    {
+        $screen = EntryScreen::Package;
+        $requested = $this->submissions->find($edit->header->id)?->requestedPackage;
+        $form = $this->forms->package($edit, $requested);
+        if (!$request->isMethod(Request::METHOD_POST)) {
+            return $this->page($screen, $edit, $form);
+        }
+
+        $form->handleRequest($request);
+        $data = $form->getData();
+        if (!$form->isSubmitted() || !$form->isValid() || !$data instanceof EntryPackageData || null === $data->package) {
+            return $this->page($screen, $edit, $form, Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $outcome = $this->wish->request($edit, $requested, $data->package, $identity->id());
+        $refusal = match ($outcome) {
+            PackageWishOutcome::RateLimited => ['offer.form.error.rate_limited', Response::HTTP_TOO_MANY_REQUESTS],
+            PackageWishOutcome::NotSent => ['offer.form.error.not_sent', Response::HTTP_SERVICE_UNAVAILABLE],
+            default => null,
+        };
+        if (null !== $refusal) {
+            $form->addError(new FormError($this->translator->trans($refusal[0], [], 'portal')));
+
+            return $this->page($screen, $edit, $form, $refusal[1]);
+        }
+
+        $leaves = $request->request->has('beenden');
+        $this->commandBus->dispatch(new RememberEntryScreen($edit->number(), $leaves ? $screen : $screen->next()));
+        if (PackageWishOutcome::Sent === $outcome) {
+            $this->addFlash('success', PortalFlash::message('entry.flash.package_requested'));
+        }
+
+        return $this->goOn($edit->number(), $screen, $leaves);
+    }
+
     /**
      * @param FormInterface<mixed> $form
      */
@@ -229,6 +276,7 @@ final class EntryController extends AbstractController
         $context = match ($screen) {
             EntryScreen::Photos => $this->photoContext($edit, $upload ?? $this->createForm(PhotoUploadType::class)),
             EntryScreen::Contact => ['hosts_photo' => $edit->hostsPhoto],
+            EntryScreen::Package => ['requested' => $this->submissions->find($edit->header->id)?->requestedPackage],
             default => [],
         };
 

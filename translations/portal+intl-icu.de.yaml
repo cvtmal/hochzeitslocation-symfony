@@ -153,6 +153,7 @@ entry:
     progress: 'Schritt {chapter} von 3, zu {percent} % ausgefüllt'
     flash:
         saved: Gespeichert. Du kannst später genau hier weitermachen.
+        package_requested: Danke für deine Anfrage. Unser Team meldet sich bei dir.
     overview:
         resume: Weiter eintragen
         unnamed: Noch ohne Namen
@@ -218,6 +219,10 @@ entry:
                 add: Foto hinzufügen
                 replace: Foto ersetzen
                 remove: Foto entfernen
+        package:
+            question: Welches Paket passt zu dir?
+            hint: Du kannst jederzeit wechseln. Bei Standard und Premium meldet sich unser Team bei dir, bis dahin bleibt dein Eintrag, wie er ist.
+            requested: 'Deine Anfrage für {package} ist bei uns. Unser Team meldet sich bei dir.'
     # The proposed text (R-79). The Stil words stand after a colon because three of them cannot be inflected.
     proposal:
         kind: '{kind, select, villa {eine {label}} special {eine besondere Hochzeitslocation} none {eine Hochzeitslocation} other {ein {label}}}'
@@ -240,6 +245,7 @@ entry:
         usage: Nutzung
         summary: Kurztext
         hosts_photo: Foto
+        package: Paket
         salutation: Anrede
         contact_person: Ansprechperson
         inquiry_email: E-Mail
