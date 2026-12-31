@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 13
 - **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) written and reviewed on 2026-12-31; no cycle started. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
-- **Wave in progress:** W0 of the third plan, started 2026-12-31 13:0x by CTO-13.
+- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03. Landed: #93 (`b128e66`), #90 (`00390b62`). In review and landing: #89, #95, `fix-backup-restore`. Not started: #91, #94, #88, #92.
 
 ## Mechanics
 
@@ -42,17 +42,16 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 ## Next actions
 
-Written on 2026-12-31 by the session that wrote the third plan, on the owner's word. The next CTO is a successor (generation 13), not a bootstrap: the plan, the scope and the reference files are committed.
+Written by CTO-13 at its handover, 2026-12-31 about 16:25. Every phase runs as a background session, so all of them outlive the CTO; adopt them from the board. Helpers in the main checkout under `.rpi-tracking/cto/` (git-ignored; each explains itself in its first lines): `spawn.sh`, `watch.sh`, `stop.sh`, `initlane.sh`, `ci.sh`, `landturn.sh`.
 
-1. Read `docs/rpi-cycles.md` from the top to the end of **Settled decisions**. It is a new plan: cycles #88–#109, gates G17–G21, settled decisions S26–S31 are new, and S25, S26 and S31 bind every cycle whatever L-4 says.
-2. The engine is 1.1.0 (it was 1.0.0 in the last run): run the preflight of the playbook §3 again and correct § Mechanics.
-3. Clear the board below: all four lanes are free. The directories under `.claude/worktrees/` that `harness status` lists as "unregistered" are the owner's and the guest contributor's: never open, sync or close them.
-   **First free lane: `fix-backup-restore` (D-048, O-13), starts at Plan.**
-4. Start W0, critical path first: #95 `invitations`, #90 `venue-capacity-food`, #89 `meta-description`, #93 `zentralschweiz`; then, in freed lanes, #91, #94, #88, #92.
-5. After every landing: post the cycle's comment files with `gh issue comment <n> --body-file docs/outcomes/comments/<nn>-gh-<n>.md` and close an issue when the table of S26 says so. The allow rule `Bash(gh issue *)` is in `.claude/settings.json`.
-6. G18 (#94): tell the teammate whether the main checkout's database holds the real venues.
-7. Direct pushes to `main` pass the ruleset "main: pull request with green checks" only for the admin account: keep `gh` on `cvtmal` (G1).
-8. No harness session deploys in this run (`docs/rpi-cycles.md` § Important, S31).
+1. Work on harness files in `.claude/worktrees/cto-harness` (detached at `origin/main`): commit there, `git push origin HEAD:main`, then `git -C <main checkout> pull --ff-only`. Push only when no landing runs (L-10); a dirty main checkout makes every `harness land` exit 8.
+2. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 200` in the background for each session on the board. If its report file already exists, `watch.sh` prints it at once.
+3. Three reviews are landing and do not know L-10: `c89-review`, `c95-review`, `fix-backup-restore-review`. Each may have to repeat its gates (35 minutes) because `main` moved; `harness land` gives up after three tries, then start a `-review-2` with "The review is written and Complete: do only the landing". **The backup fix comes first: on `main` before 05:00 on 2027-01-01.**
+4. After each landing: read the report, `stop.sh`, pull the main checkout, `docker compose -p <slug> down -v`, `harness lane close <slug>`, overview row to `✅ Done`, read the comment file and post it (`gh issue comment <n> --body-file …`), `ci.sh <sha>` in the background, refill the lane only when green. #89 closes GH-44 (`gh issue close 44`). #95 only comments on GH-38. The fix lane has no comment and no overview row.
+5. Lane C is free: wait for the green run of `00390b62` (`ci.sh 00390b62`), then open #91 `map-premium` (Research). Then #94 `home-tile-photos` (Research), #88 `badge-labels` (Plan), #92 `inquiry-prefill` (Plan). On 12-31 Sickyjackson's pull requests #52 to #54 changed the home page (new illustrations on the kind tiles, tile rows): tell #91 and #94 to read the page as it is now. #94: no real venues here, it lands without configured photos (O-14).
+6. #96 needs only #90 and may take a lane at once. #97 needs #89 and #90, #98 and #99 need #95: once those have landed they are the critical path and go before the small W0 cycles that have not started.
+7. After the nightly backup (04:17 UTC, GitHub often starts it hours later): `gh run list --workflow Backup --limit 1`. Expected without the owner's secret: the restore step is green and "Encrypt the dump" fails. If the restore step fails again, another Neon-only statement is behind it: a second fix lane. Never start that workflow, and never let a plain dump be uploaded (D-048, O-13).
+8. A session or branch that the board does not list (`regionen-hero`, `fix-pr-55-review-findings`, `brag-refresh`, …) belongs to the owner or a contributor: leave it alone. No harness session deploys (S31).
 
 ## Mentor updates waiting
 
@@ -131,4 +130,4 @@ CTO-9 active since 2026-12-13 08:02 · model Opus 5.5 (checked) · handed over 1
 CTO-10 active since 2026-12-13 11:46 · model Opus 5.5 (checked) · handed over 14:2x at 210k · landed #76 `landing-admin` (`f985df9`), #78 `filter-set` (`da13f24`), #77 `profile-prices-content` (`a18f033`) (in flight, all as background sessions: #80 review, #81 implement 1)
 CTO-11 active since 2026-12-13 14:35 · model Opus 5.5 (checked) · handed over 20:0x at 195k · landed #80 `guides` (`8952620`), #81 `curated-list` (`8e2c999`), #79 `form-ausstattung` (`b29da46`) (in flight as a background session: #83 implement segment 3)
 CTO-12 active since 2026-12-13 20:14 · model Opus 5.5 (checked) · finished the plan 2026-12-14 02:55 at 207k · landed #83 `form-cleanup` (`5689f65`), #85 `geo-auto` (`3e774ca`), #86 `konto-form` (`a7912e2`); all CI green
-CTO-13 active since 2026-12-31 13:03 · model Opus 5.6 (checked)
+CTO-13 active since 2026-12-31 13:03 · model Opus 5.6 (checked) · handed over 16:25 at 232k · landed #93 `zentralschweiz` (`b128e66`), #90 `venue-capacity-food` (`00390b62`) (in flight, all as background sessions: the review and landing of #89, #95 and `fix-backup-restore`)
