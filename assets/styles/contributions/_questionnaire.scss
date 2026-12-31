@@ -170,6 +170,7 @@
 .questionnaire__file {
     display: grid;
     gap: var(--space-8);
+    align-content: start;
     justify-items: start;
     min-width: 0;
 }

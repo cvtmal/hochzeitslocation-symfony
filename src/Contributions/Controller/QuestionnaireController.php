@@ -90,6 +90,8 @@ final class QuestionnaireController extends AbstractController
         }
 
         $form = $this->createForm(QuestionnaireStepType::class, $this->stepAnswers->toForm($current, $answers), [
+            // Without it the form posts to the page's own address, and a browser carries its `#dateien` on to the next steps.
+            'action' => $this->generateUrl('invitation_step', ['token' => $token, 'step' => $step]),
             'step' => $current,
             'answers' => $answers,
             'with_back' => $step > 1,
