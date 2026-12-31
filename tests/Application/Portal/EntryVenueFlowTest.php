@@ -56,7 +56,8 @@ final class EntryVenueFlowTest extends WebTestCase
         yield 'Ausstattung' => ['ausstattung', '/eintragen/essen', 'amenity', ['parking']];
         yield 'Essen' => ['essen', '/eintragen/fotos', 'dining', ['vegan']];
         yield 'Stil' => ['stil', '/eintragen/text', 'style', ['modern']];
-        yield 'Text' => ['text', '/einrichten', 'summary', 'Ein Haus am See.'];
+        yield 'Text' => ['text', '/eintragen/kapitel/3', 'summary', 'Ein Haus am See.'];
+        yield 'Kontakt' => ['kontakt', '/einrichten', 'contactPerson', 'Anna Muster'];
     }
 
     /**
@@ -85,7 +86,7 @@ final class EntryVenueFlowTest extends WebTestCase
 
         // A chapter page is not remembered, and behind the last built screen the wizard goes on.
         $this->client->request('GET', $location.'/eintragen');
-        self::assertResponseRedirects($location.('gaeste' === $screen ? '/eintragen/trauung' : $next));
+        self::assertResponseRedirects($location.(['gaeste' => '/eintragen/trauung', 'text' => '/eintragen/kontakt'][$screen] ?? $next));
     }
 
     public function test_the_chapter_pages_lead_back_to_the_last_screen_and_on_to_the_next(): void
@@ -94,7 +95,7 @@ final class EntryVenueFlowTest extends WebTestCase
 
         $pages = [
             2 => ['Zeig, was deine Location besonders macht', '/eintragen/gaeste', '/eintragen/trauung'],
-            3 => ['Prüfen und veröffentlichen', '/eintragen/text', '/einrichten'],
+            3 => ['Prüfen und veröffentlichen', '/eintragen/text', '/eintragen/kontakt'],
         ];
         foreach ($pages as $chapter => [$title, $back, $next]) {
             $page = $this->open($location.'/eintragen/kapitel/'.$chapter);
@@ -110,7 +111,7 @@ final class EntryVenueFlowTest extends WebTestCase
     {
         $location = $this->location($this->logInAsManager());
 
-        foreach (['kontakt', 'uebersicht'] as $screen) {
+        foreach (['paket', 'uebersicht'] as $screen) {
             $this->client->request('GET', $location.'/eintragen/'.$screen);
             self::assertResponseRedirects($location.'/einrichten', message: $screen);
         }
@@ -131,7 +132,7 @@ final class EntryVenueFlowTest extends WebTestCase
         }
 
         $this->press($page, self::NEXT, ['summary' => '']);
-        self::assertResponseRedirects($location.'/einrichten', Response::HTTP_SEE_OTHER);
+        self::assertResponseRedirects($location.'/eintragen/kapitel/3', Response::HTTP_SEE_OTHER);
     }
 
     public function test_a_fourth_stil_word_is_refused_and_the_ticks_stay(): void

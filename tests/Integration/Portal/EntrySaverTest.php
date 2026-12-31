@@ -8,6 +8,7 @@ use App\Cms\Form\ChangedFields;
 use App\Cms\Form\VenueAddressData;
 use App\Cms\Form\VenueBasicsData;
 use App\Cms\Form\VenueCardData;
+use App\Cms\Form\VenueContactData;
 use App\Cms\Form\VenueTermsData;
 use App\Cms\Form\VenueTextsData;
 use App\Cms\Form\VenueWeddingData;
@@ -21,6 +22,8 @@ use App\Portal\Command\StartEntry;
 use App\Portal\Entity\PortalUser;
 use App\Portal\Form\EntryAddressData;
 use App\Portal\Form\EntryAddressType;
+use App\Portal\Form\EntryContactData;
+use App\Portal\Form\EntryContactType;
 use App\Portal\Form\EntryGuestsData;
 use App\Portal\Form\EntryGuestsType;
 use App\Portal\Form\EntryKindData;
@@ -42,6 +45,7 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Tests\Support\Http\SwisstopoSearchResponses;
 use App\Venues\TownResolver;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueKind;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -71,6 +75,7 @@ final class EntrySaverTest extends KernelTestCase
         'infrastructure' => ['wifi'],
     ];
     private const string SUMMARY = 'Eine Villa am See.';
+    private const array CONTACT = ['salutation' => 'ms', 'contactPerson' => 'Anna Muster', 'inquiryEmail' => 'feste@example.com', 'phone' => '+41 44 123 45 67', 'website' => 'https://seehaus.example'];
     private const string TWIN_ID = '01990000-0000-7000-8000-000000000097';
 
     /**
@@ -189,6 +194,7 @@ final class EntrySaverTest extends KernelTestCase
         yield 'nothing: Essen' => self::chips(['dining' => ['vegan']], [], TermGroup::Dining);
         yield 'nothing: Stil' => self::chips(['style' => ['romantic', 'elegant']], [], TermGroup::Style);
         yield 'nothing: Text' => [EntryTextType::class, EntryTextData::class, ['summary' => self::SUMMARY], []];
+        yield 'nothing: Kontakt' => [EntryContactType::class, EntryContactData::class, self::CONTACT, []];
     }
 
     /**
@@ -220,7 +226,7 @@ final class EntrySaverTest extends KernelTestCase
         self::assertSame(VenueCardSaveOutcome::Saved, $outcome);
         $after = $this->edit($before->header->number);
         $changed = [];
-        foreach ([VenueBasicsData::class, VenueAddressData::class, VenueTermsData::class, VenueWeddingData::class, VenueTextsData::class] as $card) {
+        foreach ([VenueBasicsData::class, VenueAddressData::class, VenueTermsData::class, VenueWeddingData::class, VenueTextsData::class, VenueContactData::class] as $card) {
             $changed = [...$changed, ...ChangedFields::between($card::from($before), $card::from($after))];
         }
         self::assertEqualsCanonicalizing($expected, $changed);
@@ -375,6 +381,14 @@ final class EntrySaverTest extends KernelTestCase
         $texts->texts['de']->summary = self::SUMMARY;
         $texts->texts['de']->description = 'Die Villa steht seit 1890 am See.';
         $this->change($number, $texts);
+        $contact = VenueContactData::from($this->edit($number));
+        $contact->salutation = ContactSalutation::Ms;
+        $contact->contactPerson = self::CONTACT['contactPerson'];
+        $contact->inquiryEmail = self::CONTACT['inquiryEmail'];
+        $contact->phone = '+41441234567';
+        $contact->website = self::CONTACT['website'];
+        $contact->instagram = 'https://www.instagram.com/seehaus/';
+        $this->change($number, $contact);
 
         return $this->edit($number);
     }

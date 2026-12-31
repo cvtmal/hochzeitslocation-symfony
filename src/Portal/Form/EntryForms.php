@@ -55,9 +55,11 @@ final readonly class EntryForms
     }
 
     /**
+     * @param string $accountEmail what the inquiry address starts with while the location has none
+     *
      * @return FormInterface<mixed>
      */
-    public function forVenue(EntryScreen $screen, VenueEdit $edit): FormInterface
+    public function forVenue(EntryScreen $screen, VenueEdit $edit, string $accountEmail): FormInterface
     {
         [$data, $type] = match ($screen) {
             EntryScreen::Kind => [EntryKindData::fromVenue($edit), EntryKindType::class],
@@ -70,6 +72,7 @@ final readonly class EntryForms
             EntryScreen::Photos => [EntryPhotosData::fromVenue($edit), FormType::class],
             EntryScreen::Style => [EntryTermsData::fromVenue($edit), EntryTermsType::class],
             EntryScreen::Text => [$this->text($edit), EntryTextType::class],
+            EntryScreen::Contact => [self::contact($edit, $accountEmail), EntryContactType::class],
             default => throw new \LogicException(\sprintf('The screen "%s" is not built.', $screen->value)),
         };
 
@@ -92,6 +95,14 @@ final readonly class EntryForms
         if ('' === trim($data->summary ?? '')) {
             $data->summary = $this->proposal->forVenue($edit);
         }
+
+        return $data;
+    }
+
+    private static function contact(VenueEdit $edit, string $accountEmail): EntryContactData
+    {
+        $data = EntryContactData::fromVenue($edit);
+        $data->inquiryEmail ??= $accountEmail;
 
         return $data;
     }

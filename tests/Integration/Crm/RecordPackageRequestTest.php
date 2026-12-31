@@ -13,6 +13,7 @@ use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
 use App\Factory\ContactFactory;
 use App\Factory\VenueFactory;
+use App\Portal\Event\LocationSubmitted;
 use App\Portal\Event\PackageRequested;
 use App\Portal\Event\PortalEvents;
 use App\Shared\Uid\EntityId;
@@ -28,8 +29,8 @@ use Zenstruck\Foundry\Test\Factories;
 /**
  * #67 D10: a package request from the price page reaches the CRM through the real listener and bus. It lands on the
  * Location that knows the address, else on a new one from the one Eintrag that answers inquiries under it, else on a
- * new one by hand. There it is a `package_request` entry nobody on staff wrote and a task to answer it, due two days
- * on by Zurich's calendar.
+ * new one by hand. A request from the entry flow names its venue and lands on that venue's Location (#104). There it is
+ * a `package_request` entry nobody on staff wrote and a task to answer it, due two days on by Zurich's calendar.
  */
 final class RecordPackageRequestTest extends KernelTestCase
 {
@@ -106,6 +107,45 @@ final class RecordPackageRequestTest extends KernelTestCase
         );
         self::assertSame([$companyId], $this->connection->fetchFirstColumn('SELECT company_id FROM crm_tasks'));
         self::assertSame([CreateCompany::class], $this->connection->fetchFirstColumn('SELECT command FROM admin_audit_log'));
+    }
+
+    public function test_a_request_with_a_venue_goes_to_the_company_of_that_venue_not_to_the_oldest_with_the_address(): void
+    {
+        $this->admin();
+        $oldest = $this->companyWithEmail('info@seeblick.example.ch');
+        $this->connection->executeStatement("UPDATE crm_companies SET created_at = '2026-01-01 00:00:00+00' WHERE id = ?", [$oldest->id()]);
+        $venue = $this->venueWithInquiryEmail('Seeblick Scheune', 'info@seeblick.example.ch');
+        $company = CompanyFactory::new()->withVenue($venue)->create();
+        $requestId = EntityId::generate();
+
+        $this->publishes($this->event($requestId, venueId: $venue->id()));
+
+        self::assertSame(2, $this->rows('SELECT count(*) FROM crm_companies'));
+        self::assertSame([$company->id()], $this->connection->fetchFirstColumn('SELECT company_id FROM crm_activity_companies WHERE activity_id = ?', [$requestId]));
+        self::assertSame([$company->id()], $this->connection->fetchFirstColumn('SELECT company_id FROM crm_tasks'));
+        self::assertSame(0, $this->rows('SELECT count(*) FROM admin_audit_log'));
+    }
+
+    public function test_a_request_with_an_unlinked_venue_creates_its_company_once(): void
+    {
+        $this->admin();
+        $known = $this->companyWithEmail('info@seeblick.example.ch');
+        $venue = $this->venueWithInquiryEmail('Seeblick Scheune', 'info@seeblick.example.ch');
+        $requestId = EntityId::generate();
+
+        $this->publishes($this->event($requestId, venueId: $venue->id()));
+        $this->events()->locationSubmitted(new LocationSubmitted($venue->id(), $venue->name(), 'info@seeblick.example.ch', 'Petra', 'Keller', null));
+
+        $created = $this->connection->fetchAllAssociative('SELECT id, name, venue_id FROM crm_companies WHERE id <> ?', [$known->id()]);
+        self::assertCount(1, $created);
+        $companyId = $created[0]['id'];
+        self::assertIsString($companyId);
+        self::assertSame(['id' => $companyId, 'name' => 'Seeblick Scheune', 'venue_id' => $venue->id()], $created[0]);
+        self::assertSame([$companyId], $this->connection->fetchFirstColumn('SELECT company_id FROM crm_activity_companies WHERE activity_id = ?', [$requestId]));
+        self::assertSame([$companyId], $this->connection->fetchFirstColumn('SELECT company_id FROM crm_tasks'));
+        // The entry of the request and the one of the submitted location.
+        self::assertSame([$companyId, $companyId], $this->connection->fetchFirstColumn('SELECT company_id FROM crm_activity_companies'));
+        self::assertSame([CreateCompanyForVenue::class], $this->connection->fetchFirstColumn('SELECT command FROM admin_audit_log'));
     }
 
     public function test_the_entry_is_a_package_request_nobody_wrote_with_the_package_in_the_title_and_the_message_in_the_body(): void
@@ -216,10 +256,15 @@ final class RecordPackageRequestTest extends KernelTestCase
 
     private function publishes(PackageRequested $event): void
     {
+        $this->events()->packageRequested($event);
+    }
+
+    private function events(): PortalEvents
+    {
         $dispatcher = self::getContainer()->get('event_dispatcher');
         self::assertInstanceOf(EventDispatcherInterface::class, $dispatcher);
 
-        (new PortalEvents($dispatcher, new NullLogger()))->packageRequested($event);
+        return new PortalEvents($dispatcher, new NullLogger());
     }
 
     private function event(
@@ -229,8 +274,9 @@ final class RecordPackageRequestTest extends KernelTestCase
         ?string $phone = '044 123 45 67',
         Package $package = Package::Standard,
         ?string $message = 'Wir haben zwei Säle.',
+        ?string $venueId = null,
     ): PackageRequested {
-        return new PackageRequested($requestId ?? EntityId::generate(), 'Petra Keller', $location, $email, $phone, $package, $message);
+        return new PackageRequested($requestId ?? EntityId::generate(), 'Petra Keller', $location, $email, $phone, $package, $message, $venueId);
     }
 
     /**

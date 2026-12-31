@@ -1,0 +1,44 @@
+{# Context beside the layout's: hosts_photo (`Media\ValueObject\Picture` or null). #}
+{% extends 'portal/entry/_layout.html.twig' %}
+
+{% block question %}{{ 'entry.screen.contact.question'|trans({}, 'portal') }}{% endblock %}
+{% block hint %}{{ 'entry.screen.contact.hint'|trans({}, 'portal') }}{% endblock %}
+
+{% block screen %}
+    <section class="entry-host" aria-labelledby="entry-host-title">
+        {% if hosts_photo %}
+            {{ venue_picture(hosts_photo, sizes: '88px', widths: [360], class: 'entry-host__photo') }}
+        {% endif %}
+        <div class="entry-host__body">
+            <h2 class="entry-host__title" id="entry-host-title">{{ 'entry.screen.contact.photo.title'|trans({}, 'portal') }} <span class="entry-host__note">{{ 'entry.screen.contact.photo.optional'|trans({}, 'portal') }}</span></h2>
+            <p>{{ 'entry.screen.contact.photo.text'|trans({}, 'portal') }}</p>
+            {{ form_row(form.file) }}
+            <div class="entry-host__actions">
+                {{ include('admin/components/_button.html.twig', {
+                    label: (hosts_photo ? 'entry.screen.contact.photo.replace' : 'entry.screen.contact.photo.add')|trans({}, 'portal'),
+                    type: 'submit',
+                    attributes: {name: 'foto-hochladen', value: '1', form: 'entry-form'},
+                }, with_context = false) }}
+                {% if hosts_photo %}
+                    {{ include('admin/components/_button.html.twig', {
+                        label: 'entry.screen.contact.photo.remove'|trans({}, 'portal'),
+                        variant: 'ghost',
+                        type: 'submit',
+                        attributes: {name: 'foto-entfernen', value: '1', form: 'entry-form'},
+                    }, with_context = false) }}
+                {% endif %}
+            </div>
+        </div>
+    </section>
+    <div class="entry-box">
+        {{ form_row(form.salutation) }}
+        {{ form_row(form.contactPerson) }}
+        {{ form_row(form.inquiryEmail) }}
+        {{ form_row(form.phone) }}
+        {{ form_row(form.website) }}
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script type="module" src="{{ asset('js/admin/file-limit.js') }}"></script>
+{% endblock %}

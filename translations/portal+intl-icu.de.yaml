@@ -207,6 +207,17 @@ entry:
         text:
             question: Dein Text
             hint: Ein bis zwei Sätze, die Paare zuerst lesen. Ändere alles, wie du willst.
+        contact:
+            question: Wer sind die Gastgeber?
+            hint: Anfragen von Paaren gehen direkt an diese Adresse, ohne Umweg über uns.
+            photo:
+                title: Foto von dir oder deinem Team
+                optional: freiwillig
+                text: Paare feiern lieber bei Menschen, die sie schon ein wenig kennen. Ein Foto der Gastgeber macht dein Profil persönlicher und schafft Vertrauen, noch vor dem ersten Gespräch.
+                help: 'JPEG, PNG oder WebP, höchstens 10 MB.'
+                add: Foto hinzufügen
+                replace: Foto ersetzen
+                remove: Foto entfernen
     # The proposed text (R-79). The Stil words stand after a colon because three of them cannot be inflected.
     proposal:
         kind: '{kind, select, villa {eine {label}} special {eine besondere Hochzeitslocation} none {eine Hochzeitslocation} other {ein {label}}}'
@@ -228,8 +239,15 @@ entry:
         capacity_max: Höchstens
         usage: Nutzung
         summary: Kurztext
+        hosts_photo: Foto
+        salutation: Anrede
+        contact_person: Ansprechperson
+        inquiry_email: E-Mail
+        phone: Telefon
+        website: Website (wenn vorhanden)
     placeholder:
         canton: Bitte wählen
+        salutation: Keine Angabe
         usage: Keine Angabe
 onboarding:
     new:

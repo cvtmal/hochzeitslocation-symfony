@@ -317,6 +317,47 @@ html:has(> .entry) {
     }
 }
 
+// The hosts' photo above their contact details.
+.entry-host {
+    display: flex;
+    gap: var(--a-space-5);
+    align-items: flex-start;
+    margin-bottom: var(--a-space-5);
+    padding: var(--a-space-5);
+    border: 1px solid var(--a-line);
+    border-radius: 14px;
+}
+
+.entry-host__photo {
+    flex: none;
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.entry-host__body {
+    display: grid;
+    gap: var(--a-space-3);
+    min-width: 0;
+}
+
+.entry-host__title {
+    font-size: 17px;
+}
+
+.entry-host__note {
+    color: var(--a-muted);
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.entry-host__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--a-space-2);
+}
+
 .entry-numbers {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

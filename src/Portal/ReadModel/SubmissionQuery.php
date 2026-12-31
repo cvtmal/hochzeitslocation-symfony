@@ -6,6 +6,7 @@ namespace App\Portal\ReadModel;
 
 use App\Portal\ValueObject\EntryScreen;
 use App\Portal\ValueObject\SubmissionStatus;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
@@ -20,13 +21,17 @@ final readonly class SubmissionQuery
 
     public function find(string $venueId): ?SubmissionState
     {
-        $row = $this->connection->fetchAssociative('SELECT status, reject_reason FROM portal_submissions WHERE venue_id = ?', [$venueId]);
+        $row = $this->connection->fetchAssociative('SELECT status, reject_reason, requested_package FROM portal_submissions WHERE venue_id = ?', [$venueId]);
 
         if (false === $row) {
             return null;
         }
 
-        return new SubmissionState(SubmissionStatus::from((string) $row['status']), null === $row['reject_reason'] ? null : (string) $row['reject_reason']);
+        return new SubmissionState(
+            SubmissionStatus::from((string) $row['status']),
+            null === $row['reject_reason'] ? null : (string) $row['reject_reason'],
+            null === $row['requested_package'] ? null : Package::from((string) $row['requested_package']),
+        );
     }
 
     /**

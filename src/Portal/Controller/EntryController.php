@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Portal\Controller;
 
+use App\Cms\Form\HostsPhotoForms;
 use App\Cms\Form\PhotoAltData;
 use App\Cms\ReadModel\VenueEdit;
 use App\Cms\ReadModel\VenueEditQuery;
@@ -12,6 +13,7 @@ use App\Cms\ValueObject\VenueCardSaveOutcome;
 use App\Cms\ValueObject\VenueNumber;
 use App\Cms\VenueMediaApi;
 use App\Cms\VenuePhotoUpload;
+use App\Portal\Command\RememberEntryScreen;
 use App\Portal\Form\EntryForms;
 use App\Portal\Form\EntrySaver;
 use App\Portal\Form\PhotoUploadSaver;
@@ -24,11 +26,14 @@ use App\Portal\ValueObject\PortalFlash;
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\LocalizedRoutes;
 use App\Venues\Command\AddVenuePhoto;
+use App\Venues\Command\RemoveVenueHostsPhoto;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -49,6 +54,9 @@ final class EntryController extends AbstractController
         private readonly VenuePhotosQuery $photos,
         private readonly EnabledLocale $locales,
         private readonly PhotoUploadSaver $uploads,
+        private readonly HostsPhotoForms $hostsPhoto,
+        private readonly RateLimiterFactoryInterface $portalUploadLimiter,
+        private readonly MessageBusInterface $commandBus,
     ) {
     }
 
@@ -96,7 +104,7 @@ final class EntryController extends AbstractController
             return $this->redirect($this->wizardUrl($number));
         }
 
-        $form = $this->forms->forVenue($screen, $edit);
+        $form = $this->forms->forVenue($screen, $edit, $identity->email());
         if (!$request->isMethod(Request::METHOD_POST)) {
             return $this->page($screen, $edit, $form);
         }
@@ -113,12 +121,70 @@ final class EntryController extends AbstractController
         }
 
         $form->handleRequest($request);
+        if (EntryScreen::Contact === $screen) {
+            return $this->contact($request, $edit, $form, $identity);
+        }
+
         $leaves = $request->request->has('beenden');
         $outcome = $this->saver->intoVenue($form, $edit, $leaves ? $screen : $screen->next());
         if (VenueCardSaveOutcome::Saved !== $outcome) {
-            return $this->page($screen, $edit, $form, VenueCardSaveOutcome::Stale === $outcome ? Response::HTTP_CONFLICT : Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->refused($screen, $edit, $form, $outcome);
         }
 
+        return $this->goOn($number, $screen, $leaves);
+    }
+
+    /**
+     * The fields and the hosts' photo travel in one form. The fields are saved first, because saving the photo changes
+     * the token they carry; until the photo is in, the entry resumes here.
+     *
+     * @param FormInterface<mixed> $form the handled form
+     */
+    private function contact(Request $request, VenueEdit $edit, FormInterface $form, PortalIdentity $identity): Response
+    {
+        $screen = EntryScreen::Contact;
+        $number = $edit->number();
+        $removes = $request->request->has('foto-entfernen');
+        $stays = $removes || $request->request->has('foto-hochladen');
+        $leaves = $request->request->has('beenden');
+        $uploads = !$removes && null !== $form->get('file')->getData();
+
+        if ($uploads && !$this->portalUploadLimiter->create($identity->id())->consume()->isAccepted()) {
+            $this->hostsPhoto->refuse($form, 'portal.photo.rate_limited');
+
+            return $this->page($screen, $edit, $form, Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $outcome = $this->saver->intoVenue($form, $edit, $uploads || $stays || $leaves ? $screen : $screen->next());
+        if (VenueCardSaveOutcome::Saved !== $outcome) {
+            return $this->refused($screen, $edit, $form, $outcome);
+        }
+        if ($uploads && !$this->hostsPhoto->save($form, $number)) {
+            return $this->page($screen, $edit, $form, Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        if ($removes) {
+            $this->commandBus->dispatch(new RemoveVenueHostsPhoto($number));
+        }
+        if ($stays) {
+            return $this->redirect($this->screenUrl($number, $screen), Response::HTTP_SEE_OTHER);
+        }
+        if ($uploads && !$leaves) {
+            $this->commandBus->dispatch(new RememberEntryScreen($number, $screen->next()));
+        }
+
+        return $this->goOn($number, $screen, $leaves);
+    }
+
+    /**
+     * @param FormInterface<mixed> $form
+     */
+    private function refused(EntryScreen $screen, VenueEdit $edit, FormInterface $form, VenueCardSaveOutcome $outcome): Response
+    {
+        return $this->page($screen, $edit, $form, VenueCardSaveOutcome::Stale === $outcome ? Response::HTTP_CONFLICT : Response::HTTP_UNPROCESSABLE_ENTITY);
+    }
+
+    private function goOn(int $number, EntryScreen $screen, bool $leaves): RedirectResponse
+    {
         if ($leaves) {
             $this->addFlash('success', PortalFlash::message('entry.flash.saved'));
 
@@ -160,12 +226,18 @@ final class EntryController extends AbstractController
      */
     private function page(EntryScreen $screen, VenueEdit $edit, FormInterface $form, int $status = Response::HTTP_OK, ?FormInterface $upload = null): Response
     {
+        $context = match ($screen) {
+            EntryScreen::Photos => $this->photoContext($edit, $upload ?? $this->createForm(PhotoUploadType::class)),
+            EntryScreen::Contact => ['hosts_photo' => $edit->hostsPhoto],
+            default => [],
+        };
+
         return $this->render('portal/entry/'.$screen->value.'.html.twig', [
             'chapter' => $screen->chapter(),
             'percent' => $screen->progress(),
             'form' => $form,
             'back_href' => $this->urlBefore($edit->number(), $screen),
-        ] + (EntryScreen::Photos === $screen ? $this->photoContext($edit, $upload ?? $this->createForm(PhotoUploadType::class)) : []), new Response(status: $status));
+        ] + $context, new Response(status: $status));
     }
 
     /**
