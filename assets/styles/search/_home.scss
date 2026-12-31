@@ -657,15 +657,6 @@
     }
 }
 
-.home-regions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-8);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
 // A row to swipe on a phone, three beside each other from md.
 .home-spotlight__list {
     display: flex;

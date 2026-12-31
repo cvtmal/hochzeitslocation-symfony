@@ -257,6 +257,8 @@ home:
                 text: 'Scheunen, Lofts, Wintergärten, Berghütten und Chalets.'
     regions:
         heading: 'Hochzeitslocations nach Region'
+        previous: 'Vorherige Regionen'
+        next: 'Weitere Regionen'
 # #52: the near-me page (In der Nähe).
 nearby:
     nav: 'In der Nähe'
