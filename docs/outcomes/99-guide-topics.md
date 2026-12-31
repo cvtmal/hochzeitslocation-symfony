@@ -33,6 +33,7 @@ The back office has an area «Themen» (`/admin/themen`) with the 21 topics of t
 
 - `TopicData::filledQuestions()` instead of the plan's `questions()`: the form would have read that method and lost the free rows.
 - `Topic` has a getter for each field: PHPStan refuses properties that are only written.
+- «Themen» is an entry of its own in the menu, directly below «Hochzeitstipps» (the menu has no levels); the topic list is not linked from the page «Hochzeitstipps» itself.
 - The browser extension was not connected, so the pages were checked in a headless Chrome driven by a script.
 
 ## Carried forward
@@ -46,6 +47,7 @@ The back office has an area «Themen» (`/admin/themen`) with the 21 topics of t
 - phpunit, the touched classes and all of `Contributions`: green, 281 tests. The full suite runs in the CI of the pull request.
 - Migration up, down and up again: green. The seeded rows equal the issue's list: 21 topics, 158 questions.
 - Headless Chrome at 390 and 1440 px: list, new, edit, invite, list and screen of the invitation. No sideways scroll and no script error. Create, add, move with an unsaved text, remove, Enter in a field, state forward and back, invite without a name, refused and accepted deletion: all as planned at both widths.
+- Review: «Speichern» pressed 14 times in headless Chrome at both widths, the first time after the dev cache was deleted: each press saved. One early run of the implementation had seen no page within 8 seconds; the first page after an emptied dev cache takes about 35 seconds, which is the likely reason.
 - `make validate-html` on six pages (the list and the screen of an invitation included): no errors.
 - `make lighthouse`: accessibility 100 and best practices 100 on the list and the edit screen; performance 84 and 98 on the dev server; SEO 54 because the back office is `noindex`.
 - Pending for a human: nothing that blocks; a look on a real phone.
