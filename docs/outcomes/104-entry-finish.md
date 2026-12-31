@@ -48,6 +48,7 @@ Chapter 3 of the entry flow in `/konto`: Gastgeber und Kontakt (with the hosts' 
 - The overview's Schema cell of #104 should name `portal_submissions` (CTO).
 - The review queue does not show the package asked for; the notice and the CRM carry it. Not scheduled.
 - The Übersicht prints the phone number as stored (`+41411234567`). Not scheduled.
+- Review, minor, not scheduled: (1) a screen of the flow carries no stale token (since #97), so a page left open overwrites its own fields where the wizard answered 409; (2) five assertions of the old wizard tests are weaker or gone, though the behaviour was checked by hand (canton field hidden by default, the texts for an unknown town and for a name without letters, the name in the list of existing locations, the upload address of the photo island); (3) `module-portal.md:62` still names the removed route `portal_locations_new`, now `portal_entry_start`.
 
 ## Verification
 
