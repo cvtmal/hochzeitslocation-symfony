@@ -49,8 +49,8 @@ final readonly class EntrySaver
     }
 
     /**
-     * @param FormInterface<covariant EntryDraftData> $form   the handled form
-     * @param EntryScreen                             $resume the screen the entry goes on with
+     * @param FormInterface<mixed> $form   the handled form
+     * @param EntryScreen          $resume the screen the entry goes on with
      *
      * @return bool false: the form carries the errors and nothing is saved
      *
@@ -81,9 +81,9 @@ final readonly class EntrySaver
     /**
      * Only a card the screen changed is saved. A refusal leaves the cards before it saved, as on the editor page.
      *
-     * @param FormInterface<covariant EntryScreenData> $form   the handled form
-     * @param VenueEdit                                $edit   what the form was filled from
-     * @param EntryScreen|null                         $resume the screen the entry goes on with
+     * @param FormInterface<mixed> $form   the handled form
+     * @param VenueEdit            $edit   what the form was filled from
+     * @param EntryScreen|null     $resume the screen the entry goes on with
      *
      * @throws NotFoundHttpException when the location went away during the save
      */
@@ -171,7 +171,7 @@ final readonly class EntrySaver
     /**
      * The slug comes from the name, so its refusal stands there.
      *
-     * @param FormInterface<covariant EntryScreenData> $form
+     * @param FormInterface<mixed> $form
      */
     private function refuse(FormInterface $form, VenueRuleViolation $violation): void
     {

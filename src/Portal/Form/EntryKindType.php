@@ -12,8 +12,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * One tile per Art, the common ones first.
- *
- * @extends AbstractType<EntryKindData>
  */
 final class EntryKindType extends AbstractType
 {

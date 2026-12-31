@@ -11,8 +11,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * One tile per Lage: the codes of the term group `setting` (pinned by a test).
- *
- * @extends AbstractType<EntrySettingData>
  */
 final class EntrySettingType extends AbstractType
 {

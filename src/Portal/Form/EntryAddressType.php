@@ -15,8 +15,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Name, street and town, nothing required: a draft may stay empty.
- *
- * @extends AbstractType<EntryAddressData>
  */
 final class EntryAddressType extends AbstractType
 {

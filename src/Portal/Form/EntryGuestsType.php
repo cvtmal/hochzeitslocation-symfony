@@ -13,8 +13,6 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * The four guest numbers and the usage.
- *
- * @extends AbstractType<EntryGuestsData>
  */
 final class EntryGuestsType extends AbstractType
 {
