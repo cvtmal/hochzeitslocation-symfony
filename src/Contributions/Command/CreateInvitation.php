@@ -23,6 +23,7 @@ final readonly class CreateInvitation implements AuditableCommand
         public ?Profession $profession,
         public ?string $venueId,
         public ?string $note,
+        public ?string $topicId = null,
     ) {
     }
 
@@ -33,6 +34,6 @@ final readonly class CreateInvitation implements AuditableCommand
 
     public function auditSummary(): array
     {
-        return ['kind' => $this->kind->value, 'venue' => $this->venueId];
+        return ['kind' => $this->kind->value, 'venue' => $this->venueId, 'topic' => $this->topicId];
     }
 }

@@ -44,6 +44,11 @@ class InvitationRepository extends ServiceEntityRepository
         return $invitation ?? throw InvitationNotFound::forId($id);
     }
 
+    public function existsForTopic(string $topicId): bool
+    {
+        return $this->count(['topic' => $topicId]) > 0;
+    }
+
     /**
      * Persists a new invitation; the bus transaction flushes it.
      */
