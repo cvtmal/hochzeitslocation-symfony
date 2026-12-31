@@ -69,11 +69,14 @@ final class InvitationQuery
             return null;
         }
 
+        $label = VenueChoiceQuery::LABEL;
         $row = $this->connection->fetchAssociative(
-            <<<'SQL'
-                SELECT id, kind, name, state
-                FROM contribution_invitations
-                WHERE token = :token AND locked_at IS NULL AND expires_at > :now
+            <<<SQL
+                SELECT i.id, i.kind, i.name, i.state, i.profession, i.venue_id, {$label} AS venue_label
+                FROM contribution_invitations i
+                LEFT JOIN venues v ON v.id = i.venue_id
+                LEFT JOIN towns tw ON tw.id = v.town_id
+                WHERE i.token = :token AND i.locked_at IS NULL AND i.expires_at > :now
                 SQL,
             ['token' => $token, 'now' => $now],
             ['now' => Types::DATETIMETZ_IMMUTABLE],
@@ -84,6 +87,9 @@ final class InvitationQuery
             InvitationKind::from((string) $row['kind']),
             (string) $row['name'],
             InvitationState::from((string) $row['state']),
+            null === $row['profession'] ? null : Profession::from((string) $row['profession']),
+            null === $row['venue_id'] ? null : (string) $row['venue_id'],
+            null === $row['venue_label'] ? null : (string) $row['venue_label'],
         );
     }
 

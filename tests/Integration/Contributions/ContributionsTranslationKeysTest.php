@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Contributions;
 
+use App\Contributions\Questionnaire\Questionnaires;
 use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\InvitationState;
 use App\Contributions\ValueObject\Profession;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Translation\TranslatorBagInterface;
 
 /**
@@ -34,6 +36,42 @@ final class ContributionsTranslationKeysTest extends KernelTestCase
 
         foreach ($keys as $key) {
             self::assertTrue($catalogue->defines($key, 'contributions+intl-icu'), $key);
+        }
+    }
+
+    /**
+     * Label, help and placeholder of every field, the texts of every step and the message of every required field.
+     */
+    public function test_the_texts_of_every_questionnaire_exist(): void
+    {
+        $translator = self::getContainer()->get('translator');
+        self::assertInstanceOf(TranslatorBagInterface::class, $translator);
+        $catalogue = $translator->getCatalogue('de');
+        $questionnaires = self::getContainer()->get(Questionnaires::class);
+        self::assertInstanceOf(Questionnaires::class, $questionnaires);
+        self::assertNotNull($questionnaires->for(InvitationKind::ExpertReport));
+
+        foreach (InvitationKind::cases() as $kind) {
+            foreach (Profession::cases() as $profession) {
+                foreach ($questionnaires->for($kind)?->steps(['profession' => $profession->value]) ?? [] as $step) {
+                    $texts = [$step->title, $step->heading, $step->intro];
+                    foreach ($step->fields as $field) {
+                        array_push($texts, $field->label, $field->help);
+                        if (null !== $field->placeholder) {
+                            self::assertTrue($catalogue->defines($field->placeholder, 'contributions+intl-icu'), $field->placeholder);
+                        }
+                        if (null !== $field->required) {
+                            self::assertTrue($catalogue->defines($field->required, 'validators+intl-icu'), $field->required);
+                        }
+                    }
+
+                    foreach ($texts as $text) {
+                        if ($text instanceof TranslatableMessage) {
+                            self::assertTrue($catalogue->defines($text->getMessage(), $text->getDomain().'+intl-icu'), $text->getMessage());
+                        }
+                    }
+                }
+            }
         }
     }
 }
