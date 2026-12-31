@@ -35,8 +35,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #109 `acceptance` | landing, pull request #77 | (none) | A · 8001 | 12-31 23:47 | review Complete; `landafter.sh` running; `main` green: post `109-gh-49.md` and `109-gh-38.md` on the closed issues, overview row, copy `.rpi-tracking/screens/`, close the lane |
-| fix `fix-guide-topics` | implement | fix-guide-topics-impl | B · 8002 | 12-31 23:49 | background session; GH-45 (reopened): Junus's 22 further topics of 15:00, D-066; then a short review, landing, comment `fix-guide-topics-gh-45.md`, close GH-45; only then 6a (deploy) |
+| #109 `acceptance` | landed (`b3fbcad7`, pull request #77) | (none) | A · 8001 | 12-31 23:52 | `main` run pending (`ci.sh`); green: post `109-gh-49.md` and `109-gh-38.md` on the closed issues, overview row, close the lane (archives `.rpi-tracking/screens/`) |
+| fix `fix-guide-topics` | review, draft pull request open | fix-guide-topics-review | B · 8002 | 12-31 23:49 | background session; GH-45 (reopened): Junus's 22 further topics of 15:00, D-066; then a short review, landing, comment `fix-guide-topics-gh-45.md`, close GH-45; only then 6a (deploy) |
 
 ## Next actions
 
