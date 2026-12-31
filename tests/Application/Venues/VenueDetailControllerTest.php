@@ -223,9 +223,9 @@ final class VenueDetailControllerTest extends WebTestCase
     public static function badges(): iterable
     {
         yield 'Premium without an award' => [Package::Premium, null, ['Premium']];
-        yield 'Premium with an award' => [Package::Premium, Award::Empfehlung, ['Premium', 'Empfehlung']];
+        yield 'Premium with an award' => [Package::Premium, Award::Empfehlung, ['Premium', 'Experten-Tipp']];
         yield 'Standard without an award' => [Package::Standard, null, []];
-        yield 'Standard with an award' => [Package::Standard, Award::Empfehlung, ['Empfehlung']];
+        yield 'Standard with an award' => [Package::Standard, Award::Empfehlung, ['Experten-Tipp']];
         yield 'Gratis without an award' => [Package::Free, null, []];
         yield 'Gratis with an award' => [Package::Free, Award::BeliebteLocation, ['Beliebte Location']];
     }
@@ -255,7 +255,7 @@ final class VenueDetailControllerTest extends WebTestCase
 
         $crawler = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);
 
-        self::assertSame(['Premium', 'Empfehlung', 'Von Profis empfohlen'], $this->headBadges($crawler));
+        self::assertSame(['Premium', 'Experten-Tipp', 'Von Profis empfohlen'], $this->headBadges($crawler));
         $section = $crawler->filter('.venue-content > section.venue-experts');
         self::assertCount(1, $section);
         self::assertSame('Das sagen Hochzeitsprofis', $section->filter('h2')->text());

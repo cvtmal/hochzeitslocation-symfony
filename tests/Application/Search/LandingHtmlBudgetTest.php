@@ -26,7 +26,7 @@ use function Zenstruck\Foundry\Persistence\repository;
 /**
  * #66, P7: the largest landing page holds 60 KB gzip. 250 venues of one region in the fixture of the Step 3.3 probe
  * (one photo, a 60-character name, 200-character summary and ambience that the lean card leaves out, a price level,
- * a Haupt-Art; every tenth a Premium badge, every one «Von Profis empfohlen», #22) over 40 towns, plus staff texts at a realistic maximum: an intro of
+ * a Haupt-Art; every tenth a Premium badge, every one «Profi-Empfehlung», #22) over 40 towns, plus staff texts at a realistic maximum: an intro of
  * 1,500 characters, three sections of 2,500, ten FAQ entries with 800-character answers. The page is requested
  * without a query string, so it is the indexable shape with canonical, hreflang and the 250-item ItemList.
  * (The test environment renders no toolbar, so `?_profile=0` is not needed and would make the page `noindex`.)

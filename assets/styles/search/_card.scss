@@ -113,9 +113,9 @@
         left: var(--space-12);
     }
 
-    // «Von Profis empfohlen» is wider than a phone's two-column card leaves: it takes two lines there.
+    // The narrow sides keep «Profi-Empfehlung» on one line in a phone's two-column card (390 px); below 378 px it takes two.
     .badge {
-        padding-block: var(--space-4);
+        padding: var(--space-4) var(--space-8);
         border: 1px solid var(--c-surface-raised);
         border-radius: .8125rem;
         // Light grey with a white rim and a soft shadow: it stands out on a white photo as on a dark one.
