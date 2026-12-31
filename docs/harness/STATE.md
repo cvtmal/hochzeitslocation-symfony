@@ -36,6 +36,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | fix `fix-video-cleanup` | implement 2 (page and mail checks, documents) | fix-video-cleanup-impl-2 | A · 8001 | 2027-01-01 00:41 | background session; code and tests of steps 1-4 committed; draft pull request #79, its CI runs beside; then a fresh review `fix-video-cleanup-review`, `landafter.sh fix-video-cleanup 79 "…"`, comment `fix-video-cleanup-gh-38.md` on GH-38, deploy (L-13; one additive migration) |
+| fix `region-tiles` | implement, with a short plan | fix-region-tiles-impl | B · 8002 | 2027-01-01 00:45 | background session; task in the lane's `.rpi-tracking/task.md` (D-069): the 37 region illustrations as a tile row on the home page; then draft pull request, a fresh review, landing, comment `region-tiles-gh-24.md` on GH-24 (promised there), deploy (L-13) |
 
 ## Next actions
 
@@ -43,7 +44,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 Written by CTO-17 at its handover, 2026-12-31 22:27. Every phase runs as a background session, so all of them outlive the CTO; adopt them from the board. Helpers in the main checkout under `.rpi-tracking/cto/` (git-ignored; each explains itself in its first lines): `spawn.sh`, `watch.sh`, `hard.sh`, `stop.sh`, `initlane.sh`, `ci.sh`, `prland.sh`, `fails.sh`, `review.sh` (sync, draft pull request, review session and its watcher in one), `landafter.sh` (merges `main` into a reviewed lane, optionally after another pull request, then lands it and waits for the `main` run).
 
-`tile-pictures` is closed (2027-01-01 00:38): all 58 pictures are already on the site (#52 to #55), nothing changed, nothing landed. The findings and a proposed comment for GH-24 (`tile-pictures-gh-24.md`: photos or illustrations on the kind tiles, a picture for «Besonderes») are in the archived tracking files of the main checkout; post the comment only on the owner's word.
+`tile-pictures` is closed (2027-01-01 00:38): all 58 pictures are already on the site (#52 to #55), nothing changed, nothing landed. The findings and a proposed comment for GH-24 (`tile-pictures-gh-24.md`: photos or illustrations on the kind tiles, a picture for «Besonderes») are in the archived tracking files of the main checkout; posted on GH-24 at 00:45 on the owner's word, with a missing comment on GH-36.
 
 1. Work on harness files in `.claude/worktrees/cto-harness` (detached at `origin/main`): commit there, `git fetch`, `git rebase origin/main`, `git push origin HEAD:main`. Run `cd` into that worktree once at the start and into no other.
 2. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 195` in the background for each session on the board. If its report file already exists, it is printed at once. After "OVER LIMIT" run `hard.sh <slug> <name>`.
