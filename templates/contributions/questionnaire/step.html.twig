@@ -51,3 +51,5 @@
         <p class="questionnaire__note">{{ 'questionnaire.privacy'|trans({}, 'contributions') }} <a href="{{ path('datenschutz') }}">{{ 'questionnaire.privacy_link'|trans({}, 'contributions') }}</a>.</p>
     {% endif %}
 {% endblock %}
+
+{% block scripts %}{% if step.fileField %}<script type="module" src="{{ asset('js/questionnaire-photos.js') }}"></script>{% endif %}{% endblock %}

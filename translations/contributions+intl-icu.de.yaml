@@ -56,6 +56,9 @@ questionnaire:
     upload:
         button: Hochladen
         no_script: Auf einmal gehen höchstens 25 MB.
+        progress: Foto {number} von {total} wird hochgeladen …
+        done: Fertig hochgeladen.
+        interrupted: Der Upload ist abgebrochen. Bitte wähle nochmals aus, was noch fehlt.
         remove: Entfernen
         remove_file: "Entfernen: {name}"
         no_preview: Keine Vorschau

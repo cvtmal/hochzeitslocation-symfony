@@ -10,7 +10,8 @@
 
 {#-
     One field with everything around it. `label` replaces the field's own, for a row of a list. `uploads` is what a
-    field for files shows below it: {files: list of ReadModel\FileDetail, token}.
+    field for files shows below it: {files: list of ReadModel\FileDetail, token}. The data attributes there are for
+    questionnaire-photos.js.
 -#}
 {% macro input(field, label = null, uploads = {}) %}
     {%- import _self as questionnaire -%}
@@ -36,7 +37,12 @@
             {{ questionnaire.error(field) }}
         </fieldset>
     {% elseif 'file' in prefixes %}
-        <div class="questionnaire__field questionnaire__upload" id="dateien">
+        <div class="questionnaire__field questionnaire__upload" id="dateien"
+            data-max-bytes="{{ constant('App\\Cms\\VenuePhotoUpload::MAX_BYTES') }}"
+            data-progress="{{ 'questionnaire.upload.progress'|trans({number: '%number%', total: '%total%'}, 'contributions') }}"
+            data-done="{{ 'questionnaire.upload.done'|trans({}, 'contributions') }}"
+            data-interrupted="{{ 'questionnaire.upload.interrupted'|trans({}, 'contributions') }}"
+            data-too-large="{{ 'contributions.file.too_large'|trans({name: '"%name%"'}, 'validators') }}">
             <label class="inquiry-form__label" for="{{ field.vars.id }}">{{ questionnaire.label(field) }}</label>
             {{ questionnaire.help(field) }}
             <div class="questionnaire__pick">
@@ -45,6 +51,7 @@
             </div>
             <noscript><p class="questionnaire__help">{{ 'questionnaire.upload.no_script'|trans({}, 'contributions') }}</p></noscript>
             {{ questionnaire.error(field) }}
+            <div class="questionnaire__status" data-upload-status role="status"></div>
             <div data-uploads>
                 {{ include('contributions/questionnaire/_files.html.twig', {files: uploads.files, token: uploads.token, name: field.parent.vars.full_name ~ '[remove]'}, with_context = false) }}
             </div>
