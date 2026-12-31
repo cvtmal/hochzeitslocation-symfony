@@ -33,6 +33,9 @@ final class GuideSchemaTest extends KernelTestCase
     /** Its reference from contribution_submissions (#106) points at expert_reports, so it goes before them. */
     private const DRAFT_MIGRATION_FILE = 'migrations/Version20261231212314.php';
 
+    /** Its reference from contribution_submissions (#108) points at guides, so it goes before them. */
+    private const GUIDE_DRAFT_MIGRATION_FILE = 'migrations/Version20261231222247.php';
+
     private const AUTHOR_ID = '019b1a00-0000-7000-8000-000000000001';
 
     private const GUIDE_ID = '019b1a00-0000-7000-8000-000000000002';
@@ -161,6 +164,7 @@ final class GuideSchemaTest extends KernelTestCase
      */
     public function test_down_reverses_up(): void
     {
+        $this->runMigration('down', self::GUIDE_DRAFT_MIGRATION_FILE);
         $this->runMigration('down', self::DRAFT_MIGRATION_FILE);
         $this->runMigration('down', self::REPORTS_MIGRATION_FILE);
         $this->runMigration('down', self::MEDIA_MIGRATION_FILE);
@@ -177,6 +181,7 @@ final class GuideSchemaTest extends KernelTestCase
         self::assertSame('authors', $this->connection->fetchOne("SELECT to_regclass('authors')::text"));
         $this->runMigration('up', self::REPORTS_MIGRATION_FILE);
         $this->runMigration('up', self::DRAFT_MIGRATION_FILE);
+        $this->runMigration('up', self::GUIDE_DRAFT_MIGRATION_FILE);
     }
 
     private function runMigration(string $direction, string $path = self::MIGRATION_FILE): void
