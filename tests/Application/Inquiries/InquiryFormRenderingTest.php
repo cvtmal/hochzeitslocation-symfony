@@ -132,6 +132,7 @@ final class InquiryFormRenderingTest extends WebTestCase
         self::assertCount(1, $crawler->filter('section#anfrage'));
         self::assertSame('', $crawler->filter('section#anfrage')->html());
         self::assertSelectorNotExists('.venue-actions__primary');
+        self::assertSelectorNotExists('.venue-actions__field');
     }
 
     public function test_the_primary_link_goes_to_the_form(): void
@@ -141,6 +142,21 @@ final class InquiryFormRenderingTest extends WebTestCase
         $crawler = $this->page(self::PAGE);
 
         self::assertSame('#anfrage', $crawler->filter('.venue-actions__primary')->attr('href'));
+    }
+
+    public function test_the_card_has_a_hidden_date_and_guests_field_for_the_form(): void
+    {
+        DetailVenues::full($this->em);
+
+        $crawler = $this->page(self::PAGE);
+
+        self::assertCount(2, $crawler->filter('.venue-actions__field[hidden]'));
+        $targets = $crawler->filter('.venue-actions [data-prefill]')->each(static fn (Crawler $field): string => (string) $field->attr('data-prefill'));
+        self::assertSame(['inquiry_eventDate', 'inquiry_guests'], $targets);
+        foreach ($targets as $target) {
+            self::assertCount(1, $crawler->filter('#anfrage #'.$target), $target);
+        }
+        self::assertCount(0, $crawler->filter('.venue-actions input[name]'));
     }
 
     public function test_the_primary_link_goes_to_kontakt_without_an_address(): void
@@ -155,6 +171,7 @@ final class InquiryFormRenderingTest extends WebTestCase
         self::assertSame('#kontakt', $crawler->filter('.venue-actions__primary')->attr('href'));
         self::assertCount(1, $crawler->filter('#kontakt'));
         self::assertSame('', $crawler->filter('section#anfrage')->html());
+        self::assertSelectorNotExists('.venue-actions__field');
     }
 
     public function test_a_signed_flag_shows_the_confirmation(): void

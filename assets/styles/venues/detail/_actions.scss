@@ -85,6 +85,17 @@
     }
 }
 
+// Date and guests (#92): from lg only, the bottom bar has no room for them. share.js removes `hidden`.
+.venue-actions__field {
+    display: none;
+
+    @include bp.up(lg) {
+        &:not([hidden]) {
+            display: block;
+        }
+    }
+}
+
 .venue-actions__note {
     display: none;
 
