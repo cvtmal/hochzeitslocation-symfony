@@ -35,9 +35,9 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #102 `questionnaire-photos` | implement, phases 1–3 | c102-impl | B · 8002 | 12-31 20:14 | background session; critical path; then `c102-impl-2` for phases 4–6 |
+| #102 `questionnaire-photos` | implement, phase 3 (phases 1 and 2 done) | c102-impl-2 | B · 8002 | 12-31 20:29 | background session; critical path; then `c102-impl-3` for the rest up to phase 6 |
 | #101 `entry-photos` | implement (whole plan) | c101-impl | C · 8003 | 12-31 20:15 | background session; #104 waits for it and #96 |
-| #99 `guide-topics` | research | c99-research | D · 8004 | 12-31 20:21 | background session; #103 and #108 wait for it |
+| #99 `guide-topics` | plan | c99-plan | D · 8004 | 12-31 20:29 | background session; #103 and #108 wait for it |
 | fix `fix-venue-edit-args` | implement (only session, D-058) | fix-venue-edit-args-impl | A · 8001 | 12-31 20:25 | `main` is red since `c99d37f7` (#96, P-2); after its merge and a green `main` run: post `docs/outcomes/comments/96-gh-43.md` on GH-43, close GH-43, overview row of #96 |
 
 ## Next actions
