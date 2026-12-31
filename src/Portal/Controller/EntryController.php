@@ -19,17 +19,23 @@ use App\Portal\Form\EntryPackageData;
 use App\Portal\Form\EntrySaver;
 use App\Portal\Form\PhotoUploadSaver;
 use App\Portal\Form\PhotoUploadType;
+use App\Portal\LocationSubmission;
 use App\Portal\PackageWish;
 use App\Portal\ReadModel\SubmissionQuery;
+use App\Portal\ReadModel\SubmissionState;
 use App\Portal\Security\PortalIdentity;
 use App\Portal\Security\PortalVenueVoter;
 use App\Portal\ValueObject\EntryScreen;
+use App\Portal\ValueObject\EntrySummary;
 use App\Portal\ValueObject\PackageWishOutcome;
 use App\Portal\ValueObject\PortalFlash;
+use App\Portal\ValueObject\SubmissionStatus;
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\LocalizedRoutes;
 use App\Venues\Command\AddVenuePhoto;
 use App\Venues\Command\RemoveVenueHostsPhoto;
+use App\Venues\Exception\VenueRuleViolation;
+use App\Venues\ReadModel\VenuePublishGaps;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
@@ -63,6 +69,8 @@ final class EntryController extends AbstractController
         private readonly RateLimiterFactoryInterface $portalUploadLimiter,
         private readonly MessageBusInterface $commandBus,
         private readonly PackageWish $wish,
+        private readonly LocationSubmission $submission,
+        private readonly VenuePublishGaps $gaps,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -75,9 +83,11 @@ final class EntryController extends AbstractController
             return $this->toLocation($number);
         }
 
-        $screen = $this->submissions->currentScreen($edit->header->id);
+        $state = $this->submissions->find($edit->header->id);
+        $screen = $this->submissions->currentScreen($edit->header->id)
+            ?? (SubmissionStatus::Draft === $state?->status ? $this->summary($edit, $state)->firstEmpty() : EntryScreen::Overview);
 
-        return $this->redirect(true === $screen?->isBuilt() ? $this->screenUrl($number, $screen) : $this->wizardUrl($number));
+        return $this->redirect($this->screenUrl($number, $screen));
     }
 
     #[Route('/kapitel/{chapter}', name: 'portal_entry_chapter', requirements: ['chapter' => '2|3'], methods: ['GET'])]
@@ -113,6 +123,9 @@ final class EntryController extends AbstractController
 
         if (EntryScreen::Package === $screen) {
             return $this->package($request, $edit, $identity);
+        }
+        if (EntryScreen::Overview === $screen) {
+            return $this->overview($request, $edit, $identity);
         }
 
         $form = $this->forms->forVenue($screen, $edit, $identity->email());
@@ -220,6 +233,87 @@ final class EntryController extends AbstractController
         }
 
         return $this->goOn($edit->number(), $screen, $leaves);
+    }
+
+    /**
+     * The one screen that checks. Opening it stores nothing, and a location in review has nothing to send.
+     */
+    private function overview(Request $request, VenueEdit $edit, PortalIdentity $identity): Response
+    {
+        $here = $this->screenUrl($edit->number(), EntryScreen::Overview);
+        $state = $this->submissions->find($edit->header->id);
+        if (SubmissionStatus::Submitted === $state?->status) {
+            return $request->isMethod(Request::METHOD_POST) ? $this->redirect($here, Response::HTTP_SEE_OTHER) : $this->renderOverview($edit, $state, null);
+        }
+
+        $form = $this->forms->submission($edit->number());
+        if (!$request->isMethod(Request::METHOD_POST)) {
+            return $this->renderOverview($edit, $state, $form);
+        }
+
+        $form->handleRequest($request);
+        if (!$form->isSubmitted() || !$form->isValid()) {
+            return $this->renderOverview($edit, $state, $form, Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        // Only the inquiry address is asked for here; the publish rule itself belongs to the command.
+        $missing = $this->missing($edit, $state);
+        if (!\in_array(EntrySummary::MISSING_INQUIRY_EMAIL, $missing, true)) {
+            try {
+                $this->submission->submit($edit, $identity);
+
+                return $this->redirect($here, Response::HTTP_SEE_OTHER);
+            } catch (VenueRuleViolation $violation) {
+                $missing = $violation->missing;
+            }
+        }
+
+        $names = array_map(fn (string $code): string => EntrySummary::MISSING_INQUIRY_EMAIL === $code
+            ? $this->translator->trans('onboarding.check.inquiry_email', [], 'portal')
+            : $this->translator->trans('editor.checklist.item.'.$code, [], 'cms'), $missing);
+        $form->addError(new FormError($this->translator->trans('onboarding.check.refused', ['missing' => implode(', ', $names)], 'portal')));
+
+        return $this->renderOverview($edit, $state, $form, Response::HTTP_UNPROCESSABLE_ENTITY);
+    }
+
+    /**
+     * What a submission still needs. The inquiry address stops a draft only: a location that has been through the
+     * review, or was claimed, gets a hint.
+     *
+     * @return list<string> gap codes
+     */
+    private function missing(VenueEdit $edit, ?SubmissionState $state): array
+    {
+        $missing = $this->gaps->missing($edit->header->id);
+        if (SubmissionStatus::Draft === $state?->status && null === $edit->inquiryEmail) {
+            $missing[] = EntrySummary::MISSING_INQUIRY_EMAIL;
+        }
+
+        return $missing;
+    }
+
+    private function summary(VenueEdit $edit, ?SubmissionState $state): EntrySummary
+    {
+        return EntrySummary::of($edit, $this->locales->default(), $state?->requestedPackage);
+    }
+
+    /**
+     * @param FormInterface<mixed>|null $form null while the location is in review
+     */
+    private function renderOverview(VenueEdit $edit, ?SubmissionState $state, ?FormInterface $form, int $status = Response::HTTP_OK): Response
+    {
+        $screen = EntryScreen::Overview;
+
+        return $this->render('portal/entry/uebersicht.html.twig', [
+            'chapter' => $screen->chapter(),
+            'percent' => $screen->progress(),
+            'back_href' => $this->urlBefore($edit->number(), $screen),
+            'number' => $edit->number(),
+            'state' => $state,
+            'rows' => $this->summary($edit, $state)->rows(),
+            'missing' => $this->missing($edit, $state),
+            'hint_inquiry' => SubmissionStatus::Draft !== $state?->status && null === $edit->inquiryEmail,
+        ] + (null === $form ? ['next_href' => $this->generateUrl('portal_home')] : ['form' => $form]), new Response(status: $status));
     }
 
     /**

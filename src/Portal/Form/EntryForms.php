@@ -25,7 +25,7 @@ final readonly class EntryForms
     private const string ID = 'entry-form';
 
     /** The term groups of each chip screen, in the order of the page. */
-    private const array TERM_GROUPS = [
+    public const array TERM_GROUPS = [
         EntryScreen::Ceremony->value => [TermGroup::Ceremony],
         EntryScreen::Features->value => [TermGroup::Amenity, TermGroup::Surroundings, TermGroup::Technology, TermGroup::Infrastructure],
         EntryScreen::Food->value => [TermGroup::Dining],
@@ -98,6 +98,18 @@ final readonly class EntryForms
             EntryPackageType::class,
             new EntryPackageData($requested ?? $edit->header->package),
             $this->urls->generate('portal_entry_screen', ['number' => $edit->number(), 'screen' => EntryScreen::Package->value]),
+        );
+    }
+
+    /**
+     * @return FormInterface<mixed>
+     */
+    public function submission(int $number): FormInterface
+    {
+        return $this->form(
+            SubmitLocationType::class,
+            new SubmitLocationData(),
+            $this->urls->generate('portal_entry_screen', ['number' => $number, 'screen' => EntryScreen::Overview->value]),
         );
     }
 

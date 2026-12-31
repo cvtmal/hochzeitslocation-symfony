@@ -31,7 +31,7 @@ final class EntryScreenTest extends TestCase
         self::assertSame([1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3], $chapters);
     }
 
-    public function test_the_way_through_the_built_screens(): void
+    public function test_the_way_through_the_screens(): void
     {
         self::assertSame(EntryScreen::Setting, EntryScreen::Kind->next());
         self::assertSame(EntryScreen::Address, EntryScreen::Setting->next());
@@ -44,7 +44,8 @@ final class EntryScreenTest extends TestCase
         self::assertSame(EntryScreen::Text, EntryScreen::Style->next());
         self::assertSame(EntryScreen::Contact, EntryScreen::Text->next());
         self::assertSame(EntryScreen::Package, EntryScreen::Contact->next());
-        self::assertNull(EntryScreen::Package->next());
+        self::assertSame(EntryScreen::Overview, EntryScreen::Package->next());
+        self::assertNull(EntryScreen::Overview->next());
 
         self::assertNull(EntryScreen::Kind->previous());
         self::assertSame(EntryScreen::Kind, EntryScreen::Setting->previous());

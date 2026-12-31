@@ -6,12 +6,17 @@ namespace App\Tests\Application\Portal;
 
 use App\Cms\Form\VenueWeddingData;
 use App\Factory\PortalVenueAccessFactory;
+use App\Factory\SubmissionFactory;
+use App\Factory\VenueFactory;
+use App\Factory\VenuePhotoFactory;
+use App\Factory\VenueTranslationFactory;
 use App\Portal\Command\CreateOwnLocation;
 use App\Portal\Entity\PortalUser;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Portal\PortalSession;
 use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\ValueObject\VenueKind;
+use App\Venues\ValueObject\VenueStatus;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -21,8 +26,8 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The entry flow on a location that exists (#97): the screens of chapters 1 and 2, the chapter pages, the hand-over to the
- * wizard. What a screen writes is `EntrySaverTest`'s.
+ * The entry flow on a location that exists (#97): the screens of chapters 1 and 2, the chapter pages, where an
+ * entry goes on. What a screen writes is `EntrySaverTest`'s.
  */
 final class EntryVenueFlowTest extends WebTestCase
 {
@@ -34,13 +39,67 @@ final class EntryVenueFlowTest extends WebTestCase
     private const string LEAVE = 'Speichern & beenden';
     private const array CHIP_SCREENS = ['trauung', 'ausstattung', 'essen', 'stil'];
 
-    public function test_without_a_screen_the_flow_hands_over_to_the_wizard(): void
+    public function test_an_entry_without_a_screen_opens_at_the_first_one_without_a_value(): void
     {
         $location = $this->location($this->logInAsManager());
 
         $this->client->request('GET', $location.'/eintragen');
 
-        self::assertResponseRedirects($location.'/einrichten');
+        self::assertResponseRedirects($location.'/eintragen/trauung');
+    }
+
+    public function test_an_entry_with_every_value_opens_at_the_overview(): void
+    {
+        $location = $this->location($this->logInAsManager());
+        foreach (['trauung' => ['ceremony' => ['chapel']], 'ausstattung' => ['amenity' => ['parking']], 'essen' => ['dining' => ['vegan']], 'stil' => ['style' => ['modern']], 'text' => [], 'kontakt' => []] as $screen => $fields) {
+            $this->press($this->open($location.'/eintragen/'.$screen), self::NEXT, $fields);
+            self::assertResponseStatusCodeSame(Response::HTTP_SEE_OTHER, $screen);
+        }
+        VenuePhotoFactory::createOne(['venue' => VenueFactory::find(['name' => 'Seehaus Meilen'])]);
+        $this->connection->executeStatement('UPDATE portal_submissions SET current_screen = NULL');
+
+        $this->client->request('GET', $location.'/eintragen');
+
+        self::assertResponseRedirects($location.'/eintragen/uebersicht');
+    }
+
+    public function test_a_claimed_location_opens_at_the_overview(): void
+    {
+        $location = $this->location($this->logInAsManager());
+        $this->connection->executeStatement('DELETE FROM portal_submissions');
+
+        $this->client->request('GET', $location.'/eintragen');
+
+        self::assertResponseRedirects($location.'/eintragen/uebersicht');
+    }
+
+    /** The old wizard asked for name, town and guests, then for texts and the contact; it stored no screen (R-85). */
+    public function test_an_entry_from_the_old_wizard_goes_on_with_every_value_it_had(): void
+    {
+        $venue = VenueFactory::new()->withoutLocation()->create(['name' => 'Gasthof Linde', 'status' => VenueStatus::Unpublished]);
+        VenueTranslationFactory::createOne(['venue' => $venue, 'summary' => 'Ein Gasthof mit Garten.']);
+        SubmissionFactory::createOne(['venue' => $venue]);
+        PortalVenueAccessFactory::new()->active()->create(['user' => $this->logInAsManager(), 'venue' => $venue]);
+        $this->connection->executeStatement("UPDATE venues SET town_id = (SELECT id FROM towns WHERE name = 'Meilen' LIMIT 1), canton_code = (SELECT canton_code FROM towns WHERE name = 'Meilen' LIMIT 1), zip = '8706', street = NULL, capacity_max = 80, inquiry_email = 'linde@example.ch', phone = '+41441234567' WHERE id = ?", [$venue->id()]);
+        $location = '/konto/locations/'.$venue->number();
+        $old = 'SELECT v.name, v.zip, v.town_id, v.capacity_max, v.inquiry_email, v.phone, t.summary FROM venues v JOIN venue_translations t ON t.venue_id = v.id WHERE v.id = ?';
+        $before = $this->connection->fetchAssociative($old, [$venue->id()]);
+
+        $this->client->request('GET', $location.'/eintragen');
+        self::assertResponseRedirects($location.'/eintragen/art');
+        $page = $this->client->followRedirect();
+
+        foreach (['lage', 'adresse', 'gaeste', 'kapitel/2', 'ausstattung', 'essen', 'fotos', 'stil', 'text', 'kapitel/3', 'paket', 'uebersicht'] as $next) {
+            $this->press($page, self::NEXT, ['lage' => ['mainKind' => 'restaurant'], 'adresse' => ['mainSetting' => 'lake']][$next] ?? []);
+            self::assertResponseRedirects($location.'/eintragen/'.$next, Response::HTTP_SEE_OTHER);
+            $page = $this->client->followRedirect();
+            if (str_starts_with($next, 'kapitel/')) {
+                $page = $this->client->click($page->selectLink(self::NEXT)->link());
+            }
+        }
+
+        self::assertSame($before, $this->connection->fetchAssociative($old, [$venue->id()]));
+        self::assertSame('Ein Gasthof mit Garten.', $page->filter('#punkt-text dd')->first()->text());
     }
 
     /**
@@ -58,7 +117,7 @@ final class EntryVenueFlowTest extends WebTestCase
         yield 'Stil' => ['stil', '/eintragen/text', 'style', ['modern']];
         yield 'Text' => ['text', '/eintragen/kapitel/3', 'summary', 'Ein Haus am See.'];
         yield 'Kontakt' => ['kontakt', '/eintragen/paket', 'contactPerson', 'Anna Muster'];
-        yield 'Paket' => ['paket', '/einrichten', 'package', 'free'];
+        yield 'Paket' => ['paket', '/eintragen/uebersicht', 'package', 'free'];
     }
 
     /**
@@ -85,7 +144,7 @@ final class EntryVenueFlowTest extends WebTestCase
         } while ($this->client->getResponse()->isRedirection());
         self::assertResponseIsSuccessful();
 
-        // A chapter page is not remembered, and behind the last built screen the wizard goes on.
+        // A chapter page is not remembered.
         $this->client->request('GET', $location.'/eintragen');
         self::assertResponseRedirects($location.(['gaeste' => '/eintragen/trauung', 'text' => '/eintragen/kontakt'][$screen] ?? $next));
     }
@@ -108,18 +167,14 @@ final class EntryVenueFlowTest extends WebTestCase
         }
     }
 
-    public function test_a_screen_that_is_not_built_hands_over_to_the_wizard(): void
+    public function test_an_unknown_screen_is_not_found(): void
     {
-        $location = $this->location($this->logInAsManager());
+        $this->client->request('GET', $this->location($this->logInAsManager()).'/eintragen/nirgendwo');
 
-        $this->client->request('GET', $location.'/eintragen/uebersicht');
-        self::assertResponseRedirects($location.'/einrichten');
-
-        $this->client->request('GET', $location.'/eintragen/nirgendwo');
         self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
     }
 
-    public function test_weiter_walks_chapter_two_with_every_screen_left_empty(): void
+    public function test_weiter_walks_to_the_overview_with_every_screen_left_empty(): void
     {
         $location = $this->location($this->logInAsManager());
         $page = $this->open($location.'/eintragen/trauung');
@@ -132,6 +187,14 @@ final class EntryVenueFlowTest extends WebTestCase
 
         $this->press($page, self::NEXT, ['summary' => '']);
         self::assertResponseRedirects($location.'/eintragen/kapitel/3', Response::HTTP_SEE_OTHER);
+        $page = $this->client->click($this->client->followRedirect()->selectLink(self::NEXT)->link());
+
+        foreach (['paket', 'uebersicht'] as $next) {
+            $this->press($page, self::NEXT);
+            self::assertResponseRedirects($location.'/eintragen/'.$next, Response::HTTP_SEE_OTHER);
+            $page = $this->client->followRedirect();
+        }
+        self::assertResponseIsSuccessful();
     }
 
     public function test_a_fourth_stil_word_is_refused_and_the_ticks_stay(): void
@@ -224,7 +287,7 @@ final class EntryVenueFlowTest extends WebTestCase
         PortalVenueAccessFactory::new()->active()->create(['user' => $this->logInAsManager(), 'venue' => $venue]);
         $location = '/konto/locations/'.$venue->number();
 
-        foreach (['', '/kapitel/2', '/art', '/trauung'] as $suffix) {
+        foreach (['', '/kapitel/2', '/art', '/trauung', '/kontakt', '/paket', '/uebersicht'] as $suffix) {
             $this->client->request('GET', $location.'/eintragen'.$suffix);
             self::assertResponseRedirects($location, message: $suffix);
         }

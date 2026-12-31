@@ -223,6 +223,33 @@ entry:
             question: Welches Paket passt zu dir?
             hint: Du kannst jederzeit wechseln. Bei Standard und Premium meldet sich unser Team bei dir, bis dahin bleibt dein Eintrag, wie er ist.
             requested: 'Deine Anfrage für {package} ist bei uns. Unser Team meldet sich bei dir.'
+        overview:
+            question: Stimmt alles?
+            hint: Du kannst jeden Punkt noch ändern. Danach prüfen wir deinen Eintrag und schalten ihn frei.
+            hint_in_review: Wir melden uns per E-Mail, sobald dein Eintrag online ist.
+            preview: Vorschau deines Profils ansehen
+            to_account: Zu meinem Konto
+    summary:
+        change: Ändern
+        missing: fehlt
+        needed: 'fehlt, nötig zum Veröffentlichen'
+        guests: '{min, select, none {bis {max} Gäste} other {{min} bis {max} Gäste}}{ideal, select, none {} other {, ideal {ideal}}}'
+        row:
+            kind: Art
+            setting: Lage
+            address: Name und Adresse
+            guests: Gäste
+            usage: Nutzung
+            ceremony: Trauung
+            features: Ausstattung
+            food: Essen
+            photos: Fotos
+            style: Stil
+            text: Text
+            hosts_photo: Foto der Gastgeber
+            contact: Kontakt
+            inquiry_email: E-Mail für Anfragen
+            package: Paket
     # The proposed text (R-79). The Stil words stand after a colon because three of them cannot be inflected.
     proposal:
         kind: '{kind, select, villa {eine {label}} special {eine besondere Hochzeitslocation} none {eine Hochzeitslocation} other {ein {label}}}'
@@ -287,6 +314,7 @@ onboarding:
     check:
         title: Prüfen und veröffentlichen
         missing: Das fehlt noch
+        inquiry_email: E-Mail für Anfragen
         hint_inquiry: Für diese Location ist keine E-Mail-Adresse für Anfragen hinterlegt. Trage sie im Kontakt ein.
         preview: Vorschau
         edit: Angaben ändern
