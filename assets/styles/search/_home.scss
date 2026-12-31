@@ -448,10 +448,10 @@
 
 .home-teaser {
     display: flex;
-    flex: 0 0 18rem;
+    flex: 0 0 20rem;
     align-items: center;
     gap: var(--space-16);
-    padding: var(--space-16) var(--space-24);
+    padding: var(--space-8) var(--space-24) var(--space-8) var(--space-16);
     border-radius: var(--radius-image);
     background: var(--c-surface);
     // Three layers instead of a line: a hairline that draws the edge, a close shadow that sets the tile on the page and
@@ -468,25 +468,38 @@
 
 .home-teaser__icon {
     flex: none;
-    width: 4rem;
-    height: 4rem;
+    width: 5rem;
+    height: 5rem;
 }
 
+// As high as the tile, the button at its foot: the three buttons stand on one line whether a title takes one line or two.
 .home-teaser__body {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--space-8);
+    align-self: stretch;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-8);
 }
 
 .home-teaser__title {
+    margin: 0;
     font-weight: var(--fw-semibold);
     line-height: var(--lh-small);
 }
 
+// Quiet: a hairline instead of the outline button's dark edge, lower and in the small size. The tile's picture and title lead.
 .home-teaser .btn {
-    min-height: 2.25rem;
-    padding-block: var(--space-4);
+    min-height: 1.875rem;
+    padding: var(--space-4) var(--space-12);
+    box-shadow: inset 0 0 0 1px var(--c-line-soft);
+    font-size: var(--fs-tag);
+
+    &:hover {
+        box-shadow: inset 0 0 0 1px var(--c-ink);
+        background: none;
+    }
 }
 
 // The professionals' articles: the three newest guides as white cards. On a phone they scroll sideways.
