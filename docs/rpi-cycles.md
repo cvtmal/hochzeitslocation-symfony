@@ -294,7 +294,7 @@ Every field is written by a `Venues` command, maintained in the back office and 
 | Mindestens in `/konto` | `venues.capacity_min` exists; the `/konto` capacity card gets it | #90 |
 | Essen | new `dining` codes `organic`, `diabetic`, `lactose_free`, `no_pork`, `regional_seasonal`, `flying_dinner`, `midnight_snack`, `next_day_brunch` | #90 |
 | «Alles möglich» | a button, never stored: it ticks `vegetarian`, `vegan`, `gluten_free`, `lactose_free`, `allergy_friendly`, `halal`, `kosher`, `organic`, `diabetic`, `no_pork` | #90 |
-| Eigene Küche | `infrastructure.own_kitchen`. This takes back one line of #83, which struck the kitchen codes: the struck-field tests change for this code only; `venues.catering` and the import mapping stay | #90 |
+| Eigene Küche | `infrastructure.own_kitchen`. This takes back one line of #83, which struck the kitchen codes: the struck-field tests change for the Essen codes `organic` and `diabetic`, which #83 struck too and R-68 brings back; `venues.catering` and the import mapping stay | #90 |
 | Mobiliar | `PartnerCategory::Furniture` (`furniture`) | #90 |
 | Hinweis ans Team | `team_note`, never in a public read model | #96 |
 | Anrede | `contact_salutation`: `ms`, `mr` or NULL | #96 |
