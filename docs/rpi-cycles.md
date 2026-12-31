@@ -107,7 +107,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 98 | `questionnaire-expert` | W1 | R-91, R-94, R-95, R-100, R-101 | 95 | creates `contribution_submissions` | — | Research | L | ✅ Done |
 | 99 | `guide-topics` | W1 | R-103, R-104, R-105 | 95 | creates `contribution_topics`; `contribution_invitations` (topic) | — | Research | M | Open |
 | 100 | `entry-content` | W2 | R-74, R-75, R-79, R-80, R-84, R-86 | 97 | — | — | Research | L | ✅ Done |
-| 101 | `entry-photos` | W2 | R-82, R-86 | 97 | — | — | Research | M | Open |
+| 101 | `entry-photos` | W2 | R-82, R-86 | 97 | — | — | Research | M | ✅ Done |
 | 102 | `questionnaire-photos` | W2 | R-92, R-93, R-98 | 98 | creates `contribution_files` | G19, G20 | Research | L | Open |
 | 103 | `questionnaire-guide` | W2 | R-106 | 98, 99 | — | — | Research | M | Open |
 | 104 | `entry-finish` | W3 | R-78, R-81, R-83, R-85, R-86 | 96, 100, 101 | — | — | Research | L | Open |
