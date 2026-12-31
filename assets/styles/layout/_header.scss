@@ -284,7 +284,7 @@
 .home-search {
     display: flex;
     align-items: center;
-    padding: .375rem;
+    padding: var(--space-4);
     border: 1px solid var(--c-line-soft);
     border-radius: var(--radius-pill);
     background: var(--c-surface);
@@ -299,13 +299,14 @@
 
     input,
     select {
+        display: block;
         width: 100%;
-        height: 1.375rem;
+        height: 1.125rem;
         padding: 0;
         border: 0;
         background: transparent;
         color: var(--c-ink-muted);
-        font-size: var(--fs-small);
+        font-size: var(--fs-tag);
         text-overflow: ellipsis;
         appearance: none;
         cursor: pointer;
@@ -353,8 +354,8 @@
 .btn.home-search__submit,
 .btn.home-search__filter {
     flex: none;
-    width: 3rem;
-    min-height: 3rem;
+    width: 2.5rem;
+    min-height: 2.5rem;
     padding: 0;
 }
 
@@ -557,8 +558,8 @@
 .home-search__value {
     overflow: hidden;
     color: var(--c-ink-muted);
-    font-size: var(--fs-small);
-    line-height: 1.375rem;
+    font-size: var(--fs-tag);
+    line-height: 1.125rem;
     text-overflow: ellipsis;
     white-space: nowrap;
 }

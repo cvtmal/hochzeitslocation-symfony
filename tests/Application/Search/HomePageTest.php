@@ -82,8 +82,7 @@ final class HomePageTest extends WebTestCase
 
         self::assertSame(
             [
-                'Hochzeit feiern in den schönsten Locations der Schweiz',
-                'Nach Lage suchen',
+                'Über 900 Hochzeitslocations in der Schweiz',
                 'Kategorien durchsuchen',
                 'In vier Schritten zur Traumlocation',
                 'Locations im Spotlight',
@@ -103,12 +102,12 @@ final class HomePageTest extends WebTestCase
 
         $crawler = $this->get('/');
 
-        // Only the castle page has venues here: one row, then the settings (they follow the third row, or the last
-        // of fewer), the kinds (the sixth) and the teasers (the ninth).
+        // Only the castle page has venues here: one row, then the kinds (they follow the third row, or the last of
+        // fewer) and the teasers (the sixth). The settings are no row any more: they are the chips under the head.
         self::assertCount(1, $crawler->filter('main section.home-row'));
-        self::assertSame('Nach Lage suchen', $crawler->filter('main section.home-row + section h2')->text());
-        self::assertSame('Kategorien durchsuchen', $crawler->filter('main section.home-row + section + section h2')->text());
-        self::assertCount(1, $crawler->filter('main section.home-row + section + section + .home-teasers'));
+        self::assertSame('Kategorien durchsuchen', $crawler->filter('main section.home-row + section h2')->text());
+        self::assertCount(1, $crawler->filter('main section.home-row + section + .home-teasers'));
+        self::assertCount(0, $crawler->filter('.home-settings'));
         self::assertSame('Schloss & Burg: Hochzeitslocations', $crawler->filter('.home-row h2')->text());
         self::assertSame('/schloss', $crawler->filter('.home-row .home-section__link')->attr('href'));
         self::assertStringContainsString('Alle anzeigen: ', $crawler->filter('.home-row .home-section__link')->text());
@@ -149,8 +148,8 @@ final class HomePageTest extends WebTestCase
         $crawler = $this->get('/');
 
         self::assertSame(
-            // Five rows here: the settings after the third, the kinds and the teasers after the last.
-            ['/zuerich', '/vierwaldstaettersee', '/luzern', 'Nach Lage suchen', '/bern', '/schloss', 'Kategorien durchsuchen', 'teasers'],
+            // Five rows here: the kinds after the third, the teasers after the last.
+            ['/zuerich', '/vierwaldstaettersee', '/luzern', 'Kategorien durchsuchen', '/bern', '/schloss', 'teasers'],
             $crawler->filter('main .home-row, main .home-row + section:not(.home-row), main .home-teasers')->each(static fn (Crawler $block): string => match (true) {
                 str_contains((string) $block->attr('class'), 'home-row') => (string) $block->filter('.home-section__link')->attr('href'),
                 str_contains((string) $block->attr('class'), 'home-teasers') => 'teasers',
@@ -312,11 +311,17 @@ final class HomePageTest extends WebTestCase
         $crawler = $this->get('/');
 
         self::assertSame(
-            // Most searched first (Ahrefs); Saal and Restaurant last, as parts of the search word.
-            [['Alle', '/locations'], ['Am See', '/am-see'], ['Schloss', '/schloss'], ['Bauernhof', '/bauernhof-scheune'], ['In den Bergen', '/berge'], ['Freie Trauung', '/locations?ceremony[0]=free_ceremony'], ['Draussen', '/im-freien'], ['Mit Übernachtung', '/mit-uebernachtung'], ['Weingut', '/weingut'], ['Saal', '/hochzeitssaal'], ['Restaurant', '/restaurant']],
+            // "In meiner Nähe" leads, then most searched first (Ahrefs); Saal and Restaurant last, as parts of the
+            // search word. The four smaller settings stand here on the home page only: a phone has no other way to them.
+            [['Alle', '/locations'], ['In meiner Nähe', '/in-meiner-naehe'], ['Am See', '/am-see'], ['Schloss', '/schloss'], ['Bauernhof', '/bauernhof-scheune'], ['In den Bergen', '/berge'], ['Freie Trauung', '/locations?ceremony[0]=free_ceremony'], ['Draussen', '/im-freien'], ['Mit Übernachtung', '/mit-uebernachtung'], ['Im Wald', '/locations?setting[0]=forest'], ['Weingut', '/weingut'], ['Am Fluss', '/locations?setting[0]=river'], ['In der Stadt', '/locations?setting[0]=city'], ['Auf dem Land', '/locations?setting[0]=countryside'], ['Saal', '/hochzeitssaal'], ['Restaurant', '/restaurant']],
             $crawler->filter('.site-header__quick a.quick-filter')->each(static fn (Crawler $link): array => [$link->text(), urldecode((string) $link->attr('href'))]),
         );
-        // From md the row is hidden: the search's "Art" panel carries the topics as links, and the search the link to the dialog.
+        // From md the row is hidden and the settings stand as chips under the head's line.
+        self::assertSame(
+            [['In meiner Nähe', '/in-meiner-naehe'], ['Am See', '/am-see'], ['In den Bergen', '/berge'], ['Im Wald', '/locations?setting[0]=forest'], ['Am Fluss', '/locations?setting[0]=river'], ['In der Stadt', '/locations?setting[0]=city'], ['Auf dem Land', '/locations?setting[0]=countryside']],
+            $crawler->filter('.home-lage a.quick-filter')->each(static fn (Crawler $link): array => [$link->text(), urldecode((string) $link->attr('href'))]),
+        );
+        // The search's "Art" panel carries the topics as links, and the search the link to the dialog.
         self::assertSame(
             [['Freie Trauung', '/locations?ceremony[0]=free_ceremony'], ['Draussen', '/im-freien'], ['Mit Übernachtung', '/mit-uebernachtung'], ['Am See', '/am-see'], ['In den Bergen', '/berge'], ['Im Wald', '/locations?setting[0]=forest'], ['Am Fluss', '/locations?setting[0]=river'], ['In der Stadt', '/locations?setting[0]=city'], ['Auf dem Land', '/locations?setting[0]=countryside']],
             $crawler->filter('.home-dock .search-panel--tiles a.search-option')->each(static fn (Crawler $link): array => [$link->text(), urldecode((string) $link->attr('href'))]),
@@ -371,7 +376,25 @@ final class HomePageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.home-spotlight img[loading="eager"]'));
     }
 
-    public function test_the_hero_uses_the_photo_at_the_configured_hash(): void
+    public function test_the_first_rows_first_photo_is_the_lcp_image_and_its_second_is_eager(): void
+    {
+        foreach ($this->withKind($this->inCanton(Canton::ZH, 3), VenueKind::Castle) as $venue) {
+            $this->photos($venue, 1);
+        }
+        $this->flush();
+
+        $crawler = $this->get('/');
+
+        // Without a hero photo the first row carries the largest image: one high, one eager at low priority, the
+        // rest lazy.
+        $images = $crawler->filter('.home-row')->first()->filter('.home-row__card img');
+        self::assertCount(3, $images);
+        self::assertSame(['high', 'low', null], $images->each(static fn (Crawler $image): ?string => $image->attr('fetchpriority')));
+        self::assertSame('lazy', $images->eq(2)->attr('loading'));
+        self::assertCount(1, $crawler->filter('[fetchpriority="high"]'));
+    }
+
+    public function test_the_share_image_is_the_photo_at_the_configured_hash(): void
     {
         $hash = self::getContainer()->getParameter('home.hero_photo');
         self::assertIsString($hash);
@@ -383,11 +406,10 @@ final class HomePageTest extends WebTestCase
 
         $crawler = $this->get('/');
 
-        self::assertSame('Der See im Abendlicht', $crawler->filter('.home-hero__media img')->attr('alt'));
-        $this->assertOneHeroImage($crawler);
+        $this->assertShareImageWithoutHeroPhoto($crawler, $photo->id());
     }
 
-    public function test_the_hero_falls_back_on_the_first_card_with_a_photo(): void
+    public function test_the_share_image_falls_back_on_the_first_card_with_a_photo(): void
     {
         [$first] = $this->inCanton(Canton::ZH, 1);
         $photo = VenuePhotoFactory::createOne(['venue' => $first, 'position' => 1]);
@@ -396,8 +418,7 @@ final class HomePageTest extends WebTestCase
 
         $crawler = $this->get('/');
 
-        self::assertSame('Das Haus am Hang', $crawler->filter('.home-hero__media img')->attr('alt'));
-        $this->assertOneHeroImage($crawler);
+        $this->assertShareImageWithoutHeroPhoto($crawler, $photo->id());
     }
 
     public function test_the_catalogue_text_stands_until_staff_store_one(): void
@@ -448,8 +469,8 @@ final class HomePageTest extends WebTestCase
         $crawler = $this->get('/');
 
         self::assertCount(0, $crawler->filter('.home-spotlight'));
-        self::assertCount(1, $crawler->filter('.home-hero__media'));
-        self::assertCount(0, $crawler->filter('.home-hero__media img'));
+        self::assertCount(1, $crawler->filter('.home-hero'));
+        self::assertCount(0, $crawler->filter('.home-hero img'));
         self::assertCount(0, $crawler->filter('[fetchpriority]'));
         self::assertCount(0, $crawler->filter('meta[property="og:image"]'));
         self::assertCount(1, $crawler->filter('form.home-search'));
@@ -482,7 +503,7 @@ final class HomePageTest extends WebTestCase
 
         self::assertSame('Scheune Nur Kanton', $crawler->filter('.home-spotlight .card__link')->text());
         self::assertCount(1, $crawler->filter('.home-spotlight .card__placeholder'));
-        self::assertCount(0, $crawler->filter('.home-hero__media img'));
+        self::assertCount(0, $crawler->filter('.home-hero img'));
     }
 
     public function test_a_query_string_keeps_the_page_and_its_canonical(): void
@@ -519,13 +540,15 @@ final class HomePageTest extends WebTestCase
         self::assertCount(17, $holder->getData()['default'] ?? []);
     }
 
-    private function assertOneHeroImage(Crawler $crawler): void
+    /**
+     * The head shows no photo since the hero went: the configured photo (or the first card's) is only what a shared
+     * link shows.
+     */
+    private function assertShareImageWithoutHeroPhoto(Crawler $crawler, string $photoId): void
     {
-        self::assertCount(1, $crawler->filter('[fetchpriority="high"]'));
-        self::assertSame('high', $crawler->filter('.home-hero__media img')->attr('fetchpriority'));
-        self::assertNotEmpty($crawler->filter('.home-hero__media img')->attr('width'));
-        self::assertNotEmpty($crawler->filter('.home-hero__media img')->attr('height'));
-        self::assertNotEmpty($crawler->filter('meta[property="og:image"]')->attr('content'));
+        self::assertCount(0, $crawler->filter('.home-hero__media'));
+        self::assertCount(0, $crawler->filter('.home-hero img'));
+        self::assertStringContainsString('/'.$photoId.'-', (string) $crawler->filter('meta[property="og:image"]')->attr('content'));
     }
 
     private function photos(Venue $venue, int $count): void

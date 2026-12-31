@@ -60,23 +60,23 @@
     --fw-bold: 700;
 
     // —— Type scale (mobile first; size / line-height)
-    --fs-display: 2.25rem;
-    --lh-display: 2.75rem;
-    --fs-h1: 1.875rem;
-    --lh-h1: 2.375rem;
+    --fs-display: 2.125rem;
+    --lh-display: 2.625rem;
+    --fs-h1: 1.75rem;
+    --lh-h1: 2.25rem;
     --fs-h2: 1.5rem;
     --lh-h2: 2rem;
-    --fs-h3: 1.125rem;
-    --lh-h3: 1.625rem;
+    --fs-h3: 1.0625rem;
+    --lh-h3: 1.5rem;
     --fs-body: 1rem;
     --lh-body: 1.625; // 26 px; unitless, because `body` hands it down to every size that sets no line-height of its own
-    --fs-small: .875rem;
-    --lh-small: 1.375rem;
-    --fs-button: .875rem;
-    --fs-button-lg: 1rem;
+    --fs-small: .8125rem;
+    --lh-small: 1.25rem;
+    --fs-button: .8125rem;
+    --fs-button-lg: .9375rem;
     --lh-button: 1.25rem;
-    --fs-tag: .8125rem;
-    --lh-tag: 1.125rem;
+    --fs-tag: .75rem;
+    --lh-tag: 1rem;
     --fs-number: 2.25rem; // the step numbers of the home page, 36/44 at every width
     --lh-number: 2.75rem;
 
@@ -109,12 +109,11 @@
     --focus-ring: 2px solid var(--c-focus);
 
     @include bp.up(md) {
-        --fs-display: 3.25rem;
-        --lh-display: 3.625rem;
-        --fs-h1: 2.5rem;
-        --lh-h1: 3rem;
-        --fs-h2: 1.625rem;
-        --lh-h2: 2.125rem;
+        --fs-display: 3rem;
+        --lh-display: 3.375rem;
+        --fs-h1: 2.25rem;
+        --lh-h1: 2.75rem;
+        --fs-body: .9375rem; // 15 px from md; a phone keeps 16, below which iOS zooms into a focused field
         --header-h: 5.75rem;
     }
 }

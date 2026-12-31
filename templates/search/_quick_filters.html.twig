@@ -12,9 +12,13 @@
 {%- set groups = constant('App\\Search\\ReadModel\\SearchCriteria::PARAMS') -%}
 {%- set query = criteria ? criteria.toQuery()|filter((value, key) => key != 'page') : {} -%}
 <li class="filter-bar__item"><a class="quick-filter" href="{{ path('listing') }}"{% if query is empty %} aria-current="true"{% endif %}>{{ icon('layout-grid') }}{{ 'filter.quick.all'|trans({}, 'search') }}</a></li>
+{#- Home only (a phone's row): the near-me page leads, as in the chips under the head from md. -#}
+{%- if criteria is null %}<li class="filter-bar__item"><a class="quick-filter" href="{{ path('nearby') }}">{{ icon('map-pin') }}{{ 'home.settings.nearby'|trans({}, 'search') }}</a></li>{% endif -%}
 {#- Kinds and topics in one row, most searched first (Ahrefs, searches a month in CH, 2026-12): am See 700, Schloss 220,
     Bauernhof 210, Berge 190, freie Trauung 150, draussen 150, Übernachtung 120, Weingut 40. Saal (820) and Restaurant (290)
-    come last on purpose: they are part of the search word ("Hochzeitssaal") more than a category to browse. -#}
+    come last on purpose: they are part of the search word ("Hochzeitssaal") more than a category to browse.
+    `home: true` shows on the home page only, where a phone has no other way to the four smaller settings (Wald 80,
+    Fluss 40, Stadt and Land without measurable volume); the listing's bar keeps its set. -#}
 {%- for quick in [
     {param: 'setting', code: 'lake', icon: 'waves', page: 'am-see', label: 'filter.quick.lake'|trans({}, 'search')},
     {param: 'kind', code: 'castle', icon: 'castle', page: 'schloss', label: 'filter.quick.castle'|trans({}, 'search'), kind: true},
@@ -23,11 +27,15 @@
     {param: 'ceremony', code: 'free_ceremony', icon: 'heart', page: null, label: 'filter.quick.free_ceremony'|trans({}, 'search')},
     {param: 'amenity', code: 'outdoor_dining', icon: 'trees', page: 'im-freien', label: 'filter.quick.outdoor'|trans({}, 'search')},
     {param: 'amenity', code: 'overnight', icon: 'bed', page: 'mit-uebernachtung', label: 'filter.quick.overnight'|trans({}, 'search')},
+    {param: 'setting', code: 'forest', icon: 'tree-pine', page: null, label: 'term.setting.forest'|trans({}, 'venues'), home: true},
     {param: 'kind', code: 'winery', icon: 'grape', page: 'weingut', label: 'filter.quick.winery'|trans({}, 'search'), kind: true},
+    {param: 'setting', code: 'river', icon: 'waves', page: null, label: 'term.setting.river'|trans({}, 'venues'), home: true},
+    {param: 'setting', code: 'city', icon: 'building-2', page: null, label: 'term.setting.city'|trans({}, 'venues'), home: true},
+    {param: 'setting', code: 'countryside', icon: 'trees', page: null, label: 'term.setting.countryside'|trans({}, 'venues'), home: true},
     {param: 'kind', code: 'hall', icon: 'warehouse', page: 'hochzeitssaal', label: 'filter.quick.hall'|trans({}, 'search'), kind: true},
     {param: 'kind', code: 'restaurant', icon: 'utensils', page: 'restaurant', label: 'filter.quick.restaurant'|trans({}, 'search'), kind: true},
 ] -%}
-    {%- if criteria is null or quick.code in filter_terms(groups[quick.param], criteria) -%}
+    {%- if criteria is null or (not (quick.home ?? false) and quick.code in filter_terms(groups[quick.param], criteria)) -%}
         {%- set values = query[quick.param] ?? [] -%}
         {%- set active = quick.code in values -%}
         {%- if active -%}
