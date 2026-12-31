@@ -59,6 +59,7 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, P
 - `listing_landing` (`/{slug}`) and `listing_landing_combo` (`/{region}/hochzeitssaal`) have `priority: -100` and must stay the last public routes, the only ones with a placeholder first segment (`LandingRoutesAreLastTest`). A new root route must not take a landing slug: see `ReservedPaths` in `### Shared`.
 - A landing page is a row of Cms's `landing_pages`, read by SQL in `LandingPageQuery` (Search never uses a Cms class; the same holds for `guides`, `expert_reports`, `authors` and `curated_list_entries`). It lists its stored selection without pagination; the request's query never changes the list, and the page's region wins over the criteria.
 - `LandingPageUrls` is the one slug → route mapping; in Twig `landing_page_path(slug)`.
+- A region page's kind chips come from the `mainKind` of the cards it shows, never from `FilterDataQuery`, which speaks for the whole site.
 - A former slug answers one 301 through `currentSlugFor()` (asked only after `bySlug()` misses), never a chain. A two-segment slug must end in `hochzeitssaal`, or no route reaches it.
 - Only the clean `/locations` is indexable; every query, `page` included, is `noindex, follow` without canonical. A page past the last is a 404, never a redirect (S5).
 - A filter state never moves onto a landing page's path (#66).
