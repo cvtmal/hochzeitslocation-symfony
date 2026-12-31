@@ -42,10 +42,11 @@ The new entry flow of `/konto` with its shell and chapter 1. "Neue Location", an
 - The refusal of the numbers says «Ideal für» (shared with the editor), the fields say «Ideal von» and «Ideal bis» — not scheduled.
 - «Exklusiv (nur deine Hochzeit)» and the small sentence under it say nearly the same — not scheduled.
 - A draft cannot be deleted by the manager; an empty one is reused — not scheduled.
+- A screen remembered on a location is not forgotten when the manager goes on in the wizard by another link (the location page): «Weiter eintragen» then opens that chapter 1 screen, whose «Weiter» leads on to the wizard. Minor finding of the review — not scheduled; #104 ends it with the wizard.
 
 ## Verification
 
-- PHPUnit, whole suite: 8517 tests, pass. `make perf-check`: 27 tests, pass. `make lint`: pass. Vitest: 533 tests, pass. All after the last code change; the pull request's CI is the gate and has not run yet.
+- PHPUnit, whole suite: 8517 tests, pass. `make perf-check`: 27 tests, pass. `make lint`: pass. Vitest: 533 tests, pass. All after the last code change, before the sync with #94 and #95. Review, on the synced code: Portal tests and `VocabularyChecksTest` (794 tests) and every part of `make lint` pass; the pages looked at again at 390 and 1440 px. The full suite runs in the pull request's CI.
 - `make db-fresh && make seed`: pass, `/health` ok. It restarts the php container, so it kills a test run in the same lane.
 - Scripted headless Chrome on `:8004` as the dev manager, at exactly 390×844 and 1440×900: chapter pages 1 to 3, the four screens on a draft and on a location, `/konto`. No sideways scrolling, every target at least 44 px, nothing in the browser log.
 - Chapter 1 at 390 px with Tab, arrow keys, Space and Enter only, from the start page to the wizard's «Texte»: all values arrived, the town was chosen from the suggestions, the focus was never behind the bar; the focus ring was looked at on a tile, a row, a field and «Weiter». Enter on a radio and in a field means «Weiter».
