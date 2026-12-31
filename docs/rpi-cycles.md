@@ -101,7 +101,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 92 | `inquiry-prefill` | W0 | R-57 | — | — | G17 | Plan | S | Open |
 | 93 | `zentralschweiz` | W0 | R-58 | — | `regions` (aliases, one row), `landing_pages` (rows) | — | Research | M | ✅ Done |
 | 94 | `home-tile-photos` | W0 | R-59 | — | — | G18 | Research | M | Open |
-| 95 | `invitations` | W0 | R-87, R-88, R-89, R-90, R-99 | — | creates `contribution_invitations` | — | Research | L | Open |
+| 95 | `invitations` | W0 | R-87, R-88, R-89, R-90, R-99 | — | creates `contribution_invitations` | — | Research | L | ✅ Done |
 | 96 | `venue-contact-extras` | W1 | R-71, R-72, R-81 | 90 | `venues`, `venue_translations` | — | Research | M | Open |
 | 97 | `entry-flow-base` | W1 | R-73, R-74, R-75, R-76, R-77, R-78, R-80, R-86 | 89, 90 | creates `portal_entry_drafts`; `portal_submissions` (current screen) | — | Research | L | Open |
 | 98 | `questionnaire-expert` | W1 | R-91, R-94, R-95, R-100, R-101 | 95 | creates `contribution_submissions` | — | Research | L | Open |
