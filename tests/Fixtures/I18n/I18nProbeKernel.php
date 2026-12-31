@@ -21,7 +21,7 @@ class I18nProbeKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return $this->getProjectDir().'/var/cache/'.$this->environment.'_'.static::CACHE_SUFFIX;
+        return parent::getCacheDir().'_'.static::CACHE_SUFFIX;
     }
 
     public function getBuildDir(): string

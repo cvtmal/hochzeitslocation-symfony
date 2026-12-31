@@ -44,8 +44,10 @@ final class SubmitInquiryConcurrencyTest extends KernelTestCase
         SQL;
 
     // Not pg_stat_activity: inside a transaction, which holds the row here, it is a frozen snapshot.
+    // Only this database's sessions, found by their other locks: a transactionid lock names no database.
     private const WAITING_FOR_THE_ROW = <<<'SQL'
         SELECT count(*) FROM pg_locks WHERE locktype IN ('transactionid', 'tuple') AND NOT granted
+        AND pid IN (SELECT l.pid FROM pg_locks l JOIN pg_database d ON d.oid = l.database WHERE d.datname = current_database())
         SQL;
 
     private SmtpSink $sink;

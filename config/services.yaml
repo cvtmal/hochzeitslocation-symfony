@@ -103,9 +103,10 @@ services:
 
 when@test:
     parameters:
-        # Tests never touch the dev demo files.
-        app.media_public_dir: '%kernel.project_dir%/var/test-media/public'
-        # tests/bootstrap.php wipes var/cache/test, so every run starts with an empty spool.
+        # Tests never touch the dev demo files, and each test process has its own cache directory.
+        app.media_public_dir: '%kernel.cache_dir%/test-media/public'
+        app.import_staging_dir: '%kernel.cache_dir%/import-staging'
+        # tests/bootstrap.php empties that directory, so every run starts with an empty spool.
         stats.dir: '%kernel.cache_dir%/stats'
 
     services:

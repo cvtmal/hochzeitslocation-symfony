@@ -7,10 +7,13 @@ CONSOLE := $(EXEC) php bin/console
 XDEBUG_MODE ?= off
 TEST_EXEC := docker compose exec -e XDEBUG_MODE=$(XDEBUG_MODE) $(if $(CI),-T,) php
 PHPUNIT := $(TEST_EXEC) php -d opcache.enable_cli=1 -d opcache.revalidate_freq=0 vendor/bin/phpunit
+# Processes of the parallel suite. Each has its own database, app_test<n>, and its own directory (tests/bootstrap.php).
+PROCESSES ?= 8
+PARATEST := $(TEST_EXEC) php vendor/bin/paratest -p$(PROCESSES) --passthru-php="'-d' 'opcache.enable_cli=1' '-d' 'opcache.revalidate_freq=0'"
 NODE := docker compose --profile tools run --rm $(if $(CI),-T,) node
 
 .PHONY: help build up down logs init sh vendor sf cache-clear \
-	db-create db-migrate db-test db-fresh seed test test-short perf-check \
+	db-create db-migrate db-test db-test-clones db-fresh seed test test-parallel test-short perf-check \
 	cs-check cs-fix phpstan lint audit
 
 help: ## List available targets
@@ -70,6 +73,9 @@ db-test: ## Create and migrate the test database and load the towns, which many 
 	$(CONSOLE) doctrine:migrations:migrate --no-interaction --allow-no-migration --env=test
 	$(CONSOLE) app:geo:import-towns --no-interaction --env=test
 
+db-test-clones: db-test ## One copy of the test database per process of the parallel suite
+	docker compose exec $(if $(CI),-T,) database sh -ec 'for n in $$(seq $(PROCESSES)); do dropdb -U app --if-exists --force app_test$$n; createdb -U app -T app_test app_test$$n; done'
+
 # A session still open on `app` (a request in flight, a console, psql) makes a plain
 # DROP DATABASE fail; FORCE terminates it. php-fpm keeps no connection between requests
 # since #63, so the restart is no longer needed for that and stays as a clean start.
@@ -84,16 +90,17 @@ seed: ## Import towns and load the demo data (Foundry story "main") into the dev
 	$(CONSOLE) foundry:load-fixtures main --append --no-interaction
 
 ## —— Tests ——
-test: sass db-test admin-build ## Run all test suites (PHPUnit, then Vitest)
-	$(PHPUNIT)
-	$(MAKE) admin-test
+test: test-parallel admin-test ## Run all test suites (PHPUnit in parallel, then Vitest)
+
+test-parallel: sass db-test-clones admin-build ## PHPUnit in parallel; ARGS="tests/Application/Cms" runs a part
+	$(PARATEST) $(ARGS)
 
 .PHONY: test-shard
 test-shard: sass db-test admin-build ## One part of PHPUnit, as in CI: make test-shard SHARD=2/8
 	$(TEST_EXEC) sh tests/ci-shard.sh $(SHARD)
 
-test-short: sass admin-build ## Run PHPUnit, stop on first failure
-	$(PHPUNIT) --stop-on-defect
+test-short: override ARGS += --stop-on-defect
+test-short: test-parallel ## Run PHPUnit in parallel, stop at the first failure
 
 perf-check: sass db-test admin-build ## Byte budgets (S11): CSS, JS, HTML, fonts, admin
 	$(PHPUNIT) --group budget

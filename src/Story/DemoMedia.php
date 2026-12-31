@@ -11,6 +11,7 @@ use App\Media\ValueObject\GeneratedImage;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\String\Slugger\AsciiSlugger;
 
 /**
@@ -104,8 +105,21 @@ final class DemoMedia
             }
         }
 
-        $image = $this->generator->generate($original, $directory, 'v');
-        file_put_contents($manifest, json_encode($image->toArray(), \JSON_THROW_ON_ERROR));
+        // Rendered aside and renamed, because parallel test processes share this cache: two of them
+        // rendering one original in the same directory would take each other's temporary files.
+        $own = $directory.'.'.bin2hex(random_bytes(4));
+        $image = $this->generator->generate($original, $own, 'v');
+        file_put_contents($own.'/image.json', json_encode($image->toArray(), \JSON_THROW_ON_ERROR));
+        if (!@rename($own, $directory)) {
+            $filesystem = new Filesystem();
+            if (is_file($manifest)) {
+                $filesystem->remove($own);
+            } else {
+                // A run that died left a directory without its manifest.
+                $filesystem->remove($directory);
+                $filesystem->rename($own, $directory);
+            }
+        }
 
         return [$image, $directory];
     }

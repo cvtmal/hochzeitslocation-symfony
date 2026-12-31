@@ -18,4 +18,4 @@ description: Make `make phpstan` pass by fixing the root cause of each error, in
 
 5. **Repeat** `make phpstan` until it reports `[OK] No errors`.
 
-6. **Finish** with `make lint` (adds the coding-standard check) and `make test` if any production code changed.
+6. **Finish** with `make lint` (adds the coding-standard check) and, if any production code changed, the tests that cover it.
