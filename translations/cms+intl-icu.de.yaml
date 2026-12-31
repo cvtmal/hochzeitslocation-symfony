@@ -16,6 +16,7 @@ venue:
         too_many_kinds: 'Eine Location hat höchstens drei weitere Arten. Entferne zuerst eine.'
         main_kind_among_kinds: 'Die Haupt-Art zählt nicht zu den weiteren Arten. Wähle sie dort ab.'
         main_kind_required: 'Eine veröffentlichte Location braucht eine Haupt-Art.'
+        custom_kind_needs_special: 'Eine eigene Bezeichnung geht nur mit der Haupt-Art «Besondere Location».'
         room_rent_range: 'Die Saalmiete «bis» braucht einen Wert «von» und liegt nicht darunter.'
         video_host: 'Nur Links zu einem Video auf YouTube oder Vimeo.'
         too_many_wedding_packages: 'Eine Location hat höchstens 20 Hochzeitspakete.'
@@ -138,6 +139,7 @@ editor:
         contact: Kontakt
         faq: Häufige Fragen
         billing: Rechnung
+        team_note: Hinweis ans Team
         offer: Angebot
         google: Google-Bewertung
         regions: Regionen
@@ -215,11 +217,13 @@ terms:
     legend: Merkmale
     field:
         main_kind: Haupt-Art
+        custom_kind: Eigene Bezeichnung der Art
         kinds: Weitere Arten
         main_setting: Haupt-Lage
         apero_location: Apéro-Location
     help:
         kinds: Höchstens drei, ohne die Haupt-Art.
+        custom_kind: 'Nur bei der Haupt-Art «Besondere Location». Zum Beispiel «Zirkuszelt».'
         main_kind: Steht auf deiner Karte in der Suche und oben in deinem Profil; Paare finden dich über die Art-Filter auch mit den weiteren Arten.
         setting: Paare filtern die Suche nach Lage; «See» setzen wir selbst, wenn deine Region an einem See liegt.
     placeholder:
@@ -238,6 +242,7 @@ wedding:
         hotel_nearby_km: Hotel in der Nähe (km)
         ambience: Ambiente in einem Satz
         party_note: Hinweis zur Party
+        languages_other: Weitere Sprachen
         catering: Catering
         corkage: Zapfengeld pro Flasche
         overnight_rooms: Zimmer vor Ort
@@ -245,6 +250,7 @@ wedding:
         parking_free: Parkplätze gratis?
     help:
         ambience: Ein paar Worte, erscheint als Tag auf der Karte.
+        languages_other: 'Sprachen des Teams, die unten nicht zur Auswahl stehen. Zum Beispiel «Portugiesisch, Kroatisch».'
         corkage: 'Ein Betrag kreuzt «Zapfengeld» an. 0 heisst: kein Zapfengeld.'
         overnight_rooms: Eine Zahl kreuzt «Übernachtung» an.
         parking_spaces: Eine Zahl kreuzt «Parkplätze» an. «Gratis» geht nur mit Parkplätzen.
@@ -326,6 +332,7 @@ contact:
         inquiry_email: Anfrage-E-Mail
         website: Website
         contact_person: Kontaktperson
+        salutation: Anrede
         instagram: Instagram
     help:
         phone: 'Zum Beispiel «044 123 45 67» oder «+41 44 123 45 67».'
@@ -454,6 +461,7 @@ history:
         ChangeVenuePartners: die Partner-Dienstleister geändert
         ChangeVenueFaqEntries: die häufigen Fragen geändert
         ChangeVenueBilling: die Rechnungsangaben geändert
+        ChangeVenueTeamNote: den Hinweis ans Team geändert
         ChangeVenueOffer: das Angebot geändert
         ChangeVenueContact: den Kontakt geändert
         AnswerVenueFaq: die häufigen Fragen beantwortet

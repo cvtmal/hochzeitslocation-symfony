@@ -18,23 +18,28 @@ final class VenueLocaleWeddingData
     #[Assert\Length(max: 250, maxMessage: 'cms.venue.too_long')]
     public ?string $partyNote = null;
 
+    #[Assert\Length(max: 120, maxMessage: 'cms.venue.too_long')]
+    public ?string $languagesOther = null;
+
     public static function from(VenueEditTranslation $translation): self
     {
         $data = new self();
         $data->ambience = $translation->ambience;
         $data->partyNote = $translation->partyNote;
+        $data->languagesOther = $translation->languagesOther;
 
         return $data;
     }
 
     /**
-     * @return array{ambience: ?string, partyNote: ?string}
+     * @return array{ambience: ?string, partyNote: ?string, languagesOther: ?string}
      */
     public function toArray(): array
     {
         return [
             'ambience' => $this->ambience,
             'partyNote' => $this->partyNote,
+            'languagesOther' => $this->languagesOther,
         ];
     }
 }

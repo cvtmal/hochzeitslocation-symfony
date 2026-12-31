@@ -14,7 +14,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 /**
  * Merkmale (D16; #59 D3, D4): the Haupt-Art, up to three weitere Arten, Lage with its main setting, Stil, the
  * Apéro-Location switch and the five other filter groups. The card asks for the Haupt-Art on every save. The
- * handler repeats the two kind rules; the main setting must be among the selected ones (`ContentReader`'s rule;
+ * handler repeats the kind rules, the free kind of #96 included (a text goes with `special` only); the main setting must be among the selected ones (`ContentReader`'s rule;
  * `VenueTermSet` treats a violation as a programming error).
  */
 final class VenueTermsData implements VenueCardData
@@ -37,6 +37,10 @@ final class VenueTermsData implements VenueCardData
     #[Assert\NotNull(message: 'cms.venue.terms.main_kind_required')]
     public ?VenueKind $mainKind = null;
 
+    /** @var array<string, VenueLocaleTermsData> */
+    #[Assert\Valid]
+    public array $texts = [];
+
     /** @var array<string, list<string>> TermGroup value → selected codes */
     #[Assert\Collection(
         fields: ['kind' => new Assert\Count(max: self::MAX_KINDS, maxMessage: 'cms.venue.terms.too_many_kinds')],
@@ -54,6 +58,9 @@ final class VenueTermsData implements VenueCardData
         $data = new self();
         $data->loadedAt = $edit->loadedAt;
         $data->mainKind = $edit->mainKind;
+        foreach ($edit->translations as $locale => $translation) {
+            $data->texts[$locale] = VenueLocaleTermsData::from($translation);
+        }
         foreach (self::GROUPS as $group) {
             $data->terms[$group->value] = $edit->terms[$group->value] ?? [];
         }
@@ -73,12 +80,20 @@ final class VenueTermsData implements VenueCardData
             [TermGroup::Setting->value => $this->mainSetting],
             $this->mainKind,
             $this->aperoLocation,
+            array_map(static fn (VenueLocaleTermsData $texts): ?string => $texts->customKind, $this->texts),
         );
     }
 
     #[Assert\Callback]
     public function validateRules(ExecutionContextInterface $context): void
     {
+        if (null !== $this->mainKind && VenueKind::Special !== $this->mainKind) {
+            foreach ($this->texts as $locale => $texts) {
+                if (null !== $texts->customKind) {
+                    $context->buildViolation('cms.venue.terms.custom_kind_needs_special')->atPath('texts['.$locale.'].customKind')->addViolation();
+                }
+            }
+        }
         if (null !== $this->mainKind && \in_array($this->mainKind->value, $this->terms[TermGroup::Kind->value] ?? [], true)) {
             $context->buildViolation('cms.venue.terms.main_kind_among_kinds')->atPath('terms['.TermGroup::Kind->value.']')->addViolation();
         }

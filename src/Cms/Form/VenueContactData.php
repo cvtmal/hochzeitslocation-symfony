@@ -6,6 +6,7 @@ namespace App\Cms\Form;
 
 use App\Cms\ReadModel\VenueEdit;
 use App\Venues\Command\ChangeVenueContact;
+use App\Venues\ValueObject\ContactSalutation;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -35,6 +36,8 @@ final class VenueContactData implements VenueCardData
     #[Assert\Regex(pattern: '/\Ahttps?:\/\//', message: 'cms.venue.website.scheme', normalizer: 'mb_scrub')]
     public ?string $website = null;
 
+    public ?ContactSalutation $salutation = null;
+
     #[Assert\Length(max: 150, maxMessage: 'cms.venue.too_long')]
     public ?string $contactPerson = null;
 
@@ -49,6 +52,7 @@ final class VenueContactData implements VenueCardData
         $data->phone = $edit->phone;
         $data->inquiryEmail = $edit->inquiryEmail;
         $data->website = $edit->website;
+        $data->salutation = $edit->contactSalutation;
         $data->contactPerson = $edit->contactPerson;
         $data->instagram = $edit->instagram;
 
@@ -66,6 +70,7 @@ final class VenueContactData implements VenueCardData
             $this->website,
             $this->contactPerson,
             $this->instagram,
+            $this->salutation,
         );
     }
 }

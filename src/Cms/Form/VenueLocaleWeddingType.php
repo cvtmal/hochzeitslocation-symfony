@@ -21,7 +21,13 @@ final class VenueLocaleWeddingType extends AbstractType
                 'required' => false,
                 'attr' => ['data-counter-max' => 60],
             ])
-            ->add('partyNote', TextareaType::class, ['label' => 'wedding.field.party_note', 'required' => false, 'attr' => ['rows' => 2, 'data-counter-max' => 250]]);
+            ->add('partyNote', TextareaType::class, ['label' => 'wedding.field.party_note', 'required' => false, 'attr' => ['rows' => 2, 'data-counter-max' => 250]])
+            ->add('languagesOther', TextType::class, [
+                'label' => 'wedding.field.languages_other',
+                'help' => 'wedding.help.languages_other',
+                'required' => false,
+                'attr' => ['data-counter-max' => 120],
+            ]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

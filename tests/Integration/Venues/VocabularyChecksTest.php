@@ -20,6 +20,7 @@ use App\Portal\ValueObject\SubmissionStatus;
 use App\Shared\ValueObject\LandingPageType;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory as VenuePartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
@@ -55,6 +56,7 @@ final class VocabularyChecksTest extends KernelTestCase
         yield 'term group' => ['chk_taxonomy_terms_term_group', TermGroup::class];
         yield 'price level' => ['chk_venues_price_level', PriceLevel::class];
         yield 'party' => ['chk_venues_party', PartyAllowed::class];
+        yield 'contact salutation' => ['chk_venues_contact_salutation', ContactSalutation::class];
         yield 'main kind' => ['chk_venues_main_kind', VenueKind::class];
         yield 'wedding package price unit' => ['chk_venue_wedding_packages_price_unit', PriceUnit::class];
         yield 'venue partner category' => ['chk_venue_partners_category', VenuePartnerCategory::class];

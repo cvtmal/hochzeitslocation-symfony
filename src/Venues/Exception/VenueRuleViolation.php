@@ -100,6 +100,14 @@ final class VenueRuleViolation extends DomainException
     }
 
     /**
+     * A free kind (#96) names the Haupt-Art `special` and goes with no other.
+     */
+    public static function customKindNeedsSpecial(): self
+    {
+        return new self('venue.error.custom_kind_needs_special', 'mainKind');
+    }
+
+    /**
      * The PDF is already one of the venue's documents (#25: same bytes, same path).
      */
     public static function documentAlreadyUploaded(): self
@@ -277,6 +285,7 @@ final class VenueRuleViolation extends DomainException
             self::tooManyKinds(),
             self::mainKindAmongKinds(),
             self::mainKindRequired(),
+            self::customKindNeedsSpecial(),
             self::documentAlreadyUploaded(),
             self::documentTitleRequired('de'),
             self::roomNameRequired('de'),

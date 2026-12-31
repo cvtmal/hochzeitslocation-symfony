@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Cms\Form;
 
+use App\Venues\ValueObject\ContactSalutation;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\TelType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
@@ -27,6 +29,12 @@ final class VenueContactType extends VenueCardType
             ])
             ->add('inquiryEmail', EmailType::class, ['label' => 'contact.field.inquiry_email', 'help' => 'contact.help.inquiry_email', 'required' => false])
             ->add('website', UrlType::class, ['label' => 'contact.field.website', 'required' => false, 'default_protocol' => 'https'])
+            ->add('salutation', EnumType::class, [
+                'class' => ContactSalutation::class,
+                'label' => 'contact.field.salutation',
+                'required' => false,
+                'placeholder' => 'wedding.placeholder.unknown',
+            ])
             ->add('contactPerson', TextType::class, ['label' => 'contact.field.contact_person', 'required' => false])
             // Text, not `UrlType`: its default protocol turned `@handle` into `https://@handle`, a dead link (#45 F-m3).
             ->add('instagram', TextType::class, [

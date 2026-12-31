@@ -24,11 +24,11 @@ use App\Venues\ValueObject\PartyAllowed;
 final readonly class ChangeVenueWeddingFacts implements AuditableCommand
 {
     /**
-     * @param list<string>                                                $changedFields
-     * @param string|null                                                 $curfewAt      `H:i`, only with $hasCurfew true
-     * @param array<string, array{ambience: ?string, partyNote: ?string}> $texts         locale → texts
-     * @param array<string, list<string>>                                 $terms         TermGroup value → selected codes
-     * @param string|null                                                 $hotelNearbyKm decimal string ('2.5'), as the distances
+     * @param list<string>                                                                          $changedFields
+     * @param string|null                                                                           $curfewAt      `H:i`, only with $hasCurfew true
+     * @param array<string, array{ambience: ?string, partyNote: ?string, languagesOther?: ?string}> $texts         locale → texts; without `languagesOther` (#96) the stored one stays
+     * @param array<string, list<string>>                                                           $terms         TermGroup value → selected codes
+     * @param string|null                                                                           $hotelNearbyKm decimal string ('2.5'), as the distances
      */
     public function __construct(
         public int $venueNumber,

@@ -13,7 +13,8 @@ use App\Venues\ValueObject\VenueKind;
  * groups (setting, kind, style, infrastructure, technology, surroundings; #83 dropped
  * suitable_for and furniture) with the main setting, and Apéro-Location. `kind` holds the
  * weitere Arten: at most three, never the Haupt-Art. A group missing from `terms` is emptied;
- * the wedding groups are ChangeVenueWeddingFacts'.
+ * the wedding groups are ChangeVenueWeddingFacts'. `customKinds` (#96) is the free name of the
+ * Haupt-Art `special`: a locale that is not stated keeps its text.
  */
 final readonly class ChangeVenueTerms implements AuditableCommand
 {
@@ -22,6 +23,7 @@ final readonly class ChangeVenueTerms implements AuditableCommand
      * @param array<string, list<string>> $terms         TermGroup value → selected codes
      * @param array<string, string|null>  $main          TermGroup value → main code (setting)
      * @param VenueKind|null              $mainKind      null only for a venue that is not published
+     * @param array<string, string|null>  $customKinds   locale → text; an absent locale keeps the stored one
      */
     public function __construct(
         public int $venueNumber,
@@ -31,6 +33,7 @@ final readonly class ChangeVenueTerms implements AuditableCommand
         public array $main,
         public ?VenueKind $mainKind,
         public bool $aperoLocation,
+        public array $customKinds = [],
     ) {
     }
 
