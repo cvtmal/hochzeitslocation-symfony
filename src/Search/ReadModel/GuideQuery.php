@@ -18,6 +18,15 @@ final class GuideQuery
     private const string TIMEZONE = 'Europe/Zurich';
 
     private const string SUMMARY_COLUMNS = 'g.slug, g.h1, g.meta_description, g.published_on, a.name AS author_name, a.slug AS author_slug';
+    private const string VIEW_COLUMNS = <<<'SQL'
+        g.slug, g.title, g.meta_description, g.h1, g.intro, g.body, g.criteria, g.list_heading, g.faq, g.updated_at,
+        a.slug AS author_slug, a.name AS author_name, a.role AS author_role, a.photo AS author_photo,
+        a.link_url AS author_link_url, g.video_url
+        SQL;
+    private const string VIEW_FROM = <<<'SQL'
+        FROM guides g
+        JOIN authors a ON a.id = g.author_id
+        SQL;
     private const string PUBLISHED = 'g.published_on IS NOT NULL AND g.published_on <= :today';
     private const string ORDER = 'ORDER BY g.published_on DESC, g.h1, g.slug';
 
@@ -43,44 +52,25 @@ final class GuideQuery
     public function bySlug(string $slug, \DateTimeImmutable $today): ?GuideView
     {
         $row = $this->connection->fetchAssociative(
-            \sprintf(
-                <<<'SQL'
-                    SELECT g.slug, g.title, g.meta_description, g.h1, g.intro, g.body, g.criteria, g.list_heading, g.faq,
-                           g.published_on, g.updated_at, a.slug AS author_slug, a.name AS author_name, a.role AS author_role,
-                           a.photo AS author_photo, a.link_url AS author_link_url, g.video_url
-                    FROM guides g
-                    JOIN authors a ON a.id = g.author_id
-                    WHERE g.slug = :slug AND %s
-                    SQL,
-                self::PUBLISHED,
-            ),
+            \sprintf('SELECT %s, g.published_on %s WHERE g.slug = :slug AND %s', self::VIEW_COLUMNS, self::VIEW_FROM, self::PUBLISHED),
             ['slug' => $slug, 'today' => self::date($today)],
         );
-        if (false === $row) {
-            return null;
-        }
 
-        return new GuideView(
-            self::string($row['slug']),
-            self::nullableString($row['title']),
-            self::nullableString($row['meta_description']),
-            self::string($row['h1']),
-            self::nullableString($row['intro']),
-            self::string($row['body']),
-            self::criteria(self::json($row['criteria'])),
-            self::nullableString($row['list_heading']),
-            self::faq(self::json($row['faq'])),
-            self::day($row['published_on']),
-            new \DateTimeImmutable(self::string($row['updated_at'])),
-            new AuthorSummary(
-                self::string($row['author_slug']),
-                self::string($row['author_name']),
-                self::nullableString($row['author_role']),
-                AuthorPhoto::fromJson($row['author_photo']),
-                self::nullableString($row['author_link_url']),
-            ),
-            VideoLink::fromInput(self::nullableString($row['video_url'])),
+        return false === $row ? null : self::view($row);
+    }
+
+    /**
+     * For the staff preview only: ignores the publication date, and a draft gets `$today`'s date
+     * in Europe/Zurich. `$id` must be a UUID, which the route requirement guarantees.
+     */
+    public function byId(string $id, \DateTimeImmutable $today): ?GuideView
+    {
+        $row = $this->connection->fetchAssociative(
+            \sprintf('SELECT %s, COALESCE(g.published_on, CAST(:today AS DATE)) AS published_on %s WHERE g.id = :id', self::VIEW_COLUMNS, self::VIEW_FROM),
+            ['id' => $id, 'today' => self::date($today)],
         );
+
+        return false === $row ? null : self::view($row);
     }
 
     /**
@@ -122,6 +112,34 @@ final class GuideQuery
     public static function date(\DateTimeImmutable $today): string
     {
         return $today->setTimezone(new \DateTimeZone(self::TIMEZONE))->format('Y-m-d');
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private static function view(array $row): GuideView
+    {
+        return new GuideView(
+            self::string($row['slug']),
+            self::nullableString($row['title']),
+            self::nullableString($row['meta_description']),
+            self::string($row['h1']),
+            self::nullableString($row['intro']),
+            self::string($row['body']),
+            self::criteria(self::json($row['criteria'])),
+            self::nullableString($row['list_heading']),
+            self::faq(self::json($row['faq'])),
+            self::day($row['published_on']),
+            new \DateTimeImmutable(self::string($row['updated_at'])),
+            new AuthorSummary(
+                self::string($row['author_slug']),
+                self::string($row['author_name']),
+                self::nullableString($row['author_role']),
+                AuthorPhoto::fromJson($row['author_photo']),
+                self::nullableString($row['author_link_url']),
+            ),
+            VideoLink::fromInput(self::nullableString($row['video_url'])),
+        );
     }
 
     /**
