@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 15
 - **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) written and reviewed on 2026-12-31; no cycle started. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
-- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). Of W1: #97 (`5219cf7f`, pull request #60). In rework: #98. In implementation: #96, `fix-parallel-tests`. Not started of W0: #88, #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
+- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). In implementation: #96, `fix-parallel-tests`. Not started of W0: #88, #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
 
 ## Mechanics
 
@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #98 `questionnaire-expert` | pull request #61, CI running again (`prland.sh`) | — | B · 8002 | 12-31 19:50 | critical path; comment file for GH-38; tell #103: the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», it needs its own text |
+| (free) | next: #102 `questionnaire-photos`, research | — | B · 8002 | — | when the `main` run of `a04873e3` (#98) is green |
 | fix `fix-parallel-tests` | review (then `prland.sh`) | fix-parallel-tests-review | C · 8003 | 12-31 19:50 | background session; suite 3:43 instead of 29 min; `make db-test-clones` never executed (refused, O-17); no outcome file, no comment |
 | #100 `entry-content` | implement, phases 1–2 | c100-impl | D · 8004 | 12-31 19:47 | background session; critical path; then `c100-impl-2` for phases 3–4 |
 | #96 `venue-contact-extras` | implement: free kind against the flow of #97, after the sync | c96-impl-6 | A · 8001 | 12-31 19:52 | background session; plan done; then `c96-review` (needs the access row by SQL for `/konto`); closes GH-43 |
@@ -124,6 +124,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-14: open human checks after a deploy, from #98: the location suggestions (datalist) on a real iPhone and Android phone; from #97: a real phone and a screen reader through chapter 1. #97: `make db-fresh` restarts the lane's php container and kills a test run there.
 
 - CTO-15: more helpers in `.rpi-tracking/cto/`: `hard.sh <slug> <name>` waits for the checkpoint after `watch.sh` hit its limit, and `fails.sh <log>` prints only the PHPUnit failures of a saved `gh run view <id> --log-failed`; a run's log is available only when the whole run has ended. Never `cd` into a lane, not even once.
+
+- CTO-15, for #103's spawn prompt (from #98): the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», the Hochzeitstipp needs its own text. A path is never read with `getPathInfo()` (guard test), use a `PathRequestMatcher`.
 
 ## CTO log
 
