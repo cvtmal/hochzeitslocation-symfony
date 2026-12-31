@@ -37,7 +37,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | #106 `expert-draft` | landed (`306d4332`, pull request #71) | (none) | B · 8002 | 12-31 22:16 | `main` run pending; when green: GH-38 comment (`106-gh-38.md`, stays open until #107), close the lane; #107 may plan in lane B, implements after #105 has landed |
 | #92 `inquiry-prefill` | rework 1, then landing | c92-impl-2 | C · 8003 | 12-31 22:13 | background session; the review's only finding is one selector in a new test (D-062: no second review); then `landafter.sh inquiry-prefill 74 … 71`, GH-24 comment and close |
-| #108 `guide-draft` | research | c108-research | D · 8004 | 12-31 22:13 | background session; critical path; reads #106 from the branch `expert-draft` until it is on `main`; implements only after #106 has landed |
+| #108 `guide-draft` | plan | c108-plan | D · 8004 | 12-31 22:17 | background session; critical path, D-063; closes GH-45 |
 | #105 `video-upload` | reviewed; merge of `main` | c105-impl-3 | A · 8001 | 12-31 22:16 | background session; resolves the conflicts with #103 and #106, the guide's upload text names the videos; then `landafter.sh video-upload 73 … 74`, GH-38 comment; #107 waits for it |
 
 ## Next actions
