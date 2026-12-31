@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #106 `expert-draft` | second review of the fix | c106-review-2 | B · 8002 | 12-31 22:02 | background session; critical path; F-C1 fixed (`67eebfd2`), pull request #71; lands after #103: its lane merges `main` and keeps both sides' lines, then `landafter.sh expert-draft 71`, GH-38 comment (stays open until #107) |
 | #92 `inquiry-prefill` | implement | c92-impl | C · 8003 | 12-31 22:02 | background session, one session; the venue page has about 22 bytes of its JS budget left afterwards; GH-24 closes with it |
 | #103 `questionnaire-guide` | landing | (none) | D · 8004 | 12-31 21:59 | review Complete without a finding; `landafter.sh questionnaire-guide 72` runs; after a green `main` run: GH-45 comment (`103-gh-45.md`, stays open until #108), close the lane, then #107 or #108 |
-| #105 `video-upload` | review, with step 6.4 | c105-review | A · 8001 | 12-31 21:54 | background session, D-061; draft pull request open; lands last of the three, after #106 and #103; then GH-38 comment; #107 waits for it |
+| #105 `video-upload` | reviewed, waits for its landing | (none) | A · 8001 | 12-31 22:03 | review Complete, 8 minor (skipped, in the outcome file); pull request #73; after #103 and #106 are on `main`, `c105-impl-3` merges `main` (conflicts in `module-contributions.md` and `FileStore.php`) and makes the guide's upload text name the videos; then `landafter.sh video-upload 73`, GH-38 comment; #107 waits for it |
 
 ## Next actions
 
@@ -141,6 +141,9 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-16, open human checks after a deploy: #99 a real phone; #104 a real phone through chapter 3; #105 iPhone and Android uploads, HEVC playback, a second choice of the same video. No guide invitation is sent before #103 is live.
 
 - CTO-17, from #103's research: the guide's step 3 uses `_uploads.html.twig`. If #105 makes that template read a new form field, whichever of #103 and #105 lands second adds the field to the guide's step (tell `c105-impl-2`). #108: `SaveGuide` takes shorter titles (120) and FAQ answers (5,000) than the questionnaire stores (200 and 10,000).
+
+- CTO-17, for #107's spawn prompt (from #105's review): `RemoveFile` refuses once the questionnaire is sent and `RemoveStoredFiles` deletes only the bytes, so unfinished videos of sent questionnaires need a command of their own. Deploy #102 and #105 together (between migration and code switch the old code cannot store a photo). Known minors of #105, not scheduled: a video name with `\` or `/` gives staff a 500 on playback; an MP4 with the brand MSNV is refused.
+- CTO-17: #108's research may start before #106 lands: a lane reads another branch with `git show expert-draft:<path>`. Preview merge conflicts with `git merge-tree --write-tree --name-only <a> <b>`.
 
 ## CTO log
 
