@@ -13,6 +13,7 @@ use Symfony\Component\Uid\Uuid;
  * The home search's "Wo?" suggestions (#72): at most 4 regions that have a region landing page
  * (hubs, areas, lakes), ranked name prefix → word prefix → trigram, hubs before areas, then the
  * towns of `PlaceLookup::suggest()` (cantons dropped: they have no page), at most 8 in all.
+ * A region is found by its name or by one of its `aliases`, and shown by its name (#93).
  * Folding goes through geo_fold / geo_fold_de / geo_search_key, as the place search does, so
  * "zuerich", "zurich" and "zürich" all find Zürich. A ZIP prefix suggests towns only.
  */
@@ -105,20 +106,21 @@ final readonly class WhereSuggestionQuery
                 FROM (
                     SELECT DISTINCT ON (r.id) r.id, r.slug, r.name, r.type, r.is_lake, l.slug AS page_slug,
                         CASE
-                            WHEN geo_fold_de(r.name) LIKE q.de || '%' OR geo_fold(r.name) LIKE q.plain || '%' THEN 0
-                            WHEN geo_search_key(r.name) LIKE '% ' || q.de || '%' OR geo_search_key(r.name) LIKE '% ' || q.plain || '%' THEN 1
+                            WHEN geo_fold_de(n.name) LIKE q.de || '%' OR geo_fold(n.name) LIKE q.plain || '%' THEN 0
+                            WHEN geo_search_key(n.name) LIKE '% ' || q.de || '%' OR geo_search_key(n.name) LIKE '% ' || q.plain || '%' THEN 1
                             ELSE 2
                         END AS rank
                     FROM regions r
                     JOIN landing_pages l ON l.region_id = r.id AND l.type = 'region'
+                    CROSS JOIN LATERAL (SELECT r.name UNION ALL SELECT jsonb_array_elements_text(r.aliases)) AS n (name)
                     CROSS JOIN q
                     WHERE q.de <> ''
-                      AND (geo_fold_de(r.name) LIKE q.de || '%'
-                        OR geo_fold(r.name) LIKE q.plain || '%'
-                        OR geo_search_key(r.name) LIKE '% ' || q.de || '%'
-                        OR geo_search_key(r.name) LIKE '% ' || q.plain || '%'
-                        OR q.de <% geo_search_key(r.name))
-                    ORDER BY r.id, l.slug
+                      AND (geo_fold_de(n.name) LIKE q.de || '%'
+                        OR geo_fold(n.name) LIKE q.plain || '%'
+                        OR geo_search_key(n.name) LIKE '% ' || q.de || '%'
+                        OR geo_search_key(n.name) LIKE '% ' || q.plain || '%'
+                        OR q.de <% geo_search_key(n.name))
+                    ORDER BY r.id, rank, l.slug
                 ) matches
                 ORDER BY rank, CASE type WHEN 'hub' THEN 0 ELSE 1 END, name
                 LIMIT :limit

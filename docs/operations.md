@@ -991,7 +991,7 @@ SQL
 
 | Result | Meaning | What to do |
 |---|---|---|
-| 37 | The seed is in | Nothing |
+| 38 (37 before #93) | The seed is in | Nothing |
 | `relation "regions" does not exist` | The migration did not run | Read the migration step of the deploy log, then [When a deploy fails](#when-a-deploy-fails) |
 | Another figure | Regions were added or removed after the seed. This release has no screen that does it, so it is a later cycle's work or a hand-written statement | Tell the lead before changing anything |
 
@@ -1070,6 +1070,67 @@ is not reverted and need not be: the previous release has no code and no command
 `regions` or `venue_regions`, and its `bin/deploy` does not run the recomputation. The two tables
 stay, with what staff stated in them, for the day #60 comes back. The migration's `down()` drops
 both tables; nothing in production calls it.
+
+### Region Zentralschweiz (#93)
+
+#93 adds the region Zentralschweiz (LU, UR, SZ, OW, NW, ZG), its landing page `/zentralschweiz`
+and the column `regions.aliases`, further names under which the home search suggests a region
+("Innerschweiz"). One migration, `Version20261231132102`, additive (§Deploy and purge, step 3).
+
+`venue_regions` fills in the same deploy: `bin/deploy` always runs
+`app:venues:recompute-regions`, so there is no manual step. Until the deploy reaches it,
+`/zentralschweiz` lists no venue. The region is a further one for each venue and is meant to be the
+primary region of none; the two counts below check that.
+
+**1. Before the deploy (read-only).** From the main checkout with `make up` running, as in
+§Regions (#60) step 3:
+
+```sh
+read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+SELECT 'slug already taken' AS metric,
+       (SELECT count(*) FROM regions WHERE slug = 'zentralschweiz')
+     + (SELECT count(*) FROM landing_pages WHERE slug = 'zentralschweiz') AS n
+UNION ALL
+SELECT 'venues that would change their primary region', count(*)
+FROM venues v
+WHERE v.canton_code IN ('lu', 'ur', 'sz', 'ow', 'nw', 'zg')
+  AND NOT EXISTS (
+      SELECT 1 FROM venue_regions vr JOIN regions r ON r.id = vr.region_id
+      WHERE vr.venue_id = v.id AND vr.is_primary
+        AND (vr.primary_locked OR r.type = 'area' OR r.slug = 'vierwaldstaettersee')
+  );
+SQL
+```
+
+| Row | Result | Meaning | What to do |
+|---|---|---|---|
+| slug already taken | 0 | The slug is free | Nothing |
+| | above 0 | Staff created the region or the page in the CMS; the migration would stop on the unique slug | Do not deploy, tell the lead |
+| venues that would change their primary region | 0 | No primary region moves | Nothing |
+| | above 0 | That many venues have no primary region yet, or theirs is another hub. They may get Zentralschweiz | Count again after the deploy (step 2) |
+
+The second row assumes that the rule of the Vierwaldstättersee still lists its cantons and that its
+name still sorts before "Zentralschweiz". The count after the deploy is the proof.
+
+**2. After the deploy (read-only).** With the same `psql` call:
+
+```sql
+SELECT count(*) AS venues, count(*) FILTER (WHERE vr.is_primary) AS as_primary
+FROM venue_regions vr JOIN regions r ON r.id = vr.region_id
+WHERE r.slug = 'zentralschweiz';
+```
+
+| Result | Meaning | What to do |
+|---|---|---|
+| `as_primary` 0 | No venue has Zentralschweiz as its primary region | Nothing |
+| `as_primary` above 0 | That many venues have it as their primary region now | Staff choose another one in the venue's card "Regionen" where they want it |
+| `venues` 0 | The recomputation did not run | §Regions (#60) step 2 |
+| `venues` 1 or 2 | The page answers, but stays `noindex` and out of the sitemap below 3 venues | Nothing |
+
+**Undo.** As in §Going back: revert the #93 commit on `main`, let CI pass, deploy. The migration is
+not reverted and need not be: the column and the rows may stay. The previous release then still
+shows the region and its page, because it reads them from the tables; it does no harm.
 
 ### Venue kinds (#59)
 
@@ -1475,7 +1536,7 @@ UNION ALL SELECT 'filled text fields', (SELECT count(intro) + count(title) + cou
 |---|---|---|
 | M1 applied | 1 | 0: M1 did not run. Read the migration step of the deploy log (step 2) |
 | M2 applied | 1 | 0: M2 did not run or stopped (step 2) |
-| landing pages | 52 right after the deploy | Another number right after the deploy: tell the lead. Later, staff may have added pages |
+| landing pages | 53 since #93 (52 before) | Another number right after the deploy: tell the lead. Later, staff may have added pages |
 | content_blocks rows under landing.% | 0 | Tell the lead: no code writes such a row any more |
 | filled text fields | the sum of R1's and R2's `carried` in the deploy log, right after the deploy | Higher later, as staff write texts in the CMS |
 
@@ -2464,7 +2525,7 @@ next thing to try.
 
 #68 brings two things. A console import, `app:venues:import-classification`, sets the Haupt-Art,
 the weitere Arten, the Lage and the Stil of every venue from the sheet «Location-Zuordnung». And a
-system rule: a venue that lies in a lake region (a region with `is_lake`, 7 of the 37) gets the
+system rule: a venue that lies in a lake region (a region with `is_lake`, 7 of the 38) gets the
 Lage "Am See" (`setting.lake`). No migration, no new table.
 
 **The lake rule.** It runs on every region assignment: when a venue is created, moved, imported,

@@ -13,7 +13,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * The regions (#76): every region in tree order with its flags, venue count and region page
- * (a link to its editor, or "anlegen"). 37 rows today, so no paging.
+ * (a link to its editor, or "anlegen"). 38 rows today, so no paging.
  */
 #[IsGranted('ROLE_EDITOR')]
 final class RegionListController extends AbstractController

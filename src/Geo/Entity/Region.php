@@ -14,10 +14,11 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * A region (#60): a hub, or an area that may hang below a hub. Its rule says which cantons,
  * municipalities and circles it holds; `stated` regions may also be given to a venue by hand.
- * The 37 regions of «Seitenstruktur» are seeded by the migration.
+ * The 38 regions are seeded by migrations.
  *
- * The database also checks the slug's form, that only an area has a parent and that the rule
- * has its three lists (chk_regions_slug, chk_regions_parent, chk_regions_rule).
+ * The database also checks the slug's form, that only an area has a parent, that the rule has
+ * its three lists and that the aliases are a list (chk_regions_slug, chk_regions_parent,
+ * chk_regions_rule, chk_regions_aliases).
  */
 #[ORM\Entity(repositoryClass: RegionRepository::class)]
 #[ORM\Table(name: 'regions')]
@@ -54,6 +55,10 @@ class Region
     /** @var array<mixed> RegionRule's array form */
     #[ORM\Column(type: Types::JSONB)]
     private array $rule;
+
+    /** @var list<string> further names the home search suggests the region under (#93) */
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '[]'])]
+    private array $aliases = [];
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTimeImmutable $createdAt;
@@ -150,6 +155,14 @@ class Region
     public function rule(): RegionRule
     {
         return RegionRule::fromArray($this->rule);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function aliases(): array
+    {
+        return $this->aliases;
     }
 
     public function createdAt(): \DateTimeImmutable

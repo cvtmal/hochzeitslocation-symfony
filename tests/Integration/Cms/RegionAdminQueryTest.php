@@ -23,7 +23,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * RegionAdminQuery (#76) against the 37 seeded regions (#60) and the 52 seeded landing pages (#66).
+ * RegionAdminQuery (#76) against the 38 seeded regions (#60) and the 53 seeded landing pages (#66).
  */
 final class RegionAdminQueryTest extends KernelTestCase
 {
@@ -58,7 +58,7 @@ final class RegionAdminQueryTest extends KernelTestCase
     {
         $rows = $this->query()->list();
 
-        self::assertCount(37, $rows);
+        self::assertCount(38, $rows);
         $slugs = array_map(static fn (RegionAdminRow $row): string => $row->slug, $rows);
         self::assertSame(['aargau', 'aarau', 'fricktal', 'hallwilersee', 'basel', 'baselland'], \array_slice($slugs, 0, 6));
         self::assertSame(['zuerich', 'winterthur', 'zuercher-oberland', 'zuerichsee', 'rapperswil', 'am-rhein'], \array_slice($slugs, -6));
@@ -73,7 +73,7 @@ final class RegionAdminQueryTest extends KernelTestCase
             }
             $seen[] = $row->name;
         }
-        self::assertSame(10, \count(array_filter($rows, static fn (RegionAdminRow $row): bool => RegionType::Hub === $row->type)));
+        self::assertSame(11, \count(array_filter($rows, static fn (RegionAdminRow $row): bool => RegionType::Hub === $row->type)));
     }
 
     public function test_a_row_carries_parent_flags_venues_and_its_landing_page(): void
@@ -178,17 +178,17 @@ final class RegionAdminQueryTest extends KernelTestCase
     public function test_parent_choices_leave_out_the_region_and_the_regions_below_it(): void
     {
         $all = $this->slugs($this->query()->parentChoices(null));
-        self::assertCount(37, $all);
+        self::assertCount(38, $all);
         self::assertSame('aarau', $all[0]);
 
         $choices = $this->slugs($this->query()->parentChoices($this->regionId('zuerich')));
-        self::assertCount(32, $choices);
+        self::assertCount(33, $choices);
         foreach (['zuerich', 'winterthur', 'zuercher-oberland', 'zuerichsee', 'rapperswil'] as $below) {
             self::assertNotContains($below, $choices);
         }
         self::assertContains('bern', $choices);
 
-        self::assertCount(37, $this->query()->parentChoices('no-uuid'));
+        self::assertCount(38, $this->query()->parentChoices('no-uuid'));
     }
 
     /**

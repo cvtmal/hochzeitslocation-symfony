@@ -16,7 +16,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * LandingPageQuery against the 52 seeded pages (#66), in a transaction that tearDown rolls
+ * LandingPageQuery against the 53 seeded pages (#66), in a transaction that tearDown rolls
  * back because some cases add a page or venues. Every method but `indexable()` must cost one statement.
  */
 final class LandingPageQueryTest extends KernelTestCase
@@ -24,7 +24,7 @@ final class LandingPageQueryTest extends KernelTestCase
     use Factories;
     use LandingFixtures;
 
-    private const array HUBS = ['aargau', 'basel', 'bern', 'graubuenden', 'liechtenstein', 'ostschweiz', 'tessin', 'vierwaldstaettersee', 'wallis', 'zuerich'];
+    private const array HUBS = ['aargau', 'basel', 'bern', 'graubuenden', 'liechtenstein', 'ostschweiz', 'tessin', 'vierwaldstaettersee', 'wallis', 'zentralschweiz', 'zuerich'];
     private const array KINDS = ['am-see', 'bauernhof-scheune', 'im-freien', 'hochzeitssaal', 'mit-uebernachtung', 'berge', 'restaurant', 'schiff', 'schloss', 'villa', 'weingut'];
 
     private Connection $connection;
@@ -139,14 +139,14 @@ final class LandingPageQueryTest extends KernelTestCase
         self::assertSame(['kind' => ['hall'], 'region' => 'bern'], self::sorted($page->selection()));
     }
 
-    public function test_the_hubs_are_the_ten_hub_regions_pages_by_name(): void
+    public function test_the_hubs_are_the_eleven_hub_regions_pages_by_name(): void
     {
         $statements = $this->statements();
 
         $hubs = $this->query->hubs();
 
         self::assertCount(1, $statements->getData()['default'] ?? []);
-        self::assertCount(10, $hubs);
+        self::assertCount(11, $hubs);
         self::assertSame(self::HUBS, self::slugs($hubs));
         foreach ($hubs as $hub) {
             self::assertSame(LandingPageType::Region, $hub->type);
@@ -162,7 +162,7 @@ final class LandingPageQueryTest extends KernelTestCase
         $pages = $this->query->all();
 
         self::assertCount(1, $statements->getData()['default'] ?? []);
-        self::assertCount(52, $pages);
+        self::assertCount(53, $pages);
         self::assertSame($this->connection->fetchFirstColumn('SELECT slug FROM landing_pages ORDER BY slug'), self::slugs($pages));
         $combo = array_values(array_filter($pages, static fn (LandingPageView $page): bool => 'zuerich/hochzeitssaal' === $page->slug));
         self::assertEquals([$this->query->bySlug('zuerich/hochzeitssaal')], $combo, 'The same view as bySlug() gives.');
@@ -179,9 +179,26 @@ final class LandingPageQueryTest extends KernelTestCase
         self::assertSame(['luzern', 'schwyz', 'sempachersee', 'zug'], self::slugs($related['children']));
         self::assertNull($related['parent']);
         self::assertSame([], $related['breadcrumb']);
-        self::assertSame([], $related['siblings']);
+        self::assertSame(['zentralschweiz'], self::slugs($related['siblings']));
         self::assertSame(self::KINDS, self::slugs($related['kinds']));
         self::assertEquals($this->query->bySlug('luzern'), $related['children'][0]);
+    }
+
+    public function test_hub_pages_that_share_a_canton_are_siblings(): void
+    {
+        $page = $this->page('zentralschweiz');
+        $statements = $this->statements();
+
+        $related = $this->query->related($page);
+
+        self::assertCount(1, $statements->getData()['default'] ?? []);
+        self::assertSame(['vierwaldstaettersee'], self::slugs($related['siblings']));
+        self::assertNull($related['parent']);
+        self::assertSame([], $related['breadcrumb']);
+        self::assertSame([], $related['children']);
+        self::assertSame(self::KINDS, self::slugs($related['kinds']));
+
+        self::assertSame([], $this->query->related($this->page('zuerich'))['siblings'], 'No other hub holds canton Zürich.');
     }
 
     public function test_an_area_page_lists_its_parent_its_siblings_and_the_kind_pages(): void

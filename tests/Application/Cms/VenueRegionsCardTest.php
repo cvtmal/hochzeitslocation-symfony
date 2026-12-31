@@ -74,7 +74,7 @@ final class VenueRegionsCardTest extends WebTestCase
 
         self::assertResponseRedirects($this->url($venue).'#regionen');
         self::assertSame(
-            ['emmental' => 'stated', 'schwyz' => 'rule', 'vierwaldstaettersee' => 'rule'],
+            ['emmental' => 'stated', 'schwyz' => 'rule', 'vierwaldstaettersee' => 'rule', 'zentralschweiz' => 'rule'],
             $this->connection->fetchAllKeyValue('SELECT r.slug, vr.source FROM venue_regions vr JOIN regions r ON r.id = vr.region_id WHERE vr.venue_id = ? ORDER BY r.slug', [$venue->id()]),
         );
         self::assertSame('schwyz', $this->primary($venue)['slug']);
@@ -148,7 +148,7 @@ final class VenueRegionsCardTest extends WebTestCase
 
         self::assertResponseRedirects($this->url($venue).'#regionen');
         self::assertSame(
-            ['schwyz' => 'rule', 'vierwaldstaettersee' => 'rule'],
+            ['schwyz' => 'rule', 'vierwaldstaettersee' => 'rule', 'zentralschweiz' => 'rule'],
             $this->connection->fetchAllKeyValue('SELECT r.slug, vr.source FROM venue_regions vr JOIN regions r ON r.id = vr.region_id WHERE vr.venue_id = ? ORDER BY r.slug', [$venue->id()]),
         );
         self::assertSame(['slug' => 'schwyz', 'primary_locked' => false], $this->primary($venue));

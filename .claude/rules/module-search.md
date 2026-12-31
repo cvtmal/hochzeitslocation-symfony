@@ -62,6 +62,7 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, P
 - A former slug answers one 301 through `currentSlugFor()` (asked only after `bySlug()` misses), never a chain. A two-segment slug must end in `hochzeitssaal`, or no route reaches it.
 - Only the clean `/locations` is indexable; every query, `page` included, is `noindex, follow` without canonical. A page past the last is a 404, never a redirect (S5).
 - A filter state never moves onto a landing page's path (#66).
+- "Verwandte Seiten" (`LandingPageQuery::related()`): hub regions whose rules share a canton are `siblings` of each other, so a rule edited in the CMS can change these links.
 - `%landing.min_venues%` venues make a landing page indexable (`LandingPageQuery::indexable()`); the curated list uses the same number through `CuratedListQuery::isIndexable()`, the one rule for its robots tag, JSON-LD, sitemap and llms.txt.
 - Old paths live only in the legacy controllers (`LegacyListingPathController`, `LegacyNearbyPathController` here); `NoOldPathLiteralTest` fails on `/hochzeitslocations` or `/hochzeitslocation-in-meiner-naehe` anywhere else, templates and catalogues included. The plain list and near-me 301s keep the query, landing paths drop it. Targets: `LegacyLandingTargets`. Old Wix venue URLs `/hochzeitslocations/<venue-slug>` stay a 404 (D-017).
 - `LandingFooter` keeps the footer's hub links in the pool `cache.landing_pages`, because the footer must render without a query, on error pages too. `LandingPageQuery::hubs()` writes it; a cold pool renders nothing.
@@ -98,7 +99,7 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, P
 #### Home page and home search
 
 - The home form goes to the resolver `home_search` (`/_search/suche`), which answers a 302. Every target rule is in `HomeSearchTarget::for()`, never in JS or Twig. It also takes the topics `setting[]`, `ceremony[]` and `amenity[]`, with the listing's codes; a region with a topic goes to `/locations`, not to its landing page.
-- `WhereSuggestionQuery::byValue()` re-checks the posted `ort`; a stale or tampered value falls back to the typed `wo`. A non-UUID must never reach a `uuid` column (SQLSTATE 22P02).
+- `WhereSuggestionQuery` finds a region by its name or one of its `regions.aliases` and always shows the name. `byValue()` re-checks the posted `ort`; a stale or tampered value falls back to the typed `wo`. A non-UUID must never reach a `uuid` column (SQLSTATE 22P02).
 - Each `HomeCategory` needs a landing page in `HomeController::CATEGORY_PAGES`; `HomeController::SEARCH_KINDS` fixes the kind select.
 - `HomeController` passes `rows` (`HomeRowsQuery`: `slug`, `label` (the page's name), `heading` (its h1, the row's title), `href`, `cards` with one photo each, for the pages in `ROW_PAGES`) and `guides` (the 3 newest). A page without a published venue has no row, and neither has a page whose slug staff changed: update `ROW_PAGES` then. A venue can stand in several rows.
 - A landing page's heading (staff's `h1`, else `landing.h1.*`) comes from `LandingPageHeading`, in Twig `landing_page_heading(page)`: never repeat the fallback.

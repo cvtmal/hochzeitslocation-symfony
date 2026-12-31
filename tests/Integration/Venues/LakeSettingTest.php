@@ -72,7 +72,7 @@ final class LakeSettingTest extends KernelTestCase
         $this->connection->executeStatement(
             "INSERT INTO venue_regions (venue_id, region_id, source, is_primary, primary_locked)
              SELECT v.id, r.id, 'rule', r.slug = 'schwyz', FALSE FROM venues v, regions r
-             WHERE v.number = ? AND r.slug IN ('schwyz', 'vierwaldstaettersee')",
+             WHERE v.number = ? AND r.slug IN ('schwyz', 'vierwaldstaettersee', 'zentralschweiz')",
             [$number],
         );
 

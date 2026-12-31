@@ -99,7 +99,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 90 | `venue-capacity-food` | W0 | R-67, R-68, R-69, R-70 | — | `venues` (ideal range), `taxonomy_terms` (rows), `venue_partners` (category check) | — | Research | L | Open |
 | 91 | `map-premium` | W0 | R-56 | — | — | — | Research | M | Open |
 | 92 | `inquiry-prefill` | W0 | R-57 | — | — | G17 | Plan | S | Open |
-| 93 | `zentralschweiz` | W0 | R-58 | — | `regions` (aliases, one row), `landing_pages` (rows) | — | Research | M | Open |
+| 93 | `zentralschweiz` | W0 | R-58 | — | `regions` (aliases, one row), `landing_pages` (rows) | — | Research | M | ✅ Done |
 | 94 | `home-tile-photos` | W0 | R-59 | — | — | G18 | Research | M | Open |
 | 95 | `invitations` | W0 | R-87, R-88, R-89, R-90, R-99 | — | creates `contribution_invitations` | — | Research | L | Open |
 | 96 | `venue-contact-extras` | W1 | R-71, R-72, R-81 | 90 | `venues`, `venue_translations` | — | Research | M | Open |

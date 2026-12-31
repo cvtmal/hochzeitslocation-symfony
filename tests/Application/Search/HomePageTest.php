@@ -489,6 +489,7 @@ final class HomePageTest extends WebTestCase
                 ['Tessin', '/tessin'],
                 ['Vierwaldstättersee', '/vierwaldstaettersee'],
                 ['Wallis', '/wallis'],
+                ['Zentralschweiz', '/zentralschweiz'],
                 ['Zürich', '/zuerich'],
             ],
             $crawler->filter('#regionen a')->each(static fn (Crawler $chip): array => [$chip->text(), (string) $chip->attr('href')]),
@@ -516,7 +517,7 @@ final class HomePageTest extends WebTestCase
 
         $crawler = $this->get('/');
 
-        self::assertCount(10, $crawler->filter('#regionen a'));
+        self::assertCount(11, $crawler->filter('#regionen a'));
         self::assertCount(11, $crawler->filter('.home-search input[name="kind"]'));
     }
 
