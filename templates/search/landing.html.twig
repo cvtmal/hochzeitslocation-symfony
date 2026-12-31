@@ -10,6 +10,12 @@
 {% set seo = landing_seo(page, count, has_query) %}
 {% set breadcrumb = landing_page_breadcrumb(page, related.breadcrumb) %}
 {% set heading = landing_page_heading(page) %}
+{#- A region's own illustration beside the head (assets/images/regions/<region slug>.webp, 800 and -400): only the
+    region's own page, not its combinations with a kind. A region without a file has no picture; Zentralschweiz borrows the
+    one of Vierwaldstättersee until it has its own. -#}
+{% set illustrated = ['aarau', 'aargau', 'am-rhein', 'appenzell', 'basel', 'baselland', 'bern', 'bodensee', 'chur', 'emmental', 'fricktal', 'graubuenden', 'hallwilersee', 'interlaken', 'lago-maggiore', 'liechtenstein', 'luzern', 'murtensee', 'ostschweiz', 'rapperswil', 'rheintal', 'schaffhausen', 'schwyz', 'seeland', 'sempachersee', 'solothurn', 'st-gallen', 'tessin', 'thun', 'thurgau', 'vierwaldstaettersee', 'wallis', 'winterthur', 'zuercher-oberland', 'zuerich', 'zuerichsee', 'zug'] %}
+{% set picture_slug = page.regionSlug == 'zentralschweiz' ? 'vierwaldstaettersee' : page.regionSlug %}
+{% set illustration = page.type.value == 'region' and picture_slug in illustrated ? picture_slug : null %}
 {% set share_photo = listing.cards[0].photos[0] ?? null %}
 {% set share_picture = share_photo ? card_picture(share_photo, listing.cards[0].name) : null %}
 
@@ -28,7 +34,8 @@
 
 {% block hero %}
     <section class="listing-hero landing-hero" aria-labelledby="listing-title">
-        <div class="container">
+        <div class="container{% if illustration %} landing-hero__split{% endif %}">
+            <div class="landing-hero__text">
             {{ include('components/_breadcrumb.html.twig', {items: breadcrumb, label: 'landing.breadcrumb_label'|trans({}, 'search')}, with_context = false) }}
             <h1 class="listing-hero__title" id="listing-title">{{ heading }}</h1>
             <div class="listing-hero__intro">
@@ -40,8 +47,27 @@
                     <p>{{ 'landing.placeholder_empty'|trans({name: page.name}, 'search') }} <a href="{{ path('listing') }}">{{ 'landing.placeholder_empty_link'|trans({}, 'search') }}</a></p>
                 {%- endif -%}
             </div>
-            <p class="listing-hero__count">{{ 'landing.count'|trans({count: count, formatted: count|swiss_number}, 'search') }}</p>
-            <p class="landing-hero__adjust"><a href="{{ path('listing', page.selection) }}">{{ 'landing.adjust'|trans({}, 'search') }}</a></p>
+            <div class="landing-hero__meta">
+                <p class="listing-hero__count">{{ 'landing.count'|trans({count: count, formatted: count|swiss_number}, 'search') }}</p>
+                <p class="landing-hero__adjust">{% include 'components/_button.html.twig' with {label: 'landing.adjust'|trans({}, 'search'), href: path('listing', page.selection), variant: 'outline', icon: 'sliders-horizontal'} only %}</p>
+            </div>
+            {#- The page's own areas, then the area it belongs to and its neighbours, as chips: the way to narrow or widen
+                the place without leaving the landing pages. The kind pages and the combinations (a region's child too) stay in
+                "Verwandte Seiten": they are no areas. -#}
+            {%- set areas = related.children|merge(related.parent ? [related.parent] : [])|merge(related.siblings)|filter(area => area.type.value == 'region') %}
+            {%- if page.type.value == 'region' and areas is not empty %}
+            <nav class="landing-hero__areas" aria-label="{{ 'landing.areas_label'|trans({}, 'search') }}">
+                <ul class="filter-bar__list">
+                    {%- for area in areas|slice(0, 8) %}
+                    <li class="filter-bar__item"><a class="quick-filter" href="{{ landing_page_path(area.slug) }}">{{ area.name }}</a></li>
+                    {%- endfor %}
+                </ul>
+            </nav>
+            {%- endif %}
+            </div>
+            {%- if illustration %}
+            <img class="landing-hero__picture" src="{{ asset('images/regions/' ~ illustration ~ '.webp') }}" srcset="{{ asset('images/regions/' ~ illustration ~ '-400.webp') }} 400w, {{ asset('images/regions/' ~ illustration ~ '.webp') }} 800w" sizes="(min-width: 768px) min(34vw, 21rem), 5rem" alt="" width="800" height="800" decoding="async">
+            {%- endif %}
         </div>
     </section>
 {% endblock %}
