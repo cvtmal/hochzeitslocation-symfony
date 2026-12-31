@@ -22,6 +22,7 @@ root can be passed as the command's argument.
 <CONTENT_ROOT>/venues/<key>/
   venue.yaml                     the venue (required)
   photos/<file>                  gallery photos, listed under photos:
+  hosts/<file>                   the one photo of the hosts, named in contact.hosts_photo
   rooms/<room-key>/photos/<file> room photos, listed under that room's photos:
   documents/<file>.pdf           PDFs, listed under documents:
 ```
@@ -89,6 +90,8 @@ contact:                              # all optional
   inquiry_email: anfragen@example.ch  # receives the inquiries
   website: https://example.ch         # starts with http:// or https://
   contact_person: Anna Muster
+  salutation: ms                      # ms | mr, internal; missing = no change for an existing venue, null = none
+  hosts_photo: gastgeber.jpg          # the photo of the hosts, a file in hosts/; missing and null as for salutation
   instagram: https://www.instagram.com/schloss.beispiel   # starts with https://
 billing:                              # optional, internal: never shown on the site
   legal_name: Schloss Beispiel AG     # Firmenname, ≤ 150
@@ -132,6 +135,8 @@ translations:
     parking_text: 40 Parkplätze direkt beim Schloss.   # optional, ≤ 250
     ambience: Romantisch mit Seesicht   # optional, ≤ 60, verbatim
     party_note: Musik bis 2 Uhr, danach Ausklang im Keller.   # optional, ≤ 250
+    languages_other: Rätoromanisch    # optional, ≤ 120: languages beside terms.language; missing = no change, null = none
+    custom_kind: null                 # optional, ≤ 60: the venue's own kind, only with main_kind special; missing = no change, null = none
     region: Seeland                   # optional, ≤ 60, verbatim; where the venue is when it has no canton
     answer_unique: Der Blick vom Turm über den ganzen See.   # optional, ≤ 500: what makes the venue unique
     answer_photo_spot: Die Lindenallee im Park bei Abendlicht.   # optional, ≤ 500: the best photo spot
@@ -214,6 +219,8 @@ faq_entries:                          # optional, at most 20, in display order
 | `contact.inquiry_email` | e-mail ≤ 254 | |
 | `contact.website` | URL ≤ 500 | `http://` or `https://`. |
 | `contact.contact_person` | text ≤ 150 | |
+| `contact.salutation` | `ms`, `mr`, null | Anrede of the contact person. Internal: never shown on the site. Missing keeps the stored one, null clears it. |
+| `contact.hosts_photo` | file name (jpg, jpeg, png, webp) or null | The one photo of the hosts, a file in `hosts/`; the profile shows it beside the contact for every package. Missing keeps the stored photo, null removes it. |
 | `contact.instagram` | URL ≤ 500 | `https://` only. |
 | `billing.legal_name` | text ≤ 150 | Firmenname for invoices. Internal: never shown on the site. |
 | `billing.address` | text ≤ 500 | Rechnungsadresse, several lines allowed. Internal: never shown on the site. |
@@ -228,6 +235,8 @@ faq_entries:                          # optional, at most 20, in display order
 | `terms.<group>` | list of codes | See the vocabulary below. `terms.usage` takes at most one code. |
 | `main_terms.setting` | one code | Must also be listed under `terms`. The main kind is `main_kind`, not a main term. |
 | `translations.<locale>` | `summary` ≤ 160 (required), `description`, `meta_description` ≤ 160, `parking_text` ≤ 250, `ambience` ≤ 60, `party_note` ≤ 250, `region` ≤ 60, `answer_unique`, `answer_photo_spot`, `answer_tip` ≤ 500, `offer` ≤ 160 | `de` is required; other locales only once the site serves them (today only `de`). |
+| `translations.<locale>.custom_kind` | text ≤ 60 or null | The venue's own name for its kind, shown in place of «Besondere Location». Only with `main_kind: special`, else the venue fails. Missing keeps the stored text, null clears it. |
+| `translations.<locale>.languages_other` | text ≤ 120 or null | Languages of the team beside `terms.language`, in the venue's words. Missing keeps the stored text, null clears it. |
 | `photos[]` | `file`, `alt.<locale>` ≤ 700 | Order = display order. |
 | `rooms[]` | `key`, `translations.<locale>.name` ≤ 100 (+ `description`), `area_m2` 1–50000, `daylight` (true, false), `seating` (`banquet` with `min` and/or `max`, `apero` with `max` only), `photos` | Order = display order. A banquet entry needs `min` or `max`. |
 | `documents[]` | `file` (`.pdf`), `title.<locale>` ≤ 200 | `title.de` is required. |
@@ -241,7 +250,8 @@ The wedding facts (`price_level`, `capacity.standing`, `party`,
 and `party_note`) are all optional. A missing one is unknown
 and the detail page shows nothing for it. Nothing is inferred: set a fact only when the
 venue stated it. The import applies a folder as a whole, so a field omitted on an update
-resets to unknown (exceptions: `package`, `award` and the ideal guest range, see below).
+resets to unknown (exceptions: `package`, `award`, the ideal guest range and the four keys of
+#96, see below).
 
 The prices, the video, the three answers and the two lists (#70) follow the same rule:
 omitted means empty, so a field missing on an update is cleared and a missing
@@ -266,7 +276,15 @@ folder without the two keys keeps the stored range of an existing venue, also wi
 fit the folder's `min` and `max`, that folder fails and nothing of the venue changes: state
 the two keys, or null for both.
 
-`package` and `award` are the other exception (#65): the import changes them only when the
+The four keys of #96 (`contact.salutation`, `contact.hosts_photo`,
+`translations.<locale>.custom_kind` and `translations.<locale>.languages_other`) are an
+exception of the same kind: a folder without the key keeps what the venue has, also with
+`--overwrite-cms-edits` or `--force`, and `null` clears it. One thing is not kept: when the
+folder's `main_kind` is not `special`, a stored custom kind goes. An unchanged file in
+`hosts/` keeps its picture and its URLs. The manager's note to our team («Hinweis ans Team»,
+written in `/konto`) is not part of the format, and no import changes it.
+
+`package` and `award` are the last exception (#65): the import changes them only when the
 key is in the file, each on its own. A new venue without the keys is `free` and has no
 award. An existing venue without them keeps its package and its award, also with
 `--overwrite-cms-edits`, so a paid package never falls back to Gratis through an import.
@@ -378,7 +396,7 @@ make sf c="app:venues:import [path] [--dry-run] [--only=key] [--prune] [--force]
 | `--only=<key>` | Imports one folder. |
 | `--prune` | Unpublishes content venues whose folder is gone (files kept; the folder coming back publishes an unedited venue again). A folder that exists but is invalid is not pruned. A venue edited in the CMS is kept published and listed, unless `--overwrite-cms-edits` is given too. Not combinable with `--only`. |
 | `--force` | Applies every folder even when unchanged (photos are still not regenerated). It never overwrites a venue edited in the CMS. |
-| `--overwrite-cms-edits` | Also applies the folders of venues edited in the CMS since their last import, even when the folder is unchanged, and recreates venues deleted in the CMS (with a new number). **Every CMS edit of those venues is lost** (except the package, the award and the ideal guest range, when the folder does not state them), including photos, rooms and documents added by hand. With `--prune` it also unpublishes edited venues whose folder is gone. |
+| `--overwrite-cms-edits` | Also applies the folders of venues edited in the CMS since their last import, even when the folder is unchanged, and recreates venues deleted in the CMS (with a new number). **Every CMS edit of those venues is lost** (except the package, the award, the ideal guest range and the four keys of #96, when the folder does not state them), including photos, rooms and documents added by hand. With `--prune` it also unpublishes edited venues whose folder is gone. |
 | `-v` | Also lists the unchanged venues. |
 
 The exit code is `1` when any folder failed (the message lists `<key>: <problem>` for each),
@@ -397,8 +415,8 @@ lists the venue as `cms_edited` instead. The guard is per venue, not per field: 
 change to a field the CMS never touched is not applied either.
 
 - To take the folder's content again, run the import with `--overwrite-cms-edits` (with
-  `--only=<key>` for one venue). The folder then replaces the venue as a whole (its package
-  and award only when the folder has the key) and the mark is cleared; a later import applies the folder as usual.
+  `--only=<key>` for one venue). The folder then replaces the venue as a whole (its package,
+  its award, the ideal guest range and the four keys of #96 only when the folder has the key) and the mark is cleared; a later import applies the folder as usual.
 - To keep the CMS version for good, leave it: the folder is skipped on every run. Changes
   to it belong in the CMS from then on, or in the folder followed by an overwrite.
 - A venue deleted in the CMS keeps its key in `venue_deleted_content_keys`, so its folder

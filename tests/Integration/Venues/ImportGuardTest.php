@@ -175,6 +175,63 @@ final class ImportGuardTest extends KernelTestCase
         }
     }
 
+    /** #96: like the ideal range, a key the folder leaves out keeps what staff or the manager wrote. */
+    public function test_a_folder_without_the_keys_of_96_keeps_them(): void
+    {
+        $this->importedWithExtras('special');
+        $before = $this->extras();
+        self::assertNotContains(null, $before);
+
+        $this->content->change(self::KEY, ['capacity' => ['max' => 200]]);
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+        self::assertSame($before, $this->extras());
+        self::assertSame(Command::SUCCESS, $this->import(['--force' => true]), $this->display());
+        self::assertSame($before, $this->extras());
+        $this->edit(self::KEY);
+        self::assertSame(Command::SUCCESS, $this->import(['--overwrite-cms-edits' => true]), $this->display());
+
+        self::assertStringContainsString('updated    '.self::KEY, $this->display());
+        self::assertSame($before, $this->extras());
+    }
+
+    public function test_null_clears_the_keys_of_96_but_never_the_team_note(): void
+    {
+        $this->importedWithExtras('special');
+        $this->content->edit(self::KEY, static fn (array $venue): array => [
+            'contact' => ['salutation' => null, 'hosts_photo' => null],
+            'translations' => ['de' => ['summary' => 'Kurz.', 'custom_kind' => null, 'languages_other' => null]],
+        ] + $venue);
+
+        self::assertSame(Command::SUCCESS, $this->import(['--overwrite-cms-edits' => true]), $this->display());
+
+        self::assertSame(['Bitte anrufen', null, null, null, null, null], $this->extras());
+    }
+
+    public function test_stated_keys_of_96_are_written(): void
+    {
+        $this->importedWithExtras('special');
+        $this->content->change(self::KEY, [
+            'contact' => ['salutation' => 'mr'],
+            'translations' => ['de' => ['custom_kind' => 'Baumhaus', 'languages_other' => 'Dänisch']],
+        ]);
+
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+
+        self::assertSame(['mr', 'Baumhaus', 'Dänisch'], [$this->extras()[1], $this->extras()[4], $this->extras()[5]]);
+    }
+
+    public function test_a_custom_kind_goes_when_the_folder_leaves_the_special_kind(): void
+    {
+        $this->importedWithExtras('special');
+        $before = $this->extras();
+        $this->content->change(self::KEY, ['main_kind' => 'castle']);
+
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+
+        $before[4] = null;
+        self::assertSame($before, $this->extras());
+    }
+
     public function test_overwrite_replaces_a_folder_photo_moved_into_a_hand_room(): void
     {
         $this->content->venue(self::KEY)->photo(self::KEY, 'haus.jpg');
@@ -431,6 +488,29 @@ final class ImportGuardTest extends KernelTestCase
     {
         $this->importedAndEdited();
         $this->connection->executeStatement('UPDATE venues SET capacity_min = 30, capacity_ideal_min = 60, capacity_ideal_max = 90, capacity_max = 150 WHERE content_key = ?', [self::KEY]);
+    }
+
+    private function importedWithExtras(string $mainKind): void
+    {
+        $this->content->venue(self::KEY, ['main_kind' => $mainKind]);
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+        $this->connection->executeStatement(
+            "UPDATE venues SET team_note = 'Bitte anrufen', contact_salutation = 'ms', hosts_photo = :photo, hosts_photo_original = 'cms/1/hosts/a.jpg' WHERE content_key = :key",
+            ['photo' => json_encode(['id' => '019a0000-0000-7000-8000-00000000b001', 'width' => 400, 'height' => 400, 'dominantColor' => '#aabbcc', 'variants' => ['widths' => [360], 'formats' => ['webp']]], \JSON_THROW_ON_ERROR), 'key' => self::KEY],
+        );
+        $this->connection->executeStatement("UPDATE venue_translations SET custom_kind = 'Zirkuszelt', languages_other = 'Rätoromanisch' WHERE venue_id = ?", [$this->venueId(self::KEY)]);
+        $this->em->clear();
+    }
+
+    /**
+     * @return list<mixed> note, salutation, original, photo id, custom kind, further languages
+     */
+    private function extras(): array
+    {
+        $row = $this->connection->fetchNumeric("SELECT v.team_note, v.contact_salutation, v.hosts_photo_original, v.hosts_photo->>'id', t.custom_kind, t.languages_other FROM venues v JOIN venue_translations t ON t.venue_id = v.id WHERE v.content_key = ?", [self::KEY]);
+        self::assertIsArray($row);
+
+        return $row;
     }
 
     /**

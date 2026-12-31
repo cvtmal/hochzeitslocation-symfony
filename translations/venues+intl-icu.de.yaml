@@ -210,6 +210,11 @@ party:
     limited: Mit Einschränkung
     'no': Nein
 
+# How the contact person is addressed (#96, ContactSalutation).
+contact_salutation:
+    ms: Frau
+    mr: Herr
+
 # The «Keine Angabe» radio of a single-choice term group in the editor (#83 P-10, usage).
 term_choice:
     unknown: Keine Angabe
@@ -415,6 +420,8 @@ detail:
         website: Website
         instagram: Instagram
         person: 'Kontaktperson: {name}'
+        hosts: Deine Gastgeber
+        hosts_photo_alt: 'Gastgeber von {name}'
     documents:
         heading: Dokumente
     # #77: the venue's three answers, video, prices, Hochzeitspakete and partners. Amounts arrive in whole francs,

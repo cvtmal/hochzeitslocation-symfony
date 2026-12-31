@@ -361,4 +361,18 @@ Erster Absatz', (string) $this->client->getResponse()->getContent());
 
         return (string) $this->client->getResponse()->getContent();
     }
+
+    public function test_the_own_words_for_the_kind_and_the_further_languages_are_escaped(): void
+    {
+        DetailVenues::withContactExtras($this->em, DetailVenues::full($this->em));
+
+        $this->client->request('GET', self::MD);
+
+        self::assertResponseIsSuccessful();
+        $body = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString("\n- Umgebaute \\*Seilbahnstation\\*\n", $body);
+        self::assertStringContainsString("- **Art:** Umgebaute \\*Seilbahnstation\\*, Villa & Herrenhaus\n", $body);
+        self::assertStringContainsString("- **Sprachen:** Deutsch, Englisch, Rätoromanisch, Gebärdensprache\n", $body);
+        self::assertStringNotContainsString('Besondere Location', $body);
+    }
 }

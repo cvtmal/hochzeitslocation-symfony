@@ -1,6 +1,7 @@
 {#
     The venue editor (CMS-2): one card per `Cms\ValueObject\VenueCard`, each its own form. Context from
     `VenueEditController`: venue (VenueHeader), edit (VenueEdit), forms (card value → FormView), bound_card, stale,
+    hosts_photo_form and hosts_photo_remove_form (the card after "Kontakt", `_hosts_photo.html.twig`),
     locales list<{code, label}>, missing (codes of `VenueEdit::missingForPublish()`), history list<{actor, action, at}>,
     cards (the VenueCard cases), google_check_url (the Maps link of the loaded place ID, null without one),
     areas (the index "Felder nach Bereich", `FormAreas::index()`).
@@ -24,11 +25,28 @@
                 town_centre_hint: edit.townCentreHint,
                 google_check_url: google_check_url,
             }, with_context = false) }}
+            {% if card.value == 'contact' %}
+                {{ include('admin/cms/venue/_hosts_photo.html.twig', {
+                    picture: edit.hostsPhoto,
+                    form: hosts_photo_form,
+                    remove_form: hosts_photo_remove_form,
+                    action: path('admin_locations_hosts_photo', {number: venue.number}),
+                    remove_action: path('admin_locations_hosts_photo_remove', {number: venue.number}),
+                }, with_context = false) }}
+            {% endif %}
         {% endfor %}
     </div>
 {% endblock %}
 
 {% block record_aside_start %}
+    {# The manager's note, first so that nobody edits the entry without having read it. #}
+    {% if edit.teamNote is not empty %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'editor.card.team_note'|trans({}, 'cms'), id: 'venue-team-note', note: edit.teamNote} only %}
+            {% block body %}
+                <p class="field__static">{{ note|nl2br }}</p>
+            {% endblock %}
+        {% endembed %}
+    {% endif %}
     {% embed 'admin/components/_card.html.twig' with {title: 'editor.checklist.title'|trans({}, 'cms'), id: 'venue-checklist', missing: missing} only %}
         {% block body %}
             <ul class="venue-checklist">

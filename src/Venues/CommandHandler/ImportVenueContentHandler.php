@@ -8,6 +8,7 @@ use App\Geo\Entity\Canton;
 use App\Geo\Entity\Town;
 use App\Media\MediaPublisher;
 use App\Shared\Messenger\CommandHandlerInterface;
+use App\Shared\Uid\EntityId;
 use App\Venues\CapacityRange;
 use App\Venues\Command\AssignVenueRegions;
 use App\Venues\Command\ImportVenueContent;
@@ -47,8 +48,10 @@ use App\Venues\ValueObject\Seating;
 use App\Venues\ValueObject\StagedPhoto;
 use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueImportOutcome;
+use App\Venues\ValueObject\VenueKind;
 use App\Venues\ValueObject\VenueStatus;
 use App\Venues\ValueObject\VideoLink;
+use App\Venues\VenueRows;
 use App\Venues\VenueSlugs;
 use App\Venues\WeddingPackageSet;
 use Doctrine\DBAL\LockMode;
@@ -79,6 +82,9 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *    and the venue's pages are purged from the HTTP cache (PurgeVenueCache), both after the
  *    commit.
  *
+ * The photo of the hosts (#96) goes the same way: staged in 5, written in 6 with a new id unless its
+ * original is the stored one, published in 7. A folder that does not name it keeps it.
+ *
  * A failure in the write phase removes the files this call published, clears the
  * EntityManager (when still open) and rethrows, so the transaction rolls back.
  *
@@ -100,6 +106,7 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
         private readonly TownResolver $towns,
         private readonly EntityManagerInterface $em,
         private readonly VenueSlugs $slugs,
+        private readonly VenueRows $rows,
         private readonly PhotoPipeline $photos,
         private readonly DocumentPipeline $documents,
         private readonly MediaPublisher $publisher,
@@ -169,8 +176,9 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
         $staging = $this->photos->openStaging();
         try {
             $staged = $this->stage($content, $photoPlan['new'], $documentPlan['new'], $staging);
+            $stagedHosts = $this->stageHostsPhoto($content, $venue, $staging);
 
-            return $this->write($content, $venue, $town, $existing, $photoPlan, $documentPlan, $staged);
+            return $this->write($content, $venue, $town, $existing, $photoPlan, $documentPlan, $staged, $stagedHosts);
         } finally {
             $this->photos->discardStaging($staging);
         }
@@ -202,6 +210,20 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
     }
 
     /**
+     * Null when the folder names no photo of the hosts, or the one the venue has.
+     */
+    private function stageHostsPhoto(VenueContent $content, ?Venue $venue, string $staging): ?StagedPhoto
+    {
+        $photo = $content->hostsPhoto;
+        if (null === $photo) {
+            return null;
+        }
+        $original = ContentFormat::hostsPhotoPath($content->key, $photo->sha256, $photo->extension);
+
+        return $original === $venue?->hostsPhotoOriginal() ? null : $this->photos->stage($photo->absolutePath, $original, $staging.'/hosts');
+    }
+
+    /**
      * @param array{new: array<string, PhotoContent>, removed: list<VenuePhoto>, retained: array<string, VenuePhoto>}                                    $photoPlan
      * @param array{new: array<string, string>, removed: list<VenueDocument>, retained: array<string, VenueDocument>}                                    $documentPlan
      * @param array<string, StagedPhoto>                                                                                                                 $staged       by original path
@@ -215,6 +237,7 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
         array $photoPlan,
         array $documentPlan,
         array $staged,
+        ?StagedPhoto $stagedHosts,
     ): VenueImportOutcome {
         $isNew = null === $venue;
         $published = new PublishedMedia();
@@ -338,6 +361,17 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
                 $remaining[$original] = true;
             }
 
+            $clearsHosts = $content->statesHostsPhoto && null === $content->hostsPhoto;
+            $oldHostsId = null !== $stagedHosts || $clearsHosts ? $venue->hostsPhotoId() : null;
+            $oldHostsOriginal = $venue->hostsPhotoOriginal();
+            $newHostsId = null;
+            if (null !== $stagedHosts) {
+                $newHostsId = EntityId::generate();
+                $venue->changeHostsPhoto($newHostsId, $stagedHosts->image, $stagedHosts->originalPath);
+            } elseif ($clearsHosts) {
+                $venue->removeHostsPhoto();
+            }
+
             RoomSummary::apply($venue, array_values($rooms));
             $venue->recordContentHash($content->contentHash);
             if ($isNew) {
@@ -349,6 +383,9 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
 
             foreach ($newPhotos as [$photo, $stagedPhoto]) {
                 $this->photos->publish($photo, $stagedPhoto, $published);
+            }
+            if (null !== $stagedHosts) {
+                $this->photos->publishHosts($number, $newHostsId, $stagedHosts, $published);
             }
             foreach ($newDocuments as $document) {
                 $this->documents->publish($document, $published);
@@ -362,6 +399,12 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
                 }
             }
             $removedPhotoIds = array_map(static fn (VenuePhoto $photo): string => $photo->id(), $photoPlan['removed']);
+            if (null !== $oldHostsId && null !== $oldHostsOriginal) {
+                $removedPhotoIds[] = $oldHostsId;
+                if (!$this->rows->isOriginalUsed($oldHostsOriginal)) {
+                    $removedOriginals[$oldHostsOriginal] = $oldHostsOriginal;
+                }
+            }
             $removedDocumentIds = array_map(static fn (VenueDocument $document): string => $document->id(), $documentPlan['removed']);
             if ([] !== $removedPhotoIds || [] !== $removedDocumentIds || [] !== $removedOriginals) {
                 $this->commandBus->dispatch(new RemoveVenueFiles($number, $removedPhotoIds, $removedDocumentIds, array_values($removedOriginals)), [new DispatchAfterCurrentBusStamp()]);
@@ -420,6 +463,9 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
             $venue->changePackage($package, $content->award ?? $venue->award(), $venue->packageGranted() && $package === $venue->package());
         }
         $venue->changeContact($content->phone, $content->inquiryEmail, $content->website, $content->contactPerson);
+        if ($content->statesContactSalutation) {
+            $venue->changeContactSalutation($content->contactSalutation);
+        }
         $venue->changeDistances($content->stationKm, $content->stationName, $content->highwayKm, $content->highwayName, $content->airportKm, $content->airportName);
         // ContentReader refused a published file without a main kind, and a main kind among the further kinds.
         $venue->changeMainKind($content->mainKind);
@@ -484,6 +530,15 @@ final class ImportVenueContentHandler implements CommandHandlerInterface
             $row->changeRegion($text['region']);
             $row->answerQuestions($text['answerUnique'], $text['answerPhotoSpot'], $text['answerTip']);
             $row->describeOffer($text['offer']);
+            // #96: a key the folder leaves out keeps its text, but a custom kind goes with the main kind it names.
+            if ($text['statesLanguagesOther']) {
+                $row->changeLanguagesOther($text['languagesOther']);
+            }
+            if (VenueKind::Special !== $content->mainKind) {
+                $row->changeCustomKind(null);
+            } elseif ($text['statesCustomKind']) {
+                $row->changeCustomKind($text['customKind']);
+            }
         }
         foreach (array_diff_key($rows, $content->translations) as $row) {
             $this->em->remove($row);

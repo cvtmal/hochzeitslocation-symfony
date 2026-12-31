@@ -37,4 +37,12 @@ final class ContentFormat
 
         return \sprintf('content/%s/%s.%s', $venueKey, $sha256, 'jpeg' === $extension ? 'jpg' : $extension);
     }
+
+    /**
+     * The photo of the hosts (#96) has a folder of its own, so it never shares an original with the gallery.
+     */
+    public static function hostsPhotoPath(string $venueKey, string $sha256, string $extension): string
+    {
+        return self::originalPath($venueKey.'/hosts', $sha256, $extension);
+    }
 }

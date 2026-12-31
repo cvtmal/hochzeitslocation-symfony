@@ -90,6 +90,16 @@ final class PendingSubmissionQueryTest extends KernelTestCase
         self::assertSame('Keller', $row->managerLastName);
         self::assertSame('petra@example.ch', $row->managerEmail);
         self::assertSame('2026-10-02', $row->submittedAt->format('Y-m-d'));
+        self::assertNull($row->teamNote);
+    }
+
+    public function test_the_note_to_the_team_comes_with_the_row(): void
+    {
+        $venue = $this->waiting();
+        $this->connection->executeStatement('UPDATE venues SET team_note = ? WHERE id = ?', ["Bitte anrufen.\nDanke.", $venue->id()]);
+
+        self::assertSame("Bitte anrufen.\nDanke.", $this->query()->find($venue->number())?->teamNote);
+        self::assertSame(["Bitte anrufen.\nDanke."], array_map(static fn (PendingSubmissionRow $row): ?string => $row->teamNote, $this->query()->oldest()));
     }
 
     private function unpublished(string $name = 'Seehaus'): Venue

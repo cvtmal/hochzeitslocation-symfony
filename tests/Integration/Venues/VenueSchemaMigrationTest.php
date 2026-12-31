@@ -137,6 +137,9 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         yield 'unknown price level' => ['chk_venues_price_level', ["UPDATE venues SET price_level = 'cheap' WHERE id = '{venue}'"]];
         yield 'standing capacity zero' => ['chk_venues_capacity_standing', ["UPDATE venues SET capacity_standing = 0 WHERE id = '{venue}'"]];
         yield 'standing capacity above 50000' => ['chk_venues_capacity_standing', ["UPDATE venues SET capacity_standing = 50001 WHERE id = '{venue}'"]];
+        yield 'unknown salutation (#96)' => ['chk_venues_contact_salutation', ["UPDATE venues SET contact_salutation = 'dr' WHERE id = '{venue}'"]];
+        yield 'hosts photo without its original (#96)' => ['chk_venues_hosts_photo', ["UPDATE venues SET hosts_photo = '{}' WHERE id = '{venue}'"]];
+        yield 'original without a hosts photo' => ['chk_venues_hosts_photo', ["UPDATE venues SET hosts_photo_original = 'cms/1/hosts/a.jpg' WHERE id = '{venue}'"]];
         yield 'unknown party' => ['chk_venues_party', ["UPDATE venues SET party = 'maybe' WHERE id = '{venue}'"]];
         yield 'curfew time with has_curfew NULL' => ['chk_venues_curfew_at', ["UPDATE venues SET curfew_at = '02:00' WHERE id = '{venue}'"]];
         yield 'curfew time with has_curfew false' => ['chk_venues_curfew_at', ["UPDATE venues SET has_curfew = FALSE, curfew_at = '02:00' WHERE id = '{venue}'"]];

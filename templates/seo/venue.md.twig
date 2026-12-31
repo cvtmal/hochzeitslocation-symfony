@@ -21,7 +21,7 @@
 
 {% endif %}
 {% if venue.mainKind %}
-- {{ venue.mainKind|trans|md }}
+- {{ (venue.customKind ?? venue.mainKind|trans)|md }}
 {% endif %}
 {% if venue.mainSetting %}
 - {{ venue.mainSetting|trans|md }}
@@ -58,7 +58,7 @@
 ## {{ 'detail.facts.heading'|trans({}, 'venues')|md }}
 
 {% for group in venue.factGroups %}
-- **{{ group.group|trans|md }}:** {{ group.terms|map(term => term|trans)|join(', ')|md }}
+- **{{ group.group|trans|md }}:** {{ group.terms|map(term => venue.customKind and group.group.value == 'kind' and term.code == 'special' ? venue.customKind : term|trans)|join(', ')|md }}
 {% endfor %}
 {% if venue.aperoLocation %}
 - **{{ 'detail.facts.apero_location'|trans({}, 'venues')|md }}:** {{ 'detail.facts.apero_location_yes'|trans({}, 'venues')|md }}
@@ -125,8 +125,8 @@
 {% if wedding.usage is not empty %}
 - **{{ 'term_group.usage'|trans({}, 'venues')|md }}:** {{ wedding.usage|map(term => term|trans)|join(', ')|md }}
 {% endif %}
-{% if wedding.languages is not empty %}
-- **{{ 'term_group.language'|trans({}, 'venues')|md }}:** {{ wedding.languages|map(term => term|trans)|join(', ')|md }}
+{% if wedding.languages is not empty or wedding.languagesOther %}
+- **{{ 'term_group.language'|trans({}, 'venues')|md }}:** {{ wedding.languages|map(term => term|trans)|merge(wedding.languagesOther ? [wedding.languagesOther] : [])|join(', ')|md }}
 {% endif %}
 
 {% endif %}

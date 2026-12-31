@@ -76,6 +76,7 @@ Back-office screens for venues, photos, rooms, documents, text blocks, landing p
 - **Upload limits:** photos 10 MB, JPEG, PNG or WebP; PDFs 15 MB. nginx's body limit equals PHP's `post_max_size` locally. Production reads `public/.user.ini`: change it together with `docker/php/php.ini`. Without JS nginx's 413 stands.
 - **Pixel limits:** `MEDIA_MAX_PIXELS` and `MEDIA_MAX_PORTRAIT_RATIO` (height ÷ width, as stored and as EXIF turns it) keep gd inside `memory_limit`. A php-fpm worker keeps freed memory, so a cap must hold for a run of uploads. Raise one only together with `memory_limit`; there is no memory guard on purpose. A JPEG with more than 100 scans is refused, because a small one could pin a worker (#44).
 - Check these limits only through `Cms\VenuePhotoUpload` (`rule()`, `isTooTall()`, `hasTooManyScans()` for a form of your own), never in `PhotoPipeline` or `ImageVariantGenerator`. Never use `BATCH_MAX_PIXELS` or `raiseBatchMemoryLimit()` in a request.
+- The hosts' photo has forms of its own beside the cards, no island: `Cms\Form\HostsPhotoForms` holds the upload checks and both dispatches for this editor and for `/konto`. A refused file renders the whole editor with 422.
 - `PhotoPipeline::stage()` renders before it stores the original, so a decode failure leaves no file. Keep that order.
 
 #### Text blocks

@@ -20,6 +20,7 @@ final readonly class PendingSubmissionRow
         public ?string $managerLastName,
         public ?string $managerEmail,
         public \DateTimeImmutable $submittedAt,
+        public ?string $teamNote,
     ) {
     }
 }

@@ -64,10 +64,10 @@
             <section id="standort" class="venue-section venue-location" aria-labelledby="standort-title">
                 {{ include('venues/detail/_location.html.twig', {venue: venue}, with_context = false) }}
                 {#- Kontakt stands beside the map, inside Standort; without a location it is a section of its own. -#}
-                {% if venue.hasContact() %}{{ include('venues/detail/_contact.html.twig', {venue: venue}, with_context = false) }}{% endif %}
+                {% if venue.showsContactSection() %}{{ include('venues/detail/_contact.html.twig', {venue: venue}, with_context = false) }}{% endif %}
                 {% block map %}{{ venue_map(venue) }}{% endblock %}
             </section>
-            {% elseif venue.hasContact() %}
+            {% elseif venue.showsContactSection() %}
             {{ include('venues/detail/_contact.html.twig', {venue: venue}, with_context = false) }}
             {% endif %}
             {% if venue.documents is not empty %}{{ include('venues/detail/_documents.html.twig', {venue: venue}, with_context = false) }}{% endif %}

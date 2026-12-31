@@ -131,12 +131,12 @@ final class VenueRows
 
     /**
      * Whether any row of any venue still uses the original (PF1: demo venues share theirs, and
-     * one file may sit in the gallery and in a room).
+     * one file may sit in the gallery and in a room), the hosts' photos (#96) included.
      */
     public function isOriginalUsed(string $originalPath): bool
     {
         return false !== $this->em->getConnection()->fetchOne(
-            'SELECT 1 FROM venue_photos WHERE original_path = :path UNION ALL SELECT 1 FROM venue_documents WHERE path = :path LIMIT 1',
+            'SELECT 1 FROM venue_photos WHERE original_path = :path UNION ALL SELECT 1 FROM venue_documents WHERE path = :path UNION ALL SELECT 1 FROM venues WHERE hosts_photo_original = :path LIMIT 1',
             ['path' => $originalPath],
         );
     }

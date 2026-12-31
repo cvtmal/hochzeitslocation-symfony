@@ -68,6 +68,12 @@ class VenueTranslation
     #[ORM\Column(type: Types::STRING, length: 160, nullable: true)]
     private ?string $offerText = null;
 
+    #[ORM\Column(type: Types::STRING, length: 60, nullable: true)]
+    private ?string $customKind = null;
+
+    #[ORM\Column(type: Types::STRING, length: 120, nullable: true)]
+    private ?string $languagesOther = null;
+
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTimeImmutable $createdAt;
 
@@ -152,6 +158,24 @@ class VenueTranslation
     }
 
     /**
+     * The venue's own name for its kind (#96), only with the Haupt-Art `special` (ChangeVenueTermsHandler).
+     */
+    public function changeCustomKind(?string $customKind): void
+    {
+        $this->customKind = $customKind;
+        $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    /**
+     * Languages of the team beside the `language` terms (#96), verbatim.
+     */
+    public function changeLanguagesOther(?string $languagesOther): void
+    {
+        $this->languagesOther = $languagesOther;
+        $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    /**
      * Where the venue is when it has no canton (#21), verbatim; NULL otherwise.
      */
     public function changeRegion(?string $region): void
@@ -200,6 +224,16 @@ class VenueTranslation
     public function parkingText(): ?string
     {
         return $this->parkingText;
+    }
+
+    public function customKind(): ?string
+    {
+        return $this->customKind;
+    }
+
+    public function languagesOther(): ?string
+    {
+        return $this->languagesOther;
     }
 
     public function ambience(): ?string

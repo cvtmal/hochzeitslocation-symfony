@@ -68,6 +68,41 @@
     margin: 0;
 }
 
+// #96's card "Gastgeber-Foto": the round photo as the profile shows it, its removal beside it, the upload below.
+.venue-card__hosts {
+    display: flex;
+    align-items: center;
+    gap: var(--a-space-4);
+}
+
+.venue-card__hosts-photo {
+    flex: none;
+    width: 96px;
+    height: 96px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--a-line-soft);
+
+    .picture__placeholder {
+        display: none;
+    }
+
+    picture,
+    .picture__img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.venue-card__upload {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--a-space-4);
+}
+
 .venue-card__stale {
     margin: 0;
     font-weight: 600;

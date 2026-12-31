@@ -794,3 +794,6 @@ location:
         capacity_ideal_max: 'Ideal für: bis'
         capacity_max: Höchstens
         capacity_max_help: 'Gäste am Bankett, sitzend.'
+    team_note:
+        label: Dein Hinweis
+        help: 'Nur unser Team liest das. Es erscheint nicht auf deinem Profil.'

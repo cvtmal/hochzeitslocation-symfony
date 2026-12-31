@@ -86,6 +86,31 @@ final class ImportClassificationCommandTest extends KernelTestCase
         self::assertSame('console', $this->connection->fetchOne("SELECT actor_type FROM admin_audit_log WHERE subject_type = 'venue' AND subject_id = ?", [(string) $numbers['saal']]));
     }
 
+    public function test_a_free_kind_stays_with_its_haupt_art_and_goes_with_it(): void
+    {
+        $venue = DetailVenues::inCantonOnly(slug: 'test-zirkus', name: 'Test Zirkus', cantonCode: 'zh');
+        $venue->changeMainKind(VenueKind::Special);
+        $this->em->flush();
+        $number = $venue->number();
+        $this->connection->executeStatement("UPDATE venue_translations SET custom_kind = 'Zirkuszelt' WHERE slug = 'test-zirkus'");
+        $this->em->clear();
+        $customKind = fn (): mixed => $this->connection->fetchOne("SELECT custom_kind FROM venue_translations WHERE slug = 'test-zirkus'");
+
+        [$status, $output] = $this->import($this->sheet([['test-zirkus', 'Besondere Location', 'Hotel', '', '', '']]));
+
+        self::assertSame(Command::SUCCESS, $status, $output);
+        self::assertStringContainsString('Changed: 1,', $output);
+        self::assertSame('special', $this->classification($number)[0]);
+        self::assertSame('Zirkuszelt', $customKind());
+
+        $this->em->clear();
+        [, $output] = $this->import($this->sheet([['test-zirkus', 'Hotel', '', '', '', '']]));
+        self::assertStringContainsString('Changed: 1,', $output);
+
+        self::assertSame('hotel', $this->classification($number)[0]);
+        self::assertNull($customKind());
+    }
+
     public function test_a_second_run_changes_nothing(): void
     {
         $numbers = $this->fixtureVenues();

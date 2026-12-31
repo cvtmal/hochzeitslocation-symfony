@@ -51,6 +51,7 @@ final readonly class FormAreas
             ['Adresse (Strasse, PLZ, Ort)', 'address', 'lat'],
             ['Adresse (Strasse, PLZ, Ort)', 'address', 'lng'],
             ['Haupt-Art', 'terms', 'mainKind'],
+            ['Haupt-Art', 'terms', 'texts.de.customKind'],
             ['Weitere Arten', 'terms', 'kind'],
             ['Lage', 'terms', 'setting'],
             ['Lage', 'terms', 'mainSetting'],
@@ -60,6 +61,7 @@ final readonly class FormAreas
             ['Kurztext (Karte)', 'texts', 'texts.de.summary'],
             ['Beschreibung', 'texts', 'texts.de.description'],
             ['Sprachen des Teams', 'wedding', 'language'],
+            ['Sprachen des Teams', 'wedding', 'texts.de.languagesOther'],
         ],
         2 => [
             ['Gäste Bankett max.', 'basics', 'capacityMax'],
@@ -202,6 +204,7 @@ final readonly class FormAreas
             ['Telefon, Website, Instagram', 'contact', 'instagram'],
             ['Anfrage-E-Mail', 'contact', 'inquiryEmail'],
             ['Kontaktperson', 'contact', 'contactPerson'],
+            ['Kontaktperson', 'contact', 'salutation'],
             ['Häufige Fragen', 'faq', 'rows'],
         ],
     ];

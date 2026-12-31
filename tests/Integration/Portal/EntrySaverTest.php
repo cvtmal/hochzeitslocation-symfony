@@ -228,6 +228,35 @@ final class EntrySaverTest extends KernelTestCase
         self::assertSame(EntryScreen::Setting, (new SubmissionQuery($this->connection))->currentScreen($after->header->id));
     }
 
+    /**
+     * @return iterable<string, array{VenueKind, string|null}>
+     */
+    public static function freeKinds(): iterable
+    {
+        yield 'another Haupt-Art drops it' => [VenueKind::Castle, null];
+        yield '«Besondere Location» keeps it' => [VenueKind::Special, 'Baumhaus'];
+    }
+
+    #[DataProvider('freeKinds')]
+    public function test_the_free_kind_goes_with_besondere_location_only(VenueKind $chosen, ?string $expected): void
+    {
+        $number = $this->location()->header->number;
+        $terms = VenueTermsData::from($this->edit($number));
+        $terms->mainKind = VenueKind::Special;
+        $terms->texts['de']->customKind = 'Baumhaus';
+        $this->change($number, $terms);
+        $before = $this->edit($number);
+        self::assertSame('Baumhaus', $before->translations['de']->customKind);
+
+        $form = $this->form(EntryKindType::class, EntryKindData::fromVenue($before), ['mainKind' => $chosen->value]);
+        $outcome = $this->saver()->intoVenue($form, $before, null);
+
+        self::assertSame(VenueCardSaveOutcome::Saved, $outcome, (string) $form->getErrors(true));
+        $after = $this->edit($number);
+        self::assertSame($chosen, $after->mainKind);
+        self::assertSame($expected, $after->translations['de']->customKind);
+    }
+
     public function test_the_old_main_setting_leaves_and_the_others_stay(): void
     {
         $before = $this->location();

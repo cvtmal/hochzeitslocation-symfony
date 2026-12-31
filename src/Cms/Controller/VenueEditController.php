@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Cms\Controller;
 
 use App\Admin\ReadModel\AuditLogQuery;
+use App\Cms\Form\HostsPhotoForms;
 use App\Cms\Form\VenueCardSaver;
 use App\Cms\Form\VenueEditorForms;
 use App\Cms\ReadModel\VenueEdit;
@@ -48,6 +49,7 @@ final class VenueEditController extends AbstractController
         private readonly VenueEditorForms $forms,
         private readonly AuditLogQuery $auditLog,
         private readonly VenueCardSaver $saver,
+        private readonly HostsPhotoForms $hostsPhoto,
         private readonly TranslatorInterface $translator,
         private readonly EnabledLocale $locales,
     ) {
@@ -155,6 +157,40 @@ final class VenueEditController extends AbstractController
         return $this->save(VenueCard::Package, $number, $request);
     }
 
+    #[Route('/gastgeber-foto', name: 'admin_locations_hosts_photo', methods: ['POST'])]
+    public function hostsPhoto(int $number, Request $request): Response
+    {
+        $edit = $this->venue($number);
+        $form = $this->hostsPhoto->upload();
+        $form->handleRequest($request);
+        if (!$this->hostsPhoto->save($form, $number)) {
+            return $this->renderEditor($edit, status: Response::HTTP_UNPROCESSABLE_ENTITY, hostsPhoto: $form);
+        }
+        $this->addFlash('success', CmsFlash::message('hosts_photo.flash.saved'));
+
+        return $this->toHostsPhoto($number);
+    }
+
+    #[Route('/gastgeber-foto/entfernen', name: 'admin_locations_hosts_photo_remove', methods: ['POST'])]
+    public function removeHostsPhoto(int $number, Request $request): Response
+    {
+        $this->venue($number);
+        $form = $this->hostsPhoto->removal();
+        $form->handleRequest($request);
+        if ($this->hostsPhoto->remove($form, $number)) {
+            $this->addFlash('success', CmsFlash::message('hosts_photo.flash.removed'));
+        } else {
+            $this->addFlash('error', CmsFlash::message('hosts_photo.flash.failed'));
+        }
+
+        return $this->toHostsPhoto($number);
+    }
+
+    private function toHostsPhoto(int $number): RedirectResponse
+    {
+        return $this->redirect($this->generateUrl('admin_locations_edit', ['number' => $number]).'#'.HostsPhotoForms::ANCHOR, Response::HTTP_SEE_OTHER);
+    }
+
     private function save(VenueCard $card, int $number, Request $request): Response
     {
         $edit = $this->venue($number);
@@ -205,8 +241,9 @@ final class VenueEditController extends AbstractController
 
     /**
      * @param FormInterface<mixed>|null $boundForm
+     * @param FormInterface<mixed>|null $hostsPhoto the refused upload of the hosts' photo
      */
-    private function renderEditor(VenueEdit $edit, ?VenueCard $bound = null, ?FormInterface $boundForm = null, int $status = Response::HTTP_OK, bool $stale = false): Response
+    private function renderEditor(VenueEdit $edit, ?VenueCard $bound = null, ?FormInterface $boundForm = null, int $status = Response::HTTP_OK, bool $stale = false, ?FormInterface $hostsPhoto = null): Response
     {
         $locales = [];
         foreach ($this->locales->all() as $locale) {
@@ -218,6 +255,8 @@ final class VenueEditController extends AbstractController
             'edit' => $edit,
             'forms' => $this->forms->views($edit, $bound, $boundForm),
             'bound_card' => $bound?->value,
+            'hosts_photo_form' => ($hostsPhoto ?? $this->hostsPhoto->upload())->createView(),
+            'hosts_photo_remove_form' => $this->hostsPhoto->removal()->createView(),
             'stale' => $stale,
             'locales' => $locales,
             'missing' => $edit->missingForPublish($this->locales->default()),

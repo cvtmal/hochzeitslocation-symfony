@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Cms\ReadModel;
 
+use App\Media\ValueObject\Picture;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
 use App\Venues\ValueObject\VenueKind;
@@ -79,6 +81,7 @@ final readonly class VenueEdit
         public ?string $website,
         public ?string $contactPerson,
         public ?string $instagram,
+        public ?ContactSalutation $contactSalutation,
         public ?PriceLevel $priceLevel,
         public ?int $capacityStanding,
         public ?PartyAllowed $party,
@@ -107,6 +110,10 @@ final readonly class VenueEdit
         public ?int $externalCatererFeeRappen,
         public ?string $legalName,
         public ?string $billingAddress,
+        /** The manager's note to our team (#96): internal, written in /konto only. */
+        public ?string $teamNote,
+        /** The one photo of the hosts (#96); its alt is empty, the card's title names it. */
+        public ?Picture $hostsPhoto,
         public ?string $offerFrom,
         public ?string $offerUntil,
         public ?string $videoUrl,

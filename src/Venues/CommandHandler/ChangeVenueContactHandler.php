@@ -21,6 +21,7 @@ final class ChangeVenueContactHandler implements CommandHandlerInterface
 
         $venue->changeContact($command->phone, $command->inquiryEmail, $command->website, $command->contactPerson);
         $venue->changeInstagram($command->instagram);
+        $venue->changeContactSalutation($command->salutation);
 
         $this->editing->close($venue);
     }

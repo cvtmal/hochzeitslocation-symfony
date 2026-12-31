@@ -6,7 +6,8 @@
     (a re-render after a failed save: the leave guard starts armed and the save bar says so), cards (the LocationCard
     cases), locales list<{code, label}>, offline_form, areas (the index "Felder nach Bereich", links only to the cards
     /konto has), completeness (`ProfileCompleteness`, the card above the index). The form's last child is the save bar (`admin/components/_save_bar`): its button is the page's one
-    save, its links lead to the failed cards. Below the form, read-only, the badge's embed codes (#84): they link the
+    save, its links lead to the failed cards. Below the form the hosts' photo (#96: hosts_photo_form,
+    hosts_photo_remove_form) and, read-only, the badge's embed codes (#84): they link the
     venue's page while it is published and has a slug, else the home page.
 #}
 {% extends 'portal/location/_layout.html.twig' %}
@@ -40,6 +41,13 @@
                 notice: notice,
             }, with_context = false) }}
         </form>
+        {{ include('admin/cms/venue/_hosts_photo.html.twig', {
+            picture: edit.hostsPhoto,
+            form: hosts_photo_form,
+            remove_form: hosts_photo_remove_form,
+            action: path('portal_location_hosts_photo', {number: venue.number}),
+            remove_action: path('portal_location_hosts_photo_remove', {number: venue.number}),
+        }, with_context = false) }}
         <div class="venue-card" id="badge">
             {% embed 'admin/components/_card.html.twig' with {
                 title: 'backlink.konto.heading'|trans({}, 'portal'),

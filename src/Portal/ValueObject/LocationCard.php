@@ -34,13 +34,16 @@ use App\Cms\Form\VenueWeddingPackagesType;
 use App\Cms\Form\VenueWeddingType;
 use App\Portal\Form\VenueCapacityData;
 use App\Portal\Form\VenueCapacityType;
+use App\Portal\Form\VenueTeamNoteData;
+use App\Portal\Form\VenueTeamNoteType;
 
 /**
  * The cards a manager edits, in page order (POR-8). `Cms\ValueObject\VenueCard` is the staff list: this one has
  * no `basics` and no `google` (#53: the Google place ID stays with staff), and every card is one part of the page's
  * single form (#86, `portal_location_save`). Thirteen cards reuse staff's form, data class and template (#70 added
  * prices, wedding packages, story and partners, #79 billing and offer, #86 regions with `staff: false`: the stated
- * regions only); `Capacity` is the manager's own, the guest numbers, and opens the page as «Grunddaten» (#86, R-43).
+ * regions only). Two are the manager's own: `Capacity`, the guest numbers, opens the page as «Grunddaten» (#86, R-43),
+ * and `TeamNote`, the note to our team that staff only read (#96), closes it.
  */
 enum LocationCard: string
 {
@@ -58,6 +61,7 @@ enum LocationCard: string
     case Faq = 'faq';
     case Billing = 'billing';
     case Offer = 'offer';
+    case TeamNote = 'team_note';
 
     /**
      * The page a stale card's reload link goes to.
@@ -84,6 +88,7 @@ enum LocationCard: string
             self::Billing => 'rechnung',
             self::Offer => 'angebot',
             self::Capacity => 'gaeste',
+            self::TeamNote => 'hinweis',
         };
     }
 
@@ -115,6 +120,7 @@ enum LocationCard: string
             self::Billing => VenueBillingType::class,
             self::Offer => VenueOfferType::class,
             self::Capacity => VenueCapacityType::class,
+            self::TeamNote => VenueTeamNoteType::class,
         };
     }
 
@@ -138,13 +144,15 @@ enum LocationCard: string
             self::Billing => VenueBillingData::class,
             self::Offer => VenueOfferData::class,
             self::Capacity => VenueCapacityData::class,
+            self::TeamNote => VenueTeamNoteData::class,
         };
     }
 
     public function template(): string
     {
-        return self::Capacity === $this
-            ? 'portal/location/_card_capacity.html.twig'
-            : 'admin/cms/venue/_card_'.$this->value.'.html.twig';
+        return match ($this) {
+            self::Capacity, self::TeamNote => 'portal/location/_card_'.$this->value.'.html.twig',
+            default => 'admin/cms/venue/_card_'.$this->value.'.html.twig',
+        };
     }
 }

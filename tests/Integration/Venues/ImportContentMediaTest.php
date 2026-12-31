@@ -185,6 +185,56 @@ final class ImportContentMediaTest extends KernelTestCase
     }
 
     /**
+     * #96: a new file is published, an unchanged one keeps its id and files, another one replaces it, null removes it.
+     */
+    public function test_the_photo_of_the_hosts_is_added_kept_replaced_and_removed(): void
+    {
+        $this->content->venue(self::KEY, ['contact' => ['hosts_photo' => 'wir.jpg']])->file(self::KEY, 'hosts/wir.jpg', self::image(1));
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+        $number = $this->venueNumber(self::KEY);
+        $first = $this->hostsPhoto();
+        self::assertMatchesRegularExpression('#^content/schloss-beispiel/hosts/[0-9a-f]{64}\\.jpg$#', $first['original']);
+        self::assertFileExists($this->paths->original($first['original']));
+        self::assertNotEmpty(glob($this->paths->photoDirectory($number).'/'.$first['id'].'-*') ?: []);
+        self::assertSame(0, $this->rows('venue_photos'));
+
+        $this->ageFiles();
+        $files = $this->fileTimes();
+        $this->content->change(self::KEY, ['capacity' => ['max' => 200]]);
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+        self::assertStringContainsString('updated    '.self::KEY, $this->display());
+        self::assertSame($first, $this->hostsPhoto());
+        self::assertSame($files, $this->fileTimes());
+
+        $this->content->file(self::KEY, 'hosts/wir.jpg', self::image(2));
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+        $second = $this->hostsPhoto();
+        self::assertNotSame($first['id'], $second['id']);
+        self::assertSame([], glob($this->paths->photoDirectory($number).'/'.$first['id'].'-*') ?: []);
+        self::assertFileDoesNotExist($this->paths->original($first['original']));
+        self::assertNotEmpty(glob($this->paths->photoDirectory($number).'/'.$second['id'].'-*') ?: []);
+
+        unlink($this->content->folder(self::KEY).'/hosts/wir.jpg');
+        $this->content->edit(self::KEY, static fn (array $venue): array => ['contact' => ['hosts_photo' => null]] + $venue);
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+        self::assertSame(1, $this->rows('venues WHERE hosts_photo IS NULL AND hosts_photo_original IS NULL'));
+        self::assertSame([], glob($this->paths->photoDirectory($number).'/'.$second['id'].'-*') ?: []);
+        self::assertFileDoesNotExist($this->paths->original($second['original']));
+    }
+
+    /**
+     * @return array{id: string, original: string}
+     */
+    private function hostsPhoto(): array
+    {
+        /** @var array{id: string, original: string}|false $row */
+        $row = $this->connection->fetchAssociative("SELECT hosts_photo->>'id' AS id, hosts_photo_original AS original FROM venues WHERE hosts_photo IS NOT NULL");
+        self::assertIsArray($row);
+
+        return $row;
+    }
+
+    /**
      * Three gallery photos (a, b, c), one room photo, one PDF.
      */
     private function venueWithMedia(): void

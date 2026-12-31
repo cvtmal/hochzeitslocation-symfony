@@ -15,6 +15,7 @@ use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Venues\Command\ChangeVenueBasics;
 use App\Venues\Command\ChangeVenueCapacity;
 use App\Venues\Command\ChangeVenueContact;
+use App\Venues\Command\ChangeVenueTeamNote;
 use App\Venues\Command\ChangeVenueTerms;
 use App\Venues\Command\ChangeVenueTexts;
 use App\Venues\Command\ChangeVenueWeddingFacts;
@@ -24,11 +25,13 @@ use App\Venues\Command\RecordVenueCreated;
 use App\Venues\Command\UnpublishVenue;
 use App\Venues\CommandHandler\ChangeVenueBasicsHandler;
 use App\Venues\Entity\Venue;
+use App\Venues\Entity\VenueTranslation;
 use App\Venues\Exception\StaleEdit;
 use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\SlugAllocator;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\TermGroup;
@@ -38,6 +41,7 @@ use App\Venues\VenueEditing;
 use App\Venues\VenueSlugs;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Zenstruck\Foundry\Test\Factories;
@@ -276,6 +280,63 @@ final class VenueWriteCommandsTest extends KernelTestCase
         self::assertNull($this->reload($venue)->mainKind());
     }
 
+    public function test_the_free_kind_is_stored_kept_when_not_stated_and_dropped_with_another_haupt_art(): void
+    {
+        $venue = $this->venueWithSlug('zirkus');
+
+        $this->dispatch($this->kind($venue, VenueKind::Special, ['de' => 'Zirkuszelt']));
+        self::assertSame('Zirkuszelt', $this->customKind($venue));
+
+        $this->dispatch($this->kind($venue, VenueKind::Special));
+        self::assertSame('Zirkuszelt', $this->customKind($venue));
+
+        $this->dispatch($this->kind($venue, VenueKind::Special, ['de' => null]));
+        self::assertNull($this->customKind($venue));
+
+        $this->dispatch($this->kind($venue, VenueKind::Special, ['de' => 'Zirkuszelt']));
+        $this->dispatch($this->kind($venue, VenueKind::Hall));
+        self::assertNull($this->customKind($venue));
+    }
+
+    #[TestWith([VenueKind::Castle])]
+    #[TestWith([null])]
+    public function test_a_free_kind_without_the_haupt_art_special_is_refused(?VenueKind $mainKind): void
+    {
+        $venue = $this->venueWithSlug('kein-zirkus');
+        $this->dispatch($this->kind($venue, VenueKind::Special, ['de' => 'Zirkuszelt']));
+
+        $violation = $this->violation($this->kind($venue, $mainKind, ['de' => 'Jurte']));
+
+        self::assertSame('venue.error.custom_kind_needs_special', $violation->translationKey());
+        self::assertSame('mainKind', $violation->field);
+        self::assertSame(VenueKind::Special, $this->reload($venue)->mainKind());
+        self::assertSame('Zirkuszelt', $this->customKind($venue));
+    }
+
+    public function test_the_note_to_the_team_is_stored(): void
+    {
+        $venue = $this->venueWithSlug('hinweis');
+
+        $this->dispatch(new ChangeVenueTeamNote($venue->number(), $this->token($venue), ['teamNote'], "Bitte anrufen.\nDanke."));
+
+        self::assertSame("Bitte anrufen.\nDanke.", $this->reload($venue)->teamNote());
+        self::assertSame(['changed' => ['teamNote']], $this->auditRows($venue->number())[0]['changes']);
+    }
+
+    public function test_the_further_languages_are_stored_and_kept_when_not_stated(): void
+    {
+        $venue = $this->venueWithSlug('sprachen');
+
+        $this->dispatch($this->weddingTexts($venue, ['ambience' => null, 'partyNote' => null, 'languagesOther' => 'Portugiesisch']));
+        self::assertSame('Portugiesisch', $this->languagesOther($venue));
+
+        $this->dispatch($this->weddingTexts($venue, ['ambience' => null, 'partyNote' => null]));
+        self::assertSame('Portugiesisch', $this->languagesOther($venue));
+
+        $this->dispatch($this->weddingTexts($venue, ['ambience' => null, 'partyNote' => null, 'languagesOther' => null]));
+        self::assertNull($this->languagesOther($venue));
+    }
+
     public function test_wedding_facts_round_trip_and_leave_the_filter_groups(): void
     {
         $venue = $this->venueWithSlug('hochzeit');
@@ -490,13 +551,14 @@ final class VenueWriteCommandsTest extends KernelTestCase
     {
         $venue = $this->venueWithSlug('kontakt');
 
-        $this->dispatch(new ChangeVenueContact($venue->number(), $this->token($venue), ['phone', 'inquiryEmail', 'website', 'contactPerson', 'instagram'], '+41441234567', 'anfrage@beispiel.ch', 'https://beispiel.ch', 'Erika Muster', 'https://www.instagram.com/beispiel'));
+        $this->dispatch(new ChangeVenueContact($venue->number(), $this->token($venue), ['phone', 'inquiryEmail', 'website', 'contactPerson', 'instagram', 'salutation'], '+41441234567', 'anfrage@beispiel.ch', 'https://beispiel.ch', 'Erika Muster', 'https://www.instagram.com/beispiel', ContactSalutation::Ms));
 
         $saved = $this->reload($venue);
         self::assertSame('+41441234567', $saved->phone());
         self::assertSame('anfrage@beispiel.ch', $saved->inquiryEmail());
         self::assertSame('https://beispiel.ch', $saved->website());
         self::assertSame('Erika Muster', $saved->contactPerson());
+        self::assertSame(ContactSalutation::Ms, $saved->contactSalutation());
         self::assertSame('https://www.instagram.com/beispiel', $saved->instagram());
         $changes = (string) $this->connection->fetchOne("SELECT changes::text FROM admin_audit_log WHERE subject_type = 'venue' AND subject_id = ?", [(string) $venue->number()]);
         foreach (['41441234567', 'anfrage@', 'beispiel.ch', 'Erika', 'instagram.com'] as $value) {
@@ -645,6 +707,16 @@ final class VenueWriteCommandsTest extends KernelTestCase
     }
 
     /**
+     * The wedding card with the German texts only.
+     *
+     * @param array{ambience: ?string, partyNote: ?string, languagesOther?: ?string} $texts
+     */
+    private function weddingTexts(Venue $venue, array $texts): ChangeVenueWeddingFacts
+    {
+        return new ChangeVenueWeddingFacts($venue->number(), $this->token($venue), ['texts'], null, null, null, null, ['de' => $texts], [], null, null, null, null, null, null, null);
+    }
+
+    /**
      * The wedding card with everything empty but the given terms and numbers.
      *
      * @param array<string, list<string>> $terms
@@ -652,6 +724,40 @@ final class VenueWriteCommandsTest extends KernelTestCase
     private function weddingFacts(Venue $venue, array $terms, ?int $corkageRappen = null, ?int $overnightRooms = null, ?int $parkingSpaces = null, ?bool $parkingFree = null): ChangeVenueWeddingFacts
     {
         return new ChangeVenueWeddingFacts($venue->number(), $this->token($venue), ['terms'], null, null, null, null, [], $terms, null, null, null, $corkageRappen, $overnightRooms, $parkingSpaces, $parkingFree);
+    }
+
+    /**
+     * The terms card with a Haupt-Art only.
+     *
+     * @param array<string, string|null> $customKinds
+     */
+    private function kind(Venue $venue, ?VenueKind $mainKind, array $customKinds = []): ChangeVenueTerms
+    {
+        return new ChangeVenueTerms($venue->number(), $this->token($venue), ['mainKind'], [], [], $mainKind, false, $customKinds);
+    }
+
+    /**
+     * @phpstan-impure
+     */
+    private function customKind(Venue $venue): ?string
+    {
+        return $this->translation($venue)->customKind();
+    }
+
+    /**
+     * @phpstan-impure
+     */
+    private function languagesOther(Venue $venue): ?string
+    {
+        return $this->translation($venue)->languagesOther();
+    }
+
+    private function translation(Venue $venue): VenueTranslation
+    {
+        $venues = self::getContainer()->get(VenueRepository::class);
+        self::assertInstanceOf(VenueRepository::class, $venues);
+
+        return $venues->translationsByLocale($this->reload($venue))['de'];
     }
 
     private function venueWithSlug(string $slug, ?VenueKind $mainKind = null): Venue

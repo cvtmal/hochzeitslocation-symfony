@@ -34,7 +34,9 @@ The venue aggregate (translations, terms, rooms, photos, documents, regions, pri
 - The Haupt-Art is `venues.main_kind`, not a term. Group `kind` holds at most three further kinds, never the main one. A published venue needs a Haupt-Art; no CHECK enforces it. Only `setting` has a main term. `usage` is one choice (partial unique index).
 - `settlePriceLevel()` is the one Preisniveau rule: with a menu price the level is computed, without one the hand-set value stays. Do not write `price_level` past it.
 - `curfew_at` and `curfew_extendable` need `has_curfew` true (NULL = unknown). `curfew_at` is `HH:MM` at every boundary; midnight is `00:00`.
-- `legal_name` and `billing_address` are internal, never public.
+- `legal_name`, `billing_address`, `team_note` and `contact_salutation` are internal, never public. The note to the team is written only in `/konto` (`ChangeVenueTeamNote`); staff read it, and no content folder has it.
+- `venue_translations.custom_kind` is allowed only with the Haupt-Art `special`: `ChangeVenueTerms` and the import folder refuse it otherwise, and leaving `special` clears it. Head, facts and the `.md` twin show it in place of «Besondere Location»; cards, filters and the meta description keep the fixed kind.
+- The hosts' photo is `venues.hosts_photo` (JSON: id, size, variants) and `hosts_photo_original`, no `VenuePhoto`: gallery, photo limit and `app:media:regenerate` do not know it. Read it with `Picture::fromStored()`, write it with `ReplaceVenueHostsPhoto` and `RemoveVenueHostsPhoto`.
 - Position uniques are not deferrable. Reorder with `Positions::renumber()` (two flushes); its `next…()` methods read the database, so flush pending moves first.
 - Our own rating and reviews are retired (#53): no reader, no writer. `rating_score`, `rating_count`, `VenueRatingHighlight`, `VenueReview`, `RatingHighlight`, `ReviewerRole` and their factories stay mapped only until the branch `google-rating-drop` lands. It waits for the owner's production SQL (`docs/operations.md` §Google rating (#53) step 3): never merge it or drop the tables before that, and do not use these classes in new code. The `history.command.*` labels of the removed rating and review commands stay in `cms` for old audit rows.
 
@@ -44,6 +46,7 @@ The venue aggregate (translations, terms, rooms, photos, documents, regions, pri
 - The cut is made once, in `VenueDetailQuery::detail()`; templates render what they get. Only the FAQ block and "Ähnliche Locations" (Gratis only) ask the package in `show.html.twig`. «Von Profis empfohlen» and «Das sagen Hochzeitsprofis» (#22, `### Search`) do not depend on the package. JSON-LD and the `.md` twin read the same cut object. Also gated: `phone()` (Gratis → 404) and the photos in `VenueSitemapQuery`.
 - Limits hide, never delete or block: the write side stores everything for every package, editors show a notice, and a hidden PDF stays reachable by its direct URL. The CMS and Portal previews show the package view.
 - A public "Standard" field from «Ausstattung» goes into `STANDARD_FIELD_GROUPS` or `STANDARD_FIELD_TERMS` of `VenueDetailQuery`; a value tied to such a tick (corkage, external caterer fee) is gated with `showsStandardFields()`.
+- The hosts' photo shows for every package, so «Kontakt» appears on Gratis when there is one (`VenueDetail::showsContactSection()`); `hasContact()` still decides the contact buttons.
 - `acceptsInquiries` (an inquiry address exists) is independent of the package: the inquiry form shows for all. `VenueDetail::$email` is the contact link and is null on Gratis.
 - `ChangeVenuePackage` always takes package, award and `granted` together: pass the present value of what you keep, and do not dispatch unchanged values (it still writes an audit row). When it answers true (the venue now has a bought package it did not have), the dispatcher must call `Event\VenueEvents::paidPackageSet()` after the commit, because a handler cannot run code after its own commit. The Crm's invoice task hangs on that event. The import and the demo data fire nothing.
 - A paid package is bought or granted (`venues.package_granted`, issue #23). A granted one shows and ranks exactly like a bought one: never add a second rule to `Package` or a query for it. Only three places tell them apart: the answer of `ChangeVenuePackage` (granted = no invoice), `Stats\PublishedVenuesQuery`, and the grant itself. Gratis is never granted (`chk_venues_package_granted`); `Venue::changePackage()` drops the flag unless the caller passes it, so a caller that keeps a granted package passes `packageGranted()`.
@@ -81,7 +84,7 @@ The venue aggregate (translations, terms, rooms, photos, documents, regions, pri
 **Photos and files**
 
 - CMS originals go to `MEDIA_ROOT/cms/<number>/`, the import's to `content/<key>/`, both content-addressed. Never mix them.
-- An original goes to `RemoveVenueFiles` only when no row of any venue uses it (`VenueRows::isOriginalUsed()`): the demo venues share originals.
+- An original goes to `RemoveVenueFiles` only when no row of any venue uses it, as a gallery photo or as a hosts' photo (`VenueRows::isOriginalUsed()`; `VenueRepository::originalsUsedOnlyBy()` for a deleted venue): the demo venues share originals.
 - `raiseBatchMemoryLimit()` is for console batches only, never in a request. Uploads are limited by `MEDIA_MAX_PIXELS` in the form or upload rule; never add a pixel check to `PhotoPipeline` or `ImageVariantGenerator`.
 - `/media` URLs change with each upload, so nothing purges them.
 
@@ -98,7 +101,7 @@ The venue aggregate (translations, terms, rooms, photos, documents, regions, pri
 
 **Content import (`app:venues:import`)**
 
-- It reads `<CONTENT_ROOT>/venues/<key>/`. `content/` is git-ignored: never commit or quote it. Format: `docs/content-format.md` and its schema. A new field needs the schema, `ContentReader`, the handler and the docs. Omitted = cleared, except `package`, `award` and the ideal range (`capacity.ideal_min`/`ideal_max`, null for both clears it), which keep the stored value.
+- It reads `<CONTENT_ROOT>/venues/<key>/`. `content/` is git-ignored: never commit or quote it. Format: `docs/content-format.md` and its schema. A new field needs the schema, `ContentReader`, the handler and the docs. Omitted = cleared, except `package`, `award`, the ideal range (`capacity.ideal_min`/`ideal_max`, null for both clears it) and the keys `contact.salutation`, `contact.hosts_photo`, `translations.<locale>.custom_kind` and `.languages_other` (null clears), which keep the stored value.
 - `CapacityRange::check()` is the one rule for minimum ≤ ideal range ≤ maximum: `ChangeVenueBasics`, `ChangeVenueCapacity` and the import call it, and two CHECKs repeat it in the database. The ideal range is two numbers or none.
 - Raising `ContentFormat::VERSION` changes every hash, so the next import applies every folder again.
 - One transaction per folder; `ContentReader` validates everything before any write; an unchanged hash skips the venue.

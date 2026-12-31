@@ -21,6 +21,7 @@ use App\Venues\Command\ChangeVenuePartners;
 use App\Venues\Command\ChangeVenuePrices;
 use App\Venues\Command\ChangeVenueRegions;
 use App\Venues\Command\ChangeVenueStory;
+use App\Venues\Command\ChangeVenueTeamNote;
 use App\Venues\Command\ChangeVenueTerms;
 use App\Venues\Command\ChangeVenueTexts;
 use App\Venues\Command\ChangeVenueWeddingFacts;
@@ -69,6 +70,7 @@ final class LocationCardsTest extends WebTestCase
         yield 'faq' => [LocationCard::Faq, ['rows' => ['0' => ['question' => 'Gibt es Parkplätze?', 'answer' => 'Ja, 40 vor dem Haus.']]], ChangeVenueFaqEntries::class, 'rows'];
         yield 'billing' => [LocationCard::Billing, ['legalName' => 'Muster AG'], ChangeVenueBilling::class, 'legalName'];
         yield 'offer' => [LocationCard::Offer, ['offerUntil' => '2030-03-31'], ChangeVenueOffer::class, 'offerUntil'];
+        yield 'team_note' => [LocationCard::TeamNote, ['teamNote' => 'Bitte vor 9 Uhr anrufen.'], ChangeVenueTeamNote::class, 'teamNote'];
     }
 
     public function test_the_provider_covers_every_card(): void
@@ -156,6 +158,62 @@ final class LocationCardsTest extends WebTestCase
         self::assertSame('true', $crawler->filter('#venue_capacity_'.$field)->attr('aria-invalid'));
         self::assertStringContainsString($message, $crawler->filter('#venue_capacity_'.$field.'_error')->text());
         self::assertSame($before, $this->guestNumbers($venue));
+    }
+
+    public function test_the_note_to_the_team_is_stored_shown_and_can_be_emptied(): void
+    {
+        $venue = $this->managedVenue($this->logInAsManager());
+        $note = "Bitte vor 9 Uhr anrufen.\nDas Tor hat den Code <12>.";
+
+        // A browser submits a textarea with CRLF.
+        $this->post(LocationCard::TeamNote, $venue, ['teamNote' => str_replace("\n", "\r\n", $note)]);
+
+        self::assertResponseRedirects($this->url($venue));
+        self::assertSame($note, $this->teamNote($venue));
+        self::assertSame($note, $this->client->followRedirect()->filter('#venue_team_note_teamNote')->text(null, false));
+
+        $this->post(LocationCard::TeamNote, $venue, ['teamNote' => ' ']);
+
+        self::assertResponseRedirects($this->url($venue));
+        self::assertNull($this->teamNote($venue));
+    }
+
+    public function test_a_note_above_1000_characters_is_a_422_and_not_stored(): void
+    {
+        $venue = $this->managedVenue($this->logInAsManager());
+
+        $this->post(LocationCard::TeamNote, $venue, ['teamNote' => str_repeat('ä', 1000)]);
+        self::assertResponseRedirects($this->url($venue));
+
+        $crawler = $this->post(LocationCard::TeamNote, $venue, ['teamNote' => str_repeat('b', 1001)]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSame('true', $crawler->filter('#venue_team_note_teamNote')->attr('aria-invalid'));
+        self::assertSame(str_repeat('ä', 1000), $this->teamNote($venue));
+    }
+
+    /**
+     * #96: the three texts on the cards both editors share save here too.
+     */
+    public function test_salutation_free_kind_and_further_languages_are_stored_and_shown(): void
+    {
+        $venue = $this->managedVenue($this->logInAsManager());
+
+        $this->post(LocationCard::Contact, $venue, ['salutation' => 'ms']);
+        self::assertResponseRedirects($this->url($venue));
+        $this->post(LocationCard::Terms, $venue, ['mainKind' => 'special', 'texts' => ['de' => ['customKind' => 'Zirkuszelt']]]);
+        self::assertResponseRedirects($this->url($venue));
+        $this->post(LocationCard::Wedding, $venue, ['texts' => ['de' => ['languagesOther' => 'Portugiesisch']]]);
+        self::assertResponseRedirects($this->url($venue));
+
+        self::assertSame(['ms', 'special', 'Zirkuszelt', 'Portugiesisch'], $this->connection->fetchNumeric(
+            "SELECT v.contact_salutation, v.main_kind, t.custom_kind, t.languages_other FROM venues v JOIN venue_translations t ON t.venue_id = v.id AND t.locale = 'de' WHERE v.id = ?",
+            [$venue->id()],
+        ));
+        $crawler = $this->client->followRedirect();
+        self::assertSame('ms', $crawler->filter('#venue_contact_salutation option[selected]')->attr('value'));
+        self::assertSame('Zirkuszelt', $crawler->filter('#venue_terms_texts_de_customKind')->attr('value'));
+        self::assertSame('Portugiesisch', $crawler->filter('#venue_wedding_texts_de_languagesOther')->attr('value'));
     }
 
     public function test_a_texts_save_keeps_the_stored_meta_description(): void
@@ -397,6 +455,11 @@ final class LocationCardsTest extends WebTestCase
         PortalVenueAccessFactory::new()->active()->create(['user' => $manager, 'venue' => $venue]);
 
         return $venue;
+    }
+
+    private function teamNote(Venue $venue): mixed
+    {
+        return $this->connection->fetchOne('SELECT team_note FROM venues WHERE id = ?', [$venue->id()]);
     }
 
     /**

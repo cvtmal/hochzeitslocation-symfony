@@ -22,9 +22,10 @@ final class LocationEditTest extends WebTestCase
     use PortalSession;
 
     /**
-     * #86 (R-43, R-44, S20): one form around fourteen cards, «Grunddaten» first, the stated regions among them.
+     * #86 (R-43, R-44, S20): one form around fifteen cards, «Grunddaten» first, the stated regions among them,
+     * the note to our team last (#96).
      */
-    public function test_a_manager_with_access_sees_fourteen_cards_in_one_form_and_no_staff_card(): void
+    public function test_a_manager_with_access_sees_fifteen_cards_in_one_form_and_no_staff_card(): void
     {
         $venue = $this->managedVenue();
 
@@ -36,10 +37,13 @@ final class LocationEditTest extends WebTestCase
         self::assertCount(1, $form);
         self::assertSame($this->url($venue), $form->attr('action'));
         self::assertCount(0, $crawler->filter('form form'));
-        self::assertCount(14, $form->filter('div.venue-card'));
+        self::assertCount(15, $form->filter('div.venue-card'));
         self::assertSame(array_map(static fn (LocationCard $card): string => $card->anchor(), LocationCard::cases()), $form->filter('div.venue-card')->each(static fn (Crawler $card): string => (string) $card->attr('id')));
         self::assertSame('gaeste', $form->filter('div.venue-card')->first()->attr('id'));
+        self::assertSame('hinweis', $form->filter('div.venue-card')->last()->attr('id'));
         self::assertSame('Grunddaten', $crawler->filter('#venue-card-capacity')->text());
+        self::assertSame('Hinweis ans Team', $crawler->filter('#venue-card-team_note')->text());
+        self::assertSame('Nur unser Team liest das. Es erscheint nicht auf deinem Profil.', $crawler->filter('#venue_team_note_teamNote_help')->text());
         self::assertStringContainsString($venue->name(), $crawler->filter('#gaeste .field__static')->text());
         self::assertCount(1, $crawler->filter('#regionen [name^="venue_regions[stated]"]')->first());
         self::assertCount(0, $crawler->filter('[name="venue_regions[primary]"], [name="venue_regions[primaryLocked]"]'));

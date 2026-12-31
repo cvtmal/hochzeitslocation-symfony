@@ -7,7 +7,7 @@
     <p class="venue-head__place">{{ venue.place|trans }}</p>
     {% endif %}
     <ul class="venue-head__facts" aria-label="{{ 'detail.head.facts_label'|trans({}, 'venues') }}">
-        {% if venue.mainKind %}<li>{{ icon('house') }}<span>{{ venue.mainKind|trans }}</span></li>{% endif %}
+        {% if venue.mainKind %}<li>{{ icon('house') }}<span>{{ venue.customKind ?? venue.mainKind|trans }}</span></li>{% endif %}
         {% if venue.mainSetting %}<li>{{ icon(setting_icons[venue.mainSetting.code] ?? 'map-pin') }}<span>{{ venue.mainSetting|trans }}</span></li>{% endif %}
         <li>{{ icon('user') }}<span>{{ 'detail.head.capacity'|trans({range: swiss_range(venue.capacityMin ?? venue.capacityMax, venue.capacityMax)}, 'venues') }}</span></li>
         {% if venue.capacityIdealMax is not null %}<li>{{ icon('user') }}<span>{{ (venue.capacityIdealMin == venue.capacityIdealMax ? 'detail.head.ideal_one' : 'detail.head.ideal')|trans({min: venue.capacityIdealMin|swiss_number, max: venue.capacityIdealMax|swiss_number}, 'venues') }}</span></li>{% endif %}

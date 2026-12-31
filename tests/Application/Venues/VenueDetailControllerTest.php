@@ -385,6 +385,44 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertSelectorNotExists('.similar-venues');
     }
 
+    /**
+     * #96: the hosts' photo shows on every package. On Gratis it is all the Kontakt section holds: no name, no way to
+     * get in touch but the inquiry form.
+     */
+    public function test_a_gratis_profile_shows_the_hosts_photo_and_nothing_else_in_the_contact_section(): void
+    {
+        $venue = DetailVenues::withHostsPhoto($this->em, DetailVenues::full($this->em));
+        $venue->changePackage(Package::Free, null);
+        $this->em->flush();
+
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
+
+        $photo = $crawler->filter('#kontakt .venue-contact__photo .picture__img');
+        self::assertCount(1, $photo);
+        self::assertStringContainsString(DetailVenues::HOSTS_PHOTO_ID, (string) $photo->attr('src'));
+        self::assertStringStartsWith('Gastgeber von ', (string) $photo->attr('alt'));
+        self::assertSame('Deine Gastgeber', $crawler->filter('#kontakt p.venue-contact__person')->text());
+        self::assertCount(0, $crawler->filter('#kontakt a, #kontakt ul'));
+        self::assertCount(1, $crawler->filter('.venue-nav a[href="#kontakt"]'));
+        $html = (string) $this->client->getResponse()->getContent();
+        foreach (['Anna Muster', '/telefon', 'mailto:info@', 'seeblick.example', PhoneNumber::fromE164(DetailVenues::FULL_PHONE)->display()] as $contact) {
+            self::assertStringNotContainsString($contact, $html, $contact);
+        }
+    }
+
+    public function test_the_hosts_photo_stands_beside_the_contact_person_in_place_of_the_icon(): void
+    {
+        DetailVenues::withHostsPhoto($this->em, DetailVenues::full($this->em));
+
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
+
+        $person = $crawler->filter('#kontakt p.venue-contact__person');
+        self::assertSame('Kontaktperson: Anna Muster', $person->text());
+        self::assertCount(1, $person->filter('.venue-contact__photo'));
+        self::assertCount(0, $person->filter('.icon'));
+        self::assertCount(1, $crawler->filter('#kontakt .venue-contact__list'));
+    }
+
     public function test_the_venues_own_questions_follow_the_generated_ones_and_gratis_hides_them(): void
     {
         $venue = DetailVenues::withFaqEntries($this->em, DetailVenues::full($this->em));

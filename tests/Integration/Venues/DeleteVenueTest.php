@@ -8,6 +8,9 @@ use App\Factory\InquiryFactory;
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
 use App\Factory\VenueTranslationFactory;
+use App\Media\ValueObject\GeneratedImage;
+use App\Media\ValueObject\ImageVariants;
+use App\Shared\Uid\EntityId;
 use App\Venues\Command\DeleteVenue;
 use App\Venues\Command\UnpublishVenue;
 use App\Venues\Entity\Venue;
@@ -58,6 +61,25 @@ final class DeleteVenueTest extends KernelTestCase
         self::assertFileExists($this->paths->original('content/loeschtest/geteilt.jpg'));
         self::assertDirectoryDoesNotExist($this->paths->photoDirectory($number));
         self::assertSame(1, $this->purger()->listings);
+    }
+
+    public function test_the_own_original_of_the_hosts_photo_goes_and_one_two_venues_share_stays(): void
+    {
+        $image = new GeneratedImage(480, 320, '#336699', ImageVariants::fromArray(['widths' => [360], 'formats' => ['jpg']]));
+        foreach (['eigen', 'geteilt'] as $name) {
+            $original = 'content/loeschtest/hosts/'.$name.'.jpg';
+            $this->writeFile($this->paths->original($original));
+            $venue = VenueFactory::createOne(['status' => VenueStatus::Unpublished]);
+            $venue->changeHostsPhoto(EntityId::generate(), $image, $original);
+            if ('geteilt' === $name) {
+                VenueFactory::createOne()->changeHostsPhoto(EntityId::generate(), $image, $original);
+            }
+            $this->em->flush();
+
+            $this->dispatch(new DeleteVenue($venue->number(), $venue->name()));
+
+            self::assertSame('geteilt' === $name, is_file($this->paths->original($original)), $name);
+        }
     }
 
     public function test_a_keyless_venue_leaves_no_tombstone_and_the_audit_row_keeps_name_and_number(): void
