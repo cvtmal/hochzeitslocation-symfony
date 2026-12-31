@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| fix `region-tiles` | implement, with a short plan | fix-region-tiles-impl | B · 8002 | 2027-01-01 00:45 | background session; task in the lane's `.rpi-tracking/task.md` (D-069): the 37 region illustrations as a tile row on the home page; then draft pull request, a fresh review, landing, comment `region-tiles-gh-24.md` on GH-24 (promised there), deploy (L-13) |
+| fix `region-tiles` | review | fix-region-tiles-review | B · 8002 | 2027-01-01 00:57 | background session; built and looked at, draft pull request #80, CI runs beside; after Complete: `stop.sh`, `gh pr ready 80`, `prland.sh region-tiles "…"`, deploy (L-13, no migration), count the tiles on the live home page, comment `region-tiles-gh-24.md` on GH-24, close the lane |
 
 ## Next actions
 
