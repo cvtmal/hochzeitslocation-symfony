@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #98 `questionnaire-expert` | review Complete; pull request #61 red (tests 1/8, 2/8) | — | B · 8002 | 12-31 19:42 | next: a short implement session with the failed tests, then `prland.sh` again; critical path; comment file for GH-38; tell #103: the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», it needs its own text |
+| #98 `questionnaire-expert` | fix of the red pull request #61 (raw path in `PersonalPageHeadersListener`) | c98-impl-5 | B · 8002 | 12-31 19:42 | review Complete; then sync and `prland.sh` again; critical path; comment file for GH-38; tell #103: the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», it needs its own text |
 | fix `fix-parallel-tests` | implement | fix-parallel-tests-impl | C · 8003 | 12-31 19:26 | background session; no outcome file, no comment |
 | #100 `entry-content` | plan | c100-plan | D · 8004 | 12-31 19:42 | background session; critical path; #101 `entry-photos` takes the next free lane after #102 |
 | #96 `venue-contact-extras` | implement, phases 7–8 (the last) | c96-impl-5 | A · 8001 | 12-31 19:35 | background session; then review; closes GH-43 |
@@ -122,6 +122,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-14: on 2026-12-31 around 18:24 Sickyjackson's pull requests #55 (landing pages: illustration beside the head, chips) and #58 (header search without the guest count, now under «Erweiterte Filter») were merged, and somebody outside the harness started a deploy of `41edc676` at 18:28. Such merges do not take the landing turn: a running `harness land` then rebases and repeats its gates. Sessions on the search header, the landing pages or the home page read those templates as they are on main now (#92 above all).
 
 - CTO-14: open human checks after a deploy, from #98: the location suggestions (datalist) on a real iPhone and Android phone; from #97: a real phone and a screen reader through chapter 1. #97: `make db-fresh` restarts the lane's php container and kills a test run there.
+
+- CTO-15: more helpers in `.rpi-tracking/cto/`: `hard.sh <slug> <name>` waits for the checkpoint after `watch.sh` hit its limit, and `fails.sh <log>` prints only the PHPUnit failures of a saved `gh run view <id> --log-failed`; a run's log is available only when the whole run has ended. Never `cd` into a lane, not even once.
 
 ## CTO log
 
