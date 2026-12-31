@@ -37,6 +37,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | #107 `contribution-retention` | landed (`dfc8db4b`, pull request #75) | (none) | B · 8002 | 12-31 22:44 | `main` run pending; green: post `107-gh-38.md`, close GH-38, overview row, close the lane |
 | #108 `guide-draft` | landing, pull request #76 | (none) | D · 8004 | 12-31 22:45 | review Complete, 1 minor; `landafter.sh` running (merges #107 in first); `main` green: post `108-gh-45.md`, close GH-45, overview row, close the lane; then #109 |
+| #109 `acceptance` | lane open, `make init` running | (none) | A · 8001 | 12-31 22:47 | research starts when #107 and #108 are on a green `main`: `harness lane sync acceptance`, `make db-migrate`, then `spawn.sh 109 acceptance research c109-research` |
 
 ## Next actions
 
