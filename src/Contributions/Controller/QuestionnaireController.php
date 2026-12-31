@@ -74,8 +74,8 @@ final class QuestionnaireController extends AbstractController
 
         $submission = $this->submissions->byInvitation($invitation->id);
         $questionnaire = $this->questionnaires->for($invitation->kind);
-        $answers = $submission->answers ?? $questionnaire?->prefill($invitation) ?? [];
-        $steps = $questionnaire?->steps($answers) ?? [];
+        $answers = $submission->answers ?? $questionnaire->prefill($invitation);
+        $steps = $questionnaire->steps($answers);
         $current = $steps[$step - 1] ?? null;
         if (null === $current) {
             return $this->redirectToRoute('invitation', ['token' => $token]);

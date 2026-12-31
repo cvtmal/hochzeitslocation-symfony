@@ -12,6 +12,9 @@ profession:
     officiant: Freie Trauung
     planning_catering_decor: Planung, Catering und Dekoration
     other: Andere Tätigkeit
+writing_mode:
+    questions: Entlang der Fragen
+    free: Frei schreiben
 file_kind:
     photo: Foto
     video: Video
@@ -32,13 +35,6 @@ files:
 public:
     title: Deine Einladung
     greeting: Hallo {name}
-    intro:
-        expert_report: Du hast an einer Location gearbeitet und weisst, was Paare dort erwartet. Aus deinen Antworten, Videos und Fotos entsteht dein Erfahrungsbericht auf hochzeitslocation.ch.
-        guide: Du kennst dich aus und hilfst Paaren bei der Planung. Aus deinen Antworten entsteht dein Hochzeitstipp auf hochzeitslocation.ch.
-    keywords: Stichworte genügen. Was du nicht weisst, lässt du leer.
-    duration: Rund 30 Minuten. Du kannst unterbrechen und über deinen Link später weitermachen.
-    personal: Der Link gehört dir persönlich. Ein Passwort brauchst du nicht.
-    soon: Der Fragebogen folgt hier in Kürze.
     unavailable:
         title: Dieser Link ist nicht mehr gültig
         text: Der Link ist abgelaufen, gesperrt oder unvollständig. Melde dich bei uns, wenn du einen neuen brauchst.
@@ -223,6 +219,108 @@ questionnaire:
                 label: Ich habe die Rechte an den Fotos und Videos und erlaube die Verwendung im Beitrag und beim Bewerben des Beitrags.
             text_exclusivity:
                 label: Ich veröffentliche denselben Text nicht auf meiner eigenen Website.
+    guide:
+        start:
+            eyebrow: Hochzeitstipps
+            title: Zeig Paaren, was du als Profi weisst
+            lead: Du kennst dich aus und hilfst Paaren bei der Planung. Aus deinen Antworten entsteht dein Hochzeitstipp auf hochzeitslocation.ch.
+            keywords:
+                title: Stichworte genügen.
+                text: Du beantwortest unsere Fragen oder schreibst deinen Text selbst.
+            optional:
+                title: Was du nicht weisst, lässt du leer.
+                text: Pflicht sind nur die Felder mit Stern.
+            upload:
+                title: Bilder gehören dazu.
+                text: Dein Autorenbild und deine Fotos lädst du direkt hoch, auch mehrere auf einmal.
+            duration:
+                title: Rund 30 Minuten.
+                text: Du kannst unterbrechen und über deinen Link später weitermachen.
+            access:
+                title: "Dein Zugang:"
+                text: Du öffnest den Fragebogen über deinen persönlichen Link. Ein Passwort brauchst du nicht. Der Link gehört zu dir und zu einem Thema.
+            button: "Los geht's"
+        next:
+            title: "So geht es weiter:"
+            text: Wir machen aus deinen Antworten den Hochzeitstipp und senden ihn dir zum Gegenlesen. Erst nach deinem Okay geht er online.
+        submit: Hochzeitstipp absenden
+        thanks:
+            title: Danke, {name}, dein Hochzeitstipp ist angekommen
+            text: Deine Antworten sind bei uns. Wir machen daraus den Hochzeitstipp und senden ihn dir zum Gegenlesen. Erst nach deinem Okay geht er online.
+        step:
+            1:
+                title: Über dich
+                intro: Damit wir dich im Hochzeitstipp richtig nennen und bei Fragen erreichen.
+            2:
+                title: Dein Beitrag
+                intro: Beantworte die Fragen oder schreib frei. Wechselst du, bleibt beides gespeichert.
+            3:
+                title: Bilder und Videos
+                intro: Lade deine Fotos direkt hoch. Du kannst mehrere auf einmal auswählen.
+            4:
+                title: Rechte und Absenden
+                intro: Drei Bestätigungen, dann ist dein Hochzeitstipp bei uns.
+        post:
+            topic: Thema
+            working_title: Arbeitstitel
+            prompts: Diese Fragen helfen dir beim Schreiben
+            tips: Fünf kurze Tipps (freiwillig)
+            couples: Fragen, die dir Paare oft stellen (freiwillig)
+        field:
+            full_name:
+                label: Vorname und Name
+            company:
+                label: Firma
+            email:
+                label: E-Mail
+            phone:
+                label: Telefon für Rückfragen
+            website:
+                label: Website
+                placeholder: www.
+            instagram:
+                label: Instagram
+                placeholder: "@"
+            profession:
+                label: Was ist deine Tätigkeit?
+            profession_other:
+                label: Was ist deine Tätigkeit?
+                help: "Zum Beispiel Floristin, Konditor, Band, Zauberer, Hair und Make-up."
+            portrait:
+                label: "Wer bist du, und was bietest du an?"
+                help: Zwei bis drei Sätze für dein Kurzporträt unter dem Hochzeitstipp.
+            author_photo:
+                label: Dein Autorenbild
+                help: "Ein Foto, auf dem man dich gut erkennt. Es steht neben deinem Namen beim Hochzeitstipp."
+            writing:
+                label: Wie möchtest du schreiben?
+            free_text:
+                label: Dein Text
+                help: "Als Richtwert: 600 bis 900 Wörter."
+            title_proposal:
+                label: Dein Titelvorschlag (freiwillig)
+            tip:
+                label: "Tipp {number}"
+            couple_question:
+                label: "Frage von Paaren {number}"
+            couple_answer:
+                label: "Deine Antwort {number}"
+            photos:
+                label: Deine Fotos
+                help: "Am besten im Querformat, mindestens 2000 Pixel breit, ohne Wasserzeichen."
+            links:
+                label: Links zu deinen Videos und Fotos
+                help: "YouTube, Vimeo, WeTransfer oder Dropbox. Du kannst mehrere angeben."
+                placeholder: https://www.youtube.com/watch?v=…
+            photo_credit:
+                label: Name für den Bildnachweis
+                placeholder: So nennen wir dich bei Fotos und Videos
+            media_rights:
+                label: Ich habe die Rechte an den Bildern und Videos und erlaube die Verwendung im Beitrag und beim Bewerben des Beitrags.
+            persons_agree:
+                label: "Alle Personen, die man auf den Bildern und in den Videos erkennt, sind einverstanden."
+            text_exclusivity:
+                label: Ich veröffentliche denselben Text nicht an einem anderen Ort.
 mail:
     subject: Deine Einladung von hochzeitslocation.ch
     preheader: Dein persönlicher Link liegt bereit.

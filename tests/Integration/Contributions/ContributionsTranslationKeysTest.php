@@ -10,6 +10,7 @@ use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\InvitationState;
 use App\Contributions\ValueObject\Profession;
 use App\Contributions\ValueObject\TopicState;
+use App\Contributions\ValueObject\WritingMode;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Translation\TranslatorBagInterface;
@@ -38,6 +39,9 @@ final class ContributionsTranslationKeysTest extends KernelTestCase
         foreach (Profession::cases() as $profession) {
             $keys[] = 'profession.'.$profession->value;
         }
+        foreach (WritingMode::cases() as $mode) {
+            $keys[] = 'writing_mode.'.$mode->value;
+        }
         foreach (FileKind::cases() as $kind) {
             $keys[] = 'file_kind.'.$kind->value;
         }
@@ -57,10 +61,9 @@ final class ContributionsTranslationKeysTest extends KernelTestCase
         $catalogue = $translator->getCatalogue('de');
         $questionnaires = self::getContainer()->get(Questionnaires::class);
         self::assertInstanceOf(Questionnaires::class, $questionnaires);
-        self::assertNotNull($questionnaires->for(InvitationKind::ExpertReport));
 
         foreach (InvitationKind::cases() as $kind) {
-            foreach (null === $questionnaires->for($kind) ? [] : [
+            foreach ([
                 'start.eyebrow', 'start.title', 'start.lead', 'start.button', 'next.title', 'next.text', 'submit', 'thanks.title', 'thanks.text',
                 'start.keywords.title', 'start.keywords.text', 'start.optional.title', 'start.optional.text',
                 'start.upload.title', 'start.upload.text', 'start.duration.title', 'start.duration.text',
@@ -69,7 +72,7 @@ final class ContributionsTranslationKeysTest extends KernelTestCase
                 self::assertTrue($catalogue->defines("questionnaire.{$kind->value}.{$key}", 'contributions+intl-icu'), $key);
             }
             foreach (Profession::cases() as $profession) {
-                foreach ($questionnaires->for($kind)?->steps(['profession' => $profession->value]) ?? [] as $step) {
+                foreach ($questionnaires->for($kind)->steps(['profession' => $profession->value, 'questions' => ['Eine Frage?']]) as $step) {
                     $texts = [$step->title, $step->heading, $step->intro];
                     foreach ($step->fields as $field) {
                         array_push($texts, $field->label, $field->help);

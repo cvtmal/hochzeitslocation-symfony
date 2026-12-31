@@ -92,7 +92,7 @@ final class InvitationsController extends AbstractController
             'invitation' => $invitation,
             'submission' => $submission,
             'files' => $files->ofInvitation($id),
-            'steps' => null === $submission ? [] : $questionnaires->for($invitation->kind)?->steps($submission->answers) ?? [],
+            'steps' => null === $submission ? [] : $questionnaires->for($invitation->kind)->steps($submission->answers),
         ]);
     }
 

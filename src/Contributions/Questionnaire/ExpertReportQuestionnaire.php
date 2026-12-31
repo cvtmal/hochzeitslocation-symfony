@@ -16,6 +16,8 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  */
 final readonly class ExpertReportQuestionnaire implements Questionnaire
 {
+    use BuildsFields;
+
     private const string TEXTS = 'questionnaire.expert_report.';
 
     public function kind(): InvitationKind
@@ -106,35 +108,6 @@ final readonly class ExpertReportQuestionnaire implements Questionnaire
     }
 
     /**
-     * @param list<Field> $fields
-     */
-    private static function step(int $number, array $fields, ?TranslatableInterface $heading = null, string $template = Step::TEMPLATE): Step
-    {
-        return new Step(self::text("step.{$number}.title"), self::text("step.{$number}.intro"), $fields, $heading, $template);
-    }
-
-    private static function field(
-        string $code,
-        FieldType $type,
-        bool $required = false,
-        bool $help = false,
-        bool $placeholder = false,
-        ?Profession $profession = null,
-        ?string $autocomplete = null,
-    ): Field {
-        return new Field(
-            $code,
-            $type,
-            self::text("field.{$code}.label"),
-            $required ? "contributions.questionnaire.{$code}" : null,
-            $help ? self::text("field.{$code}.help") : null,
-            $placeholder ? self::TEXTS."field.{$code}.placeholder" : null,
-            $profession,
-            $autocomplete,
-        );
-    }
-
-    /**
      * «Zusatzfragen: DJ und Musik»; for «Andere Tätigkeit» the person's own words.
      *
      * @param array<string, mixed> $answers
@@ -152,10 +125,5 @@ final readonly class ExpertReportQuestionnaire implements Questionnaire
         };
 
         return new TranslatableMessage(self::TEXTS.'step.5.heading', ['profession' => $name], 'contributions');
-    }
-
-    private static function text(string $key): TranslatableMessage
-    {
-        return new TranslatableMessage(self::TEXTS.$key, [], 'contributions');
     }
 }
