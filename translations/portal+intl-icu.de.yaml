@@ -179,7 +179,7 @@ entry:
             hint: Die Adresse steht auf deinem Profil, damit Gäste den Weg finden.
         guests:
             question: Wie viele Gäste können bei dir feiern?
-            hint: Grobe Zahlen genügen. Sie helfen Paaren, schnell zu sehen, ob es passt.
+            hint: Grobe Zahlen genügen. So sehen Paare schnell, ob es passt.
             usage: Wie feiern Paare bei dir?
             note:
                 exclusive: Nur deine Hochzeit ist an diesem Tag im Haus.

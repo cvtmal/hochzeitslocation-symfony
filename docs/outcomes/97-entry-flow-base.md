@@ -32,6 +32,7 @@ The new entry flow of `/konto` with its shell and chapter 1. "Neue Location", an
 ## Deviations
 
 - Chapter page 3 says less than the design, because its text named screens that are planned differently. The sentence is in `entry.chapter.three.text`.
+- The grey sentence on `gaeste` reads «Grobe Zahlen genügen. So sehen Paare schnell, ob es passt.» instead of the design's «Sie helfen Paaren …»: `PublicCopyAddressTest` refuses every «Sie» in `/konto`.
 - «Noch Fragen?» and the map placeholder of the design are not built: no requirement names them.
 
 ## Carried forward
