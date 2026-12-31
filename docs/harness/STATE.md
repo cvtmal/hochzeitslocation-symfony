@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 16
 - **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) in progress since 2026-12-31 13:03. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
-- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64). Of W1: #96 (`c99d37f7`, pull request #63, `main` run pending). In implementation: #101, #102. In research: #99. Not started of W0: #88, #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
+- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64). Of W1: #96 (`c99d37f7`, pull request #63; its red `main` run repaired by `fix-venue-edit-args`, `414e72b3`, pull request #65, green; GH-43 closed). In flight: see the board. Not started of W0: #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
 
 ## Mechanics
 
@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #102 `questionnaire-photos` | implement, phases 4–6 (1–3 done) | c102-impl-3 | B · 8002 | 12-31 20:35 | background session; critical path; then review |
 | #101 `entry-photos` | review | c101-review | C · 8003 | 12-31 20:30 | draft pull request #66 open beside it; #104 waits for it and #96 |
 | #99 `guide-topics` | implement (6 phases, cut after 3 if needed) | c99-impl | D · 8004 | 12-31 20:34 | background session; #103 and #108 wait for it |
-| fix `fix-venue-edit-args` | merged as `414e72b3` (pull request #65), `main` run pending | — | A · 8001 | 12-31 20:34 | when green: post `docs/outcomes/comments/96-gh-43.md` on GH-43, close GH-43, overview row of #96, close the lane, then #88 here |
+| #88 `badge-labels` | plan | c88-plan | A · 8001 | 12-31 20:38 | background session; comments for GH-20 and GH-22 |
 
 ## Next actions
 
