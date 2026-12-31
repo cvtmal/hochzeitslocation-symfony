@@ -20,6 +20,8 @@ enum FieldType: string
 
     /**
      * In characters, for links per link; null where nothing is typed.
+     *
+     * @return positive-int|null
      */
     public function maxLength(): ?int
     {

@@ -26,7 +26,44 @@ public:
         title: Dieser Link ist nicht mehr gültig
         text: Der Link ist abgelaufen, gesperrt oder unvollständig. Melde dich bei uns, wenn du einen neuen brauchst.
 questionnaire:
+    progress: "Schritt {step} von {total} · {title}"
+    progress_label: Fortschritt
+    required_hint: Felder mit * sind Pflichtfelder.
+    back: Zurück
+    continue: Weiter
+    saved: Jeder Schritt wird gespeichert, sobald du weitergehst. Über deinen Link machst du jederzeit weiter.
+    privacy: Wir nutzen deine Angaben für deinen Beitrag und für Rückfragen. Mehr dazu in der
+    privacy_link: Datenschutzerklärung
+    link: Link {number}
+    more_links: Weitere Links
+    error:
+        summary: Bitte prüfe die markierten Felder.
+        rate_limited: Zu viele Versuche. Bitte warte eine Stunde und versuch es dann nochmals.
     expert_report:
+        start:
+            eyebrow: Location-Empfehlungen
+            title: Empfiehl eine Location, die du aus eigener Erfahrung kennst
+            lead: Du hast an dieser Location gearbeitet und weisst, was Paare dort erwartet. Aus deinen Antworten, Videos und Fotos entsteht dein Erfahrungsbericht auf hochzeitslocation.ch.
+            keywords:
+                title: Stichworte genügen.
+                text: "Je konkreter, desto besser: lieber «Apéro auf der Westterrasse, ab 17 Uhr im Schatten» als «schöne Terrasse»."
+            optional:
+                title: Was du nicht weisst, lässt du leer.
+                text: Pflicht sind nur die Felder mit Stern.
+            duration:
+                title: Rund 30 Minuten.
+                text: Du kannst unterbrechen und über deinen Link später weitermachen.
+            access:
+                title: "Dein Zugang:"
+                text: Du öffnest den Fragebogen über deinen persönlichen Link. Ein Passwort brauchst du nicht. Der Link gehört zu dir und zu einer Empfehlung.
+            button: "Los geht's"
+        next:
+            title: "So geht es weiter:"
+            text: Wir schreiben aus deinen Antworten den Erfahrungsbericht und senden ihn dir zum Gegenlesen. Erst nach deinem Okay geht er online.
+        submit: Empfehlung absenden
+        thanks:
+            title: Danke, {name}, deine Empfehlung ist angekommen
+            text: Deine Antworten sind bei uns. Wir schreiben daraus den Erfahrungsbericht und senden ihn dir zum Gegenlesen. Erst nach deinem Okay geht er online.
         step:
             1:
                 title: Über dich

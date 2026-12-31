@@ -54,6 +54,11 @@ framework:
             limit: 5
             interval: '1 hour'
             cache_pool: cache.portal_partner_submit
+        contribution_save:
+            policy: sliding_window
+            limit: 120
+            interval: '1 hour'
+            cache_pool: cache.contribution_save
     cache:
         pools:
             cache.phone_reveal:
@@ -69,6 +74,8 @@ framework:
             cache.portal_package_request:
                 adapter: cache.app
             cache.portal_partner_submit:
+                adapter: cache.app
+            cache.contribution_save:
                 adapter: cache.app
 
 # Tests clear the pools in setUp(): an array adapter would not work there, because the test client

@@ -74,6 +74,7 @@ final class RateLimiterLockTest extends KernelTestCase
      */
     public static function limiters(): iterable
     {
+        yield 'contribution_save' => ['contribution_save', 'cache.contribution_save'];
         yield 'inquiry_submit' => ['inquiry_submit', 'cache.inquiry_submit'];
         yield 'phone_reveal' => ['phone_reveal', 'cache.phone_reveal'];
         yield 'portal_register' => ['portal_register', 'cache.portal_register'];

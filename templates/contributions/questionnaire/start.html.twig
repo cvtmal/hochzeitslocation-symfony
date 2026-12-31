@@ -1,0 +1,17 @@
+{# The first page of a personal link (#98). Variables: invitation (UsableInvitation), token. #}
+{% extends 'contributions/questionnaire/_layout.html.twig' %}
+
+{% block card %}
+    {% set texts = 'questionnaire.' ~ invitation.kind.value ~ '.start.' %}
+    <p>{{ 'public.greeting'|trans({name: invitation.name|split(' ')|first}, 'contributions') }}</p>
+    <p class="questionnaire__eyebrow">{{ (texts ~ 'eyebrow')|trans({}, 'contributions') }}</p>
+    <h1 class="questionnaire__title">{{ (texts ~ 'title')|trans({}, 'contributions') }}</h1>
+    <p>{{ (texts ~ 'lead')|trans({}, 'contributions') }}</p>
+    <ol class="questionnaire__points">
+        {% for point in ['keywords', 'optional', 'duration'] %}
+            <li><strong>{{ (texts ~ point ~ '.title')|trans({}, 'contributions') }}</strong> {{ (texts ~ point ~ '.text')|trans({}, 'contributions') }}</li>
+        {% endfor %}
+    </ol>
+    <p class="questionnaire__box"><strong>{{ (texts ~ 'access.title')|trans({}, 'contributions') }}</strong> {{ (texts ~ 'access.text')|trans({}, 'contributions') }}</p>
+    {{ include('components/_button.html.twig', {label: (texts ~ 'button')|trans({}, 'contributions'), href: path('invitation_step', {token: token, step: 1}), size: 'lg'}, with_context = false) }}
+{% endblock %}
