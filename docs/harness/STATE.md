@@ -36,7 +36,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #102 `questionnaire-photos` | merged as `4662913a` (pull request #67), `main` run pending | — | B · 8002 | 12-31 21:04 | when green: `docs/outcomes/comments/102-gh-38.md` on GH-38 (stays open), overview row, close the lane, #106 here; #105 and #103 next |
-| #104 `entry-finish` | implement, phases 1–3 of 7 | c104-impl | C · 8003 | 12-31 20:56 | background session; critical path (L); then `c104-impl-2` for phases 4–7 |
+| #104 `entry-finish` | implement, phases 4–7 (1–3 done) | c104-impl-2 | C · 8003 | 12-31 21:06 | background session; critical path (L); then review; comment for GH-49 and close it after the landing |
 | #99 `guide-topics` | rebase conflict with #102, then review | c99-impl-3, then c99-review | D · 8004 | 12-31 21:04 | one background chain of the CTO starts both; then `landafter.sh`; comment for GH-45 (stays open); then #103 |
 | #88 `badge-labels` | landing after #102 (pull request #68, `landafter.sh`) | — | A · 8001 | 12-31 21:00 | then `docs/outcomes/comments/88-gh-20.md` and `88-gh-22.md`, close GH-20 and GH-22, overview row, #92 in this lane |
 
