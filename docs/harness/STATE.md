@@ -37,7 +37,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | #106 `expert-draft` | review | c106-review | B · 8002 | 12-31 21:50 | background session; critical path; draft pull request open; then `landafter.sh`, GH-38 comment (stays open until #107); lands before #103 and #105, which then sync |
 | #104 `entry-finish` | landed (`0cf900d3`, pull request #70) | (none) | C · 8003 | 12-31 21:50 | `main` run pending; when green: GH-49 comment and close, close the lane, then #92 in lane C |
-| #103 `questionnaire-guide` | implement, phases 4–6 of 6 | c103-impl-2 | D · 8004 | 12-31 21:40 | background session; then review; shares the step type, the validators file and `_submission.html.twig` with #106; #108 waits for it |
+| #103 `questionnaire-guide` | review | c103-review | D · 8004 | 12-31 21:52 | background session; draft pull request open; lands after #106 (same lines in the step type, the validators file and `_submission.html.twig`: keep both sides), then GH-45 comment (stays open until #108); #108 waits for it |
 | #105 `video-upload` | implement, phases 4–6 of 6 | c105-impl-2 | A · 8001 | 12-31 21:43 | background session, D-061; then review, which runs step 6.4 (range requests through the prod cache, `make perf-up`); shares `_uploads.html.twig` with #103, FileStore and show.html.twig with #106; #107 waits for it |
 
 ## Next actions
