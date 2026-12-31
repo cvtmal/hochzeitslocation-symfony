@@ -5,7 +5,22 @@
   "teammateMode": "iterm2",
   "permissions": {
     "ask": [],
-    "deny": [],
+    "deny": [
+      "Bash(harness land --no-gates*)",
+      "Bash(harness land * --no-gates*)",
+      "Bash(harness land --no-review-check*)",
+      "Bash(harness land * --no-review-check*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git push * +*)",
+      "Bash(git push * --delete*)",
+      "Bash(git push * :**)",
+      "Bash(gh repo delete*)",
+      "Bash(gh repo edit*)"
+    ],
     "allow": [
       "Bash(harness *)",
       "Bash(claude agents*)",
@@ -33,7 +48,8 @@
       "mcp__claude_ai_Google_Sheets__update_values",
       "Bash(curl *)",
       "Bash(shellcheck *)",
-      "Bash(dash -n *)"
+      "Bash(dash -n *)",
+      "Bash(gh issue *)"
     ]
   },
   "hooks": {

@@ -174,7 +174,7 @@ Swiss wedding-venue listing site with a home page, a filtered listing, one detai
 
 ## Rules for every harness session
 
-- **Context budget.** A teammate stops at 150k tokens and is replaced; it never works past 200k. The CTO hands over at 250k. Measure with `harness ctx`. Do not read files you were not told to read; never read whole artifacts or logs "to be safe".
+- **Context budget.** A teammate stops at 150k tokens and is replaced; it never works past 200k. The CTO hands over at 250k. A local rule in `docs/harness/INCIDENTS.md` § Local rules that sets other limits for this project takes their place (L-5: a teammate checkpoints at 200k and never works past 220k). Measure with `harness ctx`. Do not read files you were not told to read; never read whole artifacts or logs "to be safe".
 - **Worktrees.** Every cycle is built in its own git worktree under `.claude/worktrees/<slug>`, created by `harness lane open`. A teammate enters its worktree with the EnterWorktree tool (`path`) before it does anything else. Nobody builds in the main checkout.
 - **Never ask the owner.** Decide, record the decision, continue. See the CTO playbook §1 for the few things that are not ours to decide.
 - **Hotspot files and schema ownership** are in `docs/rpi-cycles.md` § Running cycles in parallel. Only the CTO edits `docs/rpi-cycles.md` and `docs/harness/*`.
@@ -186,12 +186,13 @@ Swiss wedding-venue listing site with a home page, a filtered listing, one detai
 | `docs/scope.md` | scope |
 | `docs/rpi-cycles.md` | cycles, waves, lanes, owner gates, settled decisions |
 | `docs/outcomes/<nn>-<slug>.md` | what each finished cycle delivered; the handoff between cycles |
+| `docs/release-report.md` | each requirement with its state at the end of the run; written by the last cycle |
 | `docs/harness/` | `STATE.md` (live board), `DECISIONS.md` (log and owner inbox), `INCIDENTS.md` (local rules and this project's incidents) |
 | `harness` | the command of the dark-factory plugin: `ctx` (token meter), `lane` (worktrees), `land` (one commit to `main`), `status` (snapshot), `successor` (opens the next CTO in a new iTerm2 window), `version`, `doc` (path of a playbook or of the templates) |
 
 ## The application
 
-Cycles #0–#52 were built before this harness, by an earlier RPI workflow. Commands, module map and conventions are above this block; module notes are in `.claude/rules/`.
+Cycles #0–#57 were built under the first plan (`docs/rpi-cycles-v1.md`) and #58–#87 under the second (`docs/rpi-cycles-v2.md`, scope `docs/scope-v2.md`); both plans are archived, and the current one starts at #88. Commands, module map and conventions are above this block; module notes are in `.claude/rules/`.
 <!-- dark-factory:harness:end -->
 
 <!-- dark-factory:authorisation:begin -->

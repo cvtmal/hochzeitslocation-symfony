@@ -5,14 +5,14 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 ## Now
 
 - **CTO generation:** 12
-- **Phase of the project:** v2 plan (#58–#87) finished 2026-12-14 02:55; every cycle ✅ Done, CI green on `a7912e2`. Release report: `docs/harness/RELEASE.md`. Demo on Wednesday 2026-12-16
-- **Wave in progress:** none. W7 done (#86 `a7912e2`). No lane open, no teammate running, no watchdog.
+- **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) written and reviewed on 2026-12-31; no cycle started. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
+- **Wave in progress:** none. W0 of the third plan is next. No lane open, no teammate running, no watchdog.
 
 ## Mechanics
 
 How the harness expects Claude Code to behave. The first CTO confirms the lines marked "Verify" in its preflight (the CTO playbook §3) and corrects this section to match what it finds.
 
-- Engine: dark-factory 1.0.0 · config `/Users/damianermanni/.claudepj` (recorded by CTO-1, 2026-12-12).
+- Engine: dark-factory 1.0.0 · config `/Users/damianermanni/.claudepj` (recorded by CTO-1, 2026-12-12). Updated by the owner between runs: `harness version` printed 1.1.0 on 2026-12-31 (recorded by the planning session), so the next CTO repeats the preflight of the playbook §3.
 - Verified 2026-12-12: `harness` is on PATH for a pane teammate in its lane and for a `claude --bg` session; a teammate's Skill tool lists `dark-factory:teammate` and the `rpi:*` skills.
 - Agent teams are switched on for this repository in `.claude/settings.json` (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`). A teammate is spawned by an Agent call that has a `name` and no `isolation`. Teammates load `CLAUDE.md`, skills and MCP servers but not the lead's conversation. They start in the lead's permission mode. No nested teams; the lead cannot change; in-process teammates do not survive a resume of the lead.
 - The model's context window is much larger than the budgets in the CTO playbook §2, and nothing compacts or stops a session at those budgets. They are enforced only by us.
@@ -42,7 +42,16 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 ## Next actions
 
-None: the plan is finished. A CTO started again waits for the owner's next plan or a fix; the owner's items are in `docs/harness/RELEASE.md` and the Owner inbox of `DECISIONS.md`.
+Written on 2026-12-31 by the session that wrote the third plan, on the owner's word. The next CTO is a successor (generation 13), not a bootstrap: the plan, the scope and the reference files are committed.
+
+1. Read `docs/rpi-cycles.md` from the top to the end of **Settled decisions**. It is a new plan: cycles #88–#109, gates G17–G21, settled decisions S26–S31 are new, and S25, S26 and S31 bind every cycle whatever L-4 says.
+2. The engine is 1.1.0 (it was 1.0.0 in the last run): run the preflight of the playbook §3 again and correct § Mechanics.
+3. Clear the board below: all four lanes are free. The directories under `.claude/worktrees/` that `harness status` lists as "unregistered" are the owner's and the guest contributor's: never open, sync or close them.
+4. Start W0, critical path first: #95 `invitations`, #90 `venue-capacity-food`, #89 `meta-description`, #93 `zentralschweiz`; then, in freed lanes, #91, #94, #88, #92.
+5. After every landing: post the cycle's comment files with `gh issue comment <n> --body-file docs/outcomes/comments/<nn>-gh-<n>.md` and close an issue when the table of S26 says so. The allow rule `Bash(gh issue *)` is in `.claude/settings.json`.
+6. G18 (#94): tell the teammate whether the main checkout's database holds the real venues.
+7. Direct pushes to `main` pass the ruleset "main: pull request with green checks" only for the admin account: keep `gh` on `cvtmal` (G1).
+8. No harness session deploys in this run (`docs/rpi-cycles.md` § Important, S31).
 
 ## Mentor updates waiting
 

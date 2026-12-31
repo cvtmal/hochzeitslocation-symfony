@@ -1,14 +1,16 @@
 # Hochzeitslocation: RPI cycles
 
-_Last updated: 2026-12-12 · Source of scope: `docs/scope.md` · Who runs it: the CTO playbook (skill `dark-factory:cto-playbook`)_
+_Last updated: 2026-12-31 · Source of scope: `docs/scope.md` · Who runs it: the CTO playbook (skill `dark-factory:cto-playbook`)_
 
-We are restructuring hochzeitslocation.ch, a Swiss wedding-venue listing site that is online with 249 venues, for an investor demo on **Wednesday 16 December 2026**: pages for what couples search (regions, kinds of venue, short URLs) and a package model (Gratis, Standard, Premium) that a venue can see and buy. The scope document is the scope. This file turns it into `/rpi` cycles and sets the order.
+We are working off eight GitHub issues on hochzeitslocation.ch, a Swiss wedding-venue listing site that is online with over 900 venues: a one-question-per-screen flow for managers who enter a location, new venue fields, a built meta description, four leftovers of the redesign, and questionnaires with a personal link through which professionals deliver a Location-Empfehlung or a Hochzeitstipp. The scope document is the scope. This file turns it into `/rpi` cycles and sets the order.
 
-The application exists. Cycles #0–#57 built it under an earlier plan, which is archived unchanged as `docs/rpi-cycles-v1.md`. Nobody reads that file as a whole. Cycle numbers below #58, gate IDs `Q1`–`Q20` and requirement IDs such as `LP-5` or `MK-1` in `CLAUDE.md` and `.claude/rules/` point into it. What those cycles built is described in the module notes `.claude/rules/module-<name>.md`, which are the handoff for everything before #58.
+The application exists. Cycles #0–#57 are in `docs/rpi-cycles-v1.md`, #58–#87 in `docs/rpi-cycles-v2.md` (scope: `docs/scope-v2.md`), both archived unchanged. Nobody reads those files as a whole. Cycle numbers below #88, the gates `Q1`–`Q20` and `G2`–`G16`, and the requirements `R-1`–`R-52`, `LP-5`, `MK-1` and the like in `CLAUDE.md` and `.claude/rules/` point into them. What those cycles built is described in the module notes `.claude/rules/module-<name>.md`, which are the handoff for everything before #88.
+
+**Names.** `#n` is a cycle. `GH-n` is a GitHub issue. `R-n` is a requirement; R-53 to R-108 are in `docs/scope.md`. `Q-n` is an open question of `docs/scope.md`, each already decided there.
 
 One cycle = one slug = one pass through Research → Plan → Implement → Review. A cycle ends with the gates green and exactly one commit on `main`. Cycles are grouped in **waves**: cycles in the same wave depend only on earlier waves, so they run in parallel, each in its own **lane** (git worktree + ports).
 
-**Reading guide (context budget).** A session working on a cycle reads: this file from the top down to the end of **Settled decisions**, then the rows of **Requirements** for the IDs in its cycle's overview row (each row names the section of `docs/scope.md` to read), **Reference material**, its own cycle section, and the outcome files `docs/outcomes/<nn>-<slug>.md` of the cycles in its "Depends on" column. Nothing else from this file, no section of the scope document beyond those the requirement rows name, and nothing from `docs/rpi-cycles-v1.md` beyond a section this file names.
+**Reading guide (context budget).** A session working on a cycle reads: this file from the top down to the end of **Settled decisions**, then the rows of **Requirements** for the IDs in its cycle's overview row (each row names the section of `docs/scope.md` to read), **Reference material**, its own cycle section, and the outcome files `docs/outcomes/<nn>-<slug>.md` of the cycles in its "Depends on" column. Of the scope document it reads those sections, plus the flows (`F-n`, § Flows) and the questions (`Q-n`, § Open questions) that its cycle section cites by number, and nothing else. Nothing else from this file, and nothing from the archived plans beyond a section this file names.
 
 ## How to run a cycle
 
@@ -18,8 +20,8 @@ The CTO session assigns cycles to teammates (the CTO playbook, skill `dark-facto
 2. Then `/rpi-plan <slug>` → `/rpi-implement <slug>` → `/rpi-review <slug>`. RPI asks for `/clear` between phases. A teammate cannot clear itself, so **a phase boundary is a session boundary**: the CTO ends the teammate and starts a fresh one for the next phase. The artifact on disk is the only handoff.
 3. RPI's "the human reviews before `/clear`" checkpoints go to the CTO, never to the owner. The teammate ends each phase with the short report from the teammate guide; the CTO accepts it or sends it back.
 4. If the review says `Needs Rework`, the cycle re-enters the phase the review names. A cycle counts as done only when its review says `Complete` and its commit is on `main`.
-5. The implementation session writes `docs/outcomes/<nn>-<slug>.md`, and the review session corrects it before it lands the cycle, so the file is part of the cycle's commit: interfaces, names, commands, deviations, decisions taken, the Mentor task numbers (`T-n`) it covers fully or partly, and what is carried forward. It is the handoff to later cycles, so write it for a reader who has not seen the code. Keep it under 80 lines.
-6. The CTO then sets the cycle's row in the overview to `✅ Done`. Only the CTO edits this file.
+5. The implementation session writes `docs/outcomes/<nn>-<slug>.md`, and the review session corrects it before it lands the cycle, so the file is part of the cycle's commit: interfaces, names, commands, deviations, decisions taken, what is carried forward. It also writes the issue comment files of S26. It is the handoff to later cycles, so write it for a reader who has not seen the code. Keep it under 80 lines.
+6. The CTO then sets the cycle's row in the overview to `✅ Done` and posts the issue comments (S26). Only the CTO edits this file.
 
 Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-*.md` inside the lane's worktree (git-ignored). `harness lane close` copies them to the main checkout before it removes the worktree.
 
@@ -27,17 +29,17 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
 
 - **Never ask the owner to decide.** Apply your own recommendation, record it (research artifact, then the outcome file) and move on. The only exceptions are the **Owner gates** below, and each of those has a default.
 - **One commit per cycle**, made by `harness land`. The subject is `<slug>: <what it delivers>`. Rework after landing goes in a new commit on top. Commit rules: `CLAUDE.md` § Git.
-- **The app stays runnable.** After every cycle, `make init` works in a fresh lane, `make db-fresh && make seed` loads the demo data, and `http://localhost:${NGINX_HOST_PORT}/health` answers `{"status":"ok"}`.
+- **The app stays runnable.** After every cycle, `make init` works in a fresh lane, `make db-fresh && make seed` loads the demo data, and `http://localhost:${NGINX_HOST_PORT}/health` answers `{"status":"ok"}`. `main` can be deployed after every landing: a half-built flow never strands a manager (S29).
 - **Tests are part of the cycle**, not of a later one. Every rule a cycle implements has a test in it.
 - **No secrets and no personal data in the repository.** The real venue content (`content/`, `CONTENT_ROOT`, `MEDIA_ROOT`) is git-ignored and exists only in the main checkout. A lane has the demo data only: tests and checks use fixtures in the shape of the real data, never the real data.
 - **Scope is the scope document.** A cycle that finds a gap writes it under "Carried forward" in its outcome file; the CTO decides whether it becomes a cycle.
-- **Must before Should.** #58–#78 and #87 are Must, #79–#86 are Should. The CTO opens a Should lane only when no Must cycle is ready and waiting for a lane.
-- **Existing data is real.** 249 venues, their photos and the manager accounts are live. A migration keeps data unless a requirement says "removed". A migration that re-keys, merges or deletes rows gets a section in `docs/operations.md` with a read-only count query the owner runs before the deploy, and says what each outcome means. Never state what production holds; the count decides.
-- **Nobody deploys, and nobody changes `robots.txt`'s block of Googlebot.** Both are the owner's.
-- **The workbook.** Before W0 the CTO snapshots the tabs «Mentor», «Seitenstruktur», «Kategorien-Mapping», «Location-Zuordnung», «Ausstattung», «Toni Texte», «FAQ» and «Redirect-Map» of the Google workbook (id in `docs/scope.md` § Constraints) into `docs/harness/workbook/<tab>.csv` and commits them with the harness files (S23, G2). Teammates read the snapshots only and never call the Sheets connector. The tabs «backlink adressen», «eventlokale Kunden» and «Backlinks» are never copied.
-- **The tab «Mentor».** Only the CTO writes to the workbook, and only columns F (Status) and G (Bemerkung) of rows 16–72 of «Mentor»: "in Arbeit" when the first cycle covering a task starts, "erledigt" when the last one has landed, a short dated remark in German when a task is only partly covered. The Requirements table below maps each requirement to its `T-n`.
-- **UI cycles** build from the existing components and tokens (`templates/components/`, `assets/styles/`, the styleguide) and compare each changed page at 390 px and 1440 px with a neighbouring existing page; `docs/reference/public/` is the drawn reference for the pages that existed before. Back-office screens follow `docs/reference/admin/`. With no browser tools in the session, run `make lighthouse` and `make validate-html` and say so in the outcome file.
-- **New copy is German, addresses the reader with "du"**, and goes into the module's catalogue (S4). Placeholder texts are plain and short; Toni's texts replace them through the import (#75) or the back office.
+- **Effort.** There is no deadline. The owner's measure is "don't do a PhD: if it works, it works": the simplest build that meets the requirement, one research round, no engineering for unrealistic input (lower the limit and refuse it), no option that nobody asked for.
+- **Existing data is real.** Over 900 published venues, their photos, the manager accounts, and meta descriptions that customers typed. A migration keeps data. A migration that re-keys, merges or deletes rows gets a section in `docs/operations.md` with a read-only count query the owner runs before the deploy, and says what each outcome means. Never state what production holds; the count decides.
+- **No harness session deploys, and none changes `robots.txt`.** Deploying is outside this scope (S31). The allow rule for `gh workflow run` is there to restart a CI run that hangs, never to run `deploy.yaml`.
+- **S25, S26 and S31 bind every cycle** and are read by every teammate, whatever a local rule says about reading only the settled decisions a cycle section names.
+- **UI cycles** build from the existing components and tokens (`templates/components/`, `assets/styles/`, the styleguide) and the wording of the issues and previews. Final look and wording are Junus's, who restyles through pull requests afterwards: do not polish. Compare each changed page at 390 px and 1440 px with a neighbouring existing page. With no browser tools in the session, run `make lighthouse` and `make validate-html` and say so in the outcome file.
+- **The previews are large.** `docs/reference/previews/49-location-eintragen.html` has 180 KB. Never read a preview whole: grep it for the screen you build, or let a subagent write the wording you need to a file.
+- **New copy is German, addresses the reader with "du"**, and goes into the module's catalogue (S4). The back office keeps its wording.
 
 ## Running cycles in parallel
 
@@ -59,20 +61,30 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
 
    | File | Owner | Others may |
    |---|---|---|
-   | `composer.json`, `composer.lock`, `admin-ui/package*.json`, `Makefile`, `compose.yaml`, `.github/workflows/*` | #58 | add a dependency only with a one-line reason in the outcome file (none is expected); on a lock conflict take `main`'s file and run the add command again |
-   | `tests/Architecture/ArchitectureRules.php` (`MODULES`), `config/packages/security.yaml` | nobody: no new module and no new firewall in this plan | nothing; a need for one goes to the CTO |
-   | `templates/base.html.twig`, `templates/layout/*` (header, phone menu, footer) | W0 #87 (the logo lines only) · W1 #67 | W4+: append one footer link for their own page |
-   | `templates/search/_card.html.twig` | W0 #59 · W1 #65 · W2 #74 | nothing |
-   | `templates/venues/detail/*` and the detail read model | W0 #59 · W1 #69 · W2 #71 · W3 #77 · W4 #79 | #65 changes only the badge call |
-   | `src/Search/ReadModel/SearchCriteria.php`, `ListingSql`, the filter overlays `templates/search/filter/*` | W0 #59 · W1 #66 · W3 #78 · W4 #79 | #65 changes only the `ORDER BY` and the card's package fields; #71 only limits the card's photo query; #72 and #74 read them |
-   | `translations/*`: wording of existing lines | #61 | add keys for their own feature in "du", in their module's file; delete keys of a feature they remove. On a rebase conflict the later cycle keeps its own lines and applies "du" to them |
-   | `src/Story/DemoStory.php`, `src/Factory/VenueFactory.php`, `docs/content-format.md` with its schema, the venue content import | W0 #59 · W1 #65 · W2 #70 · W4 #79 · W5 #83 | add a story or factory file of their own and one line in `AppStory` |
-   | `src/Cms/ValueObject/VenueCard.php` (card registry) and `src/Cms/Form/VenueEditorForms.php`, `assets/styles/app.scss`, `assets/styles/admin.scss`, `admin-ui/src/islands.js` | as before (v1) | append one line for their own card, partial or island |
-   | Sitemap (`Seo\PagesSitemap`, `Seo\Extension\LandingPageCatalogue`) | #66 | #80, #81, #84 add their pages through the extension point #66 leaves |
+   | `composer.json`, `composer.lock`, `admin-ui/package*.json`, `Makefile`, `compose.yaml`, `docker/*`, `.github/workflows/*`, `public/.user.ini` | nobody: no new package and no new limit in this plan (S1) | add a dependency only with a one-line reason in the outcome file; on a lock conflict take `main`'s file and run the add command again |
+   | `tests/Architecture/ArchitectureRules.php` (`MODULES`), `tests/Architecture/ModuleBoundariesTest.php`, `config/packages/doctrine.yaml`, the module tables of `CLAUDE.md` | #95 (the module `Contributions`) | nothing |
+   | `config/packages/security.yaml` | nobody: no new firewall | nothing; a need for one goes to the CTO |
+   | `config/packages/rate_limiter.yaml`, `config/services.yaml` (parameters) | — | append their own limiter or parameter |
+   | `templates/base.html.twig`, `templates/layout/*` | nobody | nothing |
+   | `templates/search/home.html.twig` | #94 | #91 adds one link to the map |
+   | `templates/search/_card.html.twig`, `templates/search/landing/_card.html.twig`, `templates/search/_similar_venues.html.twig` | #88 | nothing |
+   | `templates/venues/detail/*`, `Venues\ReadModel\VenueDetailQuery` and `VenueDetail` | W0 #90 · W1 #96 | #92 changes `_actions.html.twig` only; #89 reads through a query of its own (S28) |
+   | `src/Cms/Form/Venue*`, `templates/admin/cms/venue/_card_*`, `src/Portal/ValueObject/LocationCard.php`, `src/Cms/ValueObject/FormAreas.php` | W0 #90 · W1 #96 | #89 changes the texts card only (`VenueLocaleTextsType`, `_card_texts`) |
+   | `src/Story/DemoStory.php`, `src/Factory/VenueFactory.php`, `docs/content-format.md` with its schema, the venue content import | W0 #90 · W1 #96 | add a story or factory file of their own and one line in `AppStory` |
+   | `src/Portal/ValueObject/EntryScreen.php`, `templates/portal/entry/_layout.html.twig`, the flow's controller | W1 #97 · W3 #104 | W2 #100 and #101: one line per screen they build (S29) |
+   | `admin-ui/src/islands/PhotoManagerIsland.vue` and the files it imports | #101 | nothing |
+   | The step engine of the questionnaire (`src/Contributions/Questionnaire/*`, its controller and layout) | W1 #98 · W2 #102 | #103 adds a definition class and step templates of its own |
+   | `templates/contributions/questionnaire/_uploads.html.twig` | W1 #98 (link fields) · W2 #102 · W3 #105 | nothing |
+   | The back-office invitation screen `templates/admin/contributions/invitation/show.html.twig` | #95: it includes one partial per panel | one partial each: `_submission` #98, `_files` W2 #102 · W3 #105, `_takeover` W3 #106 · W4 #108 |
+   | `src/Story/ContributionsStory.php` | #95 | append their own demo rows |
+   | `src/Shared/EventListener/SecurityHeadersListener.php` | #105 | nothing |
+   | `bin/cron-daily`, `deploy/*`, `tests/Deploy/*`, `tests/Unit/Shared/HostingFilesTest.php` | #107 | nothing |
+   | `translations/*` | — | add keys for their own feature in their module's file; change the wording of an existing line only where their section says so. On a rebase conflict keep both sides' lines |
+   | `assets/styles/app.scss`, `assets/styles/admin.scss`, `admin-ui/src/islands.js` | — | append one line for their own partial or island |
    | `docs/operations.md` | — | append their own runbook section |
-   | `CLAUDE.md`, `.claude/rules/*` | v1 #0 | append to their own module's rule file; correct a line there that their cycle made false |
+   | `CLAUDE.md`, `.claude/rules/*` | #95 for the new module's rows and `module-contributions.md` | edit their own module's rule file in place; correct a line there that their cycle made false |
    | `docs/product.md` | the product owner | nothing; what should change goes into the outcome file |
-   | `docs/rpi-cycles.md`, `docs/rpi-cycles-v1.md`, `docs/harness/*` | CTO | nothing |
+   | `docs/rpi-cycles*.md`, `docs/harness/*`, `docs/scope*.md`, `docs/reference/*` | CTO | nothing |
 
 6. **Concurrency.** Four lanes at most. The rebase step and the CTO's attention are the bottleneck beyond that.
 
@@ -82,104 +94,89 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 
 | # | Slug | Wave | Requirements | Depends on | Schema | Gate | Start at | Size | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| 58 | `ci-harness-shape` | W0 | — (harness) | — | — | G1 | Plan | S | ✅ Done |
-| 59 | `venue-kinds` | W0 | R-1, R-2, R-3 | — | `venues` (main kind, apéro), `taxonomy_terms`, `venue_terms` | G4 | Research | L | ✅ Done |
-| 60 | `regions` | W0 | R-3, R-4, R-5, R-6, R-20, R-26 | — | creates `regions`, `venue_regions` | G3 | Research | L | ✅ Done |
-| 61 | `du-tone` | W0 | R-32 | — | — | G10 | Plan | M | ✅ Done |
-| 62 | `inquiry-budget` | W0 | R-33 | — | `inquiries` (budget) | G6 | Plan | S | ✅ Done |
-| 63 | `first-request-errors` | W0 | R-35 | — | — | — | Research | S | ✅ Done |
-| 64 | `url-move` | W0 | R-19, R-21, R-22 | — | — | — | Plan | M | ✅ Done |
-| 65 | `packages` | W1 | R-7, R-9 | 59 | `venues` (package, award; drops tier), `crm_deals` (tier → package) | G8, G15 | Research | L | ✅ Done |
-| 66 | `landing-pages` | W1 | R-17, R-18, R-19, R-20, R-21, R-23, R-24, R-25, R-26 | 59, 60 | creates `landing_pages`; `content_blocks` (old landing keys) | G5, G14, G16 | Research | L | ✅ Done |
-| 67 | `price-page` | W1 | R-10, R-11 | — | `crm_activity_types` (one row) | G8, G9 | Research | M | ✅ Done |
-| 68 | `venue-classification` | W1 | R-2, R-37 | 59, 60 | — (data only) | — | Plan | S | ✅ Done |
-| 69 | `detail-head` | W1 | R-29 | 59, 60, 64 | — | — | Research | M | ✅ Done |
-| 70 | `venue-form-prices` | W2 | R-12, R-13 | 65 | `venues` (prices, video), `venue_translations` (three answers), creates `venue_wedding_packages`, `venue_partners` | — | Research | L | ✅ Done |
-| 71 | `profile-by-package` | W2 | R-8 | 65, 69 | — | — | Research | M | ✅ Done |
-| 72 | `home-search` | W2 | R-28 | 59, 60, 66 | — | G3 | Research | M | ✅ Done |
-| 73 | `map-pins` | W2 | R-30, R-31 | 64, 65 | — | G7 | Research | M | ✅ Done |
-| 74 | `multi-inquiry` | W2 | R-34 | 62, 65, 66 | `inquiries` (batch) | — | Research | M | ✅ Done |
-| 75 | `text-import` | W2 | R-36 | 66 | — (data only) | G16 | Plan | S | ✅ Done |
-| 76 | `landing-admin` | W2 | R-4, R-5, R-20 | 60, 66 | creates `landing_page_slug_history` (D-033) | — | Research | M | ✅ Done |
-| 77 | `profile-prices-content` | W3 | R-8, R-12, R-13 | 70, 71 | — | — | Plan | M | ✅ Done |
-| 78 | `filter-set` | W3 | R-16 | 59, 66, 70 | — | — | Research | M | ✅ Done |
-| 79 | `form-ausstattung` | W4 | R-14, R-16 | 70, 77, 78 | `venues`, `taxonomy_terms`, `venue_terms`, `rooms`, `venue_translations` (offer text, D-039) | — | Research | L | ✅ Done |
-| 80 | `guides` | W4 | R-38, R-39, R-19, R-25 | 66, 67 | creates `guides`, `authors` | — | Research | M | ✅ Done |
-| 81 | `curated-list` | W4 | R-40, R-27 | 64, 66, 67 | creates `curated_list_entries` | — | Research | S | ✅ Done |
-| 82 | `missing-venues` | W4 | R-41 | 68 | — (content only) | G11 | Research | S | ✅ Done |
-| 83 | `form-cleanup` | W5 | R-15 | 79 | `venues`, `taxonomy_terms`, `venue_terms`, `rooms`, `venue_translations`; creates `venue_faq_entries` | — | Research | L | ✅ Done |
-| 84 | `badge-partner` | W5 | R-50, R-51 | 59, 60, 67 | creates `partner_submissions` | — | Research | L | ✅ Done |
-| 85 | `geo-auto` | W6 | R-45, R-46, R-47 | 60, 83 | `venues` (distances), creates `transport_points` | — | Research | L | ✅ Done |
-| 86 | `konto-form` | W7 | R-42, R-43, R-44, R-48, R-49 | 83, 85 | — | — | Research | M | ✅ Done |
-| 87 | `logo` | W0 | R-52 | — | — | — | Plan | S | ✅ Done |
+| 88 | `badge-labels` | W0 | R-53, R-54, R-55 | — | — | G17 | Plan | S | Open |
+| 89 | `meta-description` | W0 | R-60, R-61, R-62, R-63, R-64, R-65, R-66 | — | — | G17 | Research | M | Open |
+| 90 | `venue-capacity-food` | W0 | R-67, R-68, R-69, R-70 | — | `venues` (ideal range), `taxonomy_terms` (rows), `venue_partners` (category check) | — | Research | L | Open |
+| 91 | `map-premium` | W0 | R-56 | — | — | — | Research | M | Open |
+| 92 | `inquiry-prefill` | W0 | R-57 | — | — | G17 | Plan | S | Open |
+| 93 | `zentralschweiz` | W0 | R-58 | — | `regions` (aliases, one row), `landing_pages` (rows) | — | Research | M | Open |
+| 94 | `home-tile-photos` | W0 | R-59 | — | — | G18 | Research | M | Open |
+| 95 | `invitations` | W0 | R-87, R-88, R-89, R-90, R-99 | — | creates `contribution_invitations` | — | Research | L | Open |
+| 96 | `venue-contact-extras` | W1 | R-71, R-72, R-81 | 90 | `venues`, `venue_translations` | — | Research | M | Open |
+| 97 | `entry-flow-base` | W1 | R-73, R-74, R-75, R-76, R-77, R-78, R-80, R-86 | 89, 90 | creates `portal_entry_drafts`; `portal_submissions` (current screen) | — | Research | L | Open |
+| 98 | `questionnaire-expert` | W1 | R-91, R-94, R-95, R-100, R-101 | 95 | creates `contribution_submissions` | — | Research | L | Open |
+| 99 | `guide-topics` | W1 | R-103, R-104, R-105 | 95 | creates `contribution_topics`; `contribution_invitations` (topic) | — | Research | M | Open |
+| 100 | `entry-content` | W2 | R-74, R-75, R-79, R-80, R-84, R-86 | 97 | — | — | Research | L | Open |
+| 101 | `entry-photos` | W2 | R-82, R-86 | 97 | — | — | Research | M | Open |
+| 102 | `questionnaire-photos` | W2 | R-92, R-93, R-98 | 98 | creates `contribution_files` | G19, G20 | Research | L | Open |
+| 103 | `questionnaire-guide` | W2 | R-106 | 98, 99 | — | — | Research | M | Open |
+| 104 | `entry-finish` | W3 | R-78, R-81, R-83, R-85, R-86 | 96, 100, 101 | — | — | Research | L | Open |
+| 105 | `video-upload` | W3 | R-92, R-93, R-98 | 102 | `contribution_files` (upload progress) | G19 | Research | L | Open |
+| 106 | `expert-draft` | W3 | R-96, R-102 | 98, 102 | `authors` (Instagram), `contribution_submissions` (draft made) | — | Research | M | Open |
+| 107 | `contribution-retention` | W4 | R-97 | 105 | — | — | Plan | S | Open |
+| 108 | `guide-draft` | W4 | R-105, R-107 | 99, 103, 106 | — | — | Research | M | Open |
+| 109 | `acceptance` | W5 | all | all | — | G21 | Research | L | Open |
+
+R-108 (answering the issues) belongs to every cycle and to the CTO: S26.
 
 ### Waves at a glance
 
 ```
-W0  #59 venue-kinds  ‖  #60 regions  ‖  #61 du-tone  ‖  #64 url-move   then in freed lanes: #87 logo, #58 ci-harness-shape, #62 inquiry-budget, #63 first-request-errors
-W1  #65 packages  ‖  #66 landing-pages  ‖  #69 detail-head  ‖  #67 price-page  ‖  #68 venue-classification
-W2  #71 profile-by-package  ‖  #70 venue-form-prices  ‖  #72 home-search  ‖  #74 multi-inquiry   then: #73 map-pins, #75 text-import, #76 landing-admin
-W3  #77 profile-prices-content  ‖  #78 filter-set                          (last Must)
-W4  #79 form-ausstattung  ‖  #80 guides  ‖  #81 curated-list  ‖  #82 missing-venues   (Should from here)
-W5  #83 form-cleanup  ‖  #84 badge-partner
-W6  #85 geo-auto
-W7  #86 konto-form
+W0  #95 invitations  ‖  #90 venue-capacity-food  ‖  #89 meta-description  ‖  #93 zentralschweiz
+    then in freed lanes: #91 map-premium, #94 home-tile-photos, #88 badge-labels, #92 inquiry-prefill
+W1  #98 questionnaire-expert  ‖  #97 entry-flow-base  ‖  #99 guide-topics  ‖  #96 venue-contact-extras
+W2  #102 questionnaire-photos  ‖  #100 entry-content  ‖  #101 entry-photos  ‖  #103 questionnaire-guide
+W3  #106 expert-draft  ‖  #104 entry-finish  ‖  #105 video-upload
+W4  #108 guide-draft  ‖  #107 contribution-retention
+W5  #109 acceptance
 ```
 
-A wave may hold more cycles than lanes. The CTO starts them in the order written and fills a lane as soon as it is free.
+A wave may hold more cycles than lanes. The CTO starts them in the order written and fills a lane as soon as it is free. A cycle may start as soon as every cycle in its "Depends on" column has landed, whatever its wave.
 
-**Critical path:** #59 → #65 → #70 → #77 (the `venues` table changes once per wave), and #59 + #60 → #66 → #72. Start #59 and #60 first.
+**Lanes by kind of work.** Four tracks touch different files: the small public changes (#88, #91–#94: `Search`, `Geo`, `Inquiries`, templates), the venue model (#89, #90, #96: `Venues`, `Seo`, `Cms\Form`), the entry flow (#97, #100, #101, #104: `Portal`), and the questionnaires (#95, #98, #99, #102, #103, #105–#108: the new module `Contributions`).
 
-**Milestones.** To look at the result, the owner pulls `main` in the main checkout and runs `make db-migrate && make admin-build` (and the imports of #68 and #75 for the real data).
-- After W0: the new logo; the new kinds, Lage and Stil; regions with their venues in the back office; `/location/<slug>`; "du" everywhere; the budget field.
-- After W1: packages in the back office and in the ranking; every landing page of «Seitenstruktur» at its short URL; `/fuer-locations`; the old URLs redirect. Items 1, 3, 4, 5 and 9 of the scope's "Done means".
-- After W2: the profile follows the package; home search; pins; multiple inquiry; Toni's texts. Items 2, 6, 7 and 8.
-- After W3: every Must.
+**Critical path:** #95 → #98 → #102 → #106 → #108 (questionnaires), and #90 → #97 → #100 → #104 (entry flow). Start #95 and #90 first.
 
-**What can move.** #58, #62, #63, #64, #67 and #87 depend on nothing and fill any free lane. #68, #73, #75 and #76 are not on the critical path and may slip past the demo. #80, #81 and #82 need only W1 and may start as soon as no Must waits for a lane; they create tables of their own and alter none.
+**Milestones.** To look at a result, the owner pulls `main` in the main checkout and runs `make db-migrate && make admin-build`.
+- After W0: GH-20 and GH-22 closed; the built meta description (GH-44 closed); the map switch, the prefilled inquiry, `/zentralschweiz` and the tile photos (GH-24 closed); invitations can be created and their links opened.
+- After W1: every new venue field (GH-43 closed); chapter 1 of the new entry flow; the Location-Empfehlung questionnaire without uploads; the topic list.
+- After W3: the whole entry flow, the old wizard gone (GH-49 closed); photos and videos in the questionnaire; a submission becomes a draft (GH-38 closed after #107).
+- After W4: Hochzeitstipps from the topic list (GH-45 closed).
 
-**Cut line.** The demo of 16 December shows what has landed (G13). If time runs short, cut from the end of this list: #76, #75, #73, #78, #77, #74, #72. Never cut #59, #60, #65, #66, #67 or #71: they are the two things the investors come to see. #87 is small and lands in W0. W4–W7 land after the demo.
+**What can move.** #88, #91, #92, #93 and #94 depend on nothing and fill any free lane in any wave. #96 is needed only by #104. #99 and #103 are needed only by #108.
+
+**Cut line.** Nothing is cut. What can land after a first release, cut from the end: #108, #103, #99 (the Hochzeitstipp questionnaire), #107, #105 (videos in pieces; until it lands a professional sends videos as links). Never held back for anything else: #88, #89, #90.
 
 ## Owner gates
 
-Every gate has a default, so no cycle is blocked as a whole. The CTO records answers here and in `docs/harness/DECISIONS.md`. "Q-n" is the open question of that number in `docs/scope.md`.
+Every gate has a default, so no cycle is blocked as a whole. The CTO records answers here and in `docs/harness/DECISIONS.md`. G2–G16 are the earlier plan's and closed.
 
 | ID | Question | Default until answered | Affects |
 |---|---|---|---|
-| G1 | Where does the repository live? | Answered: `origin` is `github.com/cvtmal/hochzeitslocation-symfony`. A push that answers "Repository not found" means the wrong `gh` account is active: Owner inbox ("`gh auth switch` to cvtmal"), never a token. | all |
-| G2 | Can the CTO session read and write the workbook through the Google Sheets connector? | Yes. If a tab cannot be read, or a snapshot's row or column count does not match the sheet, the owner exports that tab with File → Download → CSV into `docs/harness/workbook/`; until then the cycles that need it build against fixtures in the tab's shape. If writing fails, the «Mentor» updates wait in the Owner inbox. | CTO, #59, #60, #66, #68, #75 |
-| G3 | Q-1: the file with the lakes and areas is missing. | The lakes and areas are the Teilgebiet rows of «Seitenstruktur» that are not a canton, a town or a district: they are the regions with `stated = true` (S20). | #60, #72 |
-| G4 | Q-3: five or six Lage values, seven or nine Stil values? | «Ausstattung» wins: six and nine (S18). | #59 |
-| G5 | Q-4: kinds without a row in «Seitenstruktur» (Hotel, Garten & Pavillon, Berghaus & Alp, …). | No page of their own; they are filters on `/locations`. The old hotel page redirects to `/mit-uebernachtung`. | #66, #72 |
-| G6 | Q-5: format of the budget field. | A select: under CHF 120, CHF 120–200, over CHF 200 per guest, "noch offen". | #62 |
-| G7 | Q-6: colours and size of the pins. | Gratis the neutral grey token, Standard today's pin, Premium the accent colour at 1.25 times the size and on top. | #73 |
-| G8 | Q-7: how does a venue pay? | By invoice outside the application. No payment code. | #65, #67 |
-| G9 | Q-8, Q-9: undecided offers and unbuilt features on the price page. | The page shows them as T-0 says, as staff-editable text. None of them is built. | #67 |
-| G10 | Q-11: "du" in e-mails too? | Yes, in every e-mail to couples and managers. The back office keeps its wording. | #61 |
-| G11 | Q-12: source of the three missing venues. | The owner's Wix export in the main checkout's `content/owner/`. The cycle first checks whether each exists under another slug. | #82 |
-| G12 | Q-13: priorities the scope assigned itself. | As the scope lists them. | all |
-| G13 | Q-14: four days for 35 Must requirements. | Every Must before any Should; the demo shows what has landed; the rest follows. | all |
-| G14 | Q-17: a hall for fewer than 80 guests is on no kind page. | As «Seitenstruktur» says: not on `/hochzeitssaal`, found on `/locations` with the kind filter. | #66 |
-| G15 | v1 wrote the CRM task "Rechnung stellen" 30 days after the first publication of a new entry, because new entries were paid (v1 Q20). New entries are now Gratis. | No task on a first publication any more. Setting a venue's package to Standard or Premium writes the task, due the same day. | #65 |
-| G16 | Toni's texts are not all there. | Every landing page shows the placeholder of R-24 until the import brings its text. | #66, #75 |
+| G1 | Where does the repository live? | Answered: `origin` is `github.com/cvtmal/hochzeitslocation-symfony`. A push or a `gh` call that answers "not found" means the wrong `gh` account is active: Owner inbox ("`gh auth switch` to cvtmal"), never a token. | all |
+| G17 | Junus has not confirmed Q-2 (one form of the guest clause), Q-8 (which card gets date and guests), Q-16 (singular names and new labels). | The decisions of `docs/scope.md` § Open questions. An answer of his on an issue that differs becomes a `fix-` lane. | #88, #89, #92 |
+| G18 | Q-9: which photo on which home tile? | The mechanism lands with no photo configured, so a tile without one keeps its illustration. If the main checkout's database holds the real venues, the session picks per tile the cover photo of a published Premium venue of that kind, looks at each picture, and lists the choices in the issue comment. If it does not, choosing goes to the Owner inbox. | #94 |
+| G19 | How much disk may uploads use at Hostpoint? | Q-4's limits: 30 photos, 10 videos of at most 2 GB, 12 GB per invitation. Files lie under `var/contributions`, outside the media backup. The runbook of #102 says how to read the free disk before inviting many people. | #102, #105 |
+| G20 | Q-5: is there a HEIC converter at Hostpoint? | No conversion. HEIC is stored as sent; staff download it; the preview is a placeholder. | #102 |
+| G21 | May the CTO comment on and close the issues? | Yes (R-108, owner 2026-12-31), as `cvtmal`. It needs `Bash(gh issue *)` in the allow rules of `.claude/settings.json`, which only the owner adds. Without it, or if a call is refused, the comment files stay where they are and the Owner inbox lists the issues to answer. | CTO, #109 |
 
 ## Settled decisions
 
 Settled now so that parallel cycles do not each decide them differently. A cycle that finds strong evidence against one records it in its research and continues on the settled path. A settled decision changes only by a CTO edit to this file.
 
-S1–S17 keep the numbers of the earlier plan, because `CLAUDE.md` and `.claude/rules/` cite them. Each is given here in short, with what this scope changes marked **Changed**. The full text is the section of the same number in `docs/rpi-cycles-v1.md`; read it only when your cycle works inside that topic.
+S1–S25 keep their numbers, because `CLAUDE.md` and `.claude/rules/` cite them. Each is given here in short, with what this scope changes marked **Changed**. The full text of S1–S17 is the section of the same number in `docs/rpi-cycles-v1.md`, of S18–S24 in `docs/rpi-cycles-v2.md`; read one only when your cycle works inside that topic.
 
 ### S1. Stack
 
-Symfony 7.4 on PHP 8.5, PostgreSQL 18 (`pg_trgm`, `unaccent`, `cube`, `earthdistance`), Doctrine ORM 3 / DBAL 4, Twig, AssetMapper, Sass through the dart-sass binary, Docker Compose for everything. No Node at runtime; no JS framework or library on the public site. Vue 3 islands only in `/admin`. The only third-party scripts are Google's on the near-me page and in the rating box of a venue page. No new Composer or npm package is expected in this plan.
+Symfony 7.4 on PHP 8.5, PostgreSQL 18 (`pg_trgm`, `unaccent`, `cube`, `earthdistance`), Doctrine ORM 3 / DBAL 4, Twig, AssetMapper, Sass through the dart-sass binary, Docker Compose for everything. No Node at runtime; no JS framework or library on the public site. Vue 3 islands only in `/admin` and `/konto`. Images are processed with gd. **No new Composer or npm package in this plan**, and no change to the upload limits (25 MB a file, 26 MB a request): large files go up in pieces through an endpoint of our own (S30).
 
 ### S2. Architecture
 
-Module-first monolith, `src/<Module>/<Layer>/`. Modules, layers and allowed dependencies are the tables in `CLAUDE.md` § Architecture; phpat enforces them in `make phpstan`. Public reads go controller → `ReadModel` (DBAL, `final readonly` view objects); writes go command → `command.bus` → handler; no query bus. **No new module in this plan.** A public page that a back-office module must know about is published as an event or through a `Shared\Extension` interface, never by a dependency of a public module on `Admin`, `Cms`, `Crm` or `Portal`.
+Module-first monolith, `src/<Module>/<Layer>/`. Modules, layers and allowed dependencies are the tables in `CLAUDE.md` § Architecture; phpat enforces them in `make phpstan`. Public reads go controller → `ReadModel` (DBAL, `final readonly` view objects); writes go command → `command.bus` → handler; no query bus. **Changed:** one new module, `Contributions` (S30), created by #95. No other new module and no new firewall. A public page that a back-office module must know about is published as an event or through a `Shared\Extension` interface, never by a dependency of a public module on `Admin`, `Cms`, `Crm`, `Portal` or `Contributions`.
 
 ### S3. Frontend
 
-Twig components under `templates/components/`, one Sass partial per component, design tokens as CSS custom properties, vanilla ES modules loaded only on the pages that need them, an inline Lucide sprite. Progressive enhancement: every form and every filter works without JS. Details: `.claude/rules/frontend.md`.
+Twig components under `templates/components/`, one Sass partial per component, design tokens as CSS custom properties, vanilla ES modules loaded only on the pages that need them, an inline Lucide sprite. Progressive enhancement: every form works without JS; a script adds comfort (drag order, «Alles möglich», copy link) and is the only way for one thing, the upload of a video in pieces. Details: `.claude/rules/frontend.md`.
 
 ### S4. Internationalisation
 
@@ -187,440 +184,459 @@ German only. One ICU catalogue per module, no user-facing string outside a catal
 
 ### S5. URLs
 
-**Changed (R-19 to R-22).** Every public address sits directly under the domain:
-
-| Path | Page | Was |
-|---|---|---|
-| `/` | home | same |
-| `/locations` (`?page=`) | the full list with every filter | `/hochzeitslocations` |
-| `/location/{slug}` with `/anfrage`, `/telefon`, `.md` | venue | `/hochzeitslocation/{slug}` |
-| `/in-meiner-naehe` | near-me | `/hochzeitslocation-in-meiner-naehe` |
-| `/{slug}` | landing page of a region, kind or modifier | `/hochzeitslocations/{canton or building}` |
-| `/{region}/hochzeitssaal` | the only combination | — |
-| `/fuer-locations`, `/ratgeber`, `/ratgeber/{slug}`, `/ratgeber/autor/{slug}`, `/ueber-uns`, `/agb`, `/die-schoensten-hochzeitslocations`, `/backlink`, `/partner`, `/anfrage` | fixed pages | — |
-
-- Slugs are exactly those of «Seitenstruktur» column D.
-- **Route names do not change** (`home`, `listing`, the venue routes, …). Templates and tests link by name, so a path changes in one attribute.
-- The landing route is the last public route. Fixed paths always win; an unknown slug is a 404.
-- A slug is refused when it equals a first path segment of any route or one of the names in R-20. `Shared\Routing\ReservedPaths` (built by #60) answers that from the router, so the list is never typed twice.
-- Old URLs answer with **one** 301, as Symfony routes with tests, never as a chain. `www` and `http` stay in `public/.htaccess`, which already redirects them in one hop.
-- A URL with a filter parameter carries `noindex,follow` and no canonical to another page. Pagination uses real links.
+Every public address sits directly under the domain; route names never change; fixed paths win over the landing route `/{slug}`, which is the last public route; `Shared\Routing\ReservedPaths` refuses a slug that equals a first path segment. A URL with a filter parameter carries `noindex,follow`. Old URLs answer with one 301. **Changed:** `/zentralschweiz` is a landing page (#93); `/in-meiner-naehe?package=premium` is the Premium view of the map (#91); `/einladung/{token}` and what lies below it are the questionnaire (S30).
 
 ### S6. Ranking
 
-**Changed (R-9).** Lists order by `package_rank` (Premium 1, Standard 2, Gratis 3), then by the daily shuffle `md5(venue_id || seed)` with the seed today's date in Europe/Zurich, then by id. An award is a badge only and does not rank.
+Lists order by `package_rank` (Premium 1, Standard 2, Gratis 3), then the daily shuffle, then id. An award is a badge only.
 
 ### S7. Merkliste without login
 
-Unchanged: the cookie `merkliste` holds venue numbers, public pages never read it server-side, `/merkliste` is `private, no-store` and `noindex`.
+Unchanged: the cookie `merkliste` holds venue numbers, public pages never read it server-side.
 
 ### S8. Content files, then the CMS
 
-Unchanged: the database is the master; the file import is a bulk path that dispatches the same `Venues` commands and never overwrites a CMS edit unasked. A cycle that changes the venue model changes the content format (`docs/content-format.md` and its schema) in the same commit.
+Unchanged: the database is the master; the file import dispatches the same `Venues` commands. A cycle that changes the venue model changes the content format (`docs/content-format.md` and its schema) in the same commit.
 
 ### S9. Images
 
-Unchanged: originals outside `public/`, derivatives generated at import or upload time at 360/640/960/1280/1920 px, `<picture>` with AVIF, WebP and JPEG.
+Unchanged: originals outside `public/`, derivatives at 360/640/960/1280/1920 px, `<picture>` with AVIF, WebP and JPEG. Files of a questionnaire are not images in this sense (S30).
 
 ### S10. Caching
 
-Unchanged: public GET pages start no session, set no cookie and send `Cache-Control: public, s-maxage=86400, stale-while-revalidate=86400` (`PublicCache::page()` since #19; corrected by CTO-6 from "600" after #67's review). Every write that changes a public page purges the cache. Only `/admin` and `/konto` have a session. Every new public page follows this, including the pages with forms (S22).
+Public GET pages start no session, set no cookie and send `PublicCache::page()` (`public, s-maxage=86400, stale-while-revalidate=86400`). Every write that changes a public page purges the cache. Only `/admin` and `/konto` have a session. **Changed:** the pages under `/einladung/` start no session either, and send `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow` (R-88).
 
 ### S11. Budgets and quality gates
 
-Unchanged, and no budget is raised: mobile Lighthouse ≥ 95 in all four categories, LCP ≤ 2.0 s, CLS ≤ 0.05, TBT ≤ 100 ms; listing HTML ≤ 60 KB gzip; CSS ≤ 25 KB gzip; our own JS ≤ 15 KB gzip per page; ≤ 2 font files; uncached p95 ≤ 200 ms for a list and ≤ 120 ms for a venue. The group `overlay.js + live-count.js + region-filter.js` has 12 bytes left: nobody adds to those three files. Every cycle: `make cs-fix` → `make lint` → `make test` → `make perf-check`. Every public UI cycle also: the 390 / 1440 px comparison, `make lighthouse URL=…` and `make validate-html URL=…` on the pages it touched, and a keyboard-only walkthrough. Every back-office UI cycle instead: `docs/reference/admin/` at 1440 px, usable at 390 px, Lighthouse Accessibility ≥ 95 on one screen, `make admin-lint` and `make admin-test`.
+Unchanged, and no budget is raised: mobile Lighthouse ≥ 95 in all four categories, LCP ≤ 2.0 s, CLS ≤ 0.05, TBT ≤ 100 ms; listing HTML ≤ 60 KB gzip; CSS ≤ 25 KB gzip; our own JS ≤ 15 KB gzip per public page (`near-me.js` ≤ 4096 bytes); ≤ 2 font files; uncached p95 ≤ 200 ms for a list and ≤ 120 ms for a venue. The group `overlay.js + live-count.js + region-filter.js` has 12 bytes left: nobody adds to those three files. `/konto` and `/admin` fall under the admin budgets (`AdminAssetBudgetTest`). Every cycle: `make cs-fix` → `make lint` → `make test` → `make perf-check`. Every public UI cycle also: the 390 / 1440 px comparison, `make lighthouse URL=…` and `make validate-html URL=…` on the pages it touched, and a keyboard-only walkthrough. Every `/konto` or back-office UI cycle instead: usable at 390 px and 1440 px, Lighthouse Accessibility ≥ 95 on one screen (`ADMIN=1` or `PORTAL=1`), `make admin-lint` and `make admin-test`.
 
 ### S12. Back office (`/admin`)
 
-Unchanged: staff only, 2FA switched off but kept (`ADMIN_TOTP_REQUIRED`, owner 2026-12-30), roles `admin` and `editor`, server pages with Vue islands where interaction pays off, extension points in `Admin\Extension` (navigation item, dashboard widget, record tab, record panel, search provider, timeline activity type), the audit log for every `AuditableCommand`, stale-edit checks. A new screen plugs in through an extension point and does not edit the shell. Details: `.claude/rules/module-admin.md`.
+Unchanged: staff only, roles `admin` and `editor`, server pages with Vue islands where interaction pays off, extension points in `Admin\Extension`, the audit log for every `AuditableCommand`, stale-edit checks. A new screen plugs in through an extension point and does not edit the shell. Details: `.claude/rules/module-admin.md`.
 
 ### S13. CRM model
 
-Unchanged, except **Changed (R-7):** a deal sells a package (`standard`, `premium`), no longer a tier. A Location is a company with at most one Eintrag; contacts are a card on it; couples exist only as Anfragen.
+Unchanged: a deal sells a package; a Location is a company with at most one Eintrag.
 
 ### S14. Owner data
 
-Unchanged and historical: the Wix CSV was the only production source. "Nothing is inferred" still holds: a fact is set only when a venue or staff stated it. **Changed:** the building vocabulary of S14 is replaced by S18, and the workbook is the source for the re-keying.
+Unchanged: nothing is inferred; a fact is set only when a venue or staff stated it.
 
 ### S15. Brand design
 
-Unchanged look: warm, light, one strong pink, Figtree, the tokens and contrast pairs of v1 S15. **Changed:** the tone of address is "du" again (R-32); the home search gets a "Wo?" field with suggestions (R-28); `/ratgeber` and `/partner` exist (R-38, R-51).
+Unchanged: warm, light, one strong pink, Figtree, "du".
 
 ### S16. Location-Konten (`/konto`)
 
-Unchanged: module `Portal`, own users, firewall and session; registration by e-mail link; the first publication and every return from offline go through staff; one write path through the `Venues` commands; `Portal` reuses `Cms\Form`, so a form change in the back office changes the manager's form too. **Changed:** a new location starts with the package `free`; package and award stay with staff; the invoice task follows G15.
+Module `Portal`, own users, firewall and session; the first publication and every return from offline go through staff; one write path through the `Venues` commands; `Portal` reuses `Cms\Form` in the editor. **Changed:** the six-step wizard is replaced by the entry flow of S29, and "Meta-Beschreibung" is gone from `/konto` (R-60).
 
 ### S17. Statistik
 
-Unchanged: cookieless, the beacon writes to a day file and never opens the database, one ingest job. No new tracking in this plan.
+Unchanged: cookieless, the beacon writes to a day file. No new tracking in this plan.
 
-### S18. Vocabulary (R-1 to R-3)
+### S18. Vocabulary
 
-- **Kinds** (`Venues\ValueObject\VenueKind`, labels in the `venues` catalogue): `hall` Hochzeitssaal & Eventlokal, `restaurant` Restaurant & Gasthof, `hotel` Hotel, `castle` Schloss & Burg, `farm_barn` Bauernhof & Scheune, `winery` Weingut, `villa` Villa & Herrenhaus, `ship` Schiff, `industrial_loft` Industrie & Loft, `garden_pavilion` Garten & Pavillon, `mountain_lodge` Berghaus & Alp, `monastery_chapel` Kloster & Kapelle, `special` Besondere Location.
-- A venue has one **Haupt-Art** in `venues.main_kind` and up to three **weitere Arten** as terms of the group `kind`; the Haupt-Art is not repeated there. A published venue has a Haupt-Art. The card and the head of the venue page show the Haupt-Art; the breadcrumb is R-29's (Home → primary region → venue) and does not name it. The kind filter and a kind's landing page match the Haupt-Art and the weitere Arten alike. The query parameter is `kind[]`.
-- The term group `building`, its 39 codes, its filter, its pages and its catalogue keys are removed by #59; every venue is re-keyed by «Kategorien-Mapping».
-- **Lage** is the term group `setting` with `lake`, `river`, `mountains`, `countryside`, `city` (existing) and `forest` (new). `lake` is added by the system when a venue belongs to a region with `is_lake` (#68).
-- **Stil** is the new term group `style`: `romantic`, `rustic`, `elegant`, `modern`, `industrial`, `historic`, `natural`, `boho`, `vintage`. Parameter `style[]`.
-- **Apéro-Location** is `venues.apero_location` (boolean). The free text `ambience` stays as the one-sentence tagline.
-- **See / Gegend** is not a term group: it is the venue's stated regions (S20).
+Unchanged: 13 kinds (`VenueKind`, one Haupt-Art in `venues.main_kind`, up to three weitere Arten), Lage (`setting`, six codes), Stil (`style`, nine codes), See / Gegend as stated regions. **Added:** S27.
 
-### S19. Packages and awards (R-7 to R-9)
+### S19. Packages and awards
 
-- `venues.package`: `free`, `standard`, `premium` (`Venues\ValueObject\Package`, labels Gratis, Standard, Premium). `venues.award`: NULL, `empfehlung`, `beliebte_location` (`Venues\ValueObject\Award`). `venues.tier`, `tier_rank` and `Tier` are gone after #65; `package_rank` is a generated column.
-- Data migration: every venue becomes `free`; a venue whose tier was `empfehlung` or `beliebte_location` keeps it as its award. A deal's tier `premium` or `top_premium` becomes the package `premium`; any other deal tier becomes NULL.
-- **What a package shows is decided in one place:** `Package` answers the table of R-8 through methods (`photoLimit()`, `documentLimit()`, `weddingPackageLimit()`, `partnerLimit()`, `showsContact()`, `showsRooms()`, `showsPrices()`, `showsFaq()`, `showsGoogleRating()`, `showsVideo()`, `showsSimilar()`, `followsWebsiteLink()`, `showsStandardFields()`, and `isPaid()`, `hasBadge()`, `highlightsWeddingPackages()`). #65 builds and unit-tests it; #71 and #77 only call it. No template and no SQL holds a package rule of its own.
-- Limits hide, they never delete. The back office and `/konto` always show everything a venue has, and say what the package hides. A list card never shows more photos than the venue's profile would.
-- The inquiry form is shown for every package, with phone, date and budget.
+`venues.package` (`free`, `standard`, `premium`), `venues.award` (NULL, `empfehlung`, `beliebte_location`); what a package shows is decided only in `Venues\ValueObject\Package`; limits hide, they never delete. **Changed (R-55):** the award `empfehlung` is shown as «Experten-Tipp». The stored value, the enum case and which venues carry it stay.
 
-### S20. Regions (R-4 to R-6)
+### S20. Regions
 
-- `regions` (module `Geo`): `slug` (unique), `name`, `type` (`hub`, `area`), `parent_id`, `main_keyword`, `is_lake`, `stated` (a venue may state it as its See / Gegend), and one rule. A rule has up to three parts, and a venue matches when any part matches: canton codes, town ids, circles (a town and a radius in km). "Gemeinde" in the scope is a row of `towns`.
-- `venue_regions` (module `Venues`): `venue_id`, `region_id`, `source` (`rule`, `stated`), `is_primary`, `primary_locked`. One Venues handler writes it: whenever a venue is created, relocated or imported, and for every venue when a region's rule changes. A stated region is added by staff or a manager and survives a recomputation.
-- A venue belongs to any number of regions and has exactly one primary region when it has any. Proposal: an `area` before a `hub`; among several, the one with the narrowest rule in the order town list, circle, canton list; then by name. Staff can set another one; `primary_locked` keeps it.
-- The canton stays `venues.canton`. Cantons have no page; the `canton` filter stays.
-- Regions and their rules are seeded by a migration from «Seitenstruktur» (types Region (Hub) and Teilgebiet with a URL). The migration resolves towns by official name and canton and fails loudly on a miss. Staff maintain them in the back office afterwards (#76).
-- The region model allows regions abroad and more combination pages later; nothing of either is built.
+Unchanged: `regions` in `Geo` with one JSONB rule (cantons, municipalities, circles), `venue_regions` in `Venues` written by `RecomputeVenueRegions`, one primary region per venue. **Added (#93):** `regions.aliases`, further names under which the home search suggests a region.
 
-### S21. Landing pages and editorial pages (R-17 to R-26, R-36, R-38, R-40)
+### S21. Landing pages and editorial pages
 
-- `landing_pages` (entity in `Cms`; public pages read it with DBAL read models in `Search`, as with `content_blocks`): `slug` (unique; `zuerich`, `schloss`, `zuerich/hochzeitssaal`), `name` (the label for the fallbacks and the breadcrumb), `type` (`region`, `kind`, `modifier`, `combo`), `region_id`, `criteria` (a canonical `SearchCriteria` query as JSONB), `parent_id`, `main_keyword`, `indexable`, `title`, `meta_description`, `h1`, `intro` (Markdown), `sections` (JSONB list of heading and Markdown body, at most three), `faq` (JSONB list of question and answer), `updated_at`.
-- A region's page has a `region_id` and no criteria; a kind or modifier page has criteria only; a combination has both. The list on the page is `ListingQuery` for that selection: every venue, no pagination, in S6's order, as cards with one photo.
-- One row per row of «Seitenstruktur» of type Region (Hub), Teilgebiet, Art, Modifier and Kombi with a concrete URL, seeded by a migration. `/ausland/…` and `/<region>/<art>` other than `hochzeitssaal` are not seeded. Every seeded page answers 200.
-- `noindex,follow` unless `indexable` and at least 3 venues. The threshold is a parameter (`landing.min_venues`), 3 in every environment.
-- A page without its own text shows the placeholder of R-24; a missing `title`, `meta_description` or `h1` falls back to a pattern built from the name and the count.
-- The old landing machinery of v1 #17 and #26 (canton, town and building pages by threshold, their `landing.*` content-block keys and their back-office screens) is removed by #66; #76 builds the new screens.
-- **Editorial tables** (`landing_pages`, `guides`, `authors`, `curated_list_entries`) are `Cms` entities with `Cms` commands; their public pages are controllers and read models in `Search`. Markdown is rendered by the existing `Shared\Markdown\MarkdownRenderer`, links included.
+Unchanged: `landing_pages`, `guides`, `authors`, `expert_reports`, `article_images` are `Cms` entities with `Cms` commands (`SaveGuide`, `SaveExpertReport`, `SaveAuthor`, `UploadArticleImage`); their public pages are in `Search`. A row without `published_on` is a draft. `noindex,follow` unless `indexable` and at least 3 venues.
 
 ### S22. Public forms
 
-Every new public form (`/fuer-locations`, `/anfrage`, `/backlink`) is built like the inquiry form: a plain POST that works without JS, stateless CSRF, the honeypot field, a rate limiter, post/redirect/get, and no session. That is the "challenge" of R-51: no third-party captcha, because it would add a processor, a CSP exception and script weight. A form that stores a name or an e-mail address shows one line that links to `/datenschutz`, and its cycle adds the purpose to that page.
+Every public form is built like the inquiry form: a plain POST that works without JS, stateless CSRF, the honeypot field, a rate limiter, post/redirect/get, and no session. No third-party captcha. A form that stores a name or an e-mail address shows one line that links to `/datenschutz`, and its cycle adds the purpose to that page. The questionnaire follows this; its token takes the honeypot's place.
 
-### S23. Workbook snapshots and imports
+### S23. Imports and seeds
 
-- Snapshots are `docs/harness/workbook/<tab>.csv` in the format of Google's own CSV export (comma, double quotes, UTF-8, first data row as in the sheet), written by the CTO. They are reference material and import input, never test fixtures: a test uses a small fixture of its own in the same shape under `tests/`.
-- An import is a console command `app:<module>:import-<what> <file.csv> [--dry-run]` that dispatches the module's existing commands (one write path). It is repeatable: a second run with unchanged rows changes nothing. It prints what it created, changed, left alone and could not match, and exits non-zero only on a file it cannot read.
-- A seed that production needs (regions, landing pages) is a migration. Demo data is Foundry and fictional. The demo data holds venues of all three packages, with and without an award, one venue in Kriens (LU) and one in Liechtenstein.
+An import is a repeatable console command that dispatches the module's commands. A seed that production needs (the region and landing page of #93, the 21 topics of #99) is a migration; where a seed file under `data/` and a test pin the table, the cycle changes all three. Demo data is Foundry and fictional.
 
 ### S24. Data
 
-Naming, types, keys and entity mapping: `.claude/rules/database.md`. Ids come from `EntityId::generate()`. Money is integer Rappen in `BIGINT` columns named `…_rappen`. Times are `timestamptz`. Fixed sets are `CHECK` constraints or code-keyed rows. Uniqueness and integrity live in the database as well as in the handler (`.claude/rules/validation.md`).
+Naming, types, keys and entity mapping: `.claude/rules/database.md`. Ids come from `EntityId::generate()`. Times are `timestamptz`. Fixed sets are `CHECK` constraints or code-keyed rows. Uniqueness and integrity live in the database as well as in the handler (`.claude/rules/validation.md`).
 
 ### S25. Done for every cycle
 
-`make cs-fix`, `make lint`, `make test` and `make perf-check` green in the lane after the rebase onto `origin/main` (CI runs all of them; a cycle that touches `bin/`, `deploy/` or `tests/Deploy` also runs ShellCheck as the CI job `ops-lint` does, and one that touches the build runs `make release-check`). The UI checks of S11 done and recorded for the pages the cycle touched. Every new rule covered by a test in the narrowest suite. The module's rule file under `.claude/rules/` appended. The outcome file written, with the Mentor task numbers. Nothing left unfinished without an entry under "Carried forward".
+`make cs-fix`, `make lint`, `make test` and `make perf-check` green in the lane after the rebase onto `origin/main` (a cycle that touches `bin/`, `deploy/` or `tests/Deploy` also runs ShellCheck as the CI job `ops-lint` does). The UI checks of S11 done and recorded for the pages the cycle touched. Every new rule covered by a test in the narrowest suite. The module's rule file under `.claude/rules/` corrected. The outcome file and the issue comment files written (S26). Nothing left unfinished without an entry under "Carried forward".
+
+Nothing in a cycle's diff that its section does not ask for: no option that no requirement names, no abstraction with one caller, no handling of a state that cannot occur. A review reports each one as a major finding.
+
+### S26. Answering the issues (R-108)
+
+- The implementation session writes one file per issue its cycle serves, `docs/outcomes/comments/<nn>-gh-<n>.md`, committed with the cycle: a short text in German for Junus, and nothing else in the file. It says what is new, where to see it, which templates and style files to edit, which translation keys hold the wording, and which templates the cycle rewrote (so open pull requests can be rebased).
+- After the landing the CTO posts the file unread with `gh issue comment <n> --body-file <file>` as `cvtmal`, and closes an issue with `gh issue close <n>` when no open cycle is left for it. Teammates never call `gh issue`. This is the owner's instruction (R-108); it needs the allow rule of G21.
+
+  | Issue | Cycles | Closed after |
+  |---|---|---|
+  | GH-20 | #88 | #88 |
+  | GH-22 | #88 | #88 |
+  | GH-24 | #91, #92, #93, #94 | the last of them |
+  | GH-44 | #89 | #89 |
+  | GH-43 | #90, #96 | #96 |
+  | GH-49 | #97, #100, #101, #104 | #104 |
+  | GH-38 | #95, #98, #102, #105, #106, #107 | the last of them |
+  | GH-45 | #99, #103, #108 | #108 |
+
+### S27. New venue fields (R-67 to R-72)
+
+Every field is written by a `Venues` command, maintained in the back office and in the `/konto` editor, part of the content format, and kept by existing imports. None gets a search filter. Where a text lives (`venues` or `venue_translations`) follows `.claude/rules/i18n.md`.
+
+| Field | Name | Cycle |
+|---|---|---|
+| Ideal für | `venues.capacity_ideal_min`, `capacity_ideal_max`; the check `capacity_min ≤ ideal_min ≤ ideal_max ≤ capacity_max` where each is set, in the database and in the handler | #90 |
+| Mindestens in `/konto` | `venues.capacity_min` exists; the `/konto` capacity card gets it | #90 |
+| Essen | new `dining` codes `organic`, `diabetic`, `lactose_free`, `no_pork`, `regional_seasonal`, `flying_dinner`, `midnight_snack`, `next_day_brunch` | #90 |
+| «Alles möglich» | a button, never stored: it ticks `vegetarian`, `vegan`, `gluten_free`, `lactose_free`, `allergy_friendly`, `halal`, `kosher`, `organic`, `diabetic`, `no_pork` | #90 |
+| Eigene Küche | `infrastructure.own_kitchen`. This takes back one line of #83, which struck the kitchen codes: the struck-field tests change for this code only; `venues.catering` and the import mapping stay | #90 |
+| Mobiliar | `PartnerCategory::Furniture` (`furniture`) | #90 |
+| Hinweis ans Team | `team_note`, never in a public read model | #96 |
+| Anrede | `contact_salutation`: `ms`, `mr` or NULL | #96 |
+| Freie Art | `custom_kind`, only with the Haupt-Art `special`; the profile shows it in place of «Besondere Location»; cards, filters and the meta description use the fixed kind | #96 |
+| Weitere Sprachen | `languages_other`, free text beside the `language` terms | #96 |
+| Gastgeber-Foto | one photo per venue, stored and delivered like an author's photo; every package; shown beside the contact | #96 |
+
+### S28. Meta description of a venue (R-60 to R-66)
+
+- Precedence: `venue_translations.meta_description` when set, else the built sentence. The sentence is built in `Seo` on every request from a fixed pattern; no language model, nothing stored.
+- `<meta name="description">`, `og:description`, `twitter:description` and the JSON-LD description carry the same fitted value.
+- The facts the sentence needs beyond `VenueDetail` (the stated region and whether it is a lake, ceremony and overnight terms) come from one read model of #89's own in `Venues`, not from changes to `VenueDetailQuery`.
+- Wording lives in catalogues: `term.kind_singular.<code>` (`venues`, 13 keys), one locative phrase per Lage code («am See», «in den Bergen»), and one per stated region where "am {Name}" is wrong. A stated region with `is_lake` reads «am {Name}». A region without a phrase falls back to the main Lage.
+- One form of the guest clause: «für bis zu {n} Gäste» (Q-2).
+
+### S29. Entry flow in `/konto` (R-73 to R-86)
+
+- The flow has screens of its own in `Portal`: `Portal\ValueObject\EntryScreen` lists the 13 screens of R-73 in order with their chapter; templates under `templates/portal/entry/`, one per screen; route names begin with `portal_entry_`. It does not reuse the editor's cards. Every screen dispatches the existing `Venues` commands with only its own fields changed.
+- **Before the venue exists.** `venues` needs a name, a town and «Höchstens». The answers of chapter 1 are therefore kept in `portal_entry_drafts` (manager, answers as JSONB, current screen). When the manager leaves the last screen of chapter 1, `CreateOwnLocation` creates the venue from the draft and the draft is deleted; if name, town or «Höchstens» is missing, the flow goes back to that screen and says that these three are needed to go on. This is the one exception to R-78. A draft counts towards `MAX_UNFINISHED` and is listed in `/konto` as begun.
+- **Resume.** `portal_submissions.current_screen` holds the screen the manager left. An entry without one (begun in the old wizard) opens at the first screen without a value (R-85).
+- **Checking** happens only on the Übersicht. To submit, an entry needs what it needs today: short text, Haupt-Art, one photo, an inquiry e-mail address, the rights checkbox.
+- **The Fotos screen** uses the existing photo island with its `<noscript>` form. Everything else is a server-rendered form; scripts are small files of the flow's own.
+- **While the flow is being built** (#97 to #104), "Neue Location eintragen" leads into the new flow. `EntryScreen` knows which screens are built; after the last built one the flow hands over to the old wizard's resume route, which finds the first gap. #104 builds the last screens, removes this hand-over and the old wizard, and redirects the old addresses.
+- The proposed text of R-79 is a fixed pattern in a catalogue; no language model.
+
+### S30. Invitations and questionnaires (R-87 to R-107)
+
+- **Module `Contributions`**, namespace `App\Contributions`. It may depend on `Admin`, `Cms`, `Venues`, `Media` and `Shared`; no module depends on it. It holds the entities, the public questionnaire, the back-office screens (plugged in through `Admin\Extension`), its mails (`Contributions\Mailer`, "du") and its catalogue `contributions`.
+- **Tables.** `contribution_invitations` (id, kind `expert_report` or `guide`, token, name, e-mail, profession, venue, note, state, expires at, locked at, last activity at, topic from #99), `contribution_submissions` (one per invitation: answers as JSONB keyed by field code, current step, submitted at, the draft made from it), `contribution_files` (invitation, kind `photo`, `video` or `author_photo`, original name, stored name, size, MIME type, bytes received, completed at, deleted at), `contribution_topics` (#99). Deleting an invitation deletes its rows and its files.
+- **Invitation.** The token is 32 random bytes, base64url, stored in clear so that staff can copy the link again. Valid 60 days; extending sets a new 60 days from now. States `open`, `opened`, `started`, `submitted`; only the entity's own methods change the state, and each change dispatches `Contributions\Event\InvitationStateChanged`. `Contributions\ValueObject\Profession`: `dj_music`, `photo_video`, `officiant`, `planning_catering_decor`, `other`.
+- **Addresses.** `/einladung/{token}` opens the questionnaire at the step where the person stopped; `/einladung/{token}/schritt/{n}`; `/einladung/{token}/danke`; files and uploads below `/einladung/{token}/`. A token that is unknown, locked or expired answers 404 with one short page that names nobody. Back office: `/admin/einladungen` and `/admin/themen`. Headers: S10.
+- **Questionnaire.** A questionnaire is a definition class per kind: steps, fields, which are required, which depend on the profession. One engine renders and saves any definition. An answer to a question the current profession does not show is kept, never deleted (R-101). After sending, the link shows only the thank-you page.
+- **Files.** Root `%kernel.project_dir%/var/contributions/<invitation id>/` (parameter `app.contributions_root`), outside `public/` and outside `var/media`, so the deploy keeps it and the media backup does not copy it. A file is served only by a controller: under `/einladung/{token}/` to the link's holder, under `/admin/einladungen/` to staff. Any other address answers 404.
+- **Limits.** Per invitation at most 30 photos (JPEG, PNG, WebP, HEIC; 10 MB each, as venue photos), 10 videos (MP4, MOV, WebM; 2 GB each), 12 GB in all. An upload beyond a limit is refused with a sentence. HEIC is stored as sent and never converted; an author photo is JPEG, PNG or WebP.
+- **Upload in pieces** (#105). The script cuts a video into pieces of 8 MB and sends them in order. The server knows `bytes_received` per file, appends a piece only when its offset equals that number, and answers with the new number; any other offset is answered with the current number, so an interrupted upload continues from there, also after the page was reloaded and the same file chosen again (same name and size). Without JS there is no video upload: the link fields are the way.
+- **Drafts.** «Als Entwurf übernehmen» dispatches the `Cms` commands of S21; nothing is published by it. A draft takes the first YouTube or Vimeo link as its one video (Q-3). A topic counts as «Veröffentlicht» when the guide made from it has a `published_on` that is not in the future.
+- **Privacy.** One line on the first step links to `/datenschutz`; #98 adds one sentence there. No further machinery.
+
+### S31. Not building
+
+- Playing uploaded videos on public pages; transcoding; a player of our own. The public site embeds YouTube and Vimeo only.
+- Pushing videos to YouTube automatically.
+- More than one video in an Erfahrungsbericht or a Hochzeitstipp.
+- A login for professionals.
+- Publishing a submission automatically.
+- Texts written by a language model, for the meta description and for the proposed text of the entry flow.
+- Final look and wording: build with the existing components and the wording of the issues and previews.
+- Search filters for the new fields (ideal guest number, food options, Eigene Küche); the ideal range on cards or in the guest filter.
+- Prices on the Paket screen beyond what `/fuer-locations` shows; online payment.
+- GH-18, and everything in `docs/product.md` § Open product questions.
+- Deploying.
+- Also not: a HEIC converter; thumbnails or derivatives of uploaded files beyond what a cycle's section names; a new Composer or npm package; an API; e-mail reminders for unfinished questionnaires; a status page for the professional beyond the thank-you page; changes to the Vue photo island beyond R-82.
+
+A cycle that needs one of these does not build it: it writes the need under "Carried forward" in its outcome file.
 
 ## Requirements
 
-IDs point into `docs/scope.md`, which holds the wording. "T" is the task number in the tab «Mentor». Priority M = Must, S = Should.
+IDs point into `docs/scope.md`, which holds the wording.
 
-| ID | Section of `docs/scope.md` | Requirement | T | Cycle |
+| ID | Section of `docs/scope.md` | Requirement | Issue | Cycle |
 |---|---|---|---|---|
-| R-1 (M) | Vocabulary and data model | One Haupt-Art, up to three weitere Arten, 13 kinds; Gebäudeart gone | T-1 | 59 |
-| R-2 (M) | Vocabulary and data model | Lage with six values; "Am See" set by the system | T-2 | 59, 68 |
-| R-3 (M) | Vocabulary and data model | Stil, Apéro-Location, See / Gegend | T-3 | 59, 60 |
-| R-4 (M) | Vocabulary and data model | Regions as tags with one assignment rule each | T-4 | 60, 76 |
-| R-5 (M) | Vocabulary and data model | One primary region per venue, proposed, changeable by staff | T-4, T-15 | 60, 76 |
-| R-6 (M) | Vocabulary and data model | Municipality and coordinates for every published venue; report | T-5 | 60 |
-| R-7 (M) | Packages | Package and award replace the tier | T-0 | 65 |
-| R-8 (M) | Packages | The package decides what the profile shows | T-0, T-51 | 71, 77 |
-| R-9 (M) | Packages | Premium first with a badge, then Standard, then Gratis | T-0 | 65 |
-| R-10 (M) | Packages | `/fuer-locations` with packages, prices, terms, three buttons | T-0 | 67 |
-| R-11 (M) | Packages | "Location eintragen" leads there; the request reaches staff and the CRM | T-0 | 67 |
-| R-12 (M) | Location form | Price fields, Hochzeitspakete, computed Preisniveau | T-51 | 70, 77 |
-| R-13 (M) | Location form | Three questions, video link, partner service providers | T-51 | 70, 77 |
-| R-14 (S) | Location form | The form holds exactly the fields of «Ausstattung» | T-51 | 79 |
-| R-15 (S) | Location form | Struck fields removed, data re-keyed or merged | T-51, T-40 | 83 |
-| R-16 (M) | Location form | A filter only for a field with "ja" in column E | T-51 | 78, 79 |
-| R-17 (M) | Pages and URLs | One landing-page template | T-14 | 66 |
-| R-18 (M) | Pages and URLs | A landing page for every row of «Seitenstruktur» | T-8, T-9 | 66 |
-| R-19 (M) | Pages and URLs | Short URLs under the domain | T-10 | 64, 66, 80 |
-| R-20 (M) | Pages and URLs | Reserved paths cannot be slugs | T-11 | 60, 66, 76 |
-| R-21 (M) | Pages and URLs | One 301 from every old URL | T-12 | 64, 66 |
-| R-22 (M) | Pages and URLs | One address per page, no `www` | T-13 | 64 |
-| R-23 (M) | Pages and URLs | Indexable only with the flag and 3 venues; filter URLs `noindex` | T-18 | 66 |
-| R-24 (M) | Pages and URLs | Placeholder introduction, no empty page | T-24 | 66 |
-| R-25 (M) | Pages and URLs | `/sitemap.xml` lists every indexable page | T-21 | 66, 80 |
-| R-26 (M) | Pages and URLs | Liechtenstein is a region with `/liechtenstein` | T-22 | 60, 66 |
-| R-27 (S) | Pages and URLs | `/agb` | T-22 | 81 |
-| R-28 (M) | Search and detail page | Home search: "Wo?", kinds, guest bands | T-19 | 72 |
-| R-29 (M) | Search and detail page | Detail page title, breadcrumb, structured data with FAQ | T-15 | 69 |
-| R-30 (M) | Search and detail page | Pin popup with cover photo, name, town | T-52 | 73 |
-| R-31 (M) | Search and detail page | Pins show the package | T-53 | 73 |
-| R-32 (M) | Search and detail page | "du" on the public site and in `/konto` | T-20 | 61 |
-| R-33 (M) | Inquiries | Budget field; phone, date and budget in mail and CRM | T-48 | 62 |
-| R-34 (M) | Inquiries | One inquiry to up to 10 venues | T-49 | 74 |
-| R-35 (M) | Inquiries | No error page on a first request to `/merkliste` or `/konto` | T-50 | 63 |
-| R-36 (M) | Texts and editorial pages | Import of «Toni Texte» into the landing pages | T-23 | 75 |
-| R-37 (M) | Texts and editorial pages | Import of «Location-Zuordnung» | T-6 | 68 |
-| R-38 (S) | Texts and editorial pages | Guide template, `/ratgeber` | T-16 | 80 |
-| R-39 (S) | Texts and editorial pages | `/ueber-uns`, author page, author box | T-45 | 80 |
-| R-40 (S) | Texts and editorial pages | `/die-schoensten-hochzeitslocations` | T-17 | 81 |
-| R-41 (S) | Texts and editorial pages | The three missing venues | T-7 | 82 |
-| R-42 (S) | Location account | Manager maintains kinds, Lage, Stil, Apéro | T-34 | 86 |
-| R-43 (S) | Location account | "Gäste max." at the top | T-35 | 86 |
-| R-44 (S) | Location account | Saving does not lose input | T-36 | 86 |
-| R-45 (S) | Location account | Coordinates from the address through swisstopo; pin on a map | T-37 | 85 |
-| R-46 (S) | Location account | Station, motorway exit and airport computed | T-38 | 85 |
-| R-47 (S) | Location account | Canton follows postcode and town, locked for managers | T-39 | 85 |
-| R-48 (S) | Location account | Grouped lists; "Profil zu X % vollständig" | T-41 | 86 |
-| R-49 (S) | Location account | One-line help for Haupt-Art and Lage | T-42 | 86 |
-| R-50 (S) | Badge and partner page | `/backlink` with badge, form and embed code | T-47, T-34 | 84 |
-| R-51 (S) | Badge and partner page | Submissions in the back office, link check, `/partner` | T-47 | 84 |
-| R-52 (M) | Brand | The new logo replaces the old one everywhere | — (owner, 2026-12-12) | 87 |
+| R-53 | Already built, to close | Several regions at once: check and close | GH-20 | 88 |
+| R-54 | Badges and award (GH-22) | «Profi-Empfehlung» on cards, one line at 390 px | GH-22 | 88 |
+| R-55 | Badges and award (GH-22) | Award shown as «Experten-Tipp» | GH-22 | 88 |
+| R-56 | Redesign leftovers (GH-24) | Map switch «Nur Premium» / «Alle Locations», link from home | GH-24 | 91 |
+| R-57 | Redesign leftovers (GH-24) | Date and guests in the scroll-along card, handed to the inquiry form | GH-24 | 92 |
+| R-58 | Redesign leftovers (GH-24) | Landing page `/zentralschweiz` | GH-24 | 93 |
+| R-59 | Redesign leftovers (GH-24) | Photos on the home category tiles | GH-24 | 94 |
+| R-60 | Meta description of a venue (GH-44) | No "Meta-Beschreibung" under `/konto`; a save keeps the value | GH-44 | 89 |
+| R-61 | Meta description of a venue (GH-44) | Stored text wins, else the built sentence | GH-44 | 89 |
+| R-62 | Meta description of a venue (GH-44) | Pattern of the sentence and its parts | GH-44 | 89 |
+| R-63 | Meta description of a venue (GH-44) | 120 to 155 characters; fill up and shorten in order | GH-44 | 89 |
+| R-64 | Meta description of a venue (GH-44) | Singular names of the 13 kinds | GH-44 | 89 |
+| R-65 | Meta description of a venue (GH-44) | Same value in `og:description` and JSON-LD | GH-44 | 89 |
+| R-66 | Meta description of a venue (GH-44) | Fixed pattern, no language model | GH-44 | 89 |
+| R-67 | Fields of a location (GH-43) | Mindestens, Ideal für, Höchstens | GH-43 | 90 |
+| R-68 | Fields of a location (GH-43) | Eight food options, «Alles möglich» | GH-43 | 90 |
+| R-69 | Fields of a location (GH-43) | «Eigene Küche» | GH-43 | 90 |
+| R-70 | Fields of a location (GH-43) | Partner category «Mobiliar» | GH-43 | 90 |
+| R-71 | Fields of a location (GH-43) | «Hinweis ans Team» | GH-43 | 96 |
+| R-72 | Fields of a location (GH-43) | Salutation, free-text kind, further languages | GH-43 | 96 |
+| R-73 | Entering a location in `/konto` (GH-49) | Three chapters with intermediate pages and animated pictures | GH-49 | 97 |
+| R-74 | Entering a location in `/konto` (GH-49) | One question per screen | GH-49 | 97, 100 |
+| R-75 | Entering a location in `/konto` (GH-49) | Tiles for Art and Lage; chips for Trauung, Essen, Stil | GH-49 | 97, 100 |
+| R-76 | Entering a location in `/konto` (GH-49) | Fixed bottom bar with progress | GH-49 | 97 |
+| R-77 | Entering a location in `/konto` (GH-49) | «Speichern & beenden», resume at the screen left | GH-49 | 97 |
+| R-78 | Entering a location in `/konto` (GH-49) | Go on without filling in; checking on the Übersicht | GH-49 | 97, 104 |
+| R-79 | Entering a location in `/konto` (GH-49) | Proposed text, character counter | GH-49 | 100 |
+| R-80 | Entering a location in `/konto` (GH-49) | Guest screen and Essen screen | GH-49 | 97, 100 |
+| R-81 | Entering a location in `/konto` (GH-49) | Photo of the hosts | GH-49 | 96, 104 |
+| R-82 | Entering a location in `/konto` (GH-49) | Fotos screen: drop area, «Titelfoto», order by drag and buttons | GH-49 | 101 |
+| R-83 | Entering a location in `/konto` (GH-49) | Paket screen; Standard or Premium sends the request | GH-49 | 104 |
+| R-84 | Entering a location in `/konto` (GH-49) | The flow asks only what R-73 names | GH-49 | 100 |
+| R-85 | Entering a location in `/konto` (GH-49) | Old wizard gone; begun entries continue | GH-49 | 104 |
+| R-86 | Entering a location in `/konto` (GH-49) | 390 and 1440 px, keyboard, "du", works without JS | GH-49 | 97, 100, 101, 104 |
+| R-87 | Invitations and questionnaires: the common base (GH-38, GH-45) | Invitation with a personal link, 60 days, extend, lock, delete | GH-38 | 95 |
+| R-88 | Invitations and questionnaires: the common base (GH-38, GH-45) | `noindex`, not in the sitemap, no shared cache | GH-38 | 95 |
+| R-89 | Invitations and questionnaires: the common base (GH-38, GH-45) | «Link kopieren», «Einladung per E-Mail senden» | GH-38 | 95 |
+| R-90 | Invitations and questionnaires: the common base (GH-38, GH-45) | States and the list of invitations | GH-38 | 95 |
+| R-91 | Invitations and questionnaires: the common base (GH-38, GH-45) | Steps saved one by one; continue on any device; required fields | GH-38 | 98 |
+| R-92 | Invitations and questionnaires: the common base (GH-38, GH-45) | Photos, videos in pieces, link fields | GH-38 | 102, 105 |
+| R-93 | Invitations and questionnaires: the common base (GH-38, GH-45) | Files are not public; staff view and download | GH-38 | 102, 105 |
+| R-94 | Invitations and questionnaires: the common base (GH-38, GH-45) | Thank-you page, confirmation mail, notice to staff | GH-38 | 98 |
+| R-95 | Invitations and questionnaires: the common base (GH-38, GH-45) | Submission shown with its invitation | GH-38 | 98 |
+| R-96 | Invitations and questionnaires: the common base (GH-38, GH-45) | «Als Entwurf übernehmen» with a new or existing author | GH-38 | 106 |
+| R-97 | Invitations and questionnaires: the common base (GH-38, GH-45) | Retention | GH-38 | 107 |
+| R-98 | Invitations and questionnaires: the common base (GH-38, GH-45) | Upload limits per invitation | GH-38 | 102, 105 |
+| R-99 | Questionnaire for a Location-Empfehlung (GH-38) | Area «Einladungen», what creating one asks | GH-38 | 95 |
+| R-100 | Questionnaire for a Location-Empfehlung (GH-38) | Seven steps | GH-38 | 98 |
+| R-101 | Questionnaire for a Location-Empfehlung (GH-38) | Questions by profession; answers survive a change | GH-38 | 98 |
+| R-102 | Questionnaire for a Location-Empfehlung (GH-38) | Erfahrungsbericht as a draft | GH-38 | 106 |
+| R-103 | Topic list and questionnaire for Hochzeitstipps (GH-45) | Topic list with questions and state | GH-45 | 99 |
+| R-104 | Topic list and questionnaire for Hochzeitstipps (GH-45) | The 21 topics | GH-45 | 99 |
+| R-105 | Topic list and questionnaire for Hochzeitstipps (GH-45) | «Einladung erstellen» on a topic; the state follows | GH-45 | 99, 108 |
+| R-106 | Topic list and questionnaire for Hochzeitstipps (GH-45) | Four steps, two ways to write | GH-45 | 103 |
+| R-107 | Topic list and questionnaire for Hochzeitstipps (GH-45) | Hochzeitstipp as a draft | GH-45 | 108 |
+| R-108 | Answering the issues | A German comment per landed piece; close what is finished | all | every cycle (S26), CTO |
 
 ## Reference material
 
 - **Scope:** `docs/scope.md`. Product view today: `docs/product.md`.
-- **Workbook snapshots:** `docs/harness/workbook/<tab>.csv` (S23).
+- **Issues:** `docs/reference/issues/gh-<n>.md`, snapshots of 2026-12-31. Where the scope document and an issue differ, the scope document wins.
+- **Previews:** `docs/reference/previews/49-location-eintragen.html` (entry flow) and `38-fragebogen-location-empfehlung.html` (wording of every question, questions per profession). The issue wins over its preview. Never read one whole.
+- **Illustrations:** `docs/reference/illustrations/08-eintragen-animiert/` (the three chapter pictures, animated SVG, with `statisch/` and `webp/`), `01-lage`, `03-gebaeudearten` and the README there.
 - **What exists:** `CLAUDE.md` and `.claude/rules/module-<name>.md` (a module's file loads by itself when one of its files is read). Operations and runbooks: `docs/operations.md`. Content format: `docs/content-format.md`.
-- **Design:** `docs/reference/public/` (public boards, 390 and 1440 px), `docs/reference/admin/` (back office), the running styleguide page of the app.
-- **Logo:** `docs/reference/logo/HochzeitsLocation_{pos,neg}.{svg,png}`, the owner's files of 2026-12-06 (`pos` for light ground, `neg` for dark ground; SVG 210 × 56, paths only, in the brand colours `#ff0096` and `#484848`).
-- **Earlier plan:** `docs/rpi-cycles-v1.md`, by section only.
-- **swisstopo geocoder** (#85): the search service of `api3.geo.admin.ch`. The research of #85 verifies its terms and the open data sets for stations and motorway exits before anything is built on them.
+- **Design:** `docs/reference/public/` (public boards), `docs/reference/admin/` (back office), the running styleguide page of the app.
+- **Earlier plans:** `docs/rpi-cycles-v1.md`, `docs/rpi-cycles-v2.md`, by section only. Outcome files of #58–#87 in `docs/outcomes/`.
 
 ## W0 Foundations (no dependencies)
 
-The gates (`make lint`, `make test`) and the CI workflow exist since v1 #0, so cycles of W0 can land in any order.
-
-### 58. `ci-harness-shape`
-
-- Change `.github/workflows/ci.yaml` to the shape the harness reads after every landing, and nothing else in it: it runs on pushes to `main` and on pull requests and ignores `docs/harness/**`, `docs/rpi-cycles.md` and `docs/rpi-cycles-v1.md` in both, so a harness push starts no run; its concurrency group is the commit on `main` and the branch on a pull request, and only pull-request runs are cancelled by a newer one, so no landing's run is ever cancelled; it has a `workflow_dispatch` trigger whose runs are in a concurrency group of their own.
-- The job `checks` keeps installing the dependencies and running `make lint`, `make test` and `make perf-check`; the jobs `release` and `ops-lint` stay as they are. `deploy.yaml` and `backup.yaml` are not touched.
-- **Done when:** `make workflow-lint` passes; a push that changes only `docs/harness/` starts no run; a `workflow_dispatch` run on `main` is green.
+The gates (`make lint`, `make test`) and the CI workflow exist and have the shape the harness reads (#58), so cycles of W0 can land in any order.
+
+### 88. `badge-labels`
+
+- R-53: run the four statements of R-53 against the lane's stack (several `region[]`, a single `region`, the limit of 20, the checkboxes with one chip each) and name the tests that pin them. Build nothing for it.
+- R-54: `search/_card`, `search/landing/_card` and `search/_similar_venues` use a new key with «Profi-Empfehlung»; the profile keeps `badge.expert_recommended` with its rosette. The badge stays on one line at 390 px.
+- R-55: the label of `award.empfehlung` becomes «Experten-Tipp», and with it every place that prints the award's name (profile, package badge and select in the back office, CRM timeline sentence). No value, enum case or migration changes.
+- **Done when:** a card of a venue with a published Erfahrungsbericht shows «Profi-Empfehlung» and does not wrap at 390 px; the profile of a venue with the award shows «Experten-Tipp»; no test or template still expects the text "Empfehlung" for the award; the comment files for GH-20 and GH-22 exist.
+
+### 89. `meta-description`
+
+- Build S28: the sentence of R-62 with the table of its parts, the length rules of R-63, the precedence of R-61.
+- The read model of S28 in `Venues` for the facts `VenueDetail` lacks; `Seo\ValueObject\VenueFacts` takes the result. JSON-LD gets the fitted value (it is uncut today).
+- Catalogue keys: 13 singular kinds, six Lage phrases, a phrase for each region with `stated = true` that "am {Name}" does not fit.
+- R-60: `/konto` shows no "Meta-Beschreibung", neither in the editor's texts card nor in the wizard's step `texte`; the back office keeps the field. A save from `/konto` leaves the stored value as it is.
+- Unit tests: every row of R-62's table with the fact present and missing, the example sentence, each shortening step of R-63 in order, the fill-up below 120, a cut that never splits a word.
+- **Done when:** a demo venue without a stored text has a description of 120 to 155 characters, identical in `<meta name="description">`, `og:description` and JSON-LD; one with a stored text shows that text; a `/konto` save does not clear it; the issue comment names the catalogue keys.
+
+### 90. `venue-capacity-food`
+
+- Build the rows of S27 marked #90: the ideal range with its checks, the eight `dining` codes, `infrastructure.own_kitchen`, the partner category `furniture`.
+- Back office: the ideal range beside minimum and maximum. `/konto`: the capacity card asks «Mindestens», «Ideal für» (two numbers) and «Höchstens». Both refuse what R-67 refuses, with a sentence.
+- «Alles möglich» as a button beside the Essen chips in both editors, as a small script; without JS the chips are ticked one by one.
+- Profile: «Ideal für 60 bis 90 Gäste» beside the capacity, and in the Markdown twin. The new terms appear with their groups as the existing ones do.
+- Content format, schema, import, `VenueFactory`, `DemoStory`, `FormAreas` and its fixture: every new field and code.
+- No new code enters `SearchCriteria::FILTER_CODES` or `FilterSet`.
+- **Done when:** a venue saves 30 / 60–90 / 150 in both editors and the profile shows the range; an ideal range of 100–90 or of 10–200 with a maximum of 150 is refused in the form and by the database; the eight options and «Eigene Küche» can be ticked and show on the profile; a Mobiliar partner can be added; an import of a content file without the new fields changes nothing.
+
+### 91. `map-premium`
+
+- `/in-meiner-naehe?package=premium` shows only Premium venues, as pins and in the list below; without the parameter, or with any other value, all venues, as today. The parameter survives a place search on the page.
+- A switch «Nur Premium» / «Alle Locations» on the page: two real links, the current one marked. It works without JS.
+- With the parameter the page is `noindex,follow`; the canonical stays the bare address.
+- The home page gets one link to the Premium view. The home page loads no Google Maps.
+- `near-me.js` stays under its 4096 bytes.
+- **Done when:** on the demo data the Premium view shows fewer pins than the full view and only Premium venues in the list; the switch changes the address; the home link opens the Premium view; the budget tests pass.
+
+### 92. `inquiry-prefill`
+
+- The scroll-along card (`templates/venues/detail/_actions.html.twig`) gets two optional fields, date and number of guests, in the sticky card from the `lg` breakpoint up. The bottom bar on a phone stays as it is: it has no room for fields.
+- The venue page is cached and renders the same for everyone, so the hand-over is a small script: the card's button copies both values into the inquiry form's `eventDate` and `guests` and jumps to `#anfrage`. Without JS the two fields are not shown and the card is as today.
+- A venue without an inquiry form shows no fields.
+- **Done when:** at 1440 px a date and "80" typed in the card stand in the inquiry form after the button; the page's JS stays within S11; `PublicCacheHeadersTest` still passes for the venue page.
+
+### 93. `zentralschweiz`
+
+- A region `zentralschweiz`, type `hub`, rule cantons LU, UR, SZ, OW, NW, ZG, and its landing page row (type `region`, indexable), by a new migration; `data/geo/regions/seed.json`, `data/landing/seed.json` and the two seed tests follow (S23).
+- `regions.aliases` (S20) with "Innerschweiz" for this region; the suggestion query of the home search matches aliases as it matches names.
+- `/zentralschweiz` and `/vierwaldstaettersee` show each other under "Verwandte Seiten". Research finds the smallest way (the pages' `parent_id`, if the hub lists and breadcrumbs stay as they are).
+- No venue that has a primary region today gets another one through the new region. Research reads the tie-break of S20 and, if it would move one, the cycle changes the proposal so that it does not; a test pins the demo venue in Kriens.
+- A runbook section in `docs/operations.md`: `venue_regions` fills at the next deploy through `RecomputeVenueRegions`, with a count query for the venues whose primary region changed.
+- **Done when:** `/zentralschweiz` answers 200 and lists a demo venue from Luzern and one from Zug; the sitemap holds it; the home search suggests it for "Zentralschweiz" and for "Innerschweiz"; each of the two pages links to the other; the Kriens venue keeps its primary region.
+
+### 94. `home-tile-photos`
+
+- Each of the 13 category tiles of the home page can show a photo instead of its illustration. Which photo is configuration: one entry per kind, pointing at a venue photo the way the home hero does (`HomeHeroQuery`, by file hash, published venues only). A kind without an entry, or whose photo is gone, keeps its illustration.
+- The photo is delivered in the tile's size through `venue_picture` with fitting widths, lazy, with an empty alt text beside the tile's label.
+- G18: fill the configuration as the gate says.
+- The home page stays within `HomeHtmlBudgetTest` and the Lighthouse figures of S11.
+- **Done when:** with an entry for a demo venue's photo that tile shows the photo in AVIF, WebP and JPEG; a tile without an entry shows its illustration; the issue comment lists kind, venue and photo for each entry and says how to change one.
+
+### 95. `invitations`
+
+- The module `Contributions` (S2, S30): `MODULES`, the boundary rules, the Doctrine mapping, the catalogue `contributions`, `.claude/rules/module-contributions.md`, the module rows in `CLAUDE.md`, and a phpat probe test as the other modules have.
+- `contribution_invitations` with the entity, its states and `InvitationStateChanged` (S30). Commands: create, extend, lock, delete, send by e-mail.
+- Back office «Einladungen» (`/admin/einladungen`), reached from «Location-Empfehlungen» through the navigation extension point: the list of R-90 (name, piece, state, last activity; per row copy link, lock, delete) and the form of R-99 (name required; e-mail, profession, location from the venue list, note).
+- After creating: the screen of one invitation with the link, «Link kopieren» (a small script; the link is also plain text to select) and, when an e-mail address is stored, «Einladung per E-Mail senden» (mail in "du" with the link). The screen includes one partial per panel (hotspot table); this cycle builds the panel with the invitation's own data.
+- Public: `/einladung/{token}` greets with the name («Hallo Anna»), says what is asked, and sets the state `opened`. Unknown, locked and expired tokens get the short page of S30. Headers of S10; the routes are in no sitemap.
+- `ContributionsStory` with invitations in each state and one fixed demo token, so that `make lighthouse` and `make validate-html` can open the page.
+- **Done when:** F-3 of the scope works on the lane's stack; the list shows the state `open`, and `opened` after the link was visited; a locked and an expired link answer 404 with the short page; the invitation mail is in Mailpit; `PublicPagesStartNoSessionTest` covers the new page; `make phpstan` fails when `Search` uses a class of `Contributions` (probe).
+
+## W1 Fields, flow shell, questionnaire
+
+### 96. `venue-contact-extras`
+
+- Build the rows of S27 marked #96: `team_note`, `contact_salutation`, `custom_kind`, `languages_other`, the hosts' photo.
+- Back office and `/konto` editor: each field on the card it belongs to (contact, terms, wedding). «Hinweis ans Team» can be written only in `/konto`; staff read it on the venue and in the review of a new location (`/admin/pruefung`).
+- The hosts' photo: upload, replace and remove in both editors (JPEG, PNG, WebP, the limits of a venue photo); the profile shows it beside the contact for every package.
+- Profile: `custom_kind` in place of «Besondere Location» in the head and the facts; the further languages after the fixed ones. Cards, filters and the meta description keep the fixed kind.
+- Content format, schema, import, `VenueFactory`, `DemoStory`.
+- **Done when:** each field saves in both editors and survives an import; `team_note` appears in no public response (a test greps the profile and its Markdown twin); a `custom_kind` on a venue of another Haupt-Art is refused; the profile of a demo venue shows the hosts' photo.
+
+### 97. `entry-flow-base`
+
+- Build the shell of S29: `EntryScreen`, the flow's controller and layout (question, one grey sentence, the fixed bottom bar with «Zurück» and «Weiter», the progress bar in three segments, «Speichern & beenden» at the top right), the chapter pages with the animated SVG of `08-eintragen-animiert` (still under `prefers-reduced-motion`).
+- `portal_entry_drafts` and `portal_submissions.current_screen`, with resume: `/konto` lists a begun entry with "Weiter eintragen", which opens the screen it was left on.
+- Chapter 1: Art and Lage as tiles with line icons (radio inputs, so they work with the keyboard and without JS), Name und Adresse, Gästezahlen und Nutzung with «Mindestens», «Ideal für», «Höchstens». The venue is created at the end of the chapter as S29 says.
+- «Weiter» and «Speichern & beenden» both save; both work without JS. Every screen can be left empty, with the one exception of S29.
+- After chapter 1 the flow hands over to the old wizard (S29). "Neue Location eintragen" starts the new flow.
+- **Done when:** a manager goes through chapter 1 at 390 px with the keyboard alone and lands in the old wizard at its first gap with every value in place; «Speichern & beenden» on the Lage screen and "Weiter eintragen" open the Lage screen with the Art chosen before; leaving the chapter without a name leads back to the name screen; an eleventh unfinished entry is refused.
+
+### 98. `questionnaire-expert`
+
+- The engine of S30 and `contribution_submissions`: steps rendered from a definition, each step saved on «Weiter», resume at the current step on any device, required fields marked with * and enforced when leaving a step forwards, «Zurück» without loss. States `started` and `submitted` through the invitation.
+- The definition for a Location-Empfehlung: the seven steps of R-100 with the wording of the preview, the profession questions of step 5, the prefill from the invitation (name, profession, location). The location is chosen from the published venues, with free text as the way out.
+- Step 6 holds the link fields (several, YouTube, Vimeo, WeTransfer, Dropbox) and the name for the photo credit in `_uploads.html.twig`; the author photo of step 1 and the uploads come with #102.
+- Sending: the thank-you page, the confirmation mail to the person, the notice to staff (`site.contact_email`). After that the link shows only the thank-you page.
+- Back office: the panel `_submission` on the invitation screen shows every answer under its question, also those of a profession no longer chosen.
+- The privacy line on step 1 and the sentence in `/datenschutz` (S30).
+- **Done when:** F-4 of the scope works without its uploads: steps 1 to 4 on one device, the same link on another opens step 5 with the DJ questions; a missing required field holds the step; changing the profession and back keeps the first answers; both mails are in Mailpit; staff read the submission; the questionnaire pages pass `make lighthouse` and `make validate-html`.
+
+### 99. `guide-topics`
 
-### 59. `venue-kinds`
-
-- Build S18: `venues.main_kind`, the term groups `kind` and `style`, `setting.forest`, `venues.apero_location`, with enums, catalogue labels, constraints and the `Venues` commands that write them.
-- Re-key every venue from its old `building` terms to a Haupt-Art and weitere Arten by «Kategorien-Mapping», in a migration with a `down()`; a venue the mapping does not cover gets `special` and appears in the runbook's count query. Then remove the group `building` everywhere: terms, forms, filter, card tags, detail page, content format, demo data, catalogue keys.
-- Back-office venue editor: Haupt-Art (required), weitere Arten (at most three, not the Haupt-Art), Lage, Stil, Apéro-Location. `/konto` gets them through the shared forms; their wording and order there is #86's.
-- Search: parameters `kind[]` and `style[]` in `SearchCriteria`, the kind filter in place of the building filter, the six Lage values. The card and the detail page show the Haupt-Art and Stil.
-- The old building landing pages keep answering until #66 replaces them: map their definitions to the new kinds with the least change that keeps `make test` green.
-- **Done when:** no `building` code is left in `src/`, `templates/`, `translations/` or the schema; a venue cannot be published without a Haupt-Art or saved with four weitere Arten; `/locations`-style filtering by kind and Stil works on the demo data; the runbook section with its count query is in `docs/operations.md`.
-
-### 60. `regions`
-
-- Build S20: `regions` in `Geo` with the rule and a matcher (`Geo` read model: the regions for a canton, a town and coordinates), `venue_regions` in `Venues` with the handler that writes it and a console command that recomputes every venue.
-- Seed the regions of «Seitenstruktur» (Region (Hub) and Teilgebiet with a URL, Liechtenstein included) by migration, with parent, main keyword, `is_lake`, `stated` and rule. Lake, river and district rules are town lists compiled from the official municipality lists; a circle rule names its town and radius as the tab does.
-- `Shared\Routing\ReservedPaths` (S5), and the region slug check that uses it.
-- Back-office venue editor: a card "Regionen" that shows the venue's regions with their source, lets staff state a See / Gegend (regions with `stated`), and set and lock the primary region.
-- R-6: a console report of published venues without a town, without coordinates, or with coordinates outside their canton; missing coordinates are filled from postcode and town with the existing town locator.
-- **Done when:** the demo venue in Kriens is in the regions `vierwaldstaettersee` and `luzern`, and the one in Liechtenstein in `liechtenstein`; changing a rule and recomputing moves venues; a stated region survives a recomputation; a region cannot take the slug `konto`; the report lists a venue whose pin lies in another canton.
-
-### 61. `du-tone`
-
-- Rewrite every text that addresses a couple or a manager from "Sie" to "du": the catalogues `messages`, `search`, `venues`, `favorites`, `inquiries`, `portal`, `seo`, `shared`, `stats` (the part shown in `/konto`), `validators`, `styleguide`, and every e-mail to couples and managers (G10). The back office (`admin`, `cms`, `crm`) keeps its wording.
-- Swiss spelling stays ("ss"). Meaning, keys and placeholders do not change; only the wording.
-- A test fails on "Sie", "Ihr", "Ihre", "Ihnen" as a form of address in those catalogues and mail templates, with an allow-list for real third-person uses.
-- **Done when:** that test is green; the home page, a list, a venue, the Merkliste, the inquiry form with its mails, and `/konto` from registration to the editor read "du" throughout.
-
-### 62. `inquiry-budget`
-
-- `inquiries.budget` (nullable code: `under_120`, `120_200`, `over_200`, `open`), the optional select on the inquiry form (G6), the value in the stored payload.
-- The e-mail to the venue, the copy to the couple and the Anfrage in the CRM show phone, date and budget whenever they were given, whatever the venue's package.
-- **Done when:** an inquiry with a budget arrives in Mailpit with phone, date and budget, and the CRM's Anfrage shows the three; an inquiry without them shows none.
-
-### 63. `first-request-errors`
-
-- Find why `/merkliste` (right after "Location merken") and `/konto` showed the error page on a first request on 2026-11-08, and name the cause in the outcome file. The suspect is the Neon database waking up: reproduce it with a database that refuses or delays the first connection.
-- Fix it where it happens: one retry of the first connection, or a page that needs no database on that path. No retry loop around every query.
-- **Done when:** an application test that makes the first connection attempt fail still gets a 200 for `/merkliste` and for the `/konto` login page; the cause and the evidence are written down. If the cause cannot be reproduced locally, the outcome file says so and gives the owner one check to run on production.
-
-### 64. `url-move`
-
-- Move the venue routes to `/location/{slug}` (with `/anfrage`, `/telefon`, `.md`) and the near-me page to `/in-meiner-naehe`, keeping every route name (S5).
-- One 301 from each old path to the new one, as routes with tests, the old slug history included: an old slug under the old path reaches the current slug under the new path in one hop.
-- Follow the paths wherever they are written and not generated: `robots.txt`, `llms.txt`, the sitemap, JSON-LD, mails, cache purge and warm-up scripts, the stats page keys, tests.
-- R-22: prove with `make deploy-test` that `www` and `http` reach the canonical address in one hop, and that every canonical link and sitemap entry is without `www`.
-- The list and landing URLs are #66's.
-- **Done when:** `/hochzeitslocation/<slug>` and `/hochzeitslocation-in-meiner-naehe` answer one 301 to pages that answer 200; no old path is generated anywhere; `make deploy-test` passes.
-
-### 87. `logo`
-
-- Replace `assets/images/logo-hzl.png` by the new logo (Reference material) wherever the old one is shown: the header and the footer of the public site, the mail layout, and every other place that names the file (`/konto`, the back-office login and shell, the styleguide). The SVG on the site, `pos` on light ground and `neg` on dark ground; a PNG export of the same logo in mails, because mail clients do not show SVG.
-- The new logo is less wide for its height (3.8 : 1, the old one 4.5 : 1): keep the displayed height, set `width` and `height` to the new ratio, and check that the header does not shift at 390 px and 1440 px (CLS budget, S11).
-- The alt text and the link to the home page stay. The favicon stays as it is unless the logo holds a mark that reads at 16 px; say which in the outcome file. Delete the old file once nothing names it.
-- Of `templates/layout/*` this cycle changes the logo lines only (hotspot table).
-- **Done when:** no template, style or test names `logo-hzl.png`; the header, the footer, a mail in Mailpit and the `/konto` login show the new logo, sharp at 2× density; `make perf-check` and Lighthouse on the home page hold.
-
-## W1 Packages and pages
-
-### 65. `packages`
-
-- Build S19: `venues.package`, `venues.award`, `package_rank`, the enums with the methods of R-8's table (unit-tested against that table), the command that sets package and award, and the data migration with its runbook count.
-- Remove the tier everywhere: `Tier`, `tier_rank`, `ChangeVenueTier`, forms, read models, the content format, demo data, catalogue keys. `crm_deals.tier` becomes `package`.
-- Ranking by S6 in every list. The card and the detail page show a Premium badge, and the award's badge when the venue has one.
-- Back office: staff set package and award on the venue; the CRM's deal sells a package. G15: the invoice task moves from the first publication to the change to a paid package.
-- Demo data: venues of all three packages, with and without an award.
-- From #59's review, in `docs/operations.md`: a count row in "Venue kinds (#59)" for venues that lose a fourth kind or a non-main `special` term; the sentence on `down()` says that codes that became `special` come back only when they were the main term; the two places that name only #55 and #56 as non-additive migrations name #59's second migration and this cycle's too.
-- From #62: a test that no package hides phone, date or budget on the inquiry form (S19). From #67: if it has landed when this cycle is implemented, its enum `RequestedPackage` is replaced by `Package`; if not, that goes under "Carried forward".
-- **Done when:** no tier is left in `src/`, `templates/`, `translations/` or the schema; a list on the demo data shows Premium, then Standard, then Gratis, shuffled per day inside each; setting a venue to Standard in the back office writes the audit entry and the task of G15.
-
-### 66. `landing-pages`
-
-- Build S21: the table, the seed migration from «Seitenstruktur», the read models, and the routes `/{slug}` and `/{region}/hochzeitssaal` as the last public routes; the slug check with `ReservedPaths`.
-- The template of R-17, in its order: breadcrumb, H1, introduction, every matching venue, sections, FAQ with `FAQPage` structured data, "Verwandte Seiten" (a region's areas and neighbours, fitting kinds). Title and description from the page's fields, with the fallbacks and the placeholder of R-24.
-- The selection: a region page by `venue_regions`, a kind or modifier page by its criteria (as column K of the tab says: `/hochzeitssaal` is kind `hall` with at least 80 guests, `/am-see` is Lage `lake`, `/guenstig` is price level `moderate`, and so on), a combination by both. Add what `SearchCriteria` lacks for these rules, with a `region` parameter.
-- The full list moves to `/locations`. R-23 for every list: the `noindex,follow` rules, no canonical from a filtered URL, pagination as links.
-- Remove v1's canton, town and building pages with their content-block keys and back-office screens. Carry a canton page's existing texts over to the region page whose rule is exactly that canton; report the others in the runbook.
-- R-21 for the old list and landing URLs: `/hochzeitslocations` → `/locations`; `/hochzeitslocations/<canton>` → the region of «Redirect-Map»; an old kind → its new page (G5); a town page → `/locations` with the place filter.
-- The sitemap lists every indexable landing page and none of the old URLs, and leaves an extension point for later page types. If #67 has landed, `/fuer-locations` goes into the sitemap and `llms.txt`; if not, that goes under "Carried forward".
-- From #59 and #64: #59 took the kinds' slugs from «Kategorien-Mapping» column F, and six of the 13 kinds have no row in «Seitenstruktur» (G5: no page); the 39 old building slugs answer 404 since #59 and get their one 301 here (D-008); a filtered URL still names the kind page as canonical and loses that here (S5). `NoOldPathLiteralTest` checks the exact literal only and does not scan `admin-ui/src`, `tests/Load`, `Makefile` or `.github`: extend it.
-- **Done when:** every row of «Seitenstruktur» with a concrete URL of type Region (Hub), Teilgebiet, Art, Modifier or Kombi answers 200 with a title and an H1; the demo venue in Kriens is listed on `/vierwaldstaettersee` and `/luzern`; `/hochzeitssaal` lists only halls for 80 guests or more; the region link in a venue page's breadcrumb (#69, once it has landed) opens that region's page; a page with two venues carries `noindex,follow`; each old URL answers one 301; the list HTML budget holds on the largest page.
-
-### 67. `price-page`
-
-- `/fuer-locations` in `Portal`, outside its firewall and cacheable (S10): the three packages side by side with prices "zzgl. MWST" and their contents, then the blog post, the founding offer, the contract terms, the trial, the advance discount and a short FAQ, as R-10 lists them (G9).
-- Every text is a staff-editable text block, with the default wording in the catalogue, so the page is complete before anyone edits it.
-- Three buttons: "Gratis eintragen" to the registration, "Eintrag übernehmen" to the access request, "Standard/Premium anfragen" to a contact form on the page (S22): name, location, e-mail, phone, package, message.
-- A sent request goes to staff by e-mail, and `Portal` publishes an event. `Crm` listens: it finds the Location by its venue or e-mail address or creates one without an Eintrag, and adds a timeline entry of the new type `package_request` and a task.
-- "Location eintragen" in the header, the phone menu and the footer leads to `/fuer-locations`.
-- **Done when:** the page shows three packages with prices and the three buttons; a sent request arrives in Mailpit and is on a Location's timeline in the CRM with a task; changing a text block in the back office changes the page.
-
-### 68. `venue-classification`
-
-- `app:venues:import-classification <file.csv>` (S23): sets Haupt-Art, weitere Arten, Lage and Stil from «Location-Zuordnung» columns E–H, matched by slug (column B) or new URL (column O), through the commands of #59. It reports every row it could not match and every value it does not know.
-- Where a venue still carries only the old free-text "Region" and no town, the import leaves canton and town to the report of #60 and prints the venue.
-- The system rule of R-2: a venue that belongs to a region with `is_lake` gets `setting.lake`; the rule runs with the region assignment, so it also holds for later venues.
-- A runbook section for the owner's production run, with the dry run first.
-- **Done when:** a second run on the same file changes nothing; the fixture's unmatched row is reported and the exit code is 0; a demo venue stated at a lake has `lake`.
-
-### 69. `detail-head`
-
-- R-29's head of the venue page: the title "<Name> – Hochzeitslocation in <Ort> (<Kanton>)" with a fallback when the town is missing, the name as H1, the breadcrumb Home → primary region → venue (to the full list when the venue has no region), and the same trail as `BreadcrumbList`. The region's link is its address `/<slug>` (S5); #66, in the same wave, builds the page behind it.
-- Structured data: `EventVenue`/`LocalBusiness` as today, plus `FAQPage` with the 8 standard questions of «FAQ», category "Location-Profil". Each answer is built from the venue's data fields; a question whose field is empty is left out. The same questions and answers are visible on the page.
-- This cycle changes the head and the FAQ block only. What a package shows or hides is #71's.
-- S18: the head names the venue's Haupt-Art, one label at the H1 (where the page shows it since #59, or in that place). The primary region is `venue_regions.is_primary`; `VenueRegionsData::from()` sets the primary only when it is locked, and after staff state a See / Gegend the old primary stays until the next recomputation (#60's outcome file).
-- **Done when:** a demo venue's title, H1 and breadcrumb are as above and the breadcrumb names the primary region with the address `/<slug>`; the structured data validates and holds only questions with an answer.
-
-## W2 Profile, search, inquiries
-
-### 70. `venue-form-prices`
-
-- R-12 storage and forms: Saalmiete from–to, Menü ab per guest, Mindestumsatz (Rappen, S24); `venue_wedding_packages` (title, price, per guest or flat, content, minimum guests, position). Preisniveau is computed from "Menü ab per guest" with the bands of «FAQ» (under CHF 120 `moderate`, CHF 120–200 `medium`, over CHF 200 `exclusive`); without a price the hand-set value stays.
-- R-13 storage and forms: the three answers ("Was ist bei euch einzigartig?", "Wo ist der schönste Fotospot?", "Euer Tipp für Paare"), a video link (YouTube or Vimeo only), `venue_partners` (category of «Ausstattung» area 13, name, website, position).
-- Cards in the back-office editor, which `/konto` shares; the commands; the content format; demo data.
-- The editor says what the venue's package hides (S19) and never refuses to store it.
-- Nothing of this is shown on the public profile yet: that is #77's.
-- **Done when:** staff and a manager can enter and change every field; a price moves the Preisniveau; a venue without a price keeps its hand-set level; a video link from another host is refused.
-
-### 71. `profile-by-package`
-
-- Apply S19 to everything the profile shows today: photos (1, 25, all, in the venue's order, cover first; the same limit for the photos of a list card), phone, e-mail, website and Instagram (the website link without `nofollow` from Standard on), rooms, PDFs (3 from Standard, all for Premium), "Häufige Fragen", Google stars, "Ähnliche Locations" (Gratis only), and the existing fields «Ausstattung» marks "Standard".
-- Every rule is a call to `Package`. The read model stops loading what the page will not show, so a hidden phone number is not in the HTML, the JSON-LD, the `.md` view or the phone-reveal endpoint.
-- The inquiry form stays on every profile.
-- **Done when:** one demo venue each as Gratis, Standard and Premium shows what R-8's table says; changing the package in the back office changes the profile after the purge; an application test proves a Gratis profile's HTML and JSON-LD hold no phone, e-mail or website.
-
-### 72. `home-search`
-
-- The home search with three inputs: "Wo?" with suggestions, a select of the 10 kinds R-28 names, the guest bands.
-- Suggestions come from one JSON endpoint: regions (hubs, areas, lakes), towns and postcodes, in that order, with typo and umlaut tolerance as the place search has today. Without JS the field is a plain text input and the form opens `/locations` with the text as search.
-- Choosing a region opens its landing page, with the kind as a filter when one is chosen and a combination page when that exists. Choosing a town or postcode opens `/locations` within the default radius.
-- JS budget: the home page stays under 15 KB gzip of our own scripts; the script for the field is its own module and loads on the home page only.
-- **Done when:** typing "Vierwald" offers "Vierwaldstättersee" and choosing it opens `/vierwaldstaettersee`; "6010" opens the list around Kriens; the form works with JS off; `make perf-check` passes.
-
-### 73. `map-pins`
-
-- On every map that shows pins (today the near-me map): the popup shows the venue's cover photo in the 360 px variant of our own images, then name and town, and the whole popup is one link to the venue.
-- Pins by package (G7): Gratis grey, Standard today's pin, Premium in the accent colour, 1.25 times the size and above the others.
-- The map's data carries the package and the photo's URL and nothing a package hides.
-- **Done when:** the near-me map on the demo data shows the three kinds of pins; a Premium pin is drawn over a Standard pin at the same place; a popup shows the photo and opens the venue; the page's budget, apart from Google's script, holds.
-
-### 74. `multi-inquiry`
-
-- `/anfrage` (S22): one form for up to 10 venues, with the fields of the single inquiry (date, guests, budget, message, contact) and the list of chosen venues, each of which can be unticked.
-- Two ways in: "Alle anfragen" on `/merkliste`, and a checkbox on each card of a list with one button "Ausgewählte anfragen". Both work without JS as plain forms.
-- Sending stores one inquiry per venue with a common `batch_id` and sends each venue its own e-mail with the same details, through the existing inquiry command, so mails, retention and the CRM's Anfragen work unchanged. The couple gets one confirmation that names the venues.
-- More than 10 venues, an unpublished venue or an unknown number is refused with a message, never silently dropped. The rate limiter counts a batch once.
-- **Done when:** a request to three demo venues produces three e-mails to venues, one to the couple and three Anfragen in the CRM; an eleventh venue is refused; `/merkliste` keeps its `no-store` and the list pages stay cacheable.
-
-### 75. `text-import`
-
-- `app:cms:import-page-texts <file.csv>` (S23): writes «Toni Texte» into `landing_pages`, keyed by the URL in column E: K title, M meta description, O H1, P introduction, Q/R, S/T and U/V the sections, W the FAQ. Only rows with the status "fertig".
-- It goes through the `Cms` command that the back office uses, so the stale check, the audit entry and the cache purge apply. A later delivery overwrites the earlier text; a row for an unknown URL is reported.
-- The FAQ cell's format is read from the snapshot; a cell the parser cannot split is reported and the page's other fields are still written.
-- A runbook section for the owner's production run.
-- **Done when:** a fixture with one "fertig" and one unfinished row writes one page; a second run changes nothing; the page shows title, H1, introduction, sections and FAQ, and its Markdown links are links.
-
-### 76. `landing-admin`
-
-- Back-office screens for landing pages, in place of the ones #66 removed: a list (type, slug, venue count, indexable, last change) and an editor for slug, main keyword, indexable, title, meta description, H1, introduction, up to three sections and the FAQ, with the search-result preview that exists.
-- Screens for regions: name, slug, type, parent, `is_lake`, `stated`, and the rule (cantons, towns, circles). Saving a rule recomputes the venues' regions.
-- A slug that is reserved or taken is refused in the form and in the handler (R-20). Changing a slug keeps the old address as a 301.
-- `Shared\Routing\ReservedPaths` (#60) knows the routes but not the directories under `public/` (`media`, `assets`, `admin-build`): a slug equal to one of them is refused as well.
-- **Done when:** staff can create a region with a circle rule, see its venues, give it a landing page and open that page; the slug `admin` is refused; an edit by the import between load and save is reported as stale.
-
-## W3 Last Must
-
-### 77. `profile-prices-content`
-
-- Show on the public profile what #70 stores, under S19: prices in CHF and the Preisniveau, the Hochzeitspakete (one for Standard, all and highlighted for Premium), the partner service providers (3 for Standard, all for Premium), the video link for Premium as a link or a click-to-load frame that loads nothing from the host before the click, and the three answers as their own block for every package.
-- Add the prices to the structured data where schema.org has a field for them.
-- **Done when:** the three demo venues show what R-8's table says for prices, packages, partners and video; a Gratis profile's HTML holds none of them; nothing is requested from a video host on page load.
-
-### 78. `filter-set`
-
-- R-16: the list's filters are exactly the fields with "ja" in column E of «Ausstattung» that exist in the data model after #70, with the label column E gives where it gives one ("freie Trauung möglich", "open end", "exklusiv", "eigener Caterer erlaubt", "mit Übernachtung", "kinderfreundlich", "günstig", the budget filter on "Menü ab per guest").
-- Remove every other filter with its parameter; an old URL with a removed parameter still answers 200 and ignores it.
-- The outcome file lists the "ja" fields that do not exist yet; #79 adds their filters with the fields.
-- **Done when:** a test compares the filter list with a fixture copy of column E; each remaining filter narrows the demo list; the list page's HTML and JS budgets hold.
-
-## W4–W7 Should (after the demo)
-
-### 79. `form-ausstattung`
-
-- R-14: add every field of «Ausstattung» that is still missing, in its 15 areas, with its type and values, the internal fields Firmenname and Rechnungsadresse included; rename what the tab renames. Fields marked "Standard" follow `Package::showsStandardFields()` on the profile.
-- Add the filters for the new fields with "ja" in column E (R-16).
-- **Done when:** a test compares the editor's fields, area by area, with a fixture copy of the tab; the content format and demo data hold the new fields.
-
-### 80. `guides`
-
-- R-38: `guides` and `authors` (S21), the template at `/ratgeber/<slug>` (title, description, H1, Markdown with H2 and H3, an optional venue list by a stored filter, FAQ, author, date), the index `/ratgeber`, and the back-office screens.
-- R-39: `/ueber-uns` as an editable page, `/ratgeber/autor/<slug>`, the author box on every guide, `Person` and `Organization` structured data.
-- Guides and the two pages are in the sitemap through #66's extension point.
-- **Done when:** staff create a guide with a venue list "Freie Trauung möglich" and it is live at its URL with author box and valid structured data.
-
-### 81. `curated-list`
-
-- R-40: `/die-schoensten-hochzeitslocations`, a hand-picked, hand-ordered list (`curated_list_entries`: venue, position, text), maintained in the back office; not a filter result.
-- R-27: `/agb` as an editable text page beside `/impressum` and `/datenschutz`, with a placeholder until Toni's text arrives, linked in the footer.
-- **Done when:** staff order three venues with a text each and the page shows them in that order; `/agb` answers 200.
-
-### 82. `missing-venues`
-
-- R-41, in the main checkout's git-ignored content only: check whether Klostergarten Rheinau, Lenkerhof Gourmet Spa Resort and SILO Rooftop Basel exist under another slug (G11); for each that does not, write its content folder from the owner's export in the format of `docs/content-format.md`.
-- A runbook section: the import on production, dry run first. Nothing of the content is committed.
-- **Done when:** the local import's dry run creates exactly the missing ones; the outcome file names what was found for each of the three.
-
-### 83. `form-cleanup`
-
-- R-15: remove every field of the block "Gestrichen" and treat its data as the column "Bestehende Daten" says: delete, re-key, merge. Afterwards Grill, Party, Mobiliar, Catering and Parkplätze each exist once.
-- Each data step has its count query in the runbook, and the owner's backup before the deploy is named there.
-- From #79 (D-038): #83 also owns every change to stored data of «Ausstattung» rows 14, 16, 17 (merge, incl. `capacity_seated`), 20, 33, 39, 41, 45, 46, 54, 60, 80, 96, and reconciles the venue's legal name with the CRM's. #79's research artifact lists them per row. It also takes #79's `PENDING` list (extra codes the area test found) and adds the reverse check: no editor field without a row in the tab.
-- **Done when:** a test proves none of the struck fields or codes exists; the migration carries a fixture venue's old values to the new fields as the tab says.
-
-### 84. `badge-partner`
-
-- R-50: `/backlink` in `Portal`, public and cacheable: the badge as SVG and PNG, light and dark, and the form (S22) with logo, name, website, e-mail, category, region. After sending, the embed code; the same code for a manager's venue in `/konto`.
-- R-51: `partner_submissions` with the status "eingereicht"; a nightly job that fetches the stated website once, with a timeout and no redirects to private addresses, and records "Link gefunden" or "nicht gefunden" and the time; a back-office queue to approve or reject; `/partner`, grouped by category, with approved partners only.
-- The uploaded logo goes through the image pipeline (S9); an SVG upload is refused.
-- **Done when:** a submission appears in the queue, the job records the link state against a test server, an approval puts the partner on `/partner`, and nothing appears there without one.
-
-### 85. `geo-auto`
-
-- R-45: coordinates from street, postcode and town through the swisstopo geocoder, on saving the address; the manager moves the pin on a map; latitude and longitude as numbers only for staff.
-- R-46: `transport_points` (stations, motorway exits, airports) loaded from open data by a console import; the nearest of each with its distance is computed from the coordinates; a manager can correct a value.
-- R-47: the canton follows postcode and town and is read-only for a manager.
-- **Done when:** saving a demo address sets pin and canton; the three distances appear with names; a manager's correction survives the next save.
-
-### 86. `konto-form`
-
-- R-42, R-43, R-49: the manager's form shows Haupt-Art, weitere Arten, Lage, Stil and Apéro-Location with one line of help for Haupt-Art and Lage; "Gäste max." stands with the basic data at the top.
-- R-44: one save button for the whole form, fixed at the bottom, and a question before leaving with unsaved changes.
-- R-48: long checkbox lists grouped and collapsible; "Profil zu X % vollständig" at the top, naming what is missing.
-- The manager states the venue's See / Gegend here too (S20, "added by staff or a manager"): the `/konto` form carries the stated regions of the card "Regionen" (#60), not the primary region.
-- **Done when:** a manager changes fields in three areas and saves once; leaving with a change asks; the percentage rises when a named field is filled.
+- `contribution_topics`: topic, search term, searches per month, wanted profession, working title, the questions as an ordered list, state (`open`, `requested`, `in_progress`, `submitted`, `published`). Commands to create, edit and delete.
+- Back office «Themen» (`/admin/themen`), reached from «Hochzeitstipps»: the list sorted by searches per month, and the form, in which the questions can be edited, added, removed and reordered (with buttons; no island is needed).
+- The 21 topics of `docs/reference/issues/gh-45.md` by migration, each with state, profession, working title and questions exactly as written there. A test counts 21 and compares one topic word for word.
+- «Einladung erstellen» on a topic: an invitation of kind `guide` with the topic (the column on `contribution_invitations`), name required, e-mail and note optional; then the screens of #95. Several invitations per topic.
+- The state follows `InvitationStateChanged`: `requested` at the first invitation, `in_progress` at `started`, `submitted` at `submitted`. It never moves backwards by itself. Staff can set any state by hand. `published` by itself comes with #108.
+- **Done when:** the list shows 21 topics in the order of their search numbers; a topic's questions can be reordered and saved; creating an invitation moves an `open` topic to `requested`; the invitation's screen and list show the topic as the piece.
+
+## W2 Screens, files, second questionnaire
+
+### 100. `entry-content`
+
+- Chapter 2 without the Fotos screen: Trauung, Ausstattung, Essen, drei Wörter zum Stil, Text. One line each in `EntryScreen` marks them as built.
+- Trauung, Essen and Stil are chips (checkboxes); Stil takes at most three of the nine values, refused beyond that with a sentence. Essen has the options of R-68 and «Alles möglich». Ausstattung asks the feature groups the old step `ausstattung` asked.
+- Text: the proposed text of R-79 from Art, Lage, the Stil words and the guest number, shown when the field is still empty; free to change; a character counter. No meta description.
+- R-84: the flow asks nothing the table of R-73 does not name. Rules, service, table layouts, languages, rooms, documents and FAQ are not in it.
+- **Done when:** the five screens save and can each be left empty; a fourth Stil word is refused; the proposal for a demo entry (Schloss, am See, romantisch and elegant, 150) reads as a sentence and is replaced by what the manager types; after the Text screen the flow reaches the Fotos screen if #101 has landed, else the old wizard.
+
+### 101. `entry-photos`
+
+- The Fotos screen: one large drop area, the photos below it, the first marked «Titelfoto». One line in `EntryScreen` marks it as built.
+- Order by dragging and by two buttons per photo (move forward, move back), so it works with the keyboard and on a phone. The `<noscript>` form of today stays the way without JS.
+- The change is made in the existing photo island and its endpoints; the `/konto` editor's photo page and the back office get the mark and the buttons with it.
+- **Done when:** five photos upload at 390 px; a photo is moved to the front with the buttons by keyboard alone and carries «Titelfoto» after a reload; `make admin-test` covers the buttons and the mark; the island stays within the admin budget.
+
+### 102. `questionnaire-photos`
+
+- `contribution_files` and the store of S30: files under `app.contributions_root`, named by id, never under `public/`.
+- Photos in the questionnaire: a plain file field that takes several files (JPEG, PNG, WebP, HEIC), in the uploads step and for the author photo of step 1 (no HEIC there). The person sees what they uploaded and can remove each one; HEIC shows a placeholder with its file name.
+- Serving: one controller for the link's holder, one for staff, both streaming from the store with `nosniff`; the panel `_files` on the invitation screen lists every file to view and download.
+- The limits of S30 for photos and the total, checked before a file is stored (R-98).
+- Deleting an invitation removes its directory.
+- A runbook section: where the files lie, that the media backup leaves them out, how to read the free disk (`sh bin/deploy check`) (G19).
+- **Done when:** a photo's address answers 404 without the token and without a staff login, and 200 with either; a 31st photo is refused with a sentence; a HEIC file is stored and can be downloaded by staff; deleting the invitation leaves no file behind.
+
+### 103. `questionnaire-guide`
+
+- The definition for a Hochzeitstipp: the four steps of R-106, with topic and working title at the top of step 2.
+- Step 2 offers «Frei schreiben» (one large field, the topic's questions beside it as prompts, guide value 600 to 900 words) and «Entlang der Fragen» (one field per question, none required). Switching keeps what was written in each; without JS the switch is a pair of links that save first.
+- Optional in both: a title proposal, five short tips, questions of couples with answers.
+- Step 3 renders `_uploads.html.twig` as it is on `main`; step 4 has the three confirmations.
+- The topic's questions are copied into the submission when the person first opens step 2, so a later edit of the topic does not move answers.
+- **Done when:** F-6 of the scope works up to "Eingereicht": a guide invitation opens the four steps, six of eight questions answered «Entlang der Fragen» are saved, a switch to «Frei schreiben» and back keeps both texts, and sending moves the topic to `submitted`.
+
+## W3 Finish the flow, videos, first draft
+
+### 104. `entry-finish`
+
+- Chapter 3: Gastgeber und Kontakt (the hosts' photo of #96 above contact person, salutation and contact details, with the text of GH-49 point 8), Paket, Übersicht.
+- Paket: Gratis, Standard and Premium with the services `/fuer-locations` names. Choosing Standard or Premium sends the same request as there (`PortalMailer::sendPackageRequestNotice`, the event `PackageRequested`) once, and tells the manager that the team will get in touch; the entry stays Gratis.
+- Übersicht: every point of the flow with its value or "fehlt", and «Ändern» to its screen; the rights checkbox; submit only when the facts of S29 are there. Submitting does what the old wizard's last step did (`SubmitLocation`, both mails, `LocationSubmitted`).
+- Remove the old wizard: `WizardStep`, `WizardForms`, `WizardController`, `NewLocationController`, their templates and tests, and the hand-over of S29. The old addresses (`/konto/locations/neu`, `…/einrichten`, `…/einrichten/{step}`) redirect into the flow. Links in `/konto` and in the rejection mail point to the flow.
+- R-85: an entry begun in the old wizard opens at the first screen without a value and has every value it had.
+- Walk F-1 and F-2 of the scope at 390 px and with the keyboard alone, and with JS switched off.
+- **Done when:** F-1 ends with a submitted entry that staff accept as today; F-2 resumes on the Essen screen; no class or template of the old wizard is left; a fixture entry in the old wizard's state continues in the flow; choosing Premium puts the notice in Mailpit and the request on the company in the CRM.
+
+### 105. `video-upload`
+
+- Upload in pieces as S30 describes: the endpoints under `/einladung/{token}/`, the append with the offset check, the completed mark when the last byte is there, the type check (MP4, MOV, WebM) on the first piece.
+- The script in the uploads step: several videos, a progress bar each, continue after a dropped connection, and after a reload when the same file is chosen again. It stays within the 15 KB of the page.
+- The limits of S30 for videos and the total, checked when an upload is announced and again as pieces arrive (R-98).
+- The link's holder sees each video by name and size and can remove it. Staff view it in the panel `_files` with `<video controls>` and download it; the controllers answer range requests. `SecurityHeadersListener` allows `media-src 'self'` on that back-office screen only.
+- A Vitest for the script's cutting and resuming; an Application test that sends a file of more than 26 MB in pieces, breaks off, asks for the offset and finishes.
+- **Done when:** the test above passes and the stored file equals the sent one byte for byte; a piece with a wrong offset is answered with the right one and changes nothing; an eleventh video and a file announced with more than 2 GB are refused; staff play and download a demo video; public pages still send no `media-src`.
+
+### 106. `expert-draft`
+
+- «Als Entwurf übernehmen» in the panel `_takeover` of a submitted Location-Empfehlung invitation.
+- The author: pick an existing one, or create one from the answers (name, role from the profession, short portrait as bio, website, Instagram, the author photo of the submission) through `SaveAuthor`. `authors` gets an Instagram address, editable in the author form and shown on the author's page beside the website.
+- The venue: the one chosen in the questionnaire; when the person typed free text, staff pick the venue first.
+- The draft through `SaveExpertReport`, without `published_on`: linked to venue and author, the answers under their questions as the body for staff to rewrite, the first YouTube or Vimeo link as its video. Research lists the fields `SaveExpertReport` requires and says where each comes from.
+- The submission remembers the draft made from it; the panel then links to it and offers no second take-over.
+- **Done when:** F-5 of the scope works up to the draft: one click creates an Erfahrungsbericht that is not public, with author, author photo and venue; a free-text location asks for the venue first; a second click is not possible; nothing is published.
+
+## W4 Second draft, retention
+
+### 107. `contribution-retention`
+
+- A console command `app:contributions:purge [--dry-run]` after the pattern of `app:inquiries:purge`, with a step in `bin/cron-daily`.
+- It deletes: an invitation that was never sent, with its rows and files, 30 days after its link expired; the video files of a sent questionnaire 90 days after sending, the rows marked so that the panel says "gelöscht am"; unfinished pieces of uploads older than 7 days.
+- Answers and photos of a sent questionnaire stay until staff delete the invitation.
+- A runbook section in `docs/operations.md`.
+- **Done when:** with a frozen clock each of the three rules deletes exactly what it names and `--dry-run` deletes nothing; `tests/Deploy` and `HostingFilesTest` know the new step; ShellCheck passes.
+
+### 108. `guide-draft`
+
+- «Als Entwurf übernehmen» for a submitted Hochzeitstipp invitation, in the same panel and with the same author step as #106.
+- The draft through `SaveGuide`, without `published_on`: «Entlang der Fragen» makes each answered question a subheading with its answer below; «Frei schreiben» takes the text as it is. The title proposal becomes the title (else the working title), the five tips a list in the body, the questions of couples the guide's FAQ, the first YouTube or Vimeo link its video.
+- Every uploaded picture that gd can read becomes an article image through `UploadArticleImage`; the panel lists the Markdown line of each and names the HEIC files that were left out.
+- The topic's state `published` follows the guide (S30): shown as «Veröffentlicht» once the guide made from the topic is live.
+- **Done when:** F-6 of the scope works to its end: the draft has the questions as subheadings, the pictures are under "Bilder für Beiträge", publishing the guide shows the topic as «Veröffentlicht», and nothing was published by the take-over.
+
+## W5 Acceptance
+
+### 109. `acceptance`
+
+- Depends on every other cycle and is alone in its wave.
+- Walks the flows F-1 to F-7 of `docs/scope.md` and the eleven lines of its "Done means" in the running application with the seeded data. Each one passes, is fixed here, or is listed in the report.
+- Compares the cycles with each other: logic that two lanes each built (the two take-overs, the two file controllers, the flow's and the editor's forms for the same field), different names or interfaces for the same thing, code that no requirement asks for, leftovers of the old wizard and of the hand-over of S29. It fixes what is small and lists the rest in the report as "not scheduled"; the CTO decides whether one becomes a cycle.
+- Checks S26: every issue has its comments, and the issues with nothing left are closed. What is missing goes into the report for the CTO.
+- Writes the release report `docs/release-report.md`: each requirement R-53 to R-108 with its state, what is pending for a human (G17 to G21, the runbook queries, the deploy), what is not scheduled.
+- A cycle that the CTO adds after this one has a bullet in its section: bring the release report up to date.
+- **Done when:** every flow and every "Done means" line passes or is in the report; the gates are green; the report exists.
 
 ## Out of scope / proposals (not scheduled)
 
-- **Non-goals of `docs/scope.md`:** the move from deine-hochzeitslocation.ch, Google Tag Manager, GA4 and a consent banner, the Partnertool, French and Italian texts, crawled venues with a claim button, the package features that are services (monthly report, blog post, Instagram post, special offer page), automatic awards, online payment, writing the texts, other combination pages and regions abroad, letting Googlebot in, deploying.
-- **Carried over from the earlier plan, waiting for the owner:** the branch `google-rating-drop` (drops `venue_reviews` and `venue_rating_highlights` after the owner's production query); the security batch of the audit of 2026-11-04; #50 `bridebook-crawler`, parked. The full list of earlier proposals is the last section of `docs/rpi-cycles-v1.md`.
+What the scope document excludes is in S31, where teammates read it. Ideas noted for later:
+
+- The ideal guest range on cards and in the guest filter (Q-12); filters for the new food options.
+- Several videos per Erfahrungsbericht or Hochzeitstipp (Q-3).
+- A HEIC converter, once it is known what the hosting offers (Q-5, `deploy/probe.php`).
+- Date and guests in the bottom bar on a phone (#92 leaves it as it is).
+- Carried over, waiting for the owner: the branch `google-rating-drop`; the security batch of the audit of 2026-11-04; the Bridebook crawler, parked. Earlier proposals: the last sections of `docs/rpi-cycles-v1.md` and `docs/rpi-cycles-v2.md`.
