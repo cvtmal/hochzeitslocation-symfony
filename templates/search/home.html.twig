@@ -6,6 +6,11 @@
     drives the arrows of the venue rows. One photo per Spotlight card keeps the carousel's controls hidden, so carousel.js is not needed. `index` is never passed to
     search/_card: its default keeps the cards lazy, and the hero is the page's one LCP image.
 -#}
+{#- A kind or a setting in the venue card's format: the square picture, the name below. A div, not an article: it is
+    a link to a list, and the tests count a row's `article.card`. -#}
+{% macro tile(href, image, label, link_class) -%}
+<div class="card card--tile"><div class="card__media"><a class="card__photo-link card__placeholder" href="{{ href }}" tabindex="-1" aria-hidden="true"><img src="{{ asset(image) }}" alt="" width="256" height="256" loading="lazy"></a></div><div class="card__body"><h3 class="card__title"><a class="card__link {{ link_class }}" href="{{ href }}">{{ label }}</a></h3></div></div>
+{%- endmacro %}
 {% set seo = home_seo() %}
 {% set hero_picture = hero ? card_picture(hero.photo, hero.venueName) : null %}
 
@@ -39,18 +44,30 @@
         <ul class="filter-bar__list">{{ include('search/_quick_filters.html.twig', with_context = false) }}</ul>
     </nav>
 
-    {#- The kinds as icon tiles. They have no photos, so they stand after the first two rows of venues. -#}
+    {#- The kinds as tiles in the venue card's format (macro `tile`), after the sixth row of venues: the settings are
+        searched more (Ahrefs CH a month, without Saal and Restaurant, which are parts of the search word: kinds 320,
+        settings 540). -#}
     {%- set kinds %}
-    <section class="home-section home-section--flush">
+    <section class="home-section home-section--flush home-tiles">
         <div class="home-section__head">
             <h2 class="home-section__title">{{ 'home.categories.heading'|trans({}, 'search') }}</h2>
-            <a class="home-section__link" href="{{ path('listing') }}">{{ 'home.categories.all'|trans({}, 'search') }}{{ icon('chevron-right') }}</a>
+            <div class="home-row__tools">
+                <a class="home-section__link home-row__all" href="{{ path('listing') }}"><span class="visually-hidden">{{ 'home.categories.all'|trans({}, 'search') }}</span>{{ icon('arrow-right') }}</a>
+                <div class="home-row__nav">
+                    <button type="button" class="btn btn--icon" data-row-prev aria-controls="home-row-kinds" aria-label="{{ 'home.categories.previous'|trans({}, 'search') }}" disabled>{{ icon('chevron-left') }}</button>
+                    <button type="button" class="btn btn--icon" data-row-next aria-controls="home-row-kinds" aria-label="{{ 'home.categories.next'|trans({}, 'search') }}">{{ icon('chevron-right') }}</button>
+                </div>
+            </div>
         </div>
-        <ul class="home-categories">
-            {#- Most searched first (Ahrefs): Saal, Restaurant, Schloss, Weingut; no one searches "Hotel" for a wedding. -#}
-            {%- set order = {hall: 1, restaurant: 2, castle: 3, winery: 4, hotel: 5} %}
-            {%- for c in categories|sort((a, b) => order[a.category.value] <=> order[b.category.value]) %}
-            <li><a class="home-category" href="{{ c.href }}">{{ icon(c.category.icon) }}<span>{{ c.category|trans }}</span></a></li>
+        <ul class="home-row__list home-row__list--eight" id="home-row-kinds">
+            {#- All thirteen kinds, most searched first (Ahrefs CH a month: Saal 250, Restaurant 190, Bauernhof 110,
+                Schloss 100, Schiff 50, Industrie 40, Weingut 20, the rest none). The controller's five keep their
+                landing page; every tile carries the kind's one-word name (home.kind_tile); Bauernhof has a landing page too; the others filter the listing. -#}
+            {%- set known = {} %}
+            {%- for c in categories %}{% set known = known|merge({(c.category.value): {href: c.href}}) %}{% endfor %}
+            {%- for kind in ['hall', 'restaurant', 'farm_barn', 'castle', 'ship', 'industrial_loft', 'winery', 'hotel', 'villa', 'garden_pavilion', 'mountain_lodge', 'monastery_chapel', 'special'] %}
+            {%- set href = known[kind].href ?? (kind == 'farm_barn' ? landing_page_path('bauernhof-scheune') : path('listing', {kind: [kind]})) %}
+            <li class="home-row__card">{{ _self.tile(href, 'images/kinds/' ~ kind ~ '.webp', ('home.kind_tile.' ~ kind)|trans({}, 'search'), 'home-category') }}</li>
             {%- endfor %}
         </ul>
     </section>
@@ -75,15 +92,35 @@
     </ul>
     {%- endset %}
 
+    {#- The six settings, as the kinds' tiles, after the third row. Most searched first (Ahrefs, CH a month): See 300,
+        Berge 120, Wald 80, Fluss 40; Stadt and Land have no measurable volume. See and Berge have a landing page. -#}
+    {%- set settings %}
+    <section class="home-section home-section--flush home-settings home-tiles">
+        <div class="home-section__head">
+            <h2 class="home-section__title">{{ 'home.settings.heading'|trans({}, 'search') }}</h2>
+        </div>
+        <ul class="home-row__list home-row__list--seven">
+            {#- First the map around the visitor, which is no setting of a venue but answers the same question: where. -#}
+            <li class="home-row__card">{{ _self.tile(path('nearby'), 'images/settings/nearby.webp', 'home.settings.nearby'|trans({}, 'search'), 'home-setting') }}</li>
+            {%- for code in ['lake', 'mountains', 'forest', 'river', 'city', 'countryside'] %}
+            {%- set href = code == 'lake' ? landing_page_path('am-see') : (code == 'mountains' ? landing_page_path('berge') : path('listing', {setting: [code]})) %}
+            <li class="home-row__card">{{ _self.tile(href, 'images/settings/' ~ code ~ '.webp', ('term.setting.' ~ code)|trans({}, 'venues'), 'home-setting') }}</li>
+            {%- endfor %}
+        </ul>
+    </section>
+    {%- endset %}
+
     {#- One row of venues per most-searched landing page (HomeController::ROW_PAGES), each to its page, in that
-        order. The kinds follow the second row and the teasers the fourth. A page without a published venue has no row:
-        with fewer rows each follows the last one, and without any they stand alone. -#}
+        order. A special block (settings, kinds, teasers) follows every third row at the earliest, so three rows of
+        venues always stand between two of them: settings after the third, kinds after the sixth, teasers after the
+        ninth. A page without a published venue has no row: with fewer rows each follows the last one, and without
+        any they stand alone. -#}
     {%- for row in rows %}
     <section class="home-section home-section--flush home-row">
         <div class="home-section__head">
             <h2 class="home-section__title">{{ row.heading }}</h2>
             <div class="home-row__tools">
-                <a class="home-section__link" href="{{ row.href }}">{{ 'home.rows.all'|trans({}, 'search') }}<span class="visually-hidden">{{ 'home.rows.all_of'|trans({name: row.label}, 'search') }}</span>{{ icon('chevron-right') }}</a>
+                <a class="home-section__link home-row__all" href="{{ row.href }}"><span class="visually-hidden">{{ 'home.rows.all'|trans({}, 'search') }}{{ 'home.rows.all_of'|trans({name: row.label}, 'search') }}</span>{{ icon('arrow-right') }}</a>
                 <div class="home-row__nav">
                     <button type="button" class="btn btn--icon" data-row-prev aria-controls="home-row-{{ row.slug }}" aria-label="{{ 'home.rows.previous'|trans({name: row.label}, 'search') }}" disabled>{{ icon('chevron-left') }}</button>
                     <button type="button" class="btn btn--icon" data-row-next aria-controls="home-row-{{ row.slug }}" aria-label="{{ 'home.rows.next'|trans({name: row.label}, 'search') }}">{{ icon('chevron-right') }}</button>
@@ -96,9 +133,11 @@
             {%- endfor %}
         </ul>
     </section>
-    {%- if loop.index == 2 or (loop.last and loop.length < 2) %}{{ kinds }}{% endif %}
-    {%- if loop.index == 4 or (loop.last and loop.length < 4) %}{{ teasers }}{% endif %}
+    {%- if loop.index == 3 or (loop.last and loop.length < 3) %}{{ settings }}{% endif %}
+    {%- if loop.index == 6 or (loop.last and loop.length < 6) %}{{ kinds }}{% endif %}
+    {%- if loop.index == 9 or (loop.last and loop.length < 9) %}{{ teasers }}{% endif %}
     {%- else %}
+    {{ settings }}
     {{ kinds }}
     {{ teasers }}
     {%- endfor %}

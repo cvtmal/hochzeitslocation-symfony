@@ -1,7 +1,7 @@
-// The home page's venue rows (from lg): the two arrows in a row's head page it by one row's width. This marks a row that
+// The home page's venue rows and its rows of tiles (kinds, settings; from lg): the two arrows in a row's head page it by one row's width. This marks a row that
 // has more cards than fit (`data-scrollable`, which shows the arrows; the look is CSS in search/_home.scss) and switches
 // off the arrow that leads nowhere. Without this script the rows still scroll and swipe. No imports, no globals.
-document.querySelectorAll('.home-row').forEach((row) => {
+document.querySelectorAll('.home-row, .home-tiles').forEach((row) => {
     const list = row.querySelector('.home-row__list');
     const prev = row.querySelector('[data-row-prev]');
     const next = row.querySelector('[data-row-next]');

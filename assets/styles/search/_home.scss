@@ -116,48 +116,41 @@
     }
 }
 
-.home-categories {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-16);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    @include bp.up(lg) {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: var(--space-24);
-    }
-}
-
-.home-category {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-16);
-    height: 100%;
-    padding: var(--space-24) var(--space-16);
-    border-radius: var(--radius-card);
-    background: var(--c-surface-alt);
-    color: var(--c-ink);
-    font-size: var(--fs-h3);
-    font-weight: var(--fw-bold);
-    line-height: var(--lh-h3);
+// A kind or a setting as a tile in the venue card's format (home.html.twig `tile`): the illustration fills the square.
+.card--tile {
+    // Under an illustration the name stands in the middle (under a venue's photo it stands left).
     text-align: center;
-    text-decoration: none;
 
-    @include bp.up(lg) {
-        padding-block: var(--space-40);
+    // A long name takes a second line instead of being cut.
+    .card__title,
+    .card__link {
+        overflow: visible;
+        font-size: var(--fs-small);
+        line-height: var(--lh-small);
+        white-space: normal;
+        text-wrap: balance;
     }
 
-    &:hover {
-        background: var(--c-accent-soft);
+    // The picture has no ground of its own and stands smaller in the middle of its tile. The tile's ground is the
+    // light one of the icon tiles in the search.
+    .card__placeholder {
+        display: grid;
+        place-items: center;
+        background: color-mix(in srgb, var(--c-surface-alt) 50%, var(--c-surface));
     }
 
-    .icon {
-        width: 2.5rem;
-        height: 2.5rem;
-        color: var(--c-accent);
+    img {
+        display: block;
+        width: 66%;
+        height: 66%;
+        object-fit: contain;
+        transition: scale .3s var(--ease-in-out);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        &:hover img {
+            scale: 1.04;
+        }
     }
 }
 
@@ -207,6 +200,44 @@
     }
 }
 
+// Rows of tiles (kinds, settings): smaller than the venue cards, so more of them stand in a row.
+// The settings with "In meiner Nähe": seven from lg, all in view.
+.home-row__list--seven {
+    --row-shown: 4.1;
+    --row-whole: 4;
+
+    @include bp.up(sm) {
+        --row-shown: 5.1;
+        --row-whole: 5;
+    }
+
+    @include bp.up(lg) {
+        --row-shown: 7;
+        --row-whole: 6;
+    }
+}
+
+// A long row (the thirteen kinds) takes smaller tiles: eight from lg.
+.home-row__list--eight {
+    --row-shown: 4.1;
+    --row-whole: 4;
+
+    @include bp.up(sm) {
+        --row-shown: 5.1;
+        --row-whole: 5;
+    }
+
+    @include bp.up(lg) {
+        --row-shown: 8;
+        --row-whole: 7;
+    }
+}
+
+.home-tiles {
+    gap: var(--space-12);
+    padding-bottom: var(--space-40);
+}
+
 // The width follows from the cards in view: the whole ones, their gaps and, below lg, the cut one fill the row up to
 // its right edge. min-width: a long tag line must not widen its card past the others.
 .home-row__card {
@@ -215,37 +246,80 @@
     scroll-snap-align: start;
 }
 
+// A row's head: the title, right after it a small disc that leads to the whole list, and at the far end the arrows.
+// `contents` lets the link stand beside the title although it sits with the arrows in the markup.
 .home-row__tools {
-    display: flex;
+    display: contents;
+}
+
+.home-row .home-section__head,
+.home-tiles .home-section__head {
+    // No wrap: beside a long title the disc stays on the title's line instead of dropping below it.
+    flex-wrap: nowrap;
     align-items: center;
-    gap: var(--space-16);
+    justify-content: flex-start;
+    gap: var(--space-8);
+
+    .home-section__title {
+        min-width: 0;
+    }
+}
+
+.home-section__link.home-row__all {
+    flex: none;
+    justify-content: center;
+    width: 1.75rem;
+    min-height: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--radius-pill);
+    background: var(--c-surface-alt);
+    color: var(--c-ink-strong);
+    transition: background-color .2s var(--ease-out), scale .16s var(--ease-out);
+
+    .icon {
+        width: .875rem;
+        height: .875rem;
+    }
+
+    &:hover {
+        background: var(--c-line-soft);
+        color: var(--c-ink-strong);
+    }
+
+    &:active {
+        scale: .94;
+    }
 }
 
 // The arrows (js/home-rows.js): from lg, and only on a row that has more cards than fit. Below lg the row is swiped.
 .home-row__nav {
     display: none;
-    gap: var(--space-8);
+    gap: var(--space-4);
+    margin-left: auto;
 
     @include bp.up(lg) {
-        .home-row[data-scrollable] & {
+        .home-row[data-scrollable] &,
+        .home-tiles[data-scrollable] & {
             display: flex;
         }
     }
 
+    // Small and quiet: a light disc without a line, so the row's title leads. The arrow that leads nowhere is paler.
     .btn {
-        width: 2rem;
-        min-height: 2rem;
-        height: 2rem;
-        box-shadow: inset 0 0 0 1px var(--c-line);
-        transition: box-shadow .2s var(--ease-out), scale .16s var(--ease-out);
+        width: 1.75rem;
+        min-height: 1.75rem;
+        height: 1.75rem;
+        background: var(--c-surface-alt);
+        color: var(--c-ink-strong);
+        transition: background-color .2s var(--ease-out), scale .16s var(--ease-out);
 
         .icon {
-            width: 1rem;
-            height: 1rem;
+            width: .875rem;
+            height: .875rem;
         }
 
         &:not([disabled]):hover {
-            box-shadow: inset 0 0 0 1px var(--c-line), var(--shadow-float);
+            background: var(--c-line-soft);
         }
 
         &:not([disabled]):active {
@@ -253,7 +327,8 @@
         }
 
         &[disabled] {
-            box-shadow: inset 0 0 0 1px var(--c-line-soft);
+            background: color-mix(in srgb, var(--c-surface-alt) 50%, var(--c-surface));
+            color: var(--c-line-soft);
         }
     }
 }
