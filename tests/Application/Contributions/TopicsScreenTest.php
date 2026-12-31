@@ -45,12 +45,12 @@ final class TopicsScreenTest extends WebTestCase
         $crawler = $this->client->request('GET', self::URL);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('h1', 'Themen 21');
+        self::assertSelectorTextSame('h1', 'Themen 43');
         self::assertSame('Themen', $crawler->filter('.sidebar__item--active')->text());
         $names = $crawler->filter('#topic-list tbody tr td:first-child a')->each(static fn (Crawler $link): string => $link->text());
-        self::assertCount(21, $names);
+        self::assertCount(43, $names);
         self::assertSame('Hochzeitstorte', $names[0]);
-        self::assertSame('Hochzeit DJ Kosten', $names[20]);
+        self::assertSame('Trauungsarten im Vergleich', $names[42]);
 
         $this->client->click($crawler->selectLink('Hochzeitstorte')->link());
         self::assertResponseIsSuccessful();
@@ -100,7 +100,7 @@ final class TopicsScreenTest extends WebTestCase
         $field = $crawler->filter('[name="topic['.array_key_first($input).']"]');
         self::assertSame('true', $field->attr('aria-invalid'));
         self::assertStringContainsString($message, $crawler->filter('form[name="topic"]')->text());
-        self::assertSame(21, $this->connection->fetchOne('SELECT COUNT(*) FROM contribution_topics'));
+        self::assertSame(43, $this->connection->fetchOne('SELECT COUNT(*) FROM contribution_topics'));
     }
 
     public function test_questions_are_added_changed_and_removed_by_saving(): void

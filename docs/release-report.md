@@ -8,7 +8,7 @@
 - All seven flows of the scope work with demo data. All 56 requirements are built. Section 4 says where one has a limit.
 - What is left is with people: photos for the home tiles, a few answers, and checks on real devices.
 - `make lint` is green, and the 10 new or changed tests ran green. The full test suite ran in the checks of its pull request (#77): all 11 are green on `05772da4`. After that commit only documents changed.
-- **The deploy follows.** You asked for one deploy when the plan is finished. Nothing of this cycle is deployed. Nine database migrations go with that deploy, and all of them only add. The one of #93 is live already. No setting on the server changes, and no count on the production database is needed first.
+- **The deploy follows.** You asked for one deploy when the plan is finished. Nothing of this cycle is deployed. Ten database migrations go with that deploy (nine of the cycles and one of the fix for GH-45), and all of them only add. The one of #93 is live already. No setting on the server changes, and no count on the production database is needed first.
 - The last deploy on record (31 December, 18:28) already held #89, #90, #93, #94 and #95. The other 16 cycles are new with the next one.
 
 ## 2. The flows
@@ -34,7 +34,7 @@
 | 5 New fields of a location | Pass | The note to the team was on no public page checked. |
 | 6 F-1 and F-2, old addresses, begun entries | Pass | One defect fixed, see F-1. |
 | 7 F-3 to F-5, interrupted upload, mails, locked and expired link | Pass | Tried with a 40 MB file. |
-| 8 The 21 topics and F-6 | Pass | Junus asked for 22 more topics later; they are not in the list, see section 7. |
+| 8 The 21 topics and F-6 | Pass | Junus asked for 22 more topics later; a fix after #109 added them, the list has 43. |
 | 9 Uploaded files are closed | Pass, with one difference | With a wrong token the address answers 404. A staff address without a login leads to the login page (302) instead of 403 or 404. No byte of the file is sent. |
 | 10 `make lint`, tests, page checks | Pass | Lint is green, and all 11 checks of the pull request (#77) are green on `05772da4`. Lighthouse was not run again; each cycle recorded its own. |
 | 11 Comments on the eight issues | Pass, two comments to come | Every cycle up to #108 has its comment. GH-20, 22, 24, 38, 43, 44, 45 and 49 are closed. The final word is yours. |
@@ -95,8 +95,8 @@
 | R-100 | Seven steps | 98 | Done |
 | R-101 | Questions by profession; answers survive a change | 98 | Done |
 | R-102 | Erfahrungsbericht as a draft | 106 | Done |
-| R-103 | Topic list with questions and state | 99 | Done |
-| R-104 | The 21 topics | 99 | Done; 22 more were asked for later (section 7) |
+| R-103 | Topic list with questions and state | 99 | Done; the measured search terms were filled in by a fix after #109 |
+| R-104 | The 21 topics | 99 | Done; now 43, with the 22 Junus asked for on 31 December (GH-45, a fix after #109) |
 | R-105 | «Einladung erstellen» on a topic; the state follows | 99, 108 | Done, but deleting the invitation of a published guide sets the topic back to its stored state |
 | R-106 | Four steps, two ways to write | 103 | Done |
 | R-107 | Hochzeitstipp as a draft | 108 | Done |
@@ -164,7 +164,7 @@ From the earlier plan, as its notes list them (some may be done already):
 Nobody works on these unless you ask.
 
 **Asked for after the scope was written**
-- **22 more topics for Hochzeitstipps.** Junus asked for them on GH-45 on 31 December, with a new order by search numbers. They are not built, and GH-45 was closed all the same. Staff can enter them in the topic list of the back office, or they become a small cycle.
+- **A web address per topic of the Hochzeitstipps.** The 22 topics that Junus asked for on GH-45 are in the list, in the order of the search numbers. Junus also named an address for each of them (`/ratgeber/…`). A topic has no field for it: staff set the «Slug» on the draft of the Hochzeitstipp before it goes live, because an old address does not forward.
 
 **Two that a person can meet**
 - **A video whose name holds `/` or `\`** uploads, but staff can neither play nor download it. Before sending, the person can remove it, rename the file and upload it again; after sending, ask for a link.
