@@ -339,6 +339,20 @@ contact:
         inquiry_email: Hierhin gehen die Anfragen der Paare.
         instagram: 'Der Name (zum Beispiel «@remise») oder der Link zum Profil.'
 
+hosts_photo:
+    title: Gastgeber-Foto
+    field:
+        file: Foto
+    help:
+        file: 'Ein Foto der Menschen, die Paare empfangen. Es steht rund beim Kontakt im Profil. JPEG, PNG oder WebP, höchstens 10 MB.'
+    upload: Hochladen
+    replace: Ersetzen
+    remove: Entfernen
+    flash:
+        saved: Gastgeber-Foto gespeichert.
+        removed: Gastgeber-Foto entfernt.
+        failed: Das hat nicht geklappt. Bitte die Seite neu laden und noch einmal versuchen.
+
 billing:
     field:
         legal_name: Firmenname (rechtlich)

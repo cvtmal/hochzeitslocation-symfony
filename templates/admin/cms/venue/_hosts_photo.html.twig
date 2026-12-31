@@ -1,0 +1,35 @@
+{#
+    The card "Gastgeber-Foto" (#96): the one photo of the hosts, its upload and its removal, each a form of its own, so
+    include it outside every other form. It does not know the editor. Forms from `Cms\Form\HostsPhotoForms`.
+    Include with `with_context = false`: picture (`Media\ValueObject\Picture` or null), form (upload), remove_form,
+    action, remove_action (the URLs both forms post to).
+#}
+{% form_theme form 'admin/form/theme.html.twig' %}
+{%- set anchor = constant('App\\Cms\\Form\\HostsPhotoForms::ANCHOR') -%}
+<div class="venue-card" id="{{ anchor }}">
+    {% embed 'admin/components/_card.html.twig' with {
+        title: 'hosts_photo.title'|trans({}, 'cms'),
+        id: 'venue-hosts-photo',
+        picture: picture,
+        upload: form,
+        remove_form: remove_form,
+        action: action ~ '#' ~ anchor,
+        remove_action: remove_action,
+    } only %}
+        {% block body %}
+            {% if picture %}
+                <div class="venue-card__hosts">
+                    {{ venue_picture(picture, sizes: '96px', widths: [360], class: 'venue-card__hosts-photo') }}
+                    {{ form_start(remove_form, {action: remove_action}) }}
+                        {{ include('admin/components/_button.html.twig', {label: 'hosts_photo.remove'|trans({}, 'cms'), size: 'sm', type: 'submit'}, with_context = false) }}
+                    {{ form_end(remove_form) }}
+                </div>
+            {% endif %}
+            {{ form_start(upload, {action: action, attr: {class: 'venue-card__upload', novalidate: 'novalidate', 'data-unsaved-guard': ''}}) }}
+                {{ form_errors(upload) }}
+                {{ form_row(upload.file) }}
+                {{ include('admin/components/_button.html.twig', {label: (picture ? 'hosts_photo.replace' : 'hosts_photo.upload')|trans({}, 'cms'), icon: 'upload', type: 'submit'}, with_context = false) }}
+            {{ form_end(upload) }}
+        {% endblock %}
+    {% endembed %}
+</div>
