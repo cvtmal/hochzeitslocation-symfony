@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Contributions\Controller;
 
+use App\Contributions\Command\DeleteFile;
 use App\Contributions\Command\DeleteInvitation;
 use App\Contributions\Command\ExtendInvitation;
 use App\Contributions\Command\LockInvitation;
 use App\Contributions\Command\SendInvitation;
 use App\Contributions\Command\TakeOverPhotos;
+use App\Contributions\Exception\FileNotDeletable;
 use App\Contributions\Exception\InvitationNotFound;
 use App\Contributions\Exception\InvitationNotSendable;
+use App\Contributions\ReadModel\FileQuery;
 use App\Contributions\ReadModel\InvitationDetail;
 use App\Contributions\ReadModel\InvitationQuery;
 use App\Contributions\ValueObject\ContributionsFlash;
@@ -28,7 +31,7 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Extend, lock, delete and send an invitation (R-87, R-89), and take over the photos the draft of its Hochzeitstipp
+ * Extend, lock, delete and send an invitation (R-87, R-89), delete one of its files, and take over the photos the draft of its Hochzeitstipp
  * left for later (R-107). Each form carries the token `invitation`; a wrong one changes nothing. Locking and deleting
  * end on the list, the others on the invitation's screen.
  */
@@ -107,6 +110,19 @@ final class InvitationActionsController extends AbstractController
         return $this->toScreen($id);
     }
 
+    #[Route('/dateien/{file}/loeschen', name: 'admin_invitation_file_delete', requirements: ['file' => Requirement::UUID])]
+    public function deleteFile(string $id, string $file, Request $request, FileQuery $files): Response
+    {
+        $detail = $files->one($id, $file) ?? throw $this->createNotFoundException();
+        // A second click finds it deleted, and the screen says so.
+        if ($this->tokenIsValid($request) && null === $detail->deletedAt) {
+            $this->dispatch(new DeleteFile($id, $file));
+            $this->addFlash('success', ContributionsFlash::message('flash.file_deleted', ['name' => $detail->originalName]));
+        }
+
+        return $this->toScreen($id);
+    }
+
     #[Route('/bilder-uebernehmen', name: 'admin_invitations_take_over_photos')]
     public function takeOverPhotos(string $id, Request $request): Response
     {
@@ -147,7 +163,7 @@ final class InvitationActionsController extends AbstractController
                 throw $notSendable;
             }
 
-            throw [] !== $failure->getWrappedExceptions(InvitationNotFound::class) ? $this->createNotFoundException() : $failure;
+            throw [] !== $failure->getWrappedExceptions(InvitationNotFound::class) || [] !== $failure->getWrappedExceptions(FileNotDeletable::class) ? $this->createNotFoundException() : $failure;
         }
     }
 

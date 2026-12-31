@@ -30,11 +30,19 @@ final readonly class FileDetail
     }
 
     /**
-     * False while a video is still arriving (#105). Still true once its bytes are deleted, see `$deletedAt` (#107).
+     * False while a video is still arriving (#105). Still true once its bytes are deleted, see `isAvailable()`.
      */
     public function isComplete(): bool
     {
         return $this->bytesReceived === $this->size;
+    }
+
+    /**
+     * Whether its bytes are there: complete and not deleted. Whoever reads a file asks this first.
+     */
+    public function isAvailable(): bool
+    {
+        return $this->isComplete() && null === $this->deletedAt;
     }
 
     public function opensInBrowser(): bool

@@ -19,8 +19,8 @@
             : {href: path('admin_expert_reports_edit', {id: draft}), label: 'take_over.open'|trans({}, 'contributions')},
         images: submission.articleImages,
         taken: photos|filter(photo => submission.articleImages[photo.id] is defined),
-        waiting: photos|filter(photo => photo.hasPreview and submission.articleImages[photo.id] is not defined),
-        left_out: photos|filter(photo => not photo.hasPreview),
+        waiting: photos|filter(photo => photo.isAvailable and photo.hasPreview and submission.articleImages[photo.id] is not defined),
+        left_out: photos|filter(photo => photo.isAvailable and not photo.hasPreview),
     } only %}
         {% block body %}
             <p>{{ 'take_over.done'|trans({}, 'contributions') }} <a href="{{ link.href }}">{{ link.label }}</a></p>

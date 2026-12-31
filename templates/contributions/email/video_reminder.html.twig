@@ -1,0 +1,15 @@
+{# To staff before the videos of a sent questionnaire are deleted. Variables: id (of the invitation), name, videos (list of
+   file names), deletion_day (date). #}
+{% extends 'emails/layout.html.twig' %}
+
+{% import 'emails/_blocks.html.twig' as blocks %}
+
+{% block preheader %}{{ 'submission.mail.video_reminder.preheader'|trans({date: deletion_day|swiss_date}, 'contributions') }}{% endblock %}
+
+{% block content %}
+{{ blocks.greeting('submission.mail.video_reminder.title'|trans({}, 'contributions')) }}
+{{ blocks.p('submission.mail.video_reminder.intro'|trans({name: name, date: deletion_day|swiss_date}, 'contributions')) }}
+{{ blocks.facts(videos|map(video => {label: 'file_kind.video'|trans({}, 'contributions'), value: video})) }}
+{{ blocks.p('submission.mail.video_reminder.stays'|trans({}, 'contributions')) }}
+{{ blocks.button('submission.mail.video_reminder.button'|trans({}, 'contributions'), url('admin_invitations_show', {id: id})) }}
+{% endblock %}

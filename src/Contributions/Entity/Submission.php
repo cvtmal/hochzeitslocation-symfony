@@ -54,6 +54,10 @@ class Submission
     #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
     private array|\stdClass $articleImages;
 
+    /** When staff were told that the videos will be deleted. */
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $videoReminderSentAt = null;
+
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTimeImmutable $createdAt;
 
@@ -137,9 +141,20 @@ class Submission
         $this->articleImages = [...$this->articleImages(), ...$basenames];
     }
 
+    public function markVideoReminderSent(\DateTimeImmutable $at): void
+    {
+        $this->videoReminderSentAt = $at;
+        $this->updatedAt = $at;
+    }
+
     public function id(): string
     {
         return (string) $this->id;
+    }
+
+    public function invitation(): Invitation
+    {
+        return $this->invitation;
     }
 
     /**
@@ -171,6 +186,11 @@ class Submission
     public function guide(): ?Guide
     {
         return $this->guide;
+    }
+
+    public function videoReminderSentAt(): ?\DateTimeImmutable
+    {
+        return $this->videoReminderSentAt;
     }
 
     /**

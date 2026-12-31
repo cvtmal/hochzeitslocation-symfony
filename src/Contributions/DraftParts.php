@@ -59,7 +59,7 @@ final class DraftParts
             return ['id' => $authorId, 'photoLeftOut' => false];
         }
 
-        $photo = $this->files->ofInvitation($invitationId, FileKind::AuthorPhoto)[0] ?? null;
+        $photo = array_find($this->files->ofInvitation($invitationId, FileKind::AuthorPhoto), static fn (FileDetail $file): bool => $file->isAvailable());
         $usablePhoto = true === $photo?->hasPreview ? $photo : null;
 
         return [
