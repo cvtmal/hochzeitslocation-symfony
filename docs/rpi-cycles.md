@@ -54,7 +54,7 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
    | C | 8003 | 5435 | 8028 |
    | D | 8004 | 5436 | 8029 |
 
-   Never run two `phpunit` processes in one lane (`CLAUDE.md` § Testing). If a new lane fails at network create, pin a `10.247.x.0/24` subnet in the lane's `compose.override.yaml`; never prune networks.
+   Never start a second test run in a lane while one is running (`CLAUDE.md` § Testing). If a new lane fails at network create, pin a `10.247.x.0/24` subnet in the lane's `compose.override.yaml`; never prune networks.
 3. **Finishing.** After the review is `Complete`: `harness land -m "<slug>: <subject>"` in the lane. It rebases onto `origin/main`, squashes to one commit, runs the gates (`make lint`, `make test`), and pushes to `main`; if the push is rejected it rebases, tests and pushes again. Then the CTO runs `harness lane close <slug>`.
 4. **Migrations.** Name each migration `VersionYYYYMMDDHHMMSS` from the wall clock at the moment it is written. Hand-written SQL, each with a `down()`. The **Schema** column of the overview says which cycle may create or alter which table; no table has two such cycles in one wave. The tables `venue_reviews` and `venue_rating_highlights` wait for the owner's drop (branch `google-rating-drop`): no cycle touches them.
 5. **Hotspot files.** Some files are owned by one cycle per wave. The others fill the slots it left and never restructure it:
