@@ -1,6 +1,5 @@
 // Teilen (#8, DP-4): the share button opens a popover menu without JS (copy link, WhatsApp, E-Mail).
 // With the Web Share API the click shares natively instead; "Link kopieren" needs JS and is shown here.
-// Self-contained: no imports, no globals.
 (() => {
     document.querySelectorAll('[data-share-url]').forEach((button) => {
         const url = button.dataset.shareUrl;
@@ -26,6 +25,18 @@
                     status.textContent = copy.dataset.copiedLabel || '';
                 }
             }, () => {});
+        });
+    });
+
+    // Date and guests of the card (#92) go into the inquiry form with its button.
+    document.querySelectorAll('[data-prefill]').forEach((field) => {
+        const target = document.getElementById(field.dataset.prefill);
+        if (!target) {
+            return;
+        }
+        field.parentElement.hidden = false;
+        document.querySelector('.venue-actions__primary').addEventListener('click', () => {
+            target.value = field.value || target.value;
         });
     });
 })();

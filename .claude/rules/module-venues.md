@@ -132,6 +132,7 @@ The venue aggregate (translations, terms, rooms, photos, documents, regions, pri
 - `venues/detail/_shared.scss` holds mixins only (`frame`, `card`, `carousel-pill`); inquiries, portal and preview styles use it too. These pages do not use `.container`.
 - `.merken--detail` is styled in `detail/_actions.scss` with the `.venue-actions` prefix, because `favorites/_merken.scss` loads later. The filled heart stays in `_merken.scss`.
 - `phone-reveal.js` copies the link's `className`, so the revealed number keeps the pill look.
+- Date and guests in the actions card (#92): shown from lg by `share.js`, copied by the button into the field ids in `data-prefill` (`inquiry_eventDate`, `inquiry_guests`). The code is in `share.js` because the page has about 20 bytes left of its 15 KB JS budget: a new script there needs savings first.
 - Print (`_print.scss`): do not hide `.btn`, contact links are pills. A new `.btn` in a printed section is hidden by its container or turned back into text. The phone item stays hidden before and after the reveal, so no number reaches paper.
 
 **Tests and demo data**
