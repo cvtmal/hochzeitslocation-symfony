@@ -12,6 +12,7 @@ use App\Factory\VenueTranslationFactory;
 use App\Geo\ValueObject\Canton;
 use App\Search\ReadModel\HomeTilePhotosQuery;
 use App\Search\ReadModel\KnownTermsQuery;
+use App\Search\ReadModel\LandingPageView;
 use App\Search\ReadModel\ListingCard;
 use App\Search\ReadModel\ListingQuery;
 use App\Search\ReadModel\SearchCriteria;
@@ -85,12 +86,12 @@ final class HomePageTest extends WebTestCase
             [
                 'Hochzeitslocations in der Schweiz',
                 'Kategorien durchsuchen',
+                'Hochzeitslocations nach Region',
                 'In vier Schritten zur Traumlocation',
                 'Locations im Spotlight',
                 'Nach Lage suchen',
                 'Plane deine Hochzeit',
                 'Die passende Hochzeitslocation für deinen Tag',
-                'Hochzeitslocations nach Region',
             ],
             $crawler->filter('main section')->each(static fn (Crawler $section): string => $section->filter('h1, h2')->first()->text()),
         );
@@ -117,11 +118,11 @@ final class HomePageTest extends WebTestCase
         $crawler = $this->get('/');
 
         // Only the castle page has venues here: one row, then the kinds (they follow the third row, or the last of
-        // fewer) and the teasers (the sixth). The settings are no block between the rows: they are the chips under the
+        // fewer), the teasers (the sixth) and the regions (the ninth). The settings are no block between the rows: they are the chips under the
         // head and, once, a row of tiles further down, after the guides.
         self::assertCount(1, $crawler->filter('main section.home-row'));
         self::assertSame('Kategorien durchsuchen', $crawler->filter('main section.home-row + section h2')->text());
-        self::assertCount(1, $crawler->filter('main section.home-row + section + .home-teasers'));
+        self::assertCount(1, $crawler->filter('main section.home-row + section + .home-teasers + #regionen'));
         self::assertCount(1, $crawler->filter('.home-settings'));
         self::assertCount(0, $crawler->filter('main section.home-row + .home-settings, main section.home-row + section + .home-settings'));
         self::assertSame('Schloss & Burg: Hochzeitslocations', $crawler->filter('.home-row h2')->text());
@@ -144,7 +145,7 @@ final class HomePageTest extends WebTestCase
         // The kinds are a row of their own with the same arrows.
         self::assertSame(
             [['Vorherige Kategorien', 'home-row-kinds'], ['Weitere Kategorien', 'home-row-kinds']],
-            $crawler->filter('.home-tiles:not(.home-settings) .home-row__nav > button[type="button"]')->extract(['aria-label', 'aria-controls']),
+            $crawler->filter('.home-tiles:not(.home-settings):not(.home-regions) .home-row__nav > button[type="button"]')->extract(['aria-label', 'aria-controls']),
         );
 
         // No published guide: the professionals' section is left out. The map is not part of the page.
@@ -164,9 +165,9 @@ final class HomePageTest extends WebTestCase
         $crawler = $this->get('/');
 
         self::assertSame(
-            // Five rows here: the kinds after the third, the teasers after the last.
-            ['/zuerich', '/vierwaldstaettersee', '/luzern', 'Kategorien durchsuchen', '/bern', '/schloss', 'teasers'],
-            $crawler->filter('main .home-row, main .home-row + section:not(.home-row), main .home-teasers')->each(static fn (Crawler $block): string => match (true) {
+            // Five rows here: the kinds after the third, the teasers and the regions after the last.
+            ['/zuerich', '/vierwaldstaettersee', '/luzern', 'Kategorien durchsuchen', '/bern', '/schloss', 'teasers', 'Hochzeitslocations nach Region'],
+            $crawler->filter('main .home-row, main .home-row + section:not(.home-row), main .home-teasers, main #regionen')->each(static fn (Crawler $block): string => match (true) {
                 str_contains((string) $block->attr('class'), 'home-row') => (string) $block->filter('.home-section__link')->attr('href'),
                 str_contains((string) $block->attr('class'), 'home-teasers') => 'teasers',
                 default => $block->filter('h2')->text(),
@@ -174,12 +175,13 @@ final class HomePageTest extends WebTestCase
         );
     }
 
-    public function test_without_a_row_the_teasers_still_show(): void
+    public function test_without_a_row_the_teasers_and_the_regions_still_show(): void
     {
         $crawler = $this->get('/');
 
         self::assertCount(0, $crawler->filter('.home-row'));
         self::assertCount(3, $crawler->filter('.home-teasers > .home-teaser'));
+        self::assertCount(1, $crawler->filter('.home-teasers + #regionen'));
     }
 
     public function test_the_head_is_the_home_pages_own(): void
@@ -505,28 +507,57 @@ final class HomePageTest extends WebTestCase
         self::assertStringNotContainsString('<script>alert', (string) $this->client->getResponse()->getContent());
     }
 
-    public function test_the_regions_are_the_hub_regions_by_name_and_link_to_their_landing_pages(): void
+    public function test_every_region_with_a_venue_has_a_tile_with_the_picture_of_its_own_page(): void
     {
-        $this->inCanton(Canton::ZH, 5);
+        $this->inEveryRegion($this->inCanton(Canton::ZH, 1)[0]);
 
         $crawler = $this->get('/');
 
+        // By name, as the query orders them; every region's page is linked, so no link is lost.
+        $tiles = $crawler->filter('#regionen .card--tile');
         self::assertSame(
-            [
-                ['Aargau', '/aargau'],
-                ['Basel', '/basel'],
-                ['Bern', '/bern'],
-                ['Graubünden', '/graubuenden'],
-                ['Liechtenstein', '/liechtenstein'],
-                ['Ostschweiz', '/ostschweiz'],
-                ['Tessin', '/tessin'],
-                ['Vierwaldstättersee', '/vierwaldstaettersee'],
-                ['Wallis', '/wallis'],
-                ['Zentralschweiz', '/zentralschweiz'],
-                ['Zürich', '/zuerich'],
-            ],
-            $crawler->filter('#regionen a')->each(static fn (Crawler $chip): array => [$chip->text(), (string) $chip->attr('href')]),
+            $this->connection->fetchFirstColumn("SELECT name || ' /' || slug FROM landing_pages WHERE type = 'region' ORDER BY name, slug"),
+            $tiles->filter('a.home-region')->each(static fn (Crawler $link): string => $link->text().' '.$link->attr('href')),
         );
+        $pictures = [];
+        foreach ($tiles as $tile) {
+            $tile = new Crawler($tile);
+            $picture = $tile->filter('img[loading="lazy"][alt=""]');
+            preg_match('#/images/regions/([a-z-]+)-400-[^/ ]*\.webp$#', (string) $picture->attr('src'), $match);
+            $pictures[ltrim((string) $tile->filter('a.home-region')->attr('href'), '/')] = $match[1] ?? null;
+        }
+        // Zentralschweiz borrows the lake's picture; every other region shows its own.
+        self::assertSame('vierwaldstaettersee', $pictures['zentralschweiz']);
+        unset($pictures['zentralschweiz']);
+        self::assertSame(array_keys($pictures), array_values($pictures));
+        self::assertCount(37, $pictures);
+        self::assertEqualsCanonicalizing(LandingPageView::ILLUSTRATED, array_values($pictures));
+
+        // The kinds' look and arrows; the arrows page the list they name.
+        self::assertCount(1, $crawler->filter('#regionen.home-tiles .home-row__list--eight#home-row-regions'));
+        self::assertSame(
+            [['Vorherige Regionen', 'home-row-regions'], ['Weitere Regionen', 'home-row-regions']],
+            $crawler->filter('#regionen .home-row__nav > button[type="button"]')->extract(['aria-label', 'aria-controls']),
+        );
+    }
+
+    public function test_every_illustrated_region_has_both_picture_files(): void
+    {
+        foreach (LandingPageView::ILLUSTRATED as $slug) {
+            self::assertFileExists(\dirname(__DIR__, 3).'/assets/images/regions/'.$slug.'.webp');
+            self::assertFileExists(\dirname(__DIR__, 3).'/assets/images/regions/'.$slug.'-400.webp');
+        }
+    }
+
+    public function test_a_region_without_an_illustration_keeps_its_link_under_the_map_picture(): void
+    {
+        $this->connection->executeStatement("UPDATE regions SET slug = 'ohne-bild' WHERE slug = 'wallis'");
+
+        $tile = $this->get('/')->filter('#regionen a.home-region[href="/wallis"]')->closest('.card--tile');
+
+        self::assertInstanceOf(Crawler::class, $tile);
+        self::assertSame('Wallis', $tile->text());
+        self::assertStringContainsString('/images/teasers/karte-', (string) $tile->filter('img')->attr('src'));
     }
 
     public function test_with_no_published_venue_the_frame_form_and_text_stay(): void
@@ -550,7 +581,7 @@ final class HomePageTest extends WebTestCase
 
         $crawler = $this->get('/');
 
-        self::assertCount(11, $crawler->filter('#regionen a'));
+        self::assertCount(11, $crawler->filter('#regionen a.home-region'));
         self::assertCount(11, $crawler->filter('.home-search input[name="kind"]'));
     }
 
@@ -607,6 +638,14 @@ final class HomePageTest extends WebTestCase
         $holder->reset();
         $this->get('/');
         self::assertCount(18, $holder->getData()['default'] ?? []);
+    }
+
+    private function inEveryRegion(Venue $venue): void
+    {
+        $this->connection->executeStatement(
+            "INSERT INTO venue_regions (venue_id, region_id, source) SELECT :venue, id, 'rule' FROM regions",
+            ['venue' => $venue->id()],
+        );
     }
 
     /**

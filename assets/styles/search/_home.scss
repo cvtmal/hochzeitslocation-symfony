@@ -223,10 +223,11 @@
     // Under an illustration the name stands in the middle (under a venue's photo it stands left).
     text-align: center;
 
-    // A long name takes a second line instead of being cut.
+    // A long name takes a second line instead of being cut; a long word (Vierwaldstättersee) breaks at a syllable.
     .card__title,
     .card__link {
         overflow: visible;
+        hyphens: auto;
         font-size: var(--fs-small);
         line-height: var(--lh-small);
         white-space: normal;
@@ -338,6 +339,11 @@
 .home-tiles {
     gap: var(--space-12);
     padding-bottom: var(--space-40);
+}
+
+// The footer's link to #regionen: the title does not touch the window's edge on a phone.
+.home-regions {
+    scroll-margin-top: var(--space-16);
 }
 
 // The width follows from the cards in view: the whole ones, their gaps and, below lg, the cut one fill the row up to
@@ -655,15 +661,6 @@
         font-size: var(--fs-small);
         line-height: var(--lh-small);
     }
-}
-
-.home-regions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-8);
-    margin: 0;
-    padding: 0;
-    list-style: none;
 }
 
 // A row to swipe on a phone, three beside each other from md.

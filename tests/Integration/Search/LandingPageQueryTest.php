@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Search;
 
 use App\Geo\ValueObject\Canton;
+use App\Search\ReadModel\LandingFooter;
 use App\Search\ReadModel\LandingPageQuery;
 use App\Search\ReadModel\LandingPageView;
 use App\Shared\ValueObject\LandingPageType;
 use App\Tests\Support\Search\LandingFixtures;
+use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\VenueKind;
+use App\Venues\ValueObject\VenueStatus;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -139,20 +142,33 @@ final class LandingPageQueryTest extends KernelTestCase
         self::assertSame(['kind' => ['hall'], 'region' => 'bern'], self::sorted($page->selection()));
     }
 
-    public function test_the_hubs_are_the_eleven_hub_regions_pages_by_name(): void
+    public function test_the_regions_are_the_hubs_and_the_areas_with_a_published_venue_by_name(): void
     {
+        $this->inRegion('fricktal', $this->inCanton(Canton::AG, 1, VenueStatus::Unpublished)[0]);
+        $this->inRegion('rheintal', $this->inCanton(Canton::SG, 1)[0]);
         $statements = $this->statements();
 
-        $hubs = $this->query->hubs();
+        $regions = $this->query->regions();
 
         self::assertCount(1, $statements->getData()['default'] ?? []);
-        self::assertCount(11, $hubs);
-        self::assertSame(self::HUBS, self::slugs($hubs));
-        foreach ($hubs as $hub) {
-            self::assertSame(LandingPageType::Region, $hub->type);
-            self::assertSame($hub->slug, $hub->regionSlug);
-            self::assertNull($hub->parentSlug);
+        // Rheintal stands between Ostschweiz and Tessin; Fricktal's only venue is not published.
+        self::assertSame([...\array_slice(self::HUBS, 0, 6), 'rheintal', ...\array_slice(self::HUBS, 6)], self::slugs($regions));
+        foreach ($regions as $region) {
+            self::assertSame(LandingPageType::Region, $region->type);
+            self::assertSame($region->slug, $region->regionSlug);
         }
+
+        $footer = self::getContainer()->get(LandingFooter::class);
+        self::assertInstanceOf(LandingFooter::class, $footer);
+        self::assertSame(self::HUBS, array_column($footer->hubs(), 'slug'), 'The footer keeps the hubs alone.');
+    }
+
+    public function test_only_a_regions_own_page_has_an_illustration(): void
+    {
+        self::assertSame('luzern', $this->page('luzern')->illustration());
+        self::assertSame('vierwaldstaettersee', $this->page('zentralschweiz')->illustration());
+        self::assertNull($this->page('schloss')->illustration());
+        self::assertNull($this->page('zuerich/hochzeitssaal')->illustration());
     }
 
     public function test_all_pages_come_by_slug(): void
@@ -373,6 +389,14 @@ final class LandingPageQueryTest extends KernelTestCase
             FROM regions r JOIN landing_pages p ON p.slug = r.slug
             WHERE r.slug = :region
             SQL, ['slug' => $slug, 'criteria' => $criteria, 'region' => $regionSlug]);
+    }
+
+    private function inRegion(string $slug, Venue $venue): void
+    {
+        $this->connection->executeStatement(
+            "INSERT INTO venue_regions (venue_id, region_id, source) SELECT :venue, id, 'rule' FROM regions WHERE slug = :slug",
+            ['venue' => $venue->id(), 'slug' => $slug],
+        );
     }
 
     private function page(string $slug): LandingPageView

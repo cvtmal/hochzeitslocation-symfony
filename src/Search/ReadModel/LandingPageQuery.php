@@ -12,12 +12,12 @@ use Symfony\Component\HttpFoundation\InputBag;
 
 /**
  * Reads `landing_pages` (#66) for the public pages: one page or several by slug (or, #76, the current
- * slug of a former one), the hub regions'
+ * slug of a former one), the regions'
  * pages, every page, the pages one page links to, and the indexable pages with their venue
  * count for the sitemap and `/llms.txt`. Each method is one statement, except `indexable()`
  * (one aggregate per page). The table is the Cms module's.
- * `hubs()` also refreshes the footer's cached list (LandingFooter), so a saved page reaches
- * the footer with the next page that asks for the hubs.
+ * `regions()` also refreshes the footer's cached list (LandingFooter), so a saved page reaches
+ * the footer with the next page that asks for the regions (the home page).
  */
 final class LandingPageQuery
 {
@@ -86,21 +86,27 @@ final class LandingPageQuery
     }
 
     /**
-     * The pages of the hub regions, by name; stores them for the footer.
+     * The regions' own pages, by name: every hub region's, and an area's as soon as it has a published venue. Stores
+     * the hubs for the footer.
      *
      * @return list<LandingPageView>
      */
-    public function hubs(): array
+    public function regions(): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT '.self::COLUMNS.' FROM landing_pages l '.self::JOINS
-            ." WHERE l.type = 'region' AND r.type = 'hub' ORDER BY l.name, l.slug",
+            'SELECT '.self::COLUMNS.", r.type = 'hub' AS hub FROM landing_pages l ".self::JOINS.<<<'SQL'
+
+                WHERE l.type = 'region' AND (r.type = 'hub' OR EXISTS (
+                    SELECT 1 FROM venue_regions vr JOIN venues v ON v.id = vr.venue_id
+                    WHERE vr.region_id = r.id AND v.status = 'published'
+                ))
+                ORDER BY l.name, l.slug
+                SQL,
         );
 
-        $hubs = array_map(self::view(...), $rows);
-        $this->footer->store($hubs);
+        $this->footer->store(array_map(self::view(...), array_values(array_filter($rows, static fn (array $row): bool => (bool) $row['hub']))));
 
-        return $hubs;
+        return array_map(self::view(...), $rows);
     }
 
     /**

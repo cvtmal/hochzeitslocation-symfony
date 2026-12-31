@@ -10,12 +10,9 @@
 {% set seo = landing_seo(page, count, has_query) %}
 {% set breadcrumb = landing_page_breadcrumb(page, related.breadcrumb) %}
 {% set heading = landing_page_heading(page) %}
-{#- A region's own illustration beside the head (assets/images/regions/<region slug>.webp, 800 and -400): only the
-    region's own page, not its combinations with a kind. A region without a file has no picture; Zentralschweiz borrows the
-    one of Vierwaldstättersee until it has its own. -#}
-{% set illustrated = ['aarau', 'aargau', 'am-rhein', 'appenzell', 'basel', 'baselland', 'bern', 'bodensee', 'chur', 'emmental', 'fricktal', 'graubuenden', 'hallwilersee', 'interlaken', 'lago-maggiore', 'liechtenstein', 'luzern', 'murtensee', 'ostschweiz', 'rapperswil', 'rheintal', 'schaffhausen', 'schwyz', 'seeland', 'sempachersee', 'solothurn', 'st-gallen', 'tessin', 'thun', 'thurgau', 'vierwaldstaettersee', 'wallis', 'winterthur', 'zuercher-oberland', 'zuerich', 'zuerichsee', 'zug'] %}
-{% set picture_slug = page.regionSlug == 'zentralschweiz' ? 'vierwaldstaettersee' : page.regionSlug %}
-{% set illustration = page.type.value == 'region' and picture_slug in illustrated ? picture_slug : null %}
+{#- A region's own illustration beside the head (assets/images/regions/<slug>.webp, 800 and -400); which region has one
+    says LandingPageView::illustration(). -#}
+{% set illustration = page.illustration %}
 {% set share_photo = listing.cards[0].photos[0] ?? null %}
 {% set share_picture = share_photo ? card_picture(share_photo, listing.cards[0].name) : null %}
 

@@ -13,6 +13,16 @@ use App\Shared\ValueObject\LandingPageType;
  */
 final readonly class LandingPageView
 {
+    /** The regions with an illustration: assets/images/regions/<slug>.webp (800 px) and <slug>-400.webp. */
+    public const array ILLUSTRATED = [
+        'aarau', 'aargau', 'am-rhein', 'appenzell', 'basel', 'baselland', 'bern',
+        'bodensee', 'chur', 'emmental', 'fricktal', 'graubuenden', 'hallwilersee', 'interlaken',
+        'lago-maggiore', 'liechtenstein', 'luzern', 'murtensee', 'ostschweiz', 'rapperswil', 'rheintal',
+        'schaffhausen', 'schwyz', 'seeland', 'sempachersee', 'solothurn', 'st-gallen', 'tessin',
+        'thun', 'thurgau', 'vierwaldstaettersee', 'wallis', 'winterthur', 'zuercher-oberland', 'zuerich',
+        'zuerichsee', 'zug',
+    ];
+
     /**
      * @param array<string, string|list<string>>            $criteria the stored query of `/locations`, none for a region page
      * @param string|null                                   $intro    Markdown
@@ -52,5 +62,19 @@ final readonly class LandingPageView
         }
 
         return ['region' => $this->regionSlug] + $this->criteria;
+    }
+
+    /**
+     * The slug of the picture of a region's own page, null for a region without one and for every other page (a
+     * combination with a kind included). Zentralschweiz borrows Vierwaldstättersee's until it has its own.
+     */
+    public function illustration(): ?string
+    {
+        if (LandingPageType::Region !== $this->type) {
+            return null;
+        }
+        $slug = 'zentralschweiz' === $this->regionSlug ? 'vierwaldstaettersee' : $this->regionSlug;
+
+        return \in_array($slug, self::ILLUSTRATED, true) ? $slug : null;
     }
 }

@@ -10,7 +10,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * The footer's hub region links (#66), kept in `cache.landing_pages` so every page, the error
  * pages included, renders them without a query (#16's ErrorPagesQueryFreeTest).
- * LandingPageQuery::hubs() writes the item when the list changed; it never expires. A cold
+ * LandingPageQuery::regions() writes the item when the list changed; it never expires. A cold
  * pool renders nothing.
  */
 final class LandingFooter

@@ -66,7 +66,7 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, P
 - "Verwandte Seiten" (`LandingPageQuery::related()`): hub regions whose rules share a canton are `siblings` of each other, so a rule edited in the CMS can change these links.
 - `%landing.min_venues%` venues make a landing page indexable (`LandingPageQuery::indexable()`); the curated list uses the same number through `CuratedListQuery::isIndexable()`, the one rule for its robots tag, JSON-LD, sitemap and llms.txt.
 - Old paths live only in the legacy controllers (`LegacyListingPathController`, `LegacyNearbyPathController` here); `NoOldPathLiteralTest` fails on `/hochzeitslocations` or `/hochzeitslocation-in-meiner-naehe` anywhere else, templates and catalogues included. The plain list and near-me 301s keep the query, landing paths drop it. Targets: `LegacyLandingTargets`. Old Wix venue URLs `/hochzeitslocations/<venue-slug>` stay a 404 (D-017).
-- `LandingFooter` keeps the footer's hub links in the pool `cache.landing_pages`, because the footer must render without a query, on error pages too. `LandingPageQuery::hubs()` writes it; a cold pool renders nothing.
+- `LandingFooter` keeps the footer's hub links in the pool `cache.landing_pages`, because the footer must render without a query, on error pages too. `LandingPageQuery::regions()` writes it; a cold pool renders nothing.
 
 #### Filter bar and overlays
 
@@ -103,6 +103,8 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, P
 - `WhereSuggestionQuery` finds a region by its name or one of its `regions.aliases` and always shows the name. `byValue()` re-checks the posted `ort`; a stale or tampered value falls back to the typed `wo`. A non-UUID must never reach a `uuid` column (SQLSTATE 22P02).
 - Each `HomeCategory` needs a landing page in `HomeController::CATEGORY_PAGES`; `HomeController::SEARCH_KINDS` fixes the kind select.
 - `HomeController` passes `rows` (`HomeRowsQuery`: `slug`, `label` (the page's name), `heading` (its h1, the row's title), `href`, `cards` with one photo each, for the pages in `ROW_PAGES`) and `guides` (the 3 newest). A page without a published venue has no row, and neither has a page whose slug staff changed: update `ROW_PAGES` then. A venue can stand in several rows.
+- Between the rows stand three blocks: the kinds after the third row, the teasers after the sixth, the regions (`#regionen`, linked from the footer) after the ninth; with fewer rows each follows the last.
+- The region tiles come from `LandingPageQuery::regions()`: every hub, and an area once it has a published venue. The picture is `LandingPageView::illustration()`, shared with the region page's head: a new picture needs both files in `assets/images/regions/` and its slug in `LandingPageView::ILLUSTRATED`. A region without one shows `images/teasers/karte.webp`.
 - A landing page's heading (staff's `h1`, else `landing.h1.*`) comes from `LandingPageHeading`, in Twig `landing_page_heading(page)`: never repeat the fallback.
 - The hero photo is the parameter `home.hero_photo` (hash of the original file); it shows only while its venue is published, then the first card's photo takes over.
 - The photos of the 13 kind tiles are the parameter `home.tile_photos` (kind => hash, the hero's rule; ships empty), read by `HomeTilePhotosQuery` in one query, none without an entry. A kind without an entry, or whose photo is gone, keeps its illustration. A test sets entries by replacing that service before the first request.

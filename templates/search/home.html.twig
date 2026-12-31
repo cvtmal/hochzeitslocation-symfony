@@ -6,7 +6,7 @@
     it (search-dock.js); home-rows.js drives the arrows of the venue rows. The first row's first photo is the LCP
     image (`index` 0), its second is eager, every other card stays lazy.
 -#}
-{#- A kind or a setting in the venue card's format: the square picture, the name below. A div, not an article: it is
+{#- A kind, a setting or a region in the venue card's format: the square picture, the name below. A div, not an article: it is
     a link to a list, and the tests count a row's `article.card`. `photo` (a CardPhoto, #94) takes the illustration's
     place; 360 px serve every tile at 2x. -#}
 {% macro tile(href, image, label, link_class, photo = null) -%}
@@ -100,9 +100,32 @@
     </ul>
     {%- endset %}
 
+    {#- The regions as tiles with the illustration of their own page's head, by name. A region without one shows the
+        teasers' map, so it keeps its link. The footer links to #regionen. -#}
+    {%- set region_tiles %}
+    {%- if regions is not empty %}
+    <section class="home-section home-section--flush home-regions home-tiles" id="regionen">
+        <div class="home-section__head">
+            <h2 class="home-section__title">{{ 'home.regions.heading'|trans({}, 'search') }}</h2>
+            <div class="home-row__tools">
+                <div class="home-row__nav">
+                    <button type="button" class="btn btn--icon" data-row-prev aria-controls="home-row-regions" aria-label="{{ 'home.regions.previous'|trans({}, 'search') }}" disabled>{{ icon('chevron-left') }}</button>
+                    <button type="button" class="btn btn--icon" data-row-next aria-controls="home-row-regions" aria-label="{{ 'home.regions.next'|trans({}, 'search') }}">{{ icon('chevron-right') }}</button>
+                </div>
+            </div>
+        </div>
+        <ul class="home-row__list home-row__list--eight" id="home-row-regions">
+            {%- for region in regions %}
+            <li class="home-row__card">{{ _self.tile(region.href, region.illustration ? 'images/regions/' ~ region.illustration ~ '-400.webp' : 'images/teasers/karte.webp', region.label, 'home-region') }}</li>
+            {%- endfor %}
+        </ul>
+    </section>
+    {%- endif %}
+    {%- endset %}
+
     {#- One row of venues per most-searched landing page (HomeController::ROW_PAGES), each to its page, in that
-        order. A special block (kinds, teasers) follows every third row at the earliest, so three rows of
-        venues always stand between two of them: kinds after the third, teasers after the sixth. The settings are
+        order. A special block (kinds, teasers, regions) follows every third row at the earliest, so three rows of
+        venues always stand between two of them: kinds after the third, teasers after the sixth, regions after the ninth. The settings are
         the chips under the head (`home-lage`), on a phone part of the quick filters. A page without a published
         venue has no row: with fewer rows each follows the last one, and without any they stand alone. The first
         row's first photo is the page's LCP image since the hero photo went (index 0, the second eager). -#}
@@ -126,9 +149,11 @@
     </section>
     {%- if loop.index == 3 or (loop.last and loop.length < 3) %}{{ kinds }}{% endif %}
     {%- if loop.index == 6 or (loop.last and loop.length < 6) %}{{ teasers }}{% endif %}
+    {%- if loop.index == 9 or (loop.last and loop.length < 9) %}{{ region_tiles }}{% endif %}
     {%- else %}
     {{ kinds }}
     {{ teasers }}
+    {{ region_tiles }}
     {%- endfor %}
 
     <section class="home-band">
@@ -246,15 +271,4 @@
             </dl>
         </div>
     </section>
-
-    {%- if regions is not empty %}
-    <section class="home-section" id="regionen">
-        <h2 class="home-section__title">{{ 'home.regions.heading'|trans({}, 'search') }}</h2>
-        <ul class="home-regions">
-            {%- for region in regions %}
-            <li>{% include 'components/_chip.html.twig' with {label: region.label, href: region.href, variant: 'neutral'} only %}</li>
-            {%- endfor %}
-        </ul>
-    </section>
-    {%- endif %}
 {% endblock %}

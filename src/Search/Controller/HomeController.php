@@ -30,7 +30,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * The home page `/` (#36): hero with the search ("Wo?", kind, guests; a GET form to the resolver
  * `home_search`, #72, so it works without JS), category tiles, Spotlight, a row of venues per
- * most-searched landing page, the newest guides and the live hub regions' landing pages (#66). No session, publicly cacheable (S10). Its lifetime is `PublicCache::listing()`, not
+ * most-searched landing page, the newest guides and a picture tile per region (#66). No session, publicly cacheable (S10). Its lifetime is `PublicCache::listing()`, not
  * `page()`: Spotlight is the head of the listing in LP-4's order, so it ends with the day's order
  * seed at the next Zurich midnight. There is no `#[Cache]`, because nothing here throws.
  */
@@ -159,9 +159,9 @@ final class HomeController extends AbstractController
     }
 
     /**
-     * The hub regions' landing pages, by name, for the region chips.
+     * The regions' landing pages, by name, for the picture tiles; `illustration` is the picture's slug.
      *
-     * @return list<array{label: string, href: string}>
+     * @return list<array{label: string, href: string, illustration: ?string}>
      */
     private function regions(): array
     {
@@ -169,8 +169,9 @@ final class HomeController extends AbstractController
             fn (LandingPageView $page): array => [
                 'label' => $page->name,
                 'href' => $this->generateUrl('listing_landing', ['slug' => $page->slug]),
+                'illustration' => $page->illustration(),
             ],
-            $this->landingPages->hubs(),
+            $this->landingPages->regions(),
         );
     }
 }
