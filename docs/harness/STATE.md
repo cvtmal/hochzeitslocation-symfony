@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 16
 - **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) in progress since 2026-12-31 13:03. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
-- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). #88 (`ea7f441b`, pull request #68; GH-20 and GH-22 closed). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64), #101 (`3855d950`, pull request #66), #102 (`4662913a`, pull request #67). Of W1: #96 (`c99d37f7`, pull request #63; its red `main` run repaired by `fix-venue-edit-args`, `414e72b3`, pull request #65, green; GH-43 closed). In flight: see the board. Not started of W0: #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
+- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). #88 (`ea7f441b`, pull request #68; GH-20 and GH-22 closed). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64), #101 (`3855d950`, pull request #66), #102 (`4662913a`, pull request #67). Of W1: #96 (`c99d37f7`, pull request #63; its red `main` run repaired by `fix-venue-edit-args`, `414e72b3`, pull request #65, green; GH-43 closed), #99 (`8f328a5a`, pull request #69). In flight: see the board. Not started of W0: #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
 
 ## Mechanics
 
@@ -37,7 +37,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | #106 `expert-draft` | implement, phases 1–3 of 6 | c106-impl | B · 8002 | 12-31 21:20 | background session; critical path, D-060; then `c106-impl-2`; #108 waits for it; shares FileStore, the upload step and show.html.twig with #105 |
 | #104 `entry-finish` | implement, phases 6 and 7 | c104-impl-3 | C · 8003 | 12-31 21:21 | background session; critical path; **cannot land before the owner answers O-18** (deletion of five wizard test files, refused by the permission check); after the yes a session deletes them, then review |
-| #99 `guide-topics` | merged as `8f328a5a` (pull request #69), `main` run pending | — | D · 8004 | 12-31 21:20 | when green: `docs/outcomes/comments/99-gh-45.md` on GH-45 (stays open), overview row, close the lane, #103 here |
+| #103 `questionnaire-guide` | research | c103-research | D · 8004 | 12-31 21:23 | background session; #108 waits for it |
 | #105 `video-upload` | plan | c105-plan | A · 8001 | 12-31 21:22 | background session, D-061; #107 waits for it (unfinished uploads: `completed_at IS NULL` and `updated_at`) |
 
 ## Next actions
