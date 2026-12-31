@@ -215,6 +215,16 @@ contributions:
         invalid: Bitte eine gültige E-Mail-Adresse eingeben.
     venue:
         unknown: Bitte eine Location aus der Liste wählen.
+    questionnaire:
+        full_name: Bitte gib deinen Namen an.
+        email: Bitte gib eine gültige E-Mail-Adresse an.
+        profession: Bitte wähle deine Tätigkeit.
+        profession_other: Bitte schreib, was du machst.
+        portrait: Bitte stell dich kurz vor.
+        location: Bitte nenne die Location.
+        link: Bitte gib eine vollständige Adresse an, zum Beispiel https://www.youtube.com/…
+        media_rights: Bitte bestätige die Bild- und Videorechte.
+        text_exclusivity: Bitte bestätige diesen Punkt.
 crm:
     property:
         unknown_field: Dieses Feld lässt sich nicht bearbeiten.

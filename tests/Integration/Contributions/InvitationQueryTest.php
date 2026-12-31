@@ -52,11 +52,29 @@ final class InvitationQueryTest extends KernelTestCase
         self::assertSame(InvitationKind::Guide, $found->kind);
         self::assertSame('Anna Muster', $found->name);
         self::assertSame(InvitationState::Open, $found->state);
+        self::assertNull($found->profession);
+        self::assertNull($found->venueId);
+        self::assertNull($found->venueLabel);
 
         foreach ([$locked, $expired, InvitationToken::generate(), 'kurz', $token."\n"] as $unusable) {
             self::assertNull($this->invitations()->byToken($unusable, $this->now));
         }
         self::assertNull($this->invitations()->byToken($token, $this->now->modify('+60 days')), 'Expired to the second.');
+    }
+
+    public function test_by_token_reads_the_profession_and_the_venue(): void
+    {
+        $venue = VenueFactory::createOne();
+        $homeless = VenueFactory::new()->withoutLocation()->create();
+
+        $found = $this->invitations()->byToken(InvitationFactory::createOne(['venue' => $venue, 'profession' => Profession::DjMusic])->token(), $this->now);
+        self::assertNotNull($found);
+        self::assertSame(Profession::DjMusic, $found->profession);
+        self::assertSame($venue->id(), $found->venueId);
+        self::assertSame($venue->name().', '.$venue->town()?->name(), $found->venueLabel);
+
+        $found = $this->invitations()->byToken(InvitationFactory::createOne(['venue' => $homeless])->token(), $this->now);
+        self::assertSame($homeless->name(), $found?->venueLabel);
     }
 
     public function test_by_id_reads_everything_the_screen_shows(): void

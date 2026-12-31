@@ -1,0 +1,43 @@
+{#
+    The fields of a questionnaire step. A child of the form carries its label, help and `aria-required`
+    (QuestionnaireStepType). The help stands above the input; help and error are linked with aria-describedby.
+#}
+{% macro label(field, label = null) %}{{ label ?? field.vars.label|trans }}{% if field.vars.attr['aria-required'] is defined %} <span class="questionnaire__required" aria-hidden="true">*</span>{% endif %}{% endmacro %}
+
+{% macro help(field) %}{% if field.vars.help %}<p class="questionnaire__help" id="{{ field.vars.id }}_help">{{ field.vars.help|trans }}</p>{% endif %}{% endmacro %}
+
+{% macro error(field) %}{% if field.vars.errors|length > 0 %}<p class="inquiry-form__error" id="{{ field.vars.id }}_error">{{ icon('info', {class: 'icon--sm'}) }}<span>{% for error in field.vars.errors %}{{ error.message }}{% if not loop.last %} {% endif %}{% endfor %}</span></p>{% endif %}{% endmacro %}
+
+{#- One field with everything around it. `label` replaces the field's own, for a row of a list. -#}
+{% macro input(field, label = null) %}
+    {%- import _self as questionnaire -%}
+    {%- set prefixes = field.vars.block_prefixes -%}
+    {%- set half = label is null and field.vars.attr.list is not defined and 'text' in prefixes and 'textarea' not in prefixes -%}
+    {%- set described = [field.vars.help ? field.vars.id ~ '_help' : '', field.vars.errors|length > 0 ? field.vars.id ~ '_error' : '']|filter(id => id != '')|join(' ') -%}
+    {%- set attr = field.vars.attr|merge(described != '' ? {'aria-describedby': described} : {})|merge(field.vars.errors|length > 0 ? {'aria-invalid': 'true'} : {}) -%}
+    {% if 'checkbox' in prefixes %}
+        <div class="questionnaire__field">
+            <div class="questionnaire__check">
+                {{ form_widget(field, {attr: attr|merge({class: 'batch-inquiry__check'})}) }}
+                <label for="{{ field.vars.id }}">{{ questionnaire.label(field) }}</label>
+            </div>
+            {{ questionnaire.error(field) }}
+        </div>
+    {% elseif 'choice' in prefixes %}
+        <fieldset class="questionnaire__field offer-request__packages" role="radiogroup"{% for name, value in attr %} {{ name }}="{{ value }}"{% endfor %}>
+            <legend class="inquiry-form__label">{{ questionnaire.label(field) }}</legend>
+            {{ questionnaire.help(field) }}
+            <div class="offer-request__choices">
+                {% for choice in field %}<span class="offer-request__choice">{{ form_widget(choice) }}{{ form_label(choice) }}</span>{% endfor %}
+            </div>
+            {{ questionnaire.error(field) }}
+        </fieldset>
+    {% else %}
+        <div class="questionnaire__field questionnaire__field--{{ field.vars.name }}{% if half %} questionnaire__field--half{% endif %}">
+            <label class="inquiry-form__label" for="{{ field.vars.id }}">{{ questionnaire.label(field, label) }}</label>
+            {{ questionnaire.help(field) }}
+            {{ form_widget(field, {attr: attr|merge({class: 'inquiry-form__control'})}) }}
+            {{ questionnaire.error(field) }}
+        </div>
+    {% endif %}
+{% endmacro %}

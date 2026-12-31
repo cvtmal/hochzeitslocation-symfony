@@ -10,6 +10,7 @@ use App\Contributions\Event\InvitationStateChanged;
 use App\Contributions\ValueObject\InvitationState;
 use App\Contributions\ValueObject\Profession;
 use App\Factory\InvitationFactory;
+use App\Factory\QuestionnaireSubmissionFactory;
 use App\Factory\VenueFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\AdminSession;
@@ -278,6 +279,57 @@ final class InvitationsScreenTest extends WebTestCase
             self::assertStringContainsString('Das hat nicht geklappt', $this->client->followRedirect()->filter('.toast')->text(), $action);
         }
         self::assertSame($before, $this->connection->fetchAssociative('SELECT * FROM contribution_invitations'));
+    }
+
+    public function test_an_invitation_without_a_submission_has_no_answers(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $this->screen(InvitationFactory::createOne());
+
+        self::assertSelectorNotExists('#submission-card');
+    }
+
+    public function test_the_answers_stand_below_their_questions(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $invitation = InvitationFactory::new()->started()->create();
+        QuestionnaireSubmissionFactory::new()->answers([
+            'full_name' => 'Anna <script>alert(1)</script>',
+            'profession' => 'officiant',
+            'location' => ['text' => 'Unser Garten, Stäfa', 'venue' => null],
+            'ceremony_place' => "Unter der Linde.\nOder im Saal.",
+            'dj_noise_curfew' => 'Ab 2 Uhr leise.',
+            'links' => ['https://www.youtube.com/watch?v=abc', 'javascript:alert(1)'],
+            'media_rights' => true,
+        ], 5)->create(['invitation' => $invitation]);
+
+        $crawler = $this->screen($invitation);
+
+        self::assertStringContainsString('Schritt 5 von 7', $crawler->filter('.card__body')->last()->text());
+        self::assertCount(7, $crawler->filter('.card__body h3'));
+        self::assertStringContainsString('Anna &lt;script&gt;alert(1)&lt;/script&gt;', (string) $this->client->getResponse()->getContent());
+        self::assertSame('Freie Trauung', self::property($crawler, 'Was ist deine Tätigkeit?')->text());
+        self::assertSame('Unser Garten, Stäfa (Nicht aus der Liste gewählt)', self::property($crawler, 'Um welche Location geht es?')->text());
+        self::assertSame('–', self::property($crawler, 'Firma')->text());
+        self::assertSame('Ja', self::property($crawler, 'Ich habe die Rechte an den Fotos und Videos und erlaube die Verwendung im Beitrag und beim Bewerben des Beitrags.')->text());
+
+        // The answer of a profession that is no longer chosen stays; its other questions do not show.
+        $labels = $crawler->filter('.property__label')->each(static fn (Crawler $label): string => $label->text());
+        self::assertCount(1, array_filter($labels, static fn (string $label): bool => str_ends_with($label, '(Frage für DJ und Musik)')));
+        self::assertStringContainsString('Ab 2 Uhr leise.', $crawler->filter('.card__body')->last()->text());
+
+        $links = self::property($crawler, 'Links zu deinen Videos und Fotos');
+        self::assertSame(['https://www.youtube.com/watch?v=abc'], $links->filter('a')->each(static fn (Crawler $link): ?string => $link->attr('href')));
+        self::assertStringContainsString('javascript:alert(1)', $links->text());
+    }
+
+    public function test_a_sent_questionnaire_shows_when_it_came(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $invitation = InvitationFactory::new()->submitted()->create();
+        QuestionnaireSubmissionFactory::new()->answers(['full_name' => 'Anna Muster'], 7)->submitted()->create(['invitation' => $invitation]);
+
+        self::assertStringContainsString('Abgeschickt am ', $this->screen($invitation)->filter('.card__body')->last()->text());
     }
 
     public function test_unknown_invitations_are_404(): void

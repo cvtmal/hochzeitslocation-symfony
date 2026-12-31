@@ -46,6 +46,18 @@ final class InvitationTest extends TestCase
         self::assertSame($third, $invitation->lastActivityAt());
     }
 
+    public function test_an_activity_moves_only_the_time(): void
+    {
+        $invitation = self::invitation();
+        $invitation->start(self::at('2027-01-02'));
+        $expiresAt = $invitation->expiresAt();
+        $invitation->recordActivity(self::at('2027-01-03'));
+
+        self::assertSame(InvitationState::Started, $invitation->state());
+        self::assertEquals(self::at('2027-01-03'), $invitation->lastActivityAt());
+        self::assertSame($expiresAt, $invitation->expiresAt());
+    }
+
     public function test_a_state_can_be_skipped(): void
     {
         $started = self::invitation();

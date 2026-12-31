@@ -1,0 +1,17 @@
+{#
+    The pages below /einladung/{token} (#98). Blocks: page_title, card. The hreflang block stays empty: it would print
+    the token.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{% block page_title %}{{ 'public.title'|trans({}, 'contributions') }}{% endblock %} | {{ 'layout.site_name'|trans }}{% endblock %}
+
+{% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block hreflang %}{% endblock %}
+
+{% block main %}
+    <div class="container">
+        <div class="questionnaire">{% block card %}{% endblock %}</div>
+    </div>
+{% endblock %}

@@ -40,6 +40,8 @@ legal:
             request: 'Wenn du uns über das Formular auf der Seite «Für Locations» schreibst, speichern wir deine Angaben: Name, Location, E-Mail-Adresse, das gewünschte Paket sowie Telefonnummer und Nachricht, falls du sie angibst. Wir nutzen sie, um deine Anfrage zu beantworten, und führen den Kontakt danach in unserer Kundenkartei.'
         # The partner form on /backlink (#84): the listing on /partner and the nightly link check.
         partner: 'Wenn du dich über das Formular auf der Seite «Backlink» als Partner meldest, speichern wir Logo, Name, Website, E-Mail-Adresse, Kategorie und Region. Schalten wir dich frei, zeigen wir Logo, Name und Website auf der Seite «Partner»; deine E-Mail-Adresse sehen nur wir, um dich zu kontaktieren. Jede Nacht rufen wir die angegebene Website einmal auf und prüfen, ob sie auf uns verlinkt.'
+        # The questionnaire behind a personal link (#98).
+        contribution: 'Wenn du über einen persönlichen Link von uns einen Fragebogen ausfüllst, speichern wir deine Antworten: Name, E-Mail-Adresse, Tätigkeit, Kurzporträt und deine Angaben zur Location sowie Firma, Telefonnummer, Website, Instagram und Links, falls du sie angibst. Wir nutzen sie, um daraus den Beitrag auf hochzeitslocation.ch zu schreiben und dich bei Fragen zu erreichen. Im Beitrag stehen dein Name, dein Kurzporträt, deine Website und dein Instagram-Konto; E-Mail-Adresse und Telefonnummer sehen nur wir.'
         merkliste:
             title: Merkliste und Cookie
             text: 'Die Merkliste funktioniert ohne Konto. Dafür setzen wir ein einziges Cookie mit dem Namen «merkliste». Es merkt sich, welche Locations du gespeichert hast. Es ist für diese Funktion nötig, darum fragen wir nicht nach deiner Einwilligung.'

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Application\Shared;
 
+use App\Tests\Support\Contributions\QuestionnaireFields;
 use App\Tests\Support\Http\PublicRouteFixtures;
 use App\Tests\Support\Inquiries\InquiryFormFields;
 use App\Tests\Support\Portal\PackageRequestFields;
@@ -126,6 +127,11 @@ final class PublicCacheHeadersTest extends WebTestCase
         yield 'merkliste sync' => ['merkliste_sync', 'POST', '/merkliste', 204, self::PRIVATE, null];
         yield 'inquiry' => ['inquiry_submit', 'POST', self::DETAIL.'/anfrage', 303, self::PRIVATE, null];
         yield 'invitation' => ['invitation', 'GET', '/einladung/{invitation}', 200, self::PRIVATE, null];
+        yield 'invitation, step' => ['invitation_step', 'GET', '/einladung/{invitation}/schritt/1', 200, self::PRIVATE, null];
+        yield 'invitation, saving a step' => ['invitation_step', 'POST', '/einladung/{invitation}/schritt/1', 303, self::PRIVATE, null];
+        yield 'invitation, thanks before sending' => ['invitation_thanks', 'GET', '/einladung/{invitation}/danke', 302, self::PRIVATE, null];
+        yield 'invitation, any other address' => ['invitation_fallback', 'GET', '/einladung/{invitation}/anderes', 303, self::PRIVATE, null];
+        yield 'invitation, any other address, unknown' => ['invitation_fallback', 'GET', '/einladung/unbekannt/anderes', 404, self::PRIVATE, null];
         yield 'invitation, unknown' => ['invitation', 'GET', '/einladung/unbekannt', 404, self::PRIVATE, null];
         yield 'home' => ['home', 'GET', '/', 200, self::LISTING, null];
         yield 'home, HEAD' => ['home', 'HEAD', '/', 200, self::LISTING, null];
@@ -195,6 +201,7 @@ final class PublicCacheHeadersTest extends WebTestCase
     {
         return match ($route) {
             'inquiry_batch_submit' => $inquiryBody + ['nr' => [(string) $number]],
+            'invitation_step' => QuestionnaireFields::step(1),
             'portal_offer_request' => ['_token' => 'csrf-token'] + PackageRequestFields::valid(),
             'portal_backlink_submit' => ['partner_submission' => ['website' => 'https://spam.example', '_token' => 'csrf-token']],
             default => $inquiryBody,

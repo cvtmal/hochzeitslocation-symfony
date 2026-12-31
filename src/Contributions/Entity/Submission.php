@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contributions\Entity;
+
+use App\Contributions\Exception\SubmissionClosed;
+use App\Contributions\Repository\SubmissionRepository;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+
+/**
+ * The answers of an invited person (#98, R-91): one per invitation, created at the first save and closed when sent.
+ * An answer is never deleted, also not when a changed profession hides its question (R-101).
+ */
+#[ORM\Entity(repositoryClass: SubmissionRepository::class)]
+#[ORM\Table(name: 'contribution_submissions')]
+#[ORM\UniqueConstraint(name: 'uk_contribution_submissions_invitation_id', columns: ['invitation_id'])]
+class Submission
+{
+    #[ORM\Id]
+    #[ORM\Column(type: Types::GUID)]
+    private ?string $id = null;
+
+    #[ORM\ManyToOne(targetEntity: Invitation::class)]
+    #[ORM\JoinColumn(name: 'invitation_id', nullable: false, onDelete: 'CASCADE')]
+    private Invitation $invitation;
+
+    /** @var array<string, mixed>|\stdClass an object when empty: `[]` would be stored as a list, which the CHECK refuses */
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
+    private array|\stdClass $answers;
+
+    #[ORM\Column(type: Types::SMALLINT, options: ['default' => 1])]
+    private int $currentStep = 1;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $submittedAt = null;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
+    private \DateTimeImmutable $createdAt;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
+    private \DateTimeImmutable $updatedAt;
+
+    private function __construct(string $id, Invitation $invitation, \DateTimeImmutable $at)
+    {
+        $this->id = $id;
+        $this->invitation = $invitation;
+        $this->answers = new \stdClass();
+        $this->createdAt = $at;
+        $this->updatedAt = $at;
+    }
+
+    /**
+     * @param string $id from EntityId::generate()
+     */
+    public static function create(string $id, Invitation $invitation, \DateTimeImmutable $at): self
+    {
+        return new self($id, $invitation, $at);
+    }
+
+    /**
+     * Replaces the answers it names and keeps all others.
+     *
+     * @param array<string, mixed> $answers     by field code
+     * @param int                  $currentStep the step to resume at, from 1
+     *
+     * @throws SubmissionClosed
+     */
+    public function save(array $answers, int $currentStep, \DateTimeImmutable $at): void
+    {
+        if (null !== $this->submittedAt) {
+            throw SubmissionClosed::forInvitation($this->invitation->id());
+        }
+
+        $merged = [...$this->answers(), ...$answers];
+        $this->answers = [] === $merged ? new \stdClass() : $merged;
+        $this->currentStep = $currentStep;
+        $this->updatedAt = $at;
+    }
+
+    /**
+     * @return bool false when it was already sent
+     */
+    public function submit(\DateTimeImmutable $at): bool
+    {
+        if (null !== $this->submittedAt) {
+            return false;
+        }
+
+        $this->submittedAt = $at;
+        $this->updatedAt = $at;
+
+        return true;
+    }
+
+    public function id(): string
+    {
+        return (string) $this->id;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function answers(): array
+    {
+        /** @var array<string, mixed> $answers */
+        $answers = (array) $this->answers;
+
+        return $answers;
+    }
+
+    public function currentStep(): int
+    {
+        return $this->currentStep;
+    }
+
+    public function submittedAt(): ?\DateTimeImmutable
+    {
+        return $this->submittedAt;
+    }
+
+    public function createdAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function updatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+}
