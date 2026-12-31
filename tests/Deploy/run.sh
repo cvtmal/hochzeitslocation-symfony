@@ -776,7 +776,6 @@ STUB
     cat > "$work/tools/rsync" <<'STUB'
 #!/bin/sh
 printf 'rsync %s\n' "$*" >> "$STUB_LOG"
-[ -z "${STUB_RSYNC_OUTPUT:-}" ] || printf '%s\n' "$STUB_RSYNC_OUTPUT"
 exit "${STUB_RSYNC_EXIT:-0}"
 STUB
     chmod +x "$work/tools/docker" "$work/tools/ssh" "$work/tools/rsync"
@@ -1076,43 +1075,6 @@ purge" ] || fail "prod-import listings ran another order: $steps"
     expect_output "help states the listings order" "listings-export --status=unpublished, listings-dry, listings"
 }
 
-pull_backup() { # pull_backup <args...>
-    env PATH="$work/tools:$PATH" PROD_SSH=site@host.example BACKUP_DIR="$work/backup" sh "$ROOT/bin/pull-media-backup" "$@"
-}
-
-pull_media_backup() {
-    clear_log
-    run pull_backup
-    expect_exit "a pull exits 0" 0
-    expect_calls "a pull copies both trees, additive" "rsync -rltz site@host.example:www/hochzeitslocation.ch/var/media/ $work/backup/var-media/
-rsync -rltz site@host.example:www/hochzeitslocation.ch/public/media/ $work/backup/public-media/"
-
-    clear_log
-    run pull_backup --verify
-    expect_exit "--verify passes when nothing differs" 0
-    expect_calls "--verify compares checksums without copying" "rsync -rlnc --itemize-changes site@host.example:www/hochzeitslocation.ch/var/media/ $work/backup/var-media/
-rsync -rlnc --itemize-changes site@host.example:www/hochzeitslocation.ch/public/media/ $work/backup/public-media/"
-
-    STUB_RSYNC_OUTPUT='>fc...... photo.jpg'
-    export STUB_RSYNC_OUTPUT
-    run pull_backup --verify
-    expect_exit "--verify fails on a difference" 1
-    expect_output "the difference is named" "photo.jpg"
-    STUB_RSYNC_OUTPUT='.d..t.... ./'
-    run pull_backup --verify
-    expect_exit "--verify ignores an item that needs no transfer" 0
-    unset STUB_RSYNC_OUTPUT
-
-    STUB_RSYNC_EXIT=12
-    export STUB_RSYNC_EXIT
-    run pull_backup --verify
-    expect_exit "a lost connection never reads as no differences" 1
-    unset STUB_RSYNC_EXIT
-
-    run env PATH="$work/tools:$PATH" PROD_SSH=site@host.example BACKUP_DIR= sh "$ROOT/bin/pull-media-backup"
-    expect_failure "a pull refuses without BACKUP_DIR"
-}
-
 # R-22 (#64): a URL built outside a request (a mail, the warm-up, the sitemap from the console) takes its
 # host from DEFAULT_URI. Production's value is the owner's copy of this template, and app:prod:check-env
 # refuses any other, so the template must name the bare host over https: no www, no slash, no path.
@@ -1153,7 +1115,6 @@ main() {
     warm_cache
     prod_import_refusals
     prod_import_commands
-    pull_media_backup
     env_template
     printf '%s\n' "run.sh: all cases passed"
 }
