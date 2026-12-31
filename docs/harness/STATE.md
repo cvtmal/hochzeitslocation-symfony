@@ -35,9 +35,9 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #106 `expert-draft` | plan | c106-plan | B · 8002 | 12-31 21:16 | background session; critical path, D-060; #108 waits for it |
+| #106 `expert-draft` | implement, phases 1–3 of 6 | c106-impl | B · 8002 | 12-31 21:20 | background session; critical path, D-060; then `c106-impl-2`; #108 waits for it; shares FileStore, the upload step and show.html.twig with #105 |
 | #104 `entry-finish` | implement, phases 4–7 (1–3 done) | c104-impl-2 | C · 8003 | 12-31 21:06 | background session; critical path (L); then review; comment for GH-49 and close it after the landing |
-| #99 `guide-topics` | landing (pull request #69) | — | D · 8004 | 12-31 21:13 | when `main` is green: `docs/outcomes/comments/99-gh-45.md` on GH-45 (stays open), overview row, close the lane, #103 here |
+| #99 `guide-topics` | merged as `8f328a5a` (pull request #69), `main` run pending | — | D · 8004 | 12-31 21:20 | when green: `docs/outcomes/comments/99-gh-45.md` on GH-45 (stays open), overview row, close the lane, #103 here |
 | #105 `video-upload` | research | c105-research | A · 8001 | 12-31 21:16 | background session; #107 waits for it |
 
 ## Next actions
