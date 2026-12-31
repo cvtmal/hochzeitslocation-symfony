@@ -56,6 +56,29 @@ describe('PhotoManagerIsland', () => {
         expect(tile(island, 0).find('img').attributes('src')).toContain('/b-640');
     });
 
+    it('moves the last photo to the front with two presses', async () => {
+        const island = mounted();
+        const fetchMock = answering(
+            json({ photos: [photo('a', 1), photo('c', 2), photo('b', 3)] }),
+            json({ photos: [photo('c', 1), photo('a', 2), photo('b', 3)] }),
+        );
+        const button = (move) => island.get(`[data-move="${move}"]`);
+
+        expect(button('up-c').get('use').attributes('href')).toContain('#chevron-left');
+        expect(button('down-c').get('use').attributes('href')).toContain('#chevron-right');
+
+        button('up-c').element.focus();
+        await button('up-c').trigger('click');
+        await flushPromises();
+        await button('up-c').trigger('click');
+        await flushPromises();
+
+        expect(document.activeElement.dataset.move).toBe('up-c');
+        expect(covers(island)).toEqual([true, false, false]);
+        expect(tile(island, 0).find('img').attributes('src')).toContain('/c-640');
+        expect(sent(fetchMock, 1)).toEqual({ roomId: null, ids: ['c', 'a', 'b'] });
+    });
+
     it('sends the room as the scope of a reorder', async () => {
         const island = mounted([photo('a', 1, { roomId: 'room-1' }), photo('b', 2, { roomId: 'room-1' })]);
         const fetchMock = answering(json({ photos: [photo('b', 1, { roomId: 'room-1' }), photo('a', 2, { roomId: 'room-1' })] }));

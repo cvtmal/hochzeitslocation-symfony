@@ -557,8 +557,8 @@ photos:
     gallery: Galerie
     count_one: 1 Foto
     count_other: '%count Fotos'
-    sort_hint: Ziehen zum Sortieren, oder ↑ ↓ benutzen. Das erste Foto ist das Titelbild.
-    cover: Titelbild
+    sort_hint: Ziehen zum Sortieren oder die Pfeile benutzen. Das erste Foto ist das Titelfoto.
+    cover: Titelfoto
     alt_missing: Alt-Text fehlt
     empty:
         title: Noch keine Fotos
@@ -566,8 +566,8 @@ photos:
     room_empty: Noch keine Fotos in diesem Raum.
     list_label: 'Fotos: %scope'
     item: 'Foto %position'
-    move_up: Nach oben
-    move_down: Nach unten
+    move_up: Nach vorne
+    move_down: Nach hinten
     moved: '%label ist jetzt an Position %position.'
     details:
         label: Ausgewähltes Foto

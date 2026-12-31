@@ -385,6 +385,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeLeavi
           :label="fill(labels.listLabel, { scope: scope.name })"
           :up-label="labels.moveUp"
           :down-label="labels.moveDown"
+          up-icon="chevron-left"
+          down-icon="chevron-right"
           :moved-label="labels.moved"
           @reorder="reorder(scope, $event)"
         >
