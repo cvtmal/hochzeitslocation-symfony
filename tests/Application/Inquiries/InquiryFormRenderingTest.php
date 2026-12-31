@@ -156,7 +156,7 @@ final class InquiryFormRenderingTest extends WebTestCase
         foreach ($targets as $target) {
             self::assertCount(1, $crawler->filter('#anfrage #'.$target), $target);
         }
-        self::assertCount(0, $crawler->filter('.venue-actions input[name]'));
+        self::assertCount(0, $crawler->filter('.venue-actions__field input[name]'));
     }
 
     public function test_the_primary_link_goes_to_kontakt_without_an_address(): void
