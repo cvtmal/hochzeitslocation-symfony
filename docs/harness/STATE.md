@@ -36,13 +36,13 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #102 `questionnaire-photos` | implement, phase 3 (phases 1 and 2 done) | c102-impl-2 | B · 8002 | 12-31 20:29 | background session; critical path; then `c102-impl-3` for the rest up to phase 6 |
-| #101 `entry-photos` | implement (whole plan) | c101-impl | C · 8003 | 12-31 20:15 | background session; #104 waits for it and #96 |
+| #101 `entry-photos` | review | c101-review | C · 8003 | 12-31 20:30 | starts when the fix (pull request #65) has merged; draft pull request open beside it; #104 waits for it and #96 |
 | #99 `guide-topics` | plan | c99-plan | D · 8004 | 12-31 20:29 | background session; #103 and #108 wait for it |
 | fix `fix-venue-edit-args` | implement (only session, D-058) | fix-venue-edit-args-impl | A · 8001 | 12-31 20:25 | `main` is red since `c99d37f7` (#96, P-2); after its merge and a green `main` run: post `docs/outcomes/comments/96-gh-43.md` on GH-43, close GH-43, overview row of #96 |
 
 ## Next actions
 
-Written by CTO-15 at its handover, 2026-12-31 20:23. Every phase runs as a background session, so all of them outlive the CTO; adopt them from the board. Helpers in the main checkout under `.rpi-tracking/cto/` (git-ignored; each explains itself in its first lines): `spawn.sh`, `watch.sh`, `hard.sh`, `stop.sh`, `initlane.sh`, `ci.sh`, `prland.sh`, `fails.sh`.
+Written by CTO-15 at its handover, 2026-12-31 20:23. Every phase runs as a background session, so all of them outlive the CTO; adopt them from the board. Helpers in the main checkout under `.rpi-tracking/cto/` (git-ignored; each explains itself in its first lines): `spawn.sh`, `watch.sh`, `hard.sh`, `stop.sh`, `initlane.sh`, `ci.sh`, `prland.sh`, `fails.sh`, `review.sh` (sync, draft pull request, review session and its watcher in one).
 
 1. Work on harness files in `.claude/worktrees/cto-harness` (detached at `origin/main`): commit there, `git push origin HEAD:main`, then `git -C <main checkout> pull --ff-only`. Run `cd` into that worktree once at the start and into no other.
 2. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 200` in the background for each session on the board. If its report file already exists, it is printed at once. After "OVER LIMIT" run `hard.sh <slug> <name>`.
