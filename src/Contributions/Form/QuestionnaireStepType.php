@@ -142,7 +142,7 @@ final class QuestionnaireStepType extends AbstractType
             ] + $options),
             FieldType::AuthorPhoto => $builder->add($field->code, FileType::class, [
                 'attr' => ['accept' => implode(',', self::AUTHOR_PHOTO_TYPES)],
-                'constraints' => [self::authorPhotoRule()],
+                'constraints' => [new Assert\Sequentially([self::authorPhotoRule(), self::pngPixelRule()])],
             ] + $options),
         };
     }
@@ -218,6 +218,19 @@ final class QuestionnaireStepType extends AbstractType
             minWidthMessage: 'contributions.file.too_small',
             maxPixelsMessage: 'contributions.file.too_many_pixels',
         );
+    }
+
+    /**
+     * The `Image` rule knows one pixel limit for all types.
+     */
+    private static function pngPixelRule(): Assert\Callback
+    {
+        return new Assert\Callback(static function (mixed $file, ExecutionContextInterface $context): void {
+            $size = $file instanceof UploadedFile ? @getimagesize($file->getPathname()) : false;
+            if (false !== $size && \IMAGETYPE_PNG === $size[2] && FileStore::hasTooManyPixels($size[0], $size[1], 'image/png')) {
+                $context->addViolation('contributions.file.png_too_many_pixels');
+            }
+        });
     }
 
     /**

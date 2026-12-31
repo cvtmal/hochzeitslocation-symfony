@@ -350,7 +350,7 @@ final class InvitationsScreenTest extends WebTestCase
         $invitation = InvitationFactory::new()->submitted()->create();
         QuestionnaireSubmissionFactory::new()->answers(['full_name' => 'Anna Muster'], 7)->submitted()->create(['invitation' => $invitation]);
 
-        self::assertStringContainsString('Abgeschickt am ', $this->screen($invitation)->filter('.card__body')->last()->text());
+        self::assertStringContainsString('Abgeschickt am ', $this->screen($invitation)->filter('[aria-labelledby="submission-card"]')->text());
     }
 
     public function test_the_uploaded_files_stand_in_a_panel_of_their_own(): void

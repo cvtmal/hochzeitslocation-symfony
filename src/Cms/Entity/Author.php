@@ -43,6 +43,10 @@ class Author
     #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
     private ?string $linkUrl;
 
+    /** The full address of the profile, as InstagramProfile::url() writes it */
+    #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
+    private ?string $instagram;
+
     /** @var array<mixed>|null the shape of GeneratedImage::toArray() plus `basename` */
     #[ORM\Column(type: Types::JSONB, nullable: true)]
     private ?array $photo = null;
@@ -62,6 +66,7 @@ class Author
         ?string $role = null,
         ?string $bio = null,
         ?string $linkUrl = null,
+        ?string $instagram = null,
     ) {
         $this->id = EntityId::generate();
         $this->slug = $slug;
@@ -69,17 +74,19 @@ class Author
         $this->role = $role;
         $this->bio = $bio;
         $this->linkUrl = $linkUrl;
+        $this->instagram = $instagram;
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = new \DateTimeImmutable();
     }
 
-    public function revise(string $slug, string $name, ?string $role, ?string $bio, ?string $linkUrl): void
+    public function revise(string $slug, string $name, ?string $role, ?string $bio, ?string $linkUrl, ?string $instagram): void
     {
         $this->slug = $slug;
         $this->name = $name;
         $this->role = $role;
         $this->bio = $bio;
         $this->linkUrl = $linkUrl;
+        $this->instagram = $instagram;
         $this->updatedAt = new \DateTimeImmutable();
     }
 
@@ -132,6 +139,11 @@ class Author
     public function linkUrl(): ?string
     {
         return $this->linkUrl;
+    }
+
+    public function instagram(): ?string
+    {
+        return $this->instagram;
     }
 
     public function photo(): ?GeneratedImage

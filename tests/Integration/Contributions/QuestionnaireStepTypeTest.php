@@ -148,12 +148,30 @@ final class QuestionnaireStepTypeTest extends KernelTestCase
         }
     }
 
+    public function test_the_author_photo_has_a_pixel_limit_and_a_png_a_lower_one(): void
+    {
+        $png = 'author_photo: Ein PNG darf höchstens 25 Megapixel haben. Lade dein Autorenbild kleiner oder als JPEG hoch.';
+
+        self::assertSame([], $this->authorPhotoMessages('ich.png', TestImages::pngHeaderOnly(5000, 5000)));
+        self::assertSame([$png], $this->authorPhotoMessages('ich.png', TestImages::pngHeaderOnly(5001, 5000)));
+        self::assertSame([], $this->authorPhotoMessages('ich.jpg', TestImages::jpegHeader(8000, 5000)));
+        self::assertSame(['author_photo: Dein Autorenbild darf höchstens 40 Megapixel haben.'], $this->authorPhotoMessages('ich.jpg', TestImages::jpegHeader(8001, 5000)));
+    }
+
     public function test_upload_and_remove_ask_for_no_required_field(): void
     {
         foreach (['upload', 'remove'] as $button) {
             self::assertSame([], $this->messages($this->submit(1, [$button => '1'])));
         }
         self::assertFalse($this->submit(2, [])->has('upload'));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function authorPhotoMessages(string $name, string $bytes): array
+    {
+        return $this->messages($this->submit(1, [...self::ABOUT, 'author_photo' => $this->upload($name, $bytes)]));
     }
 
     private function upload(string $name, string $bytes): UploadedFile

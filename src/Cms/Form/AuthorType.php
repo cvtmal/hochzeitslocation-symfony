@@ -68,6 +68,13 @@ final class AuthorType extends AbstractType
                 'default_protocol' => null,
                 'attr' => ['data-counter-max' => AuthorData::LINK_MAX],
             ])
+            ->add('instagram', TextType::class, [
+                'label' => 'authors.field.instagram',
+                'help' => 'authors.help.instagram',
+                'required' => false,
+                'invalid_message' => 'cms.venue.instagram.invalid',
+                'invalid_message_parameters' => ['{{ value }}' => ''],
+            ])
             ->add('photo', FileType::class, [
                 'label' => 'authors.field.photo',
                 'help' => 'authors.help.photo',
@@ -81,6 +88,7 @@ final class AuthorType extends AbstractType
             ])
             ->add('loadedAt', HiddenType::class);
 
+        $builder->get('instagram')->addModelTransformer(new InstagramProfileTransformer());
         $builder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
             $data = $event->getData();
             if (\is_array($data) && ($data['photo'] ?? null) instanceof UploadedFile) {

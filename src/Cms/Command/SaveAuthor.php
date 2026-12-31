@@ -19,6 +19,7 @@ final readonly class SaveAuthor implements AuditableCommand
      * @param string|null $photoPath     the uploaded file, already moved out of PHP's reach; null: keep the photo
      * @param string|null $photoMimeType the type the upload was checked as: image/jpeg, image/png or image/webp
      * @param string|null $loadedAt      `authors.updated_at` in Unix seconds when the author was read; null: no stale check
+     * @param string|null $instagram     the name or the address of the profile, in any form InstagramProfile reads
      */
     public function __construct(
         public ?string $id,
@@ -31,6 +32,7 @@ final readonly class SaveAuthor implements AuditableCommand
         public ?string $photoMimeType = null,
         public bool $removePhoto = false,
         public ?string $loadedAt = null,
+        public ?string $instagram = null,
     ) {
     }
 

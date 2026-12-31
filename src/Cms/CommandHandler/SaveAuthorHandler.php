@@ -18,6 +18,7 @@ use App\Media\MediaPaths;
 use App\Shared\Messenger\CommandHandlerInterface;
 use App\Shared\Uid\EntityId;
 use App\Venues\Command\PurgeListingsCache;
+use App\Venues\ValueObject\InstagramProfile;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -53,6 +54,7 @@ final class SaveAuthorHandler implements CommandHandlerInterface
     private const int MAX_ROLE_LENGTH = 120;
     private const int MAX_BIO_LENGTH = 5000;
     private const int MAX_LINK_LENGTH = 255;
+    private const int MAX_INSTAGRAM_LENGTH = 255;
 
     public function __construct(
         private readonly AuthorRepository $authors,
@@ -73,6 +75,7 @@ final class SaveAuthorHandler implements CommandHandlerInterface
         $role = $this->text('role', $command->role, self::MAX_ROLE_LENGTH);
         $bio = $this->text('bio', $command->bio, self::MAX_BIO_LENGTH);
         $linkUrl = $this->linkUrl($command->linkUrl);
+        $instagram = $this->instagram($command->instagram);
         $extension = null;
         if (null !== $command->photoPath) {
             $extension = self::EXTENSIONS[$command->photoMimeType ?? ''] ?? throw InvalidAuthor::photo();
@@ -91,10 +94,10 @@ final class SaveAuthorHandler implements CommandHandlerInterface
         }
 
         if (null === $author) {
-            $author = new Author($slug, $name, $role, $bio, $linkUrl);
+            $author = new Author($slug, $name, $role, $bio, $linkUrl, $instagram);
             $this->em->persist($author);
         } else {
-            $author->revise($slug, $name, $role, $bio, $linkUrl);
+            $author->revise($slug, $name, $role, $bio, $linkUrl, $instagram);
         }
 
         if (null !== $extension) {
@@ -181,6 +184,16 @@ final class SaveAuthorHandler implements CommandHandlerInterface
         }
 
         return $url;
+    }
+
+    /**
+     * The full address of the profile, or none; an address that names no profile is refused.
+     */
+    private function instagram(?string $value): ?string
+    {
+        $profile = $this->text('instagram', $value, self::MAX_INSTAGRAM_LENGTH);
+
+        return null === $profile ? null : (InstagramProfile::fromInput($profile)?->url() ?? throw InvalidAuthor::instagram());
     }
 
     /**

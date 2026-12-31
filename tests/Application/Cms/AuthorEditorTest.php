@@ -68,8 +68,8 @@ final class AuthorEditorTest extends WebTestCase
         self::assertSame('«Anna Muster» gespeichert.', $crawler->filter('.toast')->text());
         self::assertSame('Anna Muster', $crawler->filter('.record-header h1')->text());
         self::assertSame(
-            ['anna-muster', 'Anna Muster', 'Hochzeitsplanerin', 'Plant seit **zehn Jahren** Hochzeiten.', 'https://example.ch/anna'],
-            array_values((array) $this->connection->fetchAssociative('SELECT slug, name, role, bio, link_url FROM authors WHERE id = ?', [$id])),
+            ['anna-muster', 'Anna Muster', 'Hochzeitsplanerin', 'Plant seit **zehn Jahren** Hochzeiten.', 'https://example.ch/anna', 'https://www.instagram.com/anna.muster'],
+            array_values((array) $this->connection->fetchAssociative('SELECT slug, name, role, bio, link_url, instagram FROM authors WHERE id = ?', [$id])),
         );
         self::assertSame(1, $this->auditRows());
 
@@ -126,6 +126,17 @@ final class AuthorEditorTest extends WebTestCase
         self::assertSame([null, null], array_values((array) $this->connection->fetchAssociative('SELECT photo, photo_extension FROM authors WHERE id = ?', [$id])));
         self::assertCount(0, $this->client->followRedirect()->filter('#author-form img'));
         self::assertSame(3, $this->auditRows());
+    }
+
+    public function test_an_address_that_is_no_instagram_profile_is_refused_on_its_field(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+
+        $crawler = $this->client->submit($this->form(self::NEW), $this->values(['author[instagram]' => 'https://www.instagram.com/p/Cabc123/']));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('true', $crawler->filter('#author_instagram')->attr('aria-invalid'));
+        self::assertSame(0, $this->auditRows());
     }
 
     public function test_a_javascript_link_is_refused_on_its_field(): void
@@ -204,6 +215,7 @@ final class AuthorEditorTest extends WebTestCase
             'author[role]' => 'Hochzeitsplanerin',
             'author[bio]' => 'Plant seit **zehn Jahren** Hochzeiten.',
             'author[linkUrl]' => 'https://example.ch/anna',
+            'author[instagram]' => '@anna.muster',
             ...$overrides,
         ];
     }

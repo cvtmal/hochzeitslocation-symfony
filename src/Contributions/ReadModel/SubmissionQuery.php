@@ -24,7 +24,7 @@ final class SubmissionQuery
         }
 
         $row = $this->connection->fetchAssociative(
-            'SELECT answers, current_step, submitted_at FROM contribution_submissions WHERE invitation_id = :id',
+            'SELECT answers, current_step, submitted_at, expert_report_id FROM contribution_submissions WHERE invitation_id = :id',
             ['id' => $invitationId],
         );
         if (false === $row) {
@@ -38,6 +38,7 @@ final class SubmissionQuery
             $answers,
             (int) $row['current_step'],
             null === $row['submitted_at'] ? null : new \DateTimeImmutable((string) $row['submitted_at']),
+            null === $row['expert_report_id'] ? null : (string) $row['expert_report_id'],
         );
     }
 }

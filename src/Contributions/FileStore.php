@@ -24,8 +24,11 @@ final class FileStore
         'image/heif' => 'heif',
     ];
 
-    /** gd holds a decoded picture at about 5 bytes a pixel, and a web request has 256 MB. */
+    /** gd holds a decoded JPEG or WebP at about 5 bytes a pixel, and a web request has 256 MB. */
     public const int MAX_PREVIEW_PIXELS = 40_000_000;
+
+    /** A PNG with transparency needs 7 to 8 bytes a pixel: 27 megapixels already take 226 of the 256 MB. */
+    public const int MAX_PNG_PIXELS = 25_000_000;
 
     private const array PREVIEW_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -95,6 +98,11 @@ final class FileStore
         @rmdir($directory);
     }
 
+    public static function hasTooManyPixels(int $width, int $height, string $mimeType): bool
+    {
+        return $width * $height > ('image/png' === $mimeType ? self::MAX_PNG_PIXELS : self::MAX_PREVIEW_PIXELS);
+    }
+
     private function directory(string $invitationId): string
     {
         return $this->root.'/'.$invitationId;
@@ -104,7 +112,7 @@ final class FileStore
     {
         $file = $this->path($invitationId, $storedName);
         $size = \in_array($mimeType, self::PREVIEW_TYPES, true) ? @getimagesize($file) : false;
-        if (false === $size || $size[0] * $size[1] > self::MAX_PREVIEW_PIXELS || $this->photoUpload->hasTooManyScans($file, $mimeType)) {
+        if (false === $size || self::hasTooManyPixels($size[0], $size[1], $mimeType) || $this->photoUpload->hasTooManyScans($file, $mimeType)) {
             return;
         }
 
