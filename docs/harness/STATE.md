@@ -12,7 +12,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 How the harness expects Claude Code to behave. The first CTO confirms the lines marked "Verify" in its preflight (the CTO playbook §3) and corrects this section to match what it finds.
 
-- Engine: dark-factory 1.0.0 · config `/Users/damianermanni/.claudepj` (recorded by CTO-1, 2026-12-12). Updated by the owner between runs: `harness version` printed 1.1.0 on 2026-12-31 (recorded by the planning session), so the next CTO repeats the preflight of the playbook §3.
+- Engine: dark-factory 1.1.0 · config `/Users/damianermanni/.claudepj`. Preflight repeated by CTO-13 on 2026-12-31, all passed: a `--bg` session in a lane has `harness` on PATH, both skills, Opus 5.6, its own row in `harness ctx` (55k at start), `harness successor --test` works from the CTO and from a `--bg` session, `claude stop` and `claude rm` go through. Browser tools are listed as deferred; a connection was not tested.
 - Verified 2026-12-12: `harness` is on PATH for a pane teammate in its lane and for a `claude --bg` session; a teammate's Skill tool lists `dark-factory:teammate` and the `rpi:*` skills.
 - Agent teams are switched on for this repository in `.claude/settings.json` (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`). A teammate is spawned by an Agent call that has a `name` and no `isolation`. Teammates load `CLAUDE.md`, skills and MCP servers but not the lead's conversation. They start in the lead's permission mode. No nested teams; the lead cannot change; in-process teammates do not survive a resume of the lead.
 - The model's context window is much larger than the budgets in the CTO playbook §2, and nothing compacts or stops a session at those budgets. They are enforced only by us.
@@ -35,10 +35,10 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| (lane B free) | free | — | B · 8002 | — | #85 landed `3e774ca` (12-14); CI green |
-| (lane C free) | free | — | C · 8003 | — | — |
-| (lane D free) | free | — | D · 8004 | — | #80 landed `8952620` 14:5x |
-| (lane A free) | free | — | A · 8001 | — | #86 landed `a7912e2` 02:2x; CI green |
+| #95 `invitations` | research | c95-research | B · 8002 | 12-31 13:1x | background session |
+| #90 `venue-capacity-food` | research | c90-research | C · 8003 | 12-31 13:1x | background session |
+| #89 `meta-description` | research | c89-research | D · 8004 | 12-31 13:1x | background session |
+| #93 `zentralschweiz` | research | c93-research | A · 8001 | 12-31 13:1x | background session |
 
 ## Next actions
 
@@ -105,6 +105,12 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-12: follow-up candidate (not scheduled): a "Luftlinie" note beside the distances on the detail page (`templates/venues/detail/*`); #85 computes straight-line km (c85-plan).
 - CTO-12: «Mentor» writes this run also T-37, T-38, T-39 (#85), T-34, T-35, T-36, T-41, T-42 (#86) erledigt.
 - CTO-12: #85 minors not scheduled: pin drag has no live movement; no keyboard way to place a first pin; no wheel zoom. Content import still writes distances as non-manual.
+
+- CTO-13: Docker's address pools are full: a new lane's `make init` fails at network create. `.rpi-tracking/cto/initlane.sh <slug>` (main checkout, git-ignored) pins `10.247.201-204.0/24` per lane and runs `make init`; run it once after every `harness lane open`.
+- CTO-13: never use a plain `cd` into a worktree in a Bash call: it moves the CTO's session there. Harness files are now edited in the private worktree `.claude/worktrees/cto-harness` (detached at `origin/main`, not a lane), pushed with `git push origin HEAD:main`, then the main checkout is pulled.
+- CTO-13: zsh passes the playbook's `${CLAUDE_EFFORT:+--effort "$CLAUDE_EFFORT"}` as one word and `claude --bg` then dies before it starts; `spawn.sh` runs in bash. Upstream candidate.
+- CTO-13: helpers in the main checkout (git-ignored): `.rpi-tracking/cto/spawn.sh <nn> <slug> <phase> <name> ["extra lines"]` starts a phase as a background session with the right ports, limits and model; `.rpi-tracking/cto/watch.sh <slug> <name> [limit]`, run in the background, ends with the report or at the limit.
+- CTO-13, G18: the main checkout's database holds 64 venues (demo data), not the real ones. #94 lands without configured photos and the choice goes to the Owner inbox.
 
 ## CTO log
 
