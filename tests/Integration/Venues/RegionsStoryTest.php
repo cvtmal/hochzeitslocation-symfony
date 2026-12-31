@@ -20,7 +20,7 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * RegionsStory against the real towns and the seeded regions (#60): the Kriens venue lies in
- * two regions, the Liechtenstein venue of DemoStory in one, and a second build adds nothing.
+ * three regions, the Liechtenstein venue of DemoStory in one, and a second build adds nothing.
  * Each test runs in a rolled-back transaction; the test public dir is removed afterwards.
  */
 final class RegionsStoryTest extends KernelTestCase
@@ -60,7 +60,7 @@ final class RegionsStoryTest extends KernelTestCase
         $this->regions()->build();
 
         self::assertSame(
-            ['luzern' => 'primary', 'vierwaldstaettersee' => 'other'],
+            ['luzern' => 'primary', 'vierwaldstaettersee' => 'other', 'zentralschweiz' => 'other'],
             $this->regionsOf('t.slug = :value', RegionsStory::KRIENS_SLUG),
         );
         self::assertSame(['liechtenstein' => 'primary'], $this->regionsOf('v.canton_code = :value', 'li'));

@@ -15,7 +15,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * LandingPageEditQuery (#76, P3) against the 52 seeded pages (#66).
+ * LandingPageEditQuery (#76, P3) against the 53 seeded pages (#66).
  */
 final class LandingPageEditQueryTest extends KernelTestCase
 {
@@ -25,15 +25,15 @@ final class LandingPageEditQueryTest extends KernelTestCase
     {
         $rows = $this->query()->list();
 
-        self::assertCount(52, $rows);
+        self::assertCount(53, $rows);
         $rank = array_flip(['region', 'kind', 'modifier', 'combo']);
         $order = array_map(static fn (LandingPageRow $row): array => [$rank[$row->type->value], $row->slug], $rows);
         $sorted = $order;
         sort($sorted);
         self::assertSame($sorted, $order);
-        self::assertSame('zug', $rows[36]->slug);
-        self::assertSame(LandingPageType::Kind, $rows[37]->type);
-        self::assertSame('zuerich/hochzeitssaal', $rows[51]->slug);
+        self::assertSame('zug', $rows[37]->slug);
+        self::assertSame(LandingPageType::Kind, $rows[38]->type);
+        self::assertSame('zuerich/hochzeitssaal', $rows[52]->slug);
     }
 
     public function test_a_row_carries_name_indexable_and_last_change(): void

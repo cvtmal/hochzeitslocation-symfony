@@ -79,7 +79,8 @@
             "km": 10
           }
         ]
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "zuerich",
@@ -95,7 +96,8 @@
         ],
         "municipalities": [],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "liechtenstein",
@@ -111,7 +113,8 @@
         ],
         "municipalities": [],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "bern",
@@ -155,7 +158,8 @@
           2309
         ],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "basel",
@@ -172,7 +176,8 @@
         ],
         "municipalities": [],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "ostschweiz",
@@ -193,7 +198,8 @@
         ],
         "municipalities": [],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "aargau",
@@ -209,7 +215,8 @@
         ],
         "municipalities": [],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "tessin",
@@ -225,7 +232,8 @@
         ],
         "municipalities": [],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "graubuenden",
@@ -241,7 +249,8 @@
         ],
         "municipalities": [],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "wallis",
@@ -319,7 +328,32 @@
           6300
         ],
         "circles": []
-      }
+      },
+      "aliases": []
+    },
+    {
+      "slug": "zentralschweiz",
+      "name": "Zentralschweiz",
+      "type": "hub",
+      "parent": null,
+      "main_keyword": "hochzeitslocation zentralschweiz",
+      "is_lake": false,
+      "stated": false,
+      "rule": {
+        "cantons": [
+          "lu",
+          "nw",
+          "ow",
+          "sz",
+          "ur",
+          "zg"
+        ],
+        "municipalities": [],
+        "circles": []
+      },
+      "aliases": [
+        "Innerschweiz"
+      ]
     },
     {
       "slug": "bodensee",
@@ -359,7 +393,8 @@
           4864
         ],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "luzern",
@@ -375,7 +410,8 @@
         ],
         "municipalities": [],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "baselland",
@@ -391,7 +427,8 @@
         ],
         "municipalities": [],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "solothurn",
@@ -407,7 +444,8 @@
         ],
         "municipalities": [],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "thurgau",
@@ -423,7 +461,8 @@
         ],
         "municipalities": [],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "winterthur",
@@ -444,7 +483,8 @@
             "km": 20
           }
         ]
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "zuerichsee",
@@ -484,7 +524,8 @@
           3340
         ],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "thun",
@@ -516,7 +557,8 @@
             "km": 15
           }
         ]
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "am-rhein",
@@ -580,7 +622,8 @@
           4871
         ],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "emmental",
@@ -634,7 +677,8 @@
           958
         ],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "appenzell",
@@ -651,7 +695,8 @@
         ],
         "municipalities": [],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "schwyz",
@@ -667,7 +712,8 @@
         ],
         "municipalities": [],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "schaffhausen",
@@ -683,7 +729,8 @@
         ],
         "municipalities": [],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "aarau",
@@ -704,7 +751,8 @@
             "km": 15
           }
         ]
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "interlaken",
@@ -774,7 +822,8 @@
             "km": 20
           }
         ]
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "zuercher-oberland",
@@ -820,7 +869,8 @@
           297
         ],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "st-gallen",
@@ -841,7 +891,8 @@
             "km": 15
           }
         ]
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "seeland",
@@ -918,7 +969,8 @@
           756
         ],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "murtensee",
@@ -941,7 +993,8 @@
           5464
         ],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "sempachersee",
@@ -963,7 +1016,8 @@
           1103
         ],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "hallwilersee",
@@ -986,7 +1040,8 @@
           4208
         ],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "rheintal",
@@ -1014,7 +1069,8 @@
           3256
         ],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "rapperswil",
@@ -1035,7 +1091,8 @@
             "km": 10
           }
         ]
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "chur",
@@ -1056,7 +1113,8 @@
             "km": 20
           }
         ]
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "lago-maggiore",
@@ -1079,7 +1137,8 @@
           5398
         ],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "fricktal",
@@ -1125,7 +1184,8 @@
           4264
         ],
         "circles": []
-      }
+      },
+      "aliases": []
     },
     {
       "slug": "zug",
@@ -1141,7 +1201,8 @@
         ],
         "municipalities": [],
         "circles": []
-      }
+      },
+      "aliases": []
     }
   ]
 }

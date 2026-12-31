@@ -45,7 +45,7 @@ final class RegionEditorTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('Regionen', $crawler->filter('.sidebar [aria-current="page"] .sidebar__label')->text());
-        self::assertCount(37, $crawler->filter('#region-list tbody tr'));
+        self::assertCount(38, $crawler->filter('#region-list tbody tr'));
         self::assertSame('/admin/regionen/'.$this->regionId('luzern'), $crawler->filter('#region-list a:contains("Luzern")')->first()->attr('href'));
         self::assertSame('/admin/regionen/neu', $crawler->selectLink('Region anlegen')->attr('href'));
         $oberland = $crawler->filter('#region-list tbody tr')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), 'zuercher-oberland'));

@@ -25,7 +25,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * LandingPagePreview (#76, P1) against the 52 seeded pages: the counts are the public page's
+ * LandingPagePreview (#76, P1) against the 53 seeded pages: the counts are the public page's
  * list sizes, and the facts of a page without texts are the public page's fallbacks. In a
  * transaction that tearDown rolls back; region membership comes from AssignVenueRegions.
  */
@@ -68,7 +68,7 @@ final class LandingPagePreviewProviderTest extends KernelTestCase
 
         $counts = $this->preview->venueCounts();
 
-        self::assertCount(52, $counts);
+        self::assertCount(53, $counts);
         self::assertSame((int) $this->connection->fetchOne('SELECT count(*) FROM landing_pages'), \count($counts));
         self::assertSame(3, $counts['zuerich']);
         self::assertSame($this->listSize('zuerich'), $counts['zuerich']);

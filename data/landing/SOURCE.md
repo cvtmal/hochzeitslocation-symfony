@@ -1,12 +1,12 @@
 # `landing/seed.json`: source note
 
-The 52 landing pages of the site, one per row of the page-structure sheet (Seitenstruktur) that has a literal URL. `seed.json` is the source the migration that seeds `landing_pages` was written from; `LandingPageSeedTest` compares the migrated rows with it. Nothing imports the file at run time.
+The 53 landing pages of the site: one per row of the page-structure sheet (Seitenstruktur) that has a literal URL, and `zentralschweiz`. `seed.json` is the source the migrations that seed `landing_pages` were written from; `LandingPageSeedTest` compares the migrated rows with it. Nothing imports the file at run time.
 
 ## Source
 
 The tab «Seitenstruktur» of the project's Google workbook, as snapshot in `docs/harness/workbook/Seitenstruktur.csv` (read on 2026-12-12). Row numbers below are 1-based with the header as row 1; a cell with line breaks counts as one row.
 
-A row is seeded when its type (column B) is Region (Hub), Teilgebiet, Art, Modifier or Kombi Region × Art and its URL (column D) is a literal path. That gives 52 of 56 rows.
+A row is seeded when its type (column B) is Region (Hub), Teilgebiet, Art, Modifier or Kombi Region × Art and its URL (column D) is a literal path. That gives 52 of 56 rows. The 53rd page, `zentralschweiz`, is not in the sheet: it comes from R-58 (GH-24) and was seeded by the migration of #93.
 
 ## Fields
 
@@ -48,4 +48,4 @@ Columns F to I, L and M are not seeded.
 
 ## Check figures
 
-52 pages: 37 `region`, 11 `kind`, 3 `modifier`, 1 `combo`; 27 with a parent; 38 with a region.
+53 pages: 38 `region`, 11 `kind`, 3 `modifier`, 1 `combo`; 27 with a parent; 39 with a region.

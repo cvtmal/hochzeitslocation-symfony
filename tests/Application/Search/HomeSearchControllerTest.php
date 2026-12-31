@@ -45,6 +45,7 @@ final class HomeSearchControllerTest extends WebTestCase
     public static function targets(): iterable
     {
         yield 'js off: typed region' => ['wo=Vierwald', '/vierwaldstaettersee', []];
+        yield 'js off: alias of a region' => ['wo=Innerschweiz', '/zentralschweiz', []];
         yield 'chosen region wins over the text' => ['ort=region:vierwaldstaettersee&wo=x', '/vierwaldstaettersee', []];
         yield 'region with hall and its combo page' => ['ort=region:zuerich&kind=hall', '/zuerich/hochzeitssaal', []];
         yield 'region with hall and guests' => ['ort=region:zuerich&kind=hall&guests=100', '/locations', ['region' => 'zuerich', 'kind' => ['hall'], 'guests' => '100']];

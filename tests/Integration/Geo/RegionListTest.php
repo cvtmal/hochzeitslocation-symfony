@@ -10,7 +10,7 @@ use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * RegionList against the 37 seeded regions (#60), 13 of them stated and 10 hubs.
+ * RegionList against the 38 seeded regions (#60, #93), 13 of them stated and 11 hubs.
  */
 final class RegionListTest extends KernelTestCase
 {
@@ -38,7 +38,7 @@ final class RegionListTest extends KernelTestCase
         $slugs = array_map(static fn (RegionOption $option): string => $option->slug, new RegionList($connection)->hubs());
 
         self::assertSame(
-            ['aargau', 'basel', 'bern', 'graubuenden', 'liechtenstein', 'ostschweiz', 'tessin', 'vierwaldstaettersee', 'wallis', 'zuerich'],
+            ['aargau', 'basel', 'bern', 'graubuenden', 'liechtenstein', 'ostschweiz', 'tessin', 'vierwaldstaettersee', 'wallis', 'zentralschweiz', 'zuerich'],
             $slugs,
         );
     }

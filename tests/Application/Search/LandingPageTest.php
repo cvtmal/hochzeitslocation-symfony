@@ -181,6 +181,18 @@ final class LandingPageTest extends WebTestCase
         self::assertSame([], $this->cardNames($this->get('/bern')));
     }
 
+    public function test_zentralschweiz_lists_luzern_and_zug_and_links_with_the_lake_page(): void
+    {
+        $inside = $this->names($this->inRegions([...$this->inTown('Kriens', 1), ...$this->inCanton(Canton::ZG, 1)]));
+        $this->inRegions($this->inCanton(Canton::ZH, 1));
+
+        $crawler = $this->get('/zentralschweiz');
+
+        self::assertEqualsCanonicalizing($inside, $this->cardNames($crawler));
+        self::assertContains('/vierwaldstaettersee', $this->relatedPaths($crawler));
+        self::assertContains('/zentralschweiz', $this->relatedPaths($this->get('/vierwaldstaettersee')));
+    }
+
     public function test_the_hall_page_lists_halls_from_eighty_guests_only(): void
     {
         $hall80 = $this->venue(Canton::BE, VenueKind::Hall, 80);
@@ -213,7 +225,7 @@ final class LandingPageTest extends WebTestCase
         self::assertSelectorTextContains('.listing-hero__intro', 'Hochzeitssaal Zürich: Hier ist noch keine Hochzeitslocation eingetragen.');
         self::assertSame('/locations', $crawler->filter('.listing-hero__intro a')->attr('href'));
         self::assertCount(0, $crawler->filter('.listing__results'));
-        $related = $crawler->filter('.landing__related a')->each(static fn (Crawler $link): string => (string) $link->attr('href'));
+        $related = $this->relatedPaths($crawler);
         self::assertContains('/zuerich', $related);
         self::assertContains('/hochzeitssaal', $related);
     }
@@ -319,6 +331,14 @@ final class LandingPageTest extends WebTestCase
         }
 
         return $venues;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function relatedPaths(Crawler $crawler): array
+    {
+        return $crawler->filter('.landing__related a')->each(static fn (Crawler $link): string => (string) $link->attr('href'));
     }
 
     private function venue(Canton $canton, VenueKind $kind, int $capacityMax): Venue

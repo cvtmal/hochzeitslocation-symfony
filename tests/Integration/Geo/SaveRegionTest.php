@@ -8,6 +8,7 @@ use App\Geo\Command\SaveRegion;
 use App\Geo\Exception\InvalidRegion;
 use App\Geo\Exception\RegionSlugReserved;
 use App\Geo\Exception\RegionSlugTaken;
+use App\Geo\Repository\RegionRepository;
 use App\Geo\ValueObject\RegionRule;
 use App\Geo\ValueObject\RegionType;
 use App\Tests\Support\Admin\RollsBackDatabase;
@@ -18,7 +19,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
- * SaveRegion on the bus, against the 37 seeded regions (#60).
+ * SaveRegion on the bus, against the 38 seeded regions (#60).
  */
 final class SaveRegionTest extends KernelTestCase
 {
@@ -166,6 +167,19 @@ final class SaveRegionTest extends KernelTestCase
         $below = $this->answer($this->area('goldkueste', $zuerichsee));
         self::assertIsString($below);
         self::assertSame($zuerichsee, $this->connection->fetchOne('SELECT parent_id FROM regions WHERE id = :id', ['id' => $below]));
+    }
+
+    public function test_a_change_keeps_the_aliases(): void
+    {
+        $rule = RegionRule::fromArray(['cantons' => ['lu', 'nw', 'ow', 'sz', 'ur', 'zg']]);
+        $this->answer(new SaveRegion($this->regionId('zentralschweiz'), 'zentralschweiz', 'Zentralschweiz', RegionType::Hub, null, 'heiraten zentralschweiz', false, false, $rule));
+        $this->em->clear();
+
+        $regions = self::getContainer()->get(RegionRepository::class);
+        self::assertInstanceOf(RegionRepository::class, $regions);
+        $region = $regions->findOneBySlug('zentralschweiz');
+        self::assertSame('heiraten zentralschweiz', $region?->mainKeyword());
+        self::assertSame(['Innerschweiz'], $region->aliases());
     }
 
     public function test_a_parent_loop_is_refused(): void

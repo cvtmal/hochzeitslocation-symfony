@@ -167,10 +167,12 @@ final class LandingPageQuery
     }
 
     /**
-     * The pages a page links to, from `parent_id` and the types alone (D13), each list by name:
+     * The pages a page links to, from `parent_id`, the types and the hub regions' rules, each list
+     * by name:
      * - `parent`: the page above it, and `breadcrumb`: its parents from the top down, two at
      *   most, without the page itself;
-     * - `children`: the pages below it; `siblings`: the other pages below its parent;
+     * - `children`: the pages below it; `siblings`: the other pages below its parent and, for a
+     *   hub region's page, the hubs whose rule shares a canton with it (#93);
      * - `kinds`: for a region or a combination page the kind pages (for a combination also
      *   the page named by its second slug segment), for a kind or a modifier page the hub
      *   regions' pages.
@@ -181,7 +183,7 @@ final class LandingPageQuery
     {
         $sql = <<<'SQL'
             WITH page AS (
-                SELECT id, parent_id, type, slug FROM landing_pages WHERE id = :id
+                SELECT id, parent_id, region_id, type, slug FROM landing_pages WHERE id = :id
             ), linked AS (
                 SELECT 'parent' AS role, up.id
                 FROM page JOIN landing_pages up ON up.id = page.parent_id
@@ -194,6 +196,16 @@ final class LandingPageQuery
                 UNION ALL
                 SELECT 'sibling', beside.id
                 FROM page JOIN landing_pages beside ON beside.parent_id = page.parent_id AND beside.id <> page.id
+                UNION ALL
+                SELECT 'sibling', near_page.id
+                FROM page
+                JOIN regions own ON own.id = page.region_id AND own.type = 'hub' AND page.type = 'region'
+                JOIN regions near ON near.type = 'hub' AND near.id <> own.id
+                JOIN landing_pages near_page ON near_page.region_id = near.id AND near_page.type = 'region'
+                WHERE EXISTS (
+                    SELECT 1 FROM jsonb_array_elements(own.rule -> 'cantons') AS c (code)
+                    WHERE near.rule -> 'cantons' @> c.code
+                )
                 UNION ALL
                 SELECT 'kind', kind.id
                 FROM page JOIN landing_pages kind ON kind.id <> page.id AND (

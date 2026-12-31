@@ -12,7 +12,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * WhereSuggestionQuery (#72) against the 37 seeded regions, their 52 seeded landing pages and
+ * WhereSuggestionQuery (#72) against the 38 seeded regions, their 53 seeded landing pages and
  * the real towns dataset, in a transaction that tearDown rolls back (one case deletes a page).
  */
 final class WhereSuggestionQueryTest extends KernelTestCase
@@ -79,6 +79,17 @@ final class WhereSuggestionQueryTest extends KernelTestCase
 
         self::assertInstanceOf(WhereSuggestion::class, $first);
         self::assertSame('region:vierwaldstaettersee', $first->value);
+    }
+
+    public function test_a_region_is_suggested_by_its_name_and_by_its_alias(): void
+    {
+        foreach (['Zentralschweiz', 'Innerschweiz', 'innerschw', 'Inerschweiz'] as $q) {
+            $first = $this->query->suggest($q)[0] ?? null;
+
+            self::assertInstanceOf(WhereSuggestion::class, $first, $q);
+            self::assertSame('region:zentralschweiz', $first->value, $q);
+            self::assertSame('Zentralschweiz', $first->label, $q);
+        }
     }
 
     public function test_a_postcode_suggests_no_region_and_kriens_first(): void
