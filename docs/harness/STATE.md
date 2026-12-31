@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #102 `questionnaire-photos` | research | c102-research | B · 8002 | 12-31 20:01 | background session; critical path; #105 and #106 wait for it |
+| #102 `questionnaire-photos` | plan | c102-plan | B · 8002 | 12-31 20:10 | background session; critical path; #105 and #106 wait for it |
 | #101 `entry-photos` | research | c101-research | C · 8003 | 12-31 20:07 | background session; #104 waits for it, #100 and #96 |
 | #100 `entry-content` | review; a draft pull request already runs the CI | c100-review | D · 8004 | 12-31 20:03 | background session; critical path; when Complete: `gh pr ready`, then `prland.sh`; comment file for GH-49 (stays open) |
 | #96 `venue-contact-extras` | review, second session (browser checks, tests); pull request #63 green so far | c96-review-2 | A · 8001 | 12-31 20:09 | background session; when Complete: `gh pr ready 63`, then `prland.sh`; closes GH-43 |
@@ -128,6 +128,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-15, for #103's spawn prompt (from #98): the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», the Hochzeitstipp needs its own text. A path is never read with `getPathInfo()` (guard test), use a `PathRequestMatcher`.
 
 - CTO-15: a draft pull request opened when the review starts runs the full suite meanwhile (a red one costs a round after the review otherwise). From then on the branch is on `origin`: bring `main` in with `git merge origin/main`, never with `harness lane sync`, because a rebased branch would need a force push. `prland.sh` reuses the pull request; `gh pr ready <n>` first.
+
+- CTO-15, for spawn prompts, from #102's research: #103 step 3 needs a `photos` field in its definition, because `_uploads.html.twig` reads it. #106: the author form allows 5 MB and 20 MP, the questionnaire 10 MB and 40 MP for the author photo, #106 must handle that. #108: article images are limited to 20 MP, questionnaire photos are not.
 
 ## CTO log
 
