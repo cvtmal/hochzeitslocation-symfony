@@ -148,6 +148,11 @@
     }
 }
 
+// The heading of the videos: no label, because without a script there is no field.
+.questionnaire p.inquiry-form__label {
+    margin-bottom: var(--space-8);
+}
+
 .questionnaire__bars {
     display: grid;
     gap: var(--space-12);
