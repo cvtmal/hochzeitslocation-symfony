@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #102 `questionnaire-photos` | research | c102-research | B · 8002 | 12-31 20:01 | background session; critical path; #105 and #106 wait for it |
 | #101 `entry-photos` | research | c101-research | C · 8003 | 12-31 20:07 | background session; #104 waits for it, #100 and #96 |
 | #100 `entry-content` | review; a draft pull request already runs the CI | c100-review | D · 8004 | 12-31 20:03 | background session; critical path; when Complete: `gh pr ready`, then `prland.sh`; comment file for GH-49 (stays open) |
-| #96 `venue-contact-extras` | review; a draft pull request already runs the CI | c96-review | A · 8001 | 12-31 19:58 | background session; when Complete: `gh pr ready`, then `prland.sh` (reuses the pull request); closes GH-43 |
+| #96 `venue-contact-extras` | review, second session (browser checks, tests); pull request #63 green so far | c96-review-2 | A · 8001 | 12-31 20:09 | background session; when Complete: `gh pr ready 63`, then `prland.sh`; closes GH-43 |
 
 ## Next actions
 
@@ -126,6 +126,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-15: more helpers in `.rpi-tracking/cto/`: `hard.sh <slug> <name>` waits for the checkpoint after `watch.sh` hit its limit, and `fails.sh <log>` prints only the PHPUnit failures of a saved `gh run view <id> --log-failed`; a run's log is available only when the whole run has ended. Never `cd` into a lane, not even once.
 
 - CTO-15, for #103's spawn prompt (from #98): the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», the Hochzeitstipp needs its own text. A path is never read with `getPathInfo()` (guard test), use a `PathRequestMatcher`.
+
+- CTO-15: a draft pull request opened when the review starts runs the full suite meanwhile (a red one costs a round after the review otherwise). From then on the branch is on `origin`: bring `main` in with `git merge origin/main`, never with `harness lane sync`, because a rebased branch would need a force push. `prland.sh` reuses the pull request; `gh pr ready <n>` first.
 
 ## CTO log
 
