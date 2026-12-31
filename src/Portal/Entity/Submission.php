@@ -173,6 +173,7 @@ class Submission
         $this->status = SubmissionStatus::Accepted;
         $this->reviewedBy = $by;
         $this->reviewedAt = $at;
+        $this->requestedPackage = null;
         $this->updatedAt = $at;
     }
 

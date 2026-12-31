@@ -7,6 +7,8 @@
 {% block question %}{{ 'entry.screen.photos.question'|trans({}, 'portal') }}{% endblock %}
 {% block hint %}{{ 'entry.screen.photos.hint'|trans({}, 'portal') }}{% endblock %}
 
+{% block screen %}{{ include('admin/cms/venue/_package_notice.html.twig', {package: venue.package, subject: 'photos'}, with_context = false) }}{% endblock %}
+
 {% block after_form %}
     {% set id_route = {number: venue.number, id: id_placeholder} %}
     {{ include('admin/cms/venue/_photo_manager.html.twig', {

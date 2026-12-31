@@ -154,6 +154,9 @@ entry:
     flash:
         saved: Gespeichert. Du kannst später genau hier weitermachen.
         package_requested: Danke für deine Anfrage. Unser Team meldet sich bei dir.
+    error:
+        summary: Bitte prüfe die markierten Felder.
+        rights: 'Bitte setze ganz unten das Häkchen, dass du die Location vertreten darfst und die Rechte an Texten und Fotos hast.'
     overview:
         resume: Weiter eintragen
         unnamed: Noch ohne Namen

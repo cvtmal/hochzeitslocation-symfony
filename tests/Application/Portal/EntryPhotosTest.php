@@ -57,6 +57,7 @@ final class EntryPhotosTest extends WebTestCase
         self::assertSame($this->url($venue), $props['reloadUrl']);
         self::assertCount(1, $page->filter('noscript form[name="photo_upload"]'));
         self::assertCount(0, $page->filter('#entry-form [data-island]'), 'the island stands outside the form');
+        self::assertStringContainsString('nur das erste Foto', $page->filter('.package-notice')->text());
     }
 
     public function test_both_buttons_need_no_photo_and_remember_the_screen(): void

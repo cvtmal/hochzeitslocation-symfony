@@ -102,6 +102,7 @@ final class EntryOverviewTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertStringContainsString('Bitte bestätige, dass du', $crawler->filter('form[name="entry"]')->text());
+        self::assertStringContainsString('Bitte setze ganz unten das Häkchen', $crawler->filter('.form-error[role="alert"]')->text());
         self::assertSame('draft', $this->submissionStatus($venue));
         self::assertSame([], $this->mails);
     }
