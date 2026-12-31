@@ -4,6 +4,7 @@ paths:
   - "src/Factory/InvitationFactory.php"
   - "src/Factory/QuestionnaireSubmissionFactory.php"
   - "src/Factory/StoredFileFactory.php"
+  - "src/Factory/TopicFactory.php"
   - "src/Story/ContributionsStory.php"
   - "templates/contributions/**"
   - "templates/admin/contributions/**"
@@ -32,4 +33,7 @@ Staff invite a person from the trade; the person gets a personal link and no acc
 - **Script of the files.** `questionnaire-photos.js` sends the whole step form once per photo, never the file alone: a missing text field would be stored as empty. It reads the list from `[data-uploads]` and the refusal from `#<field id>_error` of the answer, so both stay in the markup of `_macros.html.twig`.
 - **Saving.** `SaveStep` and `SubmitQuestionnaire` take `InvitationRepository::lock()` first (two taps would insert two rows) and then read `SubmissionRepository::ofLockedInvitation()`, which refreshes: both commands run in one request, so the submission is already managed and would hide what another request has sent. After `SubmitQuestionnaire` returned true: the two mails of `SubmissionMailer`, then the event in `finally`; a failed mail is logged and undoes nothing.
 - **Routes below a link.** `invitation_fallback` (`/einladung/{token}/{rest}`, priority -1) catches every other address, so that no "No route found" line holds the token; `utf8: false` makes it match invalid UTF-8 too. Only dot segments sent as they are (`/.`, `/..`) still pass it; browsers resolve them first, accepted. A new route below `/einladung/{token}/` keeps priority 0 and gets a row in `PublicPagesStartNoSessionTest` and `PublicCacheHeadersTest`.
+- **Topics of the guides** (`contribution_topics`, `/admin/themen`, `admin_topics*`, `ROLE_EDITOR`). `questions` is a JSONB list of strings in the order the person sees them; lists sort by `searches_per_month DESC, id`, because the 21 seeded rows share one `created_at`. A guide invitation always has a topic and is created only from the topic (`admin_topics_invite`). A topic with invitations cannot be deleted (`TopicHasInvitations`, and the foreign key restricts).
+- **State of a topic.** `Topic::follow()` moves it only forward, through `FollowInvitationListener` on `InvitationStateChanged`; call it nowhere else. `setState()` is staff's choice, in any direction, and has its own form: a state field in the big form would write back an old state when the person has moved on meanwhile.
+- **Questions form.** The buttons «nach oben», «nach unten» and «Entfernen» are submit buttons named `move` (`up-3`): they save the whole form without a script. The hidden first submit button has no name, so that Enter in a field saves and moves nothing; keep it first.
 - **Demo data.** The tokens of `ContributionsStory` are public on purpose: `TOKEN` (start page), `STARTED_TOKEN` (step 5, photos on steps 1 and 6) and `SUBMITTED_TOKEN` (thank-you page), for `make lighthouse URL=/einladung/<TOKEN>`.
