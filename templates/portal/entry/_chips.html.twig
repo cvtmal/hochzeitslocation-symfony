@@ -1,0 +1,20 @@
+{#
+    One term group as chips: `{{ include('portal/entry/_chips.html.twig', {…}, with_context = false) }}`.
+      field (an expanded multiple choice), legend (translated), legend_visible (default false: the question says it),
+      all_values (the codes «Alles möglich» ticks; none leaves the button away. The page loads `tick-values.js`, which
+      looks for the class `field`).
+#}
+{%- set has_errors = field.vars.errors|length > 0 -%}
+<fieldset class="field field--group entry-chips"{% if has_errors %} aria-describedby="{{ field.vars.id }}_error"{% endif %}>
+    <legend class="{{ legend_visible|default(false) ? 'entry-chips__legend' : 'visually-hidden' }}">{{ legend }}</legend>
+    {% if all_values|default([]) %}
+        {{ include('admin/components/_button.html.twig', {
+            label: 'wedding.dining_all'|trans({}, 'cms'),
+            size: 'sm',
+            attributes: {hidden: 'hidden', 'data-tick-values': all_values|join(' ')},
+        }, with_context = false) }}
+    {% endif %}
+    {{ form_widget(field) }}
+    {{ form_errors(field) }}
+</fieldset>
+{% do field.setRendered %}

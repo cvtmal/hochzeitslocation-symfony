@@ -36,22 +36,34 @@ final class EntryScreenTest extends TestCase
         self::assertSame(EntryScreen::Setting, EntryScreen::Kind->next());
         self::assertSame(EntryScreen::Address, EntryScreen::Setting->next());
         self::assertSame(EntryScreen::Guests, EntryScreen::Address->next());
-        self::assertNull(EntryScreen::Guests->next());
+        self::assertSame(EntryScreen::Ceremony, EntryScreen::Guests->next());
+        self::assertSame(EntryScreen::Features, EntryScreen::Ceremony->next());
+        self::assertSame(EntryScreen::Food, EntryScreen::Features->next());
+
+        self::assertSame(EntryScreen::Style, EntryScreen::Food->next());
+
+        self::assertSame(EntryScreen::Text, EntryScreen::Style->next());
+        self::assertNull(EntryScreen::Text->next());
 
         self::assertNull(EntryScreen::Kind->previous());
         self::assertSame(EntryScreen::Kind, EntryScreen::Setting->previous());
         self::assertSame(EntryScreen::Address, EntryScreen::Guests->previous());
-        self::assertSame(EntryScreen::Guests, EntryScreen::Overview->previous());
+        self::assertSame(EntryScreen::Guests, EntryScreen::Ceremony->previous());
+
+        self::assertSame(EntryScreen::Food, EntryScreen::Style->previous());
+
+        self::assertSame(EntryScreen::Text, EntryScreen::Overview->previous());
     }
 
     public function test_the_edges_of_a_chapter(): void
     {
         self::assertSame(EntryScreen::Kind, EntryScreen::firstBuiltOf(1));
-        self::assertNull(EntryScreen::firstBuiltOf(2));
+        self::assertSame(EntryScreen::Ceremony, EntryScreen::firstBuiltOf(2));
         self::assertNull(EntryScreen::firstBuiltOf(3));
 
         self::assertNull(EntryScreen::lastBuiltBefore(1));
         self::assertSame(EntryScreen::Guests, EntryScreen::lastBuiltBefore(2));
+        self::assertSame(EntryScreen::Text, EntryScreen::lastBuiltBefore(3));
     }
 
     public function test_the_progress_counts_the_chapter_page_and_every_screen(): void

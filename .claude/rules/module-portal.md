@@ -86,6 +86,10 @@ Location managers' accounts, their access to venues, `/konto`, the staff screens
 - "Neue Location" and an account without a location or draft start here. `/konto/locations/neu` (step 1 of the wizard) still answers, but nothing in `/konto` links to it; #104 removes it with the wizard.
 - Chapter 1 has no location yet: the answers are JSON in `portal_entry_drafts`, read by draft id **and** manager. «Weiter» on `gaeste` makes the location with `CreateOwnLocation` and deletes the draft. From then on every screen saves into the venue through the CMS commands. `EntrySaver` does both (`intoDraft`, `intoVenue`).
 - `EntryScreen` lists all 13 screens; only those in its `BUILT` open. A new screen is a line there, an `Entry<Name>Data` and `Entry<Name>Type`, a line in `EntryForms::forVenue()` and a template named after the enum value. `cards()` returns whole CMS cards, so a screen cannot clear fields it does not show.
+- Trauung, Ausstattung, Essen and Stil share `EntryTermsData` and `EntryTermsType`; which term groups a screen shows stands in `EntryForms::TERM_GROUPS`. The limit of three Stil words is the screen's, not the handler's: the editor and the back office take more.
+- A tick taken away clears its stored number too (corkage, overnight rooms, parking), or the handler would tick it again.
+- `EntryTextProposal` fills the Text screen while the stored short text is blank, and «Weiter» stores what stands there, untouched or not. An emptied field stays empty in the database, and the next visit proposes again.
+- After the last built screen the flow hands over to the wizard at its first gap.
 - `portal_submissions.current_screen` NULL means "go on in the wizard". `portal_entry` is the only resume link.
 - The buttons stand outside the form with `form="entry-form"`, and the first one in the document is hidden and nameless: Enter presses a form's first submit button, so without it Enter would mean «Speichern & beenden». Keep it first.
 - Everything works without a script; tiles are radios. The layout is a document of its own (`templates/portal/entry/_layout.html.twig`, `assets/styles/admin/_entry.scss`), not `portal/base.html.twig`.

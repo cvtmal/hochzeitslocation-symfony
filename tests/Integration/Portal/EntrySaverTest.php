@@ -9,9 +9,11 @@ use App\Cms\Form\VenueAddressData;
 use App\Cms\Form\VenueBasicsData;
 use App\Cms\Form\VenueCardData;
 use App\Cms\Form\VenueTermsData;
+use App\Cms\Form\VenueTextsData;
 use App\Cms\Form\VenueWeddingData;
 use App\Cms\ReadModel\VenueEdit;
 use App\Cms\ReadModel\VenueEditQuery;
+use App\Cms\ValueObject\TriState;
 use App\Cms\ValueObject\VenueCardSaveOutcome;
 use App\Factory\PortalUserFactory;
 use App\Portal\Command\CreateOwnLocation;
@@ -27,6 +29,10 @@ use App\Portal\Form\EntrySaver;
 use App\Portal\Form\EntryScreenData;
 use App\Portal\Form\EntrySettingData;
 use App\Portal\Form\EntrySettingType;
+use App\Portal\Form\EntryTermsData;
+use App\Portal\Form\EntryTermsType;
+use App\Portal\Form\EntryTextData;
+use App\Portal\Form\EntryTextType;
 use App\Portal\ReadModel\EntryDraftQuery;
 use App\Portal\ReadModel\EntryDraftView;
 use App\Portal\ReadModel\SubmissionQuery;
@@ -36,6 +42,7 @@ use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Tests\Support\Http\SwisstopoSearchResponses;
 use App\Venues\TownResolver;
+use App\Venues\ValueObject\TermGroup;
 use App\Venues\ValueObject\VenueKind;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -57,10 +64,17 @@ final class EntrySaverTest extends KernelTestCase
 
     private const array ADDRESS = ['name' => 'Seehaus', 'street' => 'Seestrasse 1', 'town' => '8706 Meilen'];
     private const array GUESTS = ['capacityMin' => '20', 'capacityIdealMin' => '60', 'capacityIdealMax' => '100', 'capacityMax' => '120', 'usage' => 'exclusive'];
+    private const array FEATURES = [
+        'amenity' => ['corkage', 'overnight', 'parking', 'dance_floor'],
+        'surroundings' => ['garden'],
+        'technology' => ['microphone'],
+        'infrastructure' => ['wifi'],
+    ];
+    private const string SUMMARY = 'Eine Villa am See.';
     private const string TWIN_ID = '01990000-0000-7000-8000-000000000097';
 
     /**
-     * @return iterable<string, array{class-string, class-string<EntryScreenData>, array<string, string>, EntryAnswers}>
+     * @return iterable<string, array{class-string, class-string<EntryScreenData>, array<string, string|list<string>>, EntryAnswers}>
      */
     public static function screens(): iterable
     {
@@ -72,9 +86,9 @@ final class EntrySaverTest extends KernelTestCase
     }
 
     /**
-     * @param class-string                  $type
-     * @param class-string<EntryScreenData> $class
-     * @param array<string, string>         $fields
+     * @param class-string                       $type
+     * @param class-string<EntryScreenData>      $class
+     * @param array<string, string|list<string>> $fields
      */
     #[DataProvider('screens')]
     public function test_a_screen_goes_into_the_draft(string $type, string $class, array $fields, EntryAnswers $expected): void
@@ -90,7 +104,7 @@ final class EntrySaverTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{class-string, class-string<EntryScreenData>, array<string, string>, string}>
+     * @return iterable<string, array{class-string, class-string<EntryScreenData>, array<string, string|list<string>>, string}>
      */
     public static function refusals(): iterable
     {
@@ -103,9 +117,9 @@ final class EntrySaverTest extends KernelTestCase
     }
 
     /**
-     * @param class-string                  $type
-     * @param class-string<EntryScreenData> $class
-     * @param array<string, string>         $fields
+     * @param class-string                       $type
+     * @param class-string<EntryScreenData>      $class
+     * @param array<string, string|list<string>> $fields
      */
     #[DataProvider('refusals')]
     public function test_wrong_input_is_refused_at_its_field_and_not_saved(string $type, string $class, array $fields, string $field): void
@@ -140,7 +154,7 @@ final class EntrySaverTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{class-string, class-string<EntryScreenData>, array<string, string>, list<string>}>
+     * @return iterable<string, array{class-string, class-string<EntryScreenData>, array<string, string|list<string>>, list<string>, 4?: array<string, mixed>}>
      */
     public static function changes(): iterable
     {
@@ -155,26 +169,58 @@ final class EntrySaverTest extends KernelTestCase
         yield 'nothing: Lage' => [EntrySettingType::class, EntrySettingData::class, ['mainSetting' => 'lake'], []];
         yield 'nothing: Adresse' => [EntryAddressType::class, EntryAddressData::class, $address, []];
         yield 'nothing: Gäste' => [EntryGuestsType::class, EntryGuestsData::class, self::GUESTS, []];
+
+        $features = [TermGroup::Amenity, TermGroup::Surroundings, TermGroup::Technology, TermGroup::Infrastructure];
+        $numbers = ['terms.amenity', 'corkageChf', 'overnightRooms', 'parkingSpaces', 'parkingFree'];
+
+        yield 'another Trauung' => self::chips(['ceremony' => ['chapel', 'civil_ceremony']], ['terms.ceremony'], TermGroup::Ceremony);
+        yield 'Ausstattung on both cards' => self::chips(['amenity' => ['corkage', 'overnight', 'parking', 'tent'], 'technology' => []] + self::FEATURES, ['terms.amenity', 'terms.technology'], ...$features);
+        yield 'a tick takes its number along' => self::chips(['amenity' => ['dance_floor']] + self::FEATURES, $numbers, ...$features);
+        yield 'other Essen' => self::chips(['dining' => ['vegan', 'halal']], ['terms.dining'], TermGroup::Dining);
+        yield 'another Stil' => self::chips(['style' => ['romantic', 'elegant', 'modern']], ['terms.style'], TermGroup::Style);
+        yield 'another Text' => [EntryTextType::class, EntryTextData::class, ['summary' => 'Ein Haus am See.'], ['texts.de.summary']];
+        yield 'no Trauung' => self::chips([], ['terms.ceremony'], TermGroup::Ceremony);
+        yield 'no Ausstattung' => self::chips([], [...$numbers, 'terms.surroundings', 'terms.technology', 'terms.infrastructure'], ...$features);
+        yield 'no Essen' => self::chips([], ['terms.dining'], TermGroup::Dining);
+        yield 'no Stil' => self::chips([], ['terms.style'], TermGroup::Style);
+        yield 'no Text' => [EntryTextType::class, EntryTextData::class, ['summary' => ''], ['texts.de.summary']];
+        yield 'nothing: Trauung' => self::chips(['ceremony' => ['civil_ceremony']], [], TermGroup::Ceremony);
+        yield 'nothing: Ausstattung' => self::chips(self::FEATURES, [], ...$features);
+        yield 'nothing: Essen' => self::chips(['dining' => ['vegan']], [], TermGroup::Dining);
+        yield 'nothing: Stil' => self::chips(['style' => ['romantic', 'elegant']], [], TermGroup::Style);
+        yield 'nothing: Text' => [EntryTextType::class, EntryTextData::class, ['summary' => self::SUMMARY], []];
     }
 
     /**
-     * @param class-string                  $type
-     * @param class-string<EntryScreenData> $class
-     * @param array<string, string>         $fields
-     * @param list<string>                  $expected
+     * @param array<string, list<string>> $fields
+     * @param list<string>                $expected
+     *
+     * @return array{class-string, class-string<EntryScreenData>, array<string, list<string>>, list<string>, array<string, mixed>}
+     */
+    private static function chips(array $fields, array $expected, TermGroup ...$groups): array
+    {
+        return [EntryTermsType::class, EntryTermsData::class, $fields, $expected, ['groups' => $groups]];
+    }
+
+    /**
+     * @param class-string                       $type
+     * @param class-string<EntryScreenData>      $class
+     * @param array<string, string|list<string>> $fields
+     * @param list<string>                       $expected
+     * @param array<string, mixed>               $options
      */
     #[DataProvider('changes')]
-    public function test_a_screen_changes_only_its_own_fields_of_a_location(string $type, string $class, array $fields, array $expected): void
+    public function test_a_screen_changes_only_its_own_fields_of_a_location(string $type, string $class, array $fields, array $expected, array $options = []): void
     {
         $before = $this->location();
         $audit = $this->auditRows();
 
-        $outcome = $this->saver()->intoVenue($this->form($type, $class::fromVenue($before), $fields), $before, EntryScreen::Setting);
+        $outcome = $this->saver()->intoVenue($this->form($type, $class::fromVenue($before), $fields, $options), $before, EntryScreen::Setting);
 
         self::assertSame(VenueCardSaveOutcome::Saved, $outcome);
         $after = $this->edit($before->header->number);
         $changed = [];
-        foreach ([VenueBasicsData::class, VenueAddressData::class, VenueTermsData::class, VenueWeddingData::class] as $card) {
+        foreach ([VenueBasicsData::class, VenueAddressData::class, VenueTermsData::class, VenueWeddingData::class, VenueTextsData::class] as $card) {
             $changed = [...$changed, ...ChangedFields::between($card::from($before), $card::from($after))];
         }
         self::assertEqualsCanonicalizing($expected, $changed);
@@ -206,6 +252,46 @@ final class EntrySaverTest extends KernelTestCase
         }
     }
 
+    public function test_a_fourth_stil_word_is_refused(): void
+    {
+        $before = $this->location();
+        $form = $this->styleForm($before, ['romantic', 'elegant', 'modern', 'boho']);
+
+        self::assertSame(VenueCardSaveOutcome::Invalid, $this->saver()->intoVenue($form, $before, null));
+
+        self::assertCount(1, $form->getErrors(true));
+        self::assertStringContainsString('Wähle höchstens drei Wörter. Bitte eines abwählen.', (string) $form->get('style')->getErrors());
+        self::assertEquals($before, $this->edit($before->header->number));
+    }
+
+    public function test_a_location_with_four_stil_words_is_refused_only_on_the_stil_screen(): void
+    {
+        $number = $this->location()->header->number;
+        $terms = VenueTermsData::from($this->edit($number));
+        $terms->terms['style'] = ['romantic', 'elegant', 'modern', 'boho'];
+        $this->change($number, $terms);
+        $edit = $this->edit($number);
+
+        $ceremony = $this->form(EntryTermsType::class, EntryTermsData::fromVenue($edit), ['ceremony' => ['chapel']], ['groups' => [TermGroup::Ceremony]]);
+
+        self::assertSame(VenueCardSaveOutcome::Invalid, $this->saver()->intoVenue($this->styleForm($edit, $edit->terms['style']), $edit, null));
+        self::assertSame(VenueCardSaveOutcome::Saved, $this->saver()->intoVenue($ceremony, $edit, null));
+
+        $edit = $this->edit($number);
+        self::assertCount(4, $edit->terms['style']);
+        self::assertSame(VenueCardSaveOutcome::Saved, $this->saver()->intoVenue($this->styleForm($edit, ['romantic', 'elegant', 'boho']), $edit, null));
+        self::assertCount(3, $this->edit($number)->terms['style']);
+    }
+
+    public function test_a_text_of_more_than_160_characters_is_refused(): void
+    {
+        $edit = $this->location();
+        $form = $this->form(EntryTextType::class, EntryTextData::fromVenue($edit), ['summary' => str_repeat('a', 161)]);
+
+        self::assertSame(VenueCardSaveOutcome::Invalid, $this->saver()->intoVenue($form, $edit, null));
+        self::assertCount(1, $form->get('summary')->getErrors());
+    }
+
     public function test_the_lage_tiles_are_the_terms_of_the_group(): void
     {
         self::assertEqualsCanonicalizing(
@@ -215,7 +301,8 @@ final class EntrySaverTest extends KernelTestCase
     }
 
     /**
-     * Villa, weitere Art Schloss, Lage See and Wald, a distance set by hand and a wedding fact.
+     * Villa, weitere Art Schloss, Lage See and Wald, a distance set by hand, wedding facts, ticks on every chip screen,
+     * the three numbers behind a tick, and texts.
      */
     private function location(): VenueEdit
     {
@@ -238,6 +325,8 @@ final class EntrySaverTest extends KernelTestCase
         $terms = VenueTermsData::from($this->edit($number));
         $terms->terms['kind'] = ['castle'];
         $terms->terms['setting'] = ['lake', 'forest'];
+        $terms->terms['style'] = ['romantic', 'elegant'];
+        $terms->terms = array_replace($terms->terms, array_intersect_key(self::FEATURES, $terms->terms));
         $this->change($number, $terms);
         $address = VenueAddressData::from($this->edit($number));
         $address->stationKm = '2.5';
@@ -245,7 +334,18 @@ final class EntrySaverTest extends KernelTestCase
         $this->change($number, $address);
         $wedding = VenueWeddingData::from($this->edit($number));
         $wedding->capacityStanding = 200;
+        $wedding->terms['ceremony'] = ['civil_ceremony'];
+        $wedding->terms['amenity'] = self::FEATURES['amenity'];
+        $wedding->terms['dining'] = ['vegan'];
+        $wedding->corkageChf = 25;
+        $wedding->overnightRooms = 12;
+        $wedding->parkingSpaces = 40;
+        $wedding->parkingFree = TriState::Yes;
         $this->change($number, $wedding);
+        $texts = VenueTextsData::from($this->edit($number));
+        $texts->texts['de']->summary = self::SUMMARY;
+        $texts->texts['de']->description = 'Die Villa steht seit 1890 am See.';
+        $this->change($number, $texts);
 
         return $this->edit($number);
     }
@@ -270,17 +370,28 @@ final class EntrySaverTest extends KernelTestCase
     }
 
     /**
-     * @param class-string          $type
-     * @param array<string, string> $fields
+     * @param class-string                       $type
+     * @param array<string, string|list<string>> $fields
+     * @param array<string, mixed>               $options
      *
      * @return FormInterface<mixed>
      */
-    private function form(string $type, EntryScreenData $data, array $fields): FormInterface
+    private function form(string $type, EntryScreenData $data, array $fields, array $options = []): FormInterface
     {
         $factory = self::getContainer()->get(FormFactoryInterface::class);
         self::assertInstanceOf(FormFactoryInterface::class, $factory);
 
-        return $factory->create($type, $data, ['csrf_protection' => false])->submit($fields);
+        return $factory->create($type, $data, ['csrf_protection' => false] + $options)->submit($fields);
+    }
+
+    /**
+     * @param list<string> $words
+     *
+     * @return FormInterface<mixed>
+     */
+    private function styleForm(VenueEdit $edit, array $words): FormInterface
+    {
+        return $this->form(EntryTermsType::class, EntryTermsData::fromVenue($edit), ['style' => $words], ['groups' => [TermGroup::Style]]);
     }
 
     private function auditRows(): int

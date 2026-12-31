@@ -1,0 +1,11 @@
+{% extends 'portal/entry/_layout.html.twig' %}
+
+{% block question %}{{ 'entry.screen.ceremony.question'|trans({}, 'portal') }}{% endblock %}
+{% block hint %}{{ 'entry.screen.ceremony.hint'|trans({}, 'portal') }}{% endblock %}
+
+{% block screen %}
+    {{ include('portal/entry/_chips.html.twig', {
+        field: form.ceremony,
+        legend: 'entry.screen.ceremony.question'|trans({}, 'portal'),
+    }, with_context = false) }}
+{% endblock %}

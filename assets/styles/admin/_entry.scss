@@ -242,6 +242,48 @@ html:has(> .entry) {
     }
 }
 
+.entry-chips {
+    & + & {
+        margin-top: var(--a-space-4);
+    }
+
+    .btn {
+        align-self: flex-start;
+        height: auto;
+        min-height: 44px;
+        padding: 0 var(--a-space-4);
+        font-size: 14px;
+    }
+}
+
+.entry-chips__legend {
+    padding: var(--a-space-3) 0;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+// The back office's chips are 32 px high and turn black; here they are targets for a thumb and look like a chosen tile.
+.entry .chip-check {
+    label {
+        height: auto;
+        min-height: 44px;
+        padding: 0 var(--a-space-4);
+        font-size: 15px;
+    }
+
+    &:has(:checked) label {
+        border-color: var(--a-accent);
+        background: var(--a-pink-bg);
+        box-shadow: inset 0 0 0 1px var(--a-accent);
+        color: var(--a-ink);
+    }
+}
+
+// Below 16 px iOS zooms into the field.
+.entry .field textarea {
+    font-size: 16px;
+}
+
 .entry-box {
     border: 1px solid var(--a-field);
     border-radius: 14px;

@@ -1,0 +1,16 @@
+{% extends 'portal/entry/_layout.html.twig' %}
+
+{% block question %}{{ 'entry.screen.food.question'|trans({}, 'portal') }}{% endblock %}
+{% block hint %}{{ 'entry.screen.food.hint'|trans({}, 'portal') }}{% endblock %}
+
+{% block screen %}
+    {{ include('portal/entry/_chips.html.twig', {
+        field: form.dining,
+        legend: 'entry.screen.food.question'|trans({}, 'portal'),
+        all_values: constant('App\\Cms\\Form\\VenueWeddingData::DIET_CODES'),
+    }, with_context = false) }}
+{% endblock %}
+
+{% block scripts %}
+    <script type="module" src="{{ asset('js/admin/tick-values.js') }}"></script>
+{% endblock %}
