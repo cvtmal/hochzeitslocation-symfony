@@ -11,6 +11,7 @@ use App\Venues\ContentReader;
 use App\Venues\Exception\InvalidContent;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\Content\FaqEntryContent;
 use App\Venues\ValueObject\Content\PartnerContent;
 use App\Venues\ValueObject\Content\VenueContent;
@@ -53,6 +54,7 @@ final class ContentReaderTest extends TestCase
 
             return $data;
         });
+        $this->content->file('schloss-beispiel', 'hosts/gastgeber.jpg', TestImages::jpeg(400, 400));
         $this->content->photo('schloss-beispiel', 'aussen.JPEG', alt: ['de' => 'Aussen']);
         $this->content->photo('schloss-beispiel', 'saal.png', 'rittersaal', TestImages::transparentPng(40, 20));
         $this->content->document('schloss-beispiel', 'preisliste.pdf');
@@ -70,7 +72,7 @@ final class ContentReaderTest extends TestCase
         self::assertSame(['hotel', 'restaurant'], $venue->terms['kind']);
         self::assertSame(['romantic'], $venue->terms['style']);
         self::assertSame(['setting' => 'lake'], $venue->mainTerms);
-        self::assertSame(['summary' => 'Kurz.', 'description' => 'Lang.', 'metaDescription' => 'Meta.', 'parkingText' => 'Parkplätze.', 'ambience' => 'Romantisch am See', 'partyNote' => 'Musik bis 2 Uhr.', 'region' => null, 'answerUnique' => null, 'answerPhotoSpot' => null, 'answerTip' => null, 'offer' => null], $venue->translations['de']);
+        self::assertSame(['summary' => 'Kurz.', 'description' => 'Lang.', 'metaDescription' => 'Meta.', 'parkingText' => 'Parkplätze.', 'ambience' => 'Romantisch am See', 'partyNote' => 'Musik bis 2 Uhr.', 'region' => null, 'answerUnique' => null, 'answerPhotoSpot' => null, 'answerTip' => null, 'offer' => null, 'customKind' => null, 'statesCustomKind' => false, 'languagesOther' => 'Rätoromanisch', 'statesLanguagesOther' => true], $venue->translations['de']);
         self::assertSame([PriceLevel::Medium, 180], [$venue->priceLevel, $venue->capacityStanding]);
         self::assertSame([PartyAllowed::Limited, true, '02:00'], [$venue->party, $venue->hasCurfew, $venue->curfewAt?->format('H:i')]);
         self::assertSame('https://www.instagram.com/schloss.beispiel', $venue->instagram);
@@ -379,6 +381,26 @@ final class ContentReaderTest extends TestCase
 
             return 'a-venue';
         }, '/terms/kind: "castle" is the main kind, list only further kinds'];
+        yield 'a custom kind of another main kind' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['main_kind' => 'castle', 'translations' => ['de' => ['custom_kind' => 'Zirkuszelt']]]);
+
+            return 'a-venue';
+        }, '/translations/de/custom_kind: only with main_kind special'];
+        yield 'a custom kind without a main kind' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['main_kind' => null, 'status' => 'unpublished', 'translations' => ['de' => ['custom_kind' => 'Zirkuszelt']]]);
+
+            return 'a-venue';
+        }, '/translations/de/custom_kind: only with main_kind special'];
+        yield 'missing hosts photo' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue', ['contact' => ['hosts_photo' => 'fehlt.jpg']]);
+
+            return 'a-venue';
+        }, 'hosts/fehlt.jpg: the file is missing'];
+        yield 'unlisted hosts photo' => [static function (ContentFolder $c): string {
+            $c->venue('a-venue')->file('a-venue', 'hosts/extra.jpg', TestImages::jpeg(10, 10));
+
+            return 'a-venue';
+        }, 'hosts/extra.jpg: not listed in venue.yaml'];
         yield 'four further kinds' => [static function (ContentFolder $c): string {
             $c->venue('a-venue', ['terms' => ['kind' => ['hotel', 'castle', 'villa', 'winery']]]);
 
@@ -633,6 +655,35 @@ final class ContentReaderTest extends TestCase
         self::assertNotSame($absent->contentHash, $cleared->contentHash);
     }
 
+    public function test_the_keys_of_96_are_set_cleared_or_not_stated(): void
+    {
+        $read = function (array $contact, array $text): VenueContent {
+            $this->content->venue('a-venue', ['main_kind' => 'special'])->edit('a-venue', static fn (array $venue): array => [
+                'contact' => $contact,
+                'translations' => ['de' => ['summary' => 'Kurz.'] + $text],
+            ] + $venue);
+
+            return $this->reader->read($this->content->folder('a-venue'));
+        };
+        $values = static fn (VenueContent $venue): array => [
+            $venue->contactSalutation, $venue->statesContactSalutation, $venue->hostsPhoto?->extension, $venue->statesHostsPhoto,
+            $venue->translations['de']['customKind'], $venue->translations['de']['statesCustomKind'],
+            $venue->translations['de']['languagesOther'], $venue->translations['de']['statesLanguagesOther'],
+        ];
+
+        self::assertSame([null, false, null, false, null, false, null, false], $values($read(['phone' => '+41441234567'], [])));
+        self::assertSame(
+            [null, true, null, true, null, true, null, true],
+            $values($read(['salutation' => null, 'hosts_photo' => null], ['custom_kind' => null, 'languages_other' => null])),
+        );
+        $this->content->file('a-venue', 'hosts/wir.JPEG', TestImages::jpeg(40, 40));
+        $set = $read(['salutation' => 'mr', 'hosts_photo' => 'wir.JPEG'], ['custom_kind' => 'Zirkuszelt', 'languages_other' => 'Rätoromanisch']);
+        self::assertSame([ContactSalutation::Mr, true, 'jpg', true, 'Zirkuszelt', true, 'Rätoromanisch', true], $values($set));
+
+        $this->content->file('a-venue', 'hosts/wir.JPEG', TestImages::jpeg(80, 40));
+        self::assertNotSame($set->contentHash, $this->reader->read($this->content->folder('a-venue'))->contentHash, 'new bytes of the hosts photo change the hash');
+    }
+
     public function test_several_violations_come_back_together(): void
     {
         $this->content->venue('a-venue', [
@@ -668,6 +719,13 @@ final class ContentReaderTest extends TestCase
             self::link($c->folder('a-venue').'/venue.yaml', $outside.'/venue.yaml');
 
             return 'venue.yaml: symbolic links are not allowed';
+        }];
+        yield 'hosts photo' => [static function (ContentFolder $c, string $outside): string {
+            $c->venue('a-venue', ['contact' => ['hosts_photo' => 'a.jpg']]);
+            $c->file('a-venue', 'hosts/a.jpg', TestImages::jpeg(10, 10));
+            self::link($c->folder('a-venue').'/hosts/a.jpg', $outside.'/a.jpg', TestImages::jpeg(40, 20));
+
+            return 'hosts/a.jpg: symbolic links are not allowed';
         }];
         yield 'photos folder' => [static function (ContentFolder $c, string $outside): string {
             $c->venue('a-venue')->photo('a-venue', 'a.jpg');

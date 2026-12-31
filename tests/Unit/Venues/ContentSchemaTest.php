@@ -38,7 +38,7 @@ final class ContentSchemaTest extends TestCase
                 'highway' => ['km' => 3.2, 'name' => 'A1'],
                 'airport' => ['km' => 12.0],
             ],
-            'contact' => ['phone' => '+41441234567', 'inquiry_email' => 'anfragen@example.ch', 'website' => 'https://example.ch', 'contact_person' => 'Anna Muster', 'instagram' => 'https://www.instagram.com/schloss.beispiel'],
+            'contact' => ['phone' => '+41441234567', 'inquiry_email' => 'anfragen@example.ch', 'website' => 'https://example.ch', 'contact_person' => 'Anna Muster', 'salutation' => 'ms', 'hosts_photo' => 'gastgeber.jpg', 'instagram' => 'https://www.instagram.com/schloss.beispiel'],
             'overnight' => ['hotel_nearby_km' => 1.5, 'rooms' => 12],
             'catering' => 'in_house_or_own',
             'parking' => ['spaces' => 40, 'free' => true],
@@ -51,7 +51,7 @@ final class ContentSchemaTest extends TestCase
             'main_terms' => ['setting' => 'lake'],
             'translations' => ['de' => [
                 'summary' => 'Kurz.', 'description' => 'Lang.', 'meta_description' => 'Meta.', 'parking_text' => 'Parkplätze.',
-                'ambience' => 'Romantisch am See', 'party_note' => 'Musik bis 2 Uhr.',
+                'ambience' => 'Romantisch am See', 'party_note' => 'Musik bis 2 Uhr.', 'custom_kind' => null, 'languages_other' => 'Rätoromanisch',
             ]],
             'photos' => [['file' => 'aussen.jpg', 'alt' => ['de' => 'Schloss am See']], ['file' => 'innen.PNG']],
             'rooms' => [[
@@ -149,6 +149,12 @@ final class ContentSchemaTest extends TestCase
         yield 'an ideal range from 0 (#90)' => [$set($full, 'capacity.ideal_min', 0), '/capacity/ideal_min:'];
         yield 'an ideal range from 50001' => [$set($full, 'capacity.ideal_min', 50001), '/capacity/ideal_min:'];
         yield 'an ideal range in quotes' => [$set($full, 'capacity.ideal_min', '60'), '/capacity/ideal_min:'];
+        yield 'an unknown salutation (#96)' => [$set($full, 'contact.salutation', 'dr'), '/contact/salutation:'];
+        yield 'a hosts photo in a sub-folder' => [$set($full, 'contact.hosts_photo', 'a/b.jpg'), '/contact/hosts_photo:'];
+        yield 'a hosts photo of another type' => [$set($full, 'contact.hosts_photo', 'gastgeber.gif'), '/contact/hosts_photo:'];
+        yield 'a custom kind above 60' => [$set($full, 'translations.de.custom_kind', str_repeat('a', 61)), '/translations/de/custom_kind:'];
+        yield 'an empty custom kind' => [$set($full, 'translations.de.custom_kind', ''), '/translations/de/custom_kind:'];
+        yield 'further languages above 120' => [$set($full, 'translations.de.languages_other', str_repeat('a', 121)), '/translations/de/languages_other:'];
         yield 'two usages, one since #83' => [$set($full, 'terms.usage', ['exclusive', 'multiple_weddings']), '/terms/usage:'];
         yield 'a summary of 161 characters, 160 since #83' => [$set($full, 'translations.de.summary', str_repeat('a', 161)), '/translations/de/summary:'];
         yield 'unknown catering' => [$set($full, 'catering', 'allowed'), '/catering: "allowed" is not an allowed value'];

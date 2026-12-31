@@ -382,6 +382,24 @@
                     "maxLength": 500,
                     "pattern": "^https?://"
                 },
+                "salutation": {
+                    "enum": [
+                        "ms",
+                        "mr",
+                        null
+                    ],
+                    "description": "Salutation of the contact person: ms (Frau) or mr (Herr). Internal. Missing = no change for an existing venue; null = none."
+                },
+                "hosts_photo": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "minLength": 1,
+                    "description": "The one photo of the hosts: file name in the hosts folder (jpg, jpeg, png or webp). Missing = no change for an existing venue; null = none.",
+                    "maxLength": 255,
+                    "pattern": "^[^/\\\\.][^/\\\\]*\\.([jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP])$"
+                },
                 "contact_person": {
                     "type": "string",
                     "minLength": 1,
@@ -804,6 +822,24 @@
                         "minLength": 1,
                         "description": "Parking information (≤ 250).",
                         "maxLength": 250
+                    },
+                    "custom_kind": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 1,
+                        "description": "The venue's own name for its kind (≤ 60), only with main_kind special. Missing = no change for an existing venue; null = none.",
+                        "maxLength": 60
+                    },
+                    "languages_other": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 1,
+                        "description": "Languages of the team beside terms.language, verbatim (≤ 120). Missing = no change for an existing venue; null = none.",
+                        "maxLength": 120
                     },
                     "ambience": {
                         "type": "string",

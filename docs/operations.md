@@ -2169,11 +2169,11 @@ ssh "$PROD_SSH" 'cd www/hochzeitslocation.ch && find var/media/content -maxdepth
 
 The published variants lie in `public/media/<venue number>/`, together with any photo staff
 uploaded for that venue since. List the batch's numbers and delete only the folders of venues
-that have no photo left in the CMS:
+that have no photo left in the CMS, the photo of the hosts included:
 
 ```sh
 PGURL="$PROD_DATABASE_URL" docker compose exec -T -e PGURL database sh -c \
-  'psql "$PGURL" -Atc "SELECT v.number FROM venues v WHERE v.content_key ~ '"'"'-el[1-9][0-9]*\$'"'"' AND NOT EXISTS (SELECT 1 FROM venue_photos p WHERE p.venue_id = v.id) ORDER BY 1"'
+  'psql "$PGURL" -Atc "SELECT v.number FROM venues v WHERE v.content_key ~ '"'"'-el[1-9][0-9]*\$'"'"' AND v.hosts_photo IS NULL AND NOT EXISTS (SELECT 1 FROM venue_photos p WHERE p.venue_id = v.id) ORDER BY 1"'
 ```
 
 ### Granted Premium (#23)
