@@ -22,6 +22,7 @@
                 {% set panel %}
                     {{ form_row(texts.ambience) }}
                     {{ form_row(texts.partyNote) }}
+                    {{ form_row(texts.languagesOther) }}
                 {% endset %}
                 {% set panels = panels|merge({(locale.code): panel}) %}
             {% endfor %}

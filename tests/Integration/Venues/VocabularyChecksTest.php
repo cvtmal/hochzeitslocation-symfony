@@ -6,8 +6,14 @@ namespace App\Tests\Integration\Venues;
 
 use App\Admin\ValueObject\AdminRole;
 use App\Admin\ValueObject\AuditActorType;
+use App\Contributions\ValueObject\FileKind;
+use App\Contributions\ValueObject\InvitationKind;
+use App\Contributions\ValueObject\InvitationState;
+use App\Contributions\ValueObject\Profession;
+use App\Contributions\ValueObject\TopicState;
 use App\Geo\ValueObject\RegionType;
 use App\Geo\ValueObject\TransportKind;
+use App\Portal\ValueObject\EntryScreen;
 use App\Portal\ValueObject\PartnerCategory;
 use App\Portal\ValueObject\PartnerLinkState;
 use App\Portal\ValueObject\PartnerStatus;
@@ -16,6 +22,7 @@ use App\Portal\ValueObject\SubmissionStatus;
 use App\Shared\ValueObject\LandingPageType;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory as VenuePartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
@@ -51,6 +58,7 @@ final class VocabularyChecksTest extends KernelTestCase
         yield 'term group' => ['chk_taxonomy_terms_term_group', TermGroup::class];
         yield 'price level' => ['chk_venues_price_level', PriceLevel::class];
         yield 'party' => ['chk_venues_party', PartyAllowed::class];
+        yield 'contact salutation' => ['chk_venues_contact_salutation', ContactSalutation::class];
         yield 'main kind' => ['chk_venues_main_kind', VenueKind::class];
         yield 'wedding package price unit' => ['chk_venue_wedding_packages_price_unit', PriceUnit::class];
         yield 'venue partner category' => ['chk_venue_partners_category', VenuePartnerCategory::class];
@@ -58,6 +66,8 @@ final class VocabularyChecksTest extends KernelTestCase
         yield 'audit actor type' => ['chk_admin_audit_log_actor_type', AuditActorType::class];
         yield 'portal venue access status' => ['chk_portal_venue_access_status', PortalVenueAccessStatus::class];
         yield 'portal submission status' => ['chk_portal_submissions_status', SubmissionStatus::class];
+        yield 'portal submission screen' => ['chk_portal_submissions_current_screen', EntryScreen::class];
+        yield 'portal entry draft screen' => ['chk_portal_entry_drafts_current_screen', EntryScreen::class];
         yield 'region type' => ['chk_regions_type', RegionType::class];
         yield 'venue region source' => ['chk_venue_regions_source', VenueRegionSource::class];
         yield 'landing page type' => ['chk_landing_pages_type', LandingPageType::class];
@@ -66,6 +76,11 @@ final class VocabularyChecksTest extends KernelTestCase
         yield 'partner status' => ['chk_partner_submissions_status', PartnerStatus::class];
         yield 'partner link state' => ['chk_partner_submissions_link_state', PartnerLinkState::class];
         yield 'transport kind' => ['chk_transport_points_kind', TransportKind::class];
+        yield 'invitation kind' => ['chk_contribution_invitations_kind', InvitationKind::class];
+        yield 'invitation state' => ['chk_contribution_invitations_state', InvitationState::class];
+        yield 'contribution file kind' => ['chk_contribution_files_kind', FileKind::class];
+        yield 'topic state' => ['chk_contribution_topics_state', TopicState::class];
+        yield 'invitation profession' => ['chk_contribution_invitations_profession', Profession::class];
     }
 
     /**

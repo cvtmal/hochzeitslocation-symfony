@@ -34,12 +34,19 @@ parameters:
     # Q18, #36: the home page's hero, the SHA-256 of the original file of a venue photo. No published
     # photo with this hash: the hero is the first Spotlight card's photo (HomeHero::fromCards).
     home.hero_photo: cfbf9375b66ff088996ab8a64d99552e0caac0dcd0ca86189a54e4858c8b96d1
+    # #94: the photo of a kind tile on the home page, one line per kind: `castle: '<hash>'`, the hash as for the
+    # hero. A kind without an entry, or whose photo is gone, keeps its illustration. Kinds: hall, restaurant,
+    # farm_barn, castle, ship, industrial_loft, winery, hotel, villa, garden_pavilion, mountain_lodge,
+    # monastery_chapel, special. How to find a hash: docs/operations.md, "Home tile photos (#94)".
+    home.tile_photos: {}
     # Temporary, pre-launch: robots.txt opens with `User-agent: Googlebot` + `Disallow: /`; every other
     # crawler (the LLM ones included) keeps the normal rules (Seo\Controller\RobotsController).
     # Set to false at launch and drop the Googlebot group from RobotsTxtTest::test_the_exact_body.
     seo.robots_block_google: true
     # #47: the beacon's day files and the visitor-hash salts (Stats\StatsPaths). var/ survives a deploy.
     stats.dir: '%kernel.project_dir%/var/stats'
+    # #102: the files invited people upload (Contributions\FileStore), one directory per invitation.
+    app.contributions_root: '%kernel.project_dir%/var/contributions'
 
 services:
     # default configuration for services in *this* file
@@ -98,10 +105,12 @@ services:
 
 when@test:
     parameters:
-        # Tests never touch the dev demo files.
-        app.media_public_dir: '%kernel.project_dir%/var/test-media/public'
-        # tests/bootstrap.php wipes var/cache/test, so every run starts with an empty spool.
+        # Tests never touch the dev demo files, and each test process has its own cache directory.
+        app.media_public_dir: '%kernel.cache_dir%/test-media/public'
+        app.import_staging_dir: '%kernel.cache_dir%/import-staging'
+        # tests/bootstrap.php empties that directory, so every run starts with an empty spool.
         stats.dir: '%kernel.cache_dir%/stats'
+        app.contributions_root: '%kernel.cache_dir%/contributions'
 
     services:
         # Tests assert the Venues handlers' purges (S10, #9 P24) through the real container;

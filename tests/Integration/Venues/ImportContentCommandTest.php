@@ -92,6 +92,32 @@ final class ImportContentCommandTest extends KernelTestCase
         self::assertStringContainsString('unchanged  schloss-beispiel', $this->display());
     }
 
+    /** #90: every new field and code is imported; the ideal range stays without its keys and goes with two nulls. */
+    public function test_the_ideal_range_food_kitchen_and_furniture_are_imported(): void
+    {
+        $dining = ['diabetic', 'flying_dinner', 'lactose_free', 'midnight_snack', 'next_day_brunch', 'no_pork', 'organic', 'regional_seasonal'];
+        $this->content->venue('a-venue', [
+            'capacity' => ['min' => 30, 'ideal_min' => 60, 'ideal_max' => 90, 'max' => 150],
+            'terms' => ['dining' => $dining, 'infrastructure' => ['own_kitchen']],
+            'partners' => [['category' => 'furniture', 'name' => 'Tisch und Stuhl']],
+        ]);
+        $range = fn (): array|false => $this->connection->fetchNumeric("SELECT capacity_ideal_min, capacity_ideal_max FROM venues WHERE content_key = 'a-venue'");
+
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+        self::assertSame([60, 90], $range());
+        self::assertSame([...$dining, 'own_kitchen'], $this->connection->fetchFirstColumn("SELECT term_code FROM venue_terms JOIN venues v ON v.id = venue_id WHERE v.content_key = 'a-venue' AND term_group IN ('dining', 'infrastructure') ORDER BY term_group, term_code"));
+        self::assertSame(['furniture'], $this->connection->fetchFirstColumn('SELECT category FROM venue_partners'));
+
+        $this->content->edit('a-venue', static fn (array $venue): array => ['capacity' => ['min' => 30, 'max' => 160]] + $venue);
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+        self::assertStringContainsString('updated    a-venue', $this->display());
+        self::assertSame([60, 90], $range());
+
+        $this->content->edit('a-venue', static fn (array $venue): array => ['capacity' => ['max' => 160, 'ideal_min' => null, 'ideal_max' => null]] + $venue);
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+        self::assertSame([null, null], $range());
+    }
+
     public function test_an_update_changes_the_values_and_keeps_number_and_photos(): void
     {
         $this->twoVenues();

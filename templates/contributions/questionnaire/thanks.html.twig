@@ -1,0 +1,9 @@
+{# After sending (#98). Variables: invitation, name (full name). It claims no mail: that may have failed. #}
+{% extends 'contributions/questionnaire/_layout.html.twig' %}
+
+{% block card %}
+    {% set texts = 'questionnaire.' ~ invitation.kind.value ~ '.thanks.' %}
+    <span class="inquiry-form__sent-icon">{{ icon('check') }}</span>
+    <h1 class="questionnaire__title">{{ (texts ~ 'title')|trans({name: name|split(' ')|first}, 'contributions') }}</h1>
+    <p>{{ (texts ~ 'text')|trans({}, 'contributions') }}</p>
+{% endblock %}

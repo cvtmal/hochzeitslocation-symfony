@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Cms\ReadModel;
 
+use App\Media\ValueObject\Picture;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
@@ -36,18 +38,18 @@ final class VenueEditQuery
         $row = $this->connection->fetchAssociative(
             <<<'SQL'
                 SELECT EXTRACT(EPOCH FROM v.updated_at)::bigint::text AS loaded_at,
-                       v.capacity_min, v.capacity_max, v.zip, tw.name AS town_name, v.canton_code,
+                       v.capacity_min, v.capacity_ideal_min, v.capacity_ideal_max, v.capacity_max, v.zip, tw.name AS town_name, v.canton_code,
                        v.lat::text AS lat, v.lng::text AS lng, v.coordinates_from_town,
                        v.distance_station_km::text AS station_km, v.station_name,
                        v.distance_highway_km::text AS highway_km, v.highway_name,
                        v.distance_airport_km::text AS airport_km, v.airport_name,
                        v.distance_station_manual, v.distance_highway_manual, v.distance_airport_manual,
-                       v.phone, v.inquiry_email, v.website, v.contact_person, v.instagram,
+                       v.phone, v.inquiry_email, v.website, v.contact_person, v.instagram, v.contact_salutation,
                        v.price_level, v.capacity_standing, v.party, v.has_curfew,
                        v.catering, v.corkage_rappen, v.overnight_rooms, v.parking_spaces, v.parking_free,
                        to_char(v.curfew_at, 'HH24:MI') AS curfew_at, v.curfew_extendable,
                        v.hotel_nearby_km::text AS hotel_nearby_km, v.external_caterer_fee_rappen,
-                       v.legal_name, v.billing_address,
+                       v.legal_name, v.billing_address, v.team_note, v.hosts_photo,
                        to_char(v.offer_from, 'YYYY-MM-DD') AS offer_from, to_char(v.offer_until, 'YYYY-MM-DD') AS offer_until,
                        v.google_place_id, v.google_rating_hidden, v.main_kind, v.apero_location,
                        v.room_rent_from_rappen, v.room_rent_to_rappen, v.menu_from_rappen, v.minimum_spend_rappen, v.video_url,
@@ -81,7 +83,7 @@ final class VenueEditQuery
                                    'meta_description', t.meta_description, 'parking_text', t.parking_text, 'region', t.region,
                                    'ambience', t.ambience, 'party_note', t.party_note, 'answer_unique', t.answer_unique,
                                    'answer_photo_spot', t.answer_photo_spot, 'answer_tip', t.answer_tip,
-                                   'offer_text', t.offer_text) ORDER BY t.locale), '[]')
+                                   'offer_text', t.offer_text, 'custom_kind', t.custom_kind, 'languages_other', t.languages_other) ORDER BY t.locale), '[]')
                         FROM venue_translations t WHERE t.venue_id = v.id) AS translations
                 FROM venues v
                 LEFT JOIN towns tw ON tw.id = v.town_id
@@ -99,6 +101,8 @@ final class VenueEditQuery
             header: $header,
             loadedAt: (string) $row['loaded_at'],
             capacityMin: self::int($row['capacity_min']),
+            capacityIdealMin: self::int($row['capacity_ideal_min']),
+            capacityIdealMax: self::int($row['capacity_ideal_max']),
             capacityMax: (int) $row['capacity_max'],
             town: null === $row['zip'] || null === $row['town_name'] ? null : TownText::format((string) $row['zip'], (string) $row['town_name']),
             cantonCode: self::string($row['canton_code']),
@@ -119,6 +123,7 @@ final class VenueEditQuery
             website: self::string($row['website']),
             contactPerson: self::string($row['contact_person']),
             instagram: self::string($row['instagram']),
+            contactSalutation: ContactSalutation::tryFrom((string) $row['contact_salutation']),
             priceLevel: null === $row['price_level'] ? null : PriceLevel::from((string) $row['price_level']),
             capacityStanding: self::int($row['capacity_standing']),
             party: null === $row['party'] ? null : PartyAllowed::from((string) $row['party']),
@@ -147,6 +152,8 @@ final class VenueEditQuery
             externalCatererFeeRappen: self::int($row['external_caterer_fee_rappen']),
             legalName: self::string($row['legal_name']),
             billingAddress: self::string($row['billing_address']),
+            teamNote: self::string($row['team_note']),
+            hostsPhoto: Picture::fromStored($header->number, self::string($row['hosts_photo']), ''),
             offerFrom: self::string($row['offer_from']),
             offerUntil: self::string($row['offer_until']),
             videoUrl: self::string($row['video_url']),
@@ -279,6 +286,8 @@ final class VenueEditQuery
                 answerPhotoSpot: self::string($row['answer_photo_spot']),
                 answerTip: self::string($row['answer_tip']),
                 offerText: self::string($row['offer_text']),
+                customKind: self::string($row['custom_kind']),
+                languagesOther: self::string($row['languages_other']),
             );
         }
 

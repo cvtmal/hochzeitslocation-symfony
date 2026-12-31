@@ -67,12 +67,9 @@ steps 1 and 2 already use the first two.
    the domain, then the mailbox. Give it a password of letters and digits only (see [Mail](#mail)):
    step 5 needs it.
 4. **Sentry.** Create the organisation with the data storage location **EU**, which cannot be changed
-   later, then one PHP project, one cron monitor and one uptime monitor (see
+   later, then one PHP project and one uptime monitor (see
    [Monitoring](#monitoring)). Without Sentry, `SENTRY_DSN` stays empty and
    `legal.privacy.hosting.errors` and its template line are deleted.
-5. **Backup workflow off.** As soon as `backup.yaml` is on `main`, disable it: **Actions → Backup →
-   ⋯ → Disable workflow**. It stays off until
-   [When to enable the nightly backup](#when-to-enable-the-nightly-backup).
 
 ### 1. Website, DNS and directories
 
@@ -142,9 +139,6 @@ In the GitHub environment `production`, set the four secrets `deploy.yaml` reads
 | `HOSTPOINT_SSH_USER` | `djweddin` |
 | `HOSTPOINT_KNOWN_HOSTS` | The output of `ssh-keyscan <host>`, checked against the fingerprint in the panel |
 
-The backup's secrets are different: see
-[When to enable the nightly backup](#when-to-enable-the-nightly-backup).
-
 ### 5. `.env.local`
 
 Copy the template, then fill it in on the server, not on the Mac:
@@ -173,8 +167,7 @@ rules, especially for Neon's connection string.
    ssh -t "$PROD_SSH" 'cd www/hochzeitslocation.ch && /usr/local/php85/bin/php bin/console app:admin:create-user <e-mail> --role=admin'
    ```
    Then sign in at `/admin` with e-mail and password. With `ADMIN_TOTP_REQUIRED=1` the first login enrols the authenticator app.
-5. Set up mail, monitoring and backups: see [Mail](#mail), [Monitoring](#monitoring) and
-   [Backups and restore](#backups-and-restore).
+5. Set up mail and monitoring: see [Mail](#mail) and [Monitoring](#monitoring).
 
 ## Deploy and purge
 
@@ -255,7 +248,7 @@ run always deploys the head of `main`, and the workflow has no input for an olde
 Migrations are never reverted, so the reverted code runs on the newer schema. That works because
 migrations are additive, except #55's, #56's, #59's second and #65's second (their own undo is in
 §CRM contacts switch (#55), §CRM one Eintrag per Location (#56), §Venue kinds (#59) and
-§Packages (#65)). If data itself is wrong, see [Backups and restore](#backups-and-restore).
+§Packages (#65)). If data itself is wrong, see [Restore](#restore).
 
 ### CI on harness-only commits (#58)
 
@@ -991,7 +984,7 @@ SQL
 
 | Result | Meaning | What to do |
 |---|---|---|
-| 37 | The seed is in | Nothing |
+| 38 (37 before #93) | The seed is in | Nothing |
 | `relation "regions" does not exist` | The migration did not run | Read the migration step of the deploy log, then [When a deploy fails](#when-a-deploy-fails) |
 | Another figure | Regions were added or removed after the seed. This release has no screen that does it, so it is a later cycle's work or a hand-written statement | Tell the lead before changing anything |
 
@@ -1070,6 +1063,67 @@ is not reverted and need not be: the previous release has no code and no command
 `regions` or `venue_regions`, and its `bin/deploy` does not run the recomputation. The two tables
 stay, with what staff stated in them, for the day #60 comes back. The migration's `down()` drops
 both tables; nothing in production calls it.
+
+### Region Zentralschweiz (#93)
+
+#93 adds the region Zentralschweiz (LU, UR, SZ, OW, NW, ZG), its landing page `/zentralschweiz`
+and the column `regions.aliases`, further names under which the home search suggests a region
+("Innerschweiz"). One migration, `Version20261231132102`, additive (§Deploy and purge, step 3).
+
+`venue_regions` fills in the same deploy: `bin/deploy` always runs
+`app:venues:recompute-regions`, so there is no manual step. Until the deploy reaches it,
+`/zentralschweiz` lists no venue. The region is a further one for each venue and is meant to be the
+primary region of none; the two counts below check that.
+
+**1. Before the deploy (read-only).** From the main checkout with `make up` running, as in
+§Regions (#60) step 3:
+
+```sh
+read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+SELECT 'slug already taken' AS metric,
+       (SELECT count(*) FROM regions WHERE slug = 'zentralschweiz')
+     + (SELECT count(*) FROM landing_pages WHERE slug = 'zentralschweiz') AS n
+UNION ALL
+SELECT 'venues that would change their primary region', count(*)
+FROM venues v
+WHERE v.canton_code IN ('lu', 'ur', 'sz', 'ow', 'nw', 'zg')
+  AND NOT EXISTS (
+      SELECT 1 FROM venue_regions vr JOIN regions r ON r.id = vr.region_id
+      WHERE vr.venue_id = v.id AND vr.is_primary
+        AND (vr.primary_locked OR r.type = 'area' OR r.slug = 'vierwaldstaettersee')
+  );
+SQL
+```
+
+| Row | Result | Meaning | What to do |
+|---|---|---|---|
+| slug already taken | 0 | The slug is free | Nothing |
+| | above 0 | Staff created the region or the page in the CMS; the migration would stop on the unique slug | Do not deploy, tell the lead |
+| venues that would change their primary region | 0 | No primary region moves | Nothing |
+| | above 0 | That many venues have no primary region yet, or theirs is another hub. They may get Zentralschweiz | Count again after the deploy (step 2) |
+
+The second row assumes that the rule of the Vierwaldstättersee still lists its cantons and that its
+name still sorts before "Zentralschweiz". The count after the deploy is the proof.
+
+**2. After the deploy (read-only).** With the same `psql` call:
+
+```sql
+SELECT count(*) AS venues, count(*) FILTER (WHERE vr.is_primary) AS as_primary
+FROM venue_regions vr JOIN regions r ON r.id = vr.region_id
+WHERE r.slug = 'zentralschweiz';
+```
+
+| Result | Meaning | What to do |
+|---|---|---|
+| `as_primary` 0 | No venue has Zentralschweiz as its primary region | Nothing |
+| `as_primary` above 0 | That many venues have it as their primary region now | Staff choose another one in the venue's card "Regionen" where they want it |
+| `venues` 0 | The recomputation did not run | §Regions (#60) step 2 |
+| `venues` 1 or 2 | The page answers, but stays `noindex` and out of the sitemap below 3 venues | Nothing |
+
+**Undo.** As in §Going back: revert the #93 commit on `main`, let CI pass, deploy. The migration is
+not reverted and need not be: the column and the rows may stay. The previous release then still
+shows the region and its page, because it reads them from the tables; it does no harm.
 
 ### Venue kinds (#59)
 
@@ -1475,7 +1529,7 @@ UNION ALL SELECT 'filled text fields', (SELECT count(intro) + count(title) + cou
 |---|---|---|
 | M1 applied | 1 | 0: M1 did not run. Read the migration step of the deploy log (step 2) |
 | M2 applied | 1 | 0: M2 did not run or stopped (step 2) |
-| landing pages | 52 right after the deploy | Another number right after the deploy: tell the lead. Later, staff may have added pages |
+| landing pages | 53 since #93 (52 before) | Another number right after the deploy: tell the lead. Later, staff may have added pages |
 | content_blocks rows under landing.% | 0 | Tell the lead: no code writes such a row any more |
 | filled text fields | the sum of R1's and R2's `carried` in the deploy log, right after the deploy | Higher later, as staff write texts in the CMS |
 
@@ -2115,11 +2169,11 @@ ssh "$PROD_SSH" 'cd www/hochzeitslocation.ch && find var/media/content -maxdepth
 
 The published variants lie in `public/media/<venue number>/`, together with any photo staff
 uploaded for that venue since. List the batch's numbers and delete only the folders of venues
-that have no photo left in the CMS:
+that have no photo left in the CMS, the photo of the hosts included:
 
 ```sh
 PGURL="$PROD_DATABASE_URL" docker compose exec -T -e PGURL database sh -c \
-  'psql "$PGURL" -Atc "SELECT v.number FROM venues v WHERE v.content_key ~ '"'"'-el[1-9][0-9]*\$'"'"' AND NOT EXISTS (SELECT 1 FROM venue_photos p WHERE p.venue_id = v.id) ORDER BY 1"'
+  'psql "$PGURL" -Atc "SELECT v.number FROM venues v WHERE v.content_key ~ '"'"'-el[1-9][0-9]*\$'"'"' AND v.hosts_photo IS NULL AND NOT EXISTS (SELECT 1 FROM venue_photos p WHERE p.venue_id = v.id) ORDER BY 1"'
 ```
 
 ### Granted Premium (#23)
@@ -2247,88 +2301,29 @@ a failed delivery is no longer a 503 that the guest sees and can retry. The mail
 locally, and a failure later comes back as a **bounce to `hallo@hochzeitslocation.ch`**, so someone
 has to read that mailbox.
 
-## Backups and restore
+## Restore
+
+There is no backup system (owner, 2026-12-31): the site is pre-launch and the repository is public, so a
+workflow must never store a dump as an artifact. What exists:
 
 | What | Where | Reach |
 |---|---|---|
 | Database, a mistake just now | Neon's restore window | 6 hours on Free, up to 7 days on Launch |
-| Database, durable | `backup.yaml`, nightly at 04:17 UTC: `pg_dump`, then a test restore | Plain artifacts in GitHub, 7 days. A mistake noticed later has no backup. |
-| Media | `bin/pull-media-backup`, by hand from the Mac | As far back as the backup disk keeps it: nothing is ever deleted |
+| Database, before a risky step | A Neon branch of `production`, made by hand | Until the branch is deleted |
+| Media uploaded by staff | Only on the server | No copy |
 
 `pg_dump` on the host is version 16 and cannot dump Neon 18, so **never run `pg_dump` on the server**.
-The backup runs in Actions with a Postgres 18 image.
-
-### When to enable the nightly backup
-
-The schedule starts as soon as `backup.yaml` is on `main`, and it **fails every night** until
-`NEON_BACKUP_URL` exists and production has venues and photos. The `allow_empty` input covers a manual run only, never the schedule. So:
-
-1. Keep it disabled from [Before you start](#before-you-start) until the first import is done.
-2. Run the first import (see [Content import](#content-import)).
-3. Add the secrets. Unlike the deploy secrets, these are **repository secrets**, because the backup
-   job does not use the `production` environment:
-   - `NEON_BACKUP_URL`: Neon's direct string. pg_dump uses libpq directly, so this one may keep
-     `channel_binding=require`.
-   - `SENTRY_CRON_URL`: optional, the cron monitor's URL.
-4. Enable the workflow, run it once by hand, and check that it is green.
-
-To prove the path earlier, enable it, add `NEON_BACKUP_URL`, dispatch it with `allow_empty` ticked,
-and disable it again.
-
-### Restore a dump locally
-
-Do this once before go-live, then after any large change. Download the artifact from the Backup
-run and unzip it, which gives a `hochzeitslocation-<time>.dump`.
-
-The `.dump` holds every inquiry in clear text, so delete it when the restore is done. In a local
-checkout, this replaces the dev database:
-
-```sh
-docker compose exec -T database psql -U app -d postgres -c 'DROP DATABASE IF EXISTS app WITH (FORCE)'
-make db-create
-docker compose exec -T database pg_restore --exit-on-error --no-owner --no-acl --no-publications --no-subscriptions -U app -d app < hochzeitslocation-<time>.dump
-docker compose restart php
-make sf c="cache:pool:clear cache.content_blocks"
-```
-
-Open `/locations`. Photos need the media backup on top. To go back to demo data, run
-`make db-fresh && make seed`.
 
 ### Restore production
 
-There is no scripted restore into production; it needs a calm head and these steps:
+There is no scripted restore into production. Use Neon's restore in its console: inside the window to a
+point in time, otherwise from a branch made by hand.
 
-- For a mistake inside the window, use Neon's restore in its console.
-- For anything older, download the dump as above, `pg_restore` it into a new Neon database with a
-  Postgres 18 image, using the flags above, and then point `DATABASE_URL` at it. This path has not
-  been rehearsed.
-
-Either way, finish in the app directory, because the content-block snapshot and the HTTP cache still
-hold the old data, and then run the `purge` action:
+Then finish in the app directory, because the content-block snapshot and the HTTP cache still
+hold the old data, and run the `purge` action:
 
 ```sh
 /usr/local/php85/bin/php bin/console cache:pool:clear cache.content_blocks
-```
-
-### Media backup
-
-Once staff upload photos, the originals exist only on the server. Set `PROD_SSH` and `BACKUP_DIR`
-(for example, an external disk), then pull regularly and verify:
-
-```sh
-BACKUP_DIR=/Volumes/Backup/hochzeitslocation sh bin/pull-media-backup
-BACKUP_DIR=/Volumes/Backup/hochzeitslocation sh bin/pull-media-backup --verify
-```
-
-`--verify` compares checksums without copying, and exits 1 if a server file is missing or differs.
-The result lands in `var-media/` and `public-media/` below `BACKUP_DIR`. Before go-live, copy one
-venue's directory out of the backup and open a photo, to prove the backup is readable.
-
-To restore, rsync the directory back. Nothing is deleted on the server:
-
-```sh
-rsync -rltz "$BACKUP_DIR/var-media/" "$PROD_SSH:www/hochzeitslocation.ch/var/media/"
-rsync -rltz "$BACKUP_DIR/public-media/" "$PROD_SSH:www/hochzeitslocation.ch/public/media/"
 ```
 
 ## Monitoring
@@ -2351,9 +2346,6 @@ Sentry runs in production only. Each event carries the deployed sha as its relea
 Use `/robots.txt`, not `/health`: it needs no database, so the check never wakes Neon. `/health`
 queries the database and would keep the compute awake all month.
 
-**The backup** reports to a Sentry cron monitor through `SENTRY_CRON_URL`. The monitor also tells you
-when the job stopped running at all, which a red run cannot do.
-
 ## Neon plan
 
 Launch is the recommended plan, set to autoscale between 0.25 and 0.5 CU with scale-to-zero after
@@ -2363,7 +2355,7 @@ CU-hours a month, and running out suspends the compute until the month ends. Wit
 uncached page fail at once.
 
 What wakes Neon: crawlers on filter-chip URLs, every `/admin` request, every inquiry and phone
-reveal, the Statistik refresh button, the 03:15 cron job and the nightly backup. The statistics
+reveal, the Statistik refresh button and the 03:15 cron job. The statistics
 beacon does not: it writes a file.
 
 **Review after a month.**
@@ -2381,10 +2373,6 @@ set both in `.env.local`.
 
 **Mail from the cache guard:** `bin/cron-cache-guard` prints nothing within the limits. A mail with
 `HTTP cache store: … bytes, … files.` means the store hit a limit and was emptied.
-
-**Backups:** the nightly backup fails loudly until `NEON_BACKUP_URL` and the first import exist, and
-`allow_empty` covers a dispatch only. See
-[When to enable the nightly backup](#when-to-enable-the-nightly-backup).
 
 **PHP settings:** `expose_php=Off` in `public/.user.ini` has no effect, because PHP reads that
 setting from `php.ini` only. `public/.htaccess` removes the `X-Powered-By` header instead.
@@ -2464,7 +2452,7 @@ next thing to try.
 
 #68 brings two things. A console import, `app:venues:import-classification`, sets the Haupt-Art,
 the weitere Arten, the Lage and the Stil of every venue from the sheet «Location-Zuordnung». And a
-system rule: a venue that lies in a lake region (a region with `is_lake`, 7 of the 37) gets the
+system rule: a venue that lies in a lake region (a region with `is_lake`, 7 of the 38) gets the
 Lage "Am See" (`setting.lake`). No migration, no new table.
 
 **The lake rule.** It runs on every region assignment: when a venue is created, moved, imported,
@@ -2593,7 +2581,7 @@ without "Am See" for a venue in no lake region does.
 
 **Undo.** There is no undo command. Every changed venue has its audit row in `/admin/audit-log`
 (actor `console`), which names it and the changed fields. To set one venue back, staff edit it in
-the CMS. To set them all back, see [Backups and restore](#backups-and-restore). The lake rule goes
+the CMS. To set them all back, see [Restore](#restore). The lake rule goes
 with a revert of the #68 commits (§Going back); the "Am See" values it added stay as data.
 
 ## Missing venues (#82)
@@ -2614,7 +2602,7 @@ Three venues of the owner's list (R-41) were checked against the content folders
 - **Review:** partner submissions from `/backlink` land in `/admin/partner` ("Partner" in the sidebar, count = new submissions). "Freigeben" puts the partner on `/partner` and purges the page cache; "Ablehnen" takes an approved one off again. Rejected rows are kept. No mail goes out, to the sender or to staff.
 - **Nightly link check:** `bin/cron-daily` step `partner-links` runs `app:portal:check-partner-links --quiet`. It visits every partner that is not rejected, the least recently checked first, at most 200 a night: one GET, 10 s idle and 20 s in all, at most 3 redirects, the first megabyte of the page. Private and reserved addresses are refused on every hop (`NoPrivateNetworkHttpClient`). A link counts when an `href` points at `hochzeitslocation.ch` or `www.hochzeitslocation.ch` (the host of `DEFAULT_URI`); anything else, an unreachable site included, is "nicht gefunden". The queue shows the result and its time. A good night prints nothing; a failed database write prints `<id>: <reason>` and fails the chain.
 - **By hand:** `bin/console app:portal:check-partner-links --dry-run` prints each website's finding and writes nothing; without `--dry-run` it records like the nightly run.
-- **Logos:** originals in `MEDIA_ROOT/partners/<id>.<ext>`, variants in `public/media/partners/<id>-<width>.<format>`. Both are kept by the deploy (`public/media/` is protected), so `bin/pull-media-backup` covers them.
+- **Logos:** originals in `MEDIA_ROOT/partners/<id>.<ext>`, variants in `public/media/partners/<id>-<width>.<format>`. Both are kept by the deploy (`public/media/` is protected).
 - **Badge files:** `public/badge/hochzeitslocation-{hell,dunkel}.{svg,png}` are copies of the logo. When the badge design arrives, replace the four files under the same names; the embed codes already out there keep working.
 
 ## Page texts (#75)
@@ -2744,7 +2732,7 @@ other page is as before.
 **Undo.** There is no undo command. Every changed page has its audit row in `/admin/audit-log`
 (actor `console`, subject `landing_page` and the slug) with the command it ran. To set one
 page back, change its row in the sheet and run again (or, from #76, edit it in the back office and
-set the row away from "fertig"). To set them all back, see [Backups and restore](#backups-and-restore).
+set the row away from "fertig"). To set them all back, see [Restore](#restore).
 
 ## Form cleanup (#83)
 
@@ -3291,3 +3279,32 @@ distances stay as the last run left them. The replaced distances and the deleted
 from the Neon branch `pre-85-<date>` (§Restore production), with the loss of every write since the
 deploy. `Version20261213215533`'s `down()` restores the term (empty) and drops the flags; take it only
 together with the revert.
+
+## Home tile photos (#94)
+
+Each of the 13 kind tiles of the home page can show a venue photo instead of its illustration. The entries are the parameter `home.tile_photos` in `config/services.yaml`: one line per kind, with the SHA-256 of the original file. It ships empty (`{}`). A change needs a commit and a deploy.
+
+1. **Find the photo.** Open the venue's page and copy the photo's address: `/media/<number>/<photo-id>-<width>.<format>`. Ask the database for the original (read-only):
+
+   ```sql
+   SELECT v.number, v.name, v.status, v.main_kind, vp.room_id IS NULL AS venue_level, vp.original_path
+   FROM venue_photos vp
+   JOIN venues v ON v.id = vp.venue_id
+   WHERE vp.id = '<photo-id>';
+   ```
+
+   The hash is the file name in `original_path` without its extension. `status` must be `published` and `venue_level` must be `t`; a photo of a room does not work.
+2. **Enter it.** Replace `{}` by lines such as `castle: '<hash>'`, in quotes. The keys are the kinds listed in the comment above the parameter.
+3. **Check after the deploy.** The tile on `/` shows the photo. A tile that still shows its illustration has a wrong key or hash, or its photo or venue is no longer online: nothing else breaks.
+
+**Undo.** Delete the line; without any line left, write `home.tile_photos: {}`.
+
+## Questionnaire files (#102)
+
+People with an invitation upload photos and an author photo in their questionnaire.
+
+- **Where the files lie.** `var/contributions/<invitation id>/` in the app directory, never below `public/`. The names are ids: `<file id>.<ext>` is the file as it was sent, `<file id>.preview.jpg` a small preview. The original name is in the table `contribution_files`. A deploy leaves `var/` alone, so the files stay. The website serves them only below the person's link and in the back office.
+- **To view or download them** open the invitation in `/admin/einladungen`, panel «Dateien». A HEIC photo has no preview there; download it.
+- **How much space.** At most 30 photos of 10 MB and one author photo of 10 MB, so about 310 MB for one invitation, plus the previews. All files of one invitation together never exceed 12 GB.
+- **Before you invite many people**, read the free disk: run `sh bin/deploy check` in the app directory. It prints the free space of the server's volume, **not the quota of the hosting account**. The quota and what is used of it are in the Hostpoint control panel.
+- **To free space**, delete invitations that are no longer needed in `/admin/einladungen`. This deletes their answers and files at once and cannot be undone. Download the photos first if a report still needs them.

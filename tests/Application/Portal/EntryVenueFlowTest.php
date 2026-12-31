@@ -1,0 +1,313 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Application\Portal;
+
+use App\Cms\Form\VenueWeddingData;
+use App\Factory\PortalVenueAccessFactory;
+use App\Portal\Command\CreateOwnLocation;
+use App\Portal\Entity\PortalUser;
+use App\Tests\Integration\Geo\ImportsTownDataset;
+use App\Tests\Support\Portal\PortalSession;
+use App\Tests\Support\Venues\DetailVenues;
+use App\Venues\ValueObject\VenueKind;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Zenstruck\Foundry\Test\Factories;
+
+/**
+ * The entry flow on a location that exists (#97): the screens of chapters 1 and 2, the chapter pages, the hand-over to the
+ * wizard. What a screen writes is `EntrySaverTest`'s.
+ */
+final class EntryVenueFlowTest extends WebTestCase
+{
+    use Factories;
+    use ImportsTownDataset;
+    use PortalSession;
+
+    private const string NEXT = 'Weiter';
+    private const string LEAVE = 'Speichern & beenden';
+    private const array CHIP_SCREENS = ['trauung', 'ausstattung', 'essen', 'stil'];
+
+    public function test_without_a_screen_the_flow_hands_over_to_the_wizard(): void
+    {
+        $location = $this->location($this->logInAsManager());
+
+        $this->client->request('GET', $location.'/eintragen');
+
+        self::assertResponseRedirects($location.'/einrichten');
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, string|list<string>}>
+     */
+    public static function screens(): iterable
+    {
+        yield 'Art' => ['art', '/eintragen/lage', 'mainKind', 'castle'];
+        yield 'Lage' => ['lage', '/eintragen/adresse', 'mainSetting', 'forest'];
+        yield 'Adresse' => ['adresse', '/eintragen/gaeste', 'name', 'Seehaus am Zürichsee'];
+        yield 'Gäste' => ['gaeste', '/eintragen/kapitel/2', 'capacityMax', '140'];
+        yield 'Trauung' => ['trauung', '/eintragen/ausstattung', 'ceremony', ['chapel']];
+        yield 'Ausstattung' => ['ausstattung', '/eintragen/essen', 'amenity', ['parking']];
+        yield 'Essen' => ['essen', '/eintragen/fotos', 'dining', ['vegan']];
+        yield 'Stil' => ['stil', '/eintragen/text', 'style', ['modern']];
+        yield 'Text' => ['text', '/einrichten', 'summary', 'Ein Haus am See.'];
+    }
+
+    /**
+     * @param string|list<string> $value
+     */
+    #[DataProvider('screens')]
+    public function test_both_buttons_save_and_remember_the_screen(string $screen, string $next, string $field, string|array $value): void
+    {
+        $location = $this->location($this->logInAsManager());
+        $url = $location.'/eintragen/'.$screen;
+
+        $this->press($this->open($url), self::LEAVE, [$field => $value]);
+        self::assertResponseRedirects('/konto', Response::HTTP_SEE_OTHER);
+        $overview = $this->client->followRedirect();
+        $this->client->click($overview->selectLink('Weiter eintragen')->link());
+        self::assertResponseRedirects($url);
+        $page = $this->client->followRedirect();
+        self::assertSame($value, $this->value($page, $field));
+
+        $this->press($page, self::NEXT);
+        self::assertResponseRedirects($location.$next, Response::HTTP_SEE_OTHER);
+        do {
+            $this->client->followRedirect();
+        } while ($this->client->getResponse()->isRedirection());
+        self::assertResponseIsSuccessful();
+
+        // A chapter page is not remembered, and behind the last built screen the wizard goes on.
+        $this->client->request('GET', $location.'/eintragen');
+        self::assertResponseRedirects($location.('gaeste' === $screen ? '/eintragen/trauung' : $next));
+    }
+
+    public function test_the_chapter_pages_lead_back_to_the_last_screen_and_on_to_the_next(): void
+    {
+        $location = $this->location($this->logInAsManager());
+
+        $pages = [
+            2 => ['Zeig, was deine Location besonders macht', '/eintragen/gaeste', '/eintragen/trauung'],
+            3 => ['Prüfen und veröffentlichen', '/eintragen/text', '/einrichten'],
+        ];
+        foreach ($pages as $chapter => [$title, $back, $next]) {
+            $page = $this->open($location.'/eintragen/kapitel/'.$chapter);
+
+            self::assertSame($title, $page->filter('h1')->text());
+            self::assertSame($location.$back, $page->selectLink('Zurück')->attr('href'));
+            self::assertSame($location.$next, $page->selectLink(self::NEXT)->attr('href'));
+            self::assertSame('/konto', $page->selectLink(self::LEAVE)->attr('href'));
+        }
+    }
+
+    public function test_a_screen_that_is_not_built_hands_over_to_the_wizard(): void
+    {
+        $location = $this->location($this->logInAsManager());
+
+        foreach (['kontakt', 'uebersicht'] as $screen) {
+            $this->client->request('GET', $location.'/eintragen/'.$screen);
+            self::assertResponseRedirects($location.'/einrichten', message: $screen);
+        }
+
+        $this->client->request('GET', $location.'/eintragen/nirgendwo');
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+    }
+
+    public function test_weiter_walks_chapter_two_with_every_screen_left_empty(): void
+    {
+        $location = $this->location($this->logInAsManager());
+        $page = $this->open($location.'/eintragen/trauung');
+
+        foreach (['ausstattung', 'essen', 'fotos', 'stil', 'text'] as $next) {
+            $this->press($page, self::NEXT);
+            self::assertResponseRedirects($location.'/eintragen/'.$next, Response::HTTP_SEE_OTHER);
+            $page = $this->client->followRedirect();
+        }
+
+        $this->press($page, self::NEXT, ['summary' => '']);
+        self::assertResponseRedirects($location.'/einrichten', Response::HTTP_SEE_OTHER);
+    }
+
+    public function test_a_fourth_stil_word_is_refused_and_the_ticks_stay(): void
+    {
+        $location = $this->location($this->logInAsManager());
+        $words = ['romantic', 'elegant', 'modern', 'boho'];
+
+        $page = $this->press($this->open($location.'/eintragen/stil'), self::NEXT, ['style' => $words]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        $error = $page->filter('fieldset.entry-chips .field__error');
+        self::assertSame('Wähle höchstens drei Wörter. Bitte eines abwählen.', $error->text());
+        self::assertSame($error->attr('id'), $page->filter('fieldset.entry-chips')->attr('aria-describedby'));
+        self::assertEqualsCanonicalizing($words, $this->value($page, 'style'));
+        self::assertSame(0, $this->connection->fetchOne("SELECT COUNT(*) FROM venue_terms WHERE term_group = 'style'"));
+    }
+
+    public function test_the_chips_are_open_and_only_essen_has_the_button_for_all(): void
+    {
+        $location = $this->location($this->logInAsManager());
+
+        foreach (self::CHIP_SCREENS as $screen) {
+            $page = $this->open($location.'/eintragen/'.$screen);
+            self::assertCount(0, $page->filter('details'), $screen);
+            self::assertGreaterThan(0, $page->filter('.entry-chips .chip-check')->count(), $screen);
+
+            $button = $page->filter('.entry-chips [data-tick-values]');
+            self::assertCount('essen' === $screen ? 1 : 0, $button, $screen);
+            if ('essen' === $screen) {
+                self::assertSame('Alles möglich', $button->text());
+                self::assertSame('button', $button->attr('type'));
+                self::assertNotNull($button->attr('hidden'));
+                self::assertSame(implode(' ', VenueWeddingData::DIET_CODES), $button->attr('data-tick-values'));
+                self::assertCount(1, $page->filter('script[src*="tick-values"]'));
+            }
+        }
+
+        $legends = $this->open($location.'/eintragen/ausstattung')->filter('.entry-chips__legend');
+        self::assertCount(4, $legends);
+        self::assertStringNotContainsString('term_group', implode(' ', $legends->each(static fn (Crawler $legend): string => $legend->text())));
+    }
+
+    public function test_the_text_is_proposed_until_the_manager_writes_one(): void
+    {
+        $location = $this->location($this->logInAsManager());
+        $url = $location.'/eintragen/text';
+        $proposal = 'Seehaus Meilen ist eine Villa am See. Hier feiern bis zu 120 Gäste.';
+
+        $page = $this->open($url);
+        self::assertSame($proposal, $this->value($page, 'summary'));
+        self::assertSame(mb_strlen($proposal).' / 160', $page->filter('.field__counter')->text());
+        self::assertCount(1, $page->filter('script[src*="char-counter"]'));
+        self::assertSame('', $this->summary(), 'a proposal is not saved by opening the page');
+
+        $this->press($page, self::LEAVE, ['summary' => 'Unser Haus am See.']);
+        self::assertSame('Unser Haus am See.', $this->value($this->open($url), 'summary'));
+
+        $this->press($this->open($url), self::LEAVE, ['summary' => '']);
+        self::assertResponseRedirects('/konto', Response::HTTP_SEE_OTHER);
+        self::assertSame('', $this->summary());
+    }
+
+    public function test_saving_one_screen_leaves_the_others_alone(): void
+    {
+        $location = $this->location($this->logInAsManager());
+
+        $this->press($this->open($location.'/eintragen/art'), self::NEXT, ['mainKind' => 'castle']);
+
+        self::assertSame('lake', $this->value($this->open($location.'/eintragen/lage'), 'mainSetting'));
+        $page = $this->open($location.'/eintragen/adresse');
+        self::assertSame(['Seehaus Meilen', 'Seestrasse 1', '8706 Meilen'], array_map(fn (string $field): string|array|null => $this->value($page, $field), ['name', 'street', 'town']));
+        $page = $this->open($location.'/eintragen/gaeste');
+        self::assertSame(['20', '60', '100', '120', 'exclusive'], array_map(fn (string $field): string|array|null => $this->value($page, $field), ['capacityMin', 'capacityIdealMin', 'capacityIdealMax', 'capacityMax', 'usage']));
+    }
+
+    public function test_an_empty_name_is_refused_because_the_location_has_one(): void
+    {
+        $location = $this->location($this->logInAsManager());
+
+        $page = $this->press($this->open($location.'/eintragen/adresse'), self::LEAVE, ['name' => '']);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSame('true', $page->filter('input[name="entry[name]"]')->attr('aria-invalid'));
+        self::assertSame('Seehaus Meilen', $this->connection->fetchOne('SELECT name FROM venues'));
+    }
+
+    public function test_a_published_location_has_no_entry_flow(): void
+    {
+        $venue = DetailVenues::minimal();
+        PortalVenueAccessFactory::new()->active()->create(['user' => $this->logInAsManager(), 'venue' => $venue]);
+        $location = '/konto/locations/'.$venue->number();
+
+        foreach (['', '/kapitel/2', '/art', '/trauung'] as $suffix) {
+            $this->client->request('GET', $location.'/eintragen'.$suffix);
+            self::assertResponseRedirects($location, message: $suffix);
+        }
+    }
+
+    public function test_the_chapter_pictures_are_served(): void
+    {
+        $location = $this->location($this->logInAsManager());
+
+        foreach (['/konto/eintragen', $location.'/eintragen/kapitel/2', $location.'/eintragen/kapitel/3'] as $url) {
+            $picture = $this->open($url)->filter('.entry__picture');
+            self::assertSame('', $picture->attr('alt'));
+
+            $this->client->request('GET', (string) $picture->attr('src'));
+            self::assertResponseIsSuccessful($url);
+            self::assertResponseHeaderSame('Content-Type', 'image/svg+xml', $url);
+        }
+    }
+
+    /**
+     * What chapter 1 leaves behind: every answer given, no screen remembered.
+     *
+     * @return string the location's path in `/konto`
+     */
+    private function location(PortalUser $manager): string
+    {
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        self::assertInstanceOf(MessageBusInterface::class, $bus);
+        $number = $bus->dispatch(new CreateOwnLocation(
+            $manager->id(),
+            'Seehaus Meilen',
+            120,
+            '8706 Meilen',
+            street: 'Seestrasse 1',
+            mainKind: VenueKind::Villa,
+            setting: 'lake',
+            capacityMin: 20,
+            capacityIdealMin: 60,
+            capacityIdealMax: 100,
+            usage: 'exclusive',
+        ))->last(HandledStamp::class)?->getResult();
+        self::assertIsInt($number);
+
+        return '/konto/locations/'.$number;
+    }
+
+    private function open(string $url): Crawler
+    {
+        $page = $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful($url);
+
+        return $page;
+    }
+
+    private function summary(): string
+    {
+        return (string) $this->connection->fetchOne("SELECT summary FROM venue_translations WHERE locale = 'de'");
+    }
+
+    /**
+     * Sends the form as the browser does, so a field can be a list of ticks.
+     *
+     * @param array<string, string|list<string>> $fields
+     */
+    private function press(Crawler $page, string $button, array $fields = []): Crawler
+    {
+        $form = $page->selectButton($button)->form();
+        $values = $form->getPhpValues();
+        self::assertIsArray($values['entry']);
+        $values['entry'] = $fields + $values['entry'];
+
+        return $this->client->request('POST', $form->getUri(), $values);
+    }
+
+    /**
+     * @return string|list<string>|null the ticks of a chip group, without the gaps the unticked boxes leave
+     */
+    private function value(Crawler $page, string $field): string|array|null
+    {
+        $values = $page->selectButton(self::NEXT)->form()->getPhpValues();
+        self::assertIsArray($values['entry']);
+        $value = $values['entry'][$field] ?? null;
+
+        return \is_array($value) ? array_values(array_map(strval(...), $value)) : $value;
+    }
+}

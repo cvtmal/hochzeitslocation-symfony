@@ -1,0 +1,28 @@
+{#
+    The screen of one invitation. Context from `InvitationsController`: invitation (InvitationDetail),
+    submission (SubmissionDetail or null), steps (list of Questionnaire\Step), files (list of FileDetail).
+    One include per panel: whatever comes later adds its own `_<panel>.html.twig` and one line below.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ invitation.name }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_invitations') }}">{{ 'invitation.list.title'|trans({}, 'contributions') }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ invitation.name }}</li>
+{% endblock %}
+
+{% block page_header %}
+    {% embed 'admin/components/_record_header.html.twig' with {title: invitation.name, subtitle: ('kind.' ~ invitation.kind.value)|trans({}, 'contributions') ~ (invitation.topic ? ' · ' ~ invitation.topic), invitation: invitation} only %}
+        {% block meta %}{{ include('admin/contributions/invitation/_state.html.twig', {state: invitation.state, locked: invitation.locked, expired: invitation.expired}, with_context = false) }}{% endblock %}
+    {% endembed %}
+{% endblock %}
+
+{% block main %}
+    <div class="content-editor">
+        {{ include('admin/contributions/invitation/_invitation.html.twig', {invitation: invitation}, with_context = false) }}
+        {% if submission %}{{ include('admin/contributions/invitation/_submission.html.twig', {submission: submission, steps: steps}, with_context = false) }}{% endif %}
+        {% if files %}{{ include('admin/contributions/invitation/_files.html.twig', {files: files}, with_context = false) }}{% endif %}
+    </div>
+{% endblock %}

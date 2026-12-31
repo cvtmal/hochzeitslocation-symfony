@@ -223,9 +223,9 @@ final class VenueDetailControllerTest extends WebTestCase
     public static function badges(): iterable
     {
         yield 'Premium without an award' => [Package::Premium, null, ['Premium']];
-        yield 'Premium with an award' => [Package::Premium, Award::Empfehlung, ['Premium', 'Empfehlung']];
+        yield 'Premium with an award' => [Package::Premium, Award::Empfehlung, ['Premium', 'Experten-Tipp']];
         yield 'Standard without an award' => [Package::Standard, null, []];
-        yield 'Standard with an award' => [Package::Standard, Award::Empfehlung, ['Empfehlung']];
+        yield 'Standard with an award' => [Package::Standard, Award::Empfehlung, ['Experten-Tipp']];
         yield 'Gratis without an award' => [Package::Free, null, []];
         yield 'Gratis with an award' => [Package::Free, Award::BeliebteLocation, ['Beliebte Location']];
     }
@@ -255,7 +255,7 @@ final class VenueDetailControllerTest extends WebTestCase
 
         $crawler = $this->page('/location/'.DetailVenues::MINIMAL_SLUG);
 
-        self::assertSame(['Premium', 'Empfehlung', 'Von Profis empfohlen'], $this->headBadges($crawler));
+        self::assertSame(['Premium', 'Experten-Tipp', 'Von Profis empfohlen'], $this->headBadges($crawler));
         $section = $crawler->filter('.venue-content > section.venue-experts');
         self::assertCount(1, $section);
         self::assertSame('Das sagen Hochzeitsprofis', $section->filter('h2')->text());
@@ -385,6 +385,44 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertSelectorNotExists('.similar-venues');
     }
 
+    /**
+     * #96: the hosts' photo shows on every package. On Gratis it is all the Kontakt section holds: no name, no way to
+     * get in touch but the inquiry form.
+     */
+    public function test_a_gratis_profile_shows_the_hosts_photo_and_nothing_else_in_the_contact_section(): void
+    {
+        $venue = DetailVenues::withHostsPhoto($this->em, DetailVenues::full($this->em));
+        $venue->changePackage(Package::Free, null);
+        $this->em->flush();
+
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
+
+        $photo = $crawler->filter('#kontakt .venue-contact__photo .picture__img');
+        self::assertCount(1, $photo);
+        self::assertStringContainsString(DetailVenues::HOSTS_PHOTO_ID, (string) $photo->attr('src'));
+        self::assertStringStartsWith('Gastgeber von ', (string) $photo->attr('alt'));
+        self::assertSame('Deine Gastgeber', $crawler->filter('#kontakt p.venue-contact__person')->text());
+        self::assertCount(0, $crawler->filter('#kontakt a, #kontakt ul'));
+        self::assertCount(1, $crawler->filter('.venue-nav a[href="#kontakt"]'));
+        $html = (string) $this->client->getResponse()->getContent();
+        foreach (['Anna Muster', '/telefon', 'mailto:info@', 'seeblick.example', PhoneNumber::fromE164(DetailVenues::FULL_PHONE)->display()] as $contact) {
+            self::assertStringNotContainsString($contact, $html, $contact);
+        }
+    }
+
+    public function test_the_hosts_photo_stands_beside_the_contact_person_in_place_of_the_icon(): void
+    {
+        DetailVenues::withHostsPhoto($this->em, DetailVenues::full($this->em));
+
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
+
+        $person = $crawler->filter('#kontakt p.venue-contact__person');
+        self::assertSame('Kontaktperson: Anna Muster', $person->text());
+        self::assertCount(1, $person->filter('.venue-contact__photo'));
+        self::assertCount(0, $person->filter('.icon'));
+        self::assertCount(1, $crawler->filter('#kontakt .venue-contact__list'));
+    }
+
     public function test_the_venues_own_questions_follow_the_generated_ones_and_gratis_hides_them(): void
     {
         $venue = DetailVenues::withFaqEntries($this->em, DetailVenues::full($this->em));
@@ -456,9 +494,38 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertSelectorNotExists('.venue-location__distances');
         self::assertSelectorTextContains('#standort', DetailVenues::town('Bern')->zip().' Bern');
         self::assertSame(['80 Personen'], $crawler->filter('.venue-head__facts li')->each(static fn (Crawler $li): string => $li->text()));
-        self::assertSame('Ein kleines Gartenhaus.', $crawler->filter('meta[name="description"]')->attr('content'));
+        self::assertSame('Gartenhaus Minimal in Bern: Hochzeitslocation für bis zu 80 Gäste. Jetzt Fotos ansehen und anfragen. Ein kleines Gartenhaus.', $crawler->filter('meta[name="description"]')->attr('content'));
         self::assertSelectorTextContains('.venue-head__description', 'Ein kleines Gartenhaus.');
         $this->assertNoEmptyHeadings($crawler);
+    }
+
+    /** #90: the ideal range stands right after the capacity; equal numbers give the short sentence. */
+    public function test_the_head_shows_the_ideal_guest_range(): void
+    {
+        $venue = DetailVenues::minimal();
+        foreach ([[60, 90, 'Ideal für 60 bis 90 Gäste'], [80, 80, 'Ideal für 80 Gäste']] as [$min, $max, $sentence]) {
+            $venue->changeCapacity(150, 30, $min, $max);
+            $this->em->flush();
+
+            $facts = $this->page('/location/'.DetailVenues::MINIMAL_SLUG)->filter('.venue-head__facts li')->each(static fn (Crawler $li): string => $li->text());
+
+            self::assertSame(['30 - 150 Personen', $sentence], $facts);
+        }
+    }
+
+    public function test_the_food_options_the_kitchen_and_a_furniture_partner_show(): void
+    {
+        DetailVenues::withFoodAndFurniture($this->em, DetailVenues::full($this->em));
+
+        $crawler = $this->page('/location/'.DetailVenues::FULL_SLUG);
+
+        $wedding = $crawler->filter('.venue-wedding')->text();
+        foreach (DetailVenues::FOOD_LABELS as $label) {
+            self::assertStringContainsString($label, $wedding);
+        }
+        self::assertStringContainsString('Eigene Küche', $crawler->filter('.venue-facts')->text());
+        self::assertSame('Mobiliar', $crawler->filter('.venue-partner__category')->text());
+        self::assertSame('Stuhl und Tisch', $crawler->filter('.venue-partner__name')->text());
     }
 
     public function test_a_venue_with_no_place_renders_without_a_location(): void

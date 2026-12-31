@@ -26,6 +26,7 @@ use App\Venues\Entity\VenueTerm;
 use App\Venues\Entity\VenueTranslation;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
@@ -105,9 +106,15 @@ final class VenueMappingTest extends KernelTestCase
         $venue->changeStandingCapacity(180);
         $venue->describePartyRules(PartyAllowed::Limited, true, new \DateTimeImmutable('1970-01-01 02:30:00'), null);
         $venue->changeInstagram('https://www.instagram.com/testhaus.vier');
+        $venue->changeContactSalutation(ContactSalutation::Ms);
+        $venue->changeTeamNote('Bitte zuerst anrufen.');
+        $hostsPhoto = new GeneratedImage(1200, 800, '#aabbcc', new ImageVariants([360], [ImageFormat::Jpeg]));
+        $venue->changeHostsPhoto('0199a1b2-0000-7000-8000-000000000096', $hostsPhoto, 'cms/4/hosts/abc.jpg');
 
         $translation = new VenueTranslation($venue, 'de', 'testhaus-vier-mapping', 'Kurz.', 'Lang.', 'Meta.', 'Parkplätze vor dem Haus.');
         $translation->describeWedding('Romantisch am See', 'Musik bis 2 Uhr.');
+        $translation->changeCustomKind('Zirkuszelt');
+        $translation->changeLanguagesOther('Portugiesisch, Kroatisch');
 
         $room = new Room($venue, 1, 180, true);
         $room->offerSeating(Seating::Banquet, 20, 100);
@@ -155,10 +162,17 @@ final class VenueMappingTest extends KernelTestCase
         self::assertTrue($loaded->hasCurfew());
         self::assertSame('02:30', $loaded->curfewAt()?->format('H:i'));
         self::assertSame('https://www.instagram.com/testhaus.vier', $loaded->instagram());
+        self::assertSame(ContactSalutation::Ms, $loaded->contactSalutation());
+        self::assertSame('Bitte zuerst anrufen.', $loaded->teamNote());
+        self::assertEquals($hostsPhoto, $loaded->hostsPhoto());
+        self::assertSame('0199a1b2-0000-7000-8000-000000000096', $loaded->hostsPhotoId());
+        self::assertSame('cms/4/hosts/abc.jpg', $loaded->hostsPhotoOriginal());
 
         $loadedTranslation = $this->em->getRepository(VenueTranslation::class)->findOneBy(['venue' => $loaded]);
         self::assertInstanceOf(VenueTranslation::class, $loadedTranslation);
         self::assertSame('Romantisch am See', $loadedTranslation->ambience());
+        self::assertSame('Zirkuszelt', $loadedTranslation->customKind());
+        self::assertSame('Portugiesisch, Kroatisch', $loadedTranslation->languagesOther());
         self::assertSame('Musik bis 2 Uhr.', $loadedTranslation->partyNote());
 
         $terms = $this->em->getRepository(VenueTerm::class)->findBy(['venue' => $loaded]);

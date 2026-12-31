@@ -26,7 +26,7 @@ final class VenueMeta
 
         return new PageMeta(
             $this->titles->fit($this->patterns($facts), $facts->name, 'venue.title_name'),
-            MetaDescription::fit($facts->description),
+            $facts->description,
             $facts->url,
             false,
             $place ? 'place' : 'website',

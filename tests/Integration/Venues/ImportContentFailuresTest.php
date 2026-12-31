@@ -164,6 +164,7 @@ final class ImportContentFailuresTest extends KernelTestCase
         $purged = [$this->purger()->venues, $this->purger()->listings];
 
         $this->content->photo('a-venue', 'new.jpg', bytes: self::image(2))->document('a-venue', 'preise.pdf');
+        $this->content->file('a-venue', 'hosts/wir.jpg', self::image(3))->change('a-venue', ['contact' => ['hosts_photo' => 'wir.jpg']]);
         $listener = new class($this->paths->original('content/a-venue')) {
             public function __construct(
                 private readonly string $originals,
@@ -188,6 +189,7 @@ final class ImportContentFailuresTest extends KernelTestCase
         self::assertSame($purged, [$this->purger()->venues, $this->purger()->listings]);
         self::assertSame(1, $this->rows('venue_photos'));
         self::assertSame(0, $this->rows('venue_documents'));
+        self::assertSame(0, $this->rows('venues WHERE hosts_photo IS NOT NULL'));
 
         self::assertSame(Command::SUCCESS, $this->import(), $this->display());
 

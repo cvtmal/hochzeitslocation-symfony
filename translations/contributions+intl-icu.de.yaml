@@ -1,0 +1,386 @@
+kind:
+    expert_report: Location-Empfehlung
+    guide: Hochzeitstipp
+state:
+    open: offen
+    opened: geöffnet
+    started: begonnen
+    submitted: abgeschickt
+profession:
+    dj_music: DJ und Musik
+    photo_video: Fotografie und Video
+    officiant: Freie Trauung
+    planning_catering_decor: Planung, Catering und Dekoration
+    other: Andere Tätigkeit
+file_kind:
+    photo: Foto
+    video: Video
+    author_photo: Autorenbild
+files:
+    card: Dateien
+    column:
+        preview: Vorschau
+        name: Name
+        kind: Art
+        size: Grösse
+        uploaded: Hochgeladen
+        actions: Aktionen
+    no_preview: keine Vorschau
+    size: "{size} MB"
+    view: Ansehen
+    download: Herunterladen
+public:
+    title: Deine Einladung
+    greeting: Hallo {name}
+    intro:
+        expert_report: Du hast an einer Location gearbeitet und weisst, was Paare dort erwartet. Aus deinen Antworten, Videos und Fotos entsteht dein Erfahrungsbericht auf hochzeitslocation.ch.
+        guide: Du kennst dich aus und hilfst Paaren bei der Planung. Aus deinen Antworten entsteht dein Hochzeitstipp auf hochzeitslocation.ch.
+    keywords: Stichworte genügen. Was du nicht weisst, lässt du leer.
+    duration: Rund 30 Minuten. Du kannst unterbrechen und über deinen Link später weitermachen.
+    personal: Der Link gehört dir persönlich. Ein Passwort brauchst du nicht.
+    soon: Der Fragebogen folgt hier in Kürze.
+    unavailable:
+        title: Dieser Link ist nicht mehr gültig
+        text: Der Link ist abgelaufen, gesperrt oder unvollständig. Melde dich bei uns, wenn du einen neuen brauchst.
+questionnaire:
+    progress: "Schritt {step} von {total} · {title}"
+    progress_label: Fortschritt
+    required_hint: Felder mit * sind Pflichtfelder.
+    back: Zurück
+    continue: Weiter
+    saved: Jeder Schritt wird gespeichert, sobald du weitergehst. Über deinen Link machst du jederzeit weiter.
+    privacy: Wir nutzen deine Angaben für deinen Beitrag und für Rückfragen. Mehr dazu in der
+    privacy_link: Datenschutzerklärung
+    link: Link {number}
+    more_links: Weitere Links
+    upload:
+        button: Hochladen
+        no_script: Auf einmal gehen höchstens 25 MB.
+        progress: Foto {number} von {total} wird hochgeladen …
+        done: Fertig hochgeladen.
+        interrupted: Der Upload ist abgebrochen. Bitte wähle nochmals aus, was noch fehlt.
+        remove: Entfernen
+        remove_file: "Entfernen: {name}"
+        no_preview: Keine Vorschau
+    error:
+        summary: Bitte prüfe die markierten Felder.
+        rate_limited: Zu viele Versuche. Bitte warte eine Stunde und versuch es dann nochmals.
+    expert_report:
+        start:
+            eyebrow: Location-Empfehlungen
+            title: Empfiehl eine Location, die du aus eigener Erfahrung kennst
+            lead: Du hast an dieser Location gearbeitet und weisst, was Paare dort erwartet. Aus deinen Antworten, Videos und Fotos entsteht dein Erfahrungsbericht auf hochzeitslocation.ch.
+            keywords:
+                title: Stichworte genügen.
+                text: "Je konkreter, desto besser: lieber «Apéro auf der Westterrasse, ab 17 Uhr im Schatten» als «schöne Terrasse»."
+            optional:
+                title: Was du nicht weisst, lässt du leer.
+                text: Pflicht sind nur die Felder mit Stern.
+            upload:
+                title: Bilder gehören dazu.
+                text: Dein Autorenbild und deine Fotos lädst du direkt hoch, auch mehrere auf einmal.
+            duration:
+                title: Rund 30 Minuten.
+                text: Du kannst unterbrechen und über deinen Link später weitermachen.
+            access:
+                title: "Dein Zugang:"
+                text: Du öffnest den Fragebogen über deinen persönlichen Link. Ein Passwort brauchst du nicht. Der Link gehört zu dir und zu einer Empfehlung.
+            button: "Los geht's"
+        next:
+            title: "So geht es weiter:"
+            text: Wir schreiben aus deinen Antworten den Erfahrungsbericht und senden ihn dir zum Gegenlesen. Erst nach deinem Okay geht er online.
+        submit: Empfehlung absenden
+        thanks:
+            title: Danke, {name}, deine Empfehlung ist angekommen
+            text: Deine Antworten sind bei uns. Wir schreiben daraus den Erfahrungsbericht und senden ihn dir zum Gegenlesen. Erst nach deinem Okay geht er online.
+        step:
+            1:
+                title: Über dich
+                intro: Damit wir dich im Bericht richtig nennen und bei Fragen erreichen.
+            2:
+                title: Die Location
+                intro: Um welche Location geht es, und was macht sie aus?
+            3:
+                title: Ablauf und Praktisches
+                intro: Was Paare für die Planung wissen müssen.
+            4:
+                title: Deine Erfahrung
+                intro: Das, was nur jemand weiss, der dort gearbeitet hat.
+            5:
+                title: Dein Fachgebiet
+                heading: "Zusatzfragen: {profession}"
+                own_profession: Deine Tätigkeit
+                intro: Dein Blick als Profi. Diese Fragen richten sich nach deiner Tätigkeit.
+            6:
+                title: Videos und Fotos
+                intro: Lade deine Fotos direkt hoch. Du kannst mehrere auf einmal auswählen.
+            7:
+                title: Rechte und Absenden
+                intro: Zwei Bestätigungen, dann ist deine Empfehlung bei uns.
+        field:
+            full_name:
+                label: Vorname und Name
+            company:
+                label: Firma
+            email:
+                label: E-Mail
+            phone:
+                label: Telefon für Rückfragen
+            website:
+                label: Website
+                placeholder: www.
+            instagram:
+                label: Instagram
+                placeholder: "@"
+            profession:
+                label: Was ist deine Tätigkeit?
+                help: Je nach Auswahl folgen später ein paar Zusatzfragen.
+            profession_other:
+                label: Was ist deine Tätigkeit?
+                help: Zum Beispiel Floristin, Konditor, Band, Zauberer, Hair und Make-up.
+            portrait:
+                label: Wer bist du, und was bietest du an?
+                help: Zwei bis drei Sätze für dein Kurzporträt unter dem Bericht.
+            author_photo:
+                label: Dein Autorenbild
+                help: Ein Foto, auf dem man dich gut erkennt. Es steht neben deinem Namen beim Bericht.
+            location:
+                label: Um welche Location geht es?
+                help: Wähle sie aus der Liste. Fehlt sie dort, schreib Name und Ort.
+                placeholder: Name und Ort
+            assignment_count:
+                label: Wie oft warst du dort im Einsatz?
+                placeholder: z. B. rund 15 Hochzeiten seit 2019
+            why_special:
+                label: Warum gefällt dir diese Location so gut? Was macht sie besonders im Vergleich zu ähnlichen Locations?
+            suited_for:
+                label: Für welche Paare und welche Gästezahl passt sie besonders gut?
+            not_suited_for:
+                label: Für wen passt sie eher nicht?
+            where_each_part:
+                label: Wo finden Trauung, Apéro, Essen und Party statt?
+            rain_plan:
+                label: Was ist der Plan B bei Regen?
+            best_time:
+                label: Welche Jahreszeit und welche Tageszeit sind am schönsten?
+            getting_there:
+                label: Wie sind Anreise, Parkplätze und öV?
+            overnight_stay:
+                label: Gibt es Übernachtungsmöglichkeiten vor Ort oder in der Nähe?
+            top_tips:
+                label: Was sind deine drei wichtigsten Tipps für Paare, die hier feiern?
+            common_mistake:
+                label: Welchen Fehler siehst du an dieser Location immer wieder?
+            memorable_wedding:
+                label: "Erzähl kurz von einer Hochzeit, die du hier begleitet hast: Was ist dir geblieben?"
+            frequent_questions:
+                label: Welche drei bis fünf Fragen stellen dir Paare zu dieser Location am häufigsten, und was antwortest du?
+            dj_acoustics_dancefloor:
+                label: Wie ist die Akustik im Raum, und wo steht die Tanzfläche am besten?
+            dj_noise_curfew:
+                label: Welche Lärmvorschriften und welche Sperrstunde gelten?
+            dj_power_delivery:
+                label: Wie sind Stromanschlüsse und Anlieferung?
+            dj_sound_system:
+                label: Gibt es eine Anlage vor Ort, oder bringst du alles mit?
+            photo_spots:
+                label: Wo sind die besten Fotospots, und wie weit liegen sie auseinander?
+            photo_light:
+                label: Wie ist das Licht zu welcher Tageszeit?
+            photo_rain:
+                label: Wo fotografierst du bei Regen?
+            photo_shooting_time:
+                label: Wie viel Zeit sollte das Paar fürs Shooting einplanen?
+            ceremony_place:
+                label: Wo findet die Trauung am besten statt, und wo bei Regen?
+            ceremony_acoustics_tech:
+                label: Wie sind Akustik und Technik am Trauort (Mikrofon, Strom, Musik)?
+            ceremony_time_of_day:
+                label: Zu welcher Tageszeit ist der Trauort am schönsten (Licht, Schatten, Hitze)?
+            ceremony_seats_paths:
+                label: Wie viele Gäste haben am Trauort Platz, und wie sind Sitzplätze und Wege?
+            planning_catering_choice:
+                label: Ist das Catering fix, oder darf das Paar frei wählen? Gibt es Zapfengeld?
+            planning_kitchen:
+                label: Wie sind Küche und Infrastruktur für externe Anbieter?
+            planning_setup_teardown:
+                label: Wann darf aufgebaut werden, und bis wann muss abgebaut sein?
+            planning_decoration_rules:
+                label: Was darf dekoriert werden, und was ist nicht erlaubt (z. B. Kerzen, Konfetti)?
+            other_expert_view:
+                label: Was müssen Paare an dieser Location aus deiner fachlichen Sicht wissen?
+            photos:
+                label: Deine Fotos
+                help: 6 bis 10 Fotos im Querformat, mindestens 2000 Pixel breit, ohne Wasserzeichen.
+            links:
+                label: Links zu deinen Videos und Fotos
+                help: YouTube, Vimeo, WeTransfer oder Dropbox. Du kannst mehrere angeben.
+                placeholder: https://www.youtube.com/watch?v=…
+            photo_credit:
+                label: Name für den Bildnachweis
+                placeholder: So nennen wir dich bei Fotos und Videos
+            media_rights:
+                label: Ich habe die Rechte an den Fotos und Videos und erlaube die Verwendung im Beitrag und beim Bewerben des Beitrags.
+            text_exclusivity:
+                label: Ich veröffentliche denselben Text nicht auf meiner eigenen Website.
+mail:
+    subject: Deine Einladung von hochzeitslocation.ch
+    preheader: Dein persönlicher Link liegt bereit.
+    greeting: Hallo {name}
+    intro:
+        expert_report: "wir möchten eine Location gemeinsam mit dir empfehlen: mit deiner Erfahrung, deinen Tipps, Videos und Fotos."
+        guide: wir möchten dein Wissen in einem Hochzeitstipp zeigen.
+    next: Über den Link unten kommst du zu deiner Seite. Stichworte genügen, und du kannst jederzeit unterbrechen.
+    button: Einladung öffnen
+    validity: Der Link ist bis am {date} gültig.
+    personal: Der Link gehört dir persönlich. Bitte leite ihn nicht weiter.
+nav: Einladungen
+invitation:
+    list:
+        title: Einladungen
+    new:
+        title: Einladung erstellen
+        card: Wen einladen?
+        cancel: Abbrechen
+    card: Link und Angaben
+    none: –
+    copied: Kopiert
+    locked: Gesperrt
+    expired: Abgelaufen
+    column:
+        name: Name
+        piece: Beitrag
+        state: Status
+        last_activity: Letzte Aktivität
+        actions: Aktionen
+    field:
+        link: Persönlicher Link
+        name: Name
+        email: E-Mail
+        profession: Tätigkeit
+        venue: Location
+        topic: Thema
+        note: Interne Notiz
+        expires_at: Gültig bis
+        last_activity: Letzte Aktivität
+        created_at: Erstellt am
+    help:
+        email: Nur nötig, um die Einladung per E-Mail zu senden.
+        venue: Die Location, um die es geht. Auch nicht veröffentlichte stehen zur Wahl.
+        note: Nur für das Team sichtbar.
+    placeholder:
+        profession: Keine Angabe
+    action:
+        new: Einladung erstellen
+        copy: Link kopieren
+        copy_for: "Link kopieren: {name}"
+        send: Einladung per E-Mail senden
+        extend: Verlängern
+        lock: Sperren
+        lock_for: "Sperren: {name}"
+        delete: Löschen
+        delete_for: "Löschen: {name}"
+    dialog:
+        close: Schliessen
+        cancel: Abbrechen
+        lock:
+            title: Einladung sperren?
+            text: Der Link von {name} funktioniert danach nicht mehr. Das Sperren lässt sich nicht rückgängig machen.
+        delete:
+            title: Einladung löschen?
+            text: Die Einladung von {name} wird gelöscht. Der Link funktioniert danach nicht mehr.
+    empty:
+        title: Noch keine Einladungen
+        text: Eine neue Einladung ergibt einen persönlichen Link zum Verschicken.
+    pagination:
+        label: Seiten
+        previous: Zurück
+        next: Weiter
+submission:
+    card: Antworten
+    submitted: "Abgeschickt am {date}, {time}"
+    progress: Schritt {step} von {total}
+    yes: Ja
+    unlisted: Nicht aus der Liste gewählt
+    other_profession: "{label} (Frage für {profession})"
+    mail:
+        confirmation:
+            subject: Deine Empfehlung ist angekommen
+            preheader: Danke, deine Antworten sind bei uns.
+            thanks: danke für deine Empfehlung. Deine Antworten sind bei uns.
+            next: Wir schreiben daraus den Erfahrungsbericht und senden ihn dir zum Gegenlesen. Erst nach deinem Okay geht er online.
+            reply: Hast du noch etwas zu ergänzen? Antworte einfach auf diese E-Mail.
+        notice:
+            subject: "Fragebogen abgeschickt: {name}"
+            preheader: Die Antworten sind bereit.
+            title: Ein Fragebogen ist da
+            intro: Die Antworten liegen im Backoffice bei der Einladung.
+            button: Antworten ansehen
+flash:
+    created: Einladung für {name} erstellt.
+    extended: Einladung für {name} verlängert. Der Link ist ab heute wieder 60 Tage gültig.
+    extend_locked: Die Einladung für {name} ist gesperrt und lässt sich nicht verlängern.
+    locked: Einladung für {name} gesperrt.
+    deleted: Einladung für {name} gelöscht.
+    sent: Einladung an {name} gesendet.
+    send_failed: Die E-Mail an {name} ging nicht raus. Stimmt die Adresse?
+    not_sendable: "Diese Einladung lässt sich nicht senden: Der Link ist gesperrt oder abgelaufen, oder die E-Mail-Adresse fehlt."
+topic:
+    nav: Themen
+    list:
+        title: Themen
+    new:
+        title: Neues Thema
+    action:
+        new: Neues Thema
+        save: Speichern
+        invite: Einladung erstellen
+        invite_for: "Einladung erstellen: {topic}"
+        delete: Löschen
+        state: Status setzen
+        up: "Frage {number} nach oben"
+        down: "Frage {number} nach unten"
+        remove: Entfernen
+        remove_for: "Frage {number} entfernen"
+    card:
+        details: Angaben
+        questions: Fragen
+        state: Status
+    column:
+        topic: Thema
+        searches: Suchen pro Monat
+        profession: Beruf
+        state: Status
+        actions: Aktionen
+    field:
+        topic: Thema
+        search_term: Suchbegriff
+        searches_per_month: Suchen pro Monat
+        wanted_profession: Gewünschter Beruf
+        working_title: Arbeitstitel
+        question: "Frage {number}"
+        state: Status
+    help:
+        search_term: Nur nötig, wenn er vom Thema abweicht.
+        questions: Leere Zeilen fallen beim Speichern weg, danach stehen wieder freie Zeilen bereit. Verschieben und Entfernen speichern das ganze Formular.
+        state: Der Status folgt den Einladungen von selbst. Hier lässt er sich von Hand setzen.
+    state:
+        open: Offen
+        requested: Angefragt
+        in_progress: In Arbeit
+        submitted: Eingereicht
+        published: Veröffentlicht
+    dialog:
+        title: Thema löschen?
+        text: "Das Thema «{topic}» und seine Fragen werden gelöscht."
+        close: Schliessen
+        cancel: Abbrechen
+    empty:
+        title: Noch keine Themen
+        text: Ein Thema hält fest, worüber ein Profi schreiben soll.
+    flash:
+        created: Thema erstellt.
+        saved: Thema gespeichert.
+        state: Status gesetzt.
+        deleted: Thema gelöscht.
+        has_invitations: Zu diesem Thema gibt es Einladungen, darum lässt es sich nicht löschen. Bitte zuerst die Einladungen löschen.

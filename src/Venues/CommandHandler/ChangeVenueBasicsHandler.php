@@ -6,6 +6,7 @@ namespace App\Venues\CommandHandler;
 
 use App\Shared\Messenger\CommandHandlerInterface;
 use App\Shared\Translation\EnabledLocale;
+use App\Venues\CapacityRange;
 use App\Venues\Command\ChangeVenueBasics;
 use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\Repository\VenueRepository;
@@ -35,6 +36,7 @@ final class ChangeVenueBasicsHandler implements CommandHandlerInterface
     public function __invoke(ChangeVenueBasics $command): void
     {
         $venue = $this->editing->open($command->venueNumber, $command->loadedAt);
+        CapacityRange::check($command->capacityMin, $command->capacityIdealMin, $command->capacityIdealMax, $command->capacityMax);
         $rows = $this->venues->translationsByLocale($venue);
         $default = $this->locales->default();
 
@@ -56,7 +58,7 @@ final class ChangeVenueBasicsHandler implements CommandHandlerInterface
         if (null !== $command->newSlug && isset($rows[$default])) {
             $this->slugs->change($venue, $rows[$default], $command->newSlug);
         }
-        $venue->changeCapacity($command->capacityMax, $command->capacityMin);
+        $venue->changeCapacity($command->capacityMax, $command->capacityMin, $command->capacityIdealMin, $command->capacityIdealMax);
 
         try {
             $this->em->flush();

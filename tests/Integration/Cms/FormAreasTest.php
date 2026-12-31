@@ -70,7 +70,13 @@ final class FormAreasTest extends KernelTestCase
             'granted' => 'staff switch: the package was given, not bought (issue #23); no fact of the venue',
         ],
         'capacity' => [
+            'capacityMin' => "/konto's own card for «Gäste Bankett min.», the same column as basics.capacityMin",
+            'capacityIdealMin' => "/konto's own card for «Ideal für», the same column as basics.capacityIdealMin",
+            'capacityIdealMax' => "/konto's own card for «Ideal für», the same column as basics.capacityIdealMax",
             'capacityMax' => "/konto's own card for «Gäste Bankett max.», the same column as basics.capacityMax",
+        ],
+        'team_note' => [
+            'teamNote' => 'a card only /konto has (#96): the note to our team, no fact of the venue',
         ],
     ];
 
@@ -192,6 +198,21 @@ final class FormAreasTest extends KernelTestCase
         }
 
         self::assertSame([], array_values(array_unique($orphans)), 'Card fields without a row of «Ausstattung» or an ALLOWLIST reason');
+    }
+
+    /** #96: the manager writes the note to our team, staff only read it. */
+    public function test_only_the_manager_has_a_field_for_the_note_to_the_team(): void
+    {
+        $editors = [];
+        foreach ($this->editorCardViews($this->em) as $editor => $views) {
+            foreach ($views as $card => $view) {
+                if (\array_key_exists('teamNote', self::cardFields($view))) {
+                    $editors[] = [$editor, $card];
+                }
+            }
+        }
+
+        self::assertSame([['konto', 'team_note']], $editors);
     }
 
     public function test_every_registry_path_is_a_field_of_its_card(): void
@@ -337,7 +358,7 @@ final class FormAreasTest extends KernelTestCase
             $rows[] = ['area' => (int) $number, 'areaName' => $name, 'field' => rtrim($row[1], '*'), 'values' => $values];
         }
         fclose($handle);
-        self::assertCount(93, $rows);
+        self::assertCount(99, $rows);
 
         return $rows;
     }

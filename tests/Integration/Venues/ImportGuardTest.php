@@ -123,6 +123,115 @@ final class ImportGuardTest extends KernelTestCase
      * #25: a gallery photo assigned to a hand-added room. It has no room key, so it used to match the
      * folder's gallery photo and stay, and the removal of its room then failed the venue.
      */
+    public function test_an_import_without_overwrite_keeps_the_ideal_range(): void
+    {
+        $this->importedAndEditedWithRange();
+
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+        self::assertStringNotContainsString('updated    '.self::KEY, $this->display());
+        self::assertSame([30, 60, 90, 150], $this->guestNumbers());
+
+        $this->content->change(self::KEY, ['capacity' => ['max' => 200]]);
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+        self::assertStringContainsString('cms_edited  '.self::KEY, $this->display());
+        self::assertSame([30, 60, 90, 150], $this->guestNumbers());
+    }
+
+    /** #90 (D1): the range is no part of a folder without its keys; the minimum still follows "omitted = cleared". */
+    public function test_overwrite_without_the_ideal_keys_keeps_the_ideal_range(): void
+    {
+        $this->importedAndEditedWithRange();
+
+        self::assertSame(Command::SUCCESS, $this->import(['--overwrite-cms-edits' => true]), $this->display());
+
+        self::assertStringContainsString('updated    '.self::KEY, $this->display());
+        self::assertSame('Gasthaus Schloss beispiel', $this->row()['name']);
+        self::assertSame([null, 60, 90, 120], $this->guestNumbers());
+    }
+
+    public function test_overwrite_with_two_nulls_clears_the_ideal_range(): void
+    {
+        $this->importedAndEditedWithRange();
+        $this->content->edit(self::KEY, static fn (array $venue): array => ['capacity' => ['max' => 120, 'ideal_min' => null, 'ideal_max' => null]] + $venue);
+
+        self::assertSame(Command::SUCCESS, $this->import(['--overwrite-cms-edits' => true]), $this->display());
+
+        self::assertStringContainsString('updated    '.self::KEY, $this->display());
+        self::assertSame([null, null, null, 120], $this->guestNumbers());
+    }
+
+    /** #90 (D1b): a kept range outside the folder's maximum fails that folder instead of breaking the run on the CHECK. */
+    public function test_a_kept_ideal_range_that_does_not_fit_fails_the_folder(): void
+    {
+        $this->importedAndEditedWithRange();
+        $this->content->change(self::KEY, ['capacity' => ['max' => 80]]);
+        $before = $this->row();
+
+        foreach ([['--dry-run' => true], []] as $options) {
+            self::assertSame(Command::FAILURE, $this->import(['--overwrite-cms-edits' => true] + $options), $this->display());
+            self::assertStringContainsString('the stored ideal range (60–90) does not fit', $this->display());
+            self::assertSame($before, $this->row());
+            self::assertSame([30, 60, 90, 150], $this->guestNumbers());
+        }
+    }
+
+    /** #96: like the ideal range, a key the folder leaves out keeps what staff or the manager wrote. */
+    public function test_a_folder_without_the_keys_of_96_keeps_them(): void
+    {
+        $this->importedWithExtras('special');
+        $before = $this->extras();
+        self::assertNotContains(null, $before);
+
+        $this->content->change(self::KEY, ['capacity' => ['max' => 200]]);
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+        self::assertSame($before, $this->extras());
+        self::assertSame(Command::SUCCESS, $this->import(['--force' => true]), $this->display());
+        self::assertSame($before, $this->extras());
+        $this->edit(self::KEY);
+        self::assertSame(Command::SUCCESS, $this->import(['--overwrite-cms-edits' => true]), $this->display());
+
+        self::assertStringContainsString('updated    '.self::KEY, $this->display());
+        self::assertSame($before, $this->extras());
+    }
+
+    public function test_null_clears_the_keys_of_96_but_never_the_team_note(): void
+    {
+        $this->importedWithExtras('special');
+        $this->content->edit(self::KEY, static fn (array $venue): array => [
+            'contact' => ['salutation' => null, 'hosts_photo' => null],
+            'translations' => ['de' => ['summary' => 'Kurz.', 'custom_kind' => null, 'languages_other' => null]],
+        ] + $venue);
+
+        self::assertSame(Command::SUCCESS, $this->import(['--overwrite-cms-edits' => true]), $this->display());
+
+        self::assertSame(['Bitte anrufen', null, null, null, null, null], $this->extras());
+    }
+
+    public function test_stated_keys_of_96_are_written(): void
+    {
+        $this->importedWithExtras('special');
+        $this->content->change(self::KEY, [
+            'contact' => ['salutation' => 'mr'],
+            'translations' => ['de' => ['custom_kind' => 'Baumhaus', 'languages_other' => 'Dänisch']],
+        ]);
+
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+
+        self::assertSame(['mr', 'Baumhaus', 'Dänisch'], [$this->extras()[1], $this->extras()[4], $this->extras()[5]]);
+    }
+
+    public function test_a_custom_kind_goes_when_the_folder_leaves_the_special_kind(): void
+    {
+        $this->importedWithExtras('special');
+        $before = $this->extras();
+        $this->content->change(self::KEY, ['main_kind' => 'castle']);
+
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+
+        $before[4] = null;
+        self::assertSame($before, $this->extras());
+    }
+
     public function test_overwrite_replaces_a_folder_photo_moved_into_a_hand_room(): void
     {
         $this->content->venue(self::KEY)->photo(self::KEY, 'haus.jpg');
@@ -375,6 +484,46 @@ final class ImportGuardTest extends KernelTestCase
     /**
      * A CMS save as the Cms commands make it: lock, change, close(), commit.
      */
+    private function importedAndEditedWithRange(): void
+    {
+        $this->importedAndEdited();
+        $this->connection->executeStatement('UPDATE venues SET capacity_min = 30, capacity_ideal_min = 60, capacity_ideal_max = 90, capacity_max = 150 WHERE content_key = ?', [self::KEY]);
+    }
+
+    private function importedWithExtras(string $mainKind): void
+    {
+        $this->content->venue(self::KEY, ['main_kind' => $mainKind]);
+        self::assertSame(Command::SUCCESS, $this->import(), $this->display());
+        $this->connection->executeStatement(
+            "UPDATE venues SET team_note = 'Bitte anrufen', contact_salutation = 'ms', hosts_photo = :photo, hosts_photo_original = 'cms/1/hosts/a.jpg' WHERE content_key = :key",
+            ['photo' => json_encode(['id' => '019a0000-0000-7000-8000-00000000b001', 'width' => 400, 'height' => 400, 'dominantColor' => '#aabbcc', 'variants' => ['widths' => [360], 'formats' => ['webp']]], \JSON_THROW_ON_ERROR), 'key' => self::KEY],
+        );
+        $this->connection->executeStatement("UPDATE venue_translations SET custom_kind = 'Zirkuszelt', languages_other = 'Rätoromanisch' WHERE venue_id = ?", [$this->venueId(self::KEY)]);
+        $this->em->clear();
+    }
+
+    /**
+     * @return list<mixed> note, salutation, original, photo id, custom kind, further languages
+     */
+    private function extras(): array
+    {
+        $row = $this->connection->fetchNumeric("SELECT v.team_note, v.contact_salutation, v.hosts_photo_original, v.hosts_photo->>'id', t.custom_kind, t.languages_other FROM venues v JOIN venue_translations t ON t.venue_id = v.id WHERE v.content_key = ?", [self::KEY]);
+        self::assertIsArray($row);
+
+        return $row;
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function guestNumbers(): array
+    {
+        $row = $this->connection->fetchNumeric('SELECT capacity_min, capacity_ideal_min, capacity_ideal_max, capacity_max FROM venues WHERE content_key = ?', [self::KEY]);
+        self::assertIsArray($row);
+
+        return $row;
+    }
+
     private function edit(?string $key, ?int $number = null): void
     {
         $bus = self::getContainer()->get(MessageBusInterface::class);

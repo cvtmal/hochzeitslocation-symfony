@@ -116,6 +116,14 @@ final class SitemapTest extends WebTestCase
         $this->assertValid($xml, 'sitemap-with-images.xsd');
     }
 
+    public function test_zentralschweiz_is_listed_from_three_venues(): void
+    {
+        $this->inRegions(Canton::ZG, 3);
+        $this->em->flush();
+
+        self::assertContains('http://localhost/zentralschweiz', $this->values($this->fetch('/sitemap-pages.xml'), 'loc', self::SITEMAP_NS));
+    }
+
     public function test_the_pages_file_lists_every_indexable_landing_page_with_three_venues_once_with_its_newest_change(): void
     {
         $zurich = $this->inRegions(Canton::ZH, 3);

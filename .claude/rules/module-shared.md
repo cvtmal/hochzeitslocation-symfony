@@ -128,13 +128,13 @@ The contracts here (`Shared\Extension`, `LandingPageType`, `PortalActor`) exist 
 - Sentry runs in prod only: `send_default_pii: false`, no request bodies, no tracing.
 - `GOOGLE_MAPS_JS_KEY` (empty = list only, no Google request) and `GOOGLE_MAPS_MAP_ID` sit in cached HTML: a change needs `sh bin/prod-import purge`. The perf stack keeps the key empty.
 
-#### Cron and backups
+#### Cron
 
 - `deploy/crontab.txt` has exactly three jobs: `cron-midnight` (00:05, HTTP cache), `cron-cache-guard` (every 5 minutes, shares `bin/cron-lock.sh` with the midnight clear) and `cron-daily` (03:15, everything that needs Neon, in one wake-up). No warm-up cron.
 - A new nightly job is one `step` in `bin/cron-daily`. Hostpoint mails any output, so a good night prints nothing: add `--quiet` if the command prints on success. Add a `var/` directory it needs to the `mkdir -p` line.
 - `app:stats:sales-board` is not a step on purpose (owner, 2026-12-15): the board is published by hand.
 - `sessions-sweep` must not go below `IdleTimeoutListener::IDLE_SECONDS` (30 days). `lock-sweep` deletes limiter locks after 180 minutes; a longer limiter window needs a longer age there.
-- Backups run in `backup.yaml`, because the host's `pg_dump` is older than Neon's Postgres 18. The dump is unencrypted by the owner's decision.
+- There is no backup system (owner, 2026-12-31: pre-launch, public repository). Do not add one; before a risky production step, make a Neon branch by hand.
 - `bin/prod-import` runs from the owner's Mac and reads `PROD_DATABASE_URL` and `PROD_SSH` from the shell only. It refuses `--prune` and keeps venues that staff edited. Never `make seed` against production.
 
 #### Other

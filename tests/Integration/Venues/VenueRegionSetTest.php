@@ -9,6 +9,7 @@ use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Command\AssignVenueRegions;
 use App\Venues\Command\ChangeVenueRegions;
 use App\Venues\Command\RecomputeVenueRegions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -33,8 +34,33 @@ final class VenueRegionSetTest extends KernelTestCase
 
         $this->dispatch(new AssignVenueRegions($number));
 
-        self::assertSame(['schwyz' => self::RULE_PRIMARY, 'vierwaldstaettersee' => self::RULE], $this->rows($number));
+        self::assertSame(['schwyz' => self::RULE_PRIMARY, 'vierwaldstaettersee' => self::RULE, 'zentralschweiz' => self::RULE], $this->rows($number));
         $this->assertOnePrimaryPerVenue();
+    }
+
+    /**
+     * Both hubs match by their canton list alone, so only the name decides: "Vierwaldstättersee"
+     * sorts before "Zentralschweiz". Renaming either region would move these venues.
+     */
+    #[DataProvider('cantonsWithoutAnArea')]
+    public function test_the_lake_stays_the_primary_region_where_no_area_matches(string $canton): void
+    {
+        $number = DetailVenues::inCantonOnly(cantonCode: $canton)->number();
+
+        $this->dispatch(new AssignVenueRegions($number));
+
+        self::assertSame(['vierwaldstaettersee' => self::RULE_PRIMARY, 'zentralschweiz' => self::RULE], $this->rows($number));
+        $this->assertOnePrimaryPerVenue();
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function cantonsWithoutAnArea(): iterable
+    {
+        yield 'Uri' => ['ur'];
+        yield 'Obwalden' => ['ow'];
+        yield 'Nidwalden' => ['nw'];
     }
 
     public function test_a_stated_region_survives_a_recomputation(): void
@@ -56,10 +82,10 @@ final class VenueRegionSetTest extends KernelTestCase
 
         $this->state($number, ['vierwaldstaettersee']);
         $this->dispatch(new AssignVenueRegions($number));
-        self::assertSame(['schwyz' => self::RULE_PRIMARY, 'vierwaldstaettersee' => self::STATED], $this->rows($number));
+        self::assertSame(['schwyz' => self::RULE_PRIMARY, 'vierwaldstaettersee' => self::STATED, 'zentralschweiz' => self::RULE], $this->rows($number));
 
         $this->state($number, []);
-        self::assertSame(['schwyz' => self::RULE_PRIMARY, 'vierwaldstaettersee' => self::RULE], $this->rows($number));
+        self::assertSame(['schwyz' => self::RULE_PRIMARY, 'vierwaldstaettersee' => self::RULE, 'zentralschweiz' => self::RULE], $this->rows($number));
         $this->assertOnePrimaryPerVenue();
     }
 
@@ -67,11 +93,11 @@ final class VenueRegionSetTest extends KernelTestCase
     {
         $number = DetailVenues::inCantonOnly(cantonCode: 'sz')->number();
         $this->state($number, ['emmental']);
-        self::assertSame(['emmental', 'schwyz', 'vierwaldstaettersee'], array_keys($this->rows($number)));
+        self::assertSame(['emmental', 'schwyz', 'vierwaldstaettersee', 'zentralschweiz'], array_keys($this->rows($number)));
 
         $this->state($number, []);
 
-        self::assertSame(['schwyz' => self::RULE_PRIMARY, 'vierwaldstaettersee' => self::RULE], $this->rows($number));
+        self::assertSame(['schwyz' => self::RULE_PRIMARY, 'vierwaldstaettersee' => self::RULE, 'zentralschweiz' => self::RULE], $this->rows($number));
         $this->assertOnePrimaryPerVenue();
     }
 
@@ -84,15 +110,15 @@ final class VenueRegionSetTest extends KernelTestCase
         $this->dispatch(new AssignVenueRegions($number));
 
         self::assertSame(
-            ['schwyz' => self::RULE, 'vierwaldstaettersee' => ['source' => 'rule', 'primary' => true, 'locked' => true]],
+            ['schwyz' => self::RULE, 'vierwaldstaettersee' => ['source' => 'rule', 'primary' => true, 'locked' => true], 'zentralschweiz' => self::RULE],
             $this->rows($number),
         );
 
         $this->dispatch(new ChangeVenueRegions($number, $this->token($number), ['primaryLocked'], [], $lake, false));
-        self::assertSame(['schwyz' => self::RULE, 'vierwaldstaettersee' => self::RULE_PRIMARY], $this->rows($number));
+        self::assertSame(['schwyz' => self::RULE, 'vierwaldstaettersee' => self::RULE_PRIMARY, 'zentralschweiz' => self::RULE], $this->rows($number));
 
         $this->dispatch(new AssignVenueRegions($number));
-        self::assertSame(['schwyz' => self::RULE_PRIMARY, 'vierwaldstaettersee' => self::RULE], $this->rows($number));
+        self::assertSame(['schwyz' => self::RULE_PRIMARY, 'vierwaldstaettersee' => self::RULE, 'zentralschweiz' => self::RULE], $this->rows($number));
         $this->assertOnePrimaryPerVenue();
     }
 
@@ -145,7 +171,7 @@ final class VenueRegionSetTest extends KernelTestCase
         $this->dispatch(new AssignVenueRegions($number));
         $this->dispatch(new RecomputeVenueRegions());
 
-        self::assertSame(2, (int) $this->connection->fetchOne('SELECT count(*) FROM venue_regions'));
+        self::assertSame(3, (int) $this->connection->fetchOne('SELECT count(*) FROM venue_regions'));
         self::assertSame(0, (int) $this->connection->fetchOne("SELECT count(*) FROM venue_regions WHERE created_at <> '2026-01-01 00:00:00+00'"));
         $this->assertOnePrimaryPerVenue();
     }
@@ -199,7 +225,7 @@ final class VenueRegionSetTest extends KernelTestCase
             $this->auditRows($number),
         );
         self::assertSame(
-            ['emmental' => self::STATED, 'schwyz' => self::RULE_PRIMARY, 'vierwaldstaettersee' => self::RULE],
+            ['emmental' => self::STATED, 'schwyz' => self::RULE_PRIMARY, 'vierwaldstaettersee' => self::RULE, 'zentralschweiz' => self::RULE],
             $this->rows($number),
         );
         $this->assertOnePrimaryPerVenue();

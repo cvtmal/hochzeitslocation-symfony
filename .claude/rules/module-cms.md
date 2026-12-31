@@ -45,6 +45,7 @@ Back-office screens for venues, photos, rooms, documents, text blocks, landing p
 - The address card has a nameless hidden default submit before "Ortsmitte übernehmen", or Enter would press it. The town lookup reads Geo's `PlaceLookup`, no external call.
 - List cards (wedding packages, partners, FAQ) use fixed row children (stored + 3 blank, up to the maximum), no `CollectionType` and no JS. A blank row is skipped, a partly filled one is a field error.
 - **Merkmale:** the card cannot be saved without a Haupt-Art (422), published or not, on `/konto` too. At most three further kinds, without the Haupt-Art. `VenueTermsData::GROUPS` and `VenueWeddingData::GROUPS` must equal their handlers' `GROUPS`.
+- **«Alles möglich»** above the Essen chips ticks `VenueWeddingData::DIET_CODES` in the browser and is never stored; without JS it stays hidden.
 - `TermChoices::add()` renders a term group; above `COLLAPSE_ABOVE` options it becomes a `<details>`. A single choice has "Keine Angabe" with the value `''`.
 - **Instagram:** an old stored value that names no profile stays as it is when sent back unchanged; only a changed value is checked, so an untouched field never blocks the card.
 - **Google:** the rating switch shows only with a stored place ID. Google's element never loads in the previews, which keep the back-office CSP. A save does not stamp `cms_edited_at`.
@@ -75,6 +76,7 @@ Back-office screens for venues, photos, rooms, documents, text blocks, landing p
 - **Upload limits:** photos 10 MB, JPEG, PNG or WebP; PDFs 15 MB. nginx's body limit equals PHP's `post_max_size` locally. Production reads `public/.user.ini`: change it together with `docker/php/php.ini`. Without JS nginx's 413 stands.
 - **Pixel limits:** `MEDIA_MAX_PIXELS` and `MEDIA_MAX_PORTRAIT_RATIO` (height ÷ width, as stored and as EXIF turns it) keep gd inside `memory_limit`. A php-fpm worker keeps freed memory, so a cap must hold for a run of uploads. Raise one only together with `memory_limit`; there is no memory guard on purpose. A JPEG with more than 100 scans is refused, because a small one could pin a worker (#44).
 - Check these limits only through `Cms\VenuePhotoUpload` (`rule()`, `isTooTall()`, `hasTooManyScans()` for a form of your own), never in `PhotoPipeline` or `ImageVariantGenerator`. Never use `BATCH_MAX_PIXELS` or `raiseBatchMemoryLimit()` in a request.
+- The hosts' photo has forms of its own beside the cards, no island: `Cms\Form\HostsPhotoForms` holds the upload checks and both dispatches for this editor and for `/konto`. A refused file renders the whole editor with 422.
 - `PhotoPipeline::stage()` renders before it stores the original, so a decode failure leaves no file. Keep that order.
 
 #### Text blocks

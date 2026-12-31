@@ -8,7 +8,7 @@ use App\Shared\Messenger\AuditableCommand;
 use App\Shared\Messenger\AuditSubject;
 
 /**
- * The CMS card "Grunddaten" (#24): name, slug and capacity range. A rename moves the
+ * The CMS card "Grunddaten" (#24): name, slug, capacity and ideal guest range. A rename moves the
  * slugs with history (VenueSlugs::assign()); a slug typed by hand goes through
  * VenueSlugs::change().
  */
@@ -26,6 +26,8 @@ final readonly class ChangeVenueBasics implements AuditableCommand
         public string $name,
         public ?string $newSlug,
         public ?int $capacityMin,
+        public ?int $capacityIdealMin,
+        public ?int $capacityIdealMax,
         public int $capacityMax,
     ) {
     }

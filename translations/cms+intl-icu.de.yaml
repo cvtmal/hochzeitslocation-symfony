@@ -16,6 +16,7 @@ venue:
         too_many_kinds: 'Eine Location hat höchstens drei weitere Arten. Entferne zuerst eine.'
         main_kind_among_kinds: 'Die Haupt-Art zählt nicht zu den weiteren Arten. Wähle sie dort ab.'
         main_kind_required: 'Eine veröffentlichte Location braucht eine Haupt-Art.'
+        custom_kind_needs_special: 'Eine eigene Bezeichnung geht nur mit der Haupt-Art «Besondere Location».'
         room_rent_range: 'Die Saalmiete «bis» braucht einen Wert «von» und liegt nicht darunter.'
         video_host: 'Nur Links zu einem Video auf YouTube oder Vimeo.'
         too_many_wedding_packages: 'Eine Location hat höchstens 20 Hochzeitspakete.'
@@ -27,6 +28,10 @@ venue:
         offer_period: 'Das Angebot kann nicht enden, bevor es beginnt: «bis» liegt nicht vor «ab».'
         parking_free_without_parking: 'Gratis-Parkplätze brauchen Parkplätze: Kreuze «Parkplätze» an oder gib ihre Anzahl ein.'
         more_than_one_usage: 'Wähle bei «Nutzung» höchstens eine Angabe.'
+        capacity_range: 'Die maximale Anzahl Gäste ist kleiner als die minimale.'
+        capacity_ideal_incomplete: '«Ideal für» braucht zwei Zahlen: von und bis.'
+        capacity_ideal_range: '«Ideal für»: «bis» ist kleiner als «von».'
+        capacity_ideal_outside: '«Ideal für» muss zwischen der minimalen und der maximalen Anzahl Gäste liegen.'
 
 nav:
     section: CMS
@@ -134,6 +139,7 @@ editor:
         contact: Kontakt
         faq: Häufige Fragen
         billing: Rechnung
+        team_note: Hinweis ans Team
         offer: Angebot
         google: Google-Bewertung
         regions: Regionen
@@ -153,6 +159,8 @@ basics:
         name: Name
         slug: Adresse der Seite
         capacity_min: Gäste min.
+        capacity_ideal_min: 'Ideal für: von'
+        capacity_ideal_max: 'Ideal für: bis'
         capacity_max: Gäste Bankett max.
     help:
         slug: Ändert sich die Adresse, leitet die alte mit 301 weiter.
@@ -166,7 +174,7 @@ texts:
         parking_text: Parkieren
     help:
         summary: Erscheint auf der Karte in der Liste. Pflicht auf Deutsch.
-        meta_description: Für Google. Ohne Text gilt der Kurztext.
+        meta_description: Für Google. Ohne Text wird ein Satz aus den Angaben der Location gebildet.
 
 address:
     field:
@@ -209,11 +217,13 @@ terms:
     legend: Merkmale
     field:
         main_kind: Haupt-Art
+        custom_kind: Eigene Bezeichnung der Art
         kinds: Weitere Arten
         main_setting: Haupt-Lage
         apero_location: Apéro-Location
     help:
         kinds: Höchstens drei, ohne die Haupt-Art.
+        custom_kind: 'Nur bei der Haupt-Art «Besondere Location». Zum Beispiel «Zirkuszelt».'
         main_kind: Steht auf deiner Karte in der Suche und oben in deinem Profil; Paare finden dich über die Art-Filter auch mit den weiteren Arten.
         setting: Paare filtern die Suche nach Lage; «See» setzen wir selbst, wenn deine Region an einem See liegt.
     placeholder:
@@ -222,6 +232,7 @@ terms:
     selected: '{count, plural, =0 {nichts ausgewählt} one {# ausgewählt} other {# ausgewählt}}'
 
 wedding:
+    dining_all: Alles möglich
     field:
         capacity_standing: Gäste Apéro max.
         party: Party
@@ -231,6 +242,7 @@ wedding:
         hotel_nearby_km: Hotel in der Nähe (km)
         ambience: Ambiente in einem Satz
         party_note: Hinweis zur Party
+        languages_other: Weitere Sprachen
         catering: Catering
         corkage: Zapfengeld pro Flasche
         overnight_rooms: Zimmer vor Ort
@@ -238,6 +250,7 @@ wedding:
         parking_free: Parkplätze gratis?
     help:
         ambience: Ein paar Worte, erscheint als Tag auf der Karte.
+        languages_other: 'Sprachen des Teams, die unten nicht zur Auswahl stehen. Zum Beispiel «Portugiesisch, Kroatisch».'
         corkage: 'Ein Betrag kreuzt «Zapfengeld» an. 0 heisst: kein Zapfengeld.'
         overnight_rooms: Eine Zahl kreuzt «Übernachtung» an.
         parking_spaces: Eine Zahl kreuzt «Parkplätze» an. «Gratis» geht nur mit Parkplätzen.
@@ -319,11 +332,26 @@ contact:
         inquiry_email: Anfrage-E-Mail
         website: Website
         contact_person: Kontaktperson
+        salutation: Anrede
         instagram: Instagram
     help:
         phone: 'Zum Beispiel «044 123 45 67» oder «+41 44 123 45 67».'
         inquiry_email: Hierhin gehen die Anfragen der Paare.
         instagram: 'Der Name (zum Beispiel «@remise») oder der Link zum Profil.'
+
+hosts_photo:
+    title: Gastgeber-Foto
+    field:
+        file: Foto
+    help:
+        file: 'Ein Foto der Menschen, die Paare empfangen. Es steht rund beim Kontakt im Profil. JPEG, PNG oder WebP, höchstens 10 MB.'
+    upload: Hochladen
+    replace: Ersetzen
+    remove: Entfernen
+    flash:
+        saved: Gastgeber-Foto gespeichert.
+        removed: Gastgeber-Foto entfernt.
+        failed: Das hat nicht geklappt. Bitte die Seite neu laden und noch einmal versuchen.
 
 billing:
     field:
@@ -439,7 +467,7 @@ history:
         ChangeVenueTexts: die Texte geändert
         RelocateVenue: Adresse und Lage geändert
         ChangeVenueTerms: die Merkmale geändert
-        ChangeVenueCapacity: die maximale Gästezahl geändert
+        ChangeVenueCapacity: die Gästezahlen geändert
         ChangeVenueWeddingFacts: die Hochzeitsangaben geändert
         ChangeVenuePrices: die Preise geändert
         ChangeVenueWeddingPackages: die Hochzeitspakete geändert
@@ -447,6 +475,7 @@ history:
         ChangeVenuePartners: die Partner-Dienstleister geändert
         ChangeVenueFaqEntries: die häufigen Fragen geändert
         ChangeVenueBilling: die Rechnungsangaben geändert
+        ChangeVenueTeamNote: den Hinweis ans Team geändert
         ChangeVenueOffer: das Angebot geändert
         ChangeVenueContact: den Kontakt geändert
         AnswerVenueFaq: die häufigen Fragen beantwortet
@@ -461,6 +490,8 @@ history:
         DescribeVenuePhoto: den Alt-Text eines Fotos geändert
         MoveVenuePhotoToRoom: ein Foto verschoben
         RemoveVenuePhoto: ein Foto gelöscht
+        ReplaceVenueHostsPhoto: das Gastgeber-Foto hochgeladen
+        RemoveVenueHostsPhoto: das Gastgeber-Foto gelöscht
         AddRoom: einen Raum hinzugefügt
         ChangeRoom: einen Raum geändert
         ReorderRooms: die Räume neu angeordnet
@@ -526,8 +557,8 @@ photos:
     gallery: Galerie
     count_one: 1 Foto
     count_other: '%count Fotos'
-    sort_hint: Ziehen zum Sortieren, oder ↑ ↓ benutzen. Das erste Foto ist das Titelbild.
-    cover: Titelbild
+    sort_hint: Ziehen zum Sortieren oder die Pfeile benutzen. Das erste Foto ist das Titelfoto.
+    cover: Titelfoto
     alt_missing: Alt-Text fehlt
     empty:
         title: Noch keine Fotos
@@ -535,8 +566,8 @@ photos:
     room_empty: Noch keine Fotos in diesem Raum.
     list_label: 'Fotos: %scope'
     item: 'Foto %position'
-    move_up: Nach oben
-    move_down: Nach unten
+    move_up: Nach vorne
+    move_down: Nach hinten
     moved: '%label ist jetzt an Position %position.'
     details:
         label: Ausgewähltes Foto

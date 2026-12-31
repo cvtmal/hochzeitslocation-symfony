@@ -15,6 +15,7 @@ use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Venues\Command\ChangeVenueBasics;
 use App\Venues\Command\ChangeVenueCapacity;
 use App\Venues\Command\ChangeVenueContact;
+use App\Venues\Command\ChangeVenueTeamNote;
 use App\Venues\Command\ChangeVenueTerms;
 use App\Venues\Command\ChangeVenueTexts;
 use App\Venues\Command\ChangeVenueWeddingFacts;
@@ -24,11 +25,13 @@ use App\Venues\Command\RecordVenueCreated;
 use App\Venues\Command\UnpublishVenue;
 use App\Venues\CommandHandler\ChangeVenueBasicsHandler;
 use App\Venues\Entity\Venue;
+use App\Venues\Entity\VenueTranslation;
 use App\Venues\Exception\StaleEdit;
 use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\SlugAllocator;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\TermGroup;
@@ -38,6 +41,7 @@ use App\Venues\VenueEditing;
 use App\Venues\VenueSlugs;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Zenstruck\Foundry\Test\Factories;
@@ -60,7 +64,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
         $this->ageVenue($venue);
         $token = $this->token($venue);
 
-        $this->dispatch(new ChangeVenueBasics($venue->number(), $token, ['name', 'capacityMin', 'capacityMax'], 'Schloss Neuname', null, 20, 200));
+        $this->dispatch(new ChangeVenueBasics($venue->number(), $token, ['name', 'capacityMin', 'capacityMax'], 'Schloss Neuname', null, 20, null, null, 200));
 
         $saved = $this->reload($venue);
         self::assertSame('Schloss Neuname', $saved->name());
@@ -82,7 +86,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
     {
         $venue = $this->venueWithSlug('alter-name');
 
-        $this->dispatch(new ChangeVenueBasics($venue->number(), $this->token($venue), ['slug'], $venue->name(), 'eigener-slug', $venue->capacityMin(), $venue->capacityMax()));
+        $this->dispatch(new ChangeVenueBasics($venue->number(), $this->token($venue), ['slug'], $venue->name(), 'eigener-slug', $venue->capacityMin(), null, null, $venue->capacityMax()));
 
         self::assertSame('eigener-slug', $this->slug($venue));
         self::assertSame(['alter-name'], $this->history($venue));
@@ -93,7 +97,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
     {
         $venue = $this->venueWithSlug('alter-name');
 
-        $this->dispatch(new ChangeVenueBasics($venue->number(), $this->token($venue), ['name', 'slug'], 'Ganz Anders', 'mein-slug', null, 100));
+        $this->dispatch(new ChangeVenueBasics($venue->number(), $this->token($venue), ['name', 'slug'], 'Ganz Anders', 'mein-slug', null, null, null, 100));
 
         self::assertSame('Ganz Anders', $this->reload($venue)->name());
         self::assertSame('mein-slug', $this->slug($venue));
@@ -105,7 +109,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
         $this->venueWithSlug('besetzt');
         $venue = $this->venueWithSlug('alter-name');
 
-        $violation = $this->violation(new ChangeVenueBasics($venue->number(), $this->token($venue), ['slug'], $venue->name(), 'besetzt', null, 100));
+        $violation = $this->violation(new ChangeVenueBasics($venue->number(), $this->token($venue), ['slug'], $venue->name(), 'besetzt', null, null, null, 100));
 
         self::assertSame('venue.error.slug_taken', $violation->translationKey());
         self::assertSame('slug', $violation->field);
@@ -118,7 +122,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
     {
         $venue = $this->venueWithSlug('alter-name');
 
-        $violation = $this->violation(new ChangeVenueBasics($venue->number(), $this->token($venue), ['name'], '–––', null, null, 100));
+        $violation = $this->violation(new ChangeVenueBasics($venue->number(), $this->token($venue), ['name'], '–––', null, null, null, null, 100));
 
         self::assertSame('venue.error.slug_without_letters', $violation->translationKey());
     }
@@ -145,7 +149,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
         $handler = new ChangeVenueBasicsHandler($editing, $venues, new VenueSlugs(new SlugAllocator($blind), $this->em), $locales, $this->em);
 
         try {
-            $handler(new ChangeVenueBasics($venue->number(), $token, ['slug'], $venue->name(), 'besetzt', null, 100));
+            $handler(new ChangeVenueBasics($venue->number(), $token, ['slug'], $venue->name(), 'besetzt', null, null, null, 100));
             self::fail('The unique index should have refused the slug.');
         } catch (VenueRuleViolation $violation) {
             self::assertSame('venue.error.slug_taken', $violation->translationKey());
@@ -158,7 +162,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
         $stale = (string) ((int) $this->token($venue) - 60);
 
         try {
-            $this->dispatch(new ChangeVenueBasics($venue->number(), $stale, ['name'], 'Neu', null, null, 100));
+            $this->dispatch(new ChangeVenueBasics($venue->number(), $stale, ['name'], 'Neu', null, null, null, null, 100));
             self::fail('A stale token should fail.');
         } catch (HandlerFailedException $failure) {
             self::assertCount(1, $failure->getWrappedExceptions(StaleEdit::class));
@@ -274,6 +278,63 @@ final class VenueWriteCommandsTest extends KernelTestCase
 
         self::assertSame(['style:boho'], $this->terms($venue));
         self::assertNull($this->reload($venue)->mainKind());
+    }
+
+    public function test_the_free_kind_is_stored_kept_when_not_stated_and_dropped_with_another_haupt_art(): void
+    {
+        $venue = $this->venueWithSlug('zirkus');
+
+        $this->dispatch($this->kind($venue, VenueKind::Special, ['de' => 'Zirkuszelt']));
+        self::assertSame('Zirkuszelt', $this->customKind($venue));
+
+        $this->dispatch($this->kind($venue, VenueKind::Special));
+        self::assertSame('Zirkuszelt', $this->customKind($venue));
+
+        $this->dispatch($this->kind($venue, VenueKind::Special, ['de' => null]));
+        self::assertNull($this->customKind($venue));
+
+        $this->dispatch($this->kind($venue, VenueKind::Special, ['de' => 'Zirkuszelt']));
+        $this->dispatch($this->kind($venue, VenueKind::Hall));
+        self::assertNull($this->customKind($venue));
+    }
+
+    #[TestWith([VenueKind::Castle])]
+    #[TestWith([null])]
+    public function test_a_free_kind_without_the_haupt_art_special_is_refused(?VenueKind $mainKind): void
+    {
+        $venue = $this->venueWithSlug('kein-zirkus');
+        $this->dispatch($this->kind($venue, VenueKind::Special, ['de' => 'Zirkuszelt']));
+
+        $violation = $this->violation($this->kind($venue, $mainKind, ['de' => 'Jurte']));
+
+        self::assertSame('venue.error.custom_kind_needs_special', $violation->translationKey());
+        self::assertSame('mainKind', $violation->field);
+        self::assertSame(VenueKind::Special, $this->reload($venue)->mainKind());
+        self::assertSame('Zirkuszelt', $this->customKind($venue));
+    }
+
+    public function test_the_note_to_the_team_is_stored(): void
+    {
+        $venue = $this->venueWithSlug('hinweis');
+
+        $this->dispatch(new ChangeVenueTeamNote($venue->number(), $this->token($venue), ['teamNote'], "Bitte anrufen.\nDanke."));
+
+        self::assertSame("Bitte anrufen.\nDanke.", $this->reload($venue)->teamNote());
+        self::assertSame(['changed' => ['teamNote']], $this->auditRows($venue->number())[0]['changes']);
+    }
+
+    public function test_the_further_languages_are_stored_and_kept_when_not_stated(): void
+    {
+        $venue = $this->venueWithSlug('sprachen');
+
+        $this->dispatch($this->weddingTexts($venue, ['ambience' => null, 'partyNote' => null, 'languagesOther' => 'Portugiesisch']));
+        self::assertSame('Portugiesisch', $this->languagesOther($venue));
+
+        $this->dispatch($this->weddingTexts($venue, ['ambience' => null, 'partyNote' => null]));
+        self::assertSame('Portugiesisch', $this->languagesOther($venue));
+
+        $this->dispatch($this->weddingTexts($venue, ['ambience' => null, 'partyNote' => null, 'languagesOther' => null]));
+        self::assertNull($this->languagesOther($venue));
     }
 
     public function test_wedding_facts_round_trip_and_leave_the_filter_groups(): void
@@ -400,7 +461,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
         $this->ageVenue($venue);
         $token = $this->token($venue);
 
-        $this->dispatch(new ChangeVenueCapacity($venue->number(), $token, ['capacityMax'], 250));
+        $this->dispatch(new ChangeVenueCapacity($venue->number(), $token, ['capacityMax'], null, null, null, 250));
 
         $saved = $this->reload($venue);
         self::assertSame(250, $saved->capacityMax());
@@ -415,28 +476,59 @@ final class VenueWriteCommandsTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{int|null, int|null}>
+     * @return iterable<string, array{class-string}>
      */
-    public static function capacityMinimums(): iterable
+    public static function capacityCommands(): iterable
     {
-        yield 'above the new maximum, cleared' => [101, null];
-        yield 'at the new maximum, kept' => [100, 100];
-        yield 'below the new maximum, kept' => [40, 40];
-        yield 'none, stays none' => [null, null];
+        yield 'back office' => [ChangeVenueBasics::class];
+        yield '/konto' => [ChangeVenueCapacity::class];
     }
 
-    #[DataProvider('capacityMinimums')]
-    public function test_a_new_maximum_clears_only_a_minimum_above_it(?int $minimum, ?int $expected): void
+    /**
+     * @param class-string $class
+     */
+    #[DataProvider('capacityCommands')]
+    public function test_minimum_ideal_range_and_maximum_are_stored(string $class): void
     {
         $venue = $this->venueWithSlug('alter-name');
-        $venue->changeCapacity(200, $minimum);
-        $this->em->flush();
 
-        $this->dispatch(new ChangeVenueCapacity($venue->number(), $this->token($venue), ['capacityMax'], 100));
+        $this->dispatch($this->capacityCommand($class, $venue, 30, 60, 90, 150));
 
-        $saved = $this->reload($venue);
-        self::assertSame(100, $saved->capacityMax());
-        self::assertSame($expected, $saved->capacityMin());
+        self::assertSame([30, 60, 90, 150], $this->capacity($this->reload($venue)));
+    }
+
+    /**
+     * @param class-string $class
+     */
+    #[DataProvider('capacityCommands')]
+    public function test_numbers_that_do_not_fit_are_refused(string $class): void
+    {
+        $venue = $this->venueWithSlug('alter-name');
+        $before = $this->capacity($venue);
+
+        foreach ([
+            [200, null, null, 150, 'capacityMax'],
+            [null, 100, 90, 150, 'capacityIdealMax'],
+            [null, 10, 200, 150, 'capacityIdealMax'],
+        ] as [$min, $idealMin, $idealMax, $max, $field]) {
+            self::assertSame($field, $this->violation($this->capacityCommand($class, $venue, $min, $idealMin, $idealMax, $max))->field);
+            self::assertSame($before, $this->capacity($this->reload($venue)));
+        }
+    }
+
+    private function capacityCommand(string $class, Venue $venue, ?int $min, ?int $idealMin, ?int $idealMax, int $max): ChangeVenueBasics|ChangeVenueCapacity
+    {
+        return ChangeVenueBasics::class === $class
+            ? new ChangeVenueBasics($venue->number(), $this->token($venue), ['capacityMax'], $venue->name(), null, $min, $idealMin, $idealMax, $max)
+            : new ChangeVenueCapacity($venue->number(), $this->token($venue), ['capacityMax'], $min, $idealMin, $idealMax, $max);
+    }
+
+    /**
+     * @return list<int|null>
+     */
+    private function capacity(Venue $venue): array
+    {
+        return [$venue->capacityMin(), $venue->capacityIdealMin(), $venue->capacityIdealMax(), $venue->capacityMax()];
     }
 
     public function test_a_stale_token_leaves_the_maximum(): void
@@ -445,7 +537,7 @@ final class VenueWriteCommandsTest extends KernelTestCase
         $stale = (string) ((int) $this->token($venue) - 60);
 
         try {
-            $this->dispatch(new ChangeVenueCapacity($venue->number(), $stale, ['capacityMax'], 250));
+            $this->dispatch(new ChangeVenueCapacity($venue->number(), $stale, ['capacityMax'], null, null, null, 250));
             self::fail('A stale token should fail.');
         } catch (HandlerFailedException $failure) {
             self::assertCount(1, $failure->getWrappedExceptions(StaleEdit::class));
@@ -459,13 +551,14 @@ final class VenueWriteCommandsTest extends KernelTestCase
     {
         $venue = $this->venueWithSlug('kontakt');
 
-        $this->dispatch(new ChangeVenueContact($venue->number(), $this->token($venue), ['phone', 'inquiryEmail', 'website', 'contactPerson', 'instagram'], '+41441234567', 'anfrage@beispiel.ch', 'https://beispiel.ch', 'Erika Muster', 'https://www.instagram.com/beispiel'));
+        $this->dispatch(new ChangeVenueContact($venue->number(), $this->token($venue), ['phone', 'inquiryEmail', 'website', 'contactPerson', 'instagram', 'salutation'], '+41441234567', 'anfrage@beispiel.ch', 'https://beispiel.ch', 'Erika Muster', 'https://www.instagram.com/beispiel', ContactSalutation::Ms));
 
         $saved = $this->reload($venue);
         self::assertSame('+41441234567', $saved->phone());
         self::assertSame('anfrage@beispiel.ch', $saved->inquiryEmail());
         self::assertSame('https://beispiel.ch', $saved->website());
         self::assertSame('Erika Muster', $saved->contactPerson());
+        self::assertSame(ContactSalutation::Ms, $saved->contactSalutation());
         self::assertSame('https://www.instagram.com/beispiel', $saved->instagram());
         $changes = (string) $this->connection->fetchOne("SELECT changes::text FROM admin_audit_log WHERE subject_type = 'venue' AND subject_id = ?", [(string) $venue->number()]);
         foreach (['41441234567', 'anfrage@', 'beispiel.ch', 'Erika', 'instagram.com'] as $value) {
@@ -614,6 +707,16 @@ final class VenueWriteCommandsTest extends KernelTestCase
     }
 
     /**
+     * The wedding card with the German texts only.
+     *
+     * @param array{ambience: ?string, partyNote: ?string, languagesOther?: ?string} $texts
+     */
+    private function weddingTexts(Venue $venue, array $texts): ChangeVenueWeddingFacts
+    {
+        return new ChangeVenueWeddingFacts($venue->number(), $this->token($venue), ['texts'], null, null, null, null, ['de' => $texts], [], null, null, null, null, null, null, null);
+    }
+
+    /**
      * The wedding card with everything empty but the given terms and numbers.
      *
      * @param array<string, list<string>> $terms
@@ -621,6 +724,40 @@ final class VenueWriteCommandsTest extends KernelTestCase
     private function weddingFacts(Venue $venue, array $terms, ?int $corkageRappen = null, ?int $overnightRooms = null, ?int $parkingSpaces = null, ?bool $parkingFree = null): ChangeVenueWeddingFacts
     {
         return new ChangeVenueWeddingFacts($venue->number(), $this->token($venue), ['terms'], null, null, null, null, [], $terms, null, null, null, $corkageRappen, $overnightRooms, $parkingSpaces, $parkingFree);
+    }
+
+    /**
+     * The terms card with a Haupt-Art only.
+     *
+     * @param array<string, string|null> $customKinds
+     */
+    private function kind(Venue $venue, ?VenueKind $mainKind, array $customKinds = []): ChangeVenueTerms
+    {
+        return new ChangeVenueTerms($venue->number(), $this->token($venue), ['mainKind'], [], [], $mainKind, false, $customKinds);
+    }
+
+    /**
+     * @phpstan-impure
+     */
+    private function customKind(Venue $venue): ?string
+    {
+        return $this->translation($venue)->customKind();
+    }
+
+    /**
+     * @phpstan-impure
+     */
+    private function languagesOther(Venue $venue): ?string
+    {
+        return $this->translation($venue)->languagesOther();
+    }
+
+    private function translation(Venue $venue): VenueTranslation
+    {
+        $venues = self::getContainer()->get(VenueRepository::class);
+        self::assertInstanceOf(VenueRepository::class, $venues);
+
+        return $venues->translationsByLocale($this->reload($venue))['de'];
     }
 
     private function venueWithSlug(string $slug, ?VenueKind $mainKind = null): Venue

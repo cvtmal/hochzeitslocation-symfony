@@ -211,7 +211,7 @@ final class ProfileCompletenessTest extends TestCase
 
     private static function translation(string $summary = '', ?string $description = null): VenueEditTranslation
     {
-        return new VenueEditTranslation('de', 'schloss', $summary, $description, null, null, null, null, null, null, null, null, null);
+        return new VenueEditTranslation('de', 'schloss', $summary, $description, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     /**
@@ -249,6 +249,8 @@ final class ProfileCompletenessTest extends TestCase
             'header' => $header,
             'loadedAt' => 'token',
             'capacityMin' => null,
+            'capacityIdealMin' => null,
+            'capacityIdealMax' => null,
             'capacityMax' => 100,
             'town' => null,
             'cantonCode' => null,
@@ -269,6 +271,7 @@ final class ProfileCompletenessTest extends TestCase
             'website' => null,
             'contactPerson' => null,
             'instagram' => null,
+            'contactSalutation' => null,
             'priceLevel' => null,
             'capacityStanding' => null,
             'party' => null,
@@ -297,6 +300,8 @@ final class ProfileCompletenessTest extends TestCase
             'externalCatererFeeRappen' => null,
             'legalName' => null,
             'billingAddress' => null,
+            'teamNote' => null,
+            'hostsPhoto' => null,
             'offerFrom' => null,
             'offerUntil' => null,
             'videoUrl' => null,

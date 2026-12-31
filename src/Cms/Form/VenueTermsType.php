@@ -10,6 +10,7 @@ use App\Venues\ValueObject\VenueKind;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -38,6 +39,12 @@ final class VenueTermsType extends VenueCardType
             'placeholder' => 'terms.placeholder.main_kind',
             'help' => 'terms.help.main_kind',
         ]);
+
+        $texts = $builder->create('texts', FormType::class, ['label' => false]);
+        foreach (array_keys($options['venue']->translations) as $locale) {
+            $texts->add((string) $locale, VenueLocaleTermsType::class, ['label' => false]);
+        }
+        $builder->add($texts);
 
         $byGroup = $this->termOptions->byGroup();
         foreach (VenueTermsData::GROUPS as $group) {

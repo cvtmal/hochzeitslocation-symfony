@@ -1,0 +1,15 @@
+{# The invitation mail (#95). Variables: name, kind (value of InvitationKind), token, expiresAt. #}
+{% extends 'emails/layout.html.twig' %}
+{% import 'emails/_blocks.html.twig' as blocks %}
+
+{% block preheader %}{{ 'mail.preheader'|trans({}, 'contributions') }}{% endblock %}
+
+{% block content %}
+{{ blocks.greeting('mail.greeting'|trans({name: name|split(' ')|first}, 'contributions')) }}
+{{ blocks.p(('mail.intro.' ~ kind)|trans({}, 'contributions')) }}
+{{ blocks.p('mail.next'|trans({}, 'contributions')) }}
+{{ blocks.button('mail.button'|trans({}, 'contributions'), url('invitation', {token: token})) }}
+{{ blocks.rule() }}
+{{ blocks.note('mail.validity'|trans({date: expiresAt|swiss_date}, 'contributions')) }}
+{{ blocks.note('mail.personal'|trans({}, 'contributions')) }}
+{% endblock %}

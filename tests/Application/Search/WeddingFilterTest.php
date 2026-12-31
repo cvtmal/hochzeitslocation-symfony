@@ -192,7 +192,7 @@ final class WeddingFilterTest extends WebTestCase
         $crawler = $this->get('/locations');
 
         self::assertSame(
-            ['Wo möchtest du feiern?', 'Anzahl Gäste', 'Umgebung', 'Preisniveau', 'Trauung', 'Feier und Ausstattung', 'Ernährung'],
+            ['Wo möchtest du feiern?', 'Umgebung', 'Anzahl Gäste', 'Preisniveau', 'Trauung', 'Feier und Ausstattung', 'Ernährung'],
             $this->legends($crawler->filter('#filter-more')),
         );
         self::assertCount(1, $crawler->filter('#filter-more-form > details > .filter-more__section')->last()->filter('#filter-more-q'));

@@ -134,7 +134,7 @@ final class CardPartialTest extends KernelTestCase
 
     public function test_a_recommended_venue_carries_its_badge_after_premium(): void
     {
-        foreach ([[Package::Premium, true, ['Premium', 'Von Profis empfohlen']], [Package::Free, true, ['Von Profis empfohlen']], [Package::Premium, false, ['Premium']], [Package::Free, false, []]] as [$package, $recommended, $expected]) {
+        foreach ([[Package::Premium, true, ['Premium', 'Profi-Empfehlung']], [Package::Free, true, ['Profi-Empfehlung']], [Package::Premium, false, ['Premium']], [Package::Free, false, []]] as [$package, $recommended, $expected]) {
             foreach ($this->bothCards($this->card(package: $package, expertRecommended: $recommended)) as $template => $html) {
                 $card = new Crawler($html);
                 self::assertSame($expected, $card->filter('.card__title > .card__badges > .badge')->each(static fn (Crawler $badge): string => $badge->text()), $template);

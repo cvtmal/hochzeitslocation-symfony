@@ -10,12 +10,13 @@ use App\Factory\VenuePhotoTranslationFactory;
 use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Geo\ValueObject\Canton;
+use App\Search\ReadModel\HomeTilePhotosQuery;
 use App\Search\ReadModel\KnownTermsQuery;
 use App\Search\ReadModel\ListingCard;
 use App\Search\ReadModel\ListingQuery;
 use App\Search\ReadModel\SearchCriteria;
-use App\Search\ValueObject\GuestBand;
 use App\Shared\ReadModel\ContentBlocks;
+use App\Shared\Translation\EnabledLocale;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Cms\ResetsContentBlocks;
 use App\Tests\Support\Search\LandingFixtures;
@@ -243,21 +244,21 @@ final class HomePageTest extends WebTestCase
         self::assertSame('/vierwaldstaettersee', $this->client->getRequest()->getPathInfo());
     }
 
-    public function test_a_kind_and_guests_reach_the_listing_criteria(): void
+    public function test_a_kind_reaches_the_listing_criteria(): void
     {
         foreach ($this->inCanton(Canton::ZH, 5) as $venue) {
             VenueTermFactory::new()->term(TermGroup::Kind, 'castle')->create(['venue' => $venue]);
         }
 
         $this->client->followRedirects();
-        $this->client->submit($this->get('/')->filter('form.home-search')->form(), ['wo' => '', 'kind' => 'castle', 'guests' => '100']);
+        $this->client->submit($this->get('/')->filter('form.home-search')->form(), ['wo' => '', 'kind' => 'castle']);
 
         self::assertResponseIsSuccessful();
         self::assertSame('/locations', $this->client->getRequest()->getPathInfo());
         $terms = self::getContainer()->get(KnownTermsQuery::class);
         self::assertInstanceOf(KnownTermsQuery::class, $terms);
         $criteria = SearchCriteria::fromQuery($this->client->getRequest()->query, $terms->all());
-        self::assertSame(GuestBand::UpTo100, $criteria->guests);
+        self::assertNull($criteria->guests);
         self::assertSame(['kind' => ['castle']], $criteria->terms);
     }
 
@@ -310,15 +311,12 @@ final class HomePageTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.home-search input[name="kind"][value=""][checked]'));
     }
 
-    public function test_the_guests_panel_offers_all_and_the_four_bands(): void
+    public function test_the_search_has_no_guest_count(): void
     {
-        $options = $this->get('/')->filter('.home-search details input[type="radio"][name="guests"]');
+        $crawler = $this->get('/');
 
-        self::assertSame(['', '50', '100', '150', '151'], $options->each(static fn (Crawler $option): string => (string) $option->attr('value')));
-        self::assertSame(
-            ['Alle Gästezahlen', 'bis 50 Gäste', 'bis 100 Gäste', 'bis 150 Gäste', 'über 150 Gäste'],
-            $options->each(static fn (Crawler $option): string => $option->closest('label')?->text() ?? ''),
-        );
+        self::assertCount(0, $crawler->filter('.home-search [name="guests"]'), 'The guest count stands in the filter dialog only.');
+        self::assertSame(['Art'], $crawler->filter('.home-search details.home-search__pick > summary .home-search__label')->each(static fn (Crawler $label): string => $label->text()), 'The kind is the one panel beside "Wo".');
     }
 
     public function test_the_header_row_links_the_quick_filters_and_the_listings_dialog(): void
@@ -384,6 +382,25 @@ final class HomePageTest extends WebTestCase
         );
     }
 
+    public function test_a_configured_kind_tile_shows_its_photo_and_the_others_their_illustration(): void
+    {
+        [$venue] = $this->inCanton(Canton::ZH, 1);
+        $photo = VenuePhotoFactory::createOne(['venue' => $venue, 'originalPath' => 'cms/7/tile-castle.jpg']);
+        $this->flush();
+        $this->configureTilePhotos(['castle' => 'tile-castle', 'ship' => 'gone']);
+
+        $crawler = $this->get('/');
+
+        $tiles = $crawler->filter('#home-row-kinds .card--tile');
+        self::assertCount(13, $tiles);
+        $castle = $tiles->eq(3);
+        self::assertSame('Schloss', $castle->filter('.card__title')->text());
+        self::assertSame(['image/avif', 'image/webp'], $castle->filter('source')->extract(['type']));
+        self::assertSame([['/media/'.$venue->number().'/'.$photo->id().'-360.jpg', '', 'lazy']], $castle->filter('img')->extract(['src', 'alt', 'loading']));
+        self::assertCount(12, $tiles->filter('img[src*="/images/kinds/"]'));
+        self::assertCount(6, $crawler->filter('.home-settings .card--tile img[src*="/images/settings/"]'));
+    }
+
     public function test_spotlight_shows_the_head_of_the_listing_with_one_photo_each(): void
     {
         $venues = $this->inCanton(Canton::ZH, 4);
@@ -407,6 +424,22 @@ final class HomePageTest extends WebTestCase
         self::assertCount(3, $crawler->filter('.home-spotlight h3.card__title'));
         self::assertCount(3, $crawler->filter('.home-spotlight [data-merken]'));
         self::assertCount(0, $crawler->filter('.home-spotlight img[loading="eager"]'));
+    }
+
+    public function test_spotlight_links_once_to_the_premium_view_of_the_map_and_the_page_loads_no_google_maps(): void
+    {
+        $this->inCanton(Canton::ZH, 1);
+        $this->flush();
+
+        $crawler = $this->get('/');
+        $html = (string) $crawler->html();
+
+        $links = $crawler->filter('main a[href="/in-meiner-naehe?package=premium"]');
+        self::assertCount(1, $links);
+        self::assertCount(1, $crawler->filter('.home-spotlight a[href="/in-meiner-naehe?package=premium"]'));
+        self::assertSame('Premium-Locations auf der Karte', $links->text());
+        self::assertStringNotContainsString('maps.googleapis.com', $html);
+        self::assertStringNotContainsString('data-near-me-map', $html);
     }
 
     public function test_the_first_rows_first_photo_is_the_lcp_image_and_its_second_is_eager(): void
@@ -489,6 +522,7 @@ final class HomePageTest extends WebTestCase
                 ['Tessin', '/tessin'],
                 ['Vierwaldstättersee', '/vierwaldstaettersee'],
                 ['Wallis', '/wallis'],
+                ['Zentralschweiz', '/zentralschweiz'],
                 ['Zürich', '/zuerich'],
             ],
             $crawler->filter('#regionen a')->each(static fn (Crawler $chip): array => [$chip->text(), (string) $chip->attr('href')]),
@@ -516,7 +550,7 @@ final class HomePageTest extends WebTestCase
 
         $crawler = $this->get('/');
 
-        self::assertCount(10, $crawler->filter('#regionen a'));
+        self::assertCount(11, $crawler->filter('#regionen a'));
         self::assertCount(11, $crawler->filter('.home-search input[name="kind"]'));
     }
 
@@ -554,6 +588,8 @@ final class HomePageTest extends WebTestCase
             $this->photos($venue, 1);
         }
         $this->flush();
+        // The tiles' photos (#94) cost one query more once services.yaml has an entry.
+        $this->configureTilePhotos([]);
         $holder = self::getContainer()->get('doctrine.debug_data_holder');
         self::assertInstanceOf(BacktraceDebugDataHolder::class, $holder);
 
@@ -582,6 +618,18 @@ final class HomePageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.home-hero__media'));
         self::assertCount(0, $crawler->filter('.home-hero img'));
         self::assertStringContainsString('/'.$photoId.'-', (string) $crawler->filter('meta[property="og:image"]')->attr('content'));
+    }
+
+    /**
+     * Before the first request: a service that exists cannot be replaced.
+     *
+     * @param array<string, string> $hashes
+     */
+    private function configureTilePhotos(array $hashes): void
+    {
+        $locale = self::getContainer()->get(EnabledLocale::class);
+        self::assertInstanceOf(EnabledLocale::class, $locale);
+        self::getContainer()->set(HomeTilePhotosQuery::class, new HomeTilePhotosQuery($this->connection, $locale, $hashes));
     }
 
     private function photos(Venue $venue, int $count): void

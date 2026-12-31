@@ -18,6 +18,14 @@
         background: var(--a-hover);
         color: var(--a-ink);
     }
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.btn[data-tick-values] + .choice-list {
+    margin-top: var(--a-space-2);
 }
 
 .btn--primary {

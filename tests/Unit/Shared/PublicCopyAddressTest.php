@@ -16,7 +16,7 @@ use Symfony\Component\Yaml\Yaml;
  */
 final class PublicCopyAddressTest extends TestCase
 {
-    private const array CATALOGUES = ['messages', 'search', 'venues', 'favorites', 'inquiries', 'portal', 'seo', 'shared', 'stats', 'validators', 'styleguide', 'geo', 'media'];
+    private const array CATALOGUES = ['messages', 'search', 'venues', 'favorites', 'inquiries', 'portal', 'seo', 'shared', 'stats', 'validators', 'styleguide', 'geo', 'media', 'contributions'];
 
     private const array REFUSED = [
         '/\b(Sie|Ihr|Ihre|Ihrem|Ihren|Ihrer|Ihres|Ihnen)\b/u',
@@ -30,7 +30,7 @@ final class PublicCopyAddressTest extends TestCase
     ];
 
     /** Not `templates/admin/crm/email`: staff write those mails. */
-    private const array MAIL_TEMPLATE_DIRS = ['templates/emails', 'templates/inquiries/email', 'templates/portal/email'];
+    private const array MAIL_TEMPLATE_DIRS = ['templates/emails', 'templates/inquiries/email', 'templates/portal/email', 'templates/contributions/email'];
 
     public function test_catalogues_for_couples_and_managers_use_du_and_swiss_spelling(): void
     {

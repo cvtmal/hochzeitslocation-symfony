@@ -23,18 +23,7 @@
     }) }}
 
     <noscript>
-        {{ form_start(form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
-            {% embed 'admin/components/_card.html.twig' with {title: 'onboarding.photos.fallback_title'|trans({}, 'portal'), id: 'wizard-photo-title', upload_form: form, count: photos|length} only %}
-                {% block body %}
-                    <p class="muted">{{ 'onboarding.photos.count'|trans({count: count}, 'portal') }}</p>
-                    {{ form_errors(upload_form) }}
-                    {{ form_row(upload_form.file) }}
-                {% endblock %}
-                {% block foot %}
-                    {{ include('admin/components/_button.html.twig', {label: 'onboarding.photos.fallback_submit'|trans({}, 'portal'), type: 'submit'}, with_context = false) }}
-                {% endblock %}
-            {% endembed %}
-        {{ form_end(form) }}
+        {{ include('portal/entry/_upload_form.html.twig', {upload_form: form, count: photos|length}, with_context = false) }}
     </noscript>
 
     <p class="page-header__actions">{% if back_href %}{{ include('admin/components/_button.html.twig', {label: 'onboarding.back'|trans({}, 'portal'), href: back_href}, with_context = false) }}{% endif %}{{ include('admin/components/_button.html.twig', {

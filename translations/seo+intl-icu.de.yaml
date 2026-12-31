@@ -67,6 +67,33 @@ venue:
     title_generic: '{name} – Hochzeitslocation'
     title_name: '{name}'
     canton_area: '{canton_code, select, li {} other {Kanton }}{canton}'
+    # The meta description of a venue without a stored one (#89, R-62), see Seo\VenueDescription:
+    # «{Name} in {Ort}: {Art} {Lage} für bis zu {Gäste} Gäste, mit {Besonderheiten}. {Abschluss}»
+    # {facts} is Art (venues: term.kind_singular), Lage (lake, region or venues: term.setting_locative) and guests.
+    description:
+        sentence: '{venue}: {facts}.'
+        sentence_highlights: '{venue}: {facts}, {highlights}.'
+        town: 'in {town}'
+        canton: '{canton_code, select, li {in} other {im Kanton}} {canton}'
+        kind: Hochzeitslocation
+        lake: 'am {name}'
+        # By region slug; a region that is no lake and has no phrase here gives way to the main Lage.
+        region:
+            am-rhein: am Rhein
+            emmental: im Emmental
+            zuercher-oberland: im Zürcher Oberland
+            seeland: im Seeland
+            rheintal: im Rheintal
+            fricktal: im Fricktal
+        guests: 'für bis zu {guests} Gäste'
+        highlight_one: 'mit {first}'
+        highlight_two: 'mit {first} und {second}'
+        highlight:
+            free_ceremony: freier Trauung
+            outdoors: Platz im Freien
+            overnight: Übernachtung
+            garden: Garten
+        closing: Jetzt Fotos ansehen und anfragen.
     price_range:
         menu: 'Menü ab CHF {amount} pro Person'
         room_rent: 'Saalmiete CHF {from}–{to}'

@@ -204,6 +204,24 @@
                     "description": "Fewest guests (1–50000); at most max.",
                     "maximum": 50000
                 },
+                "ideal_min": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 50000,
+                    "description": "Ideal für, from (1–50000); at least min. Comes with ideal_max. Missing = no change for an existing venue; null for both = none."
+                },
+                "ideal_max": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 50000,
+                    "description": "Ideal für, to (1–50000); at least ideal_min, at most max. Comes with ideal_min; see there for missing and null."
+                },
                 "max": {
                     "type": "integer",
                     "minimum": 1,
@@ -363,6 +381,24 @@
                     "description": "Website, starting with http:// or https:// (≤ 500).",
                     "maxLength": 500,
                     "pattern": "^https?://"
+                },
+                "salutation": {
+                    "enum": [
+                        "ms",
+                        "mr",
+                        null
+                    ],
+                    "description": "Salutation of the contact person: ms (Frau) or mr (Herr). Internal. Missing = no change for an existing venue; null = none."
+                },
+                "hosts_photo": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "minLength": 1,
+                    "description": "The one photo of the hosts: file name in the hosts folder (jpg, jpeg, png or webp). Missing = no change for an existing venue; null = none.",
+                    "maxLength": 255,
+                    "pattern": "^[^/\\\\.][^/\\\\]*\\.([jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP])$"
                 },
                 "contact_person": {
                     "type": "string",
@@ -558,7 +594,8 @@
                             "wifi",
                             "air_conditioning",
                             "stage",
-                            "cloakroom"
+                            "cloakroom",
+                            "own_kitchen"
                         ]
                     }
                 },
@@ -648,7 +685,15 @@
                             "wedding_cake",
                             "buffet",
                             "grill",
-                            "drinks_flat_rate"
+                            "drinks_flat_rate",
+                            "lactose_free",
+                            "organic",
+                            "diabetic",
+                            "no_pork",
+                            "regional_seasonal",
+                            "flying_dinner",
+                            "midnight_snack",
+                            "next_day_brunch"
                         ]
                     }
                 },
@@ -777,6 +822,24 @@
                         "minLength": 1,
                         "description": "Parking information (≤ 250).",
                         "maxLength": 250
+                    },
+                    "custom_kind": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 1,
+                        "description": "The venue's own name for its kind (≤ 60), only with main_kind special. Missing = no change for an existing venue; null = none.",
+                        "maxLength": 60
+                    },
+                    "languages_other": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 1,
+                        "description": "Languages of the team beside terms.language, verbatim (≤ 120). Missing = no change for an existing venue; null = none.",
+                        "maxLength": 120
                     },
                     "ambience": {
                         "type": "string",
@@ -1054,7 +1117,8 @@
                             "officiant",
                             "dj",
                             "musicians",
-                            "wedding_planner"
+                            "wedding_planner",
+                            "furniture"
                         ],
                         "type": "string",
                         "description": "Kind of service."

@@ -11,7 +11,7 @@ use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * RegionMatcher against the 37 seeded regions (#60) and the real towns dataset.
+ * RegionMatcher against the 38 seeded regions (#60) and the real towns dataset.
  */
 final class RegionMatcherTest extends KernelTestCase
 {
@@ -33,7 +33,7 @@ final class RegionMatcherTest extends KernelTestCase
     {
         $matches = $this->bySlug($this->matcher->forPlace('lu', $this->townId('6010', 'Kriens'), null, null));
 
-        self::assertSame(['luzern', 'vierwaldstaettersee'], array_keys($matches));
+        self::assertSame(['luzern', 'vierwaldstaettersee', 'zentralschweiz'], array_keys($matches));
         self::assertSame(RegionRulePart::CantonList, $matches['luzern']->part);
         self::assertNull($matches['luzern']->distanceKm);
         self::assertSame(RegionRulePart::Circle, $matches['vierwaldstaettersee']->part);
@@ -42,6 +42,9 @@ final class RegionMatcherTest extends KernelTestCase
         self::assertLessThan(2.4, $matches['vierwaldstaettersee']->distanceKm);
         self::assertTrue($matches['vierwaldstaettersee']->isLake);
         self::assertFalse($matches['luzern']->isLake);
+        self::assertSame(RegionRulePart::CantonList, $matches['zentralschweiz']->part);
+        self::assertNull($matches['zentralschweiz']->distanceKm);
+        self::assertFalse($matches['zentralschweiz']->isLake);
     }
 
     public function test_a_canton_alone(): void

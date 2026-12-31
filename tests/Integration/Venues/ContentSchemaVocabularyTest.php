@@ -8,6 +8,7 @@ use App\Geo\ValueObject\Canton;
 use App\Venues\ContentFormat;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
@@ -37,6 +38,7 @@ final class ContentSchemaVocabularyTest extends KernelTestCase
         yield 'main kind' => ['properties.main_kind.enum', VenueKind::class];
         yield 'status' => ['properties.status.enum', VenueStatus::class];
         yield 'catering' => ['properties.catering.enum', Catering::class];
+        yield 'contact salutation' => ['properties.contact.properties.salutation.enum', ContactSalutation::class];
         yield 'seating' => ['properties.rooms.items.properties.seating.propertyNames.enum', Seating::class];
         yield 'price level' => ['properties.price_level.enum', PriceLevel::class];
         yield 'party' => ['properties.party.properties.allowed.enum', PartyAllowed::class];

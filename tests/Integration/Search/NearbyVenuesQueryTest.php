@@ -140,6 +140,21 @@ final class NearbyVenuesQueryTest extends KernelTestCase
         }
     }
 
+    public function test_premium_only_leaves_the_other_packages_out(): void
+    {
+        $numbers = [];
+        foreach ([Package::Premium, Package::Standard, Package::Free] as $package) {
+            $venue = VenueFactory::new()->package($package)->create(['name' => 'Paket '.$package->value, 'lat' => self::LAT, 'lng' => self::LNG]);
+            VenueTranslationFactory::createOne(['venue' => $venue]);
+            $numbers[$package->value] = $venue->number();
+        }
+
+        self::assertSame([$numbers['premium']], self::numbers($this->query()->within($this->centre(), 'de', true)));
+        self::assertSame([$numbers['premium']], self::numbers($this->query()->all('de', true)));
+        self::assertSame(self::sorted(array_values($numbers)), self::numbers($this->query()->within($this->centre(), 'de')));
+        self::assertSame(self::sorted(array_values($numbers)), self::numbers($this->query()->all('de')));
+    }
+
     public function test_a_photo_without_variants_gives_no_picture(): void
     {
         $venue = $this->venue('Ohne Varianten', self::LAT);
@@ -173,6 +188,16 @@ final class NearbyVenuesQueryTest extends KernelTestCase
         VenueTranslationFactory::createOne(['venue' => $venue]);
 
         return $venue;
+    }
+
+    /**
+     * @param list<NearbyVenue> $venues
+     *
+     * @return list<int>
+     */
+    private static function numbers(array $venues): array
+    {
+        return self::sorted(array_map(static fn (NearbyVenue $venue): int => $venue->number, $venues));
     }
 
     /**

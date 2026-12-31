@@ -23,12 +23,12 @@ final class TaxonomyTermsTest extends KernelTestCase
         'setting' => 6,
         'kind' => 13,
         'style' => 9,
-        'infrastructure' => 4,
+        'infrastructure' => 5,
         'technology' => 4,
         'surroundings' => 4,
         'ceremony' => 7,
         'amenity' => 14,
-        'dining' => 11,
+        'dining' => 19,
         'usage' => 3,
         'language' => 5,
         'table_shape' => 3,
@@ -47,7 +47,7 @@ final class TaxonomyTermsTest extends KernelTestCase
 
     public function test_every_group_has_its_terms_at_positions_one_to_n(): void
     {
-        self::assertSame(91, (int) $this->connection->fetchOne('SELECT count(*) FROM taxonomy_terms'));
+        self::assertSame(100, (int) $this->connection->fetchOne('SELECT count(*) FROM taxonomy_terms'));
         self::assertSame(array_map(static fn (TermGroup $group): string => $group->value, TermGroup::cases()), array_keys(self::COUNTS));
 
         foreach (self::COUNTS as $group => $count) {
@@ -78,6 +78,15 @@ final class TaxonomyTermsTest extends KernelTestCase
         $catalogue = Yaml::parseFile(self::CATALOGUE);
         self::assertIsArray($catalogue);
         self::assertIsArray($catalogue['term']);
+        // Other forms of two groups (#89), not groups of their own: the same codes, each with a text.
+        foreach (['kind_singular' => 'kind', 'setting_locative' => 'setting'] as $form => $group) {
+            $forms = $catalogue['term'][$form];
+            self::assertIsArray($forms);
+            self::assertIsArray($catalogue['term'][$group]);
+            self::assertSame(array_keys($catalogue['term'][$group]), array_keys($forms));
+            self::assertNotContains('', array_map(static fn (mixed $text): string => trim((string) $text), $forms));
+            unset($catalogue['term'][$form]);
+        }
         $labels = [];
         foreach ($catalogue['term'] as $group => $terms) {
             self::assertIsArray($terms);

@@ -97,7 +97,7 @@ final class ReportPlaceGapsCommandTest extends KernelTestCase
         self::assertSame([(float) $row['town_lat'], (float) $row['town_lng']], [(float) $row['lat'], (float) $row['lng']]);
         self::assertTrue((bool) $row['coordinates_from_town']);
         self::assertNotNull($row['cms_edited_at'], 'a fill is a CMS save');
-        self::assertSame(['luzern', 'vierwaldstaettersee'], $this->regionSlugs($number));
+        self::assertSame(['luzern', 'vierwaldstaettersee', 'zentralschweiz'], $this->regionSlugs($number));
         self::assertSame(
             [['actor_type' => 'console', 'command' => RelocateVenue::class, 'changes' => ['changed' => ['lat', 'lng'], 'town_centre' => true]]],
             $this->auditRows($number),

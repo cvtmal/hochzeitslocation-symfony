@@ -8,8 +8,8 @@ use App\Shared\Messenger\AuditableCommand;
 use App\Shared\Messenger\AuditSubject;
 
 /**
- * The manager's card "Maximale Gästezahl" (#44, POR-8): the maximum alone. The minimum stays
- * with staff, ChangeVenueBasics sets both.
+ * The manager's capacity card (#44, POR-8; all four numbers since #90): minimum, ideal range and maximum, the same
+ * columns as staff's ChangeVenueBasics.
  */
 final readonly class ChangeVenueCapacity implements AuditableCommand
 {
@@ -20,6 +20,9 @@ final readonly class ChangeVenueCapacity implements AuditableCommand
         public int $venueNumber,
         public string $loadedAt,
         public array $changedFields,
+        public ?int $capacityMin,
+        public ?int $capacityIdealMin,
+        public ?int $capacityIdealMax,
         public int $capacityMax,
     ) {
     }

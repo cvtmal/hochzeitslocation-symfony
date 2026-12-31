@@ -11,9 +11,11 @@
 {% set breadcrumb = landing_page_breadcrumb(page, related.breadcrumb) %}
 {% set heading = landing_page_heading(page) %}
 {#- A region's own illustration beside the head (assets/images/regions/<region slug>.webp, 800 and -400): only the
-    region's own page, not its combinations with a kind. A region without a file has no picture. -#}
+    region's own page, not its combinations with a kind. A region without a file has no picture; Zentralschweiz borrows the
+    one of Vierwaldstättersee until it has its own. -#}
 {% set illustrated = ['aarau', 'aargau', 'am-rhein', 'appenzell', 'basel', 'baselland', 'bern', 'bodensee', 'chur', 'emmental', 'fricktal', 'graubuenden', 'hallwilersee', 'interlaken', 'lago-maggiore', 'liechtenstein', 'luzern', 'murtensee', 'ostschweiz', 'rapperswil', 'rheintal', 'schaffhausen', 'schwyz', 'seeland', 'sempachersee', 'solothurn', 'st-gallen', 'tessin', 'thun', 'thurgau', 'vierwaldstaettersee', 'wallis', 'winterthur', 'zuercher-oberland', 'zuerich', 'zuerichsee', 'zug'] %}
-{% set illustration = page.type.value == 'region' and page.regionSlug in illustrated ? page.regionSlug : null %}
+{% set picture_slug = page.regionSlug == 'zentralschweiz' ? 'vierwaldstaettersee' : page.regionSlug %}
+{% set illustration = page.type.value == 'region' and picture_slug in illustrated ? picture_slug : null %}
 {% set share_photo = listing.cards[0].photos[0] ?? null %}
 {% set share_picture = share_photo ? card_picture(share_photo, listing.cards[0].name) : null %}
 
@@ -50,9 +52,9 @@
                 <p class="landing-hero__adjust">{% include 'components/_button.html.twig' with {label: 'landing.adjust'|trans({}, 'search'), href: path('listing', page.selection), variant: 'outline', icon: 'sliders-horizontal'} only %}</p>
             </div>
             {#- The page's own areas, then the area it belongs to and its neighbours, as chips: the way to narrow or widen
-                the place without leaving the landing pages. The kind pages stay in "Verwandte Seiten": they cover the
-                whole country, not this region. -#}
-            {%- set areas = related.children|merge(related.parent ? [related.parent] : [])|merge(related.siblings) %}
+                the place without leaving the landing pages. The kind pages and the combinations (a region's child too) stay in
+                "Verwandte Seiten": they are no areas. -#}
+            {%- set areas = related.children|merge(related.parent ? [related.parent] : [])|merge(related.siblings)|filter(area => area.type.value == 'region') %}
             {%- if page.type.value == 'region' and areas is not empty %}
             <nav class="landing-hero__areas" aria-label="{{ 'landing.areas_label'|trans({}, 'search') }}">
                 <ul class="filter-bar__list">
@@ -75,7 +77,7 @@
             {%- endif %}
             </div>
             {%- if illustration %}
-            <img class="landing-hero__picture" src="{{ asset('images/regions/' ~ illustration ~ '.webp') }}" srcset="{{ asset('images/regions/' ~ illustration ~ '-400.webp') }} 400w, {{ asset('images/regions/' ~ illustration ~ '.webp') }} 800w" sizes="(min-width: 1024px) 26rem, (min-width: 768px) 40vw, 13rem" alt="" width="800" height="800" decoding="async">
+            <img class="landing-hero__picture" src="{{ asset('images/regions/' ~ illustration ~ '.webp') }}" srcset="{{ asset('images/regions/' ~ illustration ~ '-400.webp') }} 400w, {{ asset('images/regions/' ~ illustration ~ '.webp') }} 800w" sizes="(min-width: 768px) min(34vw, 21rem), 5rem" alt="" width="800" height="800" decoding="async">
             {%- endif %}
         </div>
     </section>

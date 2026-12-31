@@ -1,0 +1,55 @@
+{#
+    One step (#98). Variables: invitation, step (Questionnaire\Step), number, total, form, venues (labels for the
+    location field), token and files (list of ReadModel\FileDetail) for a step that takes files. «Weiter» stands
+    first, so that Enter in a text field goes forwards; CSS puts it on the right. The buttons of the files stand before
+    it, so such a step opens with a hidden «Weiter».
+#}
+{% extends 'contributions/questionnaire/_layout.html.twig' %}
+
+{% set progress = 'questionnaire.progress'|trans({step: number, total: total, title: step.title|trans}, 'contributions') %}
+
+{% block page_title %}{{ progress }}{% endblock %}
+
+{% block card %}
+    {% set texts = 'questionnaire.' ~ invitation.kind.value ~ '.' %}
+    {% set is_last = number == total %}
+    <p class="questionnaire__eyebrow">{{ progress }}</p>
+    <progress class="questionnaire__progress" value="{{ number }}" max="{{ total }}" aria-label="{{ 'questionnaire.progress_label'|trans({}, 'contributions') }}"></progress>
+    <h1 class="questionnaire__title">{{ step.heading|trans }}</h1>
+    <p>{{ step.intro|trans }}</p>
+    {% if step.fields|filter(field => field.required is not null)|length > 0 %}<p class="questionnaire__note">{{ 'questionnaire.required_hint'|trans({}, 'contributions') }}</p>{% endif %}
+    {% if not form.vars.valid %}
+        <div class="inquiry-form__summary" role="alert">
+            {{ icon('info') }}
+            <div>
+                {% for error in form.vars.errors %}<p>{{ error.message }}</p>{% else %}<p>{{ 'questionnaire.error.summary'|trans({}, 'contributions') }}</p>{% endfor %}
+            </div>
+        </div>
+    {% endif %}
+    {% set forward = (is_last ? texts ~ 'submit' : 'questionnaire.continue')|trans({}, 'contributions') %}
+    {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+        {% if step.fileField %}
+            {% do form.upload.setRendered() %}
+            {% do form.remove.setRendered() %}
+            <button class="visually-hidden" type="submit" tabindex="-1" aria-hidden="true">{{ forward }}</button>
+        {% endif %}
+        {{ include(step.template) }}
+        {% if is_last %}
+            <p class="questionnaire__box"><strong>{{ (texts ~ 'next.title')|trans({}, 'contributions') }}</strong> {{ (texts ~ 'next.text')|trans({}, 'contributions') }}</p>
+        {% endif %}
+        <div class="questionnaire__actions">
+            {{ include('components/_button.html.twig', {label: forward, type: 'submit', size: 'lg'}, with_context = false) }}
+            {% if form.back is defined %}
+                {% do form.back.setRendered() %}
+                {{ include('components/_button.html.twig', {label: 'questionnaire.back'|trans({}, 'contributions'), type: 'submit', size: 'lg', variant: 'outline', attributes: {name: form.back.vars.full_name, value: '1'}}, with_context = false) }}
+            {% endif %}
+        </div>
+        {{ form_rest(form) }}
+    {{ form_end(form) }}
+    <p class="questionnaire__note">{{ 'questionnaire.saved'|trans({}, 'contributions') }}</p>
+    {% if number == 1 %}
+        <p class="questionnaire__note">{{ 'questionnaire.privacy'|trans({}, 'contributions') }} <a href="{{ path('datenschutz') }}">{{ 'questionnaire.privacy_link'|trans({}, 'contributions') }}</a>.</p>
+    {% endif %}
+{% endblock %}
+
+{% block scripts %}{% if step.fileField %}<script type="module" src="{{ asset('js/questionnaire-photos.js') }}"></script>{% endif %}{% endblock %}

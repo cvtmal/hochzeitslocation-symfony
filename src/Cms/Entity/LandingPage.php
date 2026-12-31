@@ -14,7 +14,7 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * A landing page (#66) at its short URL: a region's page, a kind or modifier page (a stored
  * search of `/locations`) or a combination of both. `parent` builds the breadcrumb. The
- * texts are optional; a page without them shows fallbacks built from its name. The 52 pages
+ * texts are optional; a page without them shows fallbacks built from its name. The 53 pages
  * of «Seitenstruktur» are seeded by the migration.
  *
  * The database also checks the slug's form (one inner slash at most), that the type fits

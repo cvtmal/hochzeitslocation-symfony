@@ -93,7 +93,7 @@ class VenueRepository extends ServiceEntityRepository
     }
 
     /**
-     * The originals (photo original_path, document path, relative to MEDIA_ROOT) of this
+     * The originals (photo original_path, document path, hosts' photo, relative to MEDIA_ROOT) of this
      * venue that no other venue's row uses, so deleting the venue may delete these files
      * and no others. Demo venues share their originals.
      *
@@ -111,6 +111,10 @@ class VenueRepository extends ServiceEntityRepository
                 SELECT d.path FROM venue_documents d
                 WHERE d.venue_id = :venue
                     AND NOT EXISTS (SELECT 1 FROM venue_documents o WHERE o.path = d.path AND o.venue_id <> :venue)
+                UNION
+                SELECT v.hosts_photo_original FROM venues v
+                WHERE v.id = :venue AND v.hosts_photo_original IS NOT NULL
+                    AND NOT EXISTS (SELECT 1 FROM venues o WHERE o.hosts_photo_original = v.hosts_photo_original AND o.id <> :venue)
                 ORDER BY 1
                 SQL,
             ['venue' => $venue->id()],

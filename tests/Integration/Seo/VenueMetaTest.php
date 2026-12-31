@@ -116,7 +116,7 @@ final class VenueMetaTest extends KernelTestCase
         return $meta->for(new VenueFacts(
             $name,
             'https://example.ch/location/schloss-au',
-            "Ein Schloss.\nMit Park.",
+            'Ein Schloss. Mit Park.',
             100,
             null,
             null,

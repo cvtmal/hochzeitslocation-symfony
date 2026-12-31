@@ -6,6 +6,7 @@ namespace App\Venues\Command;
 
 use App\Shared\Messenger\AuditableCommand;
 use App\Shared\Messenger\AuditSubject;
+use App\Venues\ValueObject\ContactSalutation;
 
 /**
  * The CMS card "Kontakt" (#24). The audit summary names the changed fields only: contact
@@ -26,6 +27,7 @@ final readonly class ChangeVenueContact implements AuditableCommand
         public ?string $website,
         public ?string $contactPerson,
         public ?string $instagram,
+        public ?ContactSalutation $salutation,
     ) {
     }
 

@@ -39,6 +39,7 @@ final class VenueRegionTriggersTest extends KernelTestCase
             [
                 'luzern' => ['source' => 'rule', 'primary' => true, 'locked' => false],
                 'vierwaldstaettersee' => ['source' => 'rule', 'primary' => false, 'locked' => false],
+                'zentralschweiz' => ['source' => 'rule', 'primary' => false, 'locked' => false],
             ],
             $this->regionRows($venue->number()),
         );
@@ -70,7 +71,7 @@ final class VenueRegionTriggersTest extends KernelTestCase
         $this->relocate($venue, changed: ['street'], town: '6010 Kriens', street: 'Dorfstrasse 2', useTownCentre: true);
 
         self::assertSame('Dorfstrasse 2', $this->reload($venue)->street());
-        self::assertSame(['luzern', 'vierwaldstaettersee'], $this->regionSlugs($venue->number()));
+        self::assertSame(['luzern', 'vierwaldstaettersee', 'zentralschweiz'], $this->regionSlugs($venue->number()));
         self::assertSame(0, $this->rewrittenRows($venue->number()));
     }
 

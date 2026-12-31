@@ -124,6 +124,30 @@
         height: 1.125rem;
         color: var(--c-accent-strong);
     }
+
+    // The hosts' photo alone, as on a Gratis profile: the heading's own margin is enough.
+    .venue-section__title + & {
+        margin-top: 0;
+    }
+}
+
+// #96's photo of the hosts, round, in place of the icon.
+.venue-contact__photo {
+    flex: none;
+    width: 6rem;
+    height: 6rem;
+    border-radius: 50%;
+    background: var(--c-placeholder-ground);
+
+    picture {
+        display: block;
+        height: 100%;
+    }
+
+    .picture__img {
+        height: 100%;
+        object-fit: cover;
+    }
 }
 
 .venue-phone {

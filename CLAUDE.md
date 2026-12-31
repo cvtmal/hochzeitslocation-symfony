@@ -24,8 +24,9 @@ Never run `composer` or `bin/console` on the host. The host has a different PHP 
 | `make vendor` | `composer install` |
 | `make db-migrate` / `make db-fresh` | Run migrations / drop, recreate and migrate |
 | `make seed` | Load the demo data (Foundry story `main`) into the dev database |
-| `make test` | Prepare `app_test`, build Sass and the islands, run PHPUnit, then Vitest |
-| `make test-short` | Run PHPUnit, stop at the first failure |
+| `make test` | Prepare the test databases, build Sass and the islands, run PHPUnit in 8 parallel processes (`PROCESSES=n` changes that), then Vitest |
+| `make test-parallel ARGS="tests/Application/Cms"` | The same without Vitest, for a part of the suite: one path, or `--filter` |
+| `make test-short` | Run PHPUnit in parallel, stop at the first failure |
 | `make cs-fix` / `make cs-check` | Fix / check coding standards |
 | `make phpstan` | PHPStan level 8 + architecture rules |
 | `make lint` | `cs-check` + `phpstan` + `lint-translations` + `admin-lint` (the CI gate) |
@@ -52,17 +53,19 @@ App: http://localhost:8080 (`/health` returns `{"status":"ok"}`). Mail UI: http:
 | Architecture | `tests/Architecture/*ProbeTest.php` | `PHPUnit\Framework\TestCase` | Proves the phpat rules fire |
 
 - Test classes are `final`; methods are `test_snake_case` (enforced by PHP-CS-Fixer).
-- `make test` creates and migrates the `app_test` database first.
+- **The gate is the CI of the pull request**, which runs the whole suite in 8 parallel jobs. Locally, run only the tests your change touches; nobody runs the whole suite locally before a push.
+- A few classes: `make db-test` once, then `docker compose exec -e XDEBUG_MODE=off php vendor/bin/phpunit <files>`. More: `make test-parallel ARGS="…"`.
+- Each process of the parallel suite has its own database `app_test<n>`, copied from `app_test` at every run, and its own directory `/tmp/app-tests<n>` with cache, share, media and content (`tests/bootstrap.php`). A test that needs a file or folder takes the path from the container's parameters or adds a `uniqid()`, never a fixed path under `var/`.
 - PHPUnit fails on deprecations, notices and warnings coming from `src/`.
 - Factories use Foundry (`zenstruck/foundry`).
 - The phpat rule classes in `tests/Architecture/` run inside `make phpstan`, not PHPUnit.
-- Never run two `phpunit` processes in one lane: `tests/bootstrap.php` deletes `var/cache/test` at start, which wipes the cache of a suite already running.
+- Never start two test runs in one lane: both would use the same databases and empty the same directories.
 
 ## Architecture
 
 Module-first modular monolith: `src/<Module>/<Layer>/`, namespace `App\<Module>\<Layer>`.
 
-- Modules: `Geo`, `Media`, `Venues`, `Search`, `Favorites`, `Inquiries`, `Seo`, `Stats`, the back office's `Admin`, `Cms`, `Crm`, the location managers' `Portal`, plus `Shared` for building blocks.
+- Modules: `Geo`, `Media`, `Venues`, `Search`, `Favorites`, `Inquiries`, `Seo`, `Stats`, the back office's `Admin`, `Cms`, `Crm`, the location managers' `Portal`, `Contributions` (invitations to people from the trade), plus `Shared` for building blocks.
 - Layers inside a module: `Controller`, `Command` (command DTOs), `CommandHandler`, `Entity`, `Repository`, `ReadModel` (DBAL queries returning `final readonly` view objects), `ValueObject`, `Exception`, `Form`, `Console` (console commands), `Twig` (Twig filters and functions), `Mailer` (a module's emails), `EventListener`, `Event` (a module's published events), `Extension` (back-office extension points and their implementations), `Security` (security user, provider, authenticators), `Messenger` (bus middleware).
 - Allowed module dependencies (everything may use `Shared`; `Shared` uses no module):
 
@@ -80,8 +83,9 @@ Module-first modular monolith: `src/<Module>/<Layer>/`, namespace `App\<Module>\
   | Cms | Admin, Venues, Geo, Media, Stats |
   | Crm | Admin, Venues, Geo, Inquiries, Portal |
   | Portal | Admin, Cms, Venues, Geo, Media, Stats |
+  | Contributions | Admin, Cms, Venues, Media |
 
-  No public module depends on `Admin`, `Cms`, `Crm` or `Portal`.
+  No public module depends on `Admin`, `Cms`, `Crm`, `Portal` or `Contributions`.
 
 - Reads: public pages go controller → `ReadModel` (DBAL, `final readonly` view objects), never entities. Writes: controller or console command → command → `command.bus` → handler. There is no query bus.
 - phpat enforces layers, modifiers and module boundaries during `make phpstan` (rules in `tests/Architecture/`). Details: `.claude/rules/php-architecture.md`, `.claude/rules/cqrs.md`, `.claude/rules/read-model.md`.
@@ -128,6 +132,7 @@ Each module's notes live in `.claude/rules/module-<name>.md`, which load by them
 | Cms | `.claude/rules/module-cms.md` | Back-office screens for venues, media, text blocks; the `landing_pages` table and `SaveLandingPage` |  |
 | Crm | `.claude/rules/module-crm.md` | Companies, contacts, deals, tasks, activities |  |
 | Portal | `.claude/rules/module-portal.md` | Manager accounts, `/konto` firewall and session cookie, signed links, venue access, staff account list | any `/konto` route or `security.yaml` edit |
+| Contributions | `.claude/rules/module-contributions.md` | Invitations, their links, mails and back-office screens | any `/einladung` route |
 
 ## Exception conventions
 
@@ -158,7 +163,7 @@ Host ports default to 8080 (nginx), 5432 (Postgres) and 8025 (Mailpit), the main
 
 ## Order of work
 
-`make cs-fix` → `make lint` → `make test`. Every UI cycle also runs the checks in S11 of `docs/rpi-cycles.md`. See `.claude/rules/code-quality.md`.
+`make cs-fix` → `make lint` → the tests your change touches → pull request; its CI decides. Every UI cycle also runs the checks in S11 of `docs/rpi-cycles.md`. See `.claude/rules/code-quality.md`.
 
 <!-- dark-factory:harness:begin -->
 # Hochzeitslocation

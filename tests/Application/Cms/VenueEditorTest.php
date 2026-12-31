@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Application\Cms;
 
 use App\Admin\ValueObject\AdminRole;
+use App\Cms\Form\VenueWeddingData;
 use App\Cms\ValueObject\VenueCard;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\AdminSession;
@@ -141,6 +142,33 @@ final class VenueEditorTest extends WebTestCase
         $crawler = $this->client->request('GET', $this->url($venue));
 
         self::assertStringEndsWith('zuletzt importiert am 12.10.2026', $crawler->filter('.record-header__subtitle')->text());
+    }
+
+    public function test_the_managers_note_stands_first_in_the_aside_as_escaped_text(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = DetailVenues::minimal();
+        $this->connection->executeStatement('UPDATE venues SET team_note = ? WHERE id = ?', ["Bitte <b>zuerst</b> anrufen.\nDanke & Gruss", $venue->id()]);
+
+        $crawler = $this->client->request('GET', $this->url($venue));
+
+        self::assertResponseIsSuccessful();
+        $card = $crawler->filter('section[aria-labelledby="venue-team-note"]');
+        self::assertCount(1, $card);
+        self::assertSame('Hinweis ans Team', $card->filter('h2')->text());
+        self::assertSame("Bitte &lt;b&gt;zuerst&lt;/b&gt; anrufen.<br>\nDanke &amp; Gruss", $card->filter('p.field__static')->html());
+        self::assertSame('venue-checklist', $card->nextAll()->filter('section')->first()->attr('aria-labelledby'));
+    }
+
+    public function test_there_is_no_note_card_without_a_note(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+
+        $this->client->request('GET', $this->url(DetailVenues::minimal()));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('section[aria-labelledby="venue-checklist"]');
+        self::assertSelectorNotExists('section[aria-labelledby="venue-team-note"]');
     }
 
     public function test_the_town_centre_hint(): void
@@ -300,6 +328,24 @@ final class VenueEditorTest extends WebTestCase
         self::assertSame('venue_terms_setting_help', $crawler->filter('#venue_terms_setting')->closest('fieldset')?->attr('aria-describedby'));
         self::assertCount(4, $crawler->filter('details.field--collapsible'));
         self::assertSelectorNotExists('details.field--collapsible[open]');
+    }
+
+    public function test_the_essen_chips_carry_the_button_that_ticks_every_diet(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+
+        $crawler = $this->client->request('GET', $this->url(DetailVenues::minimal()));
+
+        self::assertResponseIsSuccessful();
+        $field = $crawler->filter('#venue_wedding_dining')->closest('.field');
+        self::assertNotNull($field);
+        $button = $field->filter('button[type="button"][hidden][data-tick-values]');
+        self::assertCount(1, $button);
+        self::assertSame('Alles möglich', $button->text());
+        self::assertSame(VenueWeddingData::DIET_CODES, explode(' ', (string) $button->attr('data-tick-values')));
+        foreach (VenueWeddingData::DIET_CODES as $code) {
+            self::assertCount(1, $field->filter('input[type="checkbox"][value="'.$code.'"]'), $code);
+        }
     }
 
     public function test_a_collapsed_group_with_an_error_opens_and_counts_its_chips(): void

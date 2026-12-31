@@ -2,6 +2,7 @@
 # Vocabulary keys are <context>.<case value> (App\Venues\ValueObject\*) and
 # term.<group>.<code> (rows of taxonomy_terms). The labels of the seven filter groups are
 # eventlokale's, copied 1:1 (FI-4); the six groups of #31 use the owner form's wording (S14).
+# term.kind_singular and term.setting_locative are other forms of kind and setting, for the built meta description (#89).
 
 term_group:
     setting: Lage
@@ -41,6 +42,27 @@ term:
         mountain_lodge: 'Berghaus & Alp'
         monastery_chapel: 'Kloster & Kapelle'
         special: Besondere Location
+    kind_singular:
+        hall: Hochzeitssaal
+        restaurant: Restaurant
+        hotel: Hotel
+        castle: Schloss
+        farm_barn: Bauernhof
+        winery: Weingut
+        villa: Villa
+        ship: Schiff
+        industrial_loft: Loft
+        garden_pavilion: Pavillon
+        mountain_lodge: Berghaus
+        monastery_chapel: Kloster
+        special: Besondere Hochzeitslocation
+    setting_locative:
+        river: am Fluss
+        lake: am See
+        countryside: auf dem Land
+        mountains: in den Bergen
+        city: in der Stadt
+        forest: im Wald
     style:
         romantic: Romantisch
         rustic: Rustikal
@@ -56,6 +78,7 @@ term:
         air_conditioning: Klimaanlage
         stage: Bühne
         cloakroom: Garderobe
+        own_kitchen: Eigene Küche
     technology:
         sound_system: Tontechnik
         projector_screen: 'Beamer / Leinwand'
@@ -101,6 +124,14 @@ term:
         buffet: Buffet
         grill: Grill
         drinks_flat_rate: Getränkepauschale möglich
+        lactose_free: Laktosefrei
+        organic: Bio
+        diabetic: Diabetiker
+        no_pork: Ohne Schweinefleisch
+        regional_seasonal: Regional und saisonal
+        flying_dinner: 'Flying Dinner / Fingerfood'
+        midnight_snack: Mitternachtssnack
+        next_day_brunch: Brunch am Tag danach
     usage:
         # The tab's wording (#83 R33), «eure» as «deine» (du, never ihr/euch).
         exclusive: Exklusiv (nur deine Hochzeit)
@@ -138,11 +169,12 @@ package:
     premium: Premium
 
 award:
-    empfehlung: Empfehlung
+    empfehlung: Experten-Tipp
     beliebte_location: Beliebte Location
 
 badge:
     expert_recommended: Von Profis empfohlen
+    expert_recommended_short: Profi-Empfehlung
 
 rating_highlight:
     food: Feines Essen
@@ -172,11 +204,17 @@ partner_category:
     dj: DJs
     musicians: Musiker
     wedding_planner: Weddingplanner
+    furniture: Mobiliar
 
 party:
     'yes': Ja
     limited: Mit Einschränkung
     'no': Nein
+
+# How the contact person is addressed (#96, ContactSalutation).
+contact_salutation:
+    ms: Frau
+    mr: Herr
 
 # The «Keine Angabe» radio of a single-choice term group in the editor (#83 P-10, usage).
 term_choice:
@@ -261,6 +299,8 @@ detail:
     head:
         place: '{zip} {town}'
         capacity: '{range} Personen'
+        ideal: 'Ideal für {min} bis {max} Gäste'
+        ideal_one: 'Ideal für {max} Gäste'
         facts_label: Auf einen Blick
     google_rating:
         label: Google-Bewertung
@@ -381,6 +421,8 @@ detail:
         website: Website
         instagram: Instagram
         person: 'Kontaktperson: {name}'
+        hosts: Deine Gastgeber
+        hosts_photo_alt: 'Gastgeber von {name}'
     documents:
         heading: Dokumente
     # #77: the venue's three answers, video, prices, Hochzeitspakete and partners. Amounts arrive in whole francs,

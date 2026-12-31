@@ -15,7 +15,7 @@ use App\Tests\Support\Media\TestImages;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * Publishing into the test public dir (var/test-media/public): variants under the photo id,
+ * Publishing into the test public dir (test-media/public in the cache directory): variants under the photo id,
  * PDFs under the document id, a venue's directory removed.
  */
 final class MediaPublisherTest extends KernelTestCase
@@ -36,8 +36,8 @@ final class MediaPublisherTest extends KernelTestCase
         self::assertInstanceOf(MediaPublisher::class, $publisher);
         $this->paths = $paths;
         $this->publisher = $publisher;
-        self::assertStringEndsWith('/var/test-media/public', $paths->publicDirectory());
-        self::assertStringEndsWith('/var/test-media/originals', $paths->mediaRoot());
+        self::assertStringEndsWith('/test-media/public', $paths->publicDirectory());
+        self::assertStringEndsWith('/test-media/originals', $paths->mediaRoot());
         $this->staging = \dirname($paths->publicDirectory()).'/tmp-'.uniqid();
         $this->originals = $paths->mediaRoot().'/test-publisher-'.uniqid();
     }

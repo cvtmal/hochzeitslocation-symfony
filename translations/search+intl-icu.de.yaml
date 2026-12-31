@@ -147,9 +147,6 @@ home:
         topics: Themen
         settings: Lage
         kinds: Gebäudeart
-        guests: Gäste
-        guests_all: 'Anzahl wählen'
-        guests_any: 'Alle Gästezahlen'
         nearby_hint: 'Locations rund um deinen Standort'
         submit: 'Suche starten'
         hint:
@@ -227,6 +224,7 @@ home:
             text: 'Den grossen Tag geniessen.'
     spotlight:
         heading: 'Locations im Spotlight'
+        map_link: 'Premium-Locations auf der Karte'
     cta:
         heading: 'Plane deine Hochzeit'
         text: 'Starte noch heute mit der Suche nach deiner Hochzeitslocation in der Schweiz und stelle deine Anfragen direkt bei der Location.'
@@ -275,18 +273,22 @@ nearby:
     notice:
         not_found: 'Diesen Ort haben wir nicht gefunden. Bitte prüfe die PLZ oder den Ort.'
         position: 'Für diesen Standort können wir keine Locations anzeigen. Bitte gib eine PLZ oder einen Ort ein.'
+    switch:
+        label: 'Auswahl der Locations'
+        premium: 'Nur Premium'
+        all: 'Alle Locations'
     results:
-        heading_place: '{count, plural, one {{formatted} Location} other {{formatted} Locations}} im Umkreis von {km} km von {place}'
-        heading_position: '{count, plural, one {{formatted} Location} other {{formatted} Locations}} im Umkreis von {km} km um deinen Standort'
+        heading_place: '{count, plural, one {{formatted} {package, select, premium {Premium-} other {}}Location} other {{formatted} {package, select, premium {Premium-} other {}}Locations}} im Umkreis von {km} km von {place}'
+        heading_position: '{count, plural, one {{formatted} {package, select, premium {Premium-} other {}}Location} other {{formatted} {package, select, premium {Premium-} other {}}Locations}} im Umkreis von {km} km um deinen Standort'
         label: 'Locations in der Nähe'
     distance: '{km} km'
     distance_label: Entfernung
     empty:
-        title: 'Keine Location im Umkreis von {km} km.'
+        title: 'Keine {package, select, premium {Premium-} other {}}Location im Umkreis von {km} km.'
         link: 'Locations im Umkreis von {km} km ansehen'
     map:
-        label_all: '{count, plural, one {Karte: {formatted} Location in der Schweiz} other {Karte: {formatted} Locations in der Schweiz}}'
-        label_near: '{count, plural, one {Karte: {formatted} Location im Umkreis von {km} km} other {Karte: {formatted} Locations im Umkreis von {km} km}}'
+        label_all: '{count, plural, one {Karte: {formatted} {package, select, premium {Premium-} other {}}Location in der Schweiz} other {Karte: {formatted} {package, select, premium {Premium-} other {}}Locations in der Schweiz}}'
+        label_near: '{count, plural, one {Karte: {formatted} {package, select, premium {Premium-} other {}}Location im Umkreis von {km} km} other {Karte: {formatted} {package, select, premium {Premium-} other {}}Locations im Umkreis von {km} km}}'
         skip: 'Karte überspringen'
         you: 'Dein Standort'
         group: '{count, plural, other {{formatted} Locations}}'

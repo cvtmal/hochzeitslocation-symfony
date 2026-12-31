@@ -21,7 +21,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
- * SaveLandingPage on the bus, against the 52 seeded pages (#66): create and revise, the
+ * SaveLandingPage on the bus, against the 53 seeded pages (#66): create and revise, the
  * refusals, the `{}` of a page without criteria through the ORM, the purge and the audit row.
  */
 final class SaveLandingPageTest extends KernelTestCase

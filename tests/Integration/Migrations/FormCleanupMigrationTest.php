@@ -82,6 +82,8 @@ final class FormCleanupMigrationTest extends KernelTestCase
 
         // The counts below are exact, so the test starts without venues (their terms, rooms and texts go with them).
         $this->connection->executeStatement('DELETE FROM venues');
+        // The vocabulary of this migration's time: #90 added eight `dining` terms and `infrastructure.own_kitchen`.
+        $this->connection->executeStatement("DELETE FROM taxonomy_terms WHERE (term_group, code) IN (('dining', 'lactose_free'), ('dining', 'organic'), ('dining', 'diabetic'), ('dining', 'no_pork'), ('dining', 'regional_seasonal'), ('dining', 'flying_dinner'), ('dining', 'midnight_snack'), ('dining', 'next_day_brunch'), ('infrastructure', 'own_kitchen'))");
     }
 
     protected function tearDown(): void

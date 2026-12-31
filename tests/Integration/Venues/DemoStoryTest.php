@@ -12,6 +12,7 @@ use App\Story\DemoMedia;
 use App\Story\DemoStory;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Media\MediaFiles;
+use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Repository\TaxonomyTermRepository;
 use App\Venues\Repository\VenueRepository;
 use Doctrine\DBAL\Connection;
@@ -140,6 +141,7 @@ final class DemoStoryTest extends KernelTestCase
         $this->assertWeddingFacts();
         $this->assertPhotos();
         $this->assertDocuments();
+        $this->assertContactExtras();
 
         $this->story()->build();
         self::assertSame(DemoStory::VENUES, $this->rows('SELECT count(*) FROM venues'));
@@ -188,6 +190,14 @@ final class DemoStoryTest extends KernelTestCase
             self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE '.$field), $field);
         }
         self::assertSame(0, $this->rows("SELECT count(*) FROM venues WHERE package = 'free' AND (offer_from IS NOT NULL OR offer_until IS NOT NULL)"));
+
+        // #90: an ideal range on some published venues, each new code on some venues but not all.
+        self::assertGreaterThan(0, $this->rows("SELECT count(*) FROM venues WHERE status = 'published' AND capacity_ideal_min IS NOT NULL"));
+        foreach ([...array_keys(DetailVenues::FOOD_LABELS), 'own_kitchen'] as $code) {
+            $venues = $this->rows(\sprintf("SELECT count(DISTINCT venue_id) FROM venue_terms WHERE term_code = '%s'", $code));
+            self::assertGreaterThan(0, $venues, $code);
+            self::assertLessThan(DemoStory::VENUES, $venues, $code);
+        }
 
         // #83: every catering value, a corkage, overnight rooms, parking spaces free and not on some venues; a number
         // goes with its tick, as the wedding card's tick rule; room daylight in all three states.
@@ -247,6 +257,30 @@ final class DemoStoryTest extends KernelTestCase
         self::assertNotEmpty($avifs);
         foreach ($avifs as $file) {
             self::assertLessThanOrEqual(40 * 1024, filesize($file), basename($file).' exceeds the 40 KB card budget');
+        }
+    }
+
+    /**
+     * #96: some venues have each field, a free kind only with `special`, the hosts' photo in every package.
+     */
+    private function assertContactExtras(): void
+    {
+        foreach (["contact_salutation = 'ms'", "contact_salutation = 'mr'", 'contact_person IS NOT NULL AND contact_salutation IS NULL', 'team_note IS NOT NULL', "package = 'free' AND contact_person IS NULL AND hosts_photo IS NOT NULL"] as $field) {
+            self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venues WHERE '.$field), $field);
+        }
+        self::assertSame(0, $this->rows('SELECT count(*) FROM venues WHERE contact_salutation IS NOT NULL AND contact_person IS NULL'));
+        self::assertSame(3, $this->rows('SELECT count(DISTINCT package) FROM venues WHERE hosts_photo IS NOT NULL'));
+        self::assertGreaterThan(0, $this->rows('SELECT count(*) FROM venue_translations WHERE languages_other IS NOT NULL'));
+        self::assertSame(
+            ['custom' => 4, 'fixed' => 3],
+            array_map('intval', $this->connection->fetchAllKeyValue("SELECT CASE WHEN t.custom_kind IS NULL THEN 'fixed' ELSE 'custom' END AS kind, count(*) FROM venues v JOIN venue_translations t ON t.venue_id = v.id AND t.locale = 'de' WHERE v.main_kind = 'special' GROUP BY 1 ORDER BY 1")),
+        );
+        self::assertSame(0, $this->rows("SELECT count(*) FROM venues v JOIN venue_translations t ON t.venue_id = v.id WHERE v.main_kind <> 'special' AND t.custom_kind IS NOT NULL"));
+        self::assertSame(1, $this->rows("SELECT count(*) FROM venues v JOIN venue_translations t ON t.venue_id = v.id WHERE t.slug = 'alpstube-buchenrain' AND v.contact_salutation IS NOT NULL AND v.team_note IS NOT NULL AND v.hosts_photo IS NOT NULL AND t.custom_kind IS NOT NULL AND t.languages_other IS NOT NULL"));
+
+        self::assertFileExists($this->paths->original(DemoMedia::HOSTS_ORIGINAL));
+        foreach ($this->connection->fetchAllKeyValue("SELECT number, hosts_photo ->> 'id' FROM venues WHERE hosts_photo IS NOT NULL") as $number => $photoId) {
+            self::assertFileExists($this->paths->variantFile((int) $number, (string) $photoId, 640, ImageFormat::Jpeg));
         }
     }
 

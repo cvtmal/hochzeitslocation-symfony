@@ -1,0 +1,243 @@
+@use '../abstracts/breakpoints' as bp;
+@use '../venues/detail/shared';
+
+// The questionnaire of an invited person (#98). Inputs, errors and the summary are the inquiry form's, the tiles
+// those of the package request, the tick that of the batch inquiry.
+.questionnaire {
+    @include shared.card;
+
+    max-width: 46rem;
+    margin: var(--space-16) auto var(--space-64);
+
+    p {
+        margin: 0 0 var(--space-16);
+    }
+
+    .inquiry-form__summary p {
+        margin: 0;
+    }
+
+    textarea.inquiry-form__control {
+        min-height: 7rem;
+    }
+
+    .inquiry-form__error {
+        margin: var(--space-8) 0 0;
+    }
+}
+
+.questionnaire__title {
+    margin: 0 0 var(--space-16);
+    font-size: var(--fs-h2);
+    line-height: var(--lh-h2);
+    overflow-wrap: anywhere;
+}
+
+.questionnaire .questionnaire__eyebrow {
+    margin-bottom: var(--space-8);
+    color: var(--c-accent-strong);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
+    line-height: var(--lh-small);
+}
+
+.questionnaire__progress {
+    display: block;
+    width: 100%;
+    height: .25rem;
+    margin-bottom: var(--space-24);
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--c-surface-alt);
+    appearance: none;
+
+    &::-webkit-progress-bar {
+        background: var(--c-surface-alt);
+    }
+
+    &::-webkit-progress-value {
+        background: var(--c-accent-strong);
+    }
+
+    &::-moz-progress-bar {
+        background: var(--c-accent-strong);
+    }
+}
+
+.questionnaire__points {
+    display: grid;
+    gap: var(--space-12);
+    margin: 0 0 var(--space-24);
+    padding-left: var(--space-24);
+}
+
+.questionnaire .questionnaire__box {
+    margin-block: var(--space-24);
+    padding: var(--space-16) var(--space-24);
+    border-radius: var(--radius-image);
+    background: var(--c-surface-alt);
+}
+
+.questionnaire .questionnaire__note,
+.questionnaire .questionnaire__help {
+    color: var(--c-ink-muted);
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+}
+
+.questionnaire .questionnaire__help {
+    margin-bottom: var(--space-4);
+}
+
+.questionnaire fieldset > .questionnaire__help {
+    margin-bottom: var(--space-12);
+}
+
+.questionnaire__note a {
+    color: var(--c-accent-strong);
+    font-weight: var(--fw-semibold);
+}
+
+.questionnaire__required {
+    color: var(--c-error);
+}
+
+.questionnaire__fields {
+    display: grid;
+    gap: var(--space-24);
+
+    @include bp.up(sm) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.questionnaire__field {
+    min-width: 0;
+
+    @include bp.up(sm) {
+        grid-column: 1 / -1;
+    }
+}
+
+.questionnaire__field--half {
+    @include bp.up(sm) {
+        grid-column: auto;
+    }
+}
+
+// The person's own words belong to «Andere Tätigkeit». A browser without :has() always shows the field.
+.questionnaire__fields:not(:has([value='other']:checked)) > .questionnaire__field--profession_other {
+    display: none;
+}
+
+.questionnaire__pick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-12);
+    align-items: center;
+
+    .inquiry-form__control {
+        flex: 1 1 14rem;
+        min-width: 0;
+    }
+
+    .btn[hidden] {
+        display: none;
+    }
+}
+
+.questionnaire__status {
+    color: var(--c-ink-muted);
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+    overflow-wrap: anywhere;
+
+    &:not(:empty) {
+        margin-top: var(--space-8);
+    }
+}
+
+.questionnaire__files {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: var(--space-16);
+    margin: var(--space-16) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.questionnaire__file {
+    display: grid;
+    gap: var(--space-8);
+    align-content: start;
+    justify-items: start;
+    min-width: 0;
+}
+
+.questionnaire__preview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--radius-image);
+    background: var(--c-surface-alt);
+    color: var(--c-ink-muted);
+    font-size: var(--fs-small);
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.questionnaire__file-name {
+    max-width: 100%;
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+    overflow-wrap: anywhere;
+}
+
+.questionnaire__check {
+    display: flex;
+    gap: var(--space-12);
+    align-items: flex-start;
+
+    label {
+        padding-block: .0625rem;
+        cursor: pointer;
+    }
+}
+
+.questionnaire__more {
+    margin-top: var(--space-16);
+
+    summary {
+        width: fit-content;
+        padding-block: .625rem;
+        color: var(--c-accent-strong);
+        font-weight: var(--fw-semibold);
+        cursor: pointer;
+    }
+
+    .questionnaire__fields {
+        margin-top: var(--space-8);
+    }
+}
+
+.questionnaire__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+    margin-block: var(--space-32) var(--space-24);
+
+    @include bp.up(sm) {
+        flex-direction: row-reverse;
+        justify-content: space-between;
+    }
+}

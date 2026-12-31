@@ -110,6 +110,12 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         yield 'capacity above 50000' => ['chk_venues_capacity', ["UPDATE venues SET capacity_max = 50001 WHERE id = '{venue}'"]];
         yield 'capacity zero' => ['chk_venues_capacity', ["UPDATE venues SET capacity_max = 0 WHERE id = '{venue}'"]];
         yield 'capacity min above max' => ['chk_venues_capacity', ["UPDATE venues SET capacity_min = 101 WHERE id = '{venue}'"]];
+        yield 'ideal range 100 to 90 (#90)' => ['chk_venues_capacity_ideal', ["UPDATE venues SET capacity_ideal_min = 100, capacity_ideal_max = 90 WHERE id = '{venue}'"]];
+        yield 'ideal range above the maximum' => ['chk_venues_capacity_ideal', ["UPDATE venues SET capacity_ideal_min = 10, capacity_ideal_max = 200 WHERE id = '{venue}'"]];
+        yield 'ideal range below the minimum' => ['chk_venues_capacity_ideal', ["UPDATE venues SET capacity_min = 30, capacity_ideal_min = 20, capacity_ideal_max = 50 WHERE id = '{venue}'"]];
+        yield 'ideal range without an end' => ['chk_venues_capacity_ideal', ["UPDATE venues SET capacity_ideal_min = 60 WHERE id = '{venue}'"]];
+        yield 'ideal range without a start' => ['chk_venues_capacity_ideal', ["UPDATE venues SET capacity_ideal_max = 90 WHERE id = '{venue}'"]];
+        yield 'ideal range from zero' => ['chk_venues_capacity_ideal', ["UPDATE venues SET capacity_ideal_min = 0, capacity_ideal_max = 50 WHERE id = '{venue}'"]];
         yield 'zip of three digits' => ['chk_venues_zip', ["UPDATE venues SET zip = '871' WHERE id = '{venue}'"]];
         yield 'lat outside Switzerland' => ['chk_venues_lat', ["UPDATE venues SET lat = 45.79 WHERE id = '{venue}'"]];
         yield 'lng outside Switzerland' => ['chk_venues_lng', ["UPDATE venues SET lng = 10.61 WHERE id = '{venue}'"]];
@@ -131,6 +137,9 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         yield 'unknown price level' => ['chk_venues_price_level', ["UPDATE venues SET price_level = 'cheap' WHERE id = '{venue}'"]];
         yield 'standing capacity zero' => ['chk_venues_capacity_standing', ["UPDATE venues SET capacity_standing = 0 WHERE id = '{venue}'"]];
         yield 'standing capacity above 50000' => ['chk_venues_capacity_standing', ["UPDATE venues SET capacity_standing = 50001 WHERE id = '{venue}'"]];
+        yield 'unknown salutation (#96)' => ['chk_venues_contact_salutation', ["UPDATE venues SET contact_salutation = 'dr' WHERE id = '{venue}'"]];
+        yield 'hosts photo without its original (#96)' => ['chk_venues_hosts_photo', ["UPDATE venues SET hosts_photo = '{}' WHERE id = '{venue}'"]];
+        yield 'original without a hosts photo' => ['chk_venues_hosts_photo', ["UPDATE venues SET hosts_photo_original = 'cms/1/hosts/a.jpg' WHERE id = '{venue}'"]];
         yield 'unknown party' => ['chk_venues_party', ["UPDATE venues SET party = 'maybe' WHERE id = '{venue}'"]];
         yield 'curfew time with has_curfew NULL' => ['chk_venues_curfew_at', ["UPDATE venues SET curfew_at = '02:00' WHERE id = '{venue}'"]];
         yield 'curfew time with has_curfew false' => ['chk_venues_curfew_at', ["UPDATE venues SET has_curfew = FALSE, curfew_at = '02:00' WHERE id = '{venue}'"]];
@@ -327,6 +336,12 @@ final class VenueSchemaMigrationTest extends KernelTestCase
         yield 'an award on a free venue' => [["UPDATE venues SET package = 'free', award = 'empfehlung' WHERE id = '{venue}'"]];
         yield 'capacity 1 to 50000' => [["UPDATE venues SET capacity_min = 1, capacity_max = 50000 WHERE id = '{venue}'"]];
         yield 'capacity min equals max' => [["UPDATE venues SET capacity_min = 100 WHERE id = '{venue}'"]];
+        yield 'ideal range inside minimum and maximum (#90)' => [[
+            "UPDATE venues SET capacity_ideal_min = 60, capacity_ideal_max = 90 WHERE id = '{venue}'",
+            "UPDATE venues SET capacity_min = 60, capacity_ideal_max = 100 WHERE id = '{venue}'",
+            "UPDATE venues SET capacity_ideal_min = 80, capacity_ideal_max = 80 WHERE id = '{venue}'",
+        ]];
+        yield 'a furniture partner (#90)' => [["UPDATE venue_partners SET category = 'furniture' WHERE id = '{partner}'"]];
         yield 'Swiss box corners' => [["UPDATE venues SET lat = 45.8, lng = 10.6 WHERE id = '{venue}'", "UPDATE venues SET lat = 47.9, lng = 5.9 WHERE id = '{venue}'"]];
         yield 'no location at all' => [["UPDATE venues SET town_id = NULL, zip = NULL, street = NULL, canton_code = NULL, lat = NULL, lng = NULL WHERE id = '{venue}'"]];
         yield 'canton only' => [["UPDATE venues SET town_id = NULL, zip = NULL, street = NULL, lat = NULL, lng = NULL WHERE id = '{venue}'"]];

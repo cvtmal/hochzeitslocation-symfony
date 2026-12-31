@@ -174,11 +174,31 @@ final class VenueSeoTest extends WebTestCase
 
         self::assertCount(0, $crawler->filter('meta[property="og:image"]'));
         self::assertSame('summary', $crawler->filter('meta[name="twitter:card"]')->attr('content'));
-        self::assertSame('Ein kleines Gartenhaus.', $crawler->filter('meta[name="description"]')->attr('content'));
+        self::assertSame('Gartenhaus Minimal in Bern: Hochzeitslocation für bis zu 80 Gäste. Jetzt Fotos ansehen und anfragen. Ein kleines Gartenhaus.', $crawler->filter('meta[name="description"]')->attr('content'));
         $venue = $this->venueNode($crawler);
         self::assertArrayNotHasKey('image', $venue);
         self::assertIsArray($venue['address']);
         self::assertArrayNotHasKey('streetAddress', $venue['address']);
+    }
+
+    public function test_the_built_description_is_the_same_everywhere(): void
+    {
+        DetailVenues::minimal();
+
+        $descriptions = $this->descriptions($this->get('/location/'.DetailVenues::MINIMAL_SLUG));
+
+        self::assertCount(1, array_unique($descriptions));
+        self::assertGreaterThanOrEqual(120, mb_strlen($descriptions[0]));
+        self::assertLessThanOrEqual(155, mb_strlen($descriptions[0]));
+    }
+
+    public function test_a_stored_description_wins_everywhere(): void
+    {
+        DetailVenues::full($this->em);
+
+        $descriptions = $this->descriptions($this->get('/location/'.DetailVenues::FULL_SLUG));
+
+        self::assertSame(array_fill(0, 4, 'Schloss Seeblick: Hochzeit am See.'), $descriptions);
     }
 
     public function test_a_venue_with_only_a_canton(): void
@@ -287,6 +307,19 @@ final class VenueSeoTest extends WebTestCase
             /* @var array<string, mixed> */
             return $data;
         });
+    }
+
+    /**
+     * @return non-empty-list<string> meta, Open Graph, Twitter, JSON-LD
+     */
+    private function descriptions(Crawler $crawler): array
+    {
+        return [
+            (string) $crawler->filter('meta[name="description"]')->attr('content'),
+            (string) $crawler->filter('meta[property="og:description"]')->attr('content'),
+            (string) $crawler->filter('meta[name="twitter:description"]')->attr('content'),
+            (string) $this->venueNode($crawler)['description'],
+        ];
     }
 
     private function get(string $uri): Crawler

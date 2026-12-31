@@ -42,6 +42,7 @@ cms:
         terms:
             main_kind_required: Bitte eine Haupt-Art wählen.
             too_many_kinds: Höchstens drei weitere Arten. Bitte eine abwählen.
+            custom_kind_needs_special: 'Eine eigene Bezeichnung geht nur mit der Haupt-Art «Besondere Location».'
             main_kind_among_kinds: Die Haupt-Art zählt nicht zu den weiteren Arten. Bitte dort abwählen.
             main_not_selected: Die Hauptangabe muss oben ausgewählt sein.
         curfew:
@@ -207,6 +208,41 @@ cms:
             required: Bitte eine Location aus der Liste wählen.
         text:
             required: Bitte einen Text eingeben.
+contributions:
+    too_long: Bitte höchstens {limit} Zeichen eingeben.
+    name:
+        required: Bitte einen Namen eingeben.
+    email:
+        invalid: Bitte eine gültige E-Mail-Adresse eingeben.
+    venue:
+        unknown: Bitte eine Location aus der Liste wählen.
+    topic:
+        topic: Bitte ein Thema eingeben.
+        wanted_profession: Bitte einen Beruf eingeben.
+        working_title: Bitte einen Arbeitstitel eingeben.
+        searches: Bitte eine ganze Zahl zwischen 0 und 1'000'000 eingeben.
+    questionnaire:
+        full_name: Bitte gib deinen Namen an.
+        email: Bitte gib eine gültige E-Mail-Adresse an.
+        profession: Bitte wähle deine Tätigkeit.
+        profession_other: Bitte schreib, was du machst.
+        portrait: Bitte stell dich kurz vor.
+        location: Bitte nenne die Location.
+        link: Bitte gib eine vollständige Adresse an, zum Beispiel https://www.youtube.com/…
+        media_rights: Bitte bestätige die Bild- und Videorechte.
+        text_exclusivity: Bitte bestätige diesen Punkt.
+    file:
+        too_large: "{name} ist grösser als 10 MB."
+        refused_size: Eine Datei ist grösser als 10 MB.
+        photo_type: "{name} geht nicht. Möglich sind JPEG, PNG, WebP und HEIC."
+        author_type: "{name} geht nicht. Möglich sind JPEG, PNG und WebP."
+        empty: "{name} ist leer."
+        failed: Eine Datei kam nicht richtig an. Bitte lade sie nochmals hoch.
+        too_small: Dein Autorenbild muss mindestens {min_width} Pixel breit sein.
+        too_many_pixels: Dein Autorenbild darf höchstens 40 Megapixel haben.
+        request_too_large: Auf einmal gehen höchstens 25 MB. Bitte wähle weniger Fotos.
+        limit_photos: Du kannst höchstens 30 Fotos hochladen.
+        limit_total: Alle Dateien zusammen dürfen höchstens 12 GB gross sein.
 crm:
     property:
         unknown_field: Dieses Feld lässt sich nicht bearbeiten.
@@ -309,10 +345,13 @@ partner_submission:
     region:
         required: Bitte wähle eine Region.
 portal:
+    entry:
+        needed: 'Name, Ort und «Höchstens» brauchen wir, damit es weitergeht.'
+        too_many_styles: Wähle höchstens drei Wörter. Bitte eines abwählen.
+        photo_required: Bitte wähle ein Foto aus.
     onboarding:
         town_required: Bitte gib PLZ und Ort an.
         inquiry_email_required: Bitte gib eine E-Mail-Adresse für Anfragen an.
-        photo_required: Bitte wähle ein Foto aus.
         rights_required: Bitte bestätige, dass du die Location vertreten darfst und die Rechte an ihren Texten und Fotos hast.
         reason_required: Bitte gib einen Grund an.
         reason_too_long: Bitte höchstens {limit} Zeichen eingeben.

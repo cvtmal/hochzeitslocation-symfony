@@ -54,14 +54,14 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
    | C | 8003 | 5435 | 8028 |
    | D | 8004 | 5436 | 8029 |
 
-   Never run two `phpunit` processes in one lane (`CLAUDE.md` § Testing). If a new lane fails at network create, pin a `10.247.x.0/24` subnet in the lane's `compose.override.yaml`; never prune networks.
+   Never start a second test run in a lane while one is running (`CLAUDE.md` § Testing). If a new lane fails at network create, pin a `10.247.x.0/24` subnet in the lane's `compose.override.yaml`; never prune networks.
 3. **Finishing.** After the review is `Complete`: `harness land -m "<slug>: <subject>"` in the lane. It rebases onto `origin/main`, squashes to one commit, runs the gates (`make lint`, `make test`), and pushes to `main`; if the push is rejected it rebases, tests and pushes again. Then the CTO runs `harness lane close <slug>`.
 4. **Migrations.** Name each migration `VersionYYYYMMDDHHMMSS` from the wall clock at the moment it is written. Hand-written SQL, each with a `down()`. The **Schema** column of the overview says which cycle may create or alter which table; no table has two such cycles in one wave. The tables `venue_reviews` and `venue_rating_highlights` wait for the owner's drop (branch `google-rating-drop`): no cycle touches them.
 5. **Hotspot files.** Some files are owned by one cycle per wave. The others fill the slots it left and never restructure it:
 
    | File | Owner | Others may |
    |---|---|---|
-   | `composer.json`, `composer.lock`, `admin-ui/package*.json`, `Makefile`, `compose.yaml`, `docker/*`, `.github/workflows/*`, `public/.user.ini` | nobody: no new package and no new limit in this plan (S1) | add a dependency only with a one-line reason in the outcome file; on a lock conflict take `main`'s file and run the add command again |
+   | `composer.json`, `composer.lock`, `admin-ui/package*.json`, `Makefile`, `compose.yaml`, `docker/*`, `.github/workflows/*`, `public/.user.ini` | nobody: no new package and no new limit in this plan (S1); one exception: `fix-parallel-tests` adds ParaTest and changes the `Makefile` test targets (D-053) | add a dependency only with a one-line reason in the outcome file; on a lock conflict take `main`'s file and run the add command again |
    | `tests/Architecture/ArchitectureRules.php` (`MODULES`), `tests/Architecture/ModuleBoundariesTest.php`, `config/packages/doctrine.yaml`, the module tables of `CLAUDE.md` | #95 (the module `Contributions`) | nothing |
    | `config/packages/security.yaml` | nobody: no new firewall | nothing; a need for one goes to the CTO |
    | `config/packages/rate_limiter.yaml`, `config/services.yaml` (parameters) | — | append their own limiter or parameter |
@@ -94,27 +94,27 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 
 | # | Slug | Wave | Requirements | Depends on | Schema | Gate | Start at | Size | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| 88 | `badge-labels` | W0 | R-53, R-54, R-55 | — | — | G17 | Plan | S | Open |
-| 89 | `meta-description` | W0 | R-60, R-61, R-62, R-63, R-64, R-65, R-66 | — | — | G17 | Research | M | Open |
-| 90 | `venue-capacity-food` | W0 | R-67, R-68, R-69, R-70 | — | `venues` (ideal range), `taxonomy_terms` (rows), `venue_partners` (category check) | — | Research | L | Open |
-| 91 | `map-premium` | W0 | R-56 | — | — | — | Research | M | Open |
+| 88 | `badge-labels` | W0 | R-53, R-54, R-55 | — | — | G17 | Plan | S | ✅ Done |
+| 89 | `meta-description` | W0 | R-60, R-61, R-62, R-63, R-64, R-65, R-66 | — | — | G17 | Research | M | ✅ Done |
+| 90 | `venue-capacity-food` | W0 | R-67, R-68, R-69, R-70 | — | `venues` (ideal range), `taxonomy_terms` (rows), `venue_partners` (category check) | — | Research | L | ✅ Done |
+| 91 | `map-premium` | W0 | R-56 | — | — | — | Research | M | ✅ Done |
 | 92 | `inquiry-prefill` | W0 | R-57 | — | — | G17 | Plan | S | Open |
-| 93 | `zentralschweiz` | W0 | R-58 | — | `regions` (aliases, one row), `landing_pages` (rows) | — | Research | M | Open |
-| 94 | `home-tile-photos` | W0 | R-59 | — | — | G18 | Research | M | Open |
-| 95 | `invitations` | W0 | R-87, R-88, R-89, R-90, R-99 | — | creates `contribution_invitations` | — | Research | L | Open |
-| 96 | `venue-contact-extras` | W1 | R-71, R-72, R-81 | 90 | `venues`, `venue_translations` | — | Research | M | Open |
-| 97 | `entry-flow-base` | W1 | R-73, R-74, R-75, R-76, R-77, R-78, R-80, R-86 | 89, 90 | creates `portal_entry_drafts`; `portal_submissions` (current screen) | — | Research | L | Open |
-| 98 | `questionnaire-expert` | W1 | R-91, R-94, R-95, R-100, R-101 | 95 | creates `contribution_submissions` | — | Research | L | Open |
-| 99 | `guide-topics` | W1 | R-103, R-104, R-105 | 95 | creates `contribution_topics`; `contribution_invitations` (topic) | — | Research | M | Open |
-| 100 | `entry-content` | W2 | R-74, R-75, R-79, R-80, R-84, R-86 | 97 | — | — | Research | L | Open |
-| 101 | `entry-photos` | W2 | R-82, R-86 | 97 | — | — | Research | M | Open |
-| 102 | `questionnaire-photos` | W2 | R-92, R-93, R-98 | 98 | creates `contribution_files` | G19, G20 | Research | L | Open |
+| 93 | `zentralschweiz` | W0 | R-58 | — | `regions` (aliases, one row), `landing_pages` (rows) | — | Research | M | ✅ Done |
+| 94 | `home-tile-photos` | W0 | R-59 | — | — | G18 | Research | M | ✅ Done |
+| 95 | `invitations` | W0 | R-87, R-88, R-89, R-90, R-99 | — | creates `contribution_invitations` | — | Research | L | ✅ Done |
+| 96 | `venue-contact-extras` | W1 | R-71, R-72, R-81 | 90 | `venues`, `venue_translations` | — | Research | M | ✅ Done |
+| 97 | `entry-flow-base` | W1 | R-73, R-74, R-75, R-76, R-77, R-78, R-80, R-86 | 89, 90 | creates `portal_entry_drafts`; `portal_submissions` (current screen) | — | Research | L | ✅ Done |
+| 98 | `questionnaire-expert` | W1 | R-91, R-94, R-95, R-100, R-101 | 95 | creates `contribution_submissions` | — | Research | L | ✅ Done |
+| 99 | `guide-topics` | W1 | R-103, R-104, R-105 | 95 | creates `contribution_topics`; `contribution_invitations` (topic) | — | Research | M | ✅ Done |
+| 100 | `entry-content` | W2 | R-74, R-75, R-79, R-80, R-84, R-86 | 97 | — | — | Research | L | ✅ Done |
+| 101 | `entry-photos` | W2 | R-82, R-86 | 97 | — | — | Research | M | ✅ Done |
+| 102 | `questionnaire-photos` | W2 | R-92, R-93, R-98 | 98 | creates `contribution_files` | G19, G20 | Research | L | ✅ Done |
 | 103 | `questionnaire-guide` | W2 | R-106 | 98, 99 | — | — | Research | M | Open |
-| 104 | `entry-finish` | W3 | R-78, R-81, R-83, R-85, R-86 | 96, 100, 101 | — | — | Research | L | Open |
+| 104 | `entry-finish` | W3 | R-78, R-81, R-83, R-85, R-86 | 96, 100, 101 | `portal_submissions` (requested package) | — | Research | L | Open |
 | 105 | `video-upload` | W3 | R-92, R-93, R-98 | 102 | `contribution_files` (upload progress) | G19 | Research | L | Open |
 | 106 | `expert-draft` | W3 | R-96, R-102 | 98, 102 | `authors` (Instagram), `contribution_submissions` (draft made) | — | Research | M | Open |
 | 107 | `contribution-retention` | W4 | R-97 | 105 | — | — | Plan | S | Open |
-| 108 | `guide-draft` | W4 | R-105, R-107 | 99, 103, 106 | — | — | Research | M | Open |
+| 108 | `guide-draft` | W4 | R-105, R-107 | 99, 103, 106 | `contribution_submissions` (guide made) | — | Research | M | Open |
 | 109 | `acceptance` | W5 | all | all | — | G21 | Research | L | Open |
 
 R-108 (answering the issues) belongs to every cycle and to the CTO: S26.
@@ -156,7 +156,7 @@ Every gate has a default, so no cycle is blocked as a whole. The CTO records ans
 | G1 | Where does the repository live? | Answered: `origin` is `github.com/cvtmal/hochzeitslocation-symfony`. A push or a `gh` call that answers "not found" means the wrong `gh` account is active: Owner inbox ("`gh auth switch` to cvtmal"), never a token. | all |
 | G17 | Junus has not confirmed Q-2 (one form of the guest clause), Q-8 (which card gets date and guests), Q-16 (singular names and new labels). | The decisions of `docs/scope.md` § Open questions. An answer of his on an issue that differs becomes a `fix-` lane. | #88, #89, #92 |
 | G18 | Q-9: which photo on which home tile? | The mechanism lands with no photo configured, so a tile without one keeps its illustration. If the main checkout's database holds the real venues, the session picks per tile the cover photo of a published Premium venue of that kind, looks at each picture, and lists the choices in the issue comment. If it does not, choosing goes to the Owner inbox. | #94 |
-| G19 | How much disk may uploads use at Hostpoint? | Q-4's limits: 30 photos, 10 videos of at most 2 GB, 12 GB per invitation. Files lie under `var/contributions`, outside the media backup. The runbook of #102 says how to read the free disk before inviting many people. | #102, #105 |
+| G19 | How much disk may uploads use at Hostpoint? | Q-4's limits: 30 photos, 10 videos of at most 2 GB, 12 GB per invitation. Files lie under `var/contributions`, outside `var/media`. The runbook of #102 says how to read the free disk before inviting many people. | #102, #105 |
 | G20 | Q-5: is there a HEIC converter at Hostpoint? | No conversion. HEIC is stored as sent; staff download it; the preview is a placeholder. | #102 |
 | G21 | May the CTO comment on and close the issues? | Yes (R-108, owner 2026-12-31), as `cvtmal`. It needs `Bash(gh issue *)` in the allow rules of `.claude/settings.json`, which only the owner adds. Without it, or if a call is refused, the comment files stay where they are and the Owner inbox lists the issues to answer. | CTO, #109 |
 
@@ -264,7 +264,7 @@ Naming, types, keys and entity mapping: `.claude/rules/database.md`. Ids come fr
 
 ### S25. Done for every cycle
 
-`make cs-fix`, `make lint`, `make test` and `make perf-check` green in the lane after the rebase onto `origin/main` (a cycle that touches `bin/`, `deploy/` or `tests/Deploy` also runs ShellCheck as the CI job `ops-lint` does). The UI checks of S11 done and recorded for the pages the cycle touched. Every new rule covered by a test in the narrowest suite. The module's rule file under `.claude/rules/` corrected. The outcome file and the issue comment files written (S26). Nothing left unfinished without an entry under "Carried forward".
+`make cs-fix`, `make lint` and the tests of the touched files green in the lane after the rebase onto `origin/main`; the full suite and the byte budgets green in the CI of the cycle's pull request, never as a local full run (local rule L-11) (a cycle that touches `bin/`, `deploy/` or `tests/Deploy` also runs ShellCheck as the CI job `ops-lint` does). The UI checks of S11 done and recorded for the pages the cycle touched. Every new rule covered by a test in the narrowest suite. The module's rule file under `.claude/rules/` corrected. The outcome file and the issue comment files written (S26). Nothing left unfinished without an entry under "Carried forward".
 
 Nothing in a cycle's diff that its section does not ask for: no option that no requirement names, no abstraction with one caller, no handling of a state that cannot occur. A review reports each one as a major finding.
 
@@ -327,7 +327,7 @@ Every field is written by a `Venues` command, maintained in the back office and 
 - **Invitation.** The token is 32 random bytes, base64url, stored in clear so that staff can copy the link again. Valid 60 days; extending sets a new 60 days from now. States `open`, `opened`, `started`, `submitted`; only the entity's own methods change the state, and each change dispatches `Contributions\Event\InvitationStateChanged`. `Contributions\ValueObject\Profession`: `dj_music`, `photo_video`, `officiant`, `planning_catering_decor`, `other`.
 - **Addresses.** `/einladung/{token}` opens the questionnaire at the step where the person stopped; `/einladung/{token}/schritt/{n}`; `/einladung/{token}/danke`; files and uploads below `/einladung/{token}/`. A token that is unknown, locked or expired answers 404 with one short page that names nobody. Back office: `/admin/einladungen` and `/admin/themen`. Headers: S10.
 - **Questionnaire.** A questionnaire is a definition class per kind: steps, fields, which are required, which depend on the profession. One engine renders and saves any definition. An answer to a question the current profession does not show is kept, never deleted (R-101). After sending, the link shows only the thank-you page.
-- **Files.** Root `%kernel.project_dir%/var/contributions/<invitation id>/` (parameter `app.contributions_root`), outside `public/` and outside `var/media`, so the deploy keeps it and the media backup does not copy it. A file is served only by a controller: under `/einladung/{token}/` to the link's holder, under `/admin/einladungen/` to staff. Any other address answers 404.
+- **Files.** Root `%kernel.project_dir%/var/contributions/<invitation id>/` (parameter `app.contributions_root`), outside `public/` and outside `var/media`, so the deploy keeps it. A file is served only by a controller: under `/einladung/{token}/` to the link's holder, under `/admin/einladungen/` to staff. Any other address answers 404.
 - **Limits.** Per invitation at most 30 photos (JPEG, PNG, WebP, HEIC; 10 MB each, as venue photos), 10 videos (MP4, MOV, WebM; 2 GB each), 12 GB in all. An upload beyond a limit is refused with a sentence. HEIC is stored as sent and never converted; an author photo is JPEG, PNG or WebP.
 - **Upload in pieces** (#105). The script cuts a video into pieces of 8 MB and sends them in order. The server knows `bytes_received` per file, appends a piece only when its offset equals that number, and answers with the new number; any other offset is answered with the current number, so an interrupted upload continues from there, also after the page was reloaded and the same file chosen again (same name and size). Without JS there is no video upload: the link fields are the way.
 - **Drafts.** «Als Entwurf übernehmen» dispatches the `Cms` commands of S21; nothing is published by it. A draft takes the first YouTube or Vimeo link as its one video (Q-3). A topic counts as «Veröffentlicht» when the guide made from it has a `published_on` that is not in the future.
@@ -543,7 +543,7 @@ The gates (`make lint`, `make test`) and the CI workflow exist and have the shap
 - Trauung, Essen and Stil are chips (checkboxes); Stil takes at most three of the nine values, refused beyond that with a sentence. Essen has the options of R-68 and «Alles möglich». Ausstattung asks the feature groups the old step `ausstattung` asked.
 - Text: the proposed text of R-79 from Art, Lage, the Stil words and the guest number, shown when the field is still empty; free to change; a character counter. No meta description.
 - R-84: the flow asks nothing the table of R-73 does not name. Rules, service, table layouts, languages, rooms, documents and FAQ are not in it.
-- **Done when:** the five screens save and can each be left empty; a fourth Stil word is refused; the proposal for a demo entry (Schloss, am See, romantisch and elegant, 150) reads as a sentence and is replaced by what the manager types; after the Text screen the flow reaches the Fotos screen if #101 has landed, else the old wizard.
+- **Done when:** the five screens save and can each be left empty; a fourth Stil word is refused; the proposal for a demo entry (Schloss, am See, romantisch and elegant, 150) reads as a sentence and is replaced by what the manager types; the screens stand in the order of R-73 (Fotos before the Stil and Text screens); a screen that is not built yet is skipped, and after the last built one the flow hands over to the old wizard.
 
 ### 101. `entry-photos`
 
@@ -559,7 +559,7 @@ The gates (`make lint`, `make test`) and the CI workflow exist and have the shap
 - Serving: one controller for the link's holder, one for staff, both streaming from the store with `nosniff`; the panel `_files` on the invitation screen lists every file to view and download.
 - The limits of S30 for photos and the total, checked before a file is stored (R-98).
 - Deleting an invitation removes its directory.
-- A runbook section: where the files lie, that the media backup leaves them out, how to read the free disk (`sh bin/deploy check`) (G19).
+- A runbook section: where the files lie, how to read the free disk (`sh bin/deploy check`) (G19).
 - **Done when:** a photo's address answers 404 without the token and without a staff login, and 200 with either; a 31st photo is refused with a sentence; a HEIC file is stored and can be downloaded by staff; deleting the invitation leaves no file behind.
 
 ### 103. `questionnaire-guide`

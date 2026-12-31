@@ -164,11 +164,11 @@ final class VenueDetailQuery
         $row = $this->connection->fetchAssociative(
             <<<SQL
                 SELECT v.id, v.number, v.name, v.package, v.award, v.main_kind, v.apero_location,
-                    v.capacity_min, v.capacity_max, v.street, v.zip,
+                    v.capacity_min, v.capacity_max, v.capacity_ideal_min, v.capacity_ideal_max, v.street, v.zip,
                     tw.name AS town_name, v.canton_code, v.lat, v.lng,
                     v.distance_station_km, v.station_name, v.distance_highway_km, v.highway_name,
                     v.distance_airport_km, v.airport_name,
-                    v.phone IS NOT NULL AS has_phone, v.inquiry_email, v.website, v.contact_person,
+                    v.phone IS NOT NULL AS has_phone, v.inquiry_email, v.website, v.contact_person, v.hosts_photo,
                     v.catering, v.corkage_rappen, v.overnight_rooms, v.parking_spaces, v.parking_free,
                     v.price_level, v.capacity_standing, v.party, v.has_curfew,
                     to_char(v.curfew_at, 'HH24:MI') AS curfew_at, v.instagram, v.coordinates_from_town,
@@ -178,7 +178,7 @@ final class VenueDetailQuery
                     to_char(v.offer_from, 'YYYY-MM-DD') AS offer_from, to_char(v.offer_until, 'YYYY-MM-DD') AS offer_until,
                     (v.offer_until IS NULL OR v.offer_until >= CURRENT_DATE) AS offer_current, t.offer_text,
                     t.slug, t.summary, t.description, t.meta_description, t.parking_text,
-                    t.ambience, t.party_note, t.region,
+                    t.ambience, t.party_note, t.region, t.custom_kind, t.languages_other,
                     t.answer_unique, t.answer_photo_spot, t.answer_tip,
                     (SELECT COALESCE(jsonb_agg(jsonb_build_object('group', vt.term_group, 'code', vt.term_code, 'main', vt.is_main)
                             ORDER BY tt.position), '[]'::jsonb)
@@ -233,6 +233,8 @@ final class VenueDetailQuery
         \assert(null === $row['region'] || \is_string($row['region']));
         \assert(\is_int($row['capacity_max']));
         \assert(null === $row['capacity_min'] || \is_int($row['capacity_min']));
+        \assert(null === $row['capacity_ideal_min'] || \is_int($row['capacity_ideal_min']));
+        \assert(null === $row['capacity_ideal_max'] || \is_int($row['capacity_ideal_max']));
         \assert(\is_bool($row['has_phone']));
         \assert(\is_string($row['terms']));
         \assert(\is_string($row['documents']));
@@ -285,7 +287,10 @@ final class VenueDetailQuery
             lng: self::nullableFloat($row['lng']),
             capacityMin: $row['capacity_min'],
             capacityMax: $row['capacity_max'],
+            capacityIdealMin: $row['capacity_ideal_min'],
+            capacityIdealMax: $row['capacity_ideal_max'],
             mainKind: $mainKind,
+            customKind: VenueKind::Special === $mainKind ? self::nullableString($row['custom_kind']) : null,
             mainSetting: $mainSetting,
             factGroups: $factGroups,
             aperoLocation: $row['apero_location'],
@@ -322,6 +327,11 @@ final class VenueDetailQuery
             offer: $showsStandardFields ? self::offer($row) : null,
             faqEntries: $package->showsFaq() ? self::faqEntries(self::decode($row['faq_entries'])) : [],
             expertRecommended: $row['expert_recommended'],
+            hostsPhoto: Picture::fromStored(
+                $row['number'],
+                self::nullableString($row['hosts_photo']),
+                $this->translator->trans('detail.contact.hosts_photo_alt', ['name' => $row['name']], 'venues', $locale),
+            ),
         );
     }
 
@@ -454,6 +464,7 @@ final class VenueDetailQuery
             overnightRooms: self::nullableInt($row['overnight_rooms']),
             parkingSpaces: self::nullableInt($row['parking_spaces']),
             parkingFree: $row['parking_free'],
+            languagesOther: $showsStandardFields ? self::nullableString($row['languages_other']) : null,
         );
     }
 

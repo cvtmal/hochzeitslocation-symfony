@@ -24,6 +24,7 @@ use App\Venues\Entity\Venue;
 use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
@@ -67,13 +68,17 @@ final class VenueEditQueryTest extends KernelTestCase
     public function test_a_full_venue_maps_every_card(): void
     {
         $venue = DetailVenues::full($this->em);
-        $this->connection->executeStatement('UPDATE venues SET lat = 47.366512, lng = 8.548023 WHERE id = ?', [$venue->id()]);
+        $this->connection->executeStatement(
+            "UPDATE venues SET lat = 47.366512, lng = 8.548023, contact_salutation = 'ms', team_note = E'Bitte anrufen.\\nDanke.' WHERE id = ?",
+            [$venue->id()],
+        );
+        $this->connection->executeStatement("UPDATE venue_translations SET custom_kind = 'Zirkuszelt', languages_other = 'Portugiesisch' WHERE venue_id = ? AND locale = 'de'", [$venue->id()]);
 
         $edit = $this->find($venue);
 
         self::assertSame($venue->number(), $edit->number());
         self::assertSame((string) $this->connection->fetchOne('SELECT EXTRACT(EPOCH FROM updated_at)::bigint FROM venues WHERE id = ?', [$venue->id()]), $edit->loadedAt);
-        self::assertSame([50, 300], [$edit->capacityMin, $edit->capacityMax]);
+        self::assertSame([50, null, null, 300], [$edit->capacityMin, $edit->capacityIdealMin, $edit->capacityIdealMax, $edit->capacityMax]);
         self::assertSame('8001 Zürich', $edit->town);
         self::assertSame('zh', $edit->cantonCode);
         self::assertSame(['47.366512', '8.548023'], [$edit->lat, $edit->lng]);
@@ -81,6 +86,7 @@ final class VenueEditQueryTest extends KernelTestCase
         self::assertNull($edit->townCentreHint());
         self::assertSame(['0.9', 'Zürich Stadelhofen', '3.2', null, '12.0', 'Zürich'], [$edit->stationKm, $edit->stationName, $edit->highwayKm, $edit->highwayName, $edit->airportKm, $edit->airportName]);
         self::assertSame([DetailVenues::FULL_PHONE, 'info@seeblick.example', 'https://seeblick.example', 'Anna Muster', 'https://www.instagram.com/schloss.seeblick'], [$edit->phone, $edit->inquiryEmail, $edit->website, $edit->contactPerson, $edit->instagram]);
+        self::assertSame([ContactSalutation::Ms, "Bitte anrufen.\nDanke."], [$edit->contactSalutation, $edit->teamNote]);
         self::assertSame([Catering::InHouseOrOwn, null, null, null, null], [$edit->catering, $edit->corkageRappen, $edit->overnightRooms, $edit->parkingSpaces, $edit->parkingFree]);
         self::assertSame([PriceLevel::Medium, 1500, PartyAllowed::Limited, true, '02:00'], [$edit->priceLevel, $edit->capacityStanding, $edit->party, $edit->hasCurfew, $edit->curfewAt]);
         self::assertSame(3, $edit->galleryPhotoCount);
@@ -93,6 +99,7 @@ final class VenueEditQueryTest extends KernelTestCase
         self::assertSame("Erster Absatz über das Schloss.\n\nZweiter Absatz mit dem Park.", $de->description);
         self::assertSame(['Schloss Seeblick: Hochzeit am See.', '100 Parkplätze (kostenlos)', null], [$de->metaDescription, $de->parkingText, $de->region]);
         self::assertSame(['Romantisch am Wasser', 'Musik im Saal bis 2 Uhr.'], [$de->ambience, $de->partyNote]);
+        self::assertSame(['Zirkuszelt', 'Portugiesisch'], [$de->customKind, $de->languagesOther]);
         self::assertNull($edit->translation('fr'));
 
         self::assertSame(array_map(static fn (TermGroup $group): string => $group->value, TermGroup::cases()), array_keys($edit->terms));
@@ -274,6 +281,7 @@ final class VenueEditQueryTest extends KernelTestCase
         self::assertSame([null, null, null], [$edit->capacityMin, $edit->stationKm, $edit->stationName]);
         self::assertSame([null, null, null, null, null, null], [$edit->phone, $edit->catering, $edit->corkageRappen, $edit->overnightRooms, $edit->parkingSpaces, $edit->parkingFree]);
         self::assertSame([null, null, null], [$edit->priceLevel, $edit->hasCurfew, $edit->curfewAt]);
+        self::assertSame([null, null, null, null], [$edit->contactSalutation, $edit->teamNote, $edit->translation('de')?->customKind, $edit->translation('de')?->languagesOther]);
         self::assertSame([], $edit->mainTerms);
         self::assertSame([null, false], [$edit->googlePlaceId, $edit->googleRatingHidden]);
         self::assertSame(0, $edit->galleryPhotoCount);

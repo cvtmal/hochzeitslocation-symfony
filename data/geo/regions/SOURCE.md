@@ -1,6 +1,6 @@
 # `regions/seed.json`: source note
 
-The 37 regions of the site (10 hubs, 27 areas) with the rule that decides which venues belong to each. `seed.json` is the source the migration that seeds `regions` was written from; `RegionSeedTest` compares the migrated rows with it. Nothing imports the file at run time.
+The 38 regions of the site (11 hubs, 27 areas) with the rule that decides which venues belong to each. `seed.json` is the source the migrations that seed `regions` were written from; `RegionSeedTest` compares the migrated rows with it. Nothing imports the file at run time.
 
 ## Sources
 
@@ -68,10 +68,10 @@ A circle ignores canton borders.
 
 ## Format
 
-- `{"regions": [...]}`, 37 entries: the 10 hubs, then the 27 areas, each group in the order of the sheet. Each: `slug`, `name`, `type` (`hub` or `area`), `parent` (a slug or `null`), `main_keyword`, `is_lake`, `stated`, `rule`.
+- `{"regions": [...]}`, 38 entries: the 11 hubs, then the 27 areas, each group in the order of the sheet. `zentralschweiz`, the last hub, is not in the sheet: it comes from R-58 (GH-24) and was seeded by the migration of #93. Each: `slug`, `name`, `type` (`hub` or `area`), `parent` (a slug or `null`), `main_keyword`, `is_lake`, `stated`, `rule`, `aliases` (further names for the home search, a list, mostly empty).
 - `rule` always has three keys: `cantons` (lower-case codes, sorted), `municipalities` (BFS numbers, ascending, unique), `circles` (`label`, `lat`, `lng`, `km`; `km` an integer).
 - UTF-8 without BOM, two-space indent, LF, final newline.
-- Check figures: 37 regions, 10 hubs, 27 areas, 26 with a parent, 13 `stated`, 7 `is_lake`, 17 with cantons, 13 circles, 476 municipality entries, 49 of them in `am-rhein`.
+- Check figures: 38 regions, 11 hubs, 27 areas, 26 with a parent, 13 `stated`, 7 `is_lake`, 18 with cantons, 13 circles, 476 municipality entries, 49 of them in `am-rhein`.
 
 The file was compiled by a script from the lists of the research session; no number in it was typed.
 

@@ -506,7 +506,7 @@ final class CompanyRecordTest extends WebTestCase
         self::assertSame('«__venue__»: Paket geändert, neu __package__', $props['labels']['system']['package_changed']);
         self::assertSame('«__venue__»: Paket geändert, neu __package__ mit Auszeichnung __award__', $props['labels']['packageChangedWithAward']);
         self::assertSame(['free' => 'Gratis', 'standard' => 'Standard', 'premium' => 'Premium'], $props['labels']['packages']);
-        self::assertSame(['empfehlung' => 'Empfehlung', 'beliebte_location' => 'Beliebte Location'], $props['labels']['awards']);
+        self::assertSame(['empfehlung' => 'Experten-Tipp', 'beliebte_location' => 'Beliebte Location'], $props['labels']['awards']);
         self::assertSame(
             [['package_changed', 'premium', 'beliebte_location'], ['package_changed', 'standard', null]],
             array_map(static fn (array $entry): array => [$entry['type'], $entry['package'], $entry['award']], $props['page']['entries']),

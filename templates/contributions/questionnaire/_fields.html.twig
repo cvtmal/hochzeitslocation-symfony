@@ -1,0 +1,10 @@
+{# The fields of a step in the order of its definition. Variables: form, venues (labels «Name, Ort»), files, token. #}
+{% import 'contributions/questionnaire/_macros.html.twig' as questionnaire %}
+<div class="questionnaire__fields">
+    {% for field in form|filter(child => 'button' not in child.vars.block_prefixes and 'hidden' not in child.vars.block_prefixes) %}
+        {{ questionnaire.input(field, uploads = {files: files, token: token}) }}
+    {% endfor %}
+</div>
+{% if venues|default([]) is not empty %}
+    <datalist id="{{ constant('App\\Contributions\\Form\\QuestionnaireStepType::VENUE_LIST') }}">{% for venue in venues %}<option value="{{ venue }}"></option>{% endfor %}</datalist>
+{% endif %}

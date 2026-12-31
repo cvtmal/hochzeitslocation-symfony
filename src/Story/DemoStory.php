@@ -16,6 +16,7 @@ use App\Factory\VenueTranslationFactory;
 use App\Geo\Entity\Town;
 use App\Geo\Repository\TownRepository;
 use App\Geo\ValueObject\Canton;
+use App\Shared\Uid\EntityId;
 use App\Venues\Entity\Room;
 use App\Venues\Entity\TaxonomyTerm;
 use App\Venues\Entity\Venue;
@@ -28,6 +29,7 @@ use App\Venues\Repository\TaxonomyTermRepository;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
@@ -79,7 +81,7 @@ use function Zenstruck\Foundry\Persistence\save;
  *   second wedding-facts venue answers the three questions, and the Premium ones among them
  *   have a video. All of it draws from a seeded RNG of its own (PRICE_SEED), so the terms
  *   above keep their draws.
- * - Ausstattung (#79): the older draws run on the vocabulary without the #79 codes
+ * - Ausstattung (#79): the older draws run on the vocabulary without the #79 and #90 codes
  *   (AUSSTATTUNG_CODES), so no venue moved. Then, from a seeded RNG of its own
  *   (AUSSTATTUNG_SEED), the wedding-facts venues get picks of the groups table_shape, rules and
  *   service, and index-based shares get the #79 codes of the older groups (Hund erlaubt on a
@@ -87,6 +89,8 @@ use function Zenstruck\Foundry\Persistence\save;
  *   (some venues with prices), a hotel distance, a curfew extension (some venues with a curfew)
  *   and, on paid venues, an offer (some of them long expired). Mikrofon and Platz für Apéro draussen
  *   go to every fifth and seventh venue of all 60.
+ * - Ideal guest range, food options and «Eigene Küche» (#90): index-based, no draw. Every third venue with a
+ *   minimum has an ideal range inside its capacity.
  * - Form cleanup (#83): no struck field, group or code is written; the summary is at most 160
  *   characters; a room has a banquet range (the first room's maximum is the venue's), sometimes an
  *   apéro maximum and daylight. Index-based shares of the wedding-facts venues get each catering
@@ -95,6 +99,9 @@ use function Zenstruck\Foundry\Persistence\save;
  *   wedding-facts venue has exactly one usage.
  * - Own FAQ entries (#83 follow-up): the first Standard venue among the wedding-facts venues has the two
  *   questions of FAQ_ENTRIES, shown after its generated questions. No draw.
+ * - Contact extras (#96): index-based, no draw. A salutation on some venues with a contact person, a note to
+ *   the team, a free kind on some of the `special` venues, further languages on some wedding-facts venues, and
+ *   the hosts' photo on every fifth venue, in every package. Venue 35 (alpstube-buchenrain) has all five.
  *
  * Names come from the word lists below and texts from faker; nothing is taken from
  * eventlokale.
@@ -131,7 +138,7 @@ final class DemoStory extends Story
     /** The RNG of the #79 term groups, apart from every earlier RNG. */
     private const AUSSTATTUNG_SEED = 20261214;
     /**
-     * The codes #79 added to older groups. The draws of #4–#70 skip them, so the demo venues keep
+     * The codes #79 and #90 added to older groups. The draws of #4–#70 skip them, so the demo venues keep
      * their terms; createAusstattung() hands them out.
      */
     private const AUSSTATTUNG_CODES = [
@@ -139,7 +146,8 @@ final class DemoStory extends Story
         'surroundings' => ['outdoor_apero'],
         'ceremony' => ['free_ceremony_outdoor'],
         'amenity' => ['dogs_allowed', 'wedding_suite', 'childcare', 'shuttle'],
-        'dining' => ['drinks_flat_rate'],
+        'dining' => ['drinks_flat_rate', 'lactose_free', 'organic', 'diabetic', 'no_pork', 'regional_seasonal', 'flying_dinner', 'midnight_snack', 'next_day_brunch'],
+        'infrastructure' => ['own_kitchen'],
     ];
     /** The #79 groups the wedding-facts venues pick from, with the most picks of each. */
     private const AUSSTATTUNG_GROUPS = ['table_shape' => 2, 'rules' => 3, 'service' => 2];
@@ -186,6 +194,10 @@ final class DemoStory extends Story
     private const REGION_ONLY = 54;
     private const NO_PLACE = 55;
     private const REGION_TEXT = 'Schweizweit';
+
+    private const CUSTOM_KINDS = ['Alphütte mit Melkstube', 'Ehemalige Seilbahnstation'];
+    private const LANGUAGES_OTHER = 'Spanisch und Portugiesisch';
+    private const TEAM_NOTE = "Bitte ruft vor 10 Uhr an, danach sind wir in der Küche.\nDie neuen Fotos vom Saal folgen im Frühling.";
 
     public function __construct(
         private readonly VenueRepository $venues,
@@ -245,6 +257,41 @@ final class DemoStory extends Story
         flush_after(fn () => $this->createAusstattung($created, $terms));
         flush_after(fn () => $this->createFormCleanup($created, $terms['amenity'], $amenities));
         flush_after(fn () => $this->createFaqEntries($created));
+        flush_after(fn () => $this->createContactExtras($created));
+    }
+
+    /**
+     * The #96 fields (see the class docblock). After createMedia(), whose resetVenue() would delete the files of
+     * the hosts' photo.
+     *
+     * @param array<int, array{string, Venue, list<Room>, list<VenueDocument>, VenueTranslation}> $created by index
+     */
+    private function createContactExtras(array $created): void
+    {
+        foreach ($created as $i => [, $venue, , , $translation]) {
+            if (null !== $venue->contactPerson()) {
+                $venue->changeContactSalutation(match ($i % 4) {
+                    1 => ContactSalutation::Mr,
+                    2 => ContactSalutation::Ms,
+                    default => null,
+                });
+            }
+            if (4 === $i % 6) {
+                $venue->changeTeamNote(self::TEAM_NOTE);
+            }
+            if (VenueKind::Special === $venue->mainKind() && 2 === $i % 4) {
+                $translation->changeCustomKind(self::CUSTOM_KINDS[intdiv($i, 4) % \count(self::CUSTOM_KINDS)]);
+            }
+            if (2 === $i % 8) {
+                $translation->changeLanguagesOther(self::LANGUAGES_OTHER);
+            }
+            if (4 === $i % 5) {
+                [$image, $directory] = $this->media->hosts();
+                $photoId = EntityId::generate();
+                $venue->changeHostsPhoto($photoId, $image, DemoMedia::HOSTS_ORIGINAL);
+                $this->media->publishPhoto($image, $directory, $venue->number(), $photoId);
+            }
+        }
     }
 
     /**
@@ -469,6 +516,12 @@ final class DemoStory extends Story
             if (3 === $i % 7) {
                 $add($venue, 'surroundings.outdoor_apero');
             }
+            $min = $venue->capacityMin();
+            if (0 === $i % 3 && null !== $min) {
+                $max = $venue->capacityMax();
+                $quarter = intdiv($max - $min, 4);
+                $venue->changeCapacity($max, $min, $min + $quarter, $max - $quarter);
+            }
             if (0 !== $i % 2) {
                 continue;
             }
@@ -487,6 +540,15 @@ final class DemoStory extends Story
                 'amenity.childcare' => 3 === $step % 6,
                 'amenity.shuttle' => 4 === $step % 7,
                 'dining.drinks_flat_rate' => 1 === $step % 3,
+                'dining.lactose_free' => 0 === $step % 4,
+                'dining.organic' => 1 === $step % 5,
+                'dining.diabetic' => 0 === $step % 8,
+                'dining.no_pork' => 4 === $step % 8,
+                'dining.regional_seasonal' => 0 === $step % 3,
+                'dining.flying_dinner' => 1 === $step % 6,
+                'dining.midnight_snack' => 0 === $step % 5,
+                'dining.next_day_brunch' => 1 === $step % 7,
+                'infrastructure.own_kitchen' => 0 === $step % 3,
             ] as $key => $has) {
                 if ($has) {
                     $add($venue, $key);

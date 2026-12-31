@@ -71,15 +71,15 @@ final class LandingPageSeedTest extends KernelTestCase
             SQL);
 
         self::assertSame([
-            'pages' => 52,
-            'region_pages' => 37,
+            'pages' => 53,
+            'region_pages' => 38,
             'kind_pages' => 11,
             'modifier_pages' => 3,
             'combo_pages' => 1,
             'parents' => 27,
-            'with_region' => 38,
-            'regions_with_a_page' => 37,
-            'indexable' => 52,
+            'with_region' => 39,
+            'regions_with_a_page' => 38,
+            'indexable' => 53,
             'with_texts' => 0,
         ], $figures);
     }
@@ -107,7 +107,7 @@ final class LandingPageSeedTest extends KernelTestCase
     {
         $known = (new KnownTermsQuery($this->connection))->all();
         $rows = $this->connection->fetchAllKeyValue('SELECT slug, criteria::text FROM landing_pages ORDER BY slug');
-        self::assertCount(52, $rows);
+        self::assertCount(53, $rows);
 
         $stored = 0;
         foreach ($rows as $slug => $json) {

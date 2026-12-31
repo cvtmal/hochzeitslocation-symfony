@@ -6,10 +6,12 @@ namespace App\Venues\Entity;
 
 use App\Geo\Entity\Canton;
 use App\Geo\Entity\Town;
+use App\Media\ValueObject\GeneratedImage;
 use App\Shared\Uid\EntityId;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartyAllowed;
 use App\Venues\ValueObject\PriceLevel;
@@ -120,6 +122,13 @@ class Venue
     #[ORM\Column(type: Types::INTEGER)]
     private int $capacityMax;
 
+    /** The guests the venue suits best: both numbers or none, inside minimum and maximum (#90). */
+    #[ORM\Column(type: Types::INTEGER, nullable: true)]
+    private ?int $capacityIdealMin = null;
+
+    #[ORM\Column(type: Types::INTEGER, nullable: true)]
+    private ?int $capacityIdealMax = null;
+
     #[ORM\Column(type: Types::STRING, length: 150, nullable: true)]
     private ?string $street;
 
@@ -218,6 +227,19 @@ class Venue
 
     #[ORM\Column(type: Types::STRING, length: 500, nullable: true)]
     private ?string $billingAddress = null;
+
+    #[ORM\Column(type: Types::STRING, length: 2, nullable: true, enumType: ContactSalutation::class)]
+    private ?ContactSalutation $contactSalutation = null;
+
+    #[ORM\Column(type: Types::STRING, length: 1000, nullable: true)]
+    private ?string $teamNote = null;
+
+    /** @var array<mixed>|null the shape of GeneratedImage::toArray() plus `id`, the file name's first part */
+    #[ORM\Column(type: Types::JSONB, nullable: true)]
+    private ?array $hostsPhoto = null;
+
+    #[ORM\Column(type: Types::STRING, length: 500, nullable: true)]
+    private ?string $hostsPhotoOriginal = null;
 
     #[ORM\Column(type: Types::BOOLEAN, nullable: true)]
     private ?bool $curfewExtendable = null;
@@ -392,10 +414,12 @@ class Venue
         $this->touch();
     }
 
-    public function changeCapacity(int $max, ?int $min): void
+    public function changeCapacity(int $max, ?int $min, ?int $idealMin, ?int $idealMax): void
     {
         $this->capacityMax = $max;
         $this->capacityMin = $min;
+        $this->capacityIdealMin = $idealMin;
+        $this->capacityIdealMax = $idealMax;
         $this->touch();
     }
 
@@ -547,6 +571,44 @@ class Venue
     {
         $this->legalName = $legalName;
         $this->billingAddress = $billingAddress;
+        $this->touch();
+    }
+
+    /**
+     * How the contact person is addressed (#96); apart from changeContact(), as the Instagram link.
+     */
+    public function changeContactSalutation(?ContactSalutation $salutation): void
+    {
+        $this->contactSalutation = $salutation;
+        $this->touch();
+    }
+
+    /**
+     * The manager's note to our team (#96). Internal: never on a public page.
+     */
+    public function changeTeamNote(?string $teamNote): void
+    {
+        $this->teamNote = $teamNote;
+        $this->touch();
+    }
+
+    /**
+     * The one photo of the hosts (#96). It is no VenuePhoto: the gallery, its count and its order do not know it.
+     *
+     * @param string $photoId      fresh per upload, so a replaced photo never shares a URL with the old one
+     * @param string $originalPath relative to the media root; several venues may share one original
+     */
+    public function changeHostsPhoto(string $photoId, GeneratedImage $image, string $originalPath): void
+    {
+        $this->hostsPhoto = ['id' => $photoId, ...$image->toArray()];
+        $this->hostsPhotoOriginal = $originalPath;
+        $this->touch();
+    }
+
+    public function removeHostsPhoto(): void
+    {
+        $this->hostsPhoto = null;
+        $this->hostsPhotoOriginal = null;
         $this->touch();
     }
 
@@ -710,6 +772,16 @@ class Venue
         return $this->capacityMax;
     }
 
+    public function capacityIdealMin(): ?int
+    {
+        return $this->capacityIdealMin;
+    }
+
+    public function capacityIdealMax(): ?int
+    {
+        return $this->capacityIdealMax;
+    }
+
     public function street(): ?string
     {
         return $this->street;
@@ -828,6 +900,33 @@ class Venue
     public function curfewAt(): ?\DateTimeImmutable
     {
         return $this->curfewAt;
+    }
+
+    public function contactSalutation(): ?ContactSalutation
+    {
+        return $this->contactSalutation;
+    }
+
+    public function teamNote(): ?string
+    {
+        return $this->teamNote;
+    }
+
+    public function hostsPhoto(): ?GeneratedImage
+    {
+        return null === $this->hostsPhoto ? null : GeneratedImage::fromArray($this->hostsPhoto);
+    }
+
+    public function hostsPhotoId(): ?string
+    {
+        $id = $this->hostsPhoto['id'] ?? null;
+
+        return \is_string($id) ? $id : null;
+    }
+
+    public function hostsPhotoOriginal(): ?string
+    {
+        return $this->hostsPhotoOriginal;
     }
 
     public function instagram(): ?string

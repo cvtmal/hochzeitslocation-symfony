@@ -29,7 +29,7 @@ final class RegionSeedTest extends KernelTestCase
     {
         $seed = $this->seed();
         $rows = $this->connection->fetchAllAssociative(<<<'SQL'
-            SELECT r.slug, r.name, r.type, p.slug AS parent, r.main_keyword, r.is_lake, r.stated, r.rule::text AS rule
+            SELECT r.slug, r.name, r.type, p.slug AS parent, r.main_keyword, r.is_lake, r.stated, r.rule::text AS rule, r.aliases::text AS aliases
             FROM regions r
             LEFT JOIN regions p ON p.id = r.parent_id
             ORDER BY r.slug
@@ -39,7 +39,9 @@ final class RegionSeedTest extends KernelTestCase
         foreach ($rows as $row) {
             self::assertIsString($row['slug']);
             self::assertIsString($row['rule']);
+            self::assertIsString($row['aliases']);
             $row['rule'] = json_decode($row['rule'], true, flags: \JSON_THROW_ON_ERROR);
+            $row['aliases'] = json_decode($row['aliases'], true, flags: \JSON_THROW_ON_ERROR);
             $migrated[$row['slug']] = $row;
         }
 
@@ -101,8 +103,8 @@ final class RegionSeedTest extends KernelTestCase
             SQL);
 
         self::assertSame([
-            'regions' => 37,
-            'hubs' => 10,
+            'regions' => 38,
+            'hubs' => 11,
             'parents' => 26,
             'stated' => 13,
             'lakes' => 7,

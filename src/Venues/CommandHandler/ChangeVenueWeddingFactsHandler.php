@@ -84,7 +84,11 @@ final class ChangeVenueWeddingFactsHandler implements CommandHandlerInterface
 
         $rows = $this->venues->translationsByLocale($venue);
         foreach ($command->texts as $locale => $text) {
-            ($rows[$locale] ?? null)?->describeWedding($text['ambience'], $text['partyNote']);
+            $row = $rows[$locale] ?? null;
+            $row?->describeWedding($text['ambience'], $text['partyNote']);
+            if (\array_key_exists('languagesOther', $text)) {
+                $row?->changeLanguagesOther($text['languagesOther']);
+            }
         }
 
         $this->terms->replace($venue, $codes, []);

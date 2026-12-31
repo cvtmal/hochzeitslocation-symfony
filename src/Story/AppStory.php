@@ -22,5 +22,6 @@ final class AppStory extends Story
         GuideStory::load();
         ExpertReportStory::load();
         TransportPointsStory::load();
+        ContributionsStory::load();
     }
 }

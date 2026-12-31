@@ -17,10 +17,10 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * The photo step's form for a browser without JavaScript (#45). No data class: `rule()` is built at runtime, so it
+ * The photo form for a browser without JavaScript (#45, #101). No data class: `rule()` is built at runtime, so it
  * cannot be an attribute.
  */
-final class WizardPhotoType extends AbstractType
+final class PhotoUploadType extends AbstractType
 {
     public function __construct(private readonly VenuePhotoUpload $upload)
     {
@@ -29,8 +29,8 @@ final class WizardPhotoType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder->add('file', FileType::class, [
-            'label' => 'onboarding.photos.fallback_label',
-            'constraints' => [new Assert\NotNull(message: 'portal.onboarding.photo_required'), $this->upload->rule()],
+            'label' => 'entry.screen.photos.fallback_label',
+            'constraints' => [new Assert\NotNull(message: 'portal.entry.photo_required'), $this->upload->rule()],
             'attr' => ['accept' => implode(',', array_keys(AddVenuePhoto::EXTENSIONS))],
         ]);
 

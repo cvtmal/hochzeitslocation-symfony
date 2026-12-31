@@ -30,6 +30,12 @@ final class BeaconPayloadTest extends TestCase
         self::assertEquals(new \DateTimeImmutable('2026-11-03T12:00:00+01:00'), $event->at);
     }
 
+    public function test_an_invitation_path_is_never_recorded(): void
+    {
+        self::assertSame([], self::parse(['p' => 'other', 'u' => '/einladung/'.str_repeat('a', 43), 'e' => ['view']]));
+        self::assertCount(1, self::parse(['p' => 'other', 'u' => '/einladungen-basteln', 'e' => ['view']]));
+    }
+
     public function test_a_view_off_the_detail_page_has_no_venue(): void
     {
         [$event] = self::parse(['p' => 'listing', 'v' => '46', 'e' => ['view']]);

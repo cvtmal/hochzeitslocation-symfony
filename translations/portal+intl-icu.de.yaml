@@ -144,6 +144,93 @@ accounts:
         label: Seiten
         previous: Zurück
         next: Weiter
+entry:
+    action:
+        next: Weiter
+        back: Zurück
+        finish: 'Speichern & beenden'
+        leave: Beenden
+    progress: 'Schritt {chapter} von 3, zu {percent} % ausgefüllt'
+    flash:
+        saved: Gespeichert. Du kannst später genau hier weitermachen.
+    overview:
+        resume: Weiter eintragen
+        unnamed: Noch ohne Namen
+    chapter:
+        eyebrow: Schritt {chapter}
+        one:
+            title: Erzähl uns von deiner Location
+            text: Zuerst fragen wir, was für ein Ort es ist und wo er liegt. Danach, wie viele Gäste bei dir feiern können.
+        two:
+            title: Zeig, was deine Location besonders macht
+            text: Jetzt wählst du aus, was es bei dir gibt, und lädst Fotos hoch. Am Schluss schreiben wir zusammen einen kurzen Text.
+        three:
+            title: Prüfen und veröffentlichen
+            text: Zum Schluss sagst du uns, wer Anfragen bekommt, und wählst dein Paket. Danach siehst du alles noch einmal auf einen Blick.
+    screen:
+        kind:
+            question: Was für eine Location ist es?
+            hint: Wähle die Art, die am besten passt. Weitere Arten kannst du später ergänzen.
+        setting:
+            question: Wo liegt deine Location?
+            hint: Wähle die Lage, nach der Paare am ehesten suchen.
+        address:
+            question: Wie heisst sie, und wo finden Paare sie?
+            hint: Die Adresse steht auf deinem Profil, damit Gäste den Weg finden.
+        guests:
+            question: Wie viele Gäste können bei dir feiern?
+            hint: Grobe Zahlen genügen. So sehen Paare schnell, ob es passt.
+            usage: Wie feiern Paare bei dir?
+            note:
+                exclusive: Nur deine Hochzeit ist an diesem Tag im Haus.
+                multiple_weddings: Andere Feiern finden zur selben Zeit statt.
+                wedding_and_regular: Restaurant oder Hotel laufen daneben weiter.
+        ceremony:
+            question: Kann man bei dir auch heiraten?
+            hint: Wähle alles, was zutrifft. Wenn nichts passt, geh einfach weiter.
+        features:
+            question: Was gibt es bei dir?
+            hint: Tippe an, was vorhanden ist. Nach dem Veröffentlichen kannst du jederzeit mehr ergänzen.
+        food:
+            question: Was ist beim Essen möglich?
+            hint: Paare fragen das fast immer. Mit «Alles möglich» sparst du dir die einzelnen Punkte.
+        photos:
+            question: Füge ein paar Fotos hinzu
+            hint: Fünf Fotos genügen für den Start. Das erste ist dein Titelfoto.
+            fallback_title: Foto hochladen
+            fallback_label: Foto
+            fallback_submit: Hochladen
+            count: '{count, plural, =0 {Noch keine Fotos} one {# Foto} other {# Fotos}}'
+        style:
+            question: Wie würdest du deine Location beschreiben?
+            hint: Wähle bis zu drei Wörter. Daraus machen wir einen ersten Text.
+        text:
+            question: Dein Text
+            hint: Ein bis zwei Sätze, die Paare zuerst lesen. Ändere alles, wie du willst.
+    # The proposed text (R-79). The Stil words stand after a colon because three of them cannot be inflected.
+    proposal:
+        kind: '{kind, select, villa {eine {label}} special {eine besondere Hochzeitslocation} none {eine Hochzeitslocation} other {ein {label}}}'
+        sentence: '{name} ist {place}.'
+        sentence_words: '{name} ist {place}: {words}.'
+        words_two: '{first} und {second}'
+        words_three: '{first}, {second} und {third}'
+        guests: 'Hier feiern bis zu {guests} Gäste.'
+    field:
+        kind: Art der Location
+        setting: Lage der Location
+        name: Name der Location
+        street: Strasse und Hausnummer
+        town: PLZ / Ort
+        canton: Kanton
+        capacity_min: Mindestens
+        capacity_ideal_min: Ideal von
+        capacity_ideal_max: Ideal bis
+        capacity_max: Höchstens
+        usage: Nutzung
+        summary: Kurztext
+    placeholder:
+        canton: Bitte wählen
+        usage: Keine Angabe
 onboarding:
     new:
         title: Neue Location eintragen
@@ -172,11 +259,7 @@ onboarding:
     next: Weiter
     back: Zurück
     photos:
-        intro: Lade Fotos deiner Location hoch. Das erste Foto ist das Titelbild.
-        fallback_title: Foto hochladen
-        fallback_label: Foto
-        fallback_submit: Hochladen
-        count: '{count, plural, =0 {Noch keine Fotos} one {# Foto} other {# Fotos}}'
+        intro: Lade Fotos deiner Location hoch. Das erste Foto ist das Titelfoto.
     check:
         title: Prüfen und veröffentlichen
         missing: Das fehlt noch
@@ -191,7 +274,6 @@ onboarding:
         refused: "Die Location ist noch nicht vollständig. Es fehlt: {missing}"
     overview:
         new: Neue Location
-        resume: Weiter einrichten
         rejected: Abgelehnt
         in_review: Wird geprüft
     location:
@@ -710,3 +792,11 @@ location:
             catering: Catering
     basics:
         name: Name der Location
+        capacity_min: Mindestens
+        capacity_ideal_min: 'Ideal für: von'
+        capacity_ideal_max: 'Ideal für: bis'
+        capacity_max: Höchstens
+        capacity_max_help: 'Gäste am Bankett, sitzend.'
+    team_note:
+        label: Dein Hinweis
+        help: 'Nur unser Team liest das. Es erscheint nicht auf deinem Profil.'

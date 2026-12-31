@@ -1,0 +1,24 @@
+{% extends 'portal/entry/_layout.html.twig' %}
+
+{% block question %}{{ 'entry.screen.guests.question'|trans({}, 'portal') }}{% endblock %}
+{% block hint %}{{ 'entry.screen.guests.hint'|trans({}, 'portal') }}{% endblock %}
+
+{% block screen %}
+    <div class="entry-numbers">
+        {{ form_row(form.capacityMin) }}
+        {{ form_row(form.capacityIdealMin) }}
+        {{ form_row(form.capacityIdealMax) }}
+        {{ form_row(form.capacityMax) }}
+    </div>
+    {{ include('portal/entry/_tiles.html.twig', {
+        field: form.usage,
+        legend: 'entry.screen.guests.usage'|trans({}, 'portal'),
+        legend_visible: true,
+        rows: true,
+        notes: {
+            exclusive: 'entry.screen.guests.note.exclusive'|trans({}, 'portal'),
+            multiple_weddings: 'entry.screen.guests.note.multiple_weddings'|trans({}, 'portal'),
+            wedding_and_regular: 'entry.screen.guests.note.wedding_and_regular'|trans({}, 'portal'),
+        },
+    }, with_context = false) }}
+{% endblock %}

@@ -13,7 +13,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * LandingPageTextsQuery against the 52 seeded pages (#66, #75).
+ * LandingPageTextsQuery against the 53 seeded pages (#66, #75).
  */
 final class LandingPageTextsQueryTest extends KernelTestCase
 {
@@ -23,7 +23,7 @@ final class LandingPageTextsQueryTest extends KernelTestCase
     {
         $pages = $this->query()->all();
 
-        self::assertCount(52, $pages);
+        self::assertCount(53, $pages);
         foreach ($pages as $slug => $page) {
             self::assertSame($slug, $page->slug);
         }

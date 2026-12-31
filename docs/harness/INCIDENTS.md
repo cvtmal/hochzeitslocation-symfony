@@ -80,6 +80,20 @@ Binds: teammates
 Rule: A teammate reads a file under `src/`, `tests/`, `translations/`, `templates/`, `assets/`, `config/` or `docs/operations.md` only with `git show HEAD:<path>` or through a subagent, never with Read, `cat`, `sed`, `grep` or `head` by path; it edits such files through a subagent or a python script that prints nothing. After every plan step it commits WIP and runs `harness ctx <name>`; at 190k it writes its checkpoint report and stops.
 Upstream: project only
 
+### L-10 · One landing at a time, and no harness push meanwhile
+Date: 2026-12-31
+From: #89: its push was rejected because `main` had moved, so all gates (35 minutes with four busy lanes) ran again; `harness land` gives up after three tries
+Binds: both
+Rule: A review session takes its turn with `.rpi-tracking/cto/landturn.sh take <name>` (main checkout, in the background) before `harness land` and gives it back with `done <name>`; the CTO pushes harness files only when `landturn.sh show` prints `free`, and otherwise keeps the commit local in its worktree.
+Upstream: candidate
+
+### L-11 · Tests run in parallel, and the CI of a pull request is the gate
+Date: 2026-12-31
+From: owner, typed in CTO-14's session ("run tests in parallel mode always. last run took 29mins thats not acceptable"; "dont just run tests, just commit + push and see if PR CI turns green, thats faster")
+Binds: both
+Rule: Nobody runs the full suite locally, neither `make test` nor `make perf-check`, and nobody runs `harness land`: a teammate runs `make lint` and only the tests of the files its cycle touches, commits, and reports. The CTO syncs the lane and runs `.rpi-tracking/cto/prland.sh <slug> "<subject>"` in the background: it pushes the branch, opens the pull request, waits for its 11 checks (the suite in 8 parallel shards) and squash-merges when all are green. A red check goes back to a teammate with the names of the failed tests. Local runs of more than a few test classes use the parallel mode as soon as `fix-parallel-tests` has landed. This replaces the playbook's `harness land`, the gates of S25 that say `make test`, and L-10's landing turn; L-8 applies to nothing any more.
+Upstream: candidate
+
 ## Incidents
 
 What went wrong with the harness itself (not with the application) in this project, why, and what changed so it does not happen again. Newest last, ids `P-<n>`, in the form of the engine's entries:
@@ -97,3 +111,9 @@ What went wrong with the harness itself (not with the application) in this proje
 **Why.** A fresh teammate starts at about 80k here (O-1), and a subagent's report enters the teammate's context whole; nothing stops several from arriving in one turn.
 **What changed.** Local rule L-3. The CTO repeats it in spawn prompts until every lane is synced.
 **Sign for next time.** An idle notification that says "five subagents are running" from a session above 110k.
+
+### P-2 · A pull request merged on the checks of its previous commit
+**What happened.** On 2026-12-31 #96 (pull request #63) merged ten seconds after its last push. The CI had not tested the merged code; the run on `main` (`c99d37f7`, the same tree) was the first to do it.
+**Why.** `prland.sh` read `gh pr checks` right after the push, when the pull request still listed the eleven green checks of the commit before. The case arose because the pull request had been opened early, as a draft, so that the CI ran beside the review.
+**What changed.** `prland.sh` counts the check runs of the pushed commit only and compares the pull request's head before it merges.
+**Sign for next time.** "GREEN after ~0 min" in the output of `prland.sh`.

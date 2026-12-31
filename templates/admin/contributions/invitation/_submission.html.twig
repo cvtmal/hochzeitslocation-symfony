@@ -1,0 +1,52 @@
+{#
+    The answers of a questionnaire, step by step (#98). Include with `with_context = false`: submission
+    (SubmissionDetail), steps (list of Questionnaire\Step). A question that is no longer asked shows only when it was
+    answered, with the profession it belongs to. The files have their own card.
+#}
+{% embed 'admin/components/_card.html.twig' with {title: 'submission.card'|trans({}, 'contributions'), id: 'submission-card', submission: submission, steps: steps} only %}
+    {% block body %}
+        {% set answers = submission.answers %}
+        <p>
+            {%- if submission.submittedAt -%}
+                {{ 'submission.submitted'|trans({date: submission.submittedAt|swiss_date, time: submission.submittedAt|date('H:i')}, 'contributions') }}
+            {%- else -%}
+                {{ 'submission.progress'|trans({step: submission.currentStep, total: steps|length}, 'contributions') }}
+            {%- endif -%}
+        </p>
+        {% for step in steps %}
+            <h3>{{ step.title|trans }}</h3>
+            {% for field in step.fields|filter(field => field.type.fileKind is null and (field.isAsked(answers) or not field.isEmpty(answers))) %}
+                {% set label = field.label|trans %}
+                {% if not field.isAsked(answers) %}
+                    {% set label = 'submission.other_profession'|trans({label: label, profession: ('profession.' ~ field.profession.value)|trans({}, 'contributions')}, 'contributions') %}
+                {% endif %}
+                {% set value %}
+                    {%- if field.isEmpty(answers) -%}
+                        {{ 'invitation.none'|trans({}, 'contributions') }}
+                    {%- else -%}
+                        {%- set answer = answers[field.code] -%}
+                        {%- if field.type.value == 'checkbox' -%}
+                            {{ 'submission.yes'|trans({}, 'contributions') }}
+                        {%- elseif field.type.value == 'profession' -%}
+                            {{ ('profession.' ~ answer)|trans({}, 'contributions') }}
+                        {%- elseif field.type.value == 'venue' -%}
+                            {{ answer.text }}{% if answer.venue is null %} ({{ 'submission.unlisted'|trans({}, 'contributions') }}){% endif %}
+                        {%- elseif field.type.value == 'links' -%}
+                            {%- for link in answer -%}
+                                {%- if link starts with 'https://' or link starts with 'http://' -%}
+                                    <a href="{{ link }}" rel="noopener noreferrer" target="_blank">{{ link }}</a>
+                                {%- else -%}
+                                    {{ link }}
+                                {%- endif -%}
+                                {%- if not loop.last %}<br>{% endif -%}
+                            {%- endfor -%}
+                        {%- else -%}
+                            {{ answer|nl2br }}
+                        {%- endif -%}
+                    {%- endif -%}
+                {% endset %}
+                {{ include('admin/components/_property.html.twig', {label: label, value: value}, with_context = false) }}
+            {% endfor %}
+        {% endfor %}
+    {% endblock %}
+{% endembed %}

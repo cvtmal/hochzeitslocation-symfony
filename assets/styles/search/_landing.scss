@@ -41,7 +41,7 @@
     position: absolute;
     top: calc(var(--space-8) * -1);
     right: var(--space-12);
-    width: 5rem;
+    width: 5rem; // `sizes` in landing.html.twig follows the two widths: change them together
     height: auto;
     aspect-ratio: 1;
     object-fit: contain;
@@ -91,6 +91,13 @@
     min-width: 0;
     margin-top: var(--space-4);
 
+    // A phone swipes the row; from md the chips wrap: the scrollbar is hidden, so a mouse user would miss the rest.
+    .filter-bar__list {
+        @include bp.up(md) {
+            flex-wrap: wrap;
+        }
+    }
+
     .quick-filter {
         min-height: 2.25rem;
         padding-inline: var(--space-12);
@@ -102,7 +109,6 @@
         }
     }
 }
-
 
 // The lean card's one photo fills the frame in place of the carousel; its corners are the frame's.
 .landing .card__photo-link {

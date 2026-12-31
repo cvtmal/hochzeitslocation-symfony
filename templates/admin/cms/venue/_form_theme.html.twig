@@ -1,5 +1,6 @@
 {#
-    The venue editor's form theme: #23's admin theme plus the slug's address prefix. Use it in place of the admin theme
+    The venue editor's form theme: #23's admin theme plus the slug's address prefix and the button «Alles möglich»
+    above the Essen chips (`tick-values.js` shows it). Use it in place of the admin theme
     on the editor's cards: `{% form_theme form 'admin/cms/venue/_form_theme.html.twig' %}`.
 #}
 {% extends 'admin/form/theme.html.twig' %}
@@ -9,4 +10,13 @@
         <span class="field__addon-text">{{ 'basics.slug_prefix'|trans({}, 'cms') }}</span>
         {{- block('form_widget_simple') -}}
     </div>
+{%- endblock -%}
+
+{%- block _venue_wedding_dining_widget -%}
+    {{- include('admin/components/_button.html.twig', {
+        label: 'wedding.dining_all'|trans({}, 'cms'),
+        size: 'sm',
+        attributes: {hidden: 'hidden', 'data-tick-values': constant('App\\Cms\\Form\\VenueWeddingData::DIET_CODES')|join(' ')},
+    }, with_context = false) -}}
+    {{- block('choice_widget_expanded') -}}
 {%- endblock -%}

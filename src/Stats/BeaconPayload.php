@@ -32,6 +32,11 @@ final class BeaconPayload
             return [];
         }
 
+        // The path of an invitation (#95) holds its secret, and `stats_events` is kept for good.
+        if (str_starts_with(self::clip(self::field($body, 'u')) ?? '', '/einladung/')) {
+            return [];
+        }
+
         $page = PageType::tryFrom(self::field($body, 'p') ?? '') ?? PageType::Other;
         $venue = self::number(self::field($body, 'v'));
         $context = [

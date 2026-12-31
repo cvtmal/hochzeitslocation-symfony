@@ -1,0 +1,21 @@
+{# Step 6: photos, ten links, the last seven folded away, and the name for the credit. Variables: form, files, token. #}
+{% import 'contributions/questionnaire/_macros.html.twig' as questionnaire %}
+{% set more_open = false %}
+{% for index in 3..9 %}{% if form.links[index].vars.value or form.links[index].vars.errors|length > 0 %}{% set more_open = true %}{% endif %}{% endfor %}
+<div class="questionnaire__fields">
+    {{ questionnaire.input(form.photos, uploads = {files: files, token: token}) }}
+    <fieldset class="questionnaire__field offer-request__packages"{% if form.links.vars.help %} aria-describedby="{{ form.links.vars.id }}_help"{% endif %}>
+        <legend class="inquiry-form__label">{{ questionnaire.label(form.links) }}</legend>
+        {{ questionnaire.help(form.links) }}
+        <div class="questionnaire__fields">
+            {% for index in 0..2 %}{{ questionnaire.input(form.links[index], 'questionnaire.link'|trans({number: index + 1}, 'contributions')) }}{% endfor %}
+        </div>
+        <details class="questionnaire__more"{% if more_open %} open{% endif %}>
+            <summary>{{ 'questionnaire.more_links'|trans({}, 'contributions') }}</summary>
+            <div class="questionnaire__fields">
+                {% for index in 3..9 %}{{ questionnaire.input(form.links[index], 'questionnaire.link'|trans({number: index + 1}, 'contributions')) }}{% endfor %}
+            </div>
+        </details>
+    </fieldset>
+    {{ questionnaire.input(form.photo_credit) }}
+</div>

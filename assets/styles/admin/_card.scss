@@ -22,6 +22,12 @@
     padding: var(--a-space-5);
 }
 
+.card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--a-space-2);
+}
+
 .card__foot {
     display: flex;
     flex-wrap: wrap;

@@ -8,6 +8,7 @@ use App\Shared\Translation\EnabledLocale;
 use App\Venues\Exception\InvalidContent;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\Content\DocumentContent;
 use App\Venues\ValueObject\Content\FaqEntryContent;
 use App\Venues\ValueObject\Content\PartnerContent;
@@ -129,7 +130,7 @@ final class ContentReader
     {
         $errors = [];
 
-        $errors = [...$errors, ...self::rangeErrors('/capacity', $data->capacity)];
+        $errors = [...$errors, ...self::rangeErrors('/capacity', $data->capacity), ...self::idealRangeErrors($data->capacity)];
 
         foreach (get_object_vars($data->main_terms ?? new \stdClass()) as $group => $code) {
             if (!\in_array($code, $data->terms->{$group} ?? [], true)) {
@@ -143,6 +144,13 @@ final class ContentReader
         }
         if (isset($data->main_kind) && \in_array($data->main_kind, $data->terms->kind ?? [], true)) {
             $errors[] = \sprintf('/terms/kind: "%s" is the main kind, list only further kinds', $data->main_kind);
+        }
+        if (VenueKind::Special->value !== ($data->main_kind ?? null)) {
+            foreach (get_object_vars($data->translations) as $locale => $text) {
+                if (isset($text->custom_kind)) {
+                    $errors[] = \sprintf('/translations/%s/custom_kind: only with main_kind special', $locale);
+                }
+            }
         }
 
         // chk_venues_address would catch these at the flush, without naming the field.
@@ -268,7 +276,7 @@ final class ContentReader
     }
 
     /**
-     * Every listed file exists and has the right type; nothing unlisted lies in photos/,
+     * Every listed file exists and has the right type; nothing unlisted lies in photos/, hosts/,
      * rooms/<key>/photos/ or documents/; every rooms/<key>/ folder belongs to a room. No
      * sub-folder and no listed file may be a symbolic link (a linked folder is not looked into).
      *
@@ -278,6 +286,7 @@ final class ContentReader
     {
         $errors = [];
         $errors = [...$errors, ...self::listErrors($folder, 'photos', array_values(array_map(static fn (\stdClass $p): string => $p->file, $data->photos ?? [])), true)];
+        $errors = [...$errors, ...self::listErrors($folder, 'hosts', isset($data->contact->hosts_photo) ? [$data->contact->hosts_photo] : [], true)];
 
         $roomsLinked = is_link($folder.'/rooms');
         if ($roomsLinked) {
@@ -377,6 +386,9 @@ final class ContentReader
             $lines[] = 'documents/'.$document->file.' '.$sha256;
             $documents[] = new DocumentContent($document->file, $path, $sha256, (int) filesize($path), self::strings($document->title));
         }
+        $hostsPhoto = isset($data->contact->hosts_photo)
+            ? self::photos($folder, 'hosts', [(object) ['file' => $data->contact->hosts_photo]], $lines, $errors)[0]
+            : null;
         if ([] !== $errors) {
             throw InvalidContent::withMessages($key, $errors);
         }
@@ -395,6 +407,10 @@ final class ContentReader
                 'answerPhotoSpot' => $text->answer_photo_spot ?? null,
                 'answerTip' => $text->answer_tip ?? null,
                 'offer' => $text->offer ?? null,
+                'customKind' => $text->custom_kind ?? null,
+                'statesCustomKind' => property_exists($text, 'custom_kind'),
+                'languagesOther' => $text->languages_other ?? null,
+                'statesLanguagesOther' => property_exists($text, 'languages_other'),
             ];
         }
         $terms = [];
@@ -431,6 +447,9 @@ final class ContentReader
             status: VenueStatus::from($data->status ?? VenueStatus::Published->value),
             capacityMax: $data->capacity->max,
             capacityMin: $data->capacity->min ?? null,
+            capacityIdealMin: $data->capacity->ideal_min ?? null,
+            capacityIdealMax: $data->capacity->ideal_max ?? null,
+            statesCapacityIdeal: property_exists($data->capacity, 'ideal_min'),
             street: $data->address->street ?? null,
             zip: $data->address->zip ?? null,
             townName: $data->address->town ?? null,
@@ -447,6 +466,10 @@ final class ContentReader
             inquiryEmail: $data->contact->inquiry_email ?? null,
             website: $data->contact->website ?? null,
             contactPerson: $data->contact->contact_person ?? null,
+            contactSalutation: isset($data->contact->salutation) ? ContactSalutation::from($data->contact->salutation) : null,
+            statesContactSalutation: property_exists($data->contact ?? new \stdClass(), 'salutation'),
+            hostsPhoto: $hostsPhoto,
+            statesHostsPhoto: property_exists($data->contact ?? new \stdClass(), 'hosts_photo'),
             priceLevel: isset($data->price_level) ? PriceLevel::from($data->price_level) : null,
             roomRentFromRappen: $rappen($data->prices->room_rent_from ?? null),
             roomRentToRappen: $rappen($data->prices->room_rent_to ?? null),
@@ -522,6 +545,34 @@ final class ContentReader
             if (!$this->locales->isEnabled((string) $locale)) {
                 $errors[] = \sprintf('%s/%s: locale "%s" is not enabled (enabled: %s)', $pointer, $locale, $locale, implode(', ', $this->locales->all()));
             }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function idealRangeErrors(\stdClass $capacity): array
+    {
+        $min = $capacity->ideal_min ?? null;
+        $max = $capacity->ideal_max ?? null;
+        if (property_exists($capacity, 'ideal_min') !== property_exists($capacity, 'ideal_max') || (null === $min) !== (null === $max)) {
+            return ['/capacity: ideal_min and ideal_max come together'];
+        }
+        if (null === $min) {
+            return [];
+        }
+
+        $errors = [];
+        if ($min > $max) {
+            $errors[] = \sprintf('/capacity: ideal_min (%d) is greater than ideal_max (%d)', $min, $max);
+        }
+        if (isset($capacity->min) && $min < $capacity->min) {
+            $errors[] = \sprintf('/capacity: ideal_min (%d) is lower than min (%d)', $min, $capacity->min);
+        }
+        if ($max > $capacity->max) {
+            $errors[] = \sprintf('/capacity: ideal_max (%d) is greater than max (%d)', $max, $capacity->max);
         }
 
         return $errors;

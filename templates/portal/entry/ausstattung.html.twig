@@ -1,0 +1,14 @@
+{% extends 'portal/entry/_layout.html.twig' %}
+
+{% block question %}{{ 'entry.screen.features.question'|trans({}, 'portal') }}{% endblock %}
+{% block hint %}{{ 'entry.screen.features.hint'|trans({}, 'portal') }}{% endblock %}
+
+{% block screen %}
+    {% for group in ['amenity', 'surroundings', 'technology', 'infrastructure'] %}
+        {{ include('portal/entry/_chips.html.twig', {
+            field: form[group],
+            legend: ('term_group.' ~ group)|trans({}, 'venues'),
+            legend_visible: true,
+        }, with_context = false) }}
+    {% endfor %}
+{% endblock %}

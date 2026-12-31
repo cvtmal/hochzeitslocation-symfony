@@ -146,9 +146,9 @@ final class PasswordResetTest extends WebTestCase
         $this->reset($this->links()->resetToken($user));
 
         self::assertResponseRedirects('/konto', 303);
-        // Saving logged the person in: `/konto` opens, and for an account with no location sends on to the wizard.
+        // Saving logged the person in: `/konto` opens, and for an account with no location sends on to the entry flow.
         $this->client->followRedirect();
-        self::assertResponseRedirects('/konto/locations/neu');
+        self::assertResponseRedirects('/konto/eintragen');
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.toast__message', 'Dein Passwort ist gespeichert');

@@ -13,6 +13,7 @@ use App\Search\ReadModel\NearbyVenuesQuery;
 use App\Search\ReadModel\SearchCriteria;
 use App\Shared\Http\PublicCache;
 use App\Shared\Security\ContentSecurityPolicy;
+use App\Venues\ValueObject\Package;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,7 +24,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * "In der Nähe" (#52, owner request 2026-11-05): every published venue within 30 km of the
  * visitor's position or a typed PLZ/Ort, nearest first, on a Google map. Four states, each a
  * cached 200: no location (the whole-Switzerland map, no list), no location with a notice,
- * located, and nothing near (a link to the listing at 50 km).
+ * located, and nothing near (a link to the listing at 50 km). `?package=premium` (#91) keeps the
+ * Premium venues only, on the map and in the list; any other value shows all.
  *
  * Without `GOOGLE_MAPS_JS_KEY` the page is the controls and the list only: no map element, no
  * pin query and no request to Google. The pins are embedded in the page, there is no endpoint.
@@ -57,6 +59,13 @@ final class NearbyController extends AbstractController
         $query = $request->query->all();
         $nearbyRequest = $this->centres->resolve($query);
         $centre = $nearbyRequest->centre;
+        $premium = Package::Premium->value === ($query['package'] ?? null);
+        // What both links of the package switch keep; a refused position is dropped.
+        $location = match (true) {
+            null !== $centre && null === $centre->label => $centre->point->toQuery(),
+            '' !== (string) $nearbyRequest->ort => ['ort' => $nearbyRequest->ort],
+            default => [],
+        };
         $key = (string) $this->mapsKey;
         $locale = $request->getLocale();
         $cards = [];
@@ -65,9 +74,9 @@ final class NearbyController extends AbstractController
 
         if (null === $centre) {
             // Keyless, nothing would use the pins.
-            $venues = '' === $key ? [] : $this->nearby->all($locale);
+            $venues = '' === $key ? [] : $this->nearby->all($locale, $premium);
         } else {
-            $venues = $this->nearby->within($centre->point, $locale);
+            $venues = $this->nearby->within($centre->point, $locale, $premium);
             $cards = $this->listing->cardsByNumbers(array_map(static fn (NearbyVenue $v): int => $v->number, $venues), $locale, 1);
             foreach ($venues as $venue) {
                 \assert(null !== $venue->distanceKm);
@@ -94,8 +103,10 @@ final class NearbyController extends AbstractController
             'radius_km' => NearbyVenuesQuery::RADIUS_KM,
             'wider_href' => $widerHref,
             'wider_km' => SearchCriteria::MAX_RADIUS,
-            'filtered' => [] !== array_intersect(['lat', 'lng', 'ort'], array_keys($query)),
+            'filtered' => [] !== array_intersect(['lat', 'lng', 'ort', 'package'], array_keys($query)),
             'centre_point' => $centre?->point,
+            'premium' => $premium,
+            'location' => $location,
         ]);
         $response->setCache(PublicCache::page());
 

@@ -2,6 +2,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import lengthCount from './fixtures/length-count.json';
 
 let shortcutOnLoad;
+let copyHiddenAfterLoad;
+const writeText = vi.fn(() => Promise.resolve());
 
 // The delegated scripts of assets/js/admin/, which listen on document: imported once, as a page does.
 beforeAll(async () => {
@@ -15,6 +17,11 @@ beforeAll(async () => {
     await import('../../assets/js/admin/markdown-preview.js');
     await import('../../assets/js/admin/unsaved-cards.js');
     await import('../../assets/js/dialog.js');
+
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    document.body.innerHTML = '<button hidden data-copy-text="x">Link kopieren</button>';
+    await import('../../assets/js/admin/copy-link.js');
+    copyHiddenAfterLoad = document.querySelector('button').hidden;
 });
 
 afterEach(() => {
@@ -61,6 +68,27 @@ describe('palette-trigger.js', () => {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, shiftKey: true, bubbles: true }));
 
         expect(document.querySelector('[data-island]').dataset.islandDefer).toBe('/e.js');
+    });
+});
+
+describe('copy-link.js', () => {
+    it('shows the button, copies the link and confirms it for two seconds', async () => {
+        vi.useFakeTimers();
+        document.body.innerHTML = '<p data-copy-status></p><button data-copy-text="https://example.ch/einladung/abc" data-copied-label="Kopiert">Link kopieren</button>';
+        const button = document.querySelector('button');
+        const status = document.querySelector('[data-copy-status]');
+
+        button.click();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(copyHiddenAfterLoad).toBe(false);
+        expect(writeText).toHaveBeenCalledExactlyOnceWith('https://example.ch/einladung/abc');
+        expect([button.textContent, status.textContent]).toEqual(['Kopiert', 'Kopiert']);
+
+        await vi.advanceTimersByTimeAsync(2000);
+        vi.useRealTimers();
+
+        expect([button.textContent, status.textContent]).toEqual(['Link kopieren', '']);
     });
 });
 

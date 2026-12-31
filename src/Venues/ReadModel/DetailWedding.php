@@ -31,6 +31,7 @@ final readonly class DetailWedding
      * @param ?int       $overnightRooms   rooms to stay in at the venue (#83)
      * @param ?int       $parkingSpaces    the number of parking spaces (#83)
      * @param ?bool      $parkingFree      whether parking is free (#83)
+     * @param ?string    $languagesOther   further languages as free text (#96); a "Standard" field like `languages`
      */
     public function __construct(
         public ?PriceLevel $priceLevel,
@@ -55,6 +56,7 @@ final readonly class DetailWedding
         public ?int $overnightRooms = null,
         public ?int $parkingSpaces = null,
         public ?bool $parkingFree = null,
+        public ?string $languagesOther = null,
     ) {
     }
 

@@ -1,0 +1,26 @@
+{#
+    /einladung/{token} (#95). Variable: invitation (UsableInvitation). The hreflang block stays empty: it would print
+    the token.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'public.title'|trans({}, 'contributions') }} | {{ 'layout.site_name'|trans }}{% endblock %}
+
+{% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block hreflang %}{% endblock %}
+
+{% block main %}
+    <div class="container legal">
+        <h1 class="legal__title">{{ 'public.greeting'|trans({name: invitation.name|split(' ')|first}, 'contributions') }}</h1>
+        <div class="legal__section">
+            <p>{{ ('public.intro.' ~ invitation.kind.value)|trans({}, 'contributions') }}</p>
+            <ul>
+                <li>{{ 'public.keywords'|trans({}, 'contributions') }}</li>
+                <li>{{ 'public.duration'|trans({}, 'contributions') }}</li>
+                <li>{{ 'public.personal'|trans({}, 'contributions') }}</li>
+            </ul>
+            <p>{{ 'public.soon'|trans({}, 'contributions') }}</p>
+        </div>
+    </div>
+{% endblock %}

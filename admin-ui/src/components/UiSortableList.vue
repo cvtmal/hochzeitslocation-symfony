@@ -10,6 +10,8 @@ const props = defineProps({
     upLabel: { type: String, required: true },
     downLabel: { type: String, required: true },
     movedLabel: { type: String, required: true }, // holds %label and %position
+    upIcon: { type: String, default: 'arrow-up' },
+    downIcon: { type: String, default: 'arrow-down' },
 });
 
 const emit = defineEmits(['reorder']);
@@ -95,7 +97,7 @@ function onDrop(index) {
           <UiButton
             :label="`${upLabel}: ${item.label}`"
             size="sm"
-            icon="arrow-up"
+            :icon="upIcon"
             icon-only
             :data-move="`up-${item.id}`"
             :aria-disabled="index === 0 ? 'true' : undefined"
@@ -104,7 +106,7 @@ function onDrop(index) {
           <UiButton
             :label="`${downLabel}: ${item.label}`"
             size="sm"
-            icon="arrow-down"
+            :icon="downIcon"
             icon-only
             :data-move="`down-${item.id}`"
             :aria-disabled="index === order.length - 1 ? 'true' : undefined"

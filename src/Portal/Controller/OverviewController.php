@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Portal\Controller;
 
 use App\Cms\ReadModel\VenueListQuery;
+use App\Portal\ReadModel\EntryDraftQuery;
 use App\Portal\ReadModel\PortalVenueAccessQuery;
 use App\Portal\ReadModel\SubmissionQuery;
 use App\Portal\Security\PortalIdentity;
@@ -15,8 +16,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
- * The account's start page: the locations the manager has active access to. A manager with no access row at all,
- * not even a pending one, has nothing to see here and starts a new location.
+ * The account's start page: the entry drafts (#97) and the locations the manager has active access to. A manager with
+ * no draft and no access row at all, not even a pending one, has nothing to see here and starts a new location.
  */
 final class OverviewController extends AbstractController
 {
@@ -24,6 +25,7 @@ final class OverviewController extends AbstractController
         private readonly PortalVenueAccessQuery $access,
         private readonly VenueListQuery $venues,
         private readonly SubmissionQuery $submissions,
+        private readonly EntryDraftQuery $drafts,
     ) {
     }
 
@@ -31,11 +33,13 @@ final class OverviewController extends AbstractController
     public function __invoke(#[CurrentUser] PortalIdentity $identity): Response
     {
         $numbers = $this->access->activeNumbers($identity->id());
-        if ([] === $numbers && !$this->access->hasAnyRow($identity->id())) {
-            return $this->redirectToRoute('portal_locations_new');
+        $drafts = $this->drafts->ofManager($identity->id());
+        if ([] === $drafts && [] === $numbers && !$this->access->hasAnyRow($identity->id())) {
+            return $this->redirectToRoute('portal_entry_start');
         }
 
         return $this->render('portal/overview.html.twig', [
+            'drafts' => $drafts,
             'locations' => $this->venues->byNumbers($numbers),
             'statuses' => $this->submissions->statuses($numbers),
         ]);

@@ -97,6 +97,36 @@ final class VenueMarkdownTest extends WebTestCase
         self::assertStringNotContainsString('Google', $body);
     }
 
+    /** #90: the ideal range as on the page, right after the capacity. */
+    public function test_the_twin_shows_the_ideal_guest_range(): void
+    {
+        $venue = DetailVenues::full($this->em);
+        foreach ([[60, 90, 'Ideal für 60 bis 90 Gäste'], [80, 80, 'Ideal für 80 Gäste']] as [$min, $max, $sentence]) {
+            $venue->changeCapacity(150, 30, $min, $max);
+            $this->em->flush();
+
+            $this->client->request('GET', self::MD);
+
+            self::assertStringContainsString('
+- 30 - 150 Personen
+- '.$sentence.'
+
+Erster Absatz', (string) $this->client->getResponse()->getContent());
+        }
+    }
+
+    public function test_the_twin_lists_the_food_options_the_kitchen_and_a_furniture_partner(): void
+    {
+        DetailVenues::withFoodAndFurniture($this->em, DetailVenues::full($this->em));
+
+        $this->client->request('GET', self::MD);
+
+        $body = (string) $this->client->getResponse()->getContent();
+        foreach ([...array_values(DetailVenues::FOOD_LABELS), 'Eigene Küche', 'Mobiliar', 'Stuhl und Tisch'] as $label) {
+            self::assertStringContainsString($label, $body);
+        }
+    }
+
     /** #83: the twin shows the numbers beside their ticks; Zapfengeld only from Standard, as on the page. */
     public function test_the_twin_shows_the_numbers_of_form_cleanup(): void
     {
@@ -330,5 +360,19 @@ final class VenueMarkdownTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         return (string) $this->client->getResponse()->getContent();
+    }
+
+    public function test_the_own_words_for_the_kind_and_the_further_languages_are_escaped(): void
+    {
+        DetailVenues::withContactExtras($this->em, DetailVenues::full($this->em));
+
+        $this->client->request('GET', self::MD);
+
+        self::assertResponseIsSuccessful();
+        $body = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString("\n- Umgebaute \\*Seilbahnstation\\*\n", $body);
+        self::assertStringContainsString("- **Art:** Umgebaute \\*Seilbahnstation\\*, Villa & Herrenhaus\n", $body);
+        self::assertStringContainsString("- **Sprachen:** Deutsch, Englisch, Rätoromanisch, Gebärdensprache\n", $body);
+        self::assertStringNotContainsString('Besondere Location', $body);
     }
 }

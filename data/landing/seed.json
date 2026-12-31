@@ -2,6 +2,7 @@
     {"slug": "vierwaldstaettersee", "name": "Vierwaldstättersee", "type": "region", "region": "vierwaldstaettersee", "parent": null, "main_keyword": "hochzeitslocation vierwaldstättersee", "criteria": {}},
     {"slug": "zuerich", "name": "Zürich", "type": "region", "region": "zuerich", "parent": null, "main_keyword": "hochzeitslocation zürich", "criteria": {}},
     {"slug": "liechtenstein", "name": "Liechtenstein", "type": "region", "region": "liechtenstein", "parent": null, "main_keyword": "hochzeitslocation liechtenstein", "criteria": {}},
+    {"slug": "zentralschweiz", "name": "Zentralschweiz", "type": "region", "region": "zentralschweiz", "parent": null, "main_keyword": "hochzeitslocation zentralschweiz", "criteria": {}},
     {"slug": "bern", "name": "Bern", "type": "region", "region": "bern", "parent": null, "main_keyword": "hochzeitslocation bern", "criteria": {}},
     {"slug": "basel", "name": "Basel", "type": "region", "region": "basel", "parent": null, "main_keyword": "hochzeitslocation basel", "criteria": {}},
     {"slug": "ostschweiz", "name": "Ostschweiz", "type": "region", "region": "ostschweiz", "parent": null, "main_keyword": "hochzeitslocation ostschweiz", "criteria": {}},

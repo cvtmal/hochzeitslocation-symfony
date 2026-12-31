@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Application\Shared;
 
 use App\Tests\Support\Admin\AdminSession;
+use App\Tests\Support\Contributions\QuestionnaireFields;
 use App\Tests\Support\Http\PublicRouteFixtures;
 use App\Tests\Support\Inquiries\InquiryFormFields;
 use App\Tests\Support\Portal\PackageRequestFields;
@@ -44,7 +45,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     private const COOKIE_ROUTES = ['merkliste', 'merkliste_toggle', 'merkliste_sync'];
 
     /** The routes outside the shared cache. Every other 2xx/3xx GET is `public` with an `s-maxage`. */
-    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'inquiry_batch_submit', 'portal_offer_request', 'portal_backlink_submit', 'health', '_stats_collect'];
+    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'inquiry_batch_submit', 'portal_offer_request', 'portal_backlink_submit', 'health', '_stats_collect', 'invitation', 'invitation_step', 'invitation_file', 'invitation_thanks', 'invitation_fallback'];
 
     public function test_no_public_page_starts_a_session_or_sets_a_cookie(): void
     {
@@ -67,6 +68,11 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
             'guide' => [['slug' => $data['guide']]],
             'expert_report' => [['slug' => $data['report']]],
             'guide_author' => [['slug' => $data['author']]],
+            'invitation' => [['token' => $data['invitation']]],
+            'invitation_step' => [['token' => $data['invitation'], 'step' => 1]],
+            'invitation_file' => [['token' => $data['invitation'], 'file' => $data['file'], 'variant' => 'original']],
+            'invitation_thanks' => [['token' => $data['invitation']]],
+            'invitation_fallback' => [['token' => $data['invitation'], 'rest' => 'x']],
             // #66: v1's landing paths: a canton, a kind without a page, a town of the dataset.
             'legacy_listing_landing' => [['slug' => 'zuerich'], ['slug' => 'besondere']],
             'legacy_listing_town' => [['canton' => 'zuerich', 'town' => 'zuerich']],
@@ -156,6 +162,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     {
         return match ($route) {
             'inquiry_batch_submit' => $inquiryBody + ['nr' => [(string) $number]],
+            'invitation_step' => QuestionnaireFields::step(1),
             'portal_offer_request' => ['_token' => 'csrf-token'] + PackageRequestFields::valid(),
             'portal_backlink_submit' => ['partner_submission' => ['website' => 'https://spam.example', '_token' => 'csrf-token']],
             default => $inquiryBody,

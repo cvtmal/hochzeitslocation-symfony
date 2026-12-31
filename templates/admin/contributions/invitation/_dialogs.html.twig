@@ -1,0 +1,24 @@
+{#
+    The confirm dialogs of one invitation: `invitation-lock-<id>` (only while it is not locked) and
+    `invitation-delete-<id>`. Include with `with_context = false`: id, name, locked (bool).
+#}
+{% for action in locked ? ['delete'] : ['lock', 'delete'] %}
+    {% embed 'admin/components/_modal.html.twig' with {
+        id: 'invitation-' ~ action ~ '-' ~ id,
+        title: ('invitation.dialog.' ~ action ~ '.title')|trans({}, 'contributions'),
+        close_label: 'invitation.dialog.close'|trans({}, 'contributions'),
+        danger: true,
+        action: action,
+        name: name,
+        action_url: path('admin_invitations_' ~ action, {id: id}),
+    } only %}
+        {% block body %}<p>{{ ('invitation.dialog.' ~ action ~ '.text')|trans({name: name}, 'contributions') }}</p>{% endblock %}
+        {% block footer %}
+            <form method="dialog"><button class="btn" autofocus>{{ 'invitation.dialog.cancel'|trans({}, 'contributions') }}</button></form>
+            <form method="post" action="{{ action_url }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
+                {{ include('admin/components/_button.html.twig', {label: ('invitation.action.' ~ action)|trans({}, 'contributions'), variant: 'danger', type: 'submit'}, with_context = false) }}
+            </form>
+        {% endblock %}
+    {% endembed %}
+{% endfor %}

@@ -25,6 +25,7 @@ final readonly class VenueDetail
 {
     /**
      * @param ?VenueKind                 $mainKind                  the Haupt-Art (S18); null only on an unpublished venue (the CMS preview)
+     * @param ?string                    $customKind                the venue's own words for the Haupt-Art «Besondere Location» (#96), shown in its place in head and facts; null with any other
      * @param list<DetailFactGroup>      $factGroups                in DP-7 order, empty groups dropped; "Art" leads with the Haupt-Art
      * @param bool                       $aperoLocation             one fact line of its own, shown only when true
      * @param list<DetailDistance>       $distances                 station, highway, airport (those with a distance)
@@ -46,6 +47,7 @@ final readonly class VenueDetail
      * @param ?DetailOffer               $offer                     null without a text, after its end, or when the package hides the "Standard" fields (#79, D12)
      * @param list<DetailFaqEntry>       $faqEntries                the venue's own questions in position order, empty when the package hides the FAQ (showsFaq())
      * @param bool                       $expertRecommended         a published Erfahrungsbericht is about this venue (#22); every package shows it
+     * @param ?Picture                   $hostsPhoto                the one photo of the hosts (#96); every package shows it
      */
     public function __construct(
         public string $id,
@@ -64,7 +66,10 @@ final readonly class VenueDetail
         public ?float $lng,
         public ?int $capacityMin,
         public int $capacityMax,
+        public ?int $capacityIdealMin,
+        public ?int $capacityIdealMax,
         public ?VenueKind $mainKind,
+        public ?string $customKind,
         public ?Term $mainSetting,
         public array $factGroups,
         public bool $aperoLocation,
@@ -94,6 +99,7 @@ final readonly class VenueDetail
         public ?DetailOffer $offer,
         public array $faqEntries,
         public bool $expertRecommended,
+        public ?Picture $hostsPhoto,
     ) {
     }
 
@@ -143,6 +149,14 @@ final readonly class VenueDetail
     public function hasContact(): bool
     {
         return $this->hasPhone || null !== $this->email || null !== $this->website || null !== $this->instagram || null !== $this->contactPerson;
+    }
+
+    /**
+     * Whether the page has a Kontakt section: contact data, or the photo of the hosts alone (#96), as on a Gratis profile.
+     */
+    public function showsContactSection(): bool
+    {
+        return $this->hasContact() || null !== $this->hostsPhoto;
     }
 
     /**

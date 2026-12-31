@@ -15,7 +15,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The landing list of #76: the 52 seeded pages with their venue counts and whether search
+ * The landing list of #76: the 53 seeded pages with their venue counts and whether search
  * engines may index them, and the login for anyone else.
  */
 final class LandingPageListTest extends WebTestCase
@@ -44,9 +44,9 @@ final class LandingPageListTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/landingpages');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('Landingpages 52', $crawler->filter('h1')->text());
+        self::assertSame('Landingpages 53', $crawler->filter('h1')->text());
         $rows = $this->rows($crawler);
-        self::assertCount(52, $rows);
+        self::assertCount(53, $rows);
         self::assertSame(['Region', 'zuerich', 'Zürich', '3', 'indexierbar'], $rows['zuerich']);
         self::assertSame(['Region', 'bern', 'Bern', '0', 'noindex'], $rows['bern']);
         self::assertSame(['Kombination', 'zuerich/hochzeitssaal', 'Hochzeitssaal Zürich', '0', 'noindex'], $rows['zuerich/hochzeitssaal']);
