@@ -39,7 +39,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 ## Next actions
 
-**Current, 2027-01-01 00:35 (the numbered list below is the finished third plan):** two small lanes on the owner's word, both background sessions, see the board. Arm `watch.sh <slug> <name> 195` for each and a watchdog. `review.sh` names its session `c<nn>-review`, so for a fix lane do its steps by hand: sync, push the branch, `gh pr create --draft`, `spawn.sh fix <slug> review fix-…-review "…"`, `watch.sh`; then `landafter.sh`. Report to the owner in plain words what each lane found or built; for `tile-pictures` the question is "new requirement, change request, or already done?". No deploy without the owner's word: the one of 00:15 is used up; ask when both have landed. The iTerm2 route of the Agent tool failed on 2027-01-01 (the pane opened, the start command never ran): start teammates with `spawn.sh`.
+**Current, 2027-01-01 00:35 (the numbered list below is the finished third plan):** two small lanes on the owner's word, both background sessions, see the board. Arm `watch.sh <slug> <name> 195` for each and a watchdog. `review.sh` names its session `c<nn>-review`, so for a fix lane do its steps by hand: sync, push the branch, `gh pr create --draft`, `spawn.sh fix <slug> review fix-…-review "…"`, `watch.sh`; then `landafter.sh`. Report to the owner in plain words what each lane found or built; for `tile-pictures` the question is "new requirement, change request, or already done?". Deploy after the landing without asking (L-13). The iTerm2 route of the Agent tool failed on 2027-01-01 (the pane opened, the start command never ran): start teammates with `spawn.sh`.
 
 Written by CTO-17 at its handover, 2026-12-31 22:27. Every phase runs as a background session, so all of them outlive the CTO; adopt them from the board. Helpers in the main checkout under `.rpi-tracking/cto/` (git-ignored; each explains itself in its first lines): `spawn.sh`, `watch.sh`, `hard.sh`, `stop.sh`, `initlane.sh`, `ci.sh`, `prland.sh`, `fails.sh`, `review.sh` (sync, draft pull request, review session and its watcher in one), `landafter.sh` (merges `main` into a reviewed lane, optionally after another pull request, then lands it and waits for the `main` run).
 
@@ -51,9 +51,9 @@ Written by CTO-17 at its handover, 2026-12-31 22:27. Every phase runs as a backg
 4. #108: done 2026-12-31 22:56 (`main` green, GH-45 closed, lane closed).
 5. #107: done 2026-12-31 22:50 (`main` green, GH-38 closed, lane closed).
 6. #109: done 2026-12-31 23:57 (`main` green, comments posted, lane closed; screenshots in the main checkout's `.rpi-tracking/screens/`).
-6a. Done: `deploy.yaml` run 53053342821 put `261a8623` live on 2027-01-01 at 00:15, all smoke tests green, live pages checked. The exception to S31 is used up.
+6a. Done: `deploy.yaml` run 53053342821 put `261a8623` live on 2027-01-01 at 00:15, all smoke tests green, live pages checked. Later deploys: L-13.
 7. After a review's Complete: `stop.sh`, then `landafter.sh <slug> <pr> "<slug>: <subject>"` in the background, one landing after the other. A review that finds one trivial fault: a short `-impl-<n>` for that finding, then land (D-062).
-8. A failed "Dependabot Updates" in the `ci` line of `harness status` is not the CI. Lanes C and, after step 3, A are free and stay empty: nothing else is ready. Sessions, branches and pull requests the board does not list (#57 for example) belong to the owner or a contributor: leave them alone. No harness session deploys (S31), except the one in 6a. The backup system is gone (D-049): no reminder.
+8. A failed "Dependabot Updates" in the `ci` line of `harness status` is not the CI. Lanes C and, after step 3, A are free and stay empty: nothing else is ready. Sessions, branches and pull requests the board does not list (#57 for example) belong to the owner or a contributor: leave them alone. Harness sessions may deploy (L-13). The backup system is gone (D-049): no reminder.
 
 ## Mentor updates waiting
 

@@ -101,6 +101,13 @@ Binds: teammates
 Rule: Run `make validate-html` for one page after the other, never in parallel: every run writes to the same file, so parallel runs check the wrong page.
 Upstream: project only
 
+### L-13 · Every session may commit, merge and deploy
+Date: 2027-01-01
+From: owner, typed in CTO-19's session (D-068)
+Binds: both
+Rule: Commit, merge and deploy without asking. A deploy is `gh workflow run deploy.yaml --ref main` once the CI of the head of `main` is green; first read the new migrations and their runbook sections in `docs/operations.md`, afterwards check the smoke tests and the live pages. The CTO deploys after a landing, so that two deploys never run at once. Tests: L-11.
+Upstream: project only
+
 ## Incidents
 
 What went wrong with the harness itself (not with the application) in this project, why, and what changed so it does not happen again. Newest last, ids `P-<n>`, in the form of the engine's entries:

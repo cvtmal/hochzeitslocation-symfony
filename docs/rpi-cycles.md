@@ -35,7 +35,7 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
 - **Scope is the scope document.** A cycle that finds a gap writes it under "Carried forward" in its outcome file; the CTO decides whether it becomes a cycle.
 - **Effort.** There is no deadline. The owner's measure is "don't do a PhD: if it works, it works": the simplest build that meets the requirement, one research round, no engineering for unrealistic input (lower the limit and refuse it), no option that nobody asked for.
 - **Existing data is real.** Over 900 published venues, their photos, the manager accounts, and meta descriptions that customers typed. A migration keeps data. A migration that re-keys, merges or deletes rows gets a section in `docs/operations.md` with a read-only count query the owner runs before the deploy, and says what each outcome means. Never state what production holds; the count decides.
-- **No harness session deploys, and none changes `robots.txt`.** Deploying is outside this scope (S31). The allow rule for `gh workflow run` is there to restart a CI run that hangs, never to run `deploy.yaml`.
+- **Harness sessions may deploy (owner, 2027-01-01; local rule L-13); none changes `robots.txt`.** The CTO runs `deploy.yaml` after a landing; a lane has nothing to deploy.
 - **S25, S26 and S31 bind every cycle** and are read by every teammate, whatever a local rule says about reading only the settled decisions a cycle section names.
 - **UI cycles** build from the existing components and tokens (`templates/components/`, `assets/styles/`, the styleguide) and the wording of the issues and previews. Final look and wording are Junus's, who restyles through pull requests afterwards: do not polish. Compare each changed page at 390 px and 1440 px with a neighbouring existing page. With no browser tools in the session, run `make lighthouse` and `make validate-html` and say so in the outcome file.
 - **The previews are large.** `docs/reference/previews/49-location-eintragen.html` has 180 KB. Never read a preview whole: grep it for the screen you build, or let a subagent write the wording you need to a file.
@@ -345,7 +345,6 @@ Every field is written by a `Venues` command, maintained in the back office and 
 - Search filters for the new fields (ideal guest number, food options, Eigene Küche); the ideal range on cards or in the guest filter.
 - Prices on the Paket screen beyond what `/fuer-locations` shows; online payment.
 - GH-18, and everything in `docs/product.md` § Open product questions.
-- Deploying.
 - Also not: a HEIC converter; thumbnails or derivatives of uploaded files beyond what a cycle's section names; a new Composer or npm package; an API; e-mail reminders for unfinished questionnaires; a status page for the professional beyond the thank-you page; changes to the Vue photo island beyond R-82.
 
 A cycle that needs one of these does not build it: it writes the need under "Carried forward" in its outcome file.
