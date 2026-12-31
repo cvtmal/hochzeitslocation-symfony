@@ -104,6 +104,34 @@ final class LandingPageTest extends WebTestCase
         $this->assertPublicAndCookieFree();
     }
 
+    public function test_a_region_page_shows_its_illustration_and_its_areas_as_chips(): void
+    {
+        $this->inRegions($this->inCanton(Canton::ZH, 3));
+
+        $crawler = $this->get('/zuerich');
+
+        // The region's own picture beside the head: decoration, two sizes, not lazy (it is in the first screen).
+        $picture = $crawler->filter('.landing-hero__split > img.landing-hero__picture');
+        self::assertCount(1, $picture);
+        self::assertSame('', $picture->attr('alt'));
+        self::assertMatchesRegularExpression('#/images/regions/zuerich-[^/ ]*\.webp$#', (string) $picture->attr('src'));
+        self::assertMatchesRegularExpression('#/images/regions/zuerich-400-[^/ ]*\.webp 400w, \S+ 800w$#', (string) $picture->attr('srcset'));
+        self::assertNull($picture->attr('loading'));
+        // "Filter anpassen" is a button beside the count; the areas of "Verwandte Seiten" stand as chips under it.
+        self::assertCount(1, $crawler->filter('.landing-hero__meta > .listing-hero__count + .landing-hero__adjust > a.btn'));
+        $areas = $crawler->filter('.landing-hero__areas a.quick-filter')->each(static fn (Crawler $link): string => (string) $link->attr('href'));
+        self::assertNotEmpty($areas);
+        self::assertContains('/zuerichsee', $areas);
+        self::assertNotContains('/schloss', $areas, 'The kind pages cover the whole country and stay in "Verwandte Seiten".');
+
+        // A kind's page and a region's combination with a kind have neither.
+        foreach (['/schloss', '/zuerich/hochzeitssaal'] as $path) {
+            $other = $this->get($path);
+            self::assertCount(0, $other->filter('.landing-hero__picture, .landing-hero__areas'), $path);
+            self::assertCount(1, $other->filter('.landing-hero__adjust > a.btn'), $path);
+        }
+    }
+
     public function test_the_phones_search_button_opens_the_filter_dialog_with_the_pages_selection(): void
     {
         $this->inRegions($this->inCanton(Canton::ZH, 1));
