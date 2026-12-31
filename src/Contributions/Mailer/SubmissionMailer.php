@@ -39,8 +39,8 @@ final class SubmissionMailer
         return $this->deliver($invitation, 'submission_confirmation', fn (): TemplatedEmail => (new TemplatedEmail())
             ->to(self::text($answers, 'email'))
             ->replyTo($this->contactEmail)
-            ->subject($this->translator->trans('submission.mail.confirmation.subject', [], 'contributions'))
-            ->context(['name' => self::text($answers, 'full_name')]));
+            ->subject($this->translator->trans('submission.mail.confirmation.subject.'.$invitation->kind->value, [], 'contributions'))
+            ->context(['name' => self::text($answers, 'full_name'), 'kind' => $invitation->kind->value]));
     }
 
     /**
@@ -61,6 +61,7 @@ final class SubmissionMailer
                 'id' => $invitation->id,
                 'name' => $name,
                 'profession' => Profession::tryFrom(self::text($answers, 'profession')),
+                'topic' => $invitation->topic,
                 'location' => \is_array($location) ? self::text($location, 'text') : '',
             ]));
     }

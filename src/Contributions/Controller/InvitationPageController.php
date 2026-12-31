@@ -7,7 +7,6 @@ namespace App\Contributions\Controller;
 use App\Contributions\Command\OpenInvitation;
 use App\Contributions\Event\ContributionsEvents;
 use App\Contributions\Event\InvitationStateChanged;
-use App\Contributions\Questionnaire\Questionnaires;
 use App\Contributions\ReadModel\InvitationQuery;
 use App\Contributions\ReadModel\SubmissionQuery;
 use App\Contributions\ReadModel\UsableInvitation;
@@ -33,7 +32,6 @@ final class InvitationPageController extends AbstractController
     public function __construct(
         private readonly InvitationQuery $invitations,
         private readonly SubmissionQuery $submissions,
-        private readonly Questionnaires $questionnaires,
         private readonly MessageBusInterface $commandBus,
         private readonly ContributionsEvents $events,
         private readonly ClockInterface $clock,
@@ -49,11 +47,6 @@ final class InvitationPageController extends AbstractController
         }
 
         $this->open($invitation, $request);
-
-        $questionnaire = $this->questionnaires->for($invitation->kind);
-        if (null === $questionnaire) {
-            return $this->render('contributions/invitation.html.twig', ['invitation' => $invitation]);
-        }
 
         $submission = $this->submissions->byInvitation($invitation->id);
 

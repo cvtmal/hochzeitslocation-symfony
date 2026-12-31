@@ -41,13 +41,12 @@ final class SubmitQuestionnaireHandler implements CommandHandlerInterface
             return false;
         }
 
-        $questionnaire = $this->questionnaires->for($invitation->kind());
-        if (null === $submission || null === $questionnaire) {
+        if (null === $submission) {
             throw QuestionnaireIncomplete::forInvitation($invitation->id());
         }
 
         $answers = $submission->answers();
-        if (null !== Step::firstIncomplete($questionnaire->steps($answers), $answers)) {
+        if (null !== Step::firstIncomplete($this->questionnaires->for($invitation->kind())->steps($answers), $answers)) {
             throw QuestionnaireIncomplete::forInvitation($invitation->id());
         }
 

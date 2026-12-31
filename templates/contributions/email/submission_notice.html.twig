@@ -1,4 +1,5 @@
-{# To staff after sending (#98). Variables: id (of the invitation), name, profession (Profession or null), location (text). #}
+{# To staff after sending (#98). Variables: id (of the invitation), name, profession (Profession or null), topic (of a
+   guide, else null), location (text, shown without a topic). #}
 {% extends 'emails/layout.html.twig' %}
 {% import 'emails/_blocks.html.twig' as blocks %}
 
@@ -10,7 +11,9 @@
 {{ blocks.facts([
     {label: 'invitation.field.name'|trans({}, 'contributions'), value: name},
     {label: 'invitation.field.profession'|trans({}, 'contributions'), value: profession ? ('profession.' ~ profession.value)|trans({}, 'contributions') : 'invitation.none'|trans({}, 'contributions')},
-    {label: 'invitation.field.venue'|trans({}, 'contributions'), value: location},
+    topic is null
+        ? {label: 'invitation.field.venue'|trans({}, 'contributions'), value: location}
+        : {label: 'invitation.field.topic'|trans({}, 'contributions'), value: topic},
 ]) }}
 {{ blocks.button('submission.mail.notice.button'|trans({}, 'contributions'), url('admin_invitations_show', {id: id})) }}
 {% endblock %}

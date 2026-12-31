@@ -61,7 +61,7 @@ final readonly class StepAnswers
         return match ($type) {
             FieldType::Text, FieldType::Email, FieldType::Textarea => $text,
             FieldType::Checkbox => true === $value,
-            FieldType::Profession => '' === $text ? null : $text,
+            FieldType::Profession, FieldType::WritingMode => '' === $text ? null : $text,
             FieldType::Venue => ['text' => $text, 'venue' => $this->venues->idOf($text, $ownVenueId)],
             FieldType::Links => array_values(array_filter(
                 \is_array($value) ? $value : [],

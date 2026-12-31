@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Contributions;
 use App\Contributions\Questionnaire\ExpertReportQuestionnaire;
 use App\Contributions\Questionnaire\Field;
 use App\Contributions\Questionnaire\FieldType;
+use App\Contributions\Questionnaire\GuideQuestionnaire;
 use App\Contributions\Questionnaire\Questionnaires;
 use App\Contributions\Questionnaire\Step;
 use App\Contributions\ReadModel\UsableInvitation;
@@ -104,13 +105,14 @@ final class ExpertReportQuestionnaireTest extends TestCase
         );
     }
 
-    public function test_questionnaires_finds_it_by_kind(): void
+    public function test_questionnaires_finds_each_by_kind(): void
     {
-        $definition = new ExpertReportQuestionnaire();
-        $questionnaires = new Questionnaires([$definition]);
+        $report = new ExpertReportQuestionnaire();
+        $guide = new GuideQuestionnaire();
+        $questionnaires = new Questionnaires([$report, $guide]);
 
-        self::assertSame($definition, $questionnaires->for(InvitationKind::ExpertReport));
-        self::assertNull($questionnaires->for(InvitationKind::Guide));
+        self::assertSame($report, $questionnaires->for(InvitationKind::ExpertReport));
+        self::assertSame($guide, $questionnaires->for(InvitationKind::Guide));
     }
 
     /**

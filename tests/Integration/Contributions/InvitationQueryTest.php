@@ -12,6 +12,7 @@ use App\Contributions\ValueObject\InvitationState;
 use App\Contributions\ValueObject\InvitationToken;
 use App\Contributions\ValueObject\Profession;
 use App\Factory\InvitationFactory;
+use App\Factory\TopicFactory;
 use App\Factory\VenueFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Integration\Geo\ImportsTownDataset;
@@ -75,6 +76,27 @@ final class InvitationQueryTest extends KernelTestCase
 
         $found = $this->invitations()->byToken(InvitationFactory::createOne(['venue' => $homeless])->token(), $this->now);
         self::assertSame($homeless->name(), $found?->venueLabel);
+    }
+
+    public function test_by_token_reads_the_topic_with_its_questions(): void
+    {
+        $topic = TopicFactory::createOne([
+            'topic' => 'Regenplan',
+            'workingTitle' => 'Regenplan: Was ein Profi rät',
+            'questions' => ['Wann entscheidest du?', 'Was kostet ein Zelt?'],
+        ]);
+
+        $found = $this->invitations()->byToken(InvitationFactory::createOne(['kind' => InvitationKind::Guide, 'topic' => $topic])->token(), $this->now);
+        self::assertNotNull($found);
+        self::assertSame('Regenplan', $found->topic);
+        self::assertSame('Regenplan: Was ein Profi rät', $found->workingTitle);
+        self::assertSame(['Wann entscheidest du?', 'Was kostet ein Zelt?'], $found->questions);
+
+        $found = $this->invitations()->byToken(InvitationFactory::createOne()->token(), $this->now);
+        self::assertNotNull($found);
+        self::assertNull($found->topic);
+        self::assertNull($found->workingTitle);
+        self::assertSame([], $found->questions);
     }
 
     public function test_by_id_reads_everything_the_screen_shows(): void

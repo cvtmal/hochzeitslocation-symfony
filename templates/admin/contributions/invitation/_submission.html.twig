@@ -29,6 +29,8 @@
                             {{ 'submission.yes'|trans({}, 'contributions') }}
                         {%- elseif field.type.value == 'profession' -%}
                             {{ ('profession.' ~ answer)|trans({}, 'contributions') }}
+                        {%- elseif field.type.value == 'writing_mode' -%}
+                            {{ ('writing_mode.' ~ answer)|trans({}, 'contributions') }}
                         {%- elseif field.type.value == 'venue' -%}
                             {{ answer.text }}{% if answer.venue is null %} ({{ 'submission.unlisted'|trans({}, 'contributions') }}){% endif %}
                         {%- elseif field.type.value == 'links' -%}

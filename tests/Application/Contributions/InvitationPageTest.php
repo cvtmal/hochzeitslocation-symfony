@@ -93,13 +93,14 @@ final class InvitationPageTest extends WebTestCase
         yield 'Googlebot' => ['Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'];
     }
 
-    public function test_a_guide_has_its_own_text(): void
+    public function test_a_guide_has_its_own_start_page(): void
     {
         $token = InvitationFactory::createOne(['kind' => InvitationKind::Guide])->token();
 
         $this->client->request('GET', '/einladung/'.$token);
 
-        self::assertSelectorTextContains('main', 'Hochzeitstipp');
+        self::assertSelectorTextSame('h1', 'Zeig Paaren, was du als Profi weisst');
+        self::assertSelectorExists('a[href$="/schritt/1"]');
     }
 
     public function test_every_unusable_token_gets_the_same_page_that_names_nobody(): void
