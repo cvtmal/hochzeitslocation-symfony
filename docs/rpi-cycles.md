@@ -61,7 +61,7 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
 
    | File | Owner | Others may |
    |---|---|---|
-   | `composer.json`, `composer.lock`, `admin-ui/package*.json`, `Makefile`, `compose.yaml`, `docker/*`, `.github/workflows/*`, `public/.user.ini` | nobody: no new package and no new limit in this plan (S1) | add a dependency only with a one-line reason in the outcome file; on a lock conflict take `main`'s file and run the add command again |
+   | `composer.json`, `composer.lock`, `admin-ui/package*.json`, `Makefile`, `compose.yaml`, `docker/*`, `.github/workflows/*`, `public/.user.ini` | nobody: no new package and no new limit in this plan (S1); one exception: `fix-parallel-tests` adds ParaTest and changes the `Makefile` test targets (D-053) | add a dependency only with a one-line reason in the outcome file; on a lock conflict take `main`'s file and run the add command again |
    | `tests/Architecture/ArchitectureRules.php` (`MODULES`), `tests/Architecture/ModuleBoundariesTest.php`, `config/packages/doctrine.yaml`, the module tables of `CLAUDE.md` | #95 (the module `Contributions`) | nothing |
    | `config/packages/security.yaml` | nobody: no new firewall | nothing; a need for one goes to the CTO |
    | `config/packages/rate_limiter.yaml`, `config/services.yaml` (parameters) | — | append their own limiter or parameter |
