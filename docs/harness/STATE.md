@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #98 `questionnaire-expert` | pull request #61, CI running again (`prland.sh`) | — | B · 8002 | 12-31 19:50 | critical path; comment file for GH-38; tell #103: the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», it needs its own text |
 | fix `fix-parallel-tests` | review (then `prland.sh`) | fix-parallel-tests-review | C · 8003 | 12-31 19:50 | background session; suite 3:43 instead of 29 min; `make db-test-clones` never executed (refused, O-17); no outcome file, no comment |
 | #100 `entry-content` | implement, phases 1–2 | c100-impl | D · 8004 | 12-31 19:47 | background session; critical path; then `c100-impl-2` for phases 3–4 |
-| #96 `venue-contact-extras` | implement, phases 7–8 (the last) | c96-impl-5 | A · 8001 | 12-31 19:35 | background session; then review; closes GH-43; before the review: sync with #97, then a short session makes `Portal\EntryKindData` (flow, Art screen) clear a stored free kind when the Haupt-Art is not `special`, with a test, because #96's handler refuses it (c100-plan) |
+| #96 `venue-contact-extras` | implement: free kind against the flow of #97, after the sync | c96-impl-6 | A · 8001 | 12-31 19:52 | background session; plan done; then `c96-review` (needs the access row by SQL for `/konto`); closes GH-43 |
 
 ## Next actions
 
