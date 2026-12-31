@@ -322,6 +322,7 @@ author:
     title: '{name} | Hochzeitstipps | Hochzeitslocation'
     meta_description: '{name} schreibt auf hochzeitslocation.ch.'
     link: Website
+    instagram: Instagram
     guides_heading: 'Beiträge von {name}'
     reports_heading: 'Erfahrungsberichte von {name}'
 # #22: Profi-Empfehlungen; one post is an «Erfahrungsbericht».

@@ -10,10 +10,13 @@ use App\Contributions\Event\InvitationStateChanged;
 use App\Contributions\Exception\InvitationVenueNotFound;
 use App\Contributions\Form\InvitationData;
 use App\Contributions\Form\InvitationType;
+use App\Contributions\Form\TakeOverData;
+use App\Contributions\Form\TakeOverType;
 use App\Contributions\Questionnaire\Questionnaires;
 use App\Contributions\ReadModel\FileQuery;
 use App\Contributions\ReadModel\InvitationListQuery;
 use App\Contributions\ReadModel\InvitationQuery;
+use App\Contributions\ReadModel\SubmissionDetail;
 use App\Contributions\ReadModel\SubmissionQuery;
 use App\Contributions\ValueObject\ContributionsFlash;
 use App\Contributions\ValueObject\InvitationKind;
@@ -88,13 +91,32 @@ final class InvitationsController extends AbstractController
     {
         $invitation = $this->invitations->byId($id, $this->clock->now()) ?? throw $this->createNotFoundException();
         $submission = $submissions->byInvitation($id);
+        $venue = null === $submission ? null : $this->answeredVenue($submission);
 
         return $this->render('admin/contributions/invitation/show.html.twig', [
             'invitation' => $invitation,
             'submission' => $submission,
             'files' => $files->ofInvitation($id),
-            'steps' => null === $submission ? [] : $questionnaires->for($invitation->kind)?->steps($submission->answers) ?? [],
+            'steps' => null === $submission ? [] : $questionnaires->for($invitation->kind)->steps($submission->answers),
+            'take_over' => InvitationKind::ExpertReport === $invitation->kind && null !== $submission?->submittedAt && null === $submission->expertReportId
+                ? $this->createForm(TakeOverType::class, new TakeOverData(), [
+                    'action' => $this->generateUrl('admin_invitations_take_over', ['id' => $id]),
+                    'venue_url' => null === $venue ? $this->generateUrl('admin_api_cms_curated_venues') : null,
+                ])->createView()
+                : null,
+            'take_over_venue' => $venue,
         ]);
+    }
+
+    /**
+     * The name of the venue that was chosen from the list, null for free text and for a venue that is gone.
+     */
+    private function answeredVenue(SubmissionDetail $submission): ?string
+    {
+        $location = $submission->answers['location'] ?? null;
+        $venue = \is_array($location) ? $location['venue'] ?? null : null;
+
+        return \is_string($venue) ? $this->invitations->venueName($venue) : null;
     }
 
     /**

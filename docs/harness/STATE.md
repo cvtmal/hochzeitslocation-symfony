@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 17
 - **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) in progress since 2026-12-31 13:03. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
-- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). #88 (`ea7f441b`, pull request #68; GH-20 and GH-22 closed). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64), #101 (`3855d950`, pull request #66), #102 (`4662913a`, pull request #67). Of W1: #96 (`c99d37f7`, pull request #63; its red `main` run repaired by `fix-venue-edit-args`, `414e72b3`, pull request #65, green; GH-43 closed), #99 (`8f328a5a`, pull request #69). In flight: see the board. Not started of W0: #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
+- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). #88 (`ea7f441b`, pull request #68; GH-20 and GH-22 closed). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64), #101 (`3855d950`, pull request #66), #102 (`4662913a`, pull request #67). Of W1: #96 (`c99d37f7`, pull request #63; its red `main` run repaired by `fix-venue-edit-args`, `414e72b3`, pull request #65, green; GH-43 closed), #99 (`8f328a5a`, pull request #69). Of W3: #104 (`0cf900d3`, pull request #70; GH-49 closed). Of W2: #103 (`9ac0b47c`, pull request #72). In flight: see the board. Not started of W0: #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
 
 ## Mechanics
 
@@ -35,10 +35,10 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #106 `expert-draft` | review | c106-review | B · 8002 | 12-31 21:50 | background session; critical path; draft pull request open; then `landafter.sh`, GH-38 comment (stays open until #107); lands before #103 and #105, which then sync |
-| #104 `entry-finish` | landed (`0cf900d3`, pull request #70) | (none) | C · 8003 | 12-31 21:50 | `main` run pending; when green: GH-49 comment and close, close the lane, then #92 in lane C |
-| #103 `questionnaire-guide` | review | c103-review | D · 8004 | 12-31 21:52 | background session; draft pull request open; lands after #106 (same lines in the step type, the validators file and `_submission.html.twig`: keep both sides), then GH-45 comment (stays open until #108); #108 waits for it |
-| #105 `video-upload` | implement, phases 4–6 of 6 | c105-impl-2 | A · 8001 | 12-31 21:43 | background session, D-061; then review, which runs step 6.4 (range requests through the prod cache, `make perf-up`); shares `_uploads.html.twig` with #103, FileStore and show.html.twig with #106; #107 waits for it |
+| #106 `expert-draft` | landed (`306d4332`, pull request #71) | (none) | B · 8002 | 12-31 22:16 | `main` run pending; when green: GH-38 comment (`106-gh-38.md`, stays open until #107), close the lane; #107 may plan in lane B, implements after #105 has landed |
+| #92 `inquiry-prefill` | rework 1, then landing | c92-impl-2 | C · 8003 | 12-31 22:13 | background session; the review's only finding is one selector in a new test (D-062: no second review); then `landafter.sh inquiry-prefill 74 … 71`, GH-24 comment and close |
+| #108 `guide-draft` | research | c108-research | D · 8004 | 12-31 22:13 | background session; critical path; reads #106 from the branch `expert-draft` until it is on `main`; implements only after #106 has landed |
+| #105 `video-upload` | reviewed; merge of `main` | c105-impl-3 | A · 8001 | 12-31 22:16 | background session; resolves the conflicts with #103 and #106, the guide's upload text names the videos; then `landafter.sh video-upload 73 … 74`, GH-38 comment; #107 waits for it |
 
 ## Next actions
 
@@ -46,8 +46,8 @@ Written by CTO-16 at its handover, 2026-12-31 21:27. Every phase runs as a backg
 
 1. Work on harness files in `.claude/worktrees/cto-harness` (detached at `origin/main`): commit there, `git push origin HEAD:main`, then `git -C <main checkout> pull --ff-only`. Run `cd` into that worktree once at the start and into no other.
 2. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 195` in the background for each session on the board. If its report file already exists, it is printed at once. After "OVER LIMIT" run `hard.sh <slug> <name>`.
-3. #104: O-18 is answered and done (`b5dac540`, the five wizard test files). After `c104-impl-3` reports: `make lint` green in lane C, then `review.sh 104 entry-finish "entry-finish: chapter 3 of the entry flow, the old wizard is gone"`, whose extra lines ask for a check that each of the 58 old tests has its successor (the plan lists them by name).
-4. #106: `c106-impl` reports after phase 3 or 4; then `c106-impl-2` for the rest, then `review.sh`. #105: `c105-impl` stops after phase 3; then `c105-impl-2` from step 4.1, then `review.sh` (its review runs step 6.4, range requests through the prod cache, `make perf-up`: one lane at a time). #106 and #105 share `FileStore`, the validators catalogue, `ContributionsStory` and `module-contributions.md`: whichever lands second syncs first and resolves in a short session, as `c99-impl-3` did.
+3. #104 is done (landed, `main` green, GH-49 closed, lane closed).
+4. Landing order: #103, #106, #105, one after the other. `landafter.sh` merges `main` into the lane first; on MERGE CONFLICT a short `-impl-3` session merges and resolves (keep both sides' lines). #105 needs no new form field in the guide's step 3 (the variable `videos` comes from the controller), but once both are on one branch the text `questionnaire.guide.start.upload.text` should name the videos: the lane that lands second does it.
 5. #103: research, then plan, implement, review; it waits for nothing. #108 needs #103 and #106; #107 needs #105 (starts at Plan). #92 `inquiry-prefill` (S, starts at Plan; read what #58 changed in the header search first) takes the first lane that is free while nothing on the critical path is ready. #109 last.
 6. Landing (L-11): implement DONE → `stop.sh`, `review.sh` in the background → review Complete → `stop.sh`, `landafter.sh <slug> <pr> "<slug>: <subject>"` in the background, one landing after the other, so that the checks always cover the merged state (P-2, and the red `main` of `c99d37f7`). Its last line is the verdict of the `main` run: read it before you act on it. Red: save `gh run view <id> --log-failed` to a file, `fails.sh <file>`, fix lane first.
 7. After each green `main` run: comment file posted, `docker compose -p <slug> down -v` from the lane, `harness lane close <slug> --force`, overview row to `✅ Done`, STATE, then refill the lane. #104 comments on GH-49 and closes it, #106 on GH-38 (stays open until #107), #103 on GH-45 (stays open until #108), #105 on GH-38.
@@ -141,6 +141,11 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-16, open human checks after a deploy: #99 a real phone; #104 a real phone through chapter 3; #105 iPhone and Android uploads, HEVC playback, a second choice of the same video. No guide invitation is sent before #103 is live.
 
 - CTO-17, from #103's research: the guide's step 3 uses `_uploads.html.twig`. If #105 makes that template read a new form field, whichever of #103 and #105 lands second adds the field to the guide's step (tell `c105-impl-2`). #108: `SaveGuide` takes shorter titles (120) and FAQ answers (5,000) than the questionnaire stores (200 and 10,000).
+
+- CTO-17, for #107's spawn prompt (from #105's review): `RemoveFile` refuses once the questionnaire is sent and `RemoveStoredFiles` deletes only the bytes, so unfinished videos of sent questionnaires need a command of their own. Deploy #102 and #105 together (between migration and code switch the old code cannot store a photo). Known minors of #105, not scheduled: a video name with `\` or `/` gives staff a 500 on playback; an MP4 with the brand MSNV is refused.
+- CTO-17: #108's research may start before #106 lands: a lane reads another branch with `git show expert-draft:<path>`. Preview merge conflicts with `git merge-tree --write-tree --name-only <a> <b>`.
+
+- CTO-17, from #92, for Junus: with the two fields the card on the venue page is about 177 px taller, so at 1440 x 900 «Verfügbarkeit prüfen» is below the fold on load; the heart in the card's «Merken» button is pink on pink from 1024 px (older than #92). The venue page has 22 bytes of its JS budget left.
 
 ## CTO log
 

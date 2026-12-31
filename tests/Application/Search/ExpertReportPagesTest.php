@@ -146,6 +146,15 @@ final class ExpertReportPagesTest extends WebTestCase
         self::assertSame(['DJ Junus'], $this->client->request('GET', '/ueber-uns')->filter('.author-card__name')->each(static fn (Crawler $name): string => $name->text()));
     }
 
+    public function test_an_author_with_only_a_draft_has_no_page(): void
+    {
+        $this->report('moschti', $this->venue('Moschti Stäfa'), $this->author(), publishedOn: null);
+
+        $this->client->request('GET', '/ratgeber/autor/dj-junus');
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function test_the_footer_links_the_overview(): void
     {
         self::assertSame('Location-Empfehlungen', $this->client->request('GET', '/')->filter('.site-footer a[href="/profi-empfehlungen"]')->text());

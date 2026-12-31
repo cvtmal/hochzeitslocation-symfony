@@ -1,0 +1,49 @@
+{#
+    Step 2 of a Hochzeitstipp (#103). Both ways of writing are always in the form, so every save stores both texts.
+    CSS shows the chosen one; a browser without :has() shows both. Variables: form, invitation.
+#}
+{% import 'contributions/questionnaire/_macros.html.twig' as questionnaire %}
+{% set texts = 'questionnaire.guide.post.' %}
+{% set questions = form|filter((child, name) => name starts with 'question_') %}
+{% set couples_open = false %}
+{% for number in 1..5 %}{% for child in [form['couple_question_' ~ number], form['couple_answer_' ~ number]] %}{% if child.vars.value or child.vars.errors|length > 0 %}{% set couples_open = true %}{% endif %}{% endfor %}{% endfor %}
+<dl class="questionnaire__box questionnaire__topic">
+    <dt>{{ (texts ~ 'topic')|trans({}, 'contributions') }}</dt>
+    <dd>{{ invitation.topic }}</dd>
+    <dt>{{ (texts ~ 'working_title')|trans({}, 'contributions') }}</dt>
+    <dd>{{ invitation.workingTitle }}</dd>
+</dl>
+<div class="questionnaire__fields questionnaire__writing">
+    {% if questions is not empty %}
+        {{ questionnaire.input(form.writing) }}
+        <div class="questionnaire__fields questionnaire__field questionnaire__way questionnaire__way--questions">
+            {% for child in questions %}{{ questionnaire.input(child) }}{% endfor %}
+        </div>
+    {% endif %}
+    <div class="questionnaire__field questionnaire__way questionnaire__way--free">
+        {% if questions is not empty %}
+            <div class="questionnaire__prompts">
+                <p>{{ (texts ~ 'prompts')|trans({}, 'contributions') }}</p>
+                <ul>{% for child in questions %}<li>{{ child.vars.label|trans }}</li>{% endfor %}</ul>
+            </div>
+        {% endif %}
+        {{ questionnaire.input(form.free_text) }}
+    </div>
+    {{ questionnaire.input(form.title_proposal, form.title_proposal.vars.label|trans) }}
+    <fieldset class="questionnaire__field offer-request__packages">
+        <legend class="inquiry-form__label">{{ (texts ~ 'tips')|trans({}, 'contributions') }}</legend>
+        <div class="questionnaire__fields">
+            {% for number in 1..5 %}{% set child = form['tip_' ~ number] %}{{ questionnaire.input(child, child.vars.label|trans) }}{% endfor %}
+        </div>
+    </fieldset>
+    <details class="questionnaire__field questionnaire__more"{% if couples_open %} open{% endif %}>
+        <summary>{{ (texts ~ 'couples')|trans({}, 'contributions') }}</summary>
+        <div class="questionnaire__fields">
+            {% for number in 1..5 %}
+                {% set child = form['couple_question_' ~ number] %}
+                {{ questionnaire.input(child, child.vars.label|trans) }}
+                {{ questionnaire.input(form['couple_answer_' ~ number]) }}
+            {% endfor %}
+        </div>
+    </details>
+</div>

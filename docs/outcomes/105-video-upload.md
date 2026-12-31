@@ -18,7 +18,7 @@ On the photo step of the questionnaire an invited person also uploads up to 10 v
 
 ## How to use it
 
-- **Another questionnaire (#103):** a step with a `Photos` field that renders `_uploads.html.twig` takes videos too. The template needs **no new form field**; its new variable `videos` comes from `QuestionnaireController` for every such step. Only the guide's own texts (`questionnaire.guide.start.upload.text`) should name the videos.
+- **Another questionnaire (#103):** a step with a `Photos` field that renders `_uploads.html.twig` takes videos too. The template needs **no new form field**; its new variable `videos` comes from `QuestionnaireController` for every such step. Since the merge of #103, step 3 of the guide does so, and its start page (`questionnaire.guide.start.upload.text`) names the videos.
 - **Cleaning up (#107):** unfinished = `completed_at IS NULL`, last activity = `updated_at`. `RemoveFile` deletes the row and the bytes, but only while the questionnaire is not sent (`SubmissionClosed` afterwards, also with an unfinished video); `RemoveStoredFiles` deletes only the bytes. So #107 needs a command of its own for sent questionnaires. An unfinished file is `<id>.part` until its first piece is recognised.
 - **The videos for a draft:** `FileQuery::ofInvitation($id, FileKind::Video)`, and check `isComplete()`.
 

@@ -13,6 +13,9 @@ use App\Contributions\ValueObject\Profession;
  */
 final readonly class UsableInvitation
 {
+    /**
+     * @param list<string> $questions the topic's, in order
+     */
     public function __construct(
         public string $id,
         public InvitationKind $kind,
@@ -21,6 +24,9 @@ final readonly class UsableInvitation
         public ?Profession $profession,
         public ?string $venueId,
         public ?string $venueLabel,
+        public ?string $topic = null,
+        public ?string $workingTitle = null,
+        public array $questions = [],
     ) {
     }
 }

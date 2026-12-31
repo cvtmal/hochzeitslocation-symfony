@@ -12,6 +12,7 @@ use App\Contributions\Questionnaire\Field;
 use App\Contributions\Questionnaire\FieldType;
 use App\Contributions\Questionnaire\Step;
 use App\Contributions\ValueObject\Profession;
+use App\Contributions\ValueObject\WritingMode;
 use App\Shared\Validator\CleanText;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -131,12 +132,8 @@ final class QuestionnaireStepType extends AbstractType
                 groups: [self::FORWARD],
             ))),
             FieldType::Checkbox => $builder->add($field->code, CheckboxType::class, $options),
-            FieldType::Profession => $builder->add($field->code, ChoiceType::class, $options + [
-                'expanded' => true,
-                'placeholder' => false,
-                'choices' => array_column(Profession::cases(), 'value'),
-                'choice_label' => static fn (string $profession): TranslatableMessage => new TranslatableMessage('profession.'.$profession, [], 'contributions'),
-            ]),
+            FieldType::Profession => $builder->add($field->code, ChoiceType::class, $options + self::tiles(array_column(Profession::cases(), 'value'), 'profession.')),
+            FieldType::WritingMode => $builder->add($field->code, ChoiceType::class, $options + self::tiles(array_column(WritingMode::cases(), 'value'), 'writing_mode.')),
             FieldType::Links => $builder->add($field->code, LinksType::class, $options),
             FieldType::Photos => $builder->add($field->code, FileType::class, [
                 'multiple' => true,
@@ -145,9 +142,25 @@ final class QuestionnaireStepType extends AbstractType
             ] + $options),
             FieldType::AuthorPhoto => $builder->add($field->code, FileType::class, [
                 'attr' => ['accept' => implode(',', self::AUTHOR_PHOTO_TYPES)],
-                'constraints' => [self::authorPhotoRule()],
+                'constraints' => [new Assert\Sequentially([self::authorPhotoRule(), self::pngPixelRule()])],
             ] + $options),
         };
+    }
+
+    /**
+     * @param list<string> $values
+     * @param string       $prefix of the label's key, before the value
+     *
+     * @return array<string, mixed>
+     */
+    private static function tiles(array $values, string $prefix): array
+    {
+        return [
+            'expanded' => true,
+            'placeholder' => false,
+            'choices' => $values,
+            'choice_label' => static fn (string $value): TranslatableMessage => new TranslatableMessage($prefix.$value, [], 'contributions'),
+        ];
     }
 
     private static function withSafeNames(mixed $file): mixed
@@ -205,6 +218,19 @@ final class QuestionnaireStepType extends AbstractType
             minWidthMessage: 'contributions.file.too_small',
             maxPixelsMessage: 'contributions.file.too_many_pixels',
         );
+    }
+
+    /**
+     * The `Image` rule knows one pixel limit for all types.
+     */
+    private static function pngPixelRule(): Assert\Callback
+    {
+        return new Assert\Callback(static function (mixed $file, ExecutionContextInterface $context): void {
+            $size = $file instanceof UploadedFile ? @getimagesize($file->getPathname()) : false;
+            if (false !== $size && \IMAGETYPE_PNG === $size[2] && FileStore::hasTooManyPixels($size[0], $size[1], 'image/png')) {
+                $context->addViolation('contributions.file.png_too_many_pixels');
+            }
+        });
     }
 
     /**

@@ -1,4 +1,4 @@
-{# To the person after sending (#98). Variable: name (full name). #}
+{# To the person after sending (#98). Variables: name (full name), kind (value of the InvitationKind). #}
 {% extends 'emails/layout.html.twig' %}
 {% import 'emails/_blocks.html.twig' as blocks %}
 
@@ -6,7 +6,7 @@
 
 {% block content %}
 {{ blocks.greeting('mail.greeting'|trans({name: name|split(' ')|first}, 'contributions')) }}
-{{ blocks.p('submission.mail.confirmation.thanks'|trans({}, 'contributions')) }}
-{{ blocks.p('submission.mail.confirmation.next'|trans({}, 'contributions')) }}
+{{ blocks.p(('submission.mail.confirmation.thanks.' ~ kind)|trans({}, 'contributions')) }}
+{{ blocks.p(('submission.mail.confirmation.next.' ~ kind)|trans({}, 'contributions')) }}
 {{ blocks.p('submission.mail.confirmation.reply'|trans({}, 'contributions')) }}
 {% endblock %}

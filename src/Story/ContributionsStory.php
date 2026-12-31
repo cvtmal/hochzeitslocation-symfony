@@ -10,6 +10,7 @@ use App\Contributions\Repository\TopicRepository;
 use App\Contributions\ValueObject\FileKind;
 use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\Profession;
+use App\Contributions\ValueObject\WritingMode;
 use App\Factory\InvitationFactory;
 use App\Factory\QuestionnaireSubmissionFactory;
 use App\Factory\StoredFileFactory;
@@ -21,15 +22,17 @@ use Doctrine\DBAL\Connection;
 use Zenstruck\Foundry\Story;
 
 /**
- * One invitation in each state, one locked and one expired (#95), and one to a guide (#99). The tokens are public on purpose: they open
+ * One invitation in each state, one locked and one expired (#95), and two to a guide (#99, #103). The tokens are public on purpose: they open
  * /einladung/{token} for `make lighthouse` and `make validate-html`. `TOKEN` shows the start page, `STARTED_TOKEN`
- * continues at step 5 and has photos on steps 1 and 6, `SUBMITTED_TOKEN` shows the thank-you page (#98). Opening them changes no state. Idempotent.
+ * continues at step 5 and has photos on steps 1 and 6, `SUBMITTED_TOKEN` shows the thank-you page (#98),
+ * `GUIDE_TOKEN` continues a guide at step 2 (#103). Opening them changes no state. Idempotent.
  */
 final class ContributionsStory extends Story
 {
     public const string TOKEN = 'demo-einladung-oeffentlich-und-kein-geheimn';
     public const string STARTED_TOKEN = 'demo-fragebogen-begonnen-oeffentlich-xxxxxx';
     public const string SUBMITTED_TOKEN = 'demo-fragebogen-abgeschickt-oeffentlich-xxx';
+    public const string GUIDE_TOKEN = 'demo-hochzeitstipp-begonnen-oeffentlich-xxx';
 
     public function __construct(
         private readonly VenueRepository $venues,
@@ -83,7 +86,7 @@ final class ContributionsStory extends Story
                 'ceremony_place' => 'Unter der grossen Linde im Garten.',
                 'ceremony_acoustics_tech' => 'Ab 60 Gästen braucht es ein Mikrofon.',
                 'ceremony_time_of_day' => 'Am späten Nachmittag, dann liegt der Garten im Schatten.',
-                'links' => ['https://www.youtube.com/watch?v=demo'],
+                'links' => ['https://vimeo.com/76979871'],
                 'photo_credit' => 'Dario Beispiel',
                 'media_rights' => true,
                 'text_exclusivity' => true,
@@ -97,9 +100,33 @@ final class ContributionsStory extends Story
         file_put_contents($heic, pack('N', 24)."ftypheic\0\0\0\0mif1heic");
         $this->file($dario, $heic, 'IMG_4711.HEIC', 'image/heic', FileKind::Photo);
         unlink($heic);
+        // Hanna chose the venue from the list and has a portrait: one click makes her draft (#106).
+        $hanna = InvitationFactory::new()->submitted()->create(['name' => 'Hanna Muster', 'profession' => Profession::PhotoVideo]);
+        QuestionnaireSubmissionFactory::new()
+            ->answers([
+                ...self::answers('Hanna Muster', 'hanna.muster@example.com', Profession::PhotoVideo),
+                'instagram' => '@hanna.muster.demo',
+                'location' => ['text' => $venue->name(), 'venue' => $venue->id()],
+                'photo_spots' => 'Die Treppe vor dem Eingang und der Steg am Wasser.',
+                'photo_light' => 'Eine Stunde vor Sonnenuntergang ist das Licht im Garten am schönsten.',
+                'media_rights' => true,
+                'text_exclusivity' => true,
+            ], 7)
+            ->submitted()
+            ->create(['invitation' => $hanna]);
+        $this->picture($hanna, 5, 'Hanna.jpg', FileKind::AuthorPhoto);
         InvitationFactory::new()->locked()->create(['name' => 'Elena Muster']);
         InvitationFactory::new()->expired()->create(['name' => 'Fabio Beispiel']);
         InvitationFactory::createOne(['kind' => InvitationKind::Guide, 'name' => 'Gina Muster', 'topic' => $topic]);
+        $hanna = InvitationFactory::new()->started()->create([
+            'kind' => InvitationKind::Guide,
+            'name' => 'Hanna Beispiel',
+            'topic' => $topic,
+            'token' => self::GUIDE_TOKEN,
+        ]);
+        QuestionnaireSubmissionFactory::new()
+            ->answers(self::guideAnswers($topic->questions()), 2)
+            ->create(['invitation' => $hanna]);
     }
 
     /**
@@ -150,6 +177,32 @@ final class ContributionsStory extends Story
             'where_each_part' => 'Trauung im Garten, Apéro auf der Terrasse, Fest im Saal.',
             'rain_plan' => 'Der Saal ist gross genug für alles.',
             'top_tips' => 'Plant für den Apéro genug Zeit ein.',
+        ];
+    }
+
+    /**
+     * Step 1 and a part of step 2, in the stored form.
+     *
+     * @param list<string> $questions
+     *
+     * @return array<string, mixed>
+     */
+    private static function guideAnswers(array $questions): array
+    {
+        return [
+            'full_name' => 'Hanna Beispiel',
+            'company' => 'Blumen Beispiel',
+            'email' => 'hanna.beispiel@example.com',
+            'profession' => Profession::Other->value,
+            'profession_other' => 'Floristin',
+            'portrait' => 'Seit acht Jahren binde ich Sträusse für Hochzeiten in der ganzen Schweiz.',
+            'questions' => $questions,
+            'writing' => WritingMode::Questions->value,
+            'question_1' => 'Zu einem schmalen Kleid passt ein lockerer, länglicher Strauss. Zu einem weiten Kleid passt ein runder.',
+            'question_2' => 'Im Mai Pfingstrosen, im Sommer Rosen und Dahlien, im Winter Amaryllis.',
+            'question_3' => 'Rosen und Nelken halten gut. Hortensien brauchen Wasser.',
+            'free_text' => 'Der Brautstrauss begleitet dich den ganzen Tag. Er darf zu dir passen und muss gut in der Hand liegen.',
+            'tip_1' => 'Bring ein Foto deines Kleides zum ersten Gespräch mit.',
         ];
     }
 }

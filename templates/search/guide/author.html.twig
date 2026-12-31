@@ -43,6 +43,9 @@
         {%- if author.linkUrl is not null %}
         <p class="author__link"><a href="{{ author.linkUrl }}" rel="noopener">{{ 'author.link'|trans({}, 'search') }}</a></p>
         {%- endif %}
+        {%- if author.instagram is not null %}
+        <p class="author__link"><a href="{{ author.instagram }}" rel="noopener">{{ 'author.instagram'|trans({}, 'search') }}</a></p>
+        {%- endif %}
         {%- if guides is not empty %}
         <section class="author__guides" aria-labelledby="author-guides-title">
             <h2 class="landing__heading" id="author-guides-title">{{ 'author.guides_heading'|trans({name: author.name}, 'search') }}</h2>

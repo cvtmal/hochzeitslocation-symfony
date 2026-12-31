@@ -10,6 +10,7 @@ use App\Tests\Support\Contributions\QuestionnaireFiles;
 use App\Tests\Support\Media\MediaFiles;
 use App\Tests\Support\Media\TestImages;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -63,7 +64,7 @@ final class FileStoreTest extends KernelTestCase
     public static function withoutPreview(): iterable
     {
         yield 'HEIC' => [QuestionnaireFiles::heic(), 'heic', 'image/heic'];
-        yield '50 megapixels' => [TestImages::pngHeader(10000, 5000), 'png', 'image/png'];
+        yield 'PNG above 25 megapixels' => [TestImages::pngHeader(5001, 5000), 'png', 'image/png'];
         yield 'a broken picture' => [TestImages::pngHeaderOnly(800, 400), 'png', 'image/png'];
         yield 'a JPEG with too many scans' => [TestImages::jpegWithScans(64, 48, 120), 'jpg', 'image/jpeg'];
     }
@@ -75,6 +76,15 @@ final class FileStoreTest extends KernelTestCase
 
         self::assertSame([self::FILE.'.'.$extension], $this->stored());
         self::assertStringEqualsFile($this->store->path(self::INVITATION, self::FILE.'.'.$extension), $bytes);
+    }
+
+    #[TestWith([5000, 5000, 'image/png', false])]
+    #[TestWith([5001, 5000, 'image/png', true])]
+    #[TestWith([8000, 5000, 'image/jpeg', false])]
+    #[TestWith([8001, 5000, 'image/jpeg', true])]
+    public function test_a_png_has_a_lower_pixel_limit(int $width, int $height, string $mimeType, bool $tooMany): void
+    {
+        self::assertSame($tooMany, FileStore::hasTooManyPixels($width, $height, $mimeType));
     }
 
     public function test_remove_takes_the_file_and_its_preview_and_remove_all_the_directory(): void

@@ -8,8 +8,8 @@ use Doctrine\DBAL\Connection;
 
 /**
  * The authors of guides (#80) and Erfahrungsberichte (#22) on Cms's table `authors`, read by SQL
- * (S21). An author's page exists with or without a published article; `/ueber-uns` and the sitemap
- * list only authors with one (published as GuideQuery means it).
+ * (S21). Only an author with a published article is public: AuthorController answers 404 for the others,
+ * and `/ueber-uns` and the sitemap leave them out (published as GuideQuery means it).
  */
 final class AuthorQuery
 {
@@ -27,7 +27,7 @@ final class AuthorQuery
     public function bySlug(string $slug): ?AuthorView
     {
         $row = $this->connection->fetchAssociative(
-            'SELECT a.slug, a.name, a.role, a.bio, a.link_url, a.photo, a.updated_at FROM authors a WHERE a.slug = :slug',
+            'SELECT a.slug, a.name, a.role, a.bio, a.link_url, a.photo, a.updated_at, a.instagram FROM authors a WHERE a.slug = :slug',
             ['slug' => $slug],
         );
         if (false === $row) {
@@ -42,6 +42,7 @@ final class AuthorQuery
             self::nullableString($row['link_url']),
             AuthorPhoto::fromJson($row['photo']),
             new \DateTimeImmutable(self::string($row['updated_at'])),
+            self::nullableString($row['instagram']),
         );
     }
 

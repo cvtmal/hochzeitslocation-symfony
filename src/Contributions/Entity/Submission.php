@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contributions\Entity;
 
+use App\Cms\Entity\ExpertReport;
 use App\Contributions\Exception\SubmissionClosed;
 use App\Contributions\Repository\SubmissionRepository;
 use Doctrine\DBAL\Types\Types;
@@ -16,6 +17,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: SubmissionRepository::class)]
 #[ORM\Table(name: 'contribution_submissions')]
 #[ORM\UniqueConstraint(name: 'uk_contribution_submissions_invitation_id', columns: ['invitation_id'])]
+#[ORM\Index(name: 'idx_contribution_submissions_expert_report_id', columns: ['expert_report_id'])]
 class Submission
 {
     #[ORM\Id]
@@ -35,6 +37,11 @@ class Submission
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $submittedAt = null;
+
+    /** The draft made from the answers (#106); null again when staff delete it. */
+    #[ORM\ManyToOne(targetEntity: ExpertReport::class)]
+    #[ORM\JoinColumn(name: 'expert_report_id', nullable: true, onDelete: 'SET NULL')]
+    private ?ExpertReport $expertReport = null;
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTimeImmutable $createdAt;
@@ -94,6 +101,11 @@ class Submission
         return true;
     }
 
+    public function takeOver(ExpertReport $report): void
+    {
+        $this->expertReport = $report;
+    }
+
     public function id(): string
     {
         return (string) $this->id;
@@ -118,6 +130,11 @@ class Submission
     public function submittedAt(): ?\DateTimeImmutable
     {
         return $this->submittedAt;
+    }
+
+    public function expertReport(): ?ExpertReport
+    {
+        return $this->expertReport;
     }
 
     public function createdAt(): \DateTimeImmutable

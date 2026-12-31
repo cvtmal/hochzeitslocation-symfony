@@ -7,6 +7,7 @@ namespace App\Tests\Application\Contributions;
 use App\Admin\ValueObject\AdminRole;
 use App\Contributions\Entity\Invitation;
 use App\Contributions\Event\InvitationStateChanged;
+use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\InvitationState;
 use App\Contributions\ValueObject\Profession;
 use App\Factory\InvitationFactory;
@@ -326,13 +327,31 @@ final class InvitationsScreenTest extends WebTestCase
         self::assertStringContainsString('javascript:alert(1)', $links->text());
     }
 
+    public function test_the_answers_of_a_guide_stand_below_the_copied_questions(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $invitation = InvitationFactory::new()->started()->create(['kind' => InvitationKind::Guide]);
+        QuestionnaireSubmissionFactory::new()->answers([
+            'questions' => ['Was heisst <b>früh</b>?', 'Was kostet {das}?'],
+            'writing' => 'questions',
+            'question_1' => 'Ein Jahr vorher.',
+        ], 2)->create(['invitation' => $invitation]);
+
+        $crawler = $this->screen($invitation);
+
+        self::assertSame('Entlang der Fragen', self::property($crawler, 'Wie möchtest du schreiben?')->text());
+        self::assertSame('Ein Jahr vorher.', self::property($crawler, 'Was heisst <b>früh</b>?')->text());
+        self::assertSame('–', self::property($crawler, 'Was kostet {das}?')->text());
+        self::assertStringContainsString('Was heisst &lt;b&gt;früh&lt;/b&gt;?', (string) $this->client->getResponse()->getContent());
+    }
+
     public function test_a_sent_questionnaire_shows_when_it_came(): void
     {
         $this->logInAs(AdminRole::Editor);
         $invitation = InvitationFactory::new()->submitted()->create();
         QuestionnaireSubmissionFactory::new()->answers(['full_name' => 'Anna Muster'], 7)->submitted()->create(['invitation' => $invitation]);
 
-        self::assertStringContainsString('Abgeschickt am ', $this->screen($invitation)->filter('.card__body')->last()->text());
+        self::assertStringContainsString('Abgeschickt am ', $this->screen($invitation)->filter('[aria-labelledby="submission-card"]')->text());
     }
 
     public function test_the_uploaded_files_stand_in_a_panel_of_their_own(): void

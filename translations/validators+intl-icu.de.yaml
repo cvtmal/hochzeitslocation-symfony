@@ -230,6 +230,7 @@ contributions:
         location: Bitte nenne die Location.
         link: Bitte gib eine vollständige Adresse an, zum Beispiel https://www.youtube.com/…
         media_rights: Bitte bestätige die Bild- und Videorechte.
+        persons_agree: Bitte bestätige, dass die erkennbaren Personen einverstanden sind.
         text_exclusivity: Bitte bestätige diesen Punkt.
     file:
         too_large: "{name} ist grösser als 10 MB."
@@ -240,6 +241,7 @@ contributions:
         failed: Eine Datei kam nicht richtig an. Bitte lade sie nochmals hoch.
         too_small: Dein Autorenbild muss mindestens {min_width} Pixel breit sein.
         too_many_pixels: Dein Autorenbild darf höchstens 40 Megapixel haben.
+        png_too_many_pixels: Ein PNG darf höchstens 25 Megapixel haben. Lade dein Autorenbild kleiner oder als JPEG hoch.
         request_too_large: Auf einmal gehen höchstens 25 MB. Bitte wähle weniger Fotos.
         limit_photos: Du kannst höchstens 30 Fotos hochladen.
         limit_total: Alle Dateien zusammen dürfen höchstens 12 GB gross sein.

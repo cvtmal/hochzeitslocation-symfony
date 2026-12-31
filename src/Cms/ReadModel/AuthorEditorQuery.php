@@ -17,7 +17,7 @@ use Symfony\Component\Uid\Uuid;
 final class AuthorEditorQuery
 {
     private const string SQL = <<<'SQL'
-        SELECT a.id, a.slug, a.name, a.role, a.bio, a.link_url, a.photo,
+        SELECT a.id, a.slug, a.name, a.role, a.bio, a.link_url, a.instagram, a.photo,
                EXTRACT(EPOCH FROM a.updated_at)::bigint AS loaded_at
         FROM authors a
         WHERE a.id = :id
@@ -45,6 +45,7 @@ final class AuthorEditorQuery
             self::nullableString($row['role']),
             self::nullableString($row['bio']),
             self::nullableString($row['link_url']),
+            self::nullableString($row['instagram']),
             self::photoUrl($row['photo']),
             (string) $row['loaded_at'],
         );

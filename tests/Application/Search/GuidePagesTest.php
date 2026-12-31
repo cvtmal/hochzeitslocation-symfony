@@ -194,14 +194,17 @@ final class GuidePagesTest extends WebTestCase
     public function test_the_author_page_is_a_profile_page_with_same_as(): void
     {
         $this->logInAs(AdminRole::Editor);
-        $author = $this->createAuthor('toni-muster', 'Toni Muster', ['author[role]' => 'Hochzeitsplanerin', 'author[linkUrl]' => 'https://example.com/toni']);
+        $author = $this->createAuthor('toni-muster', 'Toni Muster', ['author[role]' => 'Hochzeitsplanerin', 'author[linkUrl]' => 'https://example.com/toni', 'author[instagram]' => '@toni.muster']);
         $this->createGuide($author);
 
         $crawler = $this->client->request('GET', '/ratgeber/autor/toni-muster');
 
         self::assertResponseIsSuccessful();
         self::assertSame('Toni Muster', $crawler->filter('h1')->text());
-        self::assertSame('https://example.com/toni', $crawler->filter('.author__link a')->attr('href'));
+        self::assertSame(
+            [['Website', 'https://example.com/toni'], ['Instagram', 'https://www.instagram.com/toni.muster']],
+            $crawler->filter('.author__link a')->each(static fn (Crawler $link): array => [$link->text(), (string) $link->attr('href')]),
+        );
         self::assertSame(['/ratgeber/freie-trauung'], $crawler->filter('.author__guides a.guide-card__link')->each(static fn (Crawler $link): string => (string) $link->attr('href')));
         $nodes = $this->jsonLd($crawler);
         $profile = array_values(array_filter($nodes, static fn (array $node): bool => 'ProfilePage' === ($node['@type'] ?? null)));
@@ -213,6 +216,18 @@ final class GuidePagesTest extends WebTestCase
         self::assertSame(['https://example.com/toni'], $person['sameAs'] ?? null);
 
         $this->client->request('GET', '/ratgeber/autor/niemand');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function test_an_author_without_a_published_article_has_no_page(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $author = $this->createAuthor('toni-muster', 'Toni Muster');
+        $this->createGuide($author, ['guide[slug]' => 'entwurf', 'guide[publishedOn]' => '']);
+        $this->createGuide($author, ['guide[slug]' => 'morgen', 'guide[publishedOn]' => self::day('+1 day')]);
+
+        $this->client->request('GET', '/ratgeber/autor/toni-muster');
+
         self::assertResponseStatusCodeSame(404);
     }
 

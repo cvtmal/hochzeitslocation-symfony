@@ -50,7 +50,7 @@ final class AuthorReadModelsTest extends KernelTestCase
         $toni = (new AuthorEditorQuery($this->connection))->byId(self::TONI);
 
         self::assertNotNull($toni);
-        self::assertSame(['toni', 'Toni', 'Redaktion', 'Über **Toni**.', 'https://example.ch'], [$toni->slug, $toni->name, $toni->role, $toni->bio, $toni->linkUrl]);
+        self::assertSame(['toni', 'Toni', 'Redaktion', 'Über **Toni**.', 'https://example.ch', 'https://www.instagram.com/toni'], [$toni->slug, $toni->name, $toni->role, $toni->bio, $toni->linkUrl, $toni->instagram]);
         self::assertSame('/media/authors/b-1-360.jpg', $toni->photoUrl);
         self::assertTrue($toni->hasPhoto());
         self::assertSame((string) strtotime('2026-12-13 10:00:00+00'), $toni->loadedAt);
@@ -73,7 +73,7 @@ final class AuthorReadModelsTest extends KernelTestCase
     {
         $photo = '{"width": 800, "height": 400, "dominantColor": "#aabbcc", "variants": {"widths": [360, 640], "formats": ["jpg"]}, "basename": "b-1"}';
         $this->connection->executeStatement(
-            "INSERT INTO authors (id, slug, name, role, bio, link_url, photo, photo_extension, updated_at) VALUES (?, 'toni', 'Toni', 'Redaktion', 'Über **Toni**.', 'https://example.ch', ?, 'jpg', '2026-12-13 10:00:00+00')",
+            "INSERT INTO authors (id, slug, name, role, bio, link_url, instagram, photo, photo_extension, updated_at) VALUES (?, 'toni', 'Toni', 'Redaktion', 'Über **Toni**.', 'https://example.ch', 'https://www.instagram.com/toni', ?, 'jpg', '2026-12-13 10:00:00+00')",
             [self::TONI, $photo],
         );
         $this->connection->executeStatement("INSERT INTO authors (id, slug, name) VALUES (?, 'anna', 'Anna')", [self::ANNA]);
