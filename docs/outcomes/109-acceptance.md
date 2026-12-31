@@ -51,6 +51,8 @@ F3 and D1 are older than this plan.
 
 - Everything not scheduled is in `docs/release-report.md`, with the reasons.
 - `make validate-html` writes each page to the same file, so two runs side by side check the same page. Run them one after the other. Not scheduled.
+- Minor review finding, not scheduled: in `VenueDetailControllerTest` the new airport test stands between another test and that test's comment.
+- 22 more topics that Junus asked for on GH-45 after the scope was written are not built (release report, section 7).
 
 ## Verification
 
@@ -58,5 +60,6 @@ F3 and D1 are older than this plan.
 - `make test-parallel` with the 10 new or changed tests: green (118 assertions).
 - Headless Chrome at 390 and 1440 px, demo data: Übersicht without the tick (also without JavaScript), Kontakt with a wrong phone number, Fotos, Gäste, the questionnaire's steps 6 and 7. At 1440 px: invitation list, one invitation, the delete dialog, topic list, `/zentralschweiz`, «Nur Premium», a profile and its `.md`. No sideways scrolling where it was measured (all but «Nur Premium»).
 - `make validate-html`: no errors on Kontakt, Fotos, Gäste and a profile.
-- **Not run:** the full suite, the group `budget` and Vitest; the CI of the pull request decides. Lighthouse: see P-5.
+- The full suite, the group `budget` and Vitest ran in the CI of pull request #77: all 11 checks green on `05772da4`. Lighthouse was not run: see P-5.
+- Review: the steps under «Anschauen» of both comments were clicked through at 1440 px on freshly seeded data, and the comments corrected.
 - Pending for a human: see `docs/release-report.md`.

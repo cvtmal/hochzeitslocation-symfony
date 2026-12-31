@@ -7,7 +7,7 @@
 - The 21 cycles #88 to #108 are on `main`. This last one, #109, lands with the pull request that brings this report. It walked through the whole site, fixed eleven small defects and built nothing new.
 - All seven flows of the scope work with demo data. All 56 requirements are built. Section 4 says where one has a limit.
 - What is left is with people: photos for the home tiles, a few answers, and checks on real devices.
-- `make lint` is green, and the 10 new or changed tests ran green. The full test suite has not run on this cycle yet: it runs in the checks of its pull request, which is not open yet.
+- `make lint` is green, and the 10 new or changed tests ran green. The full test suite ran in the checks of its pull request (#77): all 11 are green on `05772da4`. After that commit only documents changed.
 - **The deploy follows.** You asked for one deploy when the plan is finished. Nothing of this cycle is deployed. Nine database migrations go with that deploy, and all of them only add. The one of #93 is live already. No setting on the server changes, and no count on the production database is needed first.
 - The last deploy on record (31 December, 18:28) already held #89, #90, #93, #94 and #95. The other 16 cycles are new with the next one.
 
@@ -34,9 +34,9 @@
 | 5 New fields of a location | Pass | The note to the team was on no public page checked. |
 | 6 F-1 and F-2, old addresses, begun entries | Pass | One defect fixed, see F-1. |
 | 7 F-3 to F-5, interrupted upload, mails, locked and expired link | Pass | Tried with a 40 MB file. |
-| 8 The 21 topics and F-6 | Pass | |
+| 8 The 21 topics and F-6 | Pass | Junus asked for 22 more topics later; they are not in the list, see section 7. |
 | 9 Uploaded files are closed | Pass, with one difference | With a wrong token the address answers 404. A staff address without a login leads to the login page (302) instead of 403 or 404. No byte of the file is sent. |
-| 10 `make lint`, tests, page checks | Open until the pull request is green | Lint is green here, and `main` was green after #108. Lighthouse was not run again; each cycle recorded its own. |
+| 10 `make lint`, tests, page checks | Pass | Lint is green, and all 11 checks of the pull request (#77) are green on `05772da4`. Lighthouse was not run again; each cycle recorded its own. |
 | 11 Comments on the eight issues | Pass, two comments to come | Every cycle up to #108 has its comment. GH-20, 22, 24, 38, 43, 44, 45 and 49 are closed. The final word is yours. |
 
 ## 4. The requirements
@@ -96,7 +96,7 @@
 | R-101 | Questions by profession; answers survive a change | 98 | Done |
 | R-102 | Erfahrungsbericht as a draft | 106 | Done |
 | R-103 | Topic list with questions and state | 99 | Done |
-| R-104 | The 21 topics | 99 | Done |
+| R-104 | The 21 topics | 99 | Done; 22 more were asked for later (section 7) |
 | R-105 | «Einladung erstellen» on a topic; the state follows | 99, 108 | Done, but deleting the invitation of a published guide sets the topic back to its stored state |
 | R-106 | Four steps, two ways to write | 103 | Done |
 | R-107 | Hochzeitstipp as a draft | 108 | Done |
@@ -133,7 +133,7 @@ The changed pages were looked at in headless Chrome at 390 and 1440 px (some at 
 - The harness's CTO session triggers it once, after this cycle is on `main` and the checks there are green. You need to do nothing.
 - **Invitations (O-16):** send none before this deploy. After it, both kinds have their questionnaire and may go out.
 - **Zentralschweiz (O-15):** where texts of the site link the word «Zentralschweiz» to `/vierwaldstaettersee`, the link should go to `/zentralschweiz`. One was seen in the text workbook (Luzern); production was not checked. Staff change it under `/admin/landingpages`. The new page also waits for a text of its own.
-- The runbook has a read-only count that shows whether a location now names Zentralschweiz as its main region. It is optional; no source says that it was run.
+- **Count after the deploy of #93 (O-15), open:** #93 went live on 31 December at 18:28 with `41edc676`, so its count before the deploy no longer applies. One read-only count is left, step 2 of "Region Zentralschweiz (#93)" in `docs/operations.md`: it shows whether a location now names Zentralschweiz as its main region. No source says that it was run.
 
 ### To check after the deploy
 
@@ -144,6 +144,7 @@ On a real iPhone and a real Android phone:
 - [ ] Upload a video, and lock the screen in between. Choose the same video a second time. Play an iPhone video (HEVC) in the back office, in the browser that staff use.
 - [ ] Type a location in step 2 of the Location-Empfehlung: do suggestions appear? If not, the field takes free text and staff pick the location.
 - [ ] Open the questionnaire of a Hochzeitstipp, and the topic list in the back office.
+- [ ] Look at a profile with the ideal guest range and the food options, and at the editor of a location.
 - [ ] Paste an invitation link into WhatsApp without opening it. The invitation must stay «offen».
 
 On a computer:
@@ -156,10 +157,14 @@ From the earlier plan, as its notes list them (some may be done already):
 - [ ] Phone: `/anfrage`, `/ratgeber`, `/ueber-uns`, `/die-schoensten-hochzeitslocations`, `/agb`.
 - [ ] Computer: the map with the real key; a look at `/zuerich`, `/hochzeitssaal` and `/bodensee`; Google's Rich Results test for a guide.
 - [ ] Keyboard and screen reader: the location editor in the back office, with its area index and chips.
+- [ ] Keyboard: open the budget list of the inquiry form with Space or the down arrow, and choose with Enter.
 
 ## 7. Not scheduled
 
 Nobody works on these unless you ask.
+
+**Asked for after the scope was written**
+- **22 more topics for Hochzeitstipps.** Junus asked for them on GH-45 on 31 December, with a new order by search numbers. They are not built, and GH-45 was closed all the same. Staff can enter them in the topic list of the back office, or they become a small cycle.
 
 **Two that a person can meet**
 - **A video whose name holds `/` or `\`** uploads, but staff can neither play nor download it. Before sending, the person can remove it, rename the file and upload it again; after sending, ask for a link.
@@ -174,7 +179,7 @@ Nobody works on these unless you ask.
 
 **Invitations and questionnaires**
 - A few MP4 files from Sony cameras and editors are refused. More than 20 photos in one go without scripts are cut without a word.
-- A very large photo (above 40 megapixels, PNG 25) is left out of a draft, with advice that does not fit. An answer text above 50,000 characters is refused.
+- A very large photo (above 40 megapixels, PNG 25) is left out of a draft, with advice that does not fit. Answers that make a draft of more than 50,000 characters cannot be taken over.
 - Nobody is told before the nightly clean-up deletes something. After a server failure a leftover file can stay on the disk.
 - Two authors with the same name look the same in a list. In the preview of a draft, the author's link leads to an error page until something of theirs is published.
 - A full disk shows two error sentences. An altered link from a robot can put its secret into the error log. This was accepted.
