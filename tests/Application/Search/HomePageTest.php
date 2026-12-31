@@ -82,7 +82,7 @@ final class HomePageTest extends WebTestCase
 
         self::assertSame(
             [
-                'Über 900 Hochzeitslocations in der Schweiz',
+                'Über 800 Hochzeitslocations in der Schweiz',
                 'Kategorien durchsuchen',
                 'In vier Schritten zur Traumlocation',
                 'Locations im Spotlight',

@@ -113,7 +113,7 @@
         --lh-display: 3.375rem;
         --fs-h1: 2.25rem;
         --lh-h1: 2.75rem;
-        --fs-body: .9375rem; // 15 px from md; a phone keeps 16, below which iOS zooms into a focused field
+        --fs-body: .9375rem; // 15 px from md; form fields keep 16 (_text-input.scss), below which iOS zooms in
         --header-h: 5.75rem;
     }
 }

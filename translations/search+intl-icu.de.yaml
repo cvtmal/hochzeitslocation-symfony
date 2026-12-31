@@ -133,7 +133,7 @@ landing:
 # a kind of the listing filter since #59.
 home:
     hero:
-        heading: 'Über 900 Hochzeitslocations in der Schweiz'
+        heading: 'Über 800 Hochzeitslocations in der Schweiz'
         lead: 'Finde deine Hochzeitslocation, vom Hochzeitssaal bis zum Schloss am See.'
     search:
         label: 'Location suchen'
