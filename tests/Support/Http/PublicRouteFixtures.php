@@ -7,6 +7,7 @@ namespace App\Tests\Support\Http;
 use App\Cms\Command\SaveAuthor;
 use App\Cms\Command\SaveExpertReport;
 use App\Cms\Command\SaveGuide;
+use App\Factory\InvitationFactory;
 use App\Factory\VenueSlugHistoryFactory;
 use App\Geo\ValueObject\Canton;
 use App\Tests\Integration\Geo\ImportsTownDataset;
@@ -25,7 +26,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  * The data every public route answers from: a rich venue with a history slug, an unpublished one,
  * and venues enough for the landing pages `zuerich` (region) and `schloss` (kind, #66), their
  * regions assigned through the bus, and an author with a guide (#80) and a report (#22) published the day before, saved
- * through the Cms commands. Run it inside the test's rolled-back transaction.
+ * through the Cms commands, and an open invitation (#95). Run it inside the test's rolled-back transaction.
  * The clock freezes two hours before a Zurich midnight, so a listing's lifetime is known.
  */
 trait PublicRouteFixtures
@@ -39,9 +40,10 @@ trait PublicRouteFixtures
     private const GUIDE_SLUG = 'trauung-test';
     private const REPORT_SLUG = 'bericht-test';
     private const AUTHOR_SLUG = 'toni-test';
+    private const INVITATION_TOKEN = 'test-einladung-aaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
     /**
-     * @return array{number: int, gone: string, kind: string, started: string, guide: string, report: string, author: string}
+     * @return array{number: int, gone: string, kind: string, started: string, guide: string, report: string, author: string, invitation: string}
      */
     private function seedPublicRoutes(): array
     {
@@ -75,6 +77,8 @@ trait PublicRouteFixtures
             new \DateTimeImmutable(self::FROZEN_NOW)->modify('-1 day')->format('Y-m-d'),
         ));
 
+        InvitationFactory::createOne(['token' => self::INVITATION_TOKEN, 'at' => new \DateTimeImmutable(self::FROZEN_NOW)]);
+
         return [
             'number' => $venue->number(),
             'gone' => (string) $em->getConnection()->fetchOne('SELECT slug FROM venue_translations WHERE venue_id = ?', [$gone->id()]),
@@ -83,6 +87,7 @@ trait PublicRouteFixtures
             'guide' => self::GUIDE_SLUG,
             'report' => self::REPORT_SLUG,
             'author' => self::AUTHOR_SLUG,
+            'invitation' => self::INVITATION_TOKEN,
         ];
     }
 }

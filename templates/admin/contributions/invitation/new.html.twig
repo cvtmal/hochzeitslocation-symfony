@@ -1,0 +1,42 @@
+{#
+    "Einladung erstellen" (R-99). Context from `InvitationsController`: form.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% form_theme form 'admin/form/theme.html.twig' %}
+
+{% block title %}{{ 'invitation.new.title'|trans({}, 'contributions') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_invitations') }}">{{ 'invitation.list.title'|trans({}, 'contributions') }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'invitation.new.title'|trans({}, 'contributions') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'invitation.new.title'|trans({}, 'contributions') }}</h1>
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    {{ form_start(form, {attr: {class: 'content-editor', novalidate: 'novalidate', 'data-unsaved-guard': ''}}) }}
+        {% embed 'admin/components/_card.html.twig' with {title: 'invitation.new.card'|trans({}, 'contributions'), id: 'invitation-new', new_form: form} only %}
+            {% block body %}
+                {{ form_errors(new_form) }}
+                {{ include('admin/components/_required_hint.html.twig', with_context = false) }}
+                {{ form_row(new_form.name) }}
+                {{ form_row(new_form.email) }}
+                {{ form_row(new_form.profession) }}
+                {{ form_row(new_form.venue) }}
+                {{ form_row(new_form.note) }}
+            {% endblock %}
+            {% block foot %}
+                {{ include('admin/components/_button.html.twig', {label: 'invitation.new.cancel'|trans({}, 'contributions'), variant: 'ghost', href: path('admin_invitations')}, with_context = false) }}
+                {{ include('admin/components/_button.html.twig', {label: 'invitation.action.new'|trans({}, 'contributions'), variant: 'primary', type: 'submit'}, with_context = false) }}
+            {% endblock %}
+        {% endembed %}
+    {{ form_end(form) }}
+{% endblock %}

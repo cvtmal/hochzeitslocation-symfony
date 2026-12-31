@@ -6,6 +6,9 @@ namespace App\Tests\Integration\Venues;
 
 use App\Admin\ValueObject\AdminRole;
 use App\Admin\ValueObject\AuditActorType;
+use App\Contributions\ValueObject\InvitationKind;
+use App\Contributions\ValueObject\InvitationState;
+use App\Contributions\ValueObject\Profession;
 use App\Geo\ValueObject\RegionType;
 use App\Geo\ValueObject\TransportKind;
 use App\Portal\ValueObject\PartnerCategory;
@@ -66,6 +69,9 @@ final class VocabularyChecksTest extends KernelTestCase
         yield 'partner status' => ['chk_partner_submissions_status', PartnerStatus::class];
         yield 'partner link state' => ['chk_partner_submissions_link_state', PartnerLinkState::class];
         yield 'transport kind' => ['chk_transport_points_kind', TransportKind::class];
+        yield 'invitation kind' => ['chk_contribution_invitations_kind', InvitationKind::class];
+        yield 'invitation state' => ['chk_contribution_invitations_state', InvitationState::class];
+        yield 'invitation profession' => ['chk_contribution_invitations_profession', Profession::class];
     }
 
     /**

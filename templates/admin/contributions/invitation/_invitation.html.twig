@@ -1,0 +1,55 @@
+{#
+    The link, the data and the actions of an invitation. Include with `with_context = false`: invitation (InvitationDetail).
+#}
+<p class="visually-hidden" role="status" data-copy-status></p>
+{% embed 'admin/components/_card.html.twig' with {title: 'invitation.card'|trans({}, 'contributions'), id: 'invitation-card', invitation: invitation} only %}
+    {% block body %}
+        {% set link = url('invitation', {token: invitation.token}) %}
+        {{ include('admin/components/_property.html.twig', {label: 'invitation.field.link'|trans({}, 'contributions'), value: link}, with_context = false) }}
+        <div class="card__actions">
+            {{ include('admin/components/_button.html.twig', {
+                label: 'invitation.action.copy'|trans({}, 'contributions'),
+                attributes: {
+                    hidden: 'hidden',
+                    'data-copy-text': link,
+                    'data-copied-label': 'invitation.copied'|trans({}, 'contributions'),
+                },
+            }, with_context = false) }}
+            {% if invitation.email and not invitation.locked and not invitation.expired %}
+                <form method="post" action="{{ path('admin_invitations_send', {id: invitation.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
+                    {{ include('admin/components/_button.html.twig', {label: 'invitation.action.send'|trans({}, 'contributions'), icon: 'mail', type: 'submit'}, with_context = false) }}
+                </form>
+            {% endif %}
+        </div>
+        {% set empty_value = 'invitation.none'|trans({}, 'contributions') %}
+        {% set note %}{{ invitation.note|nl2br }}{% endset %}
+        {% for field, value in {
+            email: invitation.email ?? empty_value,
+            profession: invitation.profession ? ('profession.' ~ invitation.profession.value)|trans({}, 'contributions') : empty_value,
+            venue: invitation.venueName ?? empty_value,
+            expires_at: invitation.expiresAt|swiss_date,
+            last_activity: invitation.lastActivityAt ? invitation.lastActivityAt|swiss_date ~ ', ' ~ invitation.lastActivityAt|date('H:i') : empty_value,
+            created_at: invitation.createdAt|swiss_date,
+            note: invitation.note ? note : empty_value,
+        } %}
+            {{ include('admin/components/_property.html.twig', {label: ('invitation.field.' ~ field)|trans({}, 'contributions'), value: value}, with_context = false) }}
+        {% endfor %}
+    {% endblock %}
+    {% block foot %}
+        {% for action in invitation.locked ? ['delete'] : ['delete', 'lock'] %}
+            {{ include('admin/components/_button.html.twig', {
+                label: ('invitation.action.' ~ action)|trans({}, 'contributions'),
+                variant: 'ghost',
+                attributes: {commandfor: 'invitation-' ~ action ~ '-' ~ invitation.id, command: 'show-modal'},
+            }, with_context = false) }}
+        {% endfor %}
+        {% if not invitation.locked %}
+            <form method="post" action="{{ path('admin_invitations_extend', {id: invitation.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
+                {{ include('admin/components/_button.html.twig', {label: 'invitation.action.extend'|trans({}, 'contributions'), type: 'submit'}, with_context = false) }}
+            </form>
+        {% endif %}
+    {% endblock %}
+{% endembed %}
+{{ include('admin/contributions/invitation/_dialogs.html.twig', {id: invitation.id, name: invitation.name, locked: invitation.locked}, with_context = false) }}

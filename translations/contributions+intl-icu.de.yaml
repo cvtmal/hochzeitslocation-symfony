@@ -1,0 +1,108 @@
+kind:
+    expert_report: Location-Empfehlung
+    guide: Hochzeitstipp
+state:
+    open: offen
+    opened: geöffnet
+    started: begonnen
+    submitted: abgeschickt
+profession:
+    dj_music: DJ und Musik
+    photo_video: Fotografie und Video
+    officiant: Freie Trauung
+    planning_catering_decor: Planung, Catering und Dekoration
+    other: Andere Tätigkeit
+public:
+    title: Deine Einladung
+    greeting: Hallo {name}
+    intro:
+        expert_report: Du hast an einer Location gearbeitet und weisst, was Paare dort erwartet. Aus deinen Antworten, Videos und Fotos entsteht dein Erfahrungsbericht auf hochzeitslocation.ch.
+        guide: Du kennst dich aus und hilfst Paaren bei der Planung. Aus deinen Antworten entsteht dein Hochzeitstipp auf hochzeitslocation.ch.
+    keywords: Stichworte genügen. Was du nicht weisst, lässt du leer.
+    duration: Rund 30 Minuten. Du kannst unterbrechen und über deinen Link später weitermachen.
+    personal: Der Link gehört dir persönlich. Ein Passwort brauchst du nicht.
+    soon: Der Fragebogen folgt hier in Kürze.
+    unavailable:
+        title: Dieser Link ist nicht mehr gültig
+        text: Der Link ist abgelaufen, gesperrt oder unvollständig. Melde dich bei uns, wenn du einen neuen brauchst.
+mail:
+    subject: Deine Einladung von hochzeitslocation.ch
+    preheader: Dein persönlicher Link liegt bereit.
+    greeting: Hallo {name}
+    intro:
+        expert_report: "wir möchten eine Location gemeinsam mit dir empfehlen: mit deiner Erfahrung, deinen Tipps, Videos und Fotos."
+        guide: wir möchten dein Wissen in einem Hochzeitstipp zeigen.
+    next: Über den Link unten kommst du zu deiner Seite. Stichworte genügen, und du kannst jederzeit unterbrechen.
+    button: Einladung öffnen
+    validity: Der Link ist bis am {date} gültig.
+    personal: Der Link gehört dir persönlich. Bitte leite ihn nicht weiter.
+nav: Einladungen
+invitation:
+    list:
+        title: Einladungen
+    new:
+        title: Einladung erstellen
+        card: Wen einladen?
+        cancel: Abbrechen
+    card: Link und Angaben
+    none: –
+    copied: Kopiert
+    locked: Gesperrt
+    expired: Abgelaufen
+    column:
+        name: Name
+        piece: Beitrag
+        state: Status
+        last_activity: Letzte Aktivität
+        actions: Aktionen
+    field:
+        link: Persönlicher Link
+        name: Name
+        email: E-Mail
+        profession: Tätigkeit
+        venue: Location
+        note: Interne Notiz
+        expires_at: Gültig bis
+        last_activity: Letzte Aktivität
+        created_at: Erstellt am
+    help:
+        email: Nur nötig, um die Einladung per E-Mail zu senden.
+        venue: Die Location, um die es geht. Auch nicht veröffentlichte stehen zur Wahl.
+        note: Nur für das Team sichtbar.
+    placeholder:
+        profession: Keine Angabe
+    action:
+        new: Einladung erstellen
+        copy: Link kopieren
+        copy_for: "Link kopieren: {name}"
+        send: Einladung per E-Mail senden
+        extend: Verlängern
+        lock: Sperren
+        lock_for: "Sperren: {name}"
+        delete: Löschen
+        delete_for: "Löschen: {name}"
+    dialog:
+        close: Schliessen
+        cancel: Abbrechen
+        lock:
+            title: Einladung sperren?
+            text: Der Link von {name} funktioniert danach nicht mehr. Das Sperren lässt sich nicht rückgängig machen.
+        delete:
+            title: Einladung löschen?
+            text: Die Einladung von {name} wird gelöscht. Der Link funktioniert danach nicht mehr.
+    empty:
+        title: Noch keine Einladungen
+        text: Eine neue Einladung ergibt einen persönlichen Link zum Verschicken.
+    pagination:
+        label: Seiten
+        previous: Zurück
+        next: Weiter
+flash:
+    created: Einladung für {name} erstellt.
+    extended: Einladung für {name} verlängert. Der Link ist ab heute wieder 60 Tage gültig.
+    extend_locked: Die Einladung für {name} ist gesperrt und lässt sich nicht verlängern.
+    locked: Einladung für {name} gesperrt.
+    deleted: Einladung für {name} gelöscht.
+    sent: Einladung an {name} gesendet.
+    send_failed: Die E-Mail an {name} ging nicht raus. Stimmt die Adresse?
+    not_sendable: "Diese Einladung lässt sich nicht senden: Der Link ist gesperrt oder abgelaufen, oder die E-Mail-Adresse fehlt."

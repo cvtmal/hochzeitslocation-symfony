@@ -1,0 +1,98 @@
+{#
+    The invitations (R-90), newest first. Context from `InvitationsController`: list (InvitationPage).
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ 'invitation.list.title'|trans({}, 'contributions') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'invitation.list.title'|trans({}, 'contributions') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'invitation.list.title'|trans({}, 'contributions') }} <span class="muted">{{ list.total|swiss_number }}</span></h1>
+        </div>
+        <div class="page-header__actions">
+            {{ include('admin/components/_button.html.twig', {label: 'invitation.action.new'|trans({}, 'contributions'), variant: 'primary', icon: 'plus', href: path('admin_invitations_new')}, with_context = false) }}
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    <p class="visually-hidden" role="status" data-copy-status></p>
+    {% embed 'admin/components/_table.html.twig' with {
+        label: 'invitation.list.title'|trans({}, 'contributions'),
+        id: 'invitation-list',
+        columns: [
+            {label: 'invitation.column.name'|trans({}, 'contributions')},
+            {label: 'invitation.column.piece'|trans({}, 'contributions')},
+            {label: 'invitation.column.state'|trans({}, 'contributions')},
+            {label: 'invitation.column.last_activity'|trans({}, 'contributions')},
+        ],
+        actions_label: 'invitation.column.actions'|trans({}, 'contributions'),
+        list: list,
+    } only %}
+        {% block rows %}
+            {% for row in list.rows %}
+                {% embed 'admin/components/_table_row.html.twig' with {actions_column: true, row: row} only %}
+                    {% block cells %}
+                        <td><a href="{{ path('admin_invitations_show', {id: row.id}) }}">{{ row.name }}</a></td>
+                        <td>
+                            {{ ('kind.' ~ row.kind.value)|trans({}, 'contributions') }}
+                            {% if row.venueName %}<div class="muted">{{ row.venueName }}</div>{% endif %}
+                        </td>
+                        <td>{{ include('admin/contributions/invitation/_state.html.twig', {state: row.state, locked: row.locked, expired: row.expired}, with_context = false) }}</td>
+                        <td class="muted">{{ row.lastActivityAt ? row.lastActivityAt|swiss_date ~ ', ' ~ row.lastActivityAt|date('H:i') : '–' }}</td>
+                    {% endblock %}
+                    {% block actions %}
+                        {{ include('admin/components/_button.html.twig', {
+                            label: 'invitation.action.copy'|trans({}, 'contributions'),
+                            size: 'sm', variant: 'ghost',
+                            attributes: {
+                                hidden: 'hidden',
+                                'aria-label': 'invitation.action.copy_for'|trans({name: row.name}, 'contributions'),
+                                'data-copy-text': url('invitation', {token: row.token}),
+                                'data-copied-label': 'invitation.copied'|trans({}, 'contributions'),
+                            },
+                        }, with_context = false) }}
+                        {% for action in row.locked ? ['delete'] : ['lock', 'delete'] %}
+                            {{ include('admin/components/_button.html.twig', {
+                                label: ('invitation.action.' ~ action)|trans({}, 'contributions'),
+                                size: 'sm', variant: 'ghost',
+                                attributes: {
+                                    'aria-label': ('invitation.action.' ~ action ~ '_for')|trans({name: row.name}, 'contributions'),
+                                    commandfor: 'invitation-' ~ action ~ '-' ~ row.id,
+                                    command: 'show-modal',
+                                },
+                            }, with_context = false) }}
+                        {% endfor %}
+                    {% endblock %}
+                {% endembed %}
+            {% endfor %}
+        {% endblock %}
+        {% block empty %}
+            {{ include('admin/components/_empty.html.twig', {
+                icon: 'mail',
+                title: 'invitation.empty.title'|trans({}, 'contributions'),
+                text: 'invitation.empty.text'|trans({}, 'contributions'),
+            }, with_context = false) }}
+        {% endblock %}
+        {% block foot %}
+            {{ include('admin/components/_pagination.html.twig', {
+                page: list.page,
+                last_page: list.lastPage,
+                total: list.total,
+                per_page: list.perPage,
+                label: 'invitation.pagination.label'|trans({}, 'contributions'),
+                previous_label: 'invitation.pagination.previous'|trans({}, 'contributions'),
+                next_label: 'invitation.pagination.next'|trans({}, 'contributions'),
+            }, with_context = false) }}
+        {% endblock %}
+    {% endembed %}
+    {% for row in list.rows %}
+        {{ include('admin/contributions/invitation/_dialogs.html.twig', {id: row.id, name: row.name, locked: row.locked}, with_context = false) }}
+    {% endfor %}
+{% endblock %}

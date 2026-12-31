@@ -23,8 +23,10 @@ use PHPat\Test\PHPat;
  *   Cms       → Admin, Venues, Geo, Media, Stats
  *   Crm       → Admin, Venues, Geo, Inquiries, Portal
  *   Portal    → Admin, Cms, Venues, Geo, Media, Stats
+ *   Contributions → Admin, Cms, Venues, Media
  *
- * No public module depends on Admin, Cms or Crm. Only Crm depends on Portal.
+ * No public module depends on Admin, Cms or Crm. Only Crm depends on Portal. No module depends on
+ * Contributions.
  */
 final class ModuleBoundariesTest extends ArchitectureRules
 {
@@ -46,6 +48,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
+                Selector::inNamespace('App\Contributions'),
             )
             ->because('Shared holds building blocks only; every module may use it.');
     }
@@ -67,6 +70,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
+                Selector::inNamespace('App\Contributions'),
             )
             ->because('Geo may only use Shared.');
     }
@@ -88,6 +92,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
+                Selector::inNamespace('App\Contributions'),
             )
             ->because('Media may only use Shared.');
     }
@@ -107,6 +112,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
+                Selector::inNamespace('App\Contributions'),
             )
             ->because('Venues may only use Geo and Media.');
     }
@@ -125,6 +131,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
+                Selector::inNamespace('App\Contributions'),
             )
             ->because('Search may only use Venues, Geo and Media.');
     }
@@ -144,6 +151,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
+                Selector::inNamespace('App\Contributions'),
             )
             ->because('Favorites may only use Search and Venues.');
     }
@@ -164,6 +172,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
+                Selector::inNamespace('App\Contributions'),
             )
             ->because('Inquiries may only use Venues.');
     }
@@ -182,6 +191,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
+                Selector::inNamespace('App\Contributions'),
             )
             ->because('Seo may only use Search, Venues and Geo.');
     }
@@ -201,6 +211,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Cms'),
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Portal'),
+                Selector::inNamespace('App\Contributions'),
             )
             ->because('Stats may only use Venues and Inquiries.');
     }
@@ -222,6 +233,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
+                Selector::inNamespace('App\Contributions'),
             )
             ->because('Admin may only use Shared.');
     }
@@ -238,6 +250,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Seo'),
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Portal'),
+                Selector::inNamespace('App\Contributions'),
             )
             ->because('Cms may only use Admin, Venues, Geo, Media and Stats.');
     }
@@ -254,6 +267,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Seo'),
                 Selector::inNamespace('App\Cms'),
                 Selector::inNamespace('App\Stats'),
+                Selector::inNamespace('App\Contributions'),
             )
             ->because('Crm may only use Admin, Venues, Geo, Inquiries and Portal.');
     }
@@ -269,7 +283,26 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Inquiries'),
                 Selector::inNamespace('App\Seo'),
                 Selector::inNamespace('App\Crm'),
+                Selector::inNamespace('App\Contributions'),
             )
             ->because('Portal may only use Admin, Cms, Venues, Geo, Media and Stats.');
+    }
+
+    public function test_contributions_depends_only_on_admin_cms_venues_media(): Rule
+    {
+        return PHPat::rule()
+            ->classes(Selector::inNamespace('App\Contributions'))
+            ->shouldNot()->dependOn()
+            ->classes(
+                Selector::inNamespace('App\Geo'),
+                Selector::inNamespace('App\Search'),
+                Selector::inNamespace('App\Favorites'),
+                Selector::inNamespace('App\Inquiries'),
+                Selector::inNamespace('App\Seo'),
+                Selector::inNamespace('App\Stats'),
+                Selector::inNamespace('App\Crm'),
+                Selector::inNamespace('App\Portal'),
+            )
+            ->because('Contributions may only use Admin, Cms, Venues and Media.');
     }
 }

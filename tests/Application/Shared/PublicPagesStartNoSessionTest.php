@@ -44,7 +44,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     private const COOKIE_ROUTES = ['merkliste', 'merkliste_toggle', 'merkliste_sync'];
 
     /** The routes outside the shared cache. Every other 2xx/3xx GET is `public` with an `s-maxage`. */
-    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'inquiry_batch_submit', 'portal_offer_request', 'portal_backlink_submit', 'health', '_stats_collect'];
+    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'inquiry_batch_submit', 'portal_offer_request', 'portal_backlink_submit', 'health', '_stats_collect', 'invitation'];
 
     public function test_no_public_page_starts_a_session_or_sets_a_cookie(): void
     {
@@ -67,6 +67,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
             'guide' => [['slug' => $data['guide']]],
             'expert_report' => [['slug' => $data['report']]],
             'guide_author' => [['slug' => $data['author']]],
+            'invitation' => [['token' => $data['invitation']]],
             // #66: v1's landing paths: a canton, a kind without a page, a town of the dataset.
             'legacy_listing_landing' => [['slug' => 'zuerich'], ['slug' => 'besondere']],
             'legacy_listing_town' => [['canton' => 'zuerich', 'town' => 'zuerich']],

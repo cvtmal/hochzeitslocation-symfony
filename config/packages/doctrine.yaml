@@ -69,6 +69,12 @@ doctrine:
                 dir: '%kernel.project_dir%/src/Portal/Entity'
                 prefix: 'App\Portal\Entity'
                 alias: Portal
+            Contributions:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Contributions/Entity'
+                prefix: 'App\Contributions\Entity'
+                alias: Contributions
 
 when@test:
     doctrine:

@@ -1,0 +1,13 @@
+{#
+    The state pills of an invitation, in the list and on its screen. Include with `with_context = false`:
+      state (InvitationState), locked (bool), expired (bool).
+#}
+{{ include('admin/components/_pill.html.twig', {
+    label: ('state.' ~ state.value)|trans({}, 'contributions'),
+    tone: {open: 'grey', opened: 'blue', started: 'pink', submitted: 'green'}[state.value],
+}, with_context = false) }}
+{% if locked %}
+    {{ include('admin/components/_pill.html.twig', {label: 'invitation.locked'|trans({}, 'contributions'), tone: 'red'}, with_context = false) }}
+{% elseif expired %}
+    {{ include('admin/components/_pill.html.twig', {label: 'invitation.expired'|trans({}, 'contributions'), tone: 'amber'}, with_context = false) }}
+{% endif %}

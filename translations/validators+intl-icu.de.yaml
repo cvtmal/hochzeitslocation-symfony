@@ -207,6 +207,14 @@ cms:
             required: Bitte eine Location aus der Liste wählen.
         text:
             required: Bitte einen Text eingeben.
+contributions:
+    too_long: Bitte höchstens {limit} Zeichen eingeben.
+    name:
+        required: Bitte einen Namen eingeben.
+    email:
+        invalid: Bitte eine gültige E-Mail-Adresse eingeben.
+    venue:
+        unknown: Bitte eine Location aus der Liste wählen.
 crm:
     property:
         unknown_field: Dieses Feld lässt sich nicht bearbeiten.
