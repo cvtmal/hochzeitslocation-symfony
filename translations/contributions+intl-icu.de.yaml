@@ -12,6 +12,23 @@ profession:
     officiant: Freie Trauung
     planning_catering_decor: Planung, Catering und Dekoration
     other: Andere Tätigkeit
+file_kind:
+    photo: Foto
+    video: Video
+    author_photo: Autorenbild
+files:
+    card: Dateien
+    column:
+        preview: Vorschau
+        name: Name
+        kind: Art
+        size: Grösse
+        uploaded: Hochgeladen
+        actions: Aktionen
+    no_preview: keine Vorschau
+    size: "{size} MB"
+    view: Ansehen
+    download: Herunterladen
 public:
     title: Deine Einladung
     greeting: Hallo {name}

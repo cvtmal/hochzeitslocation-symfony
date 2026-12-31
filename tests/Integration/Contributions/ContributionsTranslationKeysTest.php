@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Contributions;
 
 use App\Contributions\Questionnaire\Questionnaires;
+use App\Contributions\ValueObject\FileKind;
 use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\InvitationState;
 use App\Contributions\ValueObject\Profession;
@@ -32,6 +33,9 @@ final class ContributionsTranslationKeysTest extends KernelTestCase
         }
         foreach (Profession::cases() as $profession) {
             $keys[] = 'profession.'.$profession->value;
+        }
+        foreach (FileKind::cases() as $kind) {
+            $keys[] = 'file_kind.'.$kind->value;
         }
 
         foreach ($keys as $key) {

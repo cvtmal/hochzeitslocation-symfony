@@ -61,7 +61,7 @@ final class PublicCacheHeadersTest extends WebTestCase
     }
 
     /**
-     * The URLs may hold {number}, {gone}, {kind}, {guide}, {report}, {author} and {invitation}. The route is null outside the public table.
+     * The URLs may hold {number}, {gone}, {kind}, {guide}, {report}, {author}, {invitation} and {file}. The route is null outside the public table.
      *
      * @return iterable<string, array{?string, string, string, int, string, ?string}> route, method, URL, status, Cache-Control, Vary
      */
@@ -129,6 +129,8 @@ final class PublicCacheHeadersTest extends WebTestCase
         yield 'invitation' => ['invitation', 'GET', '/einladung/{invitation}', 200, self::PRIVATE, null];
         yield 'invitation, step' => ['invitation_step', 'GET', '/einladung/{invitation}/schritt/1', 200, self::PRIVATE, null];
         yield 'invitation, saving a step' => ['invitation_step', 'POST', '/einladung/{invitation}/schritt/1', 303, self::PRIVATE, null];
+        yield 'invitation, file' => ['invitation_file', 'GET', '/einladung/{invitation}/dateien/{file}/original', 200, self::PRIVATE, null];
+        yield 'invitation, unknown file' => ['invitation_file', 'GET', '/einladung/{invitation}/dateien/x/original', 404, self::PRIVATE, null];
         yield 'invitation, thanks before sending' => ['invitation_thanks', 'GET', '/einladung/{invitation}/danke', 302, self::PRIVATE, null];
         yield 'invitation, any other address' => ['invitation_fallback', 'GET', '/einladung/{invitation}/anderes', 303, self::PRIVATE, null];
         yield 'invitation, any other address, unknown' => ['invitation_fallback', 'GET', '/einladung/unbekannt/anderes', 404, self::PRIVATE, null];
@@ -167,7 +169,7 @@ final class PublicCacheHeadersTest extends WebTestCase
     {
         $data = $this->seedPublicRoutes();
         $posted = self::posted($route, ['_token' => 'csrf-token'] + InquiryFormFields::valid(['started' => $data['started']]), $data['number']);
-        $url = strtr($url, ['{number}' => (string) $data['number'], '{gone}' => $data['gone'], '{kind}' => $data['kind'], '{guide}' => $data['guide'], '{report}' => $data['report'], '{author}' => $data['author'], '{invitation}' => $data['invitation']]);
+        $url = strtr($url, ['{number}' => (string) $data['number'], '{gone}' => $data['gone'], '{kind}' => $data['kind'], '{guide}' => $data['guide'], '{report}' => $data['report'], '{author}' => $data['author'], '{invitation}' => $data['invitation'], '{file}' => $data['file']]);
         if (str_starts_with($url, '{signed}')) {
             $signer = self::getContainer()->get(UriSigner::class);
             self::assertInstanceOf(UriSigner::class, $signer);
