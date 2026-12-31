@@ -91,6 +91,20 @@ final class TakeOverPhotosTest extends KernelTestCase
         self::assertSame($basenames, $this->basenames());
     }
 
+    public function test_a_deleted_photo_is_skipped(): void
+    {
+        $id = $this->sent(photos: 2, heic: false);
+        $deleted = $this->connection->fetchOne("SELECT id FROM contribution_files WHERE original_name = '1.jpg'");
+        self::assertIsString($deleted);
+        // As if its bytes could not be removed: the row alone decides.
+        $this->connection->executeStatement('UPDATE contribution_files SET deleted_at = now() WHERE id = ?', [$deleted]);
+
+        $this->dispatch(new TakeOverGuide($id));
+
+        self::assertSame(1, $this->dispatch(new TakeOverPhotos($id)));
+        self::assertArrayNotHasKey($deleted, new SubmissionQuery($this->connection)->byInvitation($id)->articleImages ?? []);
+    }
+
     private function sent(int $photos, bool $heic): string
     {
         $invitation = InvitationFactory::new()->started()->create(['kind' => InvitationKind::Guide, 'topic' => TopicFactory::createOne()]);

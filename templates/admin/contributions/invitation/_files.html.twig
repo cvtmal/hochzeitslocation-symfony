@@ -1,10 +1,12 @@
 {#
-    The uploaded files (#102). Include with `with_context = false`: files (non-empty list of ReadModel\FileDetail).
+    The uploaded files (#102). Include with `with_context = false`: files (non-empty list of ReadModel\FileDetail),
+    videos_deleted_on (the day the videos of the sent questionnaire are deleted; null until it is sent, and then no file has
+    a delete button either).
     A file without a preview, every HEIC photo for one, says so instead. A video plays in its cell once
-    it is complete (#105); until then nobody can open it. A deleted video (#107) keeps its row, with the
+    it is complete (#105); until then nobody can open it. A deleted file (#107) keeps its row, with the
     date instead of a player and links.
 #}
-{% embed 'admin/components/_card.html.twig' with {title: 'files.card'|trans({}, 'contributions'), id: 'files-card', files: files} only %}
+{% embed 'admin/components/_card.html.twig' with {title: 'files.card'|trans({}, 'contributions'), id: 'files-card', files: files, videos_deleted_on: videos_deleted_on} only %}
     {% block body %}
         {% embed 'admin/components/_table.html.twig' with {
             label: 'files.card'|trans({}, 'contributions'),
@@ -18,10 +20,11 @@
                 {label: 'files.column.actions'|trans({}, 'contributions')},
             ],
             files: files,
+            videos_deleted_on: videos_deleted_on,
         } only %}
             {% block rows %}
                 {% for file in files %}
-                    {% embed 'admin/components/_table_row.html.twig' with {file: file} only %}
+                    {% embed 'admin/components/_table_row.html.twig' with {file: file, videos_deleted_on: videos_deleted_on} only %}
                         {% block cells %}
                             {% set address, is_video = {id: file.invitationId, file: file.id}, file.kind.value == 'video' %}
                             <td>
@@ -36,17 +39,31 @@
                                 {%- else -%}
                                     <span class="muted">{{ 'files.no_preview'|trans({}, 'contributions') }}</span>
                                 {%- endif -%}
+                                {%- if is_video and file.isAvailable and videos_deleted_on -%}
+                                    <div class="muted">{{ 'files.deletes_on'|trans({date: videos_deleted_on|swiss_date}, 'contributions') }}</div>
+                                {%- endif -%}
                             </td>
                             <td>{{ file.originalName }}</td>
                             <td class="muted">{{ ('file_kind.' ~ file.kind.value)|trans({}, 'contributions') }}</td>
                             <td class="muted">{{ 'files.size'|trans({size: (file.size / 1000000)|swiss_number(1)}, 'contributions') }}</td>
                             <td class="muted">{{ file.createdAt|swiss_date }}</td>
                             <td>
-                                {% if file.opensInBrowser and file.isComplete and not file.deletedAt and not is_video %}
+                                {% if file.opensInBrowser and file.isAvailable and not is_video %}
                                     <a href="{{ path('admin_invitation_file', address|merge({variant: 'original'})) }}" target="_blank" rel="noopener">{{ 'files.view'|trans({}, 'contributions') }}<span class="visually-hidden"> {{ file.originalName }}</span></a>
                                 {% endif %}
-                                {% if file.isComplete and not file.deletedAt %}
+                                {% if file.isAvailable %}
                                     <a href="{{ path('admin_invitation_file', address|merge({variant: 'herunterladen'})) }}">{{ 'files.download'|trans({}, 'contributions') }}<span class="visually-hidden"> {{ file.originalName }}</span></a>
+                                {% endif %}
+                                {% if file.isAvailable and videos_deleted_on %}
+                                    {{ include('admin/components/_button.html.twig', {
+                                        label: 'files.delete'|trans({}, 'contributions'),
+                                        size: 'sm', variant: 'ghost',
+                                        attributes: {
+                                            'aria-label': 'files.delete_for'|trans({name: file.originalName}, 'contributions'),
+                                            commandfor: 'file-delete-' ~ file.id,
+                                            command: 'show-modal',
+                                        },
+                                    }, with_context = false) }}
                                 {% endif %}
                             </td>
                         {% endblock %}
@@ -56,3 +73,23 @@
         {% endembed %}
     {% endblock %}
 {% endembed %}
+{% if videos_deleted_on %}
+    {% for file in files|filter(file => file.isAvailable) %}
+        {% embed 'admin/components/_modal.html.twig' with {
+            id: 'file-delete-' ~ file.id,
+            title: 'files.dialog.title'|trans({}, 'contributions'),
+            close_label: 'invitation.dialog.close'|trans({}, 'contributions'),
+            danger: true,
+            file: file,
+        } only %}
+            {% block body %}<p>{{ 'files.dialog.text'|trans({name: file.originalName}, 'contributions') }}</p>{% endblock %}
+            {% block footer %}
+                <form method="dialog"><button class="btn" autofocus>{{ 'invitation.dialog.cancel'|trans({}, 'contributions') }}</button></form>
+                <form method="post" action="{{ path('admin_invitation_file_delete', {id: file.invitationId, file: file.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
+                    {{ include('admin/components/_button.html.twig', {label: 'files.delete'|trans({}, 'contributions'), variant: 'danger', type: 'submit'}, with_context = false) }}
+                </form>
+            {% endblock %}
+        {% endembed %}
+    {% endfor %}
+{% endif %}

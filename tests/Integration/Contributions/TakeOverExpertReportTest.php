@@ -214,6 +214,16 @@ final class TakeOverExpertReportTest extends KernelTestCase
         self::assertSame(['photo' => null], $this->only('SELECT photo FROM authors'));
     }
 
+    public function test_a_deleted_author_photo_counts_as_none(): void
+    {
+        $id = $this->sent(photo: TestImages::jpeg(800, 400));
+        $this->connection->executeStatement('UPDATE contribution_files SET deleted_at = now() WHERE invitation_id = ?', [$id]);
+
+        self::assertFalse($this->dispatch(new TakeOverExpertReport($id)));
+
+        self::assertSame(['photo' => null], $this->only('SELECT photo FROM authors'));
+    }
+
     /**
      * @param array<string, mixed> $answers
      */

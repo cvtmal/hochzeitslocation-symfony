@@ -89,7 +89,7 @@
 | R-94 | Thank-you page, confirmation mail, notice to staff | 98 | Done |
 | R-95 | Submission shown with its invitation | 98 | Done |
 | R-96 | «Als Entwurf übernehmen» with a new or existing author | 106 | Done |
-| R-97 | Retention | 107 | Done |
+| R-97 | Retention | 107 | Done. A fix after #109 added a reminder mail 14 days before the videos go, their date in the panel «Dateien», and a button that deletes a single file |
 | R-98 | Upload limits per invitation | 102, 105 | Done, with the default limits (G19) |
 | R-99 | Area «Einladungen», what creating one asks | 95 | Done |
 | R-100 | Seven steps | 98 | Done |
@@ -180,7 +180,7 @@ Nobody works on these unless you ask.
 **Invitations and questionnaires**
 - A few MP4 files from Sony cameras and editors are refused. More than 20 photos in one go without scripts are cut without a word.
 - A very large photo (above 40 megapixels, PNG 25) is left out of a draft, with advice that does not fit. Answers that make a draft of more than 50,000 characters cannot be taken over.
-- Nobody is told before the nightly clean-up deletes something. After a server failure a leftover file can stay on the disk.
+- Only the videos of a sent questionnaire are announced before the nightly clean-up deletes them (a fix after #109). Invitations never sent and unfinished uploads go without a word. After a server failure a leftover file can stay on the disk.
 - Two authors with the same name look the same in a list. In the preview of a draft, the author's link leads to an error page until something of theirs is published.
 - A full disk shows two error sentences. An altered link from a robot can put its secret into the error log. This was accepted.
 

@@ -9,6 +9,7 @@ use App\Contributions\Command\RemoveStoredFiles;
 use App\Contributions\Repository\InvitationRepository;
 use App\Contributions\Repository\StoredFileRepository;
 use App\Contributions\ValueObject\PurgedContributions;
+use App\Contributions\ValueObject\VideoRetention;
 use App\Shared\Messenger\CommandHandlerInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -23,9 +24,6 @@ final class PurgeContributionsHandler implements CommandHandlerInterface
 {
     /** After the link of an invitation that was never sent expired. */
     private const int UNSENT_DAYS = 30;
-
-    /** After the questionnaire was sent. */
-    private const int VIDEO_DAYS = 90;
 
     /** After the last piece of an unfinished upload. */
     private const int UPLOAD_DAYS = 7;
@@ -43,7 +41,7 @@ final class PurgeContributionsHandler implements CommandHandlerInterface
     {
         $now = $this->clock->now();
         $uploads = $this->files->unfinishedSince(self::daysBefore($now, self::UPLOAD_DAYS));
-        $videos = $this->files->videosSentBefore(self::daysBefore($now, self::VIDEO_DAYS));
+        $videos = $this->files->videosSentBefore(VideoRetention::deletedIfSentBefore($now));
         $invitations = $this->invitations->unsentExpiredBefore(self::daysBefore($now, self::UNSENT_DAYS));
         $purged = new PurgedContributions(\count($invitations), \count($videos), \count($uploads));
         if ($command->dryRun) {

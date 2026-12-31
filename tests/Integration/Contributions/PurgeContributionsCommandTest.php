@@ -8,18 +8,25 @@ use App\Contributions\Entity\Invitation;
 use App\Contributions\Entity\StoredFile;
 use App\Contributions\FileStore;
 use App\Contributions\ValueObject\FileKind;
+use App\Contributions\ValueObject\VideoRetention;
 use App\Factory\InvitationFactory;
 use App\Factory\QuestionnaireSubmissionFactory;
 use App\Factory\StoredFileFactory;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Mailer\Event\MessageEvent;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mime\Email;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The three retention rules of the questionnaires (#107, R-97). Each boundary itself stays.
+ * The three retention rules of the questionnaires (#107, R-97), and the reminder before videos go. An invitation and an
+ * unfinished upload stay on their boundary; videos go by calendar day.
  */
 final class PurgeContributionsCommandTest extends KernelTestCase
 {
@@ -73,14 +80,14 @@ final class PurgeContributionsCommandTest extends KernelTestCase
         self::assertNotContains($locked->id(), $this->ids('SELECT id FROM contribution_invitations'));
     }
 
-    public function test_the_videos_of_a_sent_questionnaire_go_after_90_days(): void
+    public function test_the_videos_of_a_sent_questionnaire_go_on_day_90(): void
     {
-        $this->at(90, 1);
+        $this->at(90);
         $old = $this->sent();
         $video = $this->file($old, 'video');
         $photo = $this->file($old);
         $authorPhoto = $this->file($old, 'author_photo');
-        $this->at(90);
+        $this->at(89);
         $boundary = $this->file($this->sent(), 'video');
         $this->at(59);
         $unsent = $this->file($this->invitation(InvitationFactory::new()->started()), 'video');
@@ -97,6 +104,95 @@ final class PurgeContributionsCommandTest extends KernelTestCase
 
         self::assertSame('0 invitations, 0 videos and 0 unfinished uploads deleted.', $this->purge());
         self::assertSame(self::NOW, $this->deletedAt($video));
+    }
+
+    /**
+     * The nightly job runs at 03:15 in Zurich: who sent in the evening is still told the day on which it happens.
+     */
+    public function test_the_videos_go_on_the_day_that_staff_are_told(): void
+    {
+        self::mockTime('2027-03-03 23:30:00 Europe/Zurich');
+        $video = $this->file($this->sent(), 'video');
+        self::assertSame('2027-06-01', VideoRetention::deletionDay(new \DateTimeImmutable('2027-03-03 23:30:00 Europe/Zurich'))->format('Y-m-d'));
+
+        self::assertSame('0 invitations, 0 videos and 0 unfinished uploads deleted.', $this->purge(now: '2027-05-31 03:15:00 Europe/Zurich'));
+        self::assertNull($this->deletedAt($video));
+        self::assertSame('0 invitations, 1 videos and 0 unfinished uploads deleted.', $this->purge(now: '2027-06-01 03:15:00 Europe/Zurich'));
+        self::assertNotNull($this->deletedAt($video));
+    }
+
+    public function test_staff_are_reminded_once_from_day_76_on(): void
+    {
+        $this->at(75);
+        $this->file($this->sent(), 'video');
+        $this->at(76);
+        $invitation = $this->sent('Anna Muster');
+        $this->file($invitation, 'video', name: 'Trauung.mp4');
+        $this->file($invitation, 'video', name: 'Fest <1>.mp4');
+        $this->file($invitation, 'video', 3, 'Halb.mp4');
+        $this->file($invitation, 'video', name: 'Weg.mp4', deleted: true);
+        $this->file($invitation);
+
+        self::assertSame('1 reminders sent.', $this->remind());
+        self::assertSame('0 reminders sent.', $this->remind());
+
+        self::assertEmailCount(1);
+        $mail = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $mail);
+        self::assertSame('hallo@hochzeitslocation.ch', $mail->getTo()[0]->getAddress());
+        self::assertSame('Videos werden bald gelöscht: Anna Muster', $mail->getSubject());
+        $html = (string) $mail->getHtmlBody();
+        self::assertStringContainsString('von Anna Muster werden am 15.06.2027 gelöscht', $html);
+        self::assertStringContainsString('Trauung.mp4', $html);
+        self::assertStringContainsString('Fest &lt;1&gt;.mp4', $html);
+        self::assertStringNotContainsString('Halb.mp4', $html);
+        self::assertStringNotContainsString('Weg.mp4', $html);
+        self::assertStringNotContainsString('Foto.jpg', $html);
+        self::assertMatchesRegularExpression('~href="https?://[^"/]+/admin/einladungen/'.$invitation->id().'"~', $html);
+    }
+
+    public function test_after_missed_nights_the_reminder_still_goes_until_the_day_before(): void
+    {
+        $this->at(90);
+        $this->file($this->sent('Zu spät'), 'video');
+        $this->at(89);
+        $this->file($this->sent('Morgen'), 'video');
+
+        self::assertSame('1 reminders would be sent.', $this->remind(['--dry-run' => true]));
+        self::assertEmailCount(0);
+        self::assertSame('1 reminders sent.', $this->remind());
+
+        self::assertEmailCount(1);
+        self::assertSame('Videos werden bald gelöscht: Morgen', self::getMailerMessage() instanceof Email ? self::getMailerMessage()->getSubject() : null);
+    }
+
+    public function test_without_a_video_left_nobody_is_reminded(): void
+    {
+        $this->at(80);
+        $invitation = $this->sent();
+        $this->file($invitation);
+        $this->file($invitation, 'video', 3);
+        $this->file($invitation, 'video', deleted: true);
+        $this->file($this->invitation(InvitationFactory::new()->started()), 'video');
+
+        self::assertSame('0 reminders sent.', $this->remind());
+        self::assertEmailCount(0);
+    }
+
+    public function test_a_failed_reminder_is_tried_again_the_next_night(): void
+    {
+        $this->at(76);
+        $this->file($this->sent(), 'video');
+        $dispatcher = self::getContainer()->get('event_dispatcher');
+        self::assertInstanceOf(EventDispatcherInterface::class, $dispatcher);
+        $down = static fn (): never => throw new TransportException('The mail server is down.');
+        $dispatcher->addListener(MessageEvent::class, $down);
+
+        self::assertSame('0 reminders sent.', $this->remind());
+        $dispatcher->removeListener(MessageEvent::class, $down);
+
+        self::assertSame('1 reminders sent.', $this->remind(now: '2027-06-02 03:15:00 UTC'));
+        self::assertSame('0 reminders sent.', $this->remind(now: '2027-06-03 03:15:00 UTC'));
     }
 
     public function test_an_upload_unfinished_for_7_days_goes(): void
@@ -156,9 +252,9 @@ final class PurgeContributionsCommandTest extends KernelTestCase
         return $invitation;
     }
 
-    private function sent(): Invitation
+    private function sent(string $name = 'Dario Beispiel'): Invitation
     {
-        $invitation = $this->invitation(InvitationFactory::new()->submitted());
+        $invitation = $this->invitation(InvitationFactory::new()->submitted()->with(['name' => $name]));
         QuestionnaireSubmissionFactory::new()->answers(['text' => 'Gut'], 7)->submitted()->create(['invitation' => $invitation]);
 
         return $invitation;
@@ -169,11 +265,15 @@ final class PurgeContributionsCommandTest extends KernelTestCase
      *
      * @param int $received of a video of 5 bytes
      */
-    private function file(Invitation $invitation, string $kind = 'photo', int $received = 5): StoredFile
+    private function file(Invitation $invitation, string $kind = 'photo', int $received = 5, string $name = 'Film.mp4', bool $deleted = false): StoredFile
     {
         $file = 'video' === $kind
-            ? StoredFileFactory::new()->video(5, $received)->create(['invitation' => $invitation])
+            ? StoredFileFactory::new()->video(5, $received)->create(['invitation' => $invitation, 'originalName' => $name])
             : StoredFileFactory::createOne(['invitation' => $invitation, 'kind' => FileKind::from($kind)]);
+        if ($deleted) {
+            $file->markDeleted(Clock::get()->now());
+            $this->em->flush();
+        }
         $path = $this->path($file);
         if (!is_dir(\dirname($path))) {
             mkdir(\dirname($path), 0o775, true);
@@ -188,6 +288,24 @@ final class PurgeContributionsCommandTest extends KernelTestCase
      */
     private function purge(array $input = [], string $now = self::NOW): string
     {
+        return $this->nightly($input, $now)[0];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     */
+    private function remind(array $input = [], string $now = self::NOW): string
+    {
+        return $this->nightly($input, $now)[1];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     *
+     * @return list<string> the lines: what was deleted, how many reminders went out
+     */
+    private function nightly(array $input, string $now): array
+    {
         self::mockTime($now);
         $this->em->clear();
         \assert(null !== self::$kernel);
@@ -196,7 +314,7 @@ final class PurgeContributionsCommandTest extends KernelTestCase
         self::assertSame(0, $tester->getStatusCode());
         $this->em->clear();
 
-        return trim($tester->getDisplay());
+        return explode("\n", trim($tester->getDisplay()));
     }
 
     private function store(): FileStore

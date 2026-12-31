@@ -34,7 +34,7 @@ None from the plan.
 
 ## Carried forward
 
-- Nobody is told before something is deleted. Not asked, not scheduled.
+- Nobody is told before something is deleted. Not asked, not scheduled. Changed on 2027-01-01 by `fix-video-cleanup`: a reminder mail from day 76, the date in the panel, a delete button per file. The days of the videos moved from `VIDEO_DAYS` to `ValueObject\VideoRetention` and count calendar days in Zurich, and readers of files check `FileDetail::isAvailable()`.
 - Bytes whose row is gone after a server death between commit and delete stay on disk. Accepted in #105.
 - Minor review findings, not scheduled: in the runbook, «To free space» now reads as if the nightly job, too, deleted answers at once ("This" means deleting an invitation); the test helper `purge()` in `PurgeContributionsCommandTest` has a parameter `$now` that nobody passes.
 

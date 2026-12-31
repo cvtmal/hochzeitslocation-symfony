@@ -27,7 +27,7 @@ final class FileResponder
     }
 
     /**
-     * @return BinaryFileResponse|null null when the file is unfinished, or it or the preview asked for is not on disk
+     * @return BinaryFileResponse|null null when the file is unfinished or deleted, or it or the preview asked for is not on disk
      */
     public function respond(FileDetail $file, string $variant): ?BinaryFileResponse
     {
@@ -35,7 +35,7 @@ final class FileResponder
         $path = $isPreview
             ? $this->store->previewPath($file->invitationId, $file->storedName)
             : $this->store->path($file->invitationId, $file->storedName);
-        if (!$file->isComplete() || !is_file($path)) {
+        if (!$file->isAvailable() || !is_file($path)) {
             return null;
         }
 

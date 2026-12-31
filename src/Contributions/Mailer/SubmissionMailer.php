@@ -16,7 +16,7 @@ use Symfony\Component\Mime\Exception\RfcComplianceException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The two mails after a questionnaire was sent (R-94). A failure is logged without an address, a name or the token.
+ * The two mails after a questionnaire was sent (R-94), and the reminder before its videos are deleted. A failure is logged without an address, a name or the token.
  */
 final class SubmissionMailer
 {
@@ -36,7 +36,7 @@ final class SubmissionMailer
      */
     public function sendConfirmation(UsableInvitation $invitation, array $answers): bool
     {
-        return $this->deliver($invitation, 'submission_confirmation', fn (): TemplatedEmail => (new TemplatedEmail())
+        return $this->deliver($invitation->id, 'submission_confirmation', fn (): TemplatedEmail => (new TemplatedEmail())
             ->to(self::text($answers, 'email'))
             ->replyTo($this->contactEmail)
             ->subject($this->translator->trans('submission.mail.confirmation.subject.'.$invitation->kind->value, [], 'contributions'))
@@ -53,7 +53,7 @@ final class SubmissionMailer
         $name = self::text($answers, 'full_name');
         $location = $answers['location'] ?? null;
 
-        return $this->deliver($invitation, 'submission_notice', fn (): TemplatedEmail => (new TemplatedEmail())
+        return $this->deliver($invitation->id, 'submission_notice', fn (): TemplatedEmail => (new TemplatedEmail())
             ->to($this->contactEmail)
             ->replyTo(self::text($answers, 'email'))
             ->subject($this->translator->trans('submission.mail.notice.subject', ['name' => $name], 'contributions'))
@@ -67,9 +67,23 @@ final class SubmissionMailer
     }
 
     /**
+     * To staff.
+     *
+     * @param list<string>       $videos      the names of the files
+     * @param \DateTimeImmutable $deletionDay see `VideoRetention`
+     */
+    public function sendVideoReminder(string $invitationId, string $name, array $videos, \DateTimeImmutable $deletionDay): bool
+    {
+        return $this->deliver($invitationId, 'video_reminder', fn (): TemplatedEmail => (new TemplatedEmail())
+            ->to($this->contactEmail)
+            ->subject($this->translator->trans('submission.mail.video_reminder.subject', ['name' => $name], 'contributions'))
+            ->context(['id' => $invitationId, 'name' => $name, 'videos' => $videos, 'deletion_day' => $deletionDay]));
+    }
+
+    /**
      * @param callable(): TemplatedEmail $compose an address may be refused while the mail is put together
      */
-    private function deliver(UsableInvitation $invitation, string $template, callable $compose): bool
+    private function deliver(string $invitationId, string $template, callable $compose): bool
     {
         try {
             $this->mailer->send($compose()->htmlTemplate("contributions/email/{$template}.html.twig"));
@@ -78,7 +92,7 @@ final class SubmissionMailer
         } catch (TransportExceptionInterface|RfcComplianceException|HandlerFailedException $exception) {
             $cause = $exception instanceof HandlerFailedException ? $exception->getPrevious() ?? $exception : $exception;
             $this->logger->error('Invitation {invitation}: the mail {mail} failed ({exception_class} at {file}:{line}).', [
-                'invitation' => $invitation->id,
+                'invitation' => $invitationId,
                 'mail' => $template,
                 'exception_class' => $cause::class,
                 'file' => $cause->getFile(),

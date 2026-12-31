@@ -49,7 +49,7 @@ final class TakeOverPhotosHandler implements CommandHandlerInterface
         // memory here. HEIC has none.
         $waiting = array_filter(
             $this->files->ofInvitation($command->invitationId, FileKind::Photo),
-            static fn (FileDetail $photo): bool => $photo->hasPreview && !isset($taken[$photo->id]),
+            static fn (FileDetail $photo): bool => $photo->isAvailable() && $photo->hasPreview && !isset($taken[$photo->id]),
         );
 
         $basenames = [];

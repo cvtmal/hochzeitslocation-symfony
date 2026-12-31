@@ -21,6 +21,7 @@ use App\Contributions\ReadModel\SubmissionQuery;
 use App\Contributions\ValueObject\ContributionsFlash;
 use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\InvitationState;
+use App\Contributions\ValueObject\VideoRetention;
 use App\Shared\Security\ContentSecurityPolicy;
 use App\Shared\Translation\LocalizedRoutes;
 use App\Shared\Uid\EntityId;
@@ -98,6 +99,7 @@ final class InvitationsController extends AbstractController
             'invitation' => $invitation,
             'submission' => $submission,
             'files' => $files->ofInvitation($id),
+            'videos_deleted_on' => null === $submission?->submittedAt ? null : VideoRetention::deletionDay($submission->submittedAt),
             'steps' => null === $submission ? [] : $questionnaires->for($invitation->kind)->steps($submission->answers),
             'take_over' => null !== $submission?->submittedAt && null === ($isGuide ? $submission->guideId : $submission->expertReportId)
                 ? $this->createForm(TakeOverType::class, new TakeOverData(), [

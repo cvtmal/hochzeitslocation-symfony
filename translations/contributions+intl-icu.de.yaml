@@ -31,9 +31,15 @@ files:
     no_preview: keine Vorschau
     incomplete: unvollständig
     deleted: "gelöscht am {date}"
+    deletes_on: "wird am {date} gelöscht"
     size: "{size} MB"
     view: Ansehen
     download: Herunterladen
+    delete: Löschen
+    delete_for: "Löschen: {name}"
+    dialog:
+        title: Datei löschen?
+        text: "«{name}» wird gelöscht. Das lässt sich nicht rückgängig machen. Ein schon angelegter Entwurf bleibt, wie er ist."
 public:
     title: Deine Einladung
     greeting: Hallo {name}
@@ -433,6 +439,13 @@ submission:
             title: Ein Fragebogen ist da
             intro: Die Antworten liegen im Backoffice bei der Einladung.
             button: Antworten ansehen
+        video_reminder:
+            subject: "Videos werden bald gelöscht: {name}"
+            preheader: "Die Videos werden am {date} gelöscht."
+            title: Videos werden bald gelöscht
+            intro: "Diese Videos aus dem Fragebogen von {name} werden am {date} gelöscht. Lade vorher herunter, was du noch brauchst."
+            stays: Antworten und Fotos bleiben.
+            button: Einladung öffnen
 take_over:
     h1: '{venue}: Empfehlung von {name}'
     empty_body: Keine Antworten im Fragebogen.
@@ -463,6 +476,7 @@ flash:
     extend_locked: Die Einladung für {name} ist gesperrt und lässt sich nicht verlängern.
     locked: Einladung für {name} gesperrt.
     deleted: Einladung für {name} gelöscht.
+    file_deleted: "«{name}» gelöscht."
     sent: Einladung an {name} gesendet.
     send_failed: Die E-Mail an {name} ging nicht raus. Stimmt die Adresse?
     not_sendable: "Diese Einladung lässt sich nicht senden: Der Link ist gesperrt oder abgelaufen, oder die E-Mail-Adresse fehlt."
