@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Application\Shared;
 
 use App\Cms\Controller\VenueEditController;
+use App\Factory\InvitationFactory;
 use App\Factory\VenueFactory;
 use App\Factory\VenueSlugHistoryFactory;
 use App\Factory\VenueTranslationFactory;
@@ -181,7 +182,7 @@ final class SecurityHeadersTest extends WebTestCase
         }
     }
 
-    public function test_only_the_near_me_route_and_the_venue_editors_opt_into_another_policy(): void
+    public function test_only_the_near_me_route_the_venue_editors_and_the_invitation_screen_opt_into_another_policy(): void
     {
         $router = self::getContainer()->get(RouterInterface::class);
         self::assertInstanceOf(RouterInterface::class, $router);
@@ -200,7 +201,7 @@ final class SecurityHeadersTest extends WebTestCase
             }
         }
         ksort($opted);
-        $expected = ['nearby.de' => ContentSecurityPolicy::GOOGLE_MAPS] + $editorRoutes;
+        $expected = ['nearby.de' => ContentSecurityPolicy::GOOGLE_MAPS, 'admin_invitations_show' => ContentSecurityPolicy::UPLOADED_VIDEOS] + $editorRoutes;
         ksort($expected);
 
         self::assertSame($expected, $opted);
@@ -238,6 +239,22 @@ final class SecurityHeadersTest extends WebTestCase
         $policy = (string) $this->client->getResponse()->headers->get('Content-Security-Policy');
         self::assertStringContainsString("img-src 'self';", $policy);
         self::assertStringNotContainsString('wmts.geo.admin.ch', $policy);
+    }
+
+    public function test_only_the_invitation_screen_plays_videos_of_our_own(): void
+    {
+        $this->logInAs();
+        $invitation = InvitationFactory::new()->started()->create();
+
+        $this->client->request('GET', '/admin/einladungen/'.$invitation->id());
+        self::assertResponseIsSuccessful();
+        self::assertSame(self::POLICY."; media-src 'self'", preg_replace("/ 'nonce-[^']+'/", '', (string) $this->client->getResponse()->headers->get('Content-Security-Policy')));
+
+        foreach (['/admin/einladungen', '/einladung/'.$invitation->token().'/schritt/1', '/'] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertStringNotContainsString('media-src', (string) $this->client->getResponse()->headers->get('Content-Security-Policy'), $url);
+        }
     }
 
     public function test_hsts_only_over_https(): void

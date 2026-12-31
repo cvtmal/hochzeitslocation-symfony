@@ -21,10 +21,19 @@ final readonly class FileDetail
         public string $originalName,
         public string $storedName,
         public int $size,
+        public int $bytesReceived,
         public string $mimeType,
         public \DateTimeImmutable $createdAt,
         public bool $hasPreview,
     ) {
+    }
+
+    /**
+     * False while a video is still arriving (#105).
+     */
+    public function isComplete(): bool
+    {
+        return $this->bytesReceived === $this->size;
     }
 
     public function opensInBrowser(): bool

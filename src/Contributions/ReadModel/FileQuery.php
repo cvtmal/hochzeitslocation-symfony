@@ -11,7 +11,7 @@ use Symfony\Component\Uid\Uuid;
 
 final class FileQuery
 {
-    private const string SELECT = 'SELECT id, invitation_id, kind, original_name, stored_name, size, mime_type, created_at FROM contribution_files';
+    private const string SELECT = 'SELECT id, invitation_id, kind, original_name, stored_name, size, bytes_received, mime_type, created_at FROM contribution_files';
 
     public function __construct(
         private readonly Connection $connection,
@@ -66,6 +66,7 @@ final class FileQuery
             (string) $row['original_name'],
             $storedName,
             (int) $row['size'],
+            (int) $row['bytes_received'],
             (string) $row['mime_type'],
             new \DateTimeImmutable((string) $row['created_at']),
             is_file($this->store->previewPath($invitationId, $storedName)),

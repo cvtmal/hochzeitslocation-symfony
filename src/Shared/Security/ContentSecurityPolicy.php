@@ -27,6 +27,10 @@ namespace App\Shared\Security;
  * `/konto/locations/{number}`, every route of each, because a failed card save re-renders the whole
  * editor with the address card): the site policy with the swisstopo tile host added to `img-src`, so
  * the `pin-map` island's `<img>` tiles load. It keeps the site policy's nonce.
+ *
+ * `UPLOADED_VIDEOS` (#105) is a route default on the screen of one invitation (`admin_invitations_show`) only: the site
+ * policy with `media-src 'self'`, so that staff can play the videos an invited person uploaded. No public page plays
+ * a video of our own.
  */
 final class ContentSecurityPolicy
 {
@@ -37,5 +41,6 @@ final class ContentSecurityPolicy
     public const string GOOGLE_PLACES_POLICY = "default-src 'none'; script-src 'self' 'unsafe-eval' blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' data: blob: https://*.googleapis.com https://*.google.com https://*.gstatic.com; worker-src blob:; form-action 'self'; base-uri 'none'; frame-src https://www.google.com https://*.google.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'";
     public const string PIN_MAP = 'pinmap';
     public const string PIN_MAP_TILE_HOST = 'https://wmts.geo.admin.ch';
+    public const string UPLOADED_VIDEOS = 'uploaded_videos';
     public const string GOOGLE_MAPS_PERMISSIONS = 'camera=(), microphone=(), geolocation=(self), payment=()';
 }

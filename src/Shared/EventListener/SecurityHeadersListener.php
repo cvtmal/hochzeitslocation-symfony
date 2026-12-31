@@ -18,7 +18,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *
  * One route (`nearby`, #52) opts in through its `_csp` default; the detail page's rating (#53) sets
  * `google_places` per response; the venue editors (#85) opt into `pinmap`, which is `POLICY` with the
- * swisstopo tile host in `img-src` and keeps the nonce; everything else keeps `POLICY`.
+ * swisstopo tile host in `img-src` and keeps the nonce; the invitation screen (#105) opts into
+ * `uploaded_videos`, which is `POLICY` with `media-src 'self'`; everything else keeps `POLICY`.
  */
 #[AsEventListener(event: KernelEvents::RESPONSE, priority: -10)]
 final class SecurityHeadersListener
@@ -53,16 +54,18 @@ final class SecurityHeadersListener
             $headers->set('Content-Security-Policy', match (true) {
                 $maps => ContentSecurityPolicy::GOOGLE_MAPS_POLICY,
                 ContentSecurityPolicy::GOOGLE_PLACES === $csp => ContentSecurityPolicy::GOOGLE_PLACES_POLICY,
-                default => $this->policy(ContentSecurityPolicy::PIN_MAP === $csp),
+                default => $this->policy($csp),
             });
         }
     }
 
-    private function policy(bool $pinMap): string
+    private function policy(mixed $csp): string
     {
-        $policy = $pinMap
-            ? str_replace("img-src 'self'", "img-src 'self' ".ContentSecurityPolicy::PIN_MAP_TILE_HOST, self::POLICY)
-            : self::POLICY;
+        $policy = match ($csp) {
+            ContentSecurityPolicy::PIN_MAP => str_replace("img-src 'self'", "img-src 'self' ".ContentSecurityPolicy::PIN_MAP_TILE_HOST, self::POLICY),
+            ContentSecurityPolicy::UPLOADED_VIDEOS => self::POLICY."; media-src 'self'",
+            default => self::POLICY,
+        };
 
         if (!$this->nonce->used()) {
             return $policy;
