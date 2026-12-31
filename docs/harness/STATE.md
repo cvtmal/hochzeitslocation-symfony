@@ -114,6 +114,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 
 - CTO-14: the seed gives the dev manager no location, so every `/konto` cycle must add access rows by SQL in its lane's database for page checks (c89-review did and removed them). Tell #97, #100, #101 and #104. From #89, for the product owner's `docs/product.md`: `/konto` has no meta description field any more.
 
+- CTO-14: the `ci` line of `harness status` may show "Dependabot Updates" as failed (2026-12-31: `glob` in `admin-ui`, patched in 15.0.14, held at 14.0.9 by other packages). That is not CI; read the verdict with `gh run list --workflow ci.yaml --branch main --event push`. Follow-up candidate, not scheduled: raise the packages that hold `glob` back.
+
 ## CTO log
 
 One line per CTO, in exactly this form, because a predecessor waits for the first three words of its successor's line:
