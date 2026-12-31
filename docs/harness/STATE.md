@@ -37,7 +37,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | #106 `expert-draft` | implement, phases 1–3 of 6 | c106-impl | B · 8002 | 12-31 21:20 | background session; critical path, D-060; then `c106-impl-2`; #108 waits for it; shares FileStore, the upload step and show.html.twig with #105 |
 | #104 `entry-finish` | implement, phases 6 and 7 | c104-impl-3 | C · 8003 | 12-31 21:21 | background session; critical path; **cannot land before the owner answers O-18** (deletion of five wizard test files, refused by the permission check); after the yes a session deletes them, then review |
-| #103 `questionnaire-guide` | research | c103-research | D · 8004 | 12-31 21:23 | background session; #108 waits for it |
+| #103 `questionnaire-guide` | plan | c103-plan | D · 8004 | 12-31 21:28 | background session; research accepted; #108 waits for it |
 | #105 `video-upload` | implement, phases 1–3 of 6 | c105-impl | A · 8001 | 12-31 21:27 | background session, D-061; then `c105-impl-2` from step 4.1; #107 waits for it |
 
 ## Next actions
@@ -139,6 +139,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 
 - CTO-16: spawn prompts say "small pieces through git show, never several large files in parallel": `c104-research` went from 0 to 203k in four minutes that way, its artifact was complete all the same. `spawn.sh` now tells every session to run independent checks side by side and larger test groups through `make test-parallel`. `watch.sh` prints the report when it ends; read it with `sed -n '/REPORT/,$p'`.
 - CTO-16, open human checks after a deploy: #99 a real phone; #104 a real phone through chapter 3; #105 iPhone and Android uploads, HEVC playback, a second choice of the same video. No guide invitation is sent before #103 is live.
+
+- CTO-17, from #103's research: the guide's step 3 uses `_uploads.html.twig`. If #105 makes that template read a new form field, whichever of #103 and #105 lands second adds the field to the guide's step (tell `c105-impl-2`). #108: `SaveGuide` takes shorter titles (120) and FAQ answers (5,000) than the questionnaire stores (200 and 10,000).
 
 ## CTO log
 
