@@ -189,7 +189,7 @@ final class OnboardingWalkTest extends WebTestCase
         self::assertIsInt($number);
         // Chapter 2 with every screen left empty, so the wizard starts at its first step.
         $crawler = $this->client->click($crawler->selectLink('Weiter')->link());
-        foreach (['trauung', 'ausstattung', 'essen', 'stil'] as $screen) {
+        foreach (['trauung', 'ausstattung', 'essen', 'fotos', 'stil'] as $screen) {
             self::assertSame('/konto/locations/'.$number.'/eintragen/'.$screen, $this->client->getRequest()->getPathInfo());
             $crawler = $this->next($crawler);
         }

@@ -284,6 +284,20 @@ html:has(> .entry) {
     font-size: 16px;
 }
 
+// The photo island is shared with the back office; here its buttons are targets for a thumb.
+.entry .btn {
+    min-height: 44px;
+}
+
+.entry .btn--icon {
+    min-width: 44px;
+}
+
+.entry .dropzone {
+    justify-content: center;
+    min-height: 200px;
+}
+
 .entry-box {
     border: 1px solid var(--a-field);
     border-radius: 14px;

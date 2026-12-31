@@ -1,0 +1,179 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Application\Portal;
+
+use App\Factory\PortalVenueAccessFactory;
+use App\Factory\SubmissionFactory;
+use App\Factory\VenueFactory;
+use App\Factory\VenuePhotoFactory;
+use App\Portal\Entity\PortalUser;
+use App\Tests\Application\Cms\SendsVenueMediaRequests;
+use App\Tests\Support\Portal\PortalSession;
+use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\VenueStatus;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\Response;
+use Zenstruck\Foundry\Test\Factories;
+
+/**
+ * The Fotos screen of the entry flow (#101): the island, the form for a browser without JavaScript, and the two buttons
+ * of the flow around them. What an upload refuses besides a bad file is `WizardPhotosTest`'s.
+ */
+final class EntryPhotosTest extends WebTestCase
+{
+    use Factories;
+    use PortalSession {
+        tearDown as private endPortalSession;
+    }
+    use SendsVenueMediaRequests;
+
+    protected function tearDown(): void
+    {
+        $this->removeVenueMedia();
+        $this->endPortalSession();
+    }
+
+    public function test_the_screen_mounts_the_island_without_rooms(): void
+    {
+        $venue = $this->location($this->logInAsManager());
+
+        $page = $this->open($venue);
+
+        self::assertSame('Füge ein paar Fotos hinzu', $page->filter('h1')->text());
+        $props = $this->props($page);
+        self::assertIsArray($props['endpoints']);
+        self::assertSame(['upload', 'order', 'alt', 'remove'], array_keys($props['endpoints']));
+        self::assertSame([], $props['rooms']);
+        self::assertSame($this->url($venue), $props['reloadUrl']);
+        self::assertCount(1, $page->filter('noscript form[name="photo_upload"]'));
+        self::assertCount(0, $page->filter('#entry-form [data-island]'), 'the island stands outside the form');
+    }
+
+    public function test_both_buttons_need_no_photo_and_remember_the_screen(): void
+    {
+        $venue = $this->location($this->logInAsManager());
+        $flow = '/konto/locations/'.$venue->number().'/eintragen';
+
+        $this->client->submit($this->open($venue)->selectButton('Speichern & beenden')->form());
+        self::assertResponseRedirects('/konto', Response::HTTP_SEE_OTHER);
+        $this->client->request('GET', $flow);
+        self::assertResponseRedirects($flow.'/fotos');
+
+        $this->client->submit($this->open($venue)->selectButton('Weiter')->form());
+        self::assertResponseRedirects($flow.'/stil', Response::HTTP_SEE_OTHER);
+        $this->client->request('GET', $flow);
+        self::assertResponseRedirects($flow.'/stil');
+    }
+
+    public function test_the_form_without_javascript_adds_a_photo_and_stays_on_the_screen(): void
+    {
+        $venue = $this->location($this->logInAsManager());
+
+        $this->uploadThroughForm($venue, $this->photoFile());
+
+        self::assertResponseRedirects($this->url($venue), Response::HTTP_SEE_OTHER);
+        $rows = $this->connection->fetchAllAssociative('SELECT room_id FROM venue_photos WHERE venue_id = ?', [$venue->id()]);
+        self::assertSame([['room_id' => null]], $rows);
+        self::assertSame('1 Foto', $this->client->followRedirect()->filter('noscript p.muted')->text());
+    }
+
+    public function test_a_bad_file_is_refused_at_the_field(): void
+    {
+        $venue = $this->location($this->logInAsManager());
+
+        $page = $this->uploadThroughForm($venue, $this->photoFile('%PDF-1.7 kein Foto', 'foto.jpg', 'image/jpeg'));
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSame('Bitte ein Foto als JPEG, PNG oder WebP hochladen.', $page->filter('#photo_upload_file_error')->text());
+        self::assertCount(1, $page->filter('#entry-form'));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM venue_photos WHERE venue_id = ?', [$venue->id()]));
+    }
+
+    public function test_a_body_php_dropped_is_an_error_of_the_upload_form(): void
+    {
+        $venue = $this->location($this->logInAsManager());
+
+        $page = $this->client->request('POST', $this->url($venue), server: ['CONTENT_LENGTH' => '999999999999']);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertGreaterThan(0, $page->filter('noscript form .field__error, noscript form [role="alert"]')->count());
+        self::assertCount(0, $page->filter('#entry-form .field__error, #entry-form [role="alert"]'));
+    }
+
+    public function test_a_photo_moved_to_the_front_is_first_after_a_reload(): void
+    {
+        $venue = $this->location($this->logInAsManager());
+        $ids = [];
+        foreach ([1, 2, 3] as $position) {
+            $ids[] = VenuePhotoFactory::createOne(['venue' => $venue, 'position' => $position])->id();
+        }
+        $order = [$ids[2], $ids[0], $ids[1]];
+
+        $page = $this->open($venue);
+        self::assertSame($ids, $this->photoIds($page));
+        $endpoints = $this->props($page)['endpoints'];
+        self::assertIsArray($endpoints);
+        self::assertIsString($endpoints['order']);
+        $this->json('PUT', $endpoints['order'], ['roomId' => null, 'ids' => $order], (string) $page->filter('meta[name="csrf-token"]')->attr('content'));
+        self::assertResponseIsSuccessful();
+
+        self::assertSame($order, $this->photoIds($this->open($venue)));
+    }
+
+    private function location(PortalUser $manager): Venue
+    {
+        $venue = VenueFactory::new()->withoutLocation()->create(['status' => VenueStatus::Unpublished]);
+        SubmissionFactory::createOne(['venue' => $venue]);
+        PortalVenueAccessFactory::new()->active()->create(['user' => $manager, 'venue' => $venue]);
+
+        return $venue;
+    }
+
+    private function open(Venue $venue): Crawler
+    {
+        $page = $this->client->request('GET', $this->url($venue));
+        self::assertResponseIsSuccessful();
+
+        return $page;
+    }
+
+    private function uploadThroughForm(Venue $venue, UploadedFile $file): Crawler
+    {
+        $form = $this->open($venue)->filter('noscript form[name="photo_upload"]')->form();
+
+        // The crawler's own upload takes a path and no client name, so the file goes in as PHP would hand it over.
+        return $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['photo_upload' => ['file' => $file]]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function props(Crawler $page): array
+    {
+        $props = json_decode((string) $page->filter('[data-island="photo-manager"]')->attr('data-props'), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($props);
+
+        /* @var array<string, mixed> $props */
+        return $props;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function photoIds(Crawler $page): array
+    {
+        $photos = $this->props($page)['photos'];
+        self::assertIsArray($photos);
+
+        return array_column($photos, 'id');
+    }
+
+    private function url(Venue $venue): string
+    {
+        return '/konto/locations/'.$venue->number().'/eintragen/fotos';
+    }
+}

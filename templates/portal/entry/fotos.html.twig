@@ -1,0 +1,25 @@
+{#
+    The Fotos screen (#101): the `photo-manager` island without rooms, and in `<noscript>` a plain form. Both stand
+    outside `entry-form`, which has no field here. Context from `EntryController::photoContext()`.
+#}
+{% extends 'portal/entry/_layout.html.twig' %}
+
+{% block question %}{{ 'entry.screen.photos.question'|trans({}, 'portal') }}{% endblock %}
+{% block hint %}{{ 'entry.screen.photos.hint'|trans({}, 'portal') }}{% endblock %}
+
+{% block after_form %}
+    {% set id_route = {number: venue.number, id: id_placeholder} %}
+    {{ include('admin/cms/venue/_photo_manager.html.twig', {
+        endpoints: {
+            upload: path('portal_api_photos_add', {number: venue.number}),
+            order: path('portal_api_photos_order', {number: venue.number}),
+            alt: path('portal_api_photos_alt', id_route),
+            remove: path('portal_api_photos_remove', id_route),
+        },
+        reload_url: path('portal_entry_screen', {number: venue.number, screen: 'fotos'}),
+    }) }}
+
+    <noscript>
+        {{ include('portal/entry/_upload_form.html.twig', {upload_form: upload_form, count: photos|length}, with_context = false) }}
+    </noscript>
+{% endblock %}

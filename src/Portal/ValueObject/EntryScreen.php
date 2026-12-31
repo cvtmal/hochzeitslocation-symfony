@@ -38,6 +38,7 @@ enum EntryScreen: string
         self::Ceremony,
         self::Features,
         self::Food,
+        self::Photos,
         self::Style,
         self::Text,
     ];

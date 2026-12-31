@@ -4,23 +4,33 @@ declare(strict_types=1);
 
 namespace App\Portal\Controller;
 
+use App\Cms\Form\PhotoAltData;
 use App\Cms\ReadModel\VenueEdit;
 use App\Cms\ReadModel\VenueEditQuery;
+use App\Cms\ReadModel\VenuePhotosQuery;
 use App\Cms\ValueObject\VenueCardSaveOutcome;
 use App\Cms\ValueObject\VenueNumber;
+use App\Cms\VenueMediaApi;
+use App\Cms\VenuePhotoUpload;
 use App\Portal\Form\EntryForms;
 use App\Portal\Form\EntrySaver;
+use App\Portal\Form\PhotoUploadSaver;
+use App\Portal\Form\PhotoUploadType;
 use App\Portal\ReadModel\SubmissionQuery;
+use App\Portal\Security\PortalIdentity;
 use App\Portal\Security\PortalVenueVoter;
 use App\Portal\ValueObject\EntryScreen;
 use App\Portal\ValueObject\PortalFlash;
+use App\Shared\Translation\EnabledLocale;
 use App\Shared\Translation\LocalizedRoutes;
+use App\Venues\Command\AddVenuePhoto;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
@@ -36,6 +46,9 @@ final class EntryController extends AbstractController
         private readonly SubmissionQuery $submissions,
         private readonly EntryForms $forms,
         private readonly EntrySaver $saver,
+        private readonly VenuePhotosQuery $photos,
+        private readonly EnabledLocale $locales,
+        private readonly PhotoUploadSaver $uploads,
     ) {
     }
 
@@ -73,7 +86,7 @@ final class EntryController extends AbstractController
     }
 
     #[Route('/{screen}', name: 'portal_entry_screen', requirements: ['screen' => EntryScreen::REQUIREMENT], methods: ['GET', 'POST'])]
-    public function screen(int $number, EntryScreen $screen, Request $request): Response
+    public function screen(int $number, EntryScreen $screen, Request $request, #[CurrentUser] PortalIdentity $identity): Response
     {
         $edit = $this->venue($number);
         if ($edit->header->isPublished) {
@@ -85,14 +98,25 @@ final class EntryController extends AbstractController
 
         $form = $this->forms->forVenue($screen, $edit);
         if (!$request->isMethod(Request::METHOD_POST)) {
-            return $this->page($screen, $number, $form);
+            return $this->page($screen, $edit, $form);
+        }
+
+        // Asked first: above `post_max_size` PHP drops the body, and Symfony puts that error on the first form asked.
+        if (EntryScreen::Photos === $screen) {
+            $upload = $this->createForm(PhotoUploadType::class);
+            $upload->handleRequest($request);
+            if ($upload->isSubmitted()) {
+                return $this->uploads->save($upload, $number, $identity->id())
+                    ? $this->redirect($this->screenUrl($number, $screen), Response::HTTP_SEE_OTHER)
+                    : $this->page($screen, $edit, $form, Response::HTTP_UNPROCESSABLE_ENTITY, $upload);
+            }
         }
 
         $form->handleRequest($request);
         $leaves = $request->request->has('beenden');
         $outcome = $this->saver->intoVenue($form, $edit, $leaves ? $screen : $screen->next());
         if (VenueCardSaveOutcome::Saved !== $outcome) {
-            return $this->page($screen, $number, $form, VenueCardSaveOutcome::Stale === $outcome ? Response::HTTP_CONFLICT : Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->page($screen, $edit, $form, VenueCardSaveOutcome::Stale === $outcome ? Response::HTTP_CONFLICT : Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if ($leaves) {
@@ -131,16 +155,42 @@ final class EntryController extends AbstractController
     }
 
     /**
-     * @param FormInterface<mixed> $form
+     * @param FormInterface<mixed>      $form
+     * @param FormInterface<mixed>|null $upload
      */
-    private function page(EntryScreen $screen, int $number, FormInterface $form, int $status = Response::HTTP_OK): Response
+    private function page(EntryScreen $screen, VenueEdit $edit, FormInterface $form, int $status = Response::HTTP_OK, ?FormInterface $upload = null): Response
     {
         return $this->render('portal/entry/'.$screen->value.'.html.twig', [
             'chapter' => $screen->chapter(),
             'percent' => $screen->progress(),
             'form' => $form,
-            'back_href' => $this->urlBefore($number, $screen),
-        ], new Response(status: $status));
+            'back_href' => $this->urlBefore($edit->number(), $screen),
+        ] + (EntryScreen::Photos === $screen ? $this->photoContext($edit, $upload ?? $this->createForm(PhotoUploadType::class)) : []), new Response(status: $status));
+    }
+
+    /**
+     * What `_photo_manager.html.twig` lists, without rooms, and the form for a browser without JavaScript.
+     *
+     * @param FormInterface<mixed> $upload
+     *
+     * @return array<string, mixed>
+     */
+    private function photoContext(VenueEdit $edit, FormInterface $upload): array
+    {
+        $view = $this->photos->forVenue($edit->number(), $this->locales->default()) ?? throw $this->createNotFoundException();
+
+        return [
+            'upload_form' => $upload,
+            'venue' => $edit->header,
+            'photos' => $view->photosArray(),
+            'rooms' => [],
+            'locale_codes' => $this->locales->all(),
+            'default_locale' => $this->locales->default(),
+            'id_placeholder' => VenueMediaApi::ID_PLACEHOLDER,
+            'max_bytes' => VenuePhotoUpload::MAX_BYTES,
+            'accept' => implode(',', array_keys(AddVenuePhoto::EXTENSIONS)),
+            'alt_max' => PhotoAltData::ALT_MAX,
+        ];
     }
 
     private function venue(int $number): VenueEdit
