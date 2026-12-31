@@ -64,7 +64,8 @@
     @include bp.up(lg) {
         position: sticky;
         inset: auto;
-        top: 5.25rem;
+        // Below the header and the nav pill, which both stay at the top.
+        top: var(--venue-top);
 
         grid-column: 2;
         grid-row: 1;

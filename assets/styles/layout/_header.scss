@@ -4,19 +4,30 @@
 // below. On a phone the search button and the menu; Merkliste and the rest stand in the bottom bar (_tab-bar.scss).
 .site-header {
     border-bottom: 1px solid var(--c-line-soft);
-}
 
-// —— The home page from md: the header sticks. The search stands big under the hero; once the page brings it up to the
-// header it turns slim and comes to rest in the header's row, between the logo and Merkliste, and the header turns slim
-// with it. search-dock.js sets `data-compact` on both and `is-live` (the motion). The dock keeps its height and the
-// header's margin takes what its row loses, so the page below never jumps.
-.site-header--home {
+    // From md it stays at the top on every page, so Merkliste and the menu are always in reach (and the first saved
+    // heart has somewhere to fly). On a phone the bottom bar does that.
     @include bp.up(md) {
         position: sticky;
         top: 0;
         z-index: 29;
         background: var(--c-surface);
+    }
+}
 
+// A jump to an anchor stops below the header.
+:root {
+    @include bp.up(md) {
+        scroll-padding-top: var(--header-h);
+    }
+}
+
+// —— The home page from md: the search stands big under the hero; once the page brings it up to the
+// header it turns slim and comes to rest in the header's row, between the logo and Merkliste, and the header turns slim
+// with it. search-dock.js sets `data-compact` on both and `is-live` (the motion). The dock keeps its height and the
+// header's margin takes what its row loses, so the page below never jumps.
+.site-header--home {
+    @include bp.up(md) {
         &.is-live,
         &.is-live .site-header__inner {
             transition: padding .45s var(--ease-in-out), margin .45s var(--ease-in-out);
@@ -159,6 +170,42 @@
         flex: none;
         align-items: center;
         gap: var(--space-16);
+    }
+}
+
+// From md Merkliste stands next to the menu button, at the row's right end.
+@include bp.up(md) {
+    // A grid, so the search keeps its place when Merkliste appears beside the menu button.
+    .site-header__inner {
+        display: grid;
+        grid-template-columns: minmax(max-content, 1fr) minmax(0, 38rem) minmax(max-content, 1fr) auto;
+    }
+
+    .site-header__wordmark {
+        grid-column: 1;
+        justify-self: start;
+    }
+
+    .site-search {
+        grid-column: 2;
+    }
+
+    .site-header__actions {
+        grid-column: 3;
+        justify-self: end;
+    }
+
+    .btn.site-header__menu {
+        grid-column: 4;
+    }
+
+    // Nothing saved yet: Merkliste is in the menu only. merkliste.js unhides the badge with the first saved venue.
+    .site-header__favorites:has([data-merkliste-count][hidden]) {
+        display: none;
+    }
+
+    .btn.site-header__menu {
+        margin-left: calc(var(--space-16) * -1);
     }
 }
 
@@ -541,8 +588,14 @@
 .btn.site-header__menu {
     flex: none;
 
+    // From md it stands bare at the row's end, after Merkliste.
     @include bp.up(md) {
-        display: none;
+        background: none;
+        anchor-name: --menu-button;
+
+        &:hover {
+            background: var(--c-surface-alt);
+        }
     }
 }
 
@@ -729,3 +782,102 @@
     }
 }
 
+
+// —— From md the menu is a small panel that drops out of its button, and the button's own bars turn into the ×.
+@include bp.up(md) {
+    .main-menu[popover] {
+        --menu-time: .3s;
+
+        &:popover-open {
+            --menu-time: .4s;
+        }
+
+        inset: var(--header-h) max(var(--space-24), calc((100vw - 75rem) / 2 + var(--space-24))) auto auto;
+        width: 17.5rem;
+        height: auto;
+        overflow: visible;
+
+        @supports (top: anchor(bottom)) {
+            position-anchor: --menu-button;
+            top: calc(anchor(bottom) + var(--space-8));
+            right: anchor(right);
+        }
+    }
+
+    .main-menu__nav,
+    :popover-open > .main-menu__nav {
+        height: auto;
+        padding: var(--space-8);
+        border-radius: var(--radius-image);
+        background: var(--c-surface-raised);
+        box-shadow: var(--shadow-float);
+        transition: translate var(--menu-time) var(--ease-in-out), opacity var(--menu-time) var(--ease-in-out);
+    }
+
+    .main-menu__nav {
+        translate: 0 -.75rem;
+    }
+
+    .btn.main-menu__close,
+    .main-menu__phone {
+        display: none;
+    }
+
+    .main-menu__list {
+        gap: 0;
+
+        a {
+            min-height: 2.75rem;
+            padding: 0 var(--space-16);
+            border-radius: var(--radius-small);
+            font-size: var(--fs-body);
+            font-weight: var(--fw-semibold);
+            line-height: var(--lh-h3);
+            transition: background-color .2s ease;
+        }
+
+        a:hover,
+        a[aria-current='page'] {
+            background: var(--c-surface-alt);
+            text-decoration: none;
+        }
+    }
+
+    .site-header__menu.menu-bars {
+        &::before,
+        &::after {
+            transition: rotate .2s var(--ease-in-out), translate .15s var(--ease-in-out) .2s;
+        }
+    }
+
+    .site-header:has(.main-menu:popover-open) .site-header__menu {
+        &::before,
+        &::after {
+            opacity: 1;
+            translate: 0;
+            transition: translate .2s var(--ease-in-out), rotate .3s var(--ease-in-out) .2s;
+        }
+
+        &::before {
+            rotate: 45deg;
+        }
+
+        &::after {
+            rotate: -45deg;
+        }
+    }
+
+    @starting-style {
+        .main-menu:popover-open > .main-menu__nav {
+            translate: 0 -.75rem;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .main-menu__nav,
+        .site-header__menu.menu-bars::before,
+        .site-header__menu.menu-bars::after {
+            transition: none;
+        }
+    }
+}

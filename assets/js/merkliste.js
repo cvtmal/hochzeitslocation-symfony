@@ -10,6 +10,7 @@
     const MAX_NUMBER = 2147483647;
     const MAX_AGE_SECONDS = 34560000;
     const TOAST_MS = 6000;
+    const FLY_MS = 1200;
     // SYNC_TIMEOUT_MS + 1000 <= SYNC_DELAY_MS: a flight ends before another tab re-asserts and syncs,
     // also under the 1 s clamp on hidden-tab timers.
     const SYNC_DELAY_MS = 3000;
@@ -146,9 +147,10 @@
     };
 
     let toastTimer;
-    const toast = (message, withLink) => {
+    // `silent`: for screen readers only.
+    const toast = (message, withLink, silent = false) => {
         const node = document.createElement('div');
-        node.className = 'toast';
+        node.className = silent ? 'toast visually-hidden' : 'toast';
         node.dataset.toast = '';
         const text = document.createElement('span');
         text.className = 'toast__text';
@@ -175,6 +177,53 @@
         toastTimer = setTimeout(dismiss, TOAST_MS);
     };
 
+    // Merkliste in sight: the header's link, or the phone's bottom bar.
+    const shown = () => [...badges].map((badge) => badge.closest('a')).find((anchor) => anchor && anchor.checkVisibility?.());
+
+    const bump = (target) => {
+        target.classList.remove('is-landed');
+        // The read restarts the bump.
+        target.getBoundingClientRect();
+        target.classList.add('is-landed');
+    };
+
+    // The first saved heart flies to Merkliste, sideways and up on two nested boxes, each with its own easing, so the
+    // path is a curve. Web Animations, so no inline style.
+    const fly = (button, target) => {
+        if (!button.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            bump(target);
+
+            return;
+        }
+        const from = button.getBoundingClientRect();
+        const to = (target.querySelector('.icon') || target).getBoundingClientRect();
+        const fromX = from.left + from.width / 2;
+        const fromY = from.top + from.height / 2;
+        const toX = to.left + to.width / 2;
+        const toY = to.top + to.height / 2;
+        const node = document.createElement('div');
+        node.className = 'merken-fly';
+        node.setAttribute('aria-hidden', 'true');
+        const heart = document.createElement('div');
+        heart.append(link.querySelector('.icon').cloneNode(true));
+        node.append(heart);
+        document.body.append(node);
+        node.animate([
+            { transform: `translateX(${fromX}px)`, easing: 'cubic-bezier(.3, .7, .6, 1)' },
+            { transform: `translateX(${toX}px)`, offset: 0.9 },
+            { transform: `translateX(${toX}px)` },
+        ], { duration: FLY_MS, fill: 'both' });
+        heart.animate([
+            { transform: `translateY(${fromY}px) scale(1.5)`, opacity: 0, easing: 'cubic-bezier(.3, .6, .3, 1)' },
+            { transform: `translateY(${fromY - 12}px) scale(1.5)`, opacity: 1, offset: 0.12, easing: 'cubic-bezier(.4, 0, .9, .75)' },
+            { transform: `translateY(${toY}px) scale(1)`, opacity: 1, offset: 0.9 },
+            { transform: `translateY(${toY}px) scale(.6)`, opacity: 0 },
+        ], { duration: FLY_MS, fill: 'both' }).finished.then(() => {
+            node.remove();
+            bump(target);
+        }).catch(() => node.remove());
+    };
+
     // A replacer function, so that a "$" in a venue name stays literal.
     const withName = (template, name) => template.replace('__name__', () => name);
 
@@ -197,7 +246,14 @@
             // For stats.js (#47). A DOM event, so Favorites knows nothing of Stats.
             document.dispatchEvent(new CustomEvent('merkliste:add', { detail: number }));
             render();
-            toast(withName(link.dataset.toastAdded, name), true);
+            // Later ones only bump Merkliste; with none in sight the toast says it.
+            const target = shown();
+            if (target && numbers.length === 0) {
+                fly(button, target);
+            } else if (target) {
+                bump(target);
+            }
+            toast(withName(link.dataset.toastAdded, name), !target, Boolean(target));
         }
     };
 
