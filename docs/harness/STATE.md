@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | (free) | next: #102 `questionnaire-photos`, research | — | B · 8002 | — | when the `main` run of `a04873e3` (#98) is green |
 | fix `fix-parallel-tests` | review Complete; pull request, CI running (`prland.sh`) | — | C · 8003 | 12-31 19:57 | `make db-test-clones` never executed (O-17); no comment; then the lane is free for #101 |
 | #100 `entry-content` | implement, phases 3–4 (the last) | c100-impl-2 | D · 8004 | 12-31 19:57 | background session; critical path; then review |
-| #96 `venue-contact-extras` | implement: free kind against the flow of #97, after the sync | c96-impl-6 | A · 8001 | 12-31 19:52 | background session; plan done; then `c96-review` (needs the access row by SQL for `/konto`); closes GH-43 |
+| #96 `venue-contact-extras` | review; a draft pull request already runs the CI | c96-review | A · 8001 | 12-31 19:58 | background session; when Complete: `gh pr ready`, then `prland.sh` (reuses the pull request); closes GH-43 |
 
 ## Next actions
 
