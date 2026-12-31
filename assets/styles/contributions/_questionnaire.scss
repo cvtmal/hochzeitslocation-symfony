@@ -13,6 +13,10 @@
         margin: 0 0 var(--space-16);
     }
 
+    .inquiry-form__summary p {
+        margin: 0;
+    }
+
     textarea.inquiry-form__control {
         min-height: 7rem;
     }
@@ -86,6 +90,10 @@
     margin-bottom: var(--space-4);
 }
 
+.questionnaire fieldset > .questionnaire__help {
+    margin-bottom: var(--space-12);
+}
+
 .questionnaire__note a {
     color: var(--c-accent-strong);
     font-weight: var(--fw-semibold);
@@ -138,10 +146,8 @@
     margin-top: var(--space-16);
 
     summary {
-        display: flex;
         width: fit-content;
-        min-height: 2.75rem;
-        align-items: center;
+        padding-block: .625rem;
         color: var(--c-accent-strong);
         font-weight: var(--fw-semibold);
         cursor: pointer;
