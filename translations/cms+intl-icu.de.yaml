@@ -172,7 +172,7 @@ texts:
         parking_text: Parkieren
     help:
         summary: Erscheint auf der Karte in der Liste. Pflicht auf Deutsch.
-        meta_description: Für Google. Ohne Text gilt der Kurztext.
+        meta_description: Für Google. Ohne Text wird ein Satz aus den Angaben der Location gebildet.
 
 address:
     field:

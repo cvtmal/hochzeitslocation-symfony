@@ -456,7 +456,7 @@ final class VenueDetailControllerTest extends WebTestCase
         self::assertSelectorNotExists('.venue-location__distances');
         self::assertSelectorTextContains('#standort', DetailVenues::town('Bern')->zip().' Bern');
         self::assertSame(['80 Personen'], $crawler->filter('.venue-head__facts li')->each(static fn (Crawler $li): string => $li->text()));
-        self::assertSame('Ein kleines Gartenhaus.', $crawler->filter('meta[name="description"]')->attr('content'));
+        self::assertSame('Gartenhaus Minimal in Bern: Hochzeitslocation für bis zu 80 Gäste. Jetzt Fotos ansehen und anfragen. Ein kleines Gartenhaus.', $crawler->filter('meta[name="description"]')->attr('content'));
         self::assertSelectorTextContains('.venue-head__description', 'Ein kleines Gartenhaus.');
         $this->assertNoEmptyHeadings($crawler);
     }

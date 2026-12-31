@@ -13,7 +13,7 @@ use App\Venues\ReadModel\VenueDetail;
  * The venue as Seo sees it. Every place fact is optional, because a venue need not have an
  * address (#21): the builders omit what is missing, never fill it. fromDetail() is the one
  * adapter from the detail read model. Prices and wedding packages come already cut to the venue's
- * package (#77, S19): NULL prices and an empty list mean there is nothing to mark up.
+ * package (#77, S19), `description` as the finished text (#89): NULL prices and an empty list mean there is nothing to mark up.
  */
 final readonly class VenueFacts
 {
@@ -46,14 +46,14 @@ final readonly class VenueFacts
      *
      * @param list<string> $imageUrls absolute
      */
-    public static function fromDetail(VenueDetail $venue, string $url, array $imageUrls): self
+    public static function fromDetail(VenueDetail $venue, string $url, string $description, array $imageUrls): self
     {
         [$town, $canton] = [$venue->place->townName, $venue->place->canton];
 
         return new self(
             $venue->name,
             $url,
-            $venue->metaDescription ?? $venue->summary,
+            $description,
             $venue->capacityMax,
             $venue->street,
             $venue->zip,

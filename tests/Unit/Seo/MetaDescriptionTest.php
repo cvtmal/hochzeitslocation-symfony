@@ -33,6 +33,20 @@ final class MetaDescriptionTest extends TestCase
         self::assertSame($first, MetaDescription::fit($first.' '.$second));
     }
 
+    public function test_a_caller_can_ask_for_a_longer_sentence(): void
+    {
+        $first = str_repeat('Wort ', 15).'Ende.';
+        $text = $first.' '.str_repeat('Noch ein Wort ', 10).'Schluss.';
+
+        self::assertSame(80, mb_strlen($first));
+        self::assertSame($first, MetaDescription::fit($text));
+
+        $fitted = MetaDescription::fit($text, 120);
+        self::assertGreaterThanOrEqual(120, mb_strlen($fitted));
+        self::assertLessThanOrEqual(MetaDescription::MAX, mb_strlen($fitted));
+        self::assertMatchesRegularExpression('/ (Noch|ein|Wort)…$/', $fitted);
+    }
+
     public function test_a_sentence_ending_exactly_at_the_limit_is_kept(): void
     {
         $sentence = str_repeat('a', 154).'.';

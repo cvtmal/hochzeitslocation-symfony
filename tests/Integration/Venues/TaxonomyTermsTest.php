@@ -78,6 +78,15 @@ final class TaxonomyTermsTest extends KernelTestCase
         $catalogue = Yaml::parseFile(self::CATALOGUE);
         self::assertIsArray($catalogue);
         self::assertIsArray($catalogue['term']);
+        // Other forms of two groups (#89), not groups of their own: the same codes, each with a text.
+        foreach (['kind_singular' => 'kind', 'setting_locative' => 'setting'] as $form => $group) {
+            $forms = $catalogue['term'][$form];
+            self::assertIsArray($forms);
+            self::assertIsArray($catalogue['term'][$group]);
+            self::assertSame(array_keys($catalogue['term'][$group]), array_keys($forms));
+            self::assertNotContains('', array_map(static fn (mixed $text): string => trim((string) $text), $forms));
+            unset($catalogue['term'][$form]);
+        }
         $labels = [];
         foreach ($catalogue['term'] as $group => $terms) {
             self::assertIsArray($terms);

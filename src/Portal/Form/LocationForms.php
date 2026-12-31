@@ -39,6 +39,11 @@ final class LocationForms
             $options['staff'] = false;
         }
 
+        if (LocationCard::Texts === $card) {
+            // #89 (R-60): no meta description; the stored one survives a save.
+            $options['staff'] = false;
+        }
+
         return $this->forms->createNamed($card->formName(), $card->formType(), $card->dataClass()::from($edit), $options);
     }
 

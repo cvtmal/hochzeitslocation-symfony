@@ -158,6 +158,21 @@ final class LocationCardsTest extends WebTestCase
         self::assertSame($before, $this->guestNumbers($venue));
     }
 
+    public function test_a_texts_save_keeps_the_stored_meta_description(): void
+    {
+        $venue = $this->managedVenue($this->logInAsManager());
+        $this->connection->executeStatement("UPDATE venue_translations SET meta_description = 'Von früher.' WHERE venue_id = ?", [$venue->id()]);
+
+        $this->client->request('GET', $this->url($venue));
+        self::assertSelectorExists('#venue_texts_texts_de_summary');
+        self::assertSelectorNotExists('#venue_texts_texts_de_metaDescription');
+
+        $this->post(LocationCard::Texts, $venue, self::TEXTS_CHANGE);
+
+        self::assertResponseRedirects($this->url($venue));
+        self::assertSame([self::NEW_SUMMARY, 'Von früher.'], $this->connection->fetchNumeric("SELECT summary, meta_description FROM venue_translations WHERE venue_id = ? AND locale = 'de'", [$venue->id()]));
+    }
+
     public function test_an_unchanged_save_leaves_no_trace(): void
     {
         $venue = $this->managedVenue($this->logInAsManager());
@@ -213,6 +228,7 @@ final class LocationCardsTest extends WebTestCase
         yield 'award' => [LocationCard::Texts, self::TEXTS_CHANGE, ['award' => 'empfehlung']];
         yield 'the slug of a language' => [LocationCard::Texts, self::TEXTS_CHANGE, ['texts' => ['de' => ['slug' => 'neuer-slug']]]];
         yield 'name of the capacity card' => [LocationCard::Capacity, self::CAPACITY_CHANGE, ['name' => 'Neuer Name']];
+        yield 'the meta description' => [LocationCard::Texts, self::TEXTS_CHANGE, ['texts' => ['de' => ['metaDescription' => 'Neu.']]]];
     }
 
     /**

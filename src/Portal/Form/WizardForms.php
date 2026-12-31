@@ -7,6 +7,7 @@ namespace App\Portal\Form;
 use App\Cms\Form\VenueContactData;
 use App\Cms\ReadModel\VenueEdit;
 use App\Portal\Security\PortalIdentity;
+use App\Portal\ValueObject\LocationCard;
 use App\Portal\ValueObject\WizardStep;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
@@ -35,9 +36,15 @@ final readonly class WizardForms
             $type = WizardContactType::class;
         }
 
-        return $this->forms->createNamed($card->formName(), $type, $data, [
+        $options = [
             'action' => $this->urls->generate('portal_location_setup_step', ['number' => $edit->number(), 'step' => $step->value]),
             'venue' => $edit,
-        ]);
+        ];
+        if (LocationCard::Texts === $card) {
+            // #89 (R-60), as in LocationForms.
+            $options['staff'] = false;
+        }
+
+        return $this->forms->createNamed($card->formName(), $type, $data, $options);
     }
 }

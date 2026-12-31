@@ -106,6 +106,19 @@ final class WizardTest extends WebTestCase
         self::assertNull($this->connection->fetchOne('SELECT cms_edited_at FROM venues WHERE id = ?', [$venue->id()]));
     }
 
+    public function test_texte_has_no_meta_description_and_keeps_the_stored_one(): void
+    {
+        $venue = $this->location($this->logInAsManager());
+        $this->connection->executeStatement("UPDATE venue_translations SET meta_description = 'Von früher.' WHERE venue_id = ?", [$venue->id()]);
+
+        $form = $this->form($venue, 'texte', 'venue_texts');
+        self::assertFalse($form->has('venue_texts[texts][de][metaDescription]'));
+        $this->client->submit($form, ['venue_texts[texts][de][summary]' => 'Ein neuer Kurztext.']);
+
+        self::assertResponseRedirects($this->url($venue, 'ausstattung'), Response::HTTP_SEE_OTHER);
+        self::assertSame(['Ein neuer Kurztext.', 'Von früher.'], $this->connection->fetchNumeric("SELECT summary, meta_description FROM venue_translations WHERE venue_id = ? AND locale = 'de'", [$venue->id()]));
+    }
+
     public function test_a_stale_token_is_409_and_keeps_the_input(): void
     {
         $venue = $this->location($this->logInAsManager());

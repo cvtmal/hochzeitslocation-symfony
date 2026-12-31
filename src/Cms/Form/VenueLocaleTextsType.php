@@ -22,18 +22,20 @@ final class VenueLocaleTextsType extends AbstractType
                 'constraints' => $options['summary_required'] ? [new NotBlank(message: 'cms.venue.summary.required')] : [],
                 'attr' => ['rows' => 3, 'data-counter-max' => 160],
             ])
-            ->add('description', TextareaType::class, ['label' => 'texts.field.description', 'required' => false, 'attr' => ['rows' => 10]])
-            ->add('metaDescription', TextareaType::class, [
+            ->add('description', TextareaType::class, ['label' => 'texts.field.description', 'required' => false, 'attr' => ['rows' => 10]]);
+        if ($options['staff']) {
+            $builder->add('metaDescription', TextareaType::class, [
                 'label' => 'texts.field.meta_description',
                 'help' => 'texts.help.meta_description',
                 'required' => false,
                 'attr' => ['rows' => 2, 'data-counter-max' => 160],
-            ])
-            ->add('parkingText', TextareaType::class, [
-                'label' => 'texts.field.parking_text',
-                'required' => false,
-                'attr' => ['rows' => 3, 'data-counter-max' => 250],
             ]);
+        }
+        $builder->add('parkingText', TextareaType::class, [
+            'label' => 'texts.field.parking_text',
+            'required' => false,
+            'attr' => ['rows' => 3, 'data-counter-max' => 250],
+        ]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -42,7 +44,9 @@ final class VenueLocaleTextsType extends AbstractType
             'data_class' => VenueLocaleTextsData::class,
             'translation_domain' => 'cms',
             'summary_required' => false,
+            'staff' => true,
         ]);
         $resolver->setAllowedTypes('summary_required', 'bool');
+        $resolver->setAllowedTypes('staff', 'bool');
     }
 }

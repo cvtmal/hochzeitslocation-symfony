@@ -10,7 +10,9 @@
             {% set panel %}
                 {{ form_row(texts.summary) }}
                 {{ form_row(texts.description, {attr: {rows: 8}}) }}
-                {{ form_row(texts.metaDescription) }}
+                {% if texts.metaDescription is defined %}
+                    {{ form_row(texts.metaDescription) }}
+                {% endif %}
                 {{ form_row(texts.parkingText) }}
             {% endset %}
             {% set panels = panels|merge({(locale.code): panel}) %}

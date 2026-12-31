@@ -19,7 +19,10 @@ final class MetaDescription
     /** Words whose full stop ends no sentence (`bei St. Gallen`), lower case, without the stop. */
     private const array ABBREVIATIONS = ['st', 'ca', 'nr', 'inkl', 'bzw', 'evtl', 'ggf', 'tel', 'usw', 'z.b', 'u.a', 'd.h'];
 
-    public static function fit(string $text): string
+    /**
+     * @param int $minSentence a sentence that ends before this length is not taken as the end
+     */
+    public static function fit(string $text, int $minSentence = self::MIN_SENTENCE): string
     {
         $text = trim((string) preg_replace('/\s+/u', ' ', $text));
         if (mb_strlen($text) <= self::MAX) {
@@ -27,7 +30,7 @@ final class MetaDescription
         }
 
         $chars = mb_str_split(mb_substr($text, 0, self::MAX + 1));
-        for ($length = self::MAX; $length >= self::MIN_SENTENCE; --$length) {
+        for ($length = self::MAX; $length >= $minSentence; --$length) {
             if (' ' === $chars[$length] && \in_array($chars[$length - 1], self::SENTENCE_ENDS, true) && !self::endsWithAbbreviation($chars, $length - 1)) {
                 return implode('', \array_slice($chars, 0, $length));
             }

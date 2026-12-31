@@ -2,6 +2,7 @@
 # Vocabulary keys are <context>.<case value> (App\Venues\ValueObject\*) and
 # term.<group>.<code> (rows of taxonomy_terms). The labels of the seven filter groups are
 # eventlokale's, copied 1:1 (FI-4); the six groups of #31 use the owner form's wording (S14).
+# term.kind_singular and term.setting_locative are other forms of kind and setting, for the built meta description (#89).
 
 term_group:
     setting: Lage
@@ -41,6 +42,27 @@ term:
         mountain_lodge: 'Berghaus & Alp'
         monastery_chapel: 'Kloster & Kapelle'
         special: Besondere Location
+    kind_singular:
+        hall: Hochzeitssaal
+        restaurant: Restaurant
+        hotel: Hotel
+        castle: Schloss
+        farm_barn: Bauernhof
+        winery: Weingut
+        villa: Villa
+        ship: Schiff
+        industrial_loft: Loft
+        garden_pavilion: Pavillon
+        mountain_lodge: Berghaus
+        monastery_chapel: Kloster
+        special: Besondere Hochzeitslocation
+    setting_locative:
+        river: am Fluss
+        lake: am See
+        countryside: auf dem Land
+        mountains: in den Bergen
+        city: in der Stadt
+        forest: im Wald
     style:
         romantic: Romantisch
         rustic: Rustikal

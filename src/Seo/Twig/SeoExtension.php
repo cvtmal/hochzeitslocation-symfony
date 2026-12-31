@@ -22,14 +22,18 @@ use App\Seo\JsonLdScript;
 use App\Seo\LandingPageMeta;
 use App\Seo\ListingJsonLd;
 use App\Seo\ListingMeta;
+use App\Seo\MetaDescription;
 use App\Seo\PersonJsonLd;
 use App\Seo\SiteJsonLd;
 use App\Seo\ValueObject\PageMeta;
+use App\Seo\ValueObject\VenueDescriptionFacts;
 use App\Seo\ValueObject\VenueFacts;
+use App\Seo\VenueDescription;
 use App\Seo\VenueJsonLd;
 use App\Seo\VenueMeta;
 use App\Shared\Markdown\MarkdownRenderer;
 use App\Venues\ReadModel\VenueDetail;
+use App\Venues\ReadModel\VenueSnippetFactsQuery;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\UrlHelper;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -62,6 +66,9 @@ final class SeoExtension
 {
     private const int JSON_LD_IMAGES = 3;
 
+    /** @var \WeakMap<VenueDetail, VenueFacts> a page asks twice, for its meta and its JSON-LD */
+    private \WeakMap $venueFacts;
+
     public function __construct(
         private readonly ListingMeta $listingMeta,
         private readonly HomeMeta $homeMeta,
@@ -79,7 +86,10 @@ final class SeoExtension
         private readonly TranslatorInterface $translator,
         private readonly GuideMeta $guideMeta,
         private readonly ExpertReportMeta $expertReportMeta,
+        private readonly VenueDescription $venueDescription,
+        private readonly VenueSnippetFactsQuery $snippetFacts,
     ) {
+        $this->venueFacts = new \WeakMap();
     }
 
     /**
@@ -249,9 +259,12 @@ final class SeoExtension
 
     private function facts(VenueDetail $venue): VenueFacts
     {
-        return VenueFacts::fromDetail(
+        return $this->venueFacts[$venue] ??= VenueFacts::fromDetail(
             $venue,
             $this->urls->generate('venue_show', ['slug' => $venue->slug], UrlGeneratorInterface::ABSOLUTE_URL),
+            null === $venue->metaDescription
+                ? $this->venueDescription->build(VenueDescriptionFacts::fromDetail($venue, $this->snippetFacts->for($venue->id)))
+                : MetaDescription::fit($venue->metaDescription),
             array_map($this->urlHelper->getAbsoluteUrl(...), $venue->imageUrls(self::JSON_LD_IMAGES)),
         );
     }
