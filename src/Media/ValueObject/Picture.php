@@ -35,6 +35,23 @@ final readonly class Picture
     }
 
     /**
+     * The picture of a JSON column that holds GeneratedImage::toArray() and the photo's `id` (`venues.hosts_photo`, #96).
+     */
+    public static function fromStored(int $venueNumber, ?string $json, string $alt): ?self
+    {
+        if (null === $json) {
+            return null;
+        }
+        $data = json_decode($json, true, flags: \JSON_THROW_ON_ERROR);
+        if (!\is_array($data) || !\is_string($data['id'] ?? null)) {
+            throw new \InvalidArgumentException('A stored picture needs an id.');
+        }
+        $image = GeneratedImage::fromArray($data);
+
+        return new self($venueNumber, $data['id'], $image->width, $image->height, $image->dominantColor, $image->variants, $alt);
+    }
+
+    /**
      * `/media/<venue-number>/<photo-id>-<width>.<ext>`.
      */
     public function url(int $width, ImageFormat $format): string

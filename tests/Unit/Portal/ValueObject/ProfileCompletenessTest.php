@@ -301,6 +301,7 @@ final class ProfileCompletenessTest extends TestCase
             'legalName' => null,
             'billingAddress' => null,
             'teamNote' => null,
+            'hostsPhoto' => null,
             'offerFrom' => null,
             'offerUntil' => null,
             'videoUrl' => null,

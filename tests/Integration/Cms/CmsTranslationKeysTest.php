@@ -46,10 +46,12 @@ use App\Venues\Command\RecordVenueCreated;
 use App\Venues\Command\RelocateVenue;
 use App\Venues\Command\RemoveRoom;
 use App\Venues\Command\RemoveVenueDocument;
+use App\Venues\Command\RemoveVenueHostsPhoto;
 use App\Venues\Command\RemoveVenuePhoto;
 use App\Venues\Command\ReorderRooms;
 use App\Venues\Command\ReorderVenueDocuments;
 use App\Venues\Command\ReorderVenuePhotos;
+use App\Venues\Command\ReplaceVenueHostsPhoto;
 use App\Venues\Command\RetitleVenueDocument;
 use App\Venues\Command\UnpublishVenue;
 use App\Venues\Exception\VenueRuleViolation;
@@ -128,7 +130,7 @@ final class CmsTranslationKeysTest extends KernelTestCase
             AddVenueDocument::class, RetitleVenueDocument::class, ReorderVenueDocuments::class, RemoveVenueDocument::class,
             ChangeVenueGooglePlace::class, AssignVenueGooglePlace::class, ChangeVenueRegions::class,
             ChangeVenuePrices::class, ChangeVenueWeddingPackages::class, ChangeVenueStory::class, ChangeVenuePartners::class,
-            ChangeVenueTeamNote::class,
+            ChangeVenueTeamNote::class, ReplaceVenueHostsPhoto::class, RemoveVenueHostsPhoto::class,
             SaveGuide::class, DeleteGuide::class, SaveAuthor::class, UploadArticleImage::class,
             SaveExpertReport::class, DeleteExpertReport::class,
         ];

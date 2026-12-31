@@ -15,6 +15,8 @@ use App\Factory\VenueTermFactory;
 use App\Factory\VenueTranslationFactory;
 use App\Geo\Entity\Canton;
 use App\Geo\Entity\Town;
+use App\Media\ValueObject\GeneratedImage;
+use App\Media\ValueObject\ImageVariants;
 use App\Shared\Uid\EntityId;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\Award;
@@ -251,6 +253,18 @@ final class DetailVenues
             "UPDATE venue_translations SET custom_kind = ?, languages_other = ? WHERE venue_id = ? AND locale = 'de'",
             [self::CUSTOM_KIND, self::LANGUAGES_OTHER, $venue->id()],
         );
+
+        return $venue;
+    }
+
+    public const HOSTS_PHOTO_ID = '0199a1b2-0000-7000-8000-000000000096';
+
+    /** Gives a venue a photo of the hosts (#96), the columns only: no file exists. */
+    public static function withHostsPhoto(EntityManagerInterface $em, Venue $venue): Venue
+    {
+        $image = new GeneratedImage(800, 600, '#336699', ImageVariants::fromArray(['widths' => [360, 640], 'formats' => ['avif', 'webp', 'jpg']]));
+        $venue->changeHostsPhoto(self::HOSTS_PHOTO_ID, $image, 'cms/hosts-test/hosts.jpg');
+        $em->flush();
 
         return $venue;
     }

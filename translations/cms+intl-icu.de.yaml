@@ -476,6 +476,8 @@ history:
         DescribeVenuePhoto: den Alt-Text eines Fotos geändert
         MoveVenuePhotoToRoom: ein Foto verschoben
         RemoveVenuePhoto: ein Foto gelöscht
+        ReplaceVenueHostsPhoto: das Gastgeber-Foto hochgeladen
+        RemoveVenueHostsPhoto: das Gastgeber-Foto gelöscht
         AddRoom: einen Raum hinzugefügt
         ChangeRoom: einen Raum geändert
         ReorderRooms: die Räume neu angeordnet

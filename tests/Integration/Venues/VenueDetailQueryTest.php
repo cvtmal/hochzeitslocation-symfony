@@ -1028,6 +1028,9 @@ final class VenueDetailQueryTest extends KernelTestCase
     /**
      * #96: the own words for «Besondere Location» are on every package, the further languages are a paid field like the
      * fixed ones; both come with the venue query.
+     *
+     * @param list<string> $photos
+     * @param list<string> $documents
      */
     #[DataProvider('packages')]
     public function test_the_custom_kind_is_on_every_package_and_the_further_languages_on_the_paid_ones(Package $package, array $photos, array $documents, bool $paid): void
@@ -1052,5 +1055,27 @@ final class VenueDetailQueryTest extends KernelTestCase
         $this->em->flush();
 
         self::assertNull($this->query->detail($venue->number(), 'de')?->customKind);
+    }
+
+    /**
+     * #96: the photo of the hosts is on every package; it opens no contact data on a Gratis profile.
+     *
+     * @param list<string> $photos
+     * @param list<string> $documents
+     */
+    #[DataProvider('packages')]
+    public function test_the_hosts_photo_is_on_every_package(Package $package, array $photos, array $documents, bool $paid): void
+    {
+        $venue = $this->packagedVenue($package);
+        self::assertNull($this->query->detail($venue->number(), 'de')?->hostsPhoto);
+
+        DetailVenues::withHostsPhoto($this->em, $venue);
+        $detail = $this->query->detail($venue->number(), 'de');
+
+        self::assertNotNull($detail);
+        self::assertSame(DetailVenues::HOSTS_PHOTO_ID, $detail->hostsPhoto?->photoId);
+        self::assertSame('Gastgeber von '.$venue->name(), $detail->hostsPhoto->alt);
+        self::assertSame($paid, $detail->hasContact());
+        self::assertTrue($detail->showsContactSection());
     }
 }

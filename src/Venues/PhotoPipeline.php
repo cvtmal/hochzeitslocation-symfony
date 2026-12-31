@@ -29,7 +29,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *         $pipeline->discardStaging($staging);
  *     }
  *
- * Callers: the content import (ImportVenueContentHandler) and #25 AddVenuePhoto.
+ * Callers: the content import (ImportVenueContentHandler), #25 AddVenuePhoto and #96 ReplaceVenueHostsPhoto.
  */
 final class PhotoPipeline
 {
@@ -81,9 +81,16 @@ final class PhotoPipeline
      */
     public function publish(VenuePhoto $photo, StagedPhoto $staged, PublishedMedia $published): void
     {
-        $number = $photo->venue()->number();
-        $published->photo($number, $photo->id());
-        $this->publisher->copyVariants($staged->image, $staged->directory, self::BASENAME, $number, $photo->id());
+        $this->publishHosts($photo->venue()->number(), $photo->id(), $staged, $published);
+    }
+
+    /**
+     * The same copy for the photo of the hosts (#96), which has an id but no VenuePhoto row.
+     */
+    public function publishHosts(int $venueNumber, string $photoId, StagedPhoto $staged, PublishedMedia $published): void
+    {
+        $published->photo($venueNumber, $photoId);
+        $this->publisher->copyVariants($staged->image, $staged->directory, self::BASENAME, $venueNumber, $photoId);
     }
 
     /**

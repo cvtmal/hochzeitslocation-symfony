@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Cms\ReadModel;
 
+use App\Media\ValueObject\Picture;
 use App\Venues\ValueObject\Catering;
 use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\PartnerCategory;
@@ -48,7 +49,7 @@ final class VenueEditQuery
                        v.catering, v.corkage_rappen, v.overnight_rooms, v.parking_spaces, v.parking_free,
                        to_char(v.curfew_at, 'HH24:MI') AS curfew_at, v.curfew_extendable,
                        v.hotel_nearby_km::text AS hotel_nearby_km, v.external_caterer_fee_rappen,
-                       v.legal_name, v.billing_address, v.team_note,
+                       v.legal_name, v.billing_address, v.team_note, v.hosts_photo,
                        to_char(v.offer_from, 'YYYY-MM-DD') AS offer_from, to_char(v.offer_until, 'YYYY-MM-DD') AS offer_until,
                        v.google_place_id, v.google_rating_hidden, v.main_kind, v.apero_location,
                        v.room_rent_from_rappen, v.room_rent_to_rappen, v.menu_from_rappen, v.minimum_spend_rappen, v.video_url,
@@ -152,6 +153,7 @@ final class VenueEditQuery
             legalName: self::string($row['legal_name']),
             billingAddress: self::string($row['billing_address']),
             teamNote: self::string($row['team_note']),
+            hostsPhoto: Picture::fromStored($header->number, self::string($row['hosts_photo']), ''),
             offerFrom: self::string($row['offer_from']),
             offerUntil: self::string($row['offer_until']),
             videoUrl: self::string($row['video_url']),

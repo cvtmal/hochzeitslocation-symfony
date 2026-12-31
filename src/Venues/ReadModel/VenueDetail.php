@@ -47,6 +47,7 @@ final readonly class VenueDetail
      * @param ?DetailOffer               $offer                     null without a text, after its end, or when the package hides the "Standard" fields (#79, D12)
      * @param list<DetailFaqEntry>       $faqEntries                the venue's own questions in position order, empty when the package hides the FAQ (showsFaq())
      * @param bool                       $expertRecommended         a published Erfahrungsbericht is about this venue (#22); every package shows it
+     * @param ?Picture                   $hostsPhoto                the one photo of the hosts (#96); every package shows it
      */
     public function __construct(
         public string $id,
@@ -98,6 +99,7 @@ final readonly class VenueDetail
         public ?DetailOffer $offer,
         public array $faqEntries,
         public bool $expertRecommended,
+        public ?Picture $hostsPhoto,
     ) {
     }
 
@@ -147,6 +149,14 @@ final readonly class VenueDetail
     public function hasContact(): bool
     {
         return $this->hasPhone || null !== $this->email || null !== $this->website || null !== $this->instagram || null !== $this->contactPerson;
+    }
+
+    /**
+     * Whether the page has a Kontakt section: contact data, or the photo of the hosts alone (#96), as on a Gratis profile.
+     */
+    public function showsContactSection(): bool
+    {
+        return $this->hasContact() || null !== $this->hostsPhoto;
     }
 
     /**

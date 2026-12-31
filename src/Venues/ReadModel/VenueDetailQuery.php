@@ -168,7 +168,7 @@ final class VenueDetailQuery
                     tw.name AS town_name, v.canton_code, v.lat, v.lng,
                     v.distance_station_km, v.station_name, v.distance_highway_km, v.highway_name,
                     v.distance_airport_km, v.airport_name,
-                    v.phone IS NOT NULL AS has_phone, v.inquiry_email, v.website, v.contact_person,
+                    v.phone IS NOT NULL AS has_phone, v.inquiry_email, v.website, v.contact_person, v.hosts_photo,
                     v.catering, v.corkage_rappen, v.overnight_rooms, v.parking_spaces, v.parking_free,
                     v.price_level, v.capacity_standing, v.party, v.has_curfew,
                     to_char(v.curfew_at, 'HH24:MI') AS curfew_at, v.instagram, v.coordinates_from_town,
@@ -327,6 +327,11 @@ final class VenueDetailQuery
             offer: $showsStandardFields ? self::offer($row) : null,
             faqEntries: $package->showsFaq() ? self::faqEntries(self::decode($row['faq_entries'])) : [],
             expertRecommended: $row['expert_recommended'],
+            hostsPhoto: Picture::fromStored(
+                $row['number'],
+                self::nullableString($row['hosts_photo']),
+                $this->translator->trans('detail.contact.hosts_photo_alt', ['name' => $row['name']], 'venues', $locale),
+            ),
         );
     }
 

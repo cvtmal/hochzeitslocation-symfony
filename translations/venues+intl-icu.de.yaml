@@ -420,6 +420,8 @@ detail:
         website: Website
         instagram: Instagram
         person: 'Kontaktperson: {name}'
+        hosts: Deine Gastgeber
+        hosts_photo_alt: 'Gastgeber von {name}'
     documents:
         heading: Dokumente
     # #77: the venue's three answers, video, prices, Hochzeitspakete and partners. Amounts arrive in whole francs,
