@@ -52,11 +52,11 @@ Binds: both
 Rule: In this project a teammate checkpoints at 200k and never works past 220k; this replaces the 150k / 180k / 200k of the playbooks for teammates only (the CTO's limits stay). `harness ctx` still prints WARN at 150k and RECYCLE at 180k: go by the number. L-4 stays in force and is extended: a teammate uses neither the Read nor the Edit tool on files under `src/`, `tests/`, `translations/`, `templates/` or `assets/` (each first touch auto-loads rule files; `c87-impl` went from 97k to 201k in 12 minutes that way); it edits through Bash (`sed`, `python`) or gives the step to a subagent (L-3).
 Upstream: project only
 
-### L-6 · New sessions run on Opus 5.5
-Date: 2026-12-13
-From: owner, typed in CTO-5's session at 00:05 ("lets switch to opus 5.5 for the upcoming cto and teammates")
+### L-6 · New sessions run on Opus 5.6
+Date: 2026-12-31 (first version 2026-12-13, Opus 5.5)
+From: owner, answering the planning session on 2026-12-31 ("opus 5.6"); before that, typed in CTO-5's session on 2026-12-13 ("lets switch to opus 5.5 for the upcoming cto and teammates")
 Binds: CTO
-Rule: Every session started from now on runs on `claude-opus-5-5`: a teammate is started with `--model claude-opus-5-5` on its `claude --bg` line, and the main checkout holds `.claude/settings.local.json` with `{"model": "claude-opus-5-5"}` (git-ignored, written by CTO-5 at its handover) so that `harness successor` starts the next CTO on it. Sessions already running keep their model until they end. This replaces "teammates inherit your model" of the CTO playbook §5 until the owner says otherwise.
+Rule: Every harness session of this project runs on `claude-opus-5-6`: the CTO is started on it, every `claude --bg` line and every `harness successor` call carries `--model claude-opus-5-6`, and the main checkout holds `.claude/settings.local.json` with `"model": "claude-opus-5-6"` (git-ignored; it also sets the model of the owner's own sessions started there). After starting, a CTO checks its own model once and says so in the log if it is another one.
 Upstream: project only
 
 ### L-7 · Lane ports in every compose call
