@@ -25,11 +25,12 @@ final readonly class FileDetail
         public string $mimeType,
         public \DateTimeImmutable $createdAt,
         public bool $hasPreview,
+        public ?\DateTimeImmutable $deletedAt,
     ) {
     }
 
     /**
-     * False while a video is still arriving (#105).
+     * False while a video is still arriving (#105). Still true once its bytes are deleted, see `$deletedAt` (#107).
      */
     public function isComplete(): bool
     {

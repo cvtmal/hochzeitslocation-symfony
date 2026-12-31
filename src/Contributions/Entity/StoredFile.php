@@ -119,6 +119,15 @@ class StoredFile
         }
     }
 
+    /**
+     * The bytes are gone, the row stays for staff (#107).
+     */
+    public function markDeleted(\DateTimeImmutable $at): void
+    {
+        $this->deletedAt = $at;
+        $this->updatedAt = $at;
+    }
+
     public function id(): string
     {
         return (string) $this->id;

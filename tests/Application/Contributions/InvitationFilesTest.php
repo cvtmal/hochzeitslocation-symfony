@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Application\Contributions;
 
 use App\Admin\ValueObject\AdminRole;
+use App\Contributions\Command\PurgeContributions;
 use App\Contributions\Entity\Invitation;
 use App\Contributions\FileStore;
 use App\Factory\InvitationFactory;
@@ -15,14 +16,17 @@ use App\Tests\Support\Admin\AdminSession;
 use App\Tests\Support\Contributions\QuestionnaireFiles;
 use App\Tests\Support\Media\TestImages;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Who gets an uploaded file, and how (#102, #105, R-93, S30).
+ * Who gets an uploaded file, and how (#102, #105, #107, R-93, S30).
  */
 final class InvitationFilesTest extends WebTestCase
 {
     use AdminSession;
+    use ClockSensitiveTrait;
     use Factories;
 
     public function test_the_person_sees_the_original_and_the_preview(): void
@@ -174,6 +178,32 @@ final class InvitationFilesTest extends WebTestCase
         foreach ([self::holder($invitation, $video, 'original'), self::staff($invitation, $video, 'original'), self::staff($invitation, $video, 'herunterladen')] as $url) {
             $this->client->request('GET', $url);
             self::assertResponseStatusCodeSame(404, $url);
+        }
+    }
+
+    public function test_a_deleted_video_shows_its_date_and_opens_nowhere(): void
+    {
+        self::mockTime('2027-01-02 10:00:00 UTC');
+        $invitation = InvitationFactory::new()->submitted()->create();
+        QuestionnaireSubmissionFactory::new()->submitted()->create(['invitation' => $invitation]);
+        $video = $this->video($invitation, 'Fest.mp4', QuestionnaireFiles::mp4(), \strlen(QuestionnaireFiles::mp4()));
+        self::mockTime('2027-04-03 10:00:00 UTC');
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        self::assertInstanceOf(MessageBusInterface::class, $bus);
+        $bus->dispatch(new PurgeContributions());
+        $this->logInAs(AdminRole::Editor);
+
+        $this->client->request('GET', '/admin/einladungen/'.$invitation->id());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#invitation-files', 'Fest.mp4');
+        self::assertSelectorTextContains('#invitation-files', 'gelöscht am 03.04.2027');
+        self::assertSelectorNotExists('#invitation-files video');
+        self::assertSelectorNotExists('#invitation-files a[href*="'.$video.'"]');
+
+        foreach (['original', 'herunterladen'] as $variant) {
+            $this->client->request('GET', self::staff($invitation, $video, $variant));
+            self::assertResponseStatusCodeSame(404, $variant);
         }
     }
 
