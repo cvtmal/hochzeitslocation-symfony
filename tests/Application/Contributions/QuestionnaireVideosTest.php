@@ -9,6 +9,7 @@ use App\Contributions\FileStore;
 use App\Factory\InvitationFactory;
 use App\Factory\QuestionnaireSubmissionFactory;
 use App\Factory\StoredFileFactory;
+use App\Tests\Support\Contributions\QuestionnaireFields;
 use App\Tests\Support\Contributions\QuestionnaireFiles;
 use App\Tests\Support\Media\MediaFiles;
 use App\Tests\Support\Media\TestImages;
@@ -42,9 +43,11 @@ final class QuestionnaireVideosTest extends WebTestCase
         $this->connection->beginTransaction();
         $this->uploads = sys_get_temp_dir().'/questionnaire-videos-'.uniqid();
 
-        $pool = self::getContainer()->get('cache.contribution_upload');
-        self::assertInstanceOf(CacheItemPoolInterface::class, $pool);
-        $pool->clear();
+        foreach (['cache.contribution_upload', 'cache.contribution_save'] as $id) {
+            $pool = self::getContainer()->get($id);
+            self::assertInstanceOf(CacheItemPoolInterface::class, $pool);
+            $pool->clear();
+        }
     }
 
     protected function tearDown(): void
@@ -147,6 +150,86 @@ final class QuestionnaireVideosTest extends WebTestCase
         $this->assertAnswer(409, []);
         $this->piece($sent, $video->id(), 0, QuestionnaireFiles::mp4());
         $this->assertAnswer(409, []);
+    }
+
+    public function test_only_the_step_with_photos_takes_videos(): void
+    {
+        $invitation = $this->atStepSix();
+
+        $page = $this->client->request('GET', $this->step($invitation, 6));
+        self::assertCount(1, $page->filter('script[src*="questionnaire-videos"]'));
+        $block = $page->filter('#videos');
+        self::assertSame($this->address($invitation), $block->attr('data-url'));
+        self::assertSame((string) self::PIECE, $block->attr('data-piece-bytes'));
+        self::assertSame('Video %number% von %total% wird hochgeladen …', $block->attr('data-progress'));
+        self::assertStringContainsString('Bis zu 10 Videos zu je höchstens 2 GB', $block->text());
+        self::assertStringContainsString('Gib deine Videos unten als Link an.', $block->filter('noscript')->text());
+        // Without a script nothing offers a field that cannot send, and the form never carries a video.
+        self::assertCount(1, $block->filter('.questionnaire__pick[hidden] input[type="file"]:not([name])'));
+
+        foreach ([1, 2] as $step) {
+            self::assertCount(0, $this->client->request('GET', $this->step($invitation, $step))->filter('#videos, script[src*="questionnaire-videos"]'));
+        }
+    }
+
+    public function test_the_list_shows_the_size_or_how_much_is_there_and_no_link(): void
+    {
+        $invitation = $this->atStepSix();
+        $complete = StoredFileFactory::new()->video(48_300_000, 48_300_000)->create(['invitation' => $invitation, 'originalName' => 'Fest.mp4']);
+        StoredFileFactory::new()->video(1000, 999)->create(['invitation' => $invitation, 'originalName' => 'Halb.mov']);
+
+        $page = $this->client->request('GET', $this->step($invitation, 6));
+
+        $files = $page->filter('#videos [data-video-list] li');
+        self::assertCount(2, $files);
+        self::assertCount(0, $files->filter('a, img'));
+        self::assertCount(0, $page->filter('#dateien li'));
+        self::assertStringContainsString('48.3 MB', $files->eq(0)->text());
+        self::assertStringContainsString('99 % sind da. Wähle das Video nochmals aus', $files->eq(1)->text());
+        self::assertSame($complete->id(), $files->eq(0)->filter('button[name="questionnaire[remove]"]')->attr('value'));
+    }
+
+    public function test_remove_returns_to_the_list_of_the_file_and_keeps_the_text(): void
+    {
+        $invitation = $this->atStepSix();
+        $video = StoredFileFactory::new()->video(1000, 0)->create(['invitation' => $invitation]);
+        $photo = StoredFileFactory::createOne(['invitation' => $invitation]);
+
+        $this->client->request('POST', $this->step($invitation, 6), QuestionnaireFields::step(6, ['remove' => $video->id(), 'photo_credit' => 'Studio Anna']));
+        self::assertResponseRedirects($this->step($invitation, 6).'#videos', 303);
+        self::assertSame(1, $this->countFiles($invitation));
+        $this->client->followRedirect();
+        self::assertInputValueSame('questionnaire[photo_credit]', 'Studio Anna');
+
+        $this->client->request('POST', $this->step($invitation, 6), QuestionnaireFields::step(6, ['remove' => $photo->id()]));
+        self::assertResponseRedirects($this->step($invitation, 6).'#dateien', 303);
+        self::assertSame(0, $this->countFiles($invitation));
+    }
+
+    public function test_an_unfinished_video_stops_nobody(): void
+    {
+        $invitation = $this->atStepSix();
+        StoredFileFactory::new()->video(1000, 0)->create(['invitation' => $invitation]);
+
+        $this->client->request('POST', $this->step($invitation, 6), QuestionnaireFields::step(6, []));
+
+        self::assertResponseRedirects($this->step($invitation, 7), 303);
+    }
+
+    private function atStepSix(): Invitation
+    {
+        $invitation = InvitationFactory::createOne();
+        for ($step = 1; $step <= 5; ++$step) {
+            $this->client->request('POST', $this->step($invitation, $step), QuestionnaireFields::step($step, []));
+        }
+        self::assertResponseRedirects($this->step($invitation, 6), 303);
+
+        return $invitation;
+    }
+
+    private function step(Invitation $invitation, int $step): string
+    {
+        return '/einladung/'.$invitation->token().'/schritt/'.$step;
     }
 
     private function invitation(): Invitation

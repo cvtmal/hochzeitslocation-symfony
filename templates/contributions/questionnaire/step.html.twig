@@ -1,6 +1,6 @@
 {#
     One step (#98). Variables: invitation, step (Questionnaire\Step), number, total, form, venues (labels for the
-    location field), token and files (list of ReadModel\FileDetail) for a step that takes files. «Weiter» stands
+    location field), token, files and videos (lists of ReadModel\FileDetail) for a step that takes files. «Weiter» stands
     first, so that Enter in a text field goes forwards; CSS puts it on the right. The buttons of the files stand before
     it, so such a step opens with a hidden «Weiter».
 #}
@@ -52,4 +52,7 @@
     {% endif %}
 {% endblock %}
 
-{% block scripts %}{% if step.fileField %}<script type="module" src="{{ asset('js/questionnaire-photos.js') }}"></script>{% endif %}{% endblock %}
+{% block scripts %}
+    {% if step.fileField %}<script type="module" src="{{ asset('js/questionnaire-photos.js') }}"></script>{% endif %}
+    {% if step.fileField and step.fileField.type.value == 'photos' %}<script type="module" src="{{ asset('js/questionnaire-videos.js') }}"></script>{% endif %}
+{% endblock %}

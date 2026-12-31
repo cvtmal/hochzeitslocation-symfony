@@ -166,8 +166,8 @@ final class LegalPagesTest extends WebTestCase
         self::assertStringContainsString('Jede Nacht rufen wir die angegebene Website einmal auf', $text);
         // The questionnaire behind a personal link (#98).
         self::assertStringContainsString('über einen persönlichen Link von uns einen Fragebogen ausfüllst, speichern wir deine Antworten', $text);
-        // Its photos (#102).
-        self::assertStringContainsString('Lädst du dein Autorenbild und Fotos hoch, speichern wir auch diese Dateien; sie sind nicht öffentlich', $text);
+        // Its photos (#102) and videos (#105).
+        self::assertStringContainsString('Lädst du dein Autorenbild, Fotos oder Videos hoch, speichern wir auch diese Dateien; sie sind nicht öffentlich', $text);
     }
 
     public function test_the_datenschutz_page_names_the_inquiry_to_several_locations(): void

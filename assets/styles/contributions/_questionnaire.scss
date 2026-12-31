@@ -142,8 +142,25 @@
         min-width: 0;
     }
 
+    &[hidden],
     .btn[hidden] {
         display: none;
+    }
+}
+
+.questionnaire__bars {
+    display: grid;
+    gap: var(--space-12);
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+    overflow-wrap: anywhere;
+
+    &:not(:empty) {
+        margin-top: var(--space-16);
+    }
+
+    .questionnaire__progress {
+        margin: var(--space-4) 0 0;
     }
 }
 
@@ -201,6 +218,11 @@
     font-size: var(--fs-small);
     line-height: var(--lh-small);
     overflow-wrap: anywhere;
+}
+
+.questionnaire__file-state {
+    display: block;
+    color: var(--c-ink-muted);
 }
 
 .questionnaire__check {

@@ -1,26 +1,35 @@
 {#
     The files of a field, each with «Entfernen» (#102). Include with `with_context = false`: files (list of
     ReadModel\FileDetail), token, name (of the remove buttons). A HEIC photo has no preview and opens in no browser but
-    Safari, so it shows its name only.
+    Safari, so it shows its name only. A video (#105) is not served here: it
+    shows its size, or how much of it has arrived.
 #}
 {% if files is not empty %}
     <ul class="questionnaire__files">
         {% for file in files %}
-            {% set address = {token: token, file: file.id} %}
+            {% set address, is_video = {token: token, file: file.id}, file.kind.value == 'video' %}
             {% set preview %}
-                {%- if file.hasPreview -%}
+                {%- if is_video -%}
+                    {{ icon('camera') }}
+                {%- elseif file.hasPreview -%}
                     <img src="{{ path('invitation_file', address|merge({variant: 'vorschau'})) }}" alt="" width="120" loading="lazy">
                 {%- else -%}
                     {{ icon('camera') }}<span>{{ 'questionnaire.upload.no_preview'|trans({}, 'contributions') }}</span>
                 {%- endif -%}
             {% endset %}
             <li class="questionnaire__file">
-                {% if file.opensInBrowser %}
+                {% if file.opensInBrowser and not is_video %}
                     <a class="questionnaire__preview" href="{{ path('invitation_file', address|merge({variant: 'original'})) }}" target="_blank" rel="noopener" aria-label="{{ file.originalName }}">{{ preview }}</a>
                 {% else %}
                     <span class="questionnaire__preview">{{ preview }}</span>
                 {% endif %}
-                <span class="questionnaire__file-name">{{ file.originalName }}</span>
+                <span class="questionnaire__file-name">{{ file.originalName }}{% if is_video %}<span class="questionnaire__file-state">
+                    {%- if file.isComplete -%}
+                        {{ 'questionnaire.video.size'|trans({size: (file.size / 1000000)|swiss_number(1)}, 'contributions') }}
+                    {%- else -%}
+                        {{ 'questionnaire.video.unfinished'|trans({percent: (100 * file.bytesReceived / file.size)|round(0, 'floor')}, 'contributions') }}
+                    {%- endif -%}
+                </span>{% endif %}</span>
                 {{ include('components/_button.html.twig', {label: 'questionnaire.upload.remove'|trans({}, 'contributions'), type: 'submit', variant: 'ghost', attributes: {name: name, value: file.id, formnovalidate: 'formnovalidate', 'aria-label': 'questionnaire.upload.remove_file'|trans({name: file.originalName}, 'contributions')}}, with_context = false) }}
             </li>
         {% endfor %}

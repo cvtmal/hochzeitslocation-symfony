@@ -26,6 +26,7 @@ files:
         uploaded: Hochgeladen
         actions: Aktionen
     no_preview: keine Vorschau
+    incomplete: unvollständig
     size: "{size} MB"
     view: Ansehen
     download: Herunterladen
@@ -62,6 +63,16 @@ questionnaire:
         remove: Entfernen
         remove_file: "Entfernen: {name}"
         no_preview: Keine Vorschau
+    video:
+        label: Deine Videos
+        help: Bis zu 10 Videos zu je höchstens 2 GB (MP4, MOV oder WebM). Lass diese Seite offen, bis alles hochgeladen ist.
+        no_script: Ohne JavaScript geht das nicht. Gib deine Videos unten als Link an.
+        progress: Video {number} von {total} wird hochgeladen …
+        done: Fertig hochgeladen.
+        retry: Die Verbindung ist unterbrochen. Neuer Versuch …
+        interrupted: Der Upload ist unterbrochen. Lade die Seite neu und wähle dasselbe Video nochmals aus, dann geht es dort weiter.
+        size: "{size} MB"
+        unfinished: "{percent} % sind da. Wähle das Video nochmals aus, dann geht es weiter."
     error:
         summary: Bitte prüfe die markierten Felder.
         rate_limited: Zu viele Versuche. Bitte warte eine Stunde und versuch es dann nochmals.
@@ -78,7 +89,7 @@ questionnaire:
                 text: Pflicht sind nur die Felder mit Stern.
             upload:
                 title: Bilder gehören dazu.
-                text: Dein Autorenbild und deine Fotos lädst du direkt hoch, auch mehrere auf einmal.
+                text: Dein Autorenbild, deine Fotos und deine Videos lädst du direkt hoch, auch mehrere auf einmal.
             duration:
                 title: Rund 30 Minuten.
                 text: Du kannst unterbrechen und über deinen Link später weitermachen.
