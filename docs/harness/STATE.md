@@ -5,8 +5,8 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 ## Now
 
 - **CTO generation:** 15
-- **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) written and reviewed on 2026-12-31; no cycle started. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
-- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64). In review: #96. In implementation: #101, #102.  Not started of W0: #88, #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
+- **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) in progress since 2026-12-31 13:03. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
+- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64). Of W1: #96 (`c99d37f7`, pull request #63, `main` run pending). In implementation: #101, #102. In research: #99. Not started of W0: #88, #92. `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
 
 ## Mechanics
 
@@ -42,16 +42,16 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 ## Next actions
 
-Written by CTO-14 at its handover, 2026-12-31 about 19:11. Every phase runs as a background session, so all of them outlive the CTO; adopt them from the board. Helpers in the main checkout under `.rpi-tracking/cto/` (git-ignored; each explains itself in its first lines): `spawn.sh`, `watch.sh`, `stop.sh`, `initlane.sh`, `ci.sh`, `prland.sh`.
+Written by CTO-15 at its handover, 2026-12-31 20:23. Every phase runs as a background session, so all of them outlive the CTO; adopt them from the board. Helpers in the main checkout under `.rpi-tracking/cto/` (git-ignored; each explains itself in its first lines): `spawn.sh`, `watch.sh`, `hard.sh`, `stop.sh`, `initlane.sh`, `ci.sh`, `prland.sh`, `fails.sh`.
 
-1. Work on harness files in `.claude/worktrees/cto-harness` (detached at `origin/main`): commit there, `git push origin HEAD:main`, then `git -C <main checkout> pull --ff-only`. No landing turn any more (L-11).
-2. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 200` in the background for each session on the board. If its report file already exists, `watch.sh` prints it at once. `c98-impl-3` was told at 19:05 to stop its local full test run (L-11); its phpunit in the lane's php container must be gone before its next test.
-3. **Landing (L-11, owner's rule):** when a review reports Complete: `stop.sh`, `harness lane sync <slug>`, then `.rpi-tracking/cto/prland.sh <slug> "<slug>: <subject>"` in the background. It opens the pull request, waits for the 11 checks and merges. Red: a fresh implement session gets the names of the failed tests (`gh run view <id> --log-failed`). Never `harness land`, never a full local test run. `spawn.sh` already tells teammates so.
-4. After each merge: read the report, pull the main checkout, `docker compose -p <slug> down -v`, `harness lane close <slug> --force`, overview row to `✅ Done`, read the comment file and post it (`gh issue comment <n> --body-file …`), `ci.sh <merge sha>` in the background, refill the lane only when green. #91 comments on GH-24 (stays open until #92), #97 on GH-49 (stays open until #104), #98 on GH-38 (stays open), #96 closes GH-43.
-5. Order for the lanes that come free, each only after the landing's CI run is green: first the fix lane `fix-parallel-tests` (start at Plan; task: the PHPUnit suite runs in parallel in a lane, for example with ParaTest and one `app_test<token>` database per process, `dbname_suffix` in `config/packages/doctrine.yaml` already reads TEST_TOKEN; `tests/bootstrap.php` deletes `var/cache/test`, which parallel processes must not do to each other; `make test` uses it; CLAUDE.md § Testing, § Order of work and `.claude/rules/code-quality.md` say that the pull request's CI is the gate; measure the time before and after; D-053), then #99 `guide-topics`, #88 `badge-labels` (Plan), #92 `inquiry-prefill` (Plan). #100 and #101 as soon as #97 has landed: they are the critical path and go first.
-6. GH-24 stays open until #91 and #92 have landed too; #94's comment is posted. The 13 tile photos wait for the owner or Junus (O-14).
-7. The backup system is gone (D-049, #56 merged as `032c9561`). No fix, no reminder.
-8. A session or branch that the board does not list (`regionen-hero`, `fix-pr-55-review-findings`, `brag-refresh`, …) belongs to the owner or a contributor: leave it alone. No harness session deploys (S31).
+1. Work on harness files in `.claude/worktrees/cto-harness` (detached at `origin/main`): commit there, `git push origin HEAD:main`, then `git -C <main checkout> pull --ff-only`. Run `cd` into that worktree once at the start and into no other.
+2. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 200` in the background for each session on the board. If its report file already exists, it is printed at once. After "OVER LIMIT" run `hard.sh <slug> <name>`.
+3. **First: the `main` run of `c99d37f7` (#96, P-2).** `ci.sh c99d37f7`. Green: `gh issue comment 43 --body-file docs/outcomes/comments/96-gh-43.md`, `gh issue close 43`, `docker compose -p venue-contact-extras down -v`, `harness lane close venue-contact-extras --force`, overview row of #96 to `✅ Done`. Red: a fix lane before anything else, and GH-43 stays open.
+4. Then lane A takes #88 `badge-labels` (starts at Plan), the next free lane #92 `inquiry-prefill` (starts at Plan; read S-section and #58's change of the header search first). #104 `entry-finish` as soon as #96 and #101 have landed: critical path, before #88 and #92 if a lane is free then. #103 needs #99 (and #98, landed); #105 and #106 need #102.
+5. Landing (L-11): when the implement session reports DONE: `stop.sh`, `harness lane sync <slug>`, push the branch and open a draft pull request (`gh pr create --draft`), so that the CI runs beside the review; spawn the review. From then on bring `main` in with `git merge origin/main`, never with a rebase. When the review is Complete: `gh pr ready <n>`, `prland.sh <slug> "<slug>: <subject>"` in the background. Red: save `gh run view <id> --log-failed` to a file once the run has ended, `fails.sh <file>`, and give the failed tests to a fresh implement session.
+6. After each merge: pull the main checkout, comment file posted, `docker compose -p <slug> down -v`, `harness lane close <slug> --force`, overview row to `✅ Done`, `ci.sh <merge sha>` in the background, refill the lane only when that run is green. #101 comments on GH-49 (stays open until #104), #99 on GH-45 (stays open), #102 on GH-38 (stays open).
+7. A failed "Dependabot Updates" in the `ci` line of `harness status` is not the CI. GH-24 stays open until #92.
+8. A session or branch that the board does not list belongs to the owner or a contributor: leave it alone. No harness session deploys (S31). The backup system is gone (D-049): no reminder.
 
 ## Mentor updates waiting
 
@@ -133,6 +133,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 
 - CTO-15: `make test-parallel` works in a lane (45 s for 1372 tests). Auto mode refused its copy step to one session and let it through for another: spawn prompts say "if it is refused, plain phpunit with the touched files, nothing else".
 
+- CTO-15, open human checks after a deploy: #96 a real phone and a real photo in the round crop; #100 a real phone and a screen reader through chapter 2; #102 whether an iPhone sends JPEG or HEIC (both accepted). A review session on a large cycle needs "keep your context small, subagents for bulk reading" in its prompt: `c96-review` reached 188k in three minutes.
+
 ## CTO log
 
 One line per CTO, in exactly this form, because a predecessor waits for the first three words of its successor's line:
@@ -153,4 +155,4 @@ CTO-11 active since 2026-12-13 14:35 · model Opus 5.5 (checked) · handed over 
 CTO-12 active since 2026-12-13 20:14 · model Opus 5.5 (checked) · finished the plan 2026-12-14 02:55 at 207k · landed #83 `form-cleanup` (`5689f65`), #85 `geo-auto` (`3e774ca`), #86 `konto-form` (`a7912e2`); all CI green
 CTO-13 active since 2026-12-31 13:03 · model Opus 5.6 (checked) · handed over 16:25 at 232k · landed #93 `zentralschweiz` (`b128e66`), #90 `venue-capacity-food` (`00390b62`) (in flight, all as background sessions: the review and landing of #89, #95 and `fix-backup-restore`)
 CTO-14 active since 2026-12-31 16:16 · model Opus 5.6 (checked) · handed over 19:11 at 246k · landed #89 `meta-description` (`a5cca990`), #95 `invitations` (`93c96f03`), #94 `home-tile-photos` (`c02ec0a0`) (in flight: #91 as pull request #59; as background sessions #97 review, #98 implement 3, #96 implement 2)
-CTO-15 active since 2026-12-31 19:11 · model Opus 5.6 (checked)
+CTO-15 active since 2026-12-31 19:11 · model Opus 5.6 (checked) · handed over 20:23 at 259k · landed #91 `map-premium` (`d3e6bd8b`), #97 `entry-flow-base` (`5219cf7f`), #98 `questionnaire-expert` (`a04873e3`), `fix-parallel-tests` (`1c27b856`), #100 `entry-content` (`3a42e7ae`), #96 `venue-contact-extras` (`c99d37f7`, `main` run pending) (in flight, all as background sessions: #101 implement, #102 implement 1, #99 research)
