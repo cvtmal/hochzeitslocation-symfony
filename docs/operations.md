@@ -3298,3 +3298,13 @@ Each of the 13 kind tiles of the home page can show a venue photo instead of its
 3. **Check after the deploy.** The tile on `/` shows the photo. A tile that still shows its illustration has a wrong key or hash, or its photo or venue is no longer online: nothing else breaks.
 
 **Undo.** Delete the line; without any line left, write `home.tile_photos: {}`.
+
+## Questionnaire files (#102)
+
+People with an invitation upload photos and an author photo in their questionnaire.
+
+- **Where the files lie.** `var/contributions/<invitation id>/` in the app directory, never below `public/`. The names are ids: `<file id>.<ext>` is the file as it was sent, `<file id>.preview.jpg` a small preview. The original name is in the table `contribution_files`. A deploy leaves `var/` alone, so the files stay. The website serves them only below the person's link and in the back office.
+- **To view or download them** open the invitation in `/admin/einladungen`, panel «Dateien». A HEIC photo has no preview there; download it.
+- **How much space.** At most 30 photos of 10 MB and one author photo of 10 MB, so about 310 MB for one invitation, plus the previews. All files of one invitation together never exceed 12 GB.
+- **Before you invite many people**, read the free disk: run `sh bin/deploy check` in the app directory. It prints the free space of the server's volume, **not the quota of the hosting account**. The quota and what is used of it are in the Hostpoint control panel.
+- **To free space**, delete invitations that are no longer needed in `/admin/einladungen`. This deletes their answers and files at once and cannot be undone. Download the photos first if a report still needs them.

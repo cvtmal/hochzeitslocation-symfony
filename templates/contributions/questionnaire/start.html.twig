@@ -8,7 +8,7 @@
     <h1 class="questionnaire__title">{{ (texts ~ 'title')|trans({}, 'contributions') }}</h1>
     <p>{{ (texts ~ 'lead')|trans({}, 'contributions') }}</p>
     <ol class="questionnaire__points">
-        {% for point in ['keywords', 'optional', 'duration'] %}
+        {% for point in ['keywords', 'optional', 'upload', 'duration'] %}
             <li><strong>{{ (texts ~ point ~ '.title')|trans({}, 'contributions') }}</strong> {{ (texts ~ point ~ '.text')|trans({}, 'contributions') }}</li>
         {% endfor %}
     </ol>

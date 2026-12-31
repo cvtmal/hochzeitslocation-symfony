@@ -59,7 +59,8 @@ final class ContributionsTranslationKeysTest extends KernelTestCase
             foreach (null === $questionnaires->for($kind) ? [] : [
                 'start.eyebrow', 'start.title', 'start.lead', 'start.button', 'next.title', 'next.text', 'submit', 'thanks.title', 'thanks.text',
                 'start.keywords.title', 'start.keywords.text', 'start.optional.title', 'start.optional.text',
-                'start.duration.title', 'start.duration.text', 'start.access.title', 'start.access.text',
+                'start.upload.title', 'start.upload.text', 'start.duration.title', 'start.duration.text',
+                'start.access.title', 'start.access.text',
             ] as $key) {
                 self::assertTrue($catalogue->defines("questionnaire.{$kind->value}.{$key}", 'contributions+intl-icu'), $key);
             }

@@ -76,6 +76,9 @@ questionnaire:
             optional:
                 title: Was du nicht weisst, lässt du leer.
                 text: Pflicht sind nur die Felder mit Stern.
+            upload:
+                title: Bilder gehören dazu.
+                text: Dein Autorenbild und deine Fotos lädst du direkt hoch, auch mehrere auf einmal.
             duration:
                 title: Rund 30 Minuten.
                 text: Du kannst unterbrechen und über deinen Link später weitermachen.

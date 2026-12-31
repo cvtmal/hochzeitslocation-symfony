@@ -95,6 +95,20 @@ final class QuestionnairePhotosTest extends WebTestCase
         self::assertSame('Entfernen: IMG_1.HEIC', $files->eq(1)->filter('button')->attr('aria-label'));
     }
 
+    public function test_only_a_step_with_files_loads_the_script_and_gives_it_its_texts(): void
+    {
+        $invitation = $this->atStepSix();
+
+        $page = $this->client->request('GET', $this->address($invitation, 6));
+        self::assertCount(1, $page->filter('script[src*="questionnaire-photos"]'));
+        $block = $page->filter('#dateien');
+        self::assertSame('10000000', $block->attr('data-max-bytes'));
+        self::assertSame('Foto %number% von %total% wird hochgeladen …', $block->attr('data-progress'));
+        self::assertSame('"%name%" ist grösser als 10 MB.', $block->attr('data-too-large'));
+
+        self::assertCount(0, $this->client->request('GET', $this->address($invitation, 2))->filter('script[src*="questionnaire-photos"]'));
+    }
+
     public function test_remove_takes_one_photo_away_and_keeps_the_text(): void
     {
         $invitation = $this->atStepSix();

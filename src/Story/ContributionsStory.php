@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace App\Story;
 
+use App\Contributions\Entity\Invitation;
+use App\Contributions\FileStore;
+use App\Contributions\ValueObject\FileKind;
 use App\Contributions\ValueObject\Profession;
 use App\Factory\InvitationFactory;
 use App\Factory\QuestionnaireSubmissionFactory;
+use App\Factory\StoredFileFactory;
+use App\Media\MediaPaths;
+use App\Shared\Uid\EntityId;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
@@ -15,7 +21,7 @@ use Zenstruck\Foundry\Story;
 /**
  * One invitation in each state, one locked and one expired (#95). The tokens are public on purpose: they open
  * /einladung/{token} for `make lighthouse` and `make validate-html`. `TOKEN` shows the start page, `STARTED_TOKEN`
- * continues at step 5 and `SUBMITTED_TOKEN` shows the thank-you page (#98). Opening them changes no state. Idempotent.
+ * continues at step 5 and has photos on steps 1 and 6, `SUBMITTED_TOKEN` shows the thank-you page (#98). Opening them changes no state. Idempotent.
  */
 final class ContributionsStory extends Story
 {
@@ -26,6 +32,8 @@ final class ContributionsStory extends Story
     public function __construct(
         private readonly VenueRepository $venues,
         private readonly Connection $connection,
+        private readonly FileStore $store,
+        private readonly MediaPaths $paths,
     ) {
     }
 
@@ -44,13 +52,22 @@ final class ContributionsStory extends Story
             'venue' => $venue,
         ]);
         InvitationFactory::new()->opened()->create(['name' => 'Beat Beispiel', 'token' => self::TOKEN]);
+        $carla = InvitationFactory::new()->started()->create([
+            'name' => 'Carla Muster',
+            'profession' => Profession::DjMusic,
+            'token' => self::STARTED_TOKEN,
+        ]);
         QuestionnaireSubmissionFactory::new()
             ->answers(self::answers('Carla Muster', 'carla.muster@example.com', Profession::DjMusic), 5)
-            ->create(['invitation' => InvitationFactory::new()->started()->create([
-                'name' => 'Carla Muster',
-                'profession' => Profession::DjMusic,
-                'token' => self::STARTED_TOKEN,
-            ])]);
+            ->create(['invitation' => $carla]);
+        $this->picture($carla, 1, 'Carla am Mischpult.jpg', FileKind::AuthorPhoto);
+        $this->picture($carla, 2, 'Terrasse am Abend.jpg');
+        $this->picture($carla, 3, 'Saal.jpg');
+        $dario = InvitationFactory::new()->submitted()->create([
+            'name' => 'Dario Beispiel',
+            'profession' => Profession::Officiant,
+            'token' => self::SUBMITTED_TOKEN,
+        ]);
         // Dario first chose DJ: that answer stays, and the back office names its profession.
         QuestionnaireSubmissionFactory::new()
             ->answers([
@@ -65,13 +82,42 @@ final class ContributionsStory extends Story
                 'text_exclusivity' => true,
             ], 7)
             ->submitted()
-            ->create(['invitation' => InvitationFactory::new()->submitted()->create([
-                'name' => 'Dario Beispiel',
-                'profession' => Profession::Officiant,
-                'token' => self::SUBMITTED_TOKEN,
-            ])]);
+            ->create(['invitation' => $dario]);
+        $this->picture($dario, 4, 'Linde im Garten.jpg');
+        // The first bytes of an iPhone's photo: recognised as HEIC, and nothing here can show it.
+        $heic = (string) tempnam(sys_get_temp_dir(), 'demo-heic-');
+        file_put_contents($heic, pack('N', 24)."ftypheic\0\0\0\0mif1heic");
+        $this->file($dario, $heic, 'IMG_4711.HEIC', 'image/heic', FileKind::Photo);
+        unlink($heic);
         InvitationFactory::new()->locked()->create(['name' => 'Elena Muster']);
         InvitationFactory::new()->expired()->create(['name' => 'Fabio Beispiel']);
+    }
+
+    /**
+     * @param int<1, 30> $original
+     */
+    private function picture(Invitation $invitation, int $original, string $name, FileKind $kind = FileKind::Photo): void
+    {
+        $this->file($invitation, $this->paths->original(DemoMedia::originalPath($original)), $name, 'image/jpeg', $kind);
+    }
+
+    /**
+     * Not through `StoreFiles`, which refuses a questionnaire that was sent.
+     */
+    private function file(Invitation $invitation, string $source, string $name, string $mimeType, FileKind $kind): void
+    {
+        $id = EntityId::generate();
+        $storedName = $id.'.'.FileStore::EXTENSIONS[$mimeType];
+        $this->store->put($invitation->id(), $storedName, $source, $mimeType);
+        StoredFileFactory::createOne([
+            'id' => $id,
+            'invitation' => $invitation,
+            'kind' => $kind,
+            'originalName' => $name,
+            'storedName' => $storedName,
+            'size' => (int) filesize($source),
+            'mimeType' => $mimeType,
+        ]);
     }
 
     /**
