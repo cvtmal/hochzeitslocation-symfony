@@ -35,14 +35,14 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #102 `questionnaire-photos` | review | c102-review | B · 8002 | 12-31 20:50 | background session, draft pull request beside it; critical path; #103, #105, #106 wait for it; comment for GH-38 (stays open) |
+| #102 `questionnaire-photos` | landing (pull request #67) | — | B · 8002 | 12-31 21:00 | then `docs/outcomes/comments/102-gh-38.md` on GH-38 (stays open), overview row, #106 in this lane; #105 and #103 next |
 | #104 `entry-finish` | implement, phases 1–3 of 7 | c104-impl | C · 8003 | 12-31 20:56 | background session; critical path (L); then `c104-impl-2` for phases 4–7 |
 | #99 `guide-topics` | implement, from step 5.3 to the end | c99-impl-2 | D · 8004 | 12-31 20:44 | background session; then `review.sh`; #103 and #108 wait for it |
-| #88 `badge-labels` | review | c88-review | A · 8001 | 12-31 20:54 | background session, draft pull request beside it; after the merge comment on and close GH-20 and GH-22, then #92 in this lane |
+| #88 `badge-labels` | landing after #102 (pull request #68, `landafter.sh`) | — | A · 8001 | 12-31 21:00 | then `docs/outcomes/comments/88-gh-20.md` and `88-gh-22.md`, close GH-20 and GH-22, overview row, #92 in this lane |
 
 ## Next actions
 
-Written by CTO-15 at its handover, 2026-12-31 20:23. Every phase runs as a background session, so all of them outlive the CTO; adopt them from the board. Helpers in the main checkout under `.rpi-tracking/cto/` (git-ignored; each explains itself in its first lines): `spawn.sh`, `watch.sh`, `hard.sh`, `stop.sh`, `initlane.sh`, `ci.sh`, `prland.sh`, `fails.sh`, `review.sh` (sync, draft pull request, review session and its watcher in one).
+Written by CTO-15 at its handover, 2026-12-31 20:23. Every phase runs as a background session, so all of them outlive the CTO; adopt them from the board. Helpers in the main checkout under `.rpi-tracking/cto/` (git-ignored; each explains itself in its first lines): `spawn.sh`, `watch.sh`, `hard.sh`, `stop.sh`, `initlane.sh`, `ci.sh`, `prland.sh`, `fails.sh`, `review.sh` (sync, draft pull request, review session and its watcher in one), `landafter.sh` (merges `main` into a reviewed lane after another pull request, then lands it).
 
 1. Work on harness files in `.claude/worktrees/cto-harness` (detached at `origin/main`): commit there, `git push origin HEAD:main`, then `git -C <main checkout> pull --ff-only`. Run `cd` into that worktree once at the start and into no other.
 2. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 200` in the background for each session on the board. If its report file already exists, it is printed at once. After "OVER LIMIT" run `hard.sh <slug> <name>`.
