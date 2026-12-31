@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| fix `fix-video-cleanup` | implement 2 (page and mail checks, documents) | fix-video-cleanup-impl-2 | A · 8001 | 2027-01-01 00:41 | background session; code and tests of steps 1-4 committed; draft pull request #79, its CI runs beside; then a fresh review `fix-video-cleanup-review`, `landafter.sh fix-video-cleanup 79 "…"`, comment `fix-video-cleanup-gh-38.md` on GH-38, deploy (L-13; one additive migration) |
+| fix `fix-video-cleanup` | review | fix-video-cleanup-review | A · 8001 | 2027-01-01 00:47 | background session; built and checked, pull request #79 green; after Complete: `stop.sh`, `landafter.sh fix-video-cleanup 79 "…"`, deploy (L-13; one additive migration), comment `fix-video-cleanup-gh-38.md` on GH-38, close the lane |
 | fix `region-tiles` | implement, with a short plan | fix-region-tiles-impl | B · 8002 | 2027-01-01 00:45 | background session; task in the lane's `.rpi-tracking/task.md` (D-069): the 37 region illustrations as a tile row on the home page; then draft pull request, a fresh review, landing, comment `region-tiles-gh-24.md` on GH-24 (promised there), deploy (L-13) |
 
 ## Next actions
