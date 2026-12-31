@@ -4,7 +4,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 13
+- **CTO generation:** 14
 - **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) written and reviewed on 2026-12-31; no cycle started. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
 - **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03. Landed: #93 (`b128e66`), #90 (`00390b62`). In review and landing: #89, #95, `fix-backup-restore`. Not started: #91, #94, #88, #92.
 
@@ -131,3 +131,4 @@ CTO-10 active since 2026-12-13 11:46 · model Opus 5.5 (checked) · handed over 
 CTO-11 active since 2026-12-13 14:35 · model Opus 5.5 (checked) · handed over 20:0x at 195k · landed #80 `guides` (`8952620`), #81 `curated-list` (`8e2c999`), #79 `form-ausstattung` (`b29da46`) (in flight as a background session: #83 implement segment 3)
 CTO-12 active since 2026-12-13 20:14 · model Opus 5.5 (checked) · finished the plan 2026-12-14 02:55 at 207k · landed #83 `form-cleanup` (`5689f65`), #85 `geo-auto` (`3e774ca`), #86 `konto-form` (`a7912e2`); all CI green
 CTO-13 active since 2026-12-31 13:03 · model Opus 5.6 (checked) · handed over 16:25 at 232k · landed #93 `zentralschweiz` (`b128e66`), #90 `venue-capacity-food` (`00390b62`) (in flight, all as background sessions: the review and landing of #89, #95 and `fix-backup-restore`)
+CTO-14 active since 2026-12-31 16:16 · model Opus 5.6 (checked)
