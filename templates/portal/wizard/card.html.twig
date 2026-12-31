@@ -5,6 +5,7 @@
 {% extends 'portal/wizard/_layout.html.twig' %}
 
 {% set position = step.position %}
+{% set step_key = step.value %}
 {% set heading = ('onboarding.step.' ~ step.value)|trans({}, 'portal') %}
 
 {% block wizard_main %}
@@ -16,6 +17,8 @@
             stale: stale,
             locales: locales,
             submit_label: 'onboarding.next'|trans({}, 'portal'),
+            back_href: back_href,
+            back_label: 'onboarding.back'|trans({}, 'portal'),
         }, with_context = false) }}
     </div>
 {% endblock %}
