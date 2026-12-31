@@ -154,7 +154,10 @@
 
     {%- if cards is not empty %}
     <section class="home-section home-spotlight">
-        <h2 class="home-section__title">{{ 'home.spotlight.heading'|trans({}, 'search') }}</h2>
+        <div class="home-section__head">
+            <h2 class="home-section__title">{{ 'home.spotlight.heading'|trans({}, 'search') }}</h2>
+            <a class="home-section__link" href="{{ path('nearby', {package: 'premium'}) }}">{{ 'home.spotlight.map_link'|trans({}, 'search') }}{{ icon('chevron-right') }}</a>
+        </div>
         <ul class="home-spotlight__list">
             {%- for card in cards %}
             <li>{{ include('search/_card.html.twig', {card: card, heading: 'h3'}, with_context = false) }}</li>

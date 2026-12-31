@@ -110,7 +110,8 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, P
 
 - Without `GOOGLE_MAPS_JS_KEY` the page has no map element, no pins and no Google string. `nearby` is the only Search route with the `_csp` Google Maps policy; the legacy 301 has none.
 - Key and Map ID are in the cached HTML: changing either needs a cache purge (`docs/operations.md`).
-- A visitor's position is rounded to 2 decimals in `NearbyPoint::fromQuery()` and refused outside Switzerland plus 30 km; a typed town's centre is not rounded. States with a parameter are `noindex, follow` with the bare canonical.
+- A visitor's position is rounded to 2 decimals in `NearbyPoint::fromQuery()` and refused outside Switzerland plus 30 km; a typed town's centre is not rounded. States with a parameter (`lat`, `lng`, `ort`, `package`, whatever its value) are `noindex, follow` with the bare canonical.
+- `?package=premium` (only that value) keeps the Premium venues, as pins and in the list: the filter is in `NearbyVenuesQuery`, before the cap. Both forms carry it as a hidden input, so `near-me.js` knows nothing of it. A new message with a venue count there takes `package`, as the headings do.
 - `near-me.js` builds the map from the `callback`, never from the script's `load` event, which fires before `google.maps.importLibrary` exists. Names go in through `textContent`; no `innerHTML`, no `style`.
 - Every pin of the whole-Switzerland map is in the page's `data-near-me-pins` attribute, up to `NearbyVenuesQuery::ALL_CAP` (1500). `NearbyHtmlBudgetTest` holds 1,000 pins at about 55 KB of the 60 KB budget; the site has about 900 venues since the eventlokale listings. When the test fails, load the pins from a cached JSON route instead of raising the budget.
 - Pins group by point and package, so each pin has one package style. The map box is visible at a fixed height from the first paint, so nothing shifts.

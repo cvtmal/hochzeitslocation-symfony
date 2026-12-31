@@ -426,6 +426,22 @@ final class HomePageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.home-spotlight img[loading="eager"]'));
     }
 
+    public function test_spotlight_links_once_to_the_premium_view_of_the_map_and_the_page_loads_no_google_maps(): void
+    {
+        $this->inCanton(Canton::ZH, 1);
+        $this->flush();
+
+        $crawler = $this->get('/');
+        $html = (string) $crawler->html();
+
+        $links = $crawler->filter('main a[href="/in-meiner-naehe?package=premium"]');
+        self::assertCount(1, $links);
+        self::assertCount(1, $crawler->filter('.home-spotlight a[href="/in-meiner-naehe?package=premium"]'));
+        self::assertSame('Premium-Locations auf der Karte', $links->text());
+        self::assertStringNotContainsString('maps.googleapis.com', $html);
+        self::assertStringNotContainsString('data-near-me-map', $html);
+    }
+
     public function test_the_first_rows_first_photo_is_the_lcp_image_and_its_second_is_eager(): void
     {
         foreach ($this->withKind($this->inCanton(Canton::ZH, 3), VenueKind::Castle) as $venue) {
