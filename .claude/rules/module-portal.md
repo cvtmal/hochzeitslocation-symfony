@@ -48,8 +48,8 @@ Location managers' accounts, their access to venues, `/konto`, the staff screens
 
 #### Limiters
 
-- `portal_register` (register and forgot, 5/h), `portal_package_request` and `portal_partner_submit` (5/h each) are keyed by `ClientIpKey`, never the raw IP. They count only valid forms; honeypot hits cost nothing. Over the limit: 429 with `Retry-After`.
-- `portal_upload`: 60/h per manager id, every attempt counts, consumed before the file is checked, in the API and in the `<noscript>` form of the wizard and the entry flow. It answers 422 on `file`, not 429, because the island shows a text only for a 422. Staff are not limited.
+- `portal_register` (register and forgot, 5/h), `portal_package_request` and `portal_partner_submit` (5/h each) are keyed by `ClientIpKey`, never the raw IP; the Paket screen of the entry flow uses `portal_package_request` with the manager id. They count only valid forms; honeypot hits cost nothing. Over the limit: 429 with `Retry-After`.
+- `portal_upload`: 60/h per manager id, every attempt counts, consumed before the file is checked, in the API, in the `<noscript>` form of the entry flow and for the hosts' photo on its contact screen. It answers 422 on `file`, not 429, because the island shows a text only for a 422. Staff are not limited.
 - A new limiter gets its own pool and a row in `RateLimiterLockTest`; a public one is also cleared in `PublicRouteFixtures`. By hand: `make sf c="cache:pool:clear cache.portal_register"`.
 
 #### Access: claims, invitations, staff decisions
@@ -80,33 +80,34 @@ Location managers' accounts, their access to venues, `/konto`, the staff screens
 - Rooms stay with staff. The order route takes the gallery's photos only; a location holds `AddVenuePhoto::MAX_PHOTOS`, checked under the row lock.
 - `LocationEditController`'s routes carry the CSP `ContentSecurityPolicy::PIN_MAP` (address map). The preview loads nothing from Google.
 - No card may use a Markdown field yet: the form theme's preview calls the staff route `admin_api_markdown_preview`. `/konto` needs its own first.
-- No `/konto` route publishes. "Offline nehmen" unpublishes; the way back is the wizard's `pruefen` step and staff's review.
+- No `/konto` route publishes. "Offline nehmen" unpublishes; the way back is the Übersicht of the entry flow and staff's review.
 - `LocationChangesWidget` shows only published venues and subject `venue`: an unpublish shows in the audit log only.
 
 #### Entry flow (`/konto/eintragen`, `/konto/locations/{number}/eintragen`)
 
-- "Neue Location" and an account without a location or draft start here. `/konto/locations/neu` (step 1 of the wizard) still answers, but nothing in `/konto` links to it; #104 removes it with the wizard.
+- "Neue Location" and an account without a location or draft start here. `OldEntryUrlController` redirects the addresses of the old wizard (`/konto/locations/neu`, `…/einrichten`), which stand in mails already sent.
 - Chapter 1 has no location yet: the answers are JSON in `portal_entry_drafts`, read by draft id **and** manager. «Weiter» on `gaeste` makes the location with `CreateOwnLocation` and deletes the draft. From then on every screen saves into the venue through the CMS commands. `EntrySaver` does both (`intoDraft`, `intoVenue`).
-- `EntryScreen` lists all 13 screens; only those in its `BUILT` open. A new screen is a line there, an `Entry<Name>Data` and `Entry<Name>Type`, a line in `EntryForms::forVenue()` and a template named after the enum value. `cards()` returns whole CMS cards, so a screen cannot clear fields it does not show.
+- `EntryScreen` lists all 13 screens. A new screen is a case there, an `Entry<Name>Data` and `Entry<Name>Type`, a line in `EntryForms::forVenue()` and a template named after the enum value. `cards()` returns whole CMS cards, so a screen cannot clear fields it does not show.
 - Trauung, Ausstattung, Essen and Stil share `EntryTermsData` and `EntryTermsType`; which term groups a screen shows stands in `EntryForms::TERM_GROUPS`. The limit of three Stil words is the screen's, not the handler's: the editor and the back office take more.
 - A tick taken away clears its stored number too (corkage, overnight rooms, parking), or the handler would tick it again.
 - `EntryTextProposal` fills the Text screen while the stored short text is blank, and «Weiter» stores what stands there, untouched or not. An emptied field stays empty in the database, and the next visit proposes again.
-- After the last built screen the flow hands over to the wizard at its first gap.
-- `portal_submissions.current_screen` NULL means "go on in the wizard". `portal_entry` is the only resume link.
+- `portal_entry` is the only resume link. With `portal_submissions.current_screen` NULL a draft goes to its first screen without a value, any other location to the Übersicht; a published one leaves the flow.
+- `EntrySummary` answers both what the Übersicht lists and where a draft resumes. A new `VenueEdit::MISSING_*` code needs a row there (`EntrySummaryTest`).
+- Contact screen: fields and hosts' photo are one form. The fields are saved first, because saving the photo changes the stale token they carry.
+- Paket never changes the location's package. A paid choice sends the notice and `PackageRequested` once and is remembered in `portal_submissions.requested_package`; a claimed location has no row and gets none, so there only the limiter stops a repeat.
 - The buttons stand outside the form with `form="entry-form"`, and the first one in the document is hidden and nameless: Enter presses a form's first submit button, so without it Enter would mean «Speichern & beenden». Keep it first.
 - Fotos is an empty form plus the photo island in `after_form`, which saves each photo at once. Only the upload without JavaScript branches in `EntryController::screen()`, before the screen's own form: Symfony puts the error for a body above `post_max_size` on the first form asked.
 - Everything works without a script; tiles are radios. The layout is a document of its own (`templates/portal/entry/_layout.html.twig`, `assets/styles/admin/_entry.scss`), not `portal/base.html.twig`.
 - The chapter pictures are SVGs with their own animation and reduced-motion rule, shown in an `<img>`: never inline them, the CSP refuses their style.
 
-#### Wizard and review of new locations
+#### Review of new locations
 
 - `portal_submissions.status` says where the review stands, `venues.status` whether the location is online. A claimed location has no row until its first submit.
-- `WizardStep::derive()` serves the bare URL only; after a save use `next()`, or `hochzeit` never appears. A published location redirects to `portal_location`.
-- `VenuePublishGaps` is the publish rule for submit and accept. The missing `inquiry_email` is the wizard's own rule and stops drafts only; do not add it to the gaps.
+- `VenuePublishGaps` is the publish rule for submit and accept. The missing `inquiry_email` is the Übersicht's own rule and stops drafts only; do not add it to the gaps. `LocationSubmission` submits: command, both mails, event.
 - At most 10 unfinished entries per account (`CreateOwnLocation::MAX_UNFINISHED`): the locations, counted through `portal_venue_access` because a draft submission has no `submitted_by`, plus the rows of `portal_entry_drafts`, an empty one included. A new location is Gratis without an award.
 - The queue shows `submitted` and `unpublished`, so a publish in the CMS empties it without code. A row whose account was deleted mails nobody.
 - Accepting writes no invoice task; that follows a paid package (`### Crm`).
-- The `<noscript>` upload of wizard and entry flow goes through `PhotoUploadSaver`, which dispatches `AddVenuePhoto` itself: a new check in `VenuePhotoUpload::add()` has to be repeated there.
+- The `<noscript>` upload of the entry flow goes through `PhotoUploadSaver`, which dispatches `AddVenuePhoto` itself: a new check in `VenuePhotoUpload::add()` has to be repeated there.
 
 #### Price page and partner pages
 

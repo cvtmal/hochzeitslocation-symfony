@@ -79,7 +79,7 @@ The venue aggregate (translations, terms, rooms, photos, documents, regions, pri
 - Reuse, never duplicate: `VenueSlugs` (slug and history; old slugs stay reserved), `TownResolver`, `TownText`, `RoomSummary`, `RoomFields`, `DocumentTitles`, `VenueRows` (a foreign or malformed id is `VenueRowNotFound`), `PhotoPipeline`, `DocumentPipeline`, `PublishedMedia`, `WeddingPackageSet`, `PartnerSet`, `FaqEntrySet`.
 - `VenueTermSet::replace()` changes only the listed groups, so cards do not wipe each other. Each group belongs to one card: `ChangeVenueTermsHandler::GROUPS` or `ChangeVenueWeddingFactsHandler::GROUPS`; a new group joins one of them. `ensure()` adds one term.
 - `ChangeVenueWeddingFacts`: a number given (0 included) for corkage, overnight rooms or parking spaces adds its `amenity` tick. The import does not; there the folder fails.
-- `PublishVenue` rules are `VenuePublishGaps::missing()` (default-locale summary, Haupt-Art, a gallery photo), shared with the Portal wizard; an inquiry address is not one of them. `DeleteVenue` only takes an unpublished venue and leaves a tombstone, so the import does not recreate its folder.
+- `PublishVenue` rules are `VenuePublishGaps::missing()` (default-locale summary, Haupt-Art, a gallery photo), shared with the Übersicht of Portal's entry flow; an inquiry address is not one of them. `DeleteVenue` only takes an unpublished venue and leaves a tombstone, so the import does not recreate its folder.
 
 **Photos and files**
 

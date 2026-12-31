@@ -7,8 +7,8 @@ namespace App\Crm\Command;
 use App\Venues\ValueObject\Package;
 
 /**
- * Turns a package request from the price page into a timeline entry on the Location and a task to answer it (#67),
- * from `RecordPackageRequestListener`. Not auditable: it is a visitor's action, and the timeline entry is its record.
+ * Turns a package request from the price page or the entry flow into a timeline entry on the Location and a task to
+ * answer it (#67), from `RecordPackageRequestListener`. Not auditable: it is a visitor's action, and the timeline entry is its record.
  * Both ids come from the listener before dispatch; `$package` is the paid package the event carries.
  */
 final readonly class RecordPackageRequest

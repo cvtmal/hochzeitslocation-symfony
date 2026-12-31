@@ -10,7 +10,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
- * A package request from the price page (#67). Only the system writes it, so nobody composes one.
+ * A package request from the price page or the entry flow (#67). Only the system writes it, so nobody composes one.
  */
 final class PackageRequestActivityType implements TimelineActivityType
 {
