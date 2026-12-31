@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 14
 - **Phase of the project:** third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) written and reviewed on 2026-12-31; no cycle started. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
-- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03. Landed: #93 (`b128e66`), #90 (`00390b62`). In review and landing: #89, #95, `fix-backup-restore`. Not started: #91, #94, #88, #92.
+- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03. Landed: #93 (`b128e66`), #90 (`00390b62`). In review and landing: #89, #95. In research: #91, #94. Not started: #88, #92. `fix-backup-restore` cancelled by the owner (D-049).
 
 ## Mechanics
 
@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #95 `invitations` | review + land | c95-review | B · 8002 | 12-31 13:1x | background session |
 | #91 `map-premium` | research | c91-research | C · 8003 | 12-31 16:22 | background session |
 | #89 `meta-description` | review + land | c89-review | D · 8004 | 12-31 13:1x | background session |
-| fix `fix-backup-restore` | review + land | fix-backup-restore-review | A · 8001 | 12-31 14:5x | must land before 01-01 05:00 (nightly run 04:17 UTC); never a plain dump as artifact (O-13) |
+| #94 `home-tile-photos` | research | c94-research | A · 8001 | 12-31 16:24 | background session |
 
 ## Next actions
 
@@ -46,11 +46,11 @@ Written by CTO-13 at its handover, 2026-12-31 about 16:25. Every phase runs as a
 
 1. Work on harness files in `.claude/worktrees/cto-harness` (detached at `origin/main`): commit there, `git push origin HEAD:main`, then `git -C <main checkout> pull --ff-only`. Push only when no landing runs (L-10); a dirty main checkout makes every `harness land` exit 8.
 2. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 200` in the background for each session on the board. If its report file already exists, `watch.sh` prints it at once.
-3. Three reviews are landing and do not know L-10: `c89-review`, `c95-review`, `fix-backup-restore-review`. Each may have to repeat its gates (35 minutes) because `main` moved; `harness land` gives up after three tries, then start a `-review-2` with "The review is written and Complete: do only the landing". **The backup fix comes first: on `main` before 05:00 on 2027-01-01.**
-4. After each landing: read the report, `stop.sh`, pull the main checkout, `docker compose -p <slug> down -v`, `harness lane close <slug>`, overview row to `✅ Done`, read the comment file and post it (`gh issue comment <n> --body-file …`), `ci.sh <sha>` in the background, refill the lane only when green. #89 closes GH-44 (`gh issue close 44`). #95 only comments on GH-38. The fix lane has no comment and no overview row.
+3. Two reviews are landing: `c89-review` (holds the landing turn, L-10) and `c95-review`. Each may have to repeat its gates (35 minutes) because `main` moved; `harness land` gives up after three tries, then start a `-review-2` with "The review is written and Complete: do only the landing".
+4. After each landing: read the report, `stop.sh`, pull the main checkout, `docker compose -p <slug> down -v`, `harness lane close <slug>`, overview row to `✅ Done`, read the comment file and post it (`gh issue comment <n> --body-file …`), `ci.sh <sha>` in the background, refill the lane only when green. #89 closes GH-44 (`gh issue close 44`). #95 only comments on GH-38.
 5. Lane C is free: wait for the green run of `00390b62` (`ci.sh 00390b62`), then open #91 `map-premium` (Research). Then #94 `home-tile-photos` (Research), #88 `badge-labels` (Plan), #92 `inquiry-prefill` (Plan). On 12-31 Sickyjackson's pull requests #52 to #54 changed the home page (new illustrations on the kind tiles, tile rows): tell #91 and #94 to read the page as it is now. #94: no real venues here, it lands without configured photos (O-14).
 6. #96 needs only #90 and may take a lane at once. #97 needs #89 and #90, #98 and #99 need #95: once those have landed they are the critical path and go before the small W0 cycles that have not started.
-7. After the nightly backup (04:17 UTC, GitHub often starts it hours later): `gh run list --workflow Backup --limit 1`. Expected without the owner's secret: the restore step is green and "Encrypt the dump" fails. If the restore step fails again, another Neon-only statement is behind it: a second fix lane. Never start that workflow, and never let a plain dump be uploaded (D-048, O-13).
+7. The nightly Backup workflow stays broken on the owner's word (D-049): no check, no fix, no reminder. A red "Backup" line in `harness status` is expected and is not CI.
 8. A session or branch that the board does not list (`regionen-hero`, `fix-pr-55-review-findings`, `brag-refresh`, …) belongs to the owner or a contributor: leave it alone. No harness session deploys (S31).
 
 ## Mentor updates waiting
