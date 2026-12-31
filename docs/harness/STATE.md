@@ -36,13 +36,14 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | fix `fix-video-cleanup` | implement, with a short plan | fix-video-cleanup-impl | A · 8001 | 2027-01-01 00:33 | background session; task in the lane's `.rpi-tracking/task.md` (D-067): reminder email, date and delete button in the files panel; then draft pull request, a fresh review, landing, comment `fix-video-cleanup-gh-38.md` on GH-38 |
-| fix `tile-pictures` | find out, then build what is left | fix-tile-pictures-impl | B · 8002 | 2027-01-01 00:33 | background session; task in the lane's `.rpi-tracking/task.md`: 58 pictures from the owner's download (kinds 12, settings 6, teasers 3, regions 37); same names as #52 to #55, other bytes; tell the owner the answer; land only if something changed |
 
 ## Next actions
 
 **Current, 2027-01-01 00:35 (the numbered list below is the finished third plan):** two small lanes on the owner's word, both background sessions, see the board. Arm `watch.sh <slug> <name> 195` for each and a watchdog. `review.sh` names its session `c<nn>-review`, so for a fix lane do its steps by hand: sync, push the branch, `gh pr create --draft`, `spawn.sh fix <slug> review fix-…-review "…"`, `watch.sh`; then `landafter.sh`. Report to the owner in plain words what each lane found or built; for `tile-pictures` the question is "new requirement, change request, or already done?". No deploy without the owner's word: the one of 00:15 is used up; ask when both have landed. The iTerm2 route of the Agent tool failed on 2027-01-01 (the pane opened, the start command never ran): start teammates with `spawn.sh`.
 
 Written by CTO-17 at its handover, 2026-12-31 22:27. Every phase runs as a background session, so all of them outlive the CTO; adopt them from the board. Helpers in the main checkout under `.rpi-tracking/cto/` (git-ignored; each explains itself in its first lines): `spawn.sh`, `watch.sh`, `hard.sh`, `stop.sh`, `initlane.sh`, `ci.sh`, `prland.sh`, `fails.sh`, `review.sh` (sync, draft pull request, review session and its watcher in one), `landafter.sh` (merges `main` into a reviewed lane, optionally after another pull request, then lands it and waits for the `main` run).
+
+`tile-pictures` is closed (2027-01-01 00:38): all 58 pictures are already on the site (#52 to #55), nothing changed, nothing landed. The findings and a proposed comment for GH-24 (`tile-pictures-gh-24.md`: photos or illustrations on the kind tiles, a picture for «Besonderes») are in the archived tracking files of the main checkout; post the comment only on the owner's word.
 
 1. Work on harness files in `.claude/worktrees/cto-harness` (detached at `origin/main`): commit there, `git fetch`, `git rebase origin/main`, `git push origin HEAD:main`. Run `cd` into that worktree once at the start and into no other.
 2. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 195` in the background for each session on the board. If its report file already exists, it is printed at once. After "OVER LIMIT" run `hard.sh <slug> <name>`.
