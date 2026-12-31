@@ -5,8 +5,8 @@
 Run, in this order, and fix until each passes:
 
 1. `make cs-fix` — rewrites style (strict types, imports, snake_case test names).
-2. `make lint` — `cs-check` + PHPStan level 8 with the phpat architecture rules. This is exactly what CI runs.
-3. `make test` — all four suites against a freshly migrated `app_test`.
+2. `make lint` — `cs-check` + PHPStan level 8 with the phpat architecture rules, plus the translation and admin UI linters. CI runs the same target.
+3. The tests your change touches (`CLAUDE.md` § Testing has the commands). The gate is the CI of the pull request, which runs all suites in parallel; do not run the whole suite locally first.
 
 ## PHPStan
 

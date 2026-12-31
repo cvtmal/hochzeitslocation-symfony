@@ -10,8 +10,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Where media lives (S9): originals under MEDIA_ROOT (`app.media_root`), generated variants
- * and published PDFs under `app.media_public_dir` (public/media; var/test-media/public in
- * test), served by nginx as `/media/<venue-number>/…`.
+ * and published PDFs under `app.media_public_dir` (public/media; in test
+ * test-media/public in the cache directory), served by nginx as `/media/<venue-number>/…`.
  */
 final class MediaPaths
 {
