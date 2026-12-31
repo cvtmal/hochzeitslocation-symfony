@@ -48,4 +48,5 @@ None.
 - `make validate-html`: no errors on `/locations`, `/admin/locations`, `/admin/locations/15`.
 - `make lighthouse URL=/locations`: performance 96, accessibility 100, best practices 100, SEO 69. The only failed SEO audit is `is-crawlable`, on the dev stack.
 - Seen in headless Chrome at 390 and 1440 px (the browser extension was not connected): `/locations`, the profiles of Landgut Erlenhof and Gasthof Kirschgarten.
-- Back-office list and record of no. 15: «Experten-Tipp» read in the served HTML, not looked at. Pending for a human: a look at these two screens.
+- Back-office list and record of no. 15, seen by the review in headless Chrome at 1440 px: «Experten-Tipp» in both. At 390 px the first screen of the captured pages holds only the menu, so the pill was not looked at there.
+- Review: `make lint`, the 7 classes (141 tests), Vitest (536 tests), the badge widths and the R-53 table run again with the same results.
