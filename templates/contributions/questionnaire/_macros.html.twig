@@ -8,8 +8,11 @@
 
 {% macro error(field) %}{% if field.vars.errors|length > 0 %}<p class="inquiry-form__error" id="{{ field.vars.id }}_error">{{ icon('info', {class: 'icon--sm'}) }}<span>{% for error in field.vars.errors %}{{ error.message }}{% if not loop.last %} {% endif %}{% endfor %}</span></p>{% endif %}{% endmacro %}
 
-{#- One field with everything around it. `label` replaces the field's own, for a row of a list. -#}
-{% macro input(field, label = null) %}
+{#-
+    One field with everything around it. `label` replaces the field's own, for a row of a list. `uploads` is what a
+    field for files shows below it: {files: list of ReadModel\FileDetail, token}.
+-#}
+{% macro input(field, label = null, uploads = {}) %}
     {%- import _self as questionnaire -%}
     {%- set prefixes = field.vars.block_prefixes -%}
     {%- set half = label is null and field.vars.attr.list is not defined and 'text' in prefixes and 'textarea' not in prefixes -%}
@@ -32,6 +35,20 @@
             </div>
             {{ questionnaire.error(field) }}
         </fieldset>
+    {% elseif 'file' in prefixes %}
+        <div class="questionnaire__field questionnaire__upload" id="dateien">
+            <label class="inquiry-form__label" for="{{ field.vars.id }}">{{ questionnaire.label(field) }}</label>
+            {{ questionnaire.help(field) }}
+            <div class="questionnaire__pick">
+                {{ form_widget(field, {attr: attr|merge({class: 'inquiry-form__control'})}) }}
+                {{ include('components/_button.html.twig', {label: 'questionnaire.upload.button'|trans({}, 'contributions'), type: 'submit', variant: 'outline', attributes: {name: field.parent.vars.full_name ~ '[upload]', value: '1', formnovalidate: 'formnovalidate'}}, with_context = false) }}
+            </div>
+            <noscript><p class="questionnaire__help">{{ 'questionnaire.upload.no_script'|trans({}, 'contributions') }}</p></noscript>
+            {{ questionnaire.error(field) }}
+            <div data-uploads>
+                {{ include('contributions/questionnaire/_files.html.twig', {files: uploads.files, token: uploads.token, name: field.parent.vars.full_name ~ '[remove]'}, with_context = false) }}
+            </div>
+        </div>
     {% else %}
         <div class="questionnaire__field questionnaire__field--{{ field.vars.name }}{% if half %} questionnaire__field--half{% endif %}">
             <label class="inquiry-form__label" for="{{ field.vars.id }}">{{ questionnaire.label(field, label) }}</label>
