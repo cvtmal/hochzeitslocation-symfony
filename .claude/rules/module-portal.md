@@ -48,7 +48,7 @@ Location managers' accounts, their access to venues, `/konto`, the staff screens
 
 #### Limiters
 
-- `portal_register` (register and forgot, 5/h), `portal_package_request` and `portal_partner_submit` (5/h each) are keyed by `ClientIpKey`, never the raw IP; the Paket screen of the entry flow uses `portal_package_request` with the manager id. They count only valid forms; honeypot hits cost nothing. Over the limit: 429 with `Retry-After`.
+- `portal_register` (register and forgot, 5/h), `portal_package_request` and `portal_partner_submit` (5/h each) are keyed by `ClientIpKey`, never the raw IP; the Paket screen of the entry flow uses `portal_package_request` with the manager id. They count only valid forms; honeypot hits cost nothing. Over the limit: 429 with `Retry-After` (the Paket screen without the header).
 - `portal_upload`: 60/h per manager id, every attempt counts, consumed before the file is checked, in the API, in the `<noscript>` form of the entry flow and for the hosts' photo on its contact screen. It answers 422 on `file`, not 429, because the island shows a text only for a 422. Staff are not limited.
 - A new limiter gets its own pool and a row in `RateLimiterLockTest`; a public one is also cleared in `PublicRouteFixtures`. By hand: `make sf c="cache:pool:clear cache.portal_register"`.
 
@@ -59,7 +59,7 @@ Location managers' accounts, their access to venues, `/konto`, the staff screens
 - `RequestVenueAccessHandler` returns the venue's name only when it wrote the row, so parallel clicks send staff one notice.
 - Staff add managers on the venue page's `VenueManagersPanel` (`VenueManagersController`): an unknown address needs both names and gets `InviteLocationManager`; a deactivated account is refused, there and on "Annehmen" in the queue; an open invitation is sent again without a command.
 - Removing a manager before the invitation is accepted leaves the account and its link alive; deactivate the account to kill the link.
-- `/konto` sends a manager with no access row at all, pending included, to `portal_locations_new`.
+- `/konto` sends a manager with no entry draft and no access row at all, pending included, to `portal_entry_start`.
 - Accepted, no fix wanted: photo `alt` and `remove` take a room photo's id of the manager's own location; a venue deleted in mid-request is a 500.
 
 #### Mail and events
@@ -73,7 +73,7 @@ Location managers' accounts, their access to venues, `/konto`, the staff screens
 
 - One form, one save (`portal_location_save`, `LocationFormSaver`): only touched cards are judged and saved. One invalid touched card stops everything. Otherwise cards save in `LocationCard` case order up to the first refusal; saved ones stay saved (no outer transaction, D3).
 - A failed save re-renders with 422 (409 when stale). The bound cards get the fresh stale token only when this request already saved a card, so a real conflict stays one.
-- `LocationCard` deliberately has no `basics`, `google` or `package`: name, slug, Google place ID, package and award stay with staff. The capacity card asks all four numbers (minimum, ideal from and to, maximum). `allow_extra_fields` stays off, so a crafted field is a 422. Address, Regions and Texts get `staff: false`; a staff-locked primary region and the stored meta description (no field here since #89) survive.
+- `LocationCard` deliberately has no `basics`, `google` or `package`: name, slug, Google place ID, package and award stay with staff; the entry flow can change the name while the location is not online. The capacity card asks all four numbers (minimum, ideal from and to, maximum). `allow_extra_fields` stays off, so a crafted field is a 422. Address, Regions and Texts get `staff: false`; a staff-locked primary region and the stored meta description (no field here since #89) survive.
 - All other cards reuse Cms's form, data class and template: a change there changes `/konto` (`### Cms`). Saves go through `Cms\Form\VenueCardSaver`, uploads through `Cms\VenuePhotoUpload` with `roomsAllowed: false`, towns through `Cms\TownOptions`.
 - «Hinweis ans Team» (`LocationCard`, `team_note`) exists only here: the back office shows the text on the venue and in `/admin/pruefung`, without a field.
 - The hosts' photo is saved by its own two routes (`…/gastgeber-foto`, `…/entfernen`), not by the form's one save.
@@ -94,7 +94,7 @@ Location managers' accounts, their access to venues, `/konto`, the staff screens
 - `portal_entry` is the only resume link. With `portal_submissions.current_screen` NULL a draft goes to its first screen without a value, any other location to the Übersicht; a published one leaves the flow.
 - `EntrySummary` answers both what the Übersicht lists and where a draft resumes. A new `VenueEdit::MISSING_*` code needs a row there (`EntrySummaryTest`).
 - Contact screen: fields and hosts' photo are one form. The fields are saved first, because saving the photo changes the stale token they carry.
-- Paket never changes the location's package. A paid choice sends the notice and `PackageRequested` once and is remembered in `portal_submissions.requested_package`; a claimed location has no row and gets none, so there only the limiter stops a repeat.
+- Paket never changes the location's package. A paid choice sends the notice and `PackageRequested` once and is remembered in `portal_submissions.requested_package` until staff accept the location; a claimed location has no row and gets none, so there only the limiter stops a repeat.
 - The buttons stand outside the form with `form="entry-form"`, and the first one in the document is hidden and nameless: Enter presses a form's first submit button, so without it Enter would mean «Speichern & beenden». Keep it first.
 - Fotos is an empty form plus the photo island in `after_form`, which saves each photo at once. Only the upload without JavaScript branches in `EntryController::screen()`, before the screen's own form: Symfony puts the error for a body above `post_max_size` on the first form asked.
 - Everything works without a script; tiles are radios. The layout is a document of its own (`templates/portal/entry/_layout.html.twig`, `assets/styles/admin/_entry.scss`), not `portal/base.html.twig`.
