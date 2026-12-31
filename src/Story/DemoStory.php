@@ -16,6 +16,7 @@ use App\Factory\VenueTranslationFactory;
 use App\Geo\Entity\Town;
 use App\Geo\Repository\TownRepository;
 use App\Geo\ValueObject\Canton;
+use App\Shared\Uid\EntityId;
 use App\Venues\Entity\Room;
 use App\Venues\Entity\TaxonomyTerm;
 use App\Venues\Entity\Venue;
@@ -28,6 +29,7 @@ use App\Venues\Repository\TaxonomyTermRepository;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Catering;
+use App\Venues\ValueObject\ContactSalutation;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\PartnerCategory;
 use App\Venues\ValueObject\PartyAllowed;
@@ -97,6 +99,9 @@ use function Zenstruck\Foundry\Persistence\save;
  *   wedding-facts venue has exactly one usage.
  * - Own FAQ entries (#83 follow-up): the first Standard venue among the wedding-facts venues has the two
  *   questions of FAQ_ENTRIES, shown after its generated questions. No draw.
+ * - Contact extras (#96): index-based, no draw. A salutation on some venues with a contact person, a note to
+ *   the team, a free kind on some of the `special` venues, further languages on some wedding-facts venues, and
+ *   the hosts' photo on every fifth venue, in every package. Venue 35 (alpstube-buchenrain) has all five.
  *
  * Names come from the word lists below and texts from faker; nothing is taken from
  * eventlokale.
@@ -190,6 +195,10 @@ final class DemoStory extends Story
     private const NO_PLACE = 55;
     private const REGION_TEXT = 'Schweizweit';
 
+    private const CUSTOM_KINDS = ['Alphütte mit Melkstube', 'Ehemalige Seilbahnstation'];
+    private const LANGUAGES_OTHER = 'Spanisch und Portugiesisch';
+    private const TEAM_NOTE = "Bitte ruft vor 10 Uhr an, danach sind wir in der Küche.\nDie neuen Fotos vom Saal folgen im Frühling.";
+
     public function __construct(
         private readonly VenueRepository $venues,
         private readonly TaxonomyTermRepository $terms,
@@ -248,6 +257,41 @@ final class DemoStory extends Story
         flush_after(fn () => $this->createAusstattung($created, $terms));
         flush_after(fn () => $this->createFormCleanup($created, $terms['amenity'], $amenities));
         flush_after(fn () => $this->createFaqEntries($created));
+        flush_after(fn () => $this->createContactExtras($created));
+    }
+
+    /**
+     * The #96 fields (see the class docblock). After createMedia(), whose resetVenue() would delete the files of
+     * the hosts' photo.
+     *
+     * @param array<int, array{string, Venue, list<Room>, list<VenueDocument>, VenueTranslation}> $created by index
+     */
+    private function createContactExtras(array $created): void
+    {
+        foreach ($created as $i => [, $venue, , , $translation]) {
+            if (null !== $venue->contactPerson()) {
+                $venue->changeContactSalutation(match ($i % 4) {
+                    1 => ContactSalutation::Mr,
+                    2 => ContactSalutation::Ms,
+                    default => null,
+                });
+            }
+            if (4 === $i % 6) {
+                $venue->changeTeamNote(self::TEAM_NOTE);
+            }
+            if (VenueKind::Special === $venue->mainKind() && 2 === $i % 4) {
+                $translation->changeCustomKind(self::CUSTOM_KINDS[intdiv($i, 4) % \count(self::CUSTOM_KINDS)]);
+            }
+            if (2 === $i % 8) {
+                $translation->changeLanguagesOther(self::LANGUAGES_OTHER);
+            }
+            if (4 === $i % 5) {
+                [$image, $directory] = $this->media->hosts();
+                $photoId = EntityId::generate();
+                $venue->changeHostsPhoto($photoId, $image, DemoMedia::HOSTS_ORIGINAL);
+                $this->media->publishPhoto($image, $directory, $venue->number(), $photoId);
+            }
+        }
     }
 
     /**

@@ -22,17 +22,22 @@ use Symfony\Component\String\Slugger\AsciiSlugger;
  * - Their variants are rendered once per original into `var/demo-media/<key>/` (key: the
  *   generator's fingerprint and the original's hash, shared by dev and test) and copied per
  *   photo id. The first, cold run renders all 30 (about 10–15 s); later runs only copy.
+ * - One more original, `demo/hosts.jpg`, for the hosts' photo (#96): two drawn silhouettes, no real person. Its
+ *   variants are cached like the others.
  * - Documents are minimal one-page PDFs written to `MEDIA_ROOT/<path>`.
  */
 final class DemoMedia
 {
     public const int ORIGINALS = 30;
+    public const string HOSTS_ORIGINAL = 'demo/hosts.jpg';
 
     /** [width ratio, height ratio], cycled by original number; 3:2 is the most common. */
     private const array RATIOS = [[3, 2], [4, 3], [3, 2], [16, 9], [3, 2], [2, 3], [3, 2], [1, 1]];
 
     /** @var array<int, array{GeneratedImage, string}> variants() per original, for this process */
     private array $loaded = [];
+    /** @var array{GeneratedImage, string}|null */
+    private ?array $loadedHosts = null;
 
     public function __construct(
         private readonly ImageVariantGenerator $generator,
@@ -59,6 +64,7 @@ final class DemoMedia
         for ($number = 1; $number <= self::ORIGINALS; ++$number) {
             $this->variants($number);
         }
+        $this->hosts();
     }
 
     /**
@@ -70,17 +76,24 @@ final class DemoMedia
      */
     public function variants(int $number): array
     {
-        return $this->loaded[$number] ??= $this->load($number);
+        return $this->loaded[$number] ??= $this->load($this->ensureOriginal($number));
     }
 
     /**
-     * @param int<1, 30> $number
+     * The variants of the hosts' picture, as variants().
      *
      * @return array{GeneratedImage, string}
      */
-    private function load(int $number): array
+    public function hosts(): array
     {
-        $original = $this->ensureOriginal($number);
+        return $this->loadedHosts ??= $this->load($this->ensureHostsOriginal());
+    }
+
+    /**
+     * @return array{GeneratedImage, string}
+     */
+    private function load(string $original): array
+    {
         $directory = \sprintf('%s/%s', $this->cacheDirectory, sha1($this->generator->fingerprint().(string) sha1_file($original)));
         $manifest = $directory.'/image.json';
 
@@ -196,11 +209,39 @@ final class DemoMedia
         imagealphablending($image, true);
         imagecopyresampled($image, $glyph, intdiv($width - $letterWidth, 2), intdiv($height - $letterHeight, 2), 0, 0, $letterWidth, $letterHeight, 9, 15);
 
+        self::writeJpeg($image, $file);
+
+        return $file;
+    }
+
+    /**
+     * Two people side by side as plain shapes (shoulders, head), in the middle of a landscape picture.
+     */
+    private function ensureHostsOriginal(): string
+    {
+        $file = $this->paths->original(self::HOSTS_ORIGINAL);
+        if (is_file($file)) {
+            return $file;
+        }
+
+        $image = imagecreatetruecolor(1200, 900);
+        self::gradient($image, self::hsl(28, 0.35, 0.72), self::hsl(12, 0.40, 0.88));
+        foreach ([[470, 390, [92, 74, 66]], [730, 350, [58, 72, 78]]] as [$x, $headY, [$red, $green, $blue]]) {
+            $color = (int) imagecolorallocate($image, $red, $green, $blue);
+            imagefilledellipse($image, $x, $headY + 420, 340, 560, $color);
+            imagefilledellipse($image, $x, $headY, 190, 230, $color);
+        }
+
+        self::writeJpeg($image, $file);
+
+        return $file;
+    }
+
+    private static function writeJpeg(\GdImage $image, string $file): void
+    {
         self::ensureDirectory(\dirname($file));
         imagejpeg($image, $file.'.tmp', 90);
         rename($file.'.tmp', $file);
-
-        return $file;
     }
 
     /**
