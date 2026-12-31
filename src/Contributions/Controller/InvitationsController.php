@@ -21,6 +21,7 @@ use App\Contributions\ReadModel\SubmissionQuery;
 use App\Contributions\ValueObject\ContributionsFlash;
 use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\InvitationState;
+use App\Shared\Security\ContentSecurityPolicy;
 use App\Shared\Translation\LocalizedRoutes;
 use App\Shared\Uid\EntityId;
 use Psr\Clock\ClockInterface;
@@ -85,7 +86,7 @@ final class InvitationsController extends AbstractController
         return $this->redirectToRoute('admin_invitations_show', ['id' => $id], Response::HTTP_SEE_OTHER);
     }
 
-    #[Route('/{id}', name: 'admin_invitations_show', requirements: ['id' => Requirement::UUID], methods: ['GET'])]
+    #[Route('/{id}', name: 'admin_invitations_show', requirements: ['id' => Requirement::UUID], defaults: [ContentSecurityPolicy::ROUTE_ATTRIBUTE => ContentSecurityPolicy::UPLOADED_VIDEOS], methods: ['GET'])]
     public function show(string $id, SubmissionQuery $submissions, FileQuery $files, Questionnaires $questionnaires): Response
     {
         $invitation = $this->invitations->byId($id, $this->clock->now()) ?? throw $this->createNotFoundException();

@@ -42,6 +42,13 @@ class StoredFile
     #[ORM\Column(type: Types::STRING, length: 50)]
     private string $mimeType;
 
+    /** Smaller than `size` while a video is still arriving. */
+    #[ORM\Column(type: Types::BIGINT)]
+    private int $bytesReceived;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $completedAt;
+
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $deletedAt = null;
 
@@ -51,7 +58,7 @@ class StoredFile
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTimeImmutable $updatedAt;
 
-    private function __construct(string $id, Invitation $invitation, FileKind $kind, string $originalName, string $storedName, int $size, string $mimeType, \DateTimeImmutable $at)
+    private function __construct(string $id, Invitation $invitation, FileKind $kind, string $originalName, string $storedName, int $size, string $mimeType, int $bytesReceived, \DateTimeImmutable $at)
     {
         $this->id = $id;
         $this->invitation = $invitation;
@@ -60,17 +67,56 @@ class StoredFile
         $this->storedName = $storedName;
         $this->size = $size;
         $this->mimeType = $mimeType;
+        $this->bytesReceived = $bytesReceived;
+        $this->completedAt = $bytesReceived === $size ? $at : null;
         $this->createdAt = $at;
         $this->updatedAt = $at;
     }
 
     /**
-     * @param string $id           from EntityId::generate()
-     * @param string $originalName too long a name loses its beginning, so that it keeps its extension
+     * A file that arrived in one request.
+     *
+     * @param string $id from EntityId::generate()
      */
     public static function create(string $id, Invitation $invitation, FileKind $kind, string $originalName, string $storedName, int $size, string $mimeType, \DateTimeImmutable $at): self
     {
-        return new self($id, $invitation, $kind, mb_substr($originalName, -self::MAX_NAME), $storedName, $size, $mimeType, $at);
+        return new self($id, $invitation, $kind, self::shortName($originalName), $storedName, $size, $mimeType, $size, $at);
+    }
+
+    /**
+     * A video before its first byte (#105). Its type is unknown until the first piece, see `identify()`.
+     *
+     * @param string $id from EntityId::generate()
+     */
+    public static function announceVideo(string $id, Invitation $invitation, string $originalName, int $size, \DateTimeImmutable $at): self
+    {
+        return new self($id, $invitation, FileKind::Video, self::shortName($originalName), $id.'.part', $size, 'application/octet-stream', 0, $at);
+    }
+
+    /**
+     * The name as it is stored: too long a name loses its beginning, so that it keeps its extension.
+     */
+    public static function shortName(string $name): string
+    {
+        return mb_substr($name, -self::MAX_NAME);
+    }
+
+    public function identify(string $mimeType, string $storedName): void
+    {
+        $this->mimeType = $mimeType;
+        $this->storedName = $storedName;
+    }
+
+    /**
+     * @param int $bytesReceived all bytes so far, not those of the last piece
+     */
+    public function receive(int $bytesReceived, \DateTimeImmutable $at): void
+    {
+        $this->bytesReceived = $bytesReceived;
+        $this->updatedAt = $at;
+        if ($bytesReceived === $this->size) {
+            $this->completedAt = $at;
+        }
     }
 
     public function id(): string
@@ -106,6 +152,16 @@ class StoredFile
     public function mimeType(): string
     {
         return $this->mimeType;
+    }
+
+    public function bytesReceived(): int
+    {
+        return $this->bytesReceived;
+    }
+
+    public function completedAt(): ?\DateTimeImmutable
+    {
+        return $this->completedAt;
     }
 
     public function deletedAt(): ?\DateTimeImmutable

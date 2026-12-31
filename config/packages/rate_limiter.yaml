@@ -18,6 +18,8 @@
 # takes nothing from register and forgot.
 # `portal_partner_submit` (#84) guards POST /backlink/einreichen, the partner form of the badge page: 5 per hour
 # per client IP, consumed only after the form is valid. Its own budget, like #67's.
+# `contribution_upload` (#105) guards POST /einladung/{token}/videos and /videos/{file}: 3000 per hour per invitation id,
+# a UUID, so it needs no ClientIpKey. 12 GB are about 1,430 pieces, and every interruption announces the video again.
 framework:
     rate_limiter:
         phone_reveal:
@@ -60,6 +62,11 @@ framework:
             limit: 120
             interval: '1 hour'
             cache_pool: cache.contribution_save
+        contribution_upload:
+            policy: sliding_window
+            limit: 3000
+            interval: '1 hour'
+            cache_pool: cache.contribution_upload
     cache:
         pools:
             cache.phone_reveal:
@@ -77,6 +84,8 @@ framework:
             cache.portal_partner_submit:
                 adapter: cache.app
             cache.contribution_save:
+                adapter: cache.app
+            cache.contribution_upload:
                 adapter: cache.app
 
 # Tests clear the pools in setUp(): an array adapter would not work there, because the test client

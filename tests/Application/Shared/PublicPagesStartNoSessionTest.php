@@ -6,6 +6,7 @@ namespace App\Tests\Application\Shared;
 
 use App\Tests\Support\Admin\AdminSession;
 use App\Tests\Support\Contributions\QuestionnaireFields;
+use App\Tests\Support\Contributions\QuestionnaireFiles;
 use App\Tests\Support\Http\PublicRouteFixtures;
 use App\Tests\Support\Inquiries\InquiryFormFields;
 use App\Tests\Support\Portal\PackageRequestFields;
@@ -13,6 +14,7 @@ use App\Tests\Support\Venues\DetailVenues;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\Routing\Route;
@@ -45,7 +47,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     private const COOKIE_ROUTES = ['merkliste', 'merkliste_toggle', 'merkliste_sync'];
 
     /** The routes outside the shared cache. Every other 2xx/3xx GET is `public` with an `s-maxage`. */
-    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'inquiry_batch_submit', 'portal_offer_request', 'portal_backlink_submit', 'health', '_stats_collect', 'invitation', 'invitation_step', 'invitation_file', 'invitation_thanks', 'invitation_fallback'];
+    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'inquiry_batch_submit', 'portal_offer_request', 'portal_backlink_submit', 'health', '_stats_collect', 'invitation', 'invitation_step', 'invitation_file', 'invitation_video', 'invitation_video_piece', 'invitation_thanks', 'invitation_fallback'];
 
     public function test_no_public_page_starts_a_session_or_sets_a_cookie(): void
     {
@@ -71,6 +73,8 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
             'invitation' => [['token' => $data['invitation']]],
             'invitation_step' => [['token' => $data['invitation'], 'step' => 1]],
             'invitation_file' => [['token' => $data['invitation'], 'file' => $data['file'], 'variant' => 'original']],
+            'invitation_video' => [['token' => $data['invitation']]],
+            'invitation_video_piece' => [['token' => $data['invitation'], 'file' => $data['video']]],
             'invitation_thanks' => [['token' => $data['invitation']]],
             'invitation_fallback' => [['token' => $data['invitation'], 'rest' => 'x']],
             // #66: v1's landing paths: a canton, a kind without a page, a town of the dataset.
@@ -123,7 +127,17 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     private function walk(string $route, string $method, string $url, array $posted, int $number): void
     {
         $label = $method.' '.$url;
-        $this->client->request($method, $url, 'POST' === $method ? self::posted($route, $posted, $number) : [], [], ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        $files = [];
+        if ('invitation_video_piece' === $route) {
+            $path = tempnam(sys_get_temp_dir(), 'piece-');
+            self::assertIsString($path);
+            file_put_contents($path, QuestionnaireFiles::mp4());
+            $files = ['piece' => new UploadedFile($path, 'blob', null, null, true)];
+        }
+        $this->client->request($method, $url, 'POST' === $method ? self::posted($route, $posted, $number) : [], $files, ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        if (isset($path)) {
+            unlink($path);
+        }
         $response = $this->client->getResponse();
         $request = $this->client->getRequest();
 
@@ -163,6 +177,8 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
         return match ($route) {
             'inquiry_batch_submit' => $inquiryBody + ['nr' => [(string) $number]],
             'invitation_step' => QuestionnaireFields::step(1),
+            'invitation_video' => ['name' => 'Fest.mp4', 'size' => '1000'],
+            'invitation_video_piece' => ['offset' => '0'],
             'portal_offer_request' => ['_token' => 'csrf-token'] + PackageRequestFields::valid(),
             'portal_backlink_submit' => ['partner_submission' => ['website' => 'https://spam.example', '_token' => 'csrf-token']],
             default => $inquiryBody,

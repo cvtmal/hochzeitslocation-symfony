@@ -6,6 +6,7 @@ namespace App\Tests\Application\Contributions;
 
 use App\Admin\ValueObject\AdminRole;
 use App\Contributions\Entity\Invitation;
+use App\Contributions\FileStore;
 use App\Factory\InvitationFactory;
 use App\Factory\QuestionnaireSubmissionFactory;
 use App\Factory\StoredFileFactory;
@@ -17,7 +18,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Who gets an uploaded file, and how (#102, R-93, S30).
+ * Who gets an uploaded file, and how (#102, #105, R-93, S30).
  */
 final class InvitationFilesTest extends WebTestCase
 {
@@ -134,6 +135,63 @@ final class InvitationFilesTest extends WebTestCase
         $this->client->request('GET', self::staff($invitation, $file, 'original'));
 
         self::assertResponseRedirects('/admin/login');
+    }
+
+    public function test_a_video_answers_a_range_for_the_person_and_for_staff(): void
+    {
+        $invitation = InvitationFactory::new()->started()->create();
+        $bytes = QuestionnaireFiles::mp4().implode('', range('a', 'z'));
+        $size = \strlen($bytes);
+        $video = $this->video($invitation, 'Fest Trailer.mp4', $bytes, $size);
+        $this->logInAs(AdminRole::Editor);
+
+        foreach ([self::holder($invitation, $video, 'original'), self::staff($invitation, $video, 'original')] as $url) {
+            $this->client->request('GET', $url, server: ['HTTP_RANGE' => 'bytes=10-19']);
+            self::assertResponseStatusCodeSame(206, $url);
+            self::assertResponseHeaderSame('Content-Range', 'bytes 10-19/'.$size);
+            self::assertSame(substr($bytes, 10, 10), $this->client->getInternalResponse()->getContent());
+
+            $this->client->request('GET', $url);
+            self::assertResponseStatusCodeSame(200, $url);
+            self::assertResponseHeaderSame('Accept-Ranges', 'bytes');
+            self::assertResponseHeaderSame('Content-Type', 'video/mp4');
+            self::assertStringStartsWith('inline;', $this->disposition());
+            self::assertSame($bytes, $this->client->getInternalResponse()->getContent());
+            $this->assertPrivate();
+        }
+
+        $this->client->request('GET', self::staff($invitation, $video, 'herunterladen'));
+        self::assertResponseIsSuccessful();
+        self::assertSame("attachment; filename=video-{$video}.mp4; filename*=utf-8''Fest%20Trailer.mp4", $this->disposition());
+    }
+
+    public function test_an_unfinished_video_answers_404(): void
+    {
+        $invitation = InvitationFactory::new()->started()->create();
+        $video = $this->video($invitation, 'Fest.mp4', QuestionnaireFiles::mp4(), 1000);
+        $this->logInAs(AdminRole::Editor);
+
+        foreach ([self::holder($invitation, $video, 'original'), self::staff($invitation, $video, 'original'), self::staff($invitation, $video, 'herunterladen')] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseStatusCodeSame(404, $url);
+        }
+    }
+
+    /**
+     * @param string $bytes the first piece; the video is complete when it has `$size` bytes
+     */
+    private function video(Invitation $invitation, string $name, string $bytes, int $size): string
+    {
+        $video = StoredFileFactory::new()->video($size, \strlen($bytes))->create(['invitation' => $invitation, 'originalName' => $name]);
+        $store = self::getContainer()->get(FileStore::class);
+        self::assertInstanceOf(FileStore::class, $store);
+        $piece = tempnam(sys_get_temp_dir(), 'piece-');
+        self::assertIsString($piece);
+        file_put_contents($piece, $bytes);
+        $store->append($invitation->id(), $video->storedName(), 0, $piece, $size);
+        unlink($piece);
+
+        return $video->id();
     }
 
     private function store(Invitation $invitation, string $name, string $bytes, string $mimeType = 'image/jpeg'): string

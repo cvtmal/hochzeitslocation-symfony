@@ -3299,12 +3299,21 @@ Each of the 13 kind tiles of the home page can show a venue photo instead of its
 
 **Undo.** Delete the line; without any line left, write `home.tile_photos: {}`.
 
-## Questionnaire files (#102)
+## Questionnaire files (#102, #105)
 
-People with an invitation upload photos and an author photo in their questionnaire.
+People with an invitation upload photos, videos and an author photo in their questionnaire.
 
 - **Where the files lie.** `var/contributions/<invitation id>/` in the app directory, never below `public/`. The names are ids: `<file id>.<ext>` is the file as it was sent, `<file id>.preview.jpg` a small preview. The original name is in the table `contribution_files`. A deploy leaves `var/` alone, so the files stay. The website serves them only below the person's link and in the back office.
-- **To view or download them** open the invitation in `/admin/einladungen`, panel «Dateien». A HEIC photo has no preview there; download it.
-- **How much space.** At most 30 photos of 10 MB and one author photo of 10 MB, so about 310 MB for one invitation, plus the previews. All files of one invitation together never exceed 12 GB.
+- **To view or download them** open the invitation in `/admin/einladungen`, panel «Dateien». A HEIC photo has no preview there; download it. A video plays in the panel; the browser may not know the format of a MOV file, then download it.
+- **«unvollständig»** at a video means that its upload has stopped or is still running. The person opens the same link, chooses the same file again, and the upload goes on where it stopped. Nobody can open such a video before that.
+- **How much space.** At most 30 photos of 10 MB, one author photo of 10 MB and 10 videos of 2 GB, but never more than 12 GB for one invitation, plus the small previews. An unfinished video counts with its full size.
 - **Before you invite many people**, read the free disk: run `sh bin/deploy check` in the app directory. It prints the free space of the server's volume, **not the quota of the hosting account**. The quota and what is used of it are in the Hostpoint control panel.
-- **To free space**, delete invitations that are no longer needed in `/admin/einladungen`. This deletes their answers and files at once and cannot be undone. Download the photos first if a report still needs them.
+- **To free space**, delete invitations that are no longer needed in `/admin/einladungen`. This deletes their answers and files at once and cannot be undone. Download the photos and videos first if a report still needs them.
+- **To find unfinished videos**, run this query. It only reads. `updated_at` is the time of the last piece.
+
+  ```sql
+  SELECT i.name, f.original_name, f.bytes_received / 1000000 AS mb_here, f.size / 1000000 AS mb_total, f.updated_at
+  FROM contribution_files f JOIN contribution_invitations i ON i.id = f.invitation_id
+  WHERE f.completed_at IS NULL
+  ORDER BY f.updated_at;
+  ```

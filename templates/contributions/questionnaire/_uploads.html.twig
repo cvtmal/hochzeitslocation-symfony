@@ -1,9 +1,32 @@
-{# Step 6: photos, ten links, the last seven folded away, and the name for the credit. Variables: form, files, token. #}
+{#
+    The step with the files: photos, videos, ten links, the last seven folded away, and the name for the credit. Variables: form, files,
+    videos, token. Videos go through questionnaire-videos.js alone (#105): their input has no name, so the form never
+    carries one, and without a script it stays hidden.
+#}
 {% import 'contributions/questionnaire/_macros.html.twig' as questionnaire %}
 {% set more_open = false %}
 {% for index in 3..9 %}{% if form.links[index].vars.value or form.links[index].vars.errors|length > 0 %}{% set more_open = true %}{% endif %}{% endfor %}
 <div class="questionnaire__fields">
     {{ questionnaire.input(form.photos, uploads = {files: files, token: token}) }}
+    <div class="questionnaire__field questionnaire__upload" id="videos"
+        data-url="{{ path('invitation_video', {token: token}) }}"
+        data-piece-bytes="8388608"
+        data-progress="{{ 'questionnaire.video.progress'|trans({number: '%number%', total: '%total%'}, 'contributions') }}"
+        data-done="{{ 'questionnaire.video.done'|trans({}, 'contributions') }}"
+        data-retry="{{ 'questionnaire.video.retry'|trans({}, 'contributions') }}"
+        data-interrupted="{{ 'questionnaire.video.interrupted'|trans({}, 'contributions') }}">
+        <p class="inquiry-form__label" id="videos_label">{{ 'questionnaire.video.label'|trans({}, 'contributions') }}</p>
+        <p class="questionnaire__help" id="videos_help">{{ 'questionnaire.video.help'|trans({}, 'contributions') }}</p>
+        <div class="questionnaire__pick" hidden>
+            <input class="inquiry-form__control" id="videos_input" type="file" multiple accept="video/*" aria-labelledby="videos_label" aria-describedby="videos_help">
+        </div>
+        <noscript><p class="questionnaire__help">{{ 'questionnaire.video.no_script'|trans({}, 'contributions') }}</p></noscript>
+        <div class="questionnaire__bars" data-video-bars></div>
+        <div class="questionnaire__status" data-video-status role="status"></div>
+        <div data-video-list>
+            {{ include('contributions/questionnaire/_files.html.twig', {files: videos, token: token, name: form.vars.full_name ~ '[remove]'}, with_context = false) }}
+        </div>
+    </div>
     <fieldset class="questionnaire__field offer-request__packages"{% if form.links.vars.help %} aria-describedby="{{ form.links.vars.id }}_help"{% endif %}>
         <legend class="inquiry-form__label">{{ questionnaire.label(form.links) }}</legend>
         {{ questionnaire.help(form.links) }}

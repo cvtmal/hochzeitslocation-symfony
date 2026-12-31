@@ -131,6 +131,8 @@ final class PublicCacheHeadersTest extends WebTestCase
         yield 'invitation, saving a step' => ['invitation_step', 'POST', '/einladung/{invitation}/schritt/1', 303, self::PRIVATE, null];
         yield 'invitation, file' => ['invitation_file', 'GET', '/einladung/{invitation}/dateien/{file}/original', 200, self::PRIVATE, null];
         yield 'invitation, unknown file' => ['invitation_file', 'GET', '/einladung/{invitation}/dateien/x/original', 404, self::PRIVATE, null];
+        yield 'invitation, video' => ['invitation_video', 'POST', '/einladung/{invitation}/videos', 200, self::PRIVATE, null];
+        yield 'invitation, video without a piece' => ['invitation_video_piece', 'POST', '/einladung/{invitation}/videos/x', 422, self::PRIVATE, null];
         yield 'invitation, thanks before sending' => ['invitation_thanks', 'GET', '/einladung/{invitation}/danke', 302, self::PRIVATE, null];
         yield 'invitation, any other address' => ['invitation_fallback', 'GET', '/einladung/{invitation}/anderes', 303, self::PRIVATE, null];
         yield 'invitation, any other address, unknown' => ['invitation_fallback', 'GET', '/einladung/unbekannt/anderes', 404, self::PRIVATE, null];
@@ -204,6 +206,7 @@ final class PublicCacheHeadersTest extends WebTestCase
         return match ($route) {
             'inquiry_batch_submit' => $inquiryBody + ['nr' => [(string) $number]],
             'invitation_step' => QuestionnaireFields::step(1),
+            'invitation_video' => ['name' => 'Fest.mp4', 'size' => '1000'],
             'portal_offer_request' => ['_token' => 'csrf-token'] + PackageRequestFields::valid(),
             'portal_backlink_submit' => ['partner_submission' => ['website' => 'https://spam.example', '_token' => 'csrf-token']],
             default => $inquiryBody,

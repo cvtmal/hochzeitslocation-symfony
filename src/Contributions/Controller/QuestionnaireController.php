@@ -25,6 +25,7 @@ use App\Contributions\ReadModel\InvitationQuery;
 use App\Contributions\ReadModel\SubmissionQuery;
 use App\Contributions\ReadModel\UsableInvitation;
 use App\Contributions\ReadModel\VenueChoiceQuery;
+use App\Contributions\ValueObject\FileKind;
 use App\Contributions\ValueObject\IncomingFile;
 use App\Contributions\ValueObject\InvitationState;
 use Psr\Clock\ClockInterface;
@@ -97,6 +98,7 @@ final class QuestionnaireController extends AbstractController
             'with_back' => $step > 1,
         ]);
         $fileField = $current->fileField();
+        $fileKind = $fileField?->type->fileKind();
         $page = fn (int $status): Response => $this->render('contributions/questionnaire/step.html.twig', [
             'invitation' => $invitation,
             'token' => $token,
@@ -105,7 +107,9 @@ final class QuestionnaireController extends AbstractController
             'total' => \count($steps),
             'form' => $form->createView(),
             'venues' => $current->has(FieldType::Venue) ? $this->venues->labels($invitation->venueId) : [],
-            'files' => null === $fileField ? [] : $this->files->ofInvitation($invitation->id, $fileField->type->fileKind()),
+            'files' => null === $fileKind ? [] : $this->files->ofInvitation($invitation->id, $fileKind),
+            // A step with photos takes videos too (#105); they have endpoints of their own, see VideoUploadController.
+            'videos' => FileKind::Photo === $fileKind ? $this->files->ofInvitation($invitation->id, FileKind::Video) : [],
         ], new Response(status: $status));
 
         $form->handleRequest($request);
@@ -137,9 +141,11 @@ final class QuestionnaireController extends AbstractController
             default => $step + 1,
         };
         $isLast = $target > \count($steps);
+        $removed = $this->removedFile($form, $request);
+        $fragment = null !== $removed && FileKind::Video === $this->files->one($invitation->id, $removed)?->kind ? 'videos' : 'dateien';
 
         try {
-            if (null !== $fileField && !$this->changeFiles($invitation, $form, $fileField, $request)) {
+            if (null !== $fileField && !$this->changeFiles($invitation, $form, $fileField, $removed)) {
                 return $page(Response::HTTP_UNPROCESSABLE_ENTITY);
             }
             $this->save($invitation, $new, $isLast ? $step : $target);
@@ -158,7 +164,7 @@ final class QuestionnaireController extends AbstractController
 
         return $isLast
             ? $this->redirectToRoute('invitation_thanks', ['token' => $token], Response::HTTP_SEE_OTHER)
-            : $this->redirectToRoute('invitation_step', ['token' => $token, 'step' => $target] + ($stays ? ['_fragment' => 'dateien'] : []), Response::HTTP_SEE_OTHER);
+            : $this->redirectToRoute('invitation_step', ['token' => $token, 'step' => $target] + ($stays ? ['_fragment' => $fragment] : []), Response::HTTP_SEE_OTHER);
     }
 
     #[Route(path: ['de' => '/einladung/{token}/danke'], name: 'invitation_thanks', methods: ['GET'])]
@@ -214,6 +220,18 @@ final class QuestionnaireController extends AbstractController
     }
 
     /**
+     * The file whose «Entfernen» was clicked. A SubmitType knows only that it was clicked; its value is the file.
+     *
+     * @param FormInterface<mixed> $form
+     */
+    private function removedFile(FormInterface $form, Request $request): ?string
+    {
+        $file = $this->isClicked($form, 'remove') ? $request->request->all($form->getName())['remove'] ?? null : null;
+
+        return \is_string($file) ? $file : null;
+    }
+
+    /**
      * Removes first, then stores what came along: a person at the limit can swap a photo in one go.
      *
      * @param FormInterface<mixed> $form
@@ -222,11 +240,9 @@ final class QuestionnaireController extends AbstractController
      *
      * @throws HandlerFailedException
      */
-    private function changeFiles(UsableInvitation $invitation, FormInterface $form, Field $field, Request $request): bool
+    private function changeFiles(UsableInvitation $invitation, FormInterface $form, Field $field, ?string $removed): bool
     {
-        // A SubmitType knows only that it was clicked; its value is the file.
-        $removed = $this->isClicked($form, 'remove') ? $request->request->all($form->getName())['remove'] ?? null : null;
-        if (\is_string($removed)) {
+        if (null !== $removed) {
             $this->commandBus->dispatch(new RemoveFile($invitation->id, $removed));
         }
 
