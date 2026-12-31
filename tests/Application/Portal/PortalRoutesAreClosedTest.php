@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Application\Portal;
 
 use App\Cms\ValueObject\VenueNumber;
+use App\Portal\ValueObject\EntryScreen;
 use App\Portal\ValueObject\WizardStep;
 use App\Tests\Support\Portal\PortalSession;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -124,7 +125,7 @@ final class PortalRoutesAreClosedTest extends WebTestCase
 
     /**
      * A value the parameter's requirement accepts, as in `ChecksAdminRoutes`: a venue number for
-     * `VenueNumber::REQUIREMENT`, a wizard step for `WizardStep::REQUIREMENT`, a UUID for everything else. Another
+     * `VenueNumber::REQUIREMENT`, a wizard step for `WizardStep::REQUIREMENT`, a screen or a chapter of the entry flow, a UUID for everything else. Another
      * strict requirement gets the UUID, its 404 fails the walk, and the parameter has to be taught here.
      */
     private static function routeSample(Route $route, string $parameter): string
@@ -132,6 +133,8 @@ final class PortalRoutesAreClosedTest extends WebTestCase
         return match ($route->getRequirement($parameter)) {
             VenueNumber::REQUIREMENT => '1',
             WizardStep::REQUIREMENT => 'texte',
+            EntryScreen::REQUIREMENT, EntryScreen::DRAFT_REQUIREMENT => 'art',
+            '2|3' => '2',
             default => self::UUID,
         };
     }
