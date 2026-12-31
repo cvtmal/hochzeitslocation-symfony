@@ -68,6 +68,8 @@ final class ContributionsStory extends Story
         $this->picture($carla, 1, 'Carla am Mischpult.jpg', FileKind::AuthorPhoto);
         $this->picture($carla, 2, 'Terrasse am Abend.jpg');
         $this->picture($carla, 3, 'Saal.jpg');
+        $this->file($carla, __DIR__.'/demo-video.mp4', 'Rundgang.mp4', 'video/mp4', FileKind::Video);
+        StoredFileFactory::new()->video(24 * 1024 * 1024, 8 * 1024 * 1024)->create(['invitation' => $carla, 'originalName' => 'Erster Tanz.mov']);
         $dario = InvitationFactory::new()->submitted()->create([
             'name' => 'Dario Beispiel',
             'profession' => Profession::Officiant,
@@ -89,6 +91,7 @@ final class ContributionsStory extends Story
             ->submitted()
             ->create(['invitation' => $dario]);
         $this->picture($dario, 4, 'Linde im Garten.jpg');
+        $this->file($dario, __DIR__.'/demo-video.mp4', 'Trauung.mp4', 'video/mp4', FileKind::Video);
         // The first bytes of an iPhone's photo: recognised as HEIC, and nothing here can show it.
         $heic = (string) tempnam(sys_get_temp_dir(), 'demo-heic-');
         file_put_contents($heic, pack('N', 24)."ftypheic\0\0\0\0mif1heic");
@@ -113,7 +116,7 @@ final class ContributionsStory extends Story
     private function file(Invitation $invitation, string $source, string $name, string $mimeType, FileKind $kind): void
     {
         $id = EntityId::generate();
-        $storedName = $id.'.'.FileStore::EXTENSIONS[$mimeType];
+        $storedName = $id.'.'.(FileStore::EXTENSIONS + FileStore::VIDEO_EXTENSIONS)[$mimeType];
         $this->store->put($invitation->id(), $storedName, $source, $mimeType);
         StoredFileFactory::createOne([
             'id' => $id,

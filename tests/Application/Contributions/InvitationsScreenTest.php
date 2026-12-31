@@ -11,6 +11,7 @@ use App\Contributions\ValueObject\InvitationState;
 use App\Contributions\ValueObject\Profession;
 use App\Factory\InvitationFactory;
 use App\Factory\QuestionnaireSubmissionFactory;
+use App\Factory\StoredFileFactory;
 use App\Factory\VenueFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\AdminSession;
@@ -358,6 +359,25 @@ final class InvitationsScreenTest extends WebTestCase
         self::assertStringContainsString('keine Vorschau', $placeholder->text());
         self::assertSame([$address.$heic.'/herunterladen'], $placeholder->filter('a')->extract(['href']));
         self::assertSame('Herunterladen IMG_1.HEIC', $placeholder->filter('a')->text());
+    }
+
+    public function test_a_complete_video_plays_and_an_unfinished_one_only_says_so(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $invitation = InvitationFactory::new()->started()->create();
+        $complete = StoredFileFactory::new()->video(1000, 1000)->create(['invitation' => $invitation, 'originalName' => 'Fest.mp4']);
+        StoredFileFactory::new()->video(1000, 400)->create(['invitation' => $invitation, 'originalName' => 'Halb.mov']);
+
+        $rows = $this->screen($invitation)->filter('[aria-labelledby="files-card"] tbody tr');
+
+        $address = self::URL.'/'.$invitation->id().'/dateien/'.$complete->id();
+        $video = $rows->eq(0)->filter('video[controls][preload="none"]');
+        self::assertSame($address.'/original', $video->attr('src'));
+        self::assertSame('Fest.mp4', $video->attr('aria-label'));
+        self::assertSame([$address.'/herunterladen'], $rows->eq(0)->filter('a')->extract(['href']));
+        self::assertStringContainsString('Halb.mov', $rows->eq(1)->text());
+        self::assertStringContainsString('unvollständig', $rows->eq(1)->text());
+        self::assertCount(0, $rows->eq(1)->filter('a, video'));
     }
 
     public function test_unknown_invitations_are_404(): void

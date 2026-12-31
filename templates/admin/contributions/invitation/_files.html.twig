@@ -1,6 +1,7 @@
 {#
     The uploaded files (#102). Include with `with_context = false`: files (non-empty list of ReadModel\FileDetail).
-    A file without a preview, every HEIC photo for one, says so instead.
+    A file without a preview, every HEIC photo for one, says so instead. A video plays in its cell once
+    it is complete (#105); until then nobody can open it.
 #}
 {% embed 'admin/components/_card.html.twig' with {title: 'files.card'|trans({}, 'contributions'), id: 'files-card', files: files} only %}
     {% block body %}
@@ -21,9 +22,13 @@
                 {% for file in files %}
                     {% embed 'admin/components/_table_row.html.twig' with {file: file} only %}
                         {% block cells %}
-                            {% set address = {id: file.invitationId, file: file.id} %}
+                            {% set address, is_video = {id: file.invitationId, file: file.id}, file.kind.value == 'video' %}
                             <td>
-                                {%- if file.hasPreview -%}
+                                {%- if not file.isComplete -%}
+                                    <span class="muted">{{ 'files.incomplete'|trans({}, 'contributions') }}</span>
+                                {%- elseif is_video -%}
+                                    <video controls preload="none" width="320" src="{{ path('admin_invitation_file', address|merge({variant: 'original'})) }}" aria-label="{{ file.originalName }}"></video>
+                                {%- elseif file.hasPreview -%}
                                     <img src="{{ path('admin_invitation_file', address|merge({variant: 'vorschau'})) }}" alt="" width="120" loading="lazy">
                                 {%- else -%}
                                     <span class="muted">{{ 'files.no_preview'|trans({}, 'contributions') }}</span>
@@ -34,10 +39,12 @@
                             <td class="muted">{{ 'files.size'|trans({size: (file.size / 1000000)|swiss_number(1)}, 'contributions') }}</td>
                             <td class="muted">{{ file.createdAt|swiss_date }}</td>
                             <td>
-                                {% if file.opensInBrowser %}
+                                {% if file.opensInBrowser and file.isComplete and not is_video %}
                                     <a href="{{ path('admin_invitation_file', address|merge({variant: 'original'})) }}" target="_blank" rel="noopener">{{ 'files.view'|trans({}, 'contributions') }}<span class="visually-hidden"> {{ file.originalName }}</span></a>
                                 {% endif %}
-                                <a href="{{ path('admin_invitation_file', address|merge({variant: 'herunterladen'})) }}">{{ 'files.download'|trans({}, 'contributions') }}<span class="visually-hidden"> {{ file.originalName }}</span></a>
+                                {% if file.isComplete %}
+                                    <a href="{{ path('admin_invitation_file', address|merge({variant: 'herunterladen'})) }}">{{ 'files.download'|trans({}, 'contributions') }}<span class="visually-hidden"> {{ file.originalName }}</span></a>
+                                {% endif %}
                             </td>
                         {% endblock %}
                     {% endembed %}
