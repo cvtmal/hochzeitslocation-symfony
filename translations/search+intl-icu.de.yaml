@@ -128,6 +128,7 @@ landing:
     count: '{count, plural, =0 {Keine Locations} one {# Location} other {{formatted} Locations}}'
     adjust: Filter anpassen
     areas_label: Gebiete in der Nähe
+    kinds_label: Arten in dieser Region
     faq_title: Häufige Fragen
     related_title: Verwandte Seiten
 # #36: the home page, in "du". The category tiles' labels are HomeCategory's, keyed by its case value,

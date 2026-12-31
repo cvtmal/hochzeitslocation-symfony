@@ -62,6 +62,17 @@
                 </ul>
             </nav>
             {%- endif %}
+            {#- The kinds of the region's own cards, the most frequent first: each opens the full list with the region and
+                the kind set. One kind alone would only repeat the page. -#}
+            {%- if page.type.value == 'region' and kinds|length > 1 %}
+            <nav class="landing-hero__kinds" aria-label="{{ 'landing.kinds_label'|trans({}, 'search') }}">
+                <ul class="filter-bar__list">
+                    {%- for kind in kinds|slice(0, 8) %}
+                    <li class="filter-bar__item"><a class="quick-filter" href="{{ path('listing', page.selection|merge({kind: [kind]})) }}">{{ ('term.kind.' ~ kind)|trans({}, 'venues') }}</a></li>
+                    {%- endfor %}
+                </ul>
+            </nav>
+            {%- endif %}
             </div>
             {%- if illustration %}
             <img class="landing-hero__picture" src="{{ asset('images/regions/' ~ illustration ~ '.webp') }}" srcset="{{ asset('images/regions/' ~ illustration ~ '-400.webp') }} 400w, {{ asset('images/regions/' ~ illustration ~ '.webp') }} 800w" sizes="(min-width: 1024px) 26rem, (min-width: 768px) 40vw, 13rem" alt="" width="800" height="800" decoding="async">

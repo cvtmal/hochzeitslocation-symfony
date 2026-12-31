@@ -132,6 +132,35 @@ final class LandingPageTest extends WebTestCase
         }
     }
 
+    public function test_a_region_page_shows_the_kinds_of_its_cards_as_chips(): void
+    {
+        $this->venue(Canton::ZH, VenueKind::Restaurant, 100);
+        $this->venue(Canton::ZH, VenueKind::Castle, 100);
+        $this->venue(Canton::ZH, VenueKind::Castle, 100);
+        $this->venue(Canton::ZH, VenueKind::Hall, 100);
+        $this->venue(Canton::BE, VenueKind::Ship, 100);
+        $this->inRegions($this->inCanton(Canton::ZH, 1)); // without a Haupt-Art: no chip, no error
+
+        $chips = $this->get('/zuerich')->filter('.landing-hero__kinds a.quick-filter');
+
+        // The most frequent first, a tie in vocabulary order; Bern's ship is not Zürich's.
+        self::assertSame(['Schloss & Burg', 'Hochzeitssaal & Eventlokal', 'Restaurant & Gasthof'], $chips->each(static fn (Crawler $link): string => $link->text()));
+        $href = (string) $chips->eq(0)->attr('href');
+        self::assertSame('/locations?region=zuerich&kind[0]=castle', urldecode($href));
+        self::assertCount(2, $this->get($href)->filter('article.card'));
+    }
+
+    public function test_a_region_page_with_one_kind_and_a_combination_have_no_kind_chips(): void
+    {
+        $this->venue(Canton::BE, VenueKind::Castle, 100);
+        $this->venue(Canton::ZH, VenueKind::Hall, 100);
+        $this->venue(Canton::ZH, VenueKind::Castle, 100);
+
+        foreach (['/bern', '/zuerich/hochzeitssaal', '/schloss'] as $path) {
+            self::assertCount(0, $this->get($path)->filter('.landing-hero__kinds'), $path);
+        }
+    }
+
     public function test_the_phones_search_button_opens_the_filter_dialog_with_the_pages_selection(): void
     {
         $this->inRegions($this->inCanton(Canton::ZH, 1));
