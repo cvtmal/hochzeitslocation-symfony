@@ -36,14 +36,14 @@ final class TopicDataTest extends TestCase
         $data = TopicData::fromRow(self::row($questions));
 
         self::assertCount($rows, $data->questions);
-        self::assertSame($questions, $data->questions());
+        self::assertSame($questions, $data->filledQuestions());
         self::assertTrue(TopicData::matches($data->toEdit('id', ''), self::row($questions)));
     }
 
     public function test_a_new_topic_has_eight_free_rows(): void
     {
         self::assertSame(array_fill(0, 8, null), TopicData::forNew()->questions);
-        self::assertSame([], TopicData::forNew()->questions());
+        self::assertSame([], TopicData::forNew()->filledQuestions());
     }
 
     /**
@@ -76,7 +76,7 @@ final class TopicDataTest extends TestCase
         $data = new TopicData();
         $data->questions = $rows;
 
-        self::assertSame($expected, $data->questions($move));
+        self::assertSame($expected, $data->filledQuestions($move));
     }
 
     /**

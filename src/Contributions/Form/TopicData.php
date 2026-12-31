@@ -69,10 +69,11 @@ final class TopicData
     /**
      * The questions without empty rows, after the move of a pressed button: `up-<row>`, `down-<row>` or
      * `remove-<row>`. The number is that of the posted row, so an emptied row above does not shift the press.
+     * Not named `questions()`: the form would read that method instead of the property, and lose the free rows.
      *
      * @return list<string>
      */
-    public function questions(string $move = ''): array
+    public function filledQuestions(string $move = ''): array
     {
         $questions = array_filter($this->questions, static fn (?string $question): bool => '' !== trim($question ?? ''));
         $rows = array_keys($questions);
@@ -98,12 +99,12 @@ final class TopicData
 
     public function toCreate(string $id): CreateTopic
     {
-        return new CreateTopic($id, (string) $this->topic, $this->searchTerm, (int) $this->searchesPerMonth, (string) $this->wantedProfession, (string) $this->workingTitle, $this->questions());
+        return new CreateTopic($id, (string) $this->topic, $this->searchTerm, (int) $this->searchesPerMonth, (string) $this->wantedProfession, (string) $this->workingTitle, $this->filledQuestions());
     }
 
     public function toEdit(string $id, string $move): EditTopic
     {
-        return new EditTopic($id, (string) $this->topic, $this->searchTerm, (int) $this->searchesPerMonth, (string) $this->wantedProfession, (string) $this->workingTitle, $this->questions($move));
+        return new EditTopic($id, (string) $this->topic, $this->searchTerm, (int) $this->searchesPerMonth, (string) $this->wantedProfession, (string) $this->workingTitle, $this->filledQuestions($move));
     }
 
     /**
