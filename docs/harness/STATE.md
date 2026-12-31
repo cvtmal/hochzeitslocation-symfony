@@ -38,7 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #102 `questionnaire-photos` | implement, phases 1–3 | c102-impl | B · 8002 | 12-31 20:14 | background session; critical path; then `c102-impl-2` for phases 4–6 |
 | #101 `entry-photos` | implement (whole plan) | c101-impl | C · 8003 | 12-31 20:15 | background session; #104 waits for it and #96 |
 | (free) | next: #99 `guide-topics`, research | — | D · 8004 | — | when the `main` run of `3a42e7ae` (#100) is green; then #88, #92 (Plan) |
-| #96 `venue-contact-extras` | review, second session (browser checks, tests); pull request #63 green so far | c96-review-2 | A · 8001 | 12-31 20:09 | background session; when Complete: `gh pr ready 63`, then `prland.sh`; closes GH-43 |
+| #96 `venue-contact-extras` | review Complete; pull request #63, CI running (`prland.sh`) | — | A · 8001 | 12-31 20:20 | closes GH-43 (comment file, then `gh issue close 43`); then #88 or #92 (Plan) in this lane |
 
 ## Next actions
 
@@ -130,6 +130,8 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 - CTO-15: a draft pull request opened when the review starts runs the full suite meanwhile (a red one costs a round after the review otherwise). From then on the branch is on `origin`: bring `main` in with `git merge origin/main`, never with `harness lane sync`, because a rebased branch would need a force push. `prland.sh` reuses the pull request; `gh pr ready <n>` first.
 
 - CTO-15, for spawn prompts, from #102's research: #103 step 3 needs a `photos` field in its definition, because `_uploads.html.twig` reads it. #106: the author form allows 5 MB and 20 MP, the questionnaire 10 MB and 40 MP for the author photo, #106 must handle that. #108: article images are limited to 20 MP, questionnaire photos are not.
+
+- CTO-15: `make test-parallel` works in a lane (45 s for 1372 tests). Auto mode refused its copy step to one session and let it through for another: spawn prompts say "if it is refused, plain phpunit with the touched files, nothing else".
 
 ## CTO log
 
