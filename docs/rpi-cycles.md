@@ -264,7 +264,7 @@ Naming, types, keys and entity mapping: `.claude/rules/database.md`. Ids come fr
 
 ### S25. Done for every cycle
 
-`make cs-fix`, `make lint`, `make test` and `make perf-check` green in the lane after the rebase onto `origin/main` (a cycle that touches `bin/`, `deploy/` or `tests/Deploy` also runs ShellCheck as the CI job `ops-lint` does). The UI checks of S11 done and recorded for the pages the cycle touched. Every new rule covered by a test in the narrowest suite. The module's rule file under `.claude/rules/` corrected. The outcome file and the issue comment files written (S26). Nothing left unfinished without an entry under "Carried forward".
+`make cs-fix`, `make lint` and the tests of the touched files green in the lane after the rebase onto `origin/main`; the full suite and the byte budgets green in the CI of the cycle's pull request, never as a local full run (local rule L-11) (a cycle that touches `bin/`, `deploy/` or `tests/Deploy` also runs ShellCheck as the CI job `ops-lint` does). The UI checks of S11 done and recorded for the pages the cycle touched. Every new rule covered by a test in the narrowest suite. The module's rule file under `.claude/rules/` corrected. The outcome file and the issue comment files written (S26). Nothing left unfinished without an entry under "Carried forward".
 
 Nothing in a cycle's diff that its section does not ask for: no option that no requirement names, no abstraction with one caller, no handling of a state that cannot occur. A review reports each one as a major finding.
 

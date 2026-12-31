@@ -87,6 +87,13 @@ Binds: both
 Rule: A review session takes its turn with `.rpi-tracking/cto/landturn.sh take <name>` (main checkout, in the background) before `harness land` and gives it back with `done <name>`; the CTO pushes harness files only when `landturn.sh show` prints `free`, and otherwise keeps the commit local in its worktree.
 Upstream: candidate
 
+### L-11 · Tests run in parallel, and the CI of a pull request is the gate
+Date: 2026-12-31
+From: owner, typed in CTO-14's session ("run tests in parallel mode always. last run took 29mins thats not acceptable"; "dont just run tests, just commit + push and see if PR CI turns green, thats faster")
+Binds: both
+Rule: Nobody runs the full suite locally, neither `make test` nor `make perf-check`, and nobody runs `harness land`: a teammate runs `make lint` and only the tests of the files its cycle touches, commits, and reports. The CTO syncs the lane and runs `.rpi-tracking/cto/prland.sh <slug> "<subject>"` in the background: it pushes the branch, opens the pull request, waits for its 11 checks (the suite in 8 parallel shards) and squash-merges when all are green. A red check goes back to a teammate with the names of the failed tests. Local runs of more than a few test classes use the parallel mode as soon as `fix-parallel-tests` has landed. This replaces the playbook's `harness land`, the gates of S25 that say `make test`, and L-10's landing turn; L-8 applies to nothing any more.
+Upstream: candidate
+
 ## Incidents
 
 What went wrong with the harness itself (not with the application) in this project, why, and what changed so it does not happen again. Newest last, ids `P-<n>`, in the form of the engine's entries:

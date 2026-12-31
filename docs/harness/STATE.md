@@ -36,7 +36,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #98 `questionnaire-expert` | implement, step 5.10 and segment C (phases 6–8) | c98-impl-3 | B · 8002 | 12-31 18:32 | background session; critical path; segments A and B done |
-| #91 `map-premium` | review + land | c91-review | C · 8003 | 12-31 17:11 | background session |
+| #91 `map-premium` | pull request, CI running | — (review Complete) | C · 8003 | 12-31 19:10 | `prland.sh` runs in CTO-14's session |
 | #97 `entry-flow-base` | implement, from step 6.2 to the end | c97-impl-3 | D · 8004 | 12-31 17:51 | background session; critical path |
 | #96 `venue-contact-extras` | implement, segment B (phases 4–5) | c96-impl-2 | A · 8001 | 12-31 19:03 | background session; segment A done; then `c96-impl-3` for segment C (phases 6–8) |
 
@@ -44,11 +44,11 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 Written by CTO-13 at its handover, 2026-12-31 about 16:25. Every phase runs as a background session, so all of them outlive the CTO; adopt them from the board. Helpers in the main checkout under `.rpi-tracking/cto/` (git-ignored; each explains itself in its first lines): `spawn.sh`, `watch.sh`, `stop.sh`, `initlane.sh`, `ci.sh`, `landturn.sh`.
 
-1. Work on harness files in `.claude/worktrees/cto-harness` (detached at `origin/main`): commit there, `git push origin HEAD:main`, then `git -C <main checkout> pull --ff-only`. Push only when no landing runs (L-10); a dirty main checkout makes every `harness land` exit 8.
+1. Work on harness files in `.claude/worktrees/cto-harness` (detached at `origin/main`): commit there, `git push origin HEAD:main`, then `git -C <main checkout> pull --ff-only`. No landing turn any more (L-11).
 2. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 200` in the background for each session on the board. If its report file already exists, `watch.sh` prints it at once.
-3. Landings take turns (L-10, `landturn.sh show`): #91 is next. If a review session passes 200k with a Complete review, start a `-review-2` with "The review is written and Complete: do only the landing".
+3. **Landing (L-11, owner's rule):** when a review reports Complete: `stop.sh`, `harness lane sync <slug>`, then `.rpi-tracking/cto/prland.sh <slug> "<slug>: <subject>"` in the background. It opens the pull request, waits for the 11 checks and merges. Red: a fresh implement session gets the names of the failed tests (`gh run view <id> --log-failed`). Never `harness land`, never a full local test run. `spawn.sh` already tells teammates so.
 4. After each landing: read the report, `stop.sh`, pull the main checkout, `docker compose -p <slug> down -v`, `harness lane close <slug>`, overview row to `✅ Done`, read the comment file and post it (`gh issue comment <n> --body-file …`), `ci.sh <sha>` in the background, refill the lane only when green. #89 closes GH-44 (`gh issue close 44`). #95 only comments on GH-38.
-5. Order for the lanes that come free, each only after the landing's CI run is green: #99 `guide-topics`, #88 `badge-labels` (Plan), #92 `inquiry-prefill` (Plan). #100 and #101 as soon as #97 has landed: they are the critical path and go first.
+5. Order for the lanes that come free, each only after the landing's CI run is green: first the fix lane `fix-parallel-tests` (start at Plan; task: the PHPUnit suite runs in parallel in a lane, for example with ParaTest and one `app_test<token>` database per process, `dbname_suffix` in `config/packages/doctrine.yaml` already reads TEST_TOKEN; `tests/bootstrap.php` deletes `var/cache/test`, which parallel processes must not do to each other; `make test` uses it; CLAUDE.md § Testing, § Order of work and `.claude/rules/code-quality.md` say that the pull request's CI is the gate; measure the time before and after; D-053), then #99 `guide-topics`, #88 `badge-labels` (Plan), #92 `inquiry-prefill` (Plan). #100 and #101 as soon as #97 has landed: they are the critical path and go first.
 6. GH-24 stays open until #91 and #92 have landed too; #94's comment is posted. The 13 tile photos wait for the owner or Junus (O-14).
 7. The backup system is gone (D-049, #56 merged as `032c9561`). No fix, no reminder.
 8. A session or branch that the board does not list (`regionen-hero`, `fix-pr-55-review-findings`, `brag-refresh`, …) belongs to the owner or a contributor: leave it alone. No harness session deploys (S31).
