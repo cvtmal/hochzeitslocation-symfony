@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| (none) | the plan is finished | | | | |
+| fix `fix-video-cleanup` | implement, with a short plan | fix-video-cleanup-impl | A · 8001 | 2027-01-01 | Agent-team teammate, on the owner's word: reminder email 14 days before the deletion of videos, the date in the files panel, a delete button per file; then draft pull request, a fresh review session, landing, comment `fix-video-cleanup-gh-38.md` on GH-38; the deploy of it needs the owner's word |
 
 ## Next actions
 
