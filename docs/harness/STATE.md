@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #98 `questionnaire-expert` | review (then `prland.sh`) | c98-review | B · 8002 | 12-31 19:18 | background session; critical path; comment file for GH-38; tell #103: the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», it needs its own text |
+| #98 `questionnaire-expert` | rework 1 of the review (F-M1, F-M2 by D-054, 4 minors) | c98-impl-4 | B · 8002 | 12-31 19:26 | background session; critical path; then `c98-review-2` (short), then `prland.sh`; comment file for GH-38; tell #103: the confirmation mail `submission.mail.confirmation.*` says «Empfehlung», it needs its own text |
 | fix `fix-parallel-tests` | plan | fix-parallel-tests-plan | C · 8003 | 12-31 19:19 | background session; no outcome file, no comment |
 | #97 `entry-flow-base` | review Complete; pull request, CI running (`prland.sh`) | — | D · 8004 | 12-31 19:21 | comment file for GH-49; then #100 and #101 |
 | #96 `venue-contact-extras` | implement, rest of segment B (steps 5.4–5.8) | c96-impl-3 | A · 8001 | 12-31 19:15 | background session; done up to 5.3; then `c96-impl-4` for segment C (phases 6–8) |
