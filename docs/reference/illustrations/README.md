@@ -23,7 +23,7 @@ Die Illustrationen von Junus für hochzeitslocation.ch, als Quelle abgelegt. Nic
 ## Wo welche schon eingesetzt sind
 
 - Startseite, Reihen «Nach Lage suchen» und «Kategorien durchsuchen»: `01-lage`, `03-gebaeudearten` und «Locations in der Nähe», als WebP ohne den beigen Grund in `assets/images/settings/` und `assets/images/kinds/`.
-- Startseite, die drei Kacheln zwischen den Reihen: `07-funktionen-svg` (Karte, Hochzeitstipps, Merkliste) in `assets/images/teasers/`.
+- Startseite, die drei Kacheln zwischen den Reihen: bis Ende 2026 die animierten `07-funktionen-svg` (Karte, Hochzeitstipps, Merkliste); seither ruhende Illustrationen im plastischen Stil als WebP in `assets/images/teasers/`.
 - Location-Seite, Badge «Von Profis empfohlen»: `07-funktionen-svg/statisch/profi-empfehlung.svg` in `assets/images/badges/`.
 - Noch nirgends: `02-themen`, `04-regionen`, `06-alternativen`, `08-eintragen-animiert` (gedacht für die Zwischenseiten des Eintragens, siehe das Issue zum Eintragen in drei Kapiteln).
 

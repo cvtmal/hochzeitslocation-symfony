@@ -88,7 +88,7 @@
             {icon: 'merkliste', title: 'home.teasers.favorites.title'|trans({}, 'search'), label: 'home.teasers.favorites.button'|trans({}, 'search'), href: path('merkliste')},
         ] %}
         <li class="home-teaser">
-            <img class="home-teaser__icon" src="{{ asset('images/teasers/' ~ teaser.icon ~ '.svg') }}" alt="" width="64" height="64" loading="lazy">
+            <img class="home-teaser__icon" src="{{ asset('images/teasers/' ~ teaser.icon ~ '.webp') }}" alt="" width="256" height="256" loading="lazy">
             <div class="home-teaser__body">
                 <p class="home-teaser__title">{{ teaser.title }}</p>
                 {% include 'components/_button.html.twig' with {label: teaser.label, variant: 'outline', href: teaser.href} only %}
