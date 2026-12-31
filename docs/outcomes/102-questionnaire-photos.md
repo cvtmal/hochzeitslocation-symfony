@@ -45,6 +45,8 @@ An invited person uploads photos (step 6, several at once: JPEG, PNG, WebP, HEIC
 - #107: writes `deleted_at` (nothing reads or writes it yet) and can dispatch `RemoveStoredFiles`.
 - A full disk or a broken upload shows two sentences, Symfony's and ours, as the author form of the CMS does. Not scheduled.
 - Without a script a request above the web server's own limit gets the server's bare error page. Not scheduled.
+- Minor review findings, not scheduled: the unused parameter `kind` of the test helper `QuestionnaireFiles::store()`; no test for the 40-megapixel sentence of the author photo; no integration test for `FileQuery` (its `kind` filter is unproven); the class `questionnaire__upload` has no style.
+- Without a script PHP takes 20 files per request (`max_file_uploads`) and drops the rest without a sentence. Not scheduled.
 
 ## Verification
 
@@ -55,5 +57,6 @@ An invited person uploads photos (step 6, several at once: JPEG, PNG, WebP, HEIC
 - Lighthouse, mobile, performance / accessibility / best practices: step 6 96 / 100 / 100, step 1 99 / 100 / 100, invitation screen 99 / 100 / 100. SEO is 58 because of `noindex`, by design.
 - Headless Chrome on port 8002: step 6 at 1440 and 390 px, step 1 at 390 px, invitation screen at both; no horizontal scroll where measured (step 1, step 6 and the screen). Five files at once: three stored one by one, one above 10 MB and one PDF refused by name, typed text kept, also after a reload. Remove, an interrupted upload, a HEIC as author photo (refused), Enter in a text field (goes forwards), the Tab order of the list, and upload and refusal with JavaScript off.
 - A photo's address: 200 with the token, 404 with a wrong one; the staff address leads to the login without a staff login.
-- Not done: a full walkthrough by keyboard alone (only the Tab order of step 6 and Enter were checked).
+- Keyboard alone, headless Chrome at 1440 px (review): from the start page through all seven steps to the thank-you page. The file field, upload, refusal and «Entfernen» on steps 1 and 6 work, every stop shows its focus, and after a removal Tab goes on at the file field.
+- A JPEG of 39.8 megapixels that has to be turned gets its preview within the 256 MB of PHP (review).
 - Pending for a person: on a real iPhone and a real Android phone, choose several photos from the library and see previews or placeholders.
