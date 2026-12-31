@@ -14,7 +14,7 @@
 {% endblock %}
 
 {% block page_header %}
-    {% embed 'admin/components/_record_header.html.twig' with {title: invitation.name, subtitle: ('kind.' ~ invitation.kind.value)|trans({}, 'contributions'), invitation: invitation} only %}
+    {% embed 'admin/components/_record_header.html.twig' with {title: invitation.name, subtitle: ('kind.' ~ invitation.kind.value)|trans({}, 'contributions') ~ (invitation.topic ? ' · ' ~ invitation.topic), invitation: invitation} only %}
         {% block meta %}{{ include('admin/contributions/invitation/_state.html.twig', {state: invitation.state, locked: invitation.locked, expired: invitation.expired}, with_context = false) }}{% endblock %}
     {% endembed %}
 {% endblock %}

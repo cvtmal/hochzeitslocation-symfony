@@ -20,6 +20,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'contribution_invitations')]
 #[ORM\UniqueConstraint(name: 'uk_contribution_invitations_token', columns: ['token'])]
 #[ORM\Index(name: 'idx_contribution_invitations_venue_id', columns: ['venue_id'])]
+#[ORM\Index(name: 'idx_contribution_invitations_topic_id', columns: ['topic_id'])]
 class Invitation
 {
     public const int VALID_DAYS = 60;
@@ -46,6 +47,11 @@ class Invitation
     #[ORM\ManyToOne(targetEntity: Venue::class)]
     #[ORM\JoinColumn(name: 'venue_id', nullable: true, onDelete: 'SET NULL')]
     private ?Venue $venue;
+
+    /** What a guide is about; null for an expert report. */
+    #[ORM\ManyToOne(targetEntity: Topic::class)]
+    #[ORM\JoinColumn(name: 'topic_id', nullable: true, onDelete: 'RESTRICT')]
+    private ?Topic $topic;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $note;
@@ -76,6 +82,7 @@ class Invitation
         ?string $email,
         ?Profession $profession,
         ?Venue $venue,
+        ?Topic $topic,
         ?string $note,
         \DateTimeImmutable $at,
     ) {
@@ -86,6 +93,7 @@ class Invitation
         $this->email = $email;
         $this->profession = $profession;
         $this->venue = $venue;
+        $this->topic = $topic;
         $this->note = $note;
         $this->expiresAt = self::validFrom($at);
         $this->createdAt = $at;
@@ -104,10 +112,11 @@ class Invitation
         ?string $email,
         ?Profession $profession,
         ?Venue $venue,
+        ?Topic $topic,
         ?string $note,
         \DateTimeImmutable $at,
     ): self {
-        return new self($id, $kind, $token, $name, $email, $profession, $venue, $note, $at);
+        return new self($id, $kind, $token, $name, $email, $profession, $venue, $topic, $note, $at);
     }
 
     /**
@@ -200,6 +209,11 @@ class Invitation
     public function venue(): ?Venue
     {
         return $this->venue;
+    }
+
+    public function topic(): ?Topic
+    {
+        return $this->topic;
     }
 
     public function note(): ?string

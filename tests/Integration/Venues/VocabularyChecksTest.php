@@ -10,6 +10,7 @@ use App\Contributions\ValueObject\FileKind;
 use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\InvitationState;
 use App\Contributions\ValueObject\Profession;
+use App\Contributions\ValueObject\TopicState;
 use App\Geo\ValueObject\RegionType;
 use App\Geo\ValueObject\TransportKind;
 use App\Portal\ValueObject\EntryScreen;
@@ -78,6 +79,7 @@ final class VocabularyChecksTest extends KernelTestCase
         yield 'invitation kind' => ['chk_contribution_invitations_kind', InvitationKind::class];
         yield 'invitation state' => ['chk_contribution_invitations_state', InvitationState::class];
         yield 'contribution file kind' => ['chk_contribution_files_kind', FileKind::class];
+        yield 'topic state' => ['chk_contribution_topics_state', TopicState::class];
         yield 'invitation profession' => ['chk_contribution_invitations_profession', Profession::class];
     }
 

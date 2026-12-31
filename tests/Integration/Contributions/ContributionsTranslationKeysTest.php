@@ -9,6 +9,7 @@ use App\Contributions\ValueObject\FileKind;
 use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\InvitationState;
 use App\Contributions\ValueObject\Profession;
+use App\Contributions\ValueObject\TopicState;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Translation\TranslatorBagInterface;
@@ -30,6 +31,9 @@ final class ContributionsTranslationKeysTest extends KernelTestCase
         }
         foreach (InvitationState::cases() as $state) {
             $keys[] = 'state.'.$state->value;
+        }
+        foreach (TopicState::cases() as $state) {
+            $keys[] = 'topic.state.'.$state->value;
         }
         foreach (Profession::cases() as $profession) {
             $keys[] = 'profession.'.$profession->value;

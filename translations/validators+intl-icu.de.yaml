@@ -216,6 +216,11 @@ contributions:
         invalid: Bitte eine gültige E-Mail-Adresse eingeben.
     venue:
         unknown: Bitte eine Location aus der Liste wählen.
+    topic:
+        topic: Bitte ein Thema eingeben.
+        wanted_profession: Bitte einen Beruf eingeben.
+        working_title: Bitte einen Arbeitstitel eingeben.
+        searches: Bitte eine ganze Zahl zwischen 0 und 1'000'000 eingeben.
     questionnaire:
         full_name: Bitte gib deinen Namen an.
         email: Bitte gib eine gültige E-Mail-Adresse an.

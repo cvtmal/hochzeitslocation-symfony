@@ -20,6 +20,8 @@ final readonly class InvitationDetail
         public ?string $email,
         public ?Profession $profession,
         public ?string $venueName,
+        public ?string $topicId,
+        public ?string $topic,
         public ?string $note,
         public InvitationState $state,
         public string $token,

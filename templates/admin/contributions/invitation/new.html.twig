@@ -1,15 +1,23 @@
 {#
-    "Einladung erstellen" (R-99). Context from `InvitationsController`: form.
+    "Einladung erstellen" (R-99). Context from `InvitationsController`: form; from `TopicActionsController` also
+    topic (TopicRow), whose form has neither profession nor venue.
 #}
 {% extends 'admin/base.html.twig' %}
 
 {% form_theme form 'admin/form/theme.html.twig' %}
 
+{% set topic = topic|default(null) %}
+
 {% block title %}{{ 'invitation.new.title'|trans({}, 'contributions') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
 
 {% block breadcrumbs %}
     <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
-    <li class="breadcrumbs__item"><a href="{{ path('admin_invitations') }}">{{ 'invitation.list.title'|trans({}, 'contributions') }}</a></li>
+    {% if topic %}
+        <li class="breadcrumbs__item"><a href="{{ path('admin_topics') }}">{{ 'topic.list.title'|trans({}, 'contributions') }}</a></li>
+        <li class="breadcrumbs__item"><a href="{{ path('admin_topics_edit', {id: topic.id}) }}">{{ topic.topic }}</a></li>
+    {% else %}
+        <li class="breadcrumbs__item"><a href="{{ path('admin_invitations') }}">{{ 'invitation.list.title'|trans({}, 'contributions') }}</a></li>
+    {% endif %}
     <li class="breadcrumbs__item" aria-current="page">{{ 'invitation.new.title'|trans({}, 'contributions') }}</li>
 {% endblock %}
 
@@ -23,18 +31,19 @@
 
 {% block main %}
     {{ form_start(form, {attr: {class: 'content-editor', novalidate: 'novalidate', 'data-unsaved-guard': ''}}) }}
-        {% embed 'admin/components/_card.html.twig' with {title: 'invitation.new.card'|trans({}, 'contributions'), id: 'invitation-new', new_form: form} only %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'invitation.new.card'|trans({}, 'contributions'), id: 'invitation-new', new_form: form, topic: topic} only %}
             {% block body %}
+                {% if topic %}<p class="muted">{{ 'kind.guide'|trans({}, 'contributions') }}: {{ topic.topic }}</p>{% endif %}
                 {{ form_errors(new_form) }}
                 {{ include('admin/components/_required_hint.html.twig', with_context = false) }}
                 {{ form_row(new_form.name) }}
                 {{ form_row(new_form.email) }}
-                {{ form_row(new_form.profession) }}
-                {{ form_row(new_form.venue) }}
+                {% if new_form.profession is defined %}{{ form_row(new_form.profession) }}{% endif %}
+                {% if new_form.venue is defined %}{{ form_row(new_form.venue) }}{% endif %}
                 {{ form_row(new_form.note) }}
             {% endblock %}
             {% block foot %}
-                {{ include('admin/components/_button.html.twig', {label: 'invitation.new.cancel'|trans({}, 'contributions'), variant: 'ghost', href: path('admin_invitations')}, with_context = false) }}
+                {{ include('admin/components/_button.html.twig', {label: 'invitation.new.cancel'|trans({}, 'contributions'), variant: 'ghost', href: topic ? path('admin_topics_edit', {id: topic.id}) : path('admin_invitations')}, with_context = false) }}
                 {{ include('admin/components/_button.html.twig', {label: 'invitation.action.new'|trans({}, 'contributions'), variant: 'primary', type: 'submit'}, with_context = false) }}
             {% endblock %}
         {% endembed %}

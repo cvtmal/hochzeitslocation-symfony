@@ -107,6 +107,7 @@ final class InvitationTest extends TestCase
             null,
             null,
             null,
+            null,
             self::at('2027-01-01'),
         );
     }

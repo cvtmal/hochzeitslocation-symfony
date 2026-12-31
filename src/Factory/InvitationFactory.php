@@ -75,6 +75,7 @@ final class InvitationFactory extends PersistentObjectFactory
             'email' => null,
             'profession' => null,
             'venue' => null,
+            'topic' => null,
             'note' => null,
             'at' => Clock::get()->now(),
         ];

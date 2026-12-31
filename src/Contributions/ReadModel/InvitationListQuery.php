@@ -41,10 +41,11 @@ final class InvitationListQuery
     {
         $rows = $this->connection->fetchAllAssociative(
             <<<'SQL'
-                SELECT i.id, i.kind, i.name, v.name AS venue_name, i.state, i.token,
+                SELECT i.id, i.kind, i.name, v.name AS venue_name, t.topic, i.state, i.token,
                        i.locked_at IS NOT NULL AS locked, i.expires_at <= :now AS expired, i.last_activity_at
                 FROM contribution_invitations i
                 LEFT JOIN venues v ON v.id = i.venue_id
+                LEFT JOIN contribution_topics t ON t.id = i.topic_id
                 ORDER BY i.created_at DESC, i.id DESC
                 LIMIT :limit OFFSET :offset
                 SQL,
@@ -57,6 +58,7 @@ final class InvitationListQuery
             InvitationKind::from((string) $row['kind']),
             (string) $row['name'],
             null === $row['venue_name'] ? null : (string) $row['venue_name'],
+            null === $row['topic'] ? null : (string) $row['topic'],
             InvitationState::from((string) $row['state']),
             (string) $row['token'],
             (bool) $row['locked'],
