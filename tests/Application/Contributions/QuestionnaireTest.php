@@ -261,12 +261,14 @@ final class QuestionnaireTest extends WebTestCase
             ] as [$method, $path, $status]) {
                 $this->client->request($method, '/einladung/'.$token.$path);
                 self::assertResponseStatusCodeSame($status, $method.' '.$path);
+                self::assertResponseHeaderSame('Referrer-Policy', 'strict-origin');
                 $this->client->request($method, '/einladung/unbekannter-link'.$path);
                 // The router itself takes a trailing slash away, before it looks at the token.
                 self::assertResponseStatusCodeSame('/' === $path ? 301 : 404, $method.' '.$path);
             }
 
-            // Proves that this file is where the log goes.
+            // Proves that this file is where the log goes. The test client ignores the policy and would send the referer.
+            $this->client->getHistory()->clear();
             $this->client->request('GET', '/gibt/es/nicht');
             self::assertResponseStatusCodeSame(404);
         } finally {

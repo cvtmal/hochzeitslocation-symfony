@@ -25,5 +25,8 @@ final class PersonalPageHeadersListener
         $headers = $event->getResponse()->headers;
         $headers->set('Cache-Control', 'no-store, private');
         $headers->set('X-Robots-Tag', 'noindex, nofollow');
+        // Our own pages get the full address by default, and the log prints it for a dead link clicked here. The origin
+        // is enough for the CSRF check.
+        $headers->set('Referrer-Policy', 'strict-origin');
     }
 }
