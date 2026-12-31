@@ -84,7 +84,7 @@ final class GuideEditorTest extends WebTestCase
         );
         self::assertSame('/admin/ratgeber/'.$id, $list->filter('#guide-list a')->attr('href'));
         self::assertSame('/admin/ratgeber/autoren', $list->filter('a.btn[href="/admin/ratgeber/autoren"]')->attr('href'));
-        self::assertSame('Ratgeber', $list->filter('.sidebar__item[aria-current="page"] .sidebar__label')->text());
+        self::assertSame('Hochzeitstipps', $list->filter('.sidebar__item[aria-current="page"] .sidebar__label')->text());
     }
 
     public function test_an_unchanged_save_writes_no_audit_row(): void
@@ -145,7 +145,7 @@ final class GuideEditorTest extends WebTestCase
         $crawler = $this->client->submit($this->form(self::NEW), $this->values($author, ['guide[h1]' => 'Noch eine freie Trauung']));
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('Diesen Slug hat schon ein anderer Ratgeber.', $crawler->filter('#guide_slug')->ancestors()->first()->text());
+        self::assertStringContainsString('Diesen Slug hat schon ein anderer Hochzeitstipp.', $crawler->filter('#guide_slug')->ancestors()->first()->text());
         self::assertSame('Noch eine freie Trauung', $crawler->filter('#guide_h1')->attr('value'));
         self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM guides'));
     }

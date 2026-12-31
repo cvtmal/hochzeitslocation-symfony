@@ -70,7 +70,7 @@ final class ArticleImagesTest extends WebTestCase
         self::assertStringStartsWith('Bild hochgeladen.', $page->filter('.toast')->text());
         self::assertSame('![Beschreibung](bild:'.$basename.')', $page->filter('#article-images code')->text());
         self::assertSame('/media/articles/'.$basename.'-360.jpg', $page->filter('#article-images img')->attr('src'));
-        self::assertSame('Ratgeber', $page->filter('.sidebar__item[aria-current="page"] .sidebar__label')->text());
+        self::assertSame('Hochzeitstipps', $page->filter('.sidebar__item[aria-current="page"] .sidebar__label')->text());
         self::assertFileExists($this->paths->articleImageDirectory().'/'.$basename.'-640.jpg');
     }
 

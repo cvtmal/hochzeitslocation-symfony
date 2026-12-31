@@ -25,3 +25,14 @@
 .tag {
     background: var(--c-tag-ground);
 }
+
+// With a picture before the label (the rosette of «Von Profis empfohlen» on the detail page).
+.badge--image {
+    gap: var(--space-4);
+    padding-left: var(--space-4);
+
+    img {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+}
