@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| fix `fix-guide-topics` | review, draft pull request open | fix-guide-topics-review | B · 8002 | 12-31 23:49 | background session; GH-45 (reopened): Junus's 22 further topics of 15:00, D-066; then a short review, landing, comment `fix-guide-topics-gh-45.md`, close GH-45; only then 6a (deploy) |
+| fix `fix-guide-topics` | landing, pull request #78 (`landafter.sh`); no harness push until the deploy is through | (none) | B · 8002 | 12-31 23:49 | background session; GH-45 (reopened): Junus's 22 further topics of 15:00, D-066; then a short review, landing, comment `fix-guide-topics-gh-45.md`, close GH-45; only then 6a (deploy) |
 
 ## Next actions
 
