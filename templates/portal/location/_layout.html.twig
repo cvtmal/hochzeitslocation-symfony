@@ -43,9 +43,9 @@
             {% elseif (submission.status.value ?? null) == 'submitted' %}
                 {{ include('admin/components/_pill.html.twig', {label: 'onboarding.location.in_review'|trans({}, 'portal'), tone: 'amber'}, with_context = false) }}
             {% elseif (submission.status.value ?? null) in ['draft', 'rejected'] %}
-                {{ include('admin/components/_button.html.twig', {label: 'onboarding.location.resume'|trans({}, 'portal'), href: path('portal_location_setup', {number: venue.number}), variant: 'primary'}, with_context = false) }}
+                {{ include('admin/components/_button.html.twig', {label: 'entry.overview.resume'|trans({}, 'portal'), href: path('portal_entry', {number: venue.number}), variant: 'primary'}, with_context = false) }}
             {% else %}
-                {{ include('admin/components/_button.html.twig', {label: 'onboarding.location.resubmit'|trans({}, 'portal'), href: path('portal_location_setup_step', {number: venue.number, step: 'pruefen'}), variant: 'primary'}, with_context = false) }}
+                {{ include('admin/components/_button.html.twig', {label: 'onboarding.location.resubmit'|trans({}, 'portal'), href: path('portal_entry_screen', {number: venue.number, screen: 'uebersicht'}), variant: 'primary'}, with_context = false) }}
             {% endif %}
         {% endblock %}
         {% block tabs %}

@@ -38,6 +38,15 @@ final class EntryDraftFlowTest extends WebTestCase
     private const string TOO_MANY = 'Du hast bereits 10 unfertige Locations. Schliesse eine davon ab oder schreib uns.';
     private const array GUESTS = ['capacityMin' => '20', 'capacityIdealMin' => '60', 'capacityIdealMax' => '100', 'capacityMax' => '120', 'usage' => 'exclusive'];
 
+    public function test_the_first_screen_links_to_the_search_for_an_existing_location(): void
+    {
+        $this->logInAsManager();
+
+        $page = $this->client->request('GET', self::START);
+
+        self::assertSame('/konto/locations/suchen', $page->selectLink('Deine Location gibt es schon? Suche sie.')->attr('href'));
+    }
+
     public function test_chapter_one_ends_at_chapter_two_with_every_value(): void
     {
         $this->logInAsManager();
@@ -118,6 +127,17 @@ final class EntryDraftFlowTest extends WebTestCase
         self::assertSame('120', $page->filter('input[name="entry[capacityMax]"]')->attr('value'));
         $this->press($page, self::NEXT);
         self::assertSame(1, $this->rows('venues'));
+    }
+
+    public function test_without_a_town_the_chapter_leads_back_too(): void
+    {
+        $this->logInAsManager();
+        $page = $this->pressTo('gaeste', $this->screen('adresse'), ['name' => self::NAME]);
+
+        $this->press($page, self::NEXT, self::GUESTS);
+
+        self::assertResponseRedirects($this->path('adresse').'?missing=1', Response::HTTP_SEE_OTHER);
+        self::assertSame(0, $this->rows('venues'));
     }
 
     public function test_without_a_maximum_the_last_screen_refuses_and_keeps_the_rest(): void
@@ -246,10 +266,28 @@ final class EntryDraftFlowTest extends WebTestCase
         $ask = $page->filter('#new-location-matches form');
         self::assertSame('/konto/locations/zugriff', $ask->attr('action'));
         self::assertSame((string) $venue->number(), $ask->filter('input[name="number"]')->attr('value'));
+        self::assertSame(self::NAME, $ask->filter('input[name="q"]')->attr('value'));
+        self::assertSame('Zugriff anfragen', $ask->filter('button')->text());
 
         $page = $this->pressTo('gaeste', $page, button: 'Trotzdem neu anlegen');
         $page = $this->client->click($page->selectLink('Zurück')->link());
         self::assertSame(self::NAME, $page->filter('input[name="entry[name]"]')->attr('value'));
+
+        $this->press($this->screen('gaeste'), self::NEXT, self::GUESTS);
+        self::assertResponseStatusCodeSame(Response::HTTP_SEE_OTHER);
+        self::assertSame(2, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM venues WHERE name = ?', [self::NAME]));
+    }
+
+    public function test_only_published_locations_match(): void
+    {
+        $this->logInAsManager();
+        VenueFactory::createOne(['name' => self::NAME, 'status' => VenueStatus::Unpublished]);
+
+        $page = $this->pressTo('gaeste', $this->screen('adresse'), ['name' => self::NAME, 'town' => self::TOWN]);
+        $this->press($page, self::NEXT, self::GUESTS);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_SEE_OTHER);
+        self::assertSame(2, $this->rows('venues'));
     }
 
     public function test_an_ambiguous_town_asks_for_the_canton(): void

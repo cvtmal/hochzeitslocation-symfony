@@ -145,6 +145,22 @@ final class OnboardingOverviewTest extends WebTestCase
         self::assertCount(1, $reads);
     }
 
+    public function test_the_header_of_a_draft_or_rejected_location_leads_back_into_the_entry(): void
+    {
+        $manager = $this->logInAsManager();
+        $draft = $this->managed($manager);
+        SubmissionFactory::createOne(['venue' => $draft]);
+        $rejected = $this->managed($manager);
+        SubmissionFactory::new()->rejected()->create(['venue' => $rejected]);
+
+        foreach ([$draft, $rejected] as $venue) {
+            $links = $this->client->request('GET', $this->location($venue))->filter('.record-header a[href*="/eintragen"]');
+
+            self::assertCount(1, $links);
+            self::assertSame(['Weiter eintragen', $this->entry($venue)], [$links->text(), $links->attr('href')]);
+        }
+    }
+
     public function test_an_offline_location_links_to_wieder_veroeffentlichen(): void
     {
         $venue = $this->managed($this->logInAsManager());
@@ -152,7 +168,7 @@ final class OnboardingOverviewTest extends WebTestCase
 
         $crawler = $this->client->request('GET', $this->location($venue));
 
-        self::assertSame('Wieder veröffentlichen', $crawler->filter('.record-header a[href="'.$this->wizard($venue).'/pruefen"]')->text());
+        self::assertSame('Wieder veröffentlichen', $crawler->filter('.record-header a[href="'.$this->entry($venue).'/uebersicht"]')->text());
         self::assertCount(0, $crawler->filter('.record-header a[href="'.$this->entry($venue).'"]'));
     }
 
@@ -163,7 +179,7 @@ final class OnboardingOverviewTest extends WebTestCase
         foreach (['', '/fotos'] as $tab) {
             $crawler = $this->client->request('GET', $this->location($venue).$tab);
 
-            self::assertSame('Wieder veröffentlichen', $crawler->filter('.record-header a[href="'.$this->wizard($venue).'/pruefen"]')->text());
+            self::assertSame('Wieder veröffentlichen', $crawler->filter('.record-header a[href="'.$this->entry($venue).'/uebersicht"]')->text());
         }
     }
 
@@ -175,7 +191,7 @@ final class OnboardingOverviewTest extends WebTestCase
         $crawler = $this->client->request('GET', $this->location($venue));
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.record-header a[href*="/einrichten"]'));
+        self::assertCount(0, $crawler->filter('.record-header a[href*="/eintragen"]'));
         self::assertStringNotContainsString('Wird geprüft', $crawler->filter('.record-header')->text());
     }
 
@@ -195,11 +211,6 @@ final class OnboardingOverviewTest extends WebTestCase
     private function entry(Venue $venue): string
     {
         return $this->location($venue).'/eintragen';
-    }
-
-    private function wizard(Venue $venue): string
-    {
-        return $this->location($venue).'/einrichten';
     }
 
     /**

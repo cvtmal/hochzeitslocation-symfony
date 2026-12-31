@@ -8,5 +8,5 @@
 {{ blocks.p('onboarding.mail.rejected.intro'|trans({venue: venueName}, 'portal')) }}
 {{ blocks.quote(reason) }}
 {{ blocks.p('onboarding.mail.rejected.next'|trans({}, 'portal')) }}
-{{ blocks.button('onboarding.mail.rejected.button'|trans({}, 'portal'), url('portal_location_setup_step', {number: number, step: 'pruefen'})) }}
+{{ blocks.button('onboarding.mail.rejected.button'|trans({}, 'portal'), url('portal_entry_screen', {number: number, screen: 'uebersicht'})) }}
 {% endblock %}

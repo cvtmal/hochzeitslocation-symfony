@@ -26,7 +26,7 @@ final class SubmissionQueryTest extends KernelTestCase
         $venue = VenueFactory::createOne();
         SubmissionFactory::new()->rejected()->create(['venue' => $venue]);
 
-        self::assertEquals(new SubmissionState(SubmissionStatus::Rejected, 'Die Angaben reichen nicht aus.'), $this->query()->find($venue->id()));
+        self::assertEquals(new SubmissionState(SubmissionStatus::Rejected, 'Die Angaben reichen nicht aus.', null), $this->query()->find($venue->id()));
     }
 
     public function test_no_row_gives_null(): void

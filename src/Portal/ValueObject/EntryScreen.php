@@ -6,8 +6,7 @@ namespace App\Portal\ValueObject;
 
 /**
  * The screens of the entry flow (R-73, S29) in the order a manager meets them, the case's value being the URL segment
- * and what `current_screen` stores. The three chapters are 4, 6 and 3 screens long. `BUILT` names the screens that
- * exist: the flow skips the others, and the old wizard takes over after the last one.
+ * and what `current_screen` stores. The three chapters are 4, 6 and 3 screens long.
  */
 enum EntryScreen: string
 {
@@ -30,32 +29,15 @@ enum EntryScreen: string
     /** Chapter 1: the screens a draft answers, before the location exists. */
     public const string DRAFT_REQUIREMENT = 'art|lage|adresse|gaeste';
 
-    private const array BUILT = [
-        self::Kind,
-        self::Setting,
-        self::Address,
-        self::Guests,
-        self::Ceremony,
-        self::Features,
-        self::Food,
-        self::Photos,
-        self::Style,
-        self::Text,
-    ];
-
-    public static function firstBuiltOf(int $chapter): ?self
+    public static function firstOf(int $chapter): self
     {
-        return self::firstBuilt(array_values(array_filter(self::cases(), static fn (self $screen): bool => $screen->chapter() === $chapter)));
+        return array_find(self::cases(), static fn (self $screen): bool => $screen->chapter() === $chapter)
+            ?? throw new \LogicException(\sprintf('There is no chapter %d.', $chapter));
     }
 
-    public static function lastBuiltBefore(int $chapter): ?self
+    public static function lastBefore(int $chapter): ?self
     {
-        return self::firstBuilt(array_reverse(array_values(array_filter(self::cases(), static fn (self $screen): bool => $screen->chapter() < $chapter))));
-    }
-
-    public function isBuilt(): bool
-    {
-        return \in_array($this, self::BUILT, true);
+        return array_find(array_reverse(self::cases()), static fn (self $screen): bool => $screen->chapter() < $chapter);
     }
 
     public function chapter(): int
@@ -69,37 +51,22 @@ enum EntryScreen: string
 
     public function next(): ?self
     {
-        return self::firstBuilt(\array_slice(self::cases(), $this->index() + 1));
+        return self::cases()[$this->index() + 1] ?? null;
     }
 
     public function previous(): ?self
     {
-        return self::firstBuilt(array_reverse(\array_slice(self::cases(), 0, $this->index())));
+        return self::cases()[$this->index() - 1] ?? null;
     }
 
     /**
-     * How far into its chapter the screen stands, in percent. The chapter's own page counts as its first state (0 %),
-     * and screens that are not built yet count too, so a bar does not jump back when one is added.
+     * How far into its chapter the screen stands, in percent. The chapter's own page counts as its first state (0 %).
      */
     public function progress(): int
     {
         $chapter = array_values(array_filter(self::cases(), fn (self $screen): bool => $screen->chapter() === $this->chapter()));
 
         return (int) round(100 * ((int) array_search($this, $chapter, true) + 1) / (\count($chapter) + 1));
-    }
-
-    /**
-     * @param list<self> $screens
-     */
-    private static function firstBuilt(array $screens): ?self
-    {
-        foreach ($screens as $screen) {
-            if ($screen->isBuilt()) {
-                return $screen;
-            }
-        }
-
-        return null;
     }
 
     private function index(): int

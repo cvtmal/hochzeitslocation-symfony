@@ -1,0 +1,48 @@
+{#
+    Context beside the layout's: number, state (`SubmissionState`, null for a claimed location), rows
+    (list<`EntrySummaryRow`>), missing (list of the gap codes a submission needs), hint_inquiry (bool). In review there
+    is no form: the page says so and the main button leads to /konto.
+#}
+{% extends 'portal/entry/_layout.html.twig' %}
+
+{% set status = state ? state.status.value : null %}
+
+{% block question %}{{ 'entry.screen.overview.question'|trans({}, 'portal') }}{% endblock %}
+{% block hint %}{{ (status == 'submitted' ? 'entry.screen.overview.hint_in_review' : 'entry.screen.overview.hint')|trans({}, 'portal') }}{% endblock %}
+{% block finish %}<a class="entry__pill" href="{{ path('portal_home') }}">{{ 'entry.action.leave'|trans({}, 'portal') }}</a>{% endblock %}
+{% block next_label -%}
+    {{ (status == 'submitted' ? 'entry.screen.overview.to_account' : (status in ['draft', 'rejected'] ? 'onboarding.check.submit' : 'onboarding.check.resubmit'))|trans({}, 'portal') }}
+{%- endblock %}
+
+{% block screen %}
+    {% if status == 'submitted' %}
+        <p class="entry-summary__state" role="status">{{ 'onboarding.check.in_review'|trans({}, 'portal') }}</p>
+    {% endif %}
+    {% if status == 'rejected' %}
+        <section class="entry-summary__state" aria-labelledby="entry-rejected">
+            <h2 class="entry-host__title" id="entry-rejected">{{ 'onboarding.check.rejected'|trans({}, 'portal') }}</h2>
+            <p>{{ state.rejectReason }}</p>
+        </section>
+    {% endif %}
+    {% if hint_inquiry %}
+        <p class="entry-summary__state"><a href="{{ path('portal_entry_screen', {number: number, screen: 'kontakt'}) }}">{{ 'onboarding.check.hint_inquiry'|trans({}, 'portal') }}</a></p>
+    {% endif %}
+    <dl class="entry-summary">
+        {% for row in rows %}
+            {% set label = ('entry.summary.row.' ~ row.code)|trans({}, 'portal') %}
+            <div class="entry-summary__row" id="punkt-{{ row.code|replace({'_': '-'}) }}">
+                <dt>{{ label }}</dt>
+                {% if row.isFilled %}
+                    <dd>{{ row.text ?? row.terms|map(term => term|trans)|join(', ') }}</dd>
+                {% elseif row.gap and row.gap in missing %}
+                    <dd class="entry-summary__needed">{{ 'entry.summary.needed'|trans({}, 'portal') }}</dd>
+                {% else %}
+                    <dd>{{ 'entry.summary.missing'|trans({}, 'portal') }}</dd>
+                {% endif %}
+                <dd class="entry-summary__change"><a href="{{ path('portal_entry_screen', {number: number, screen: row.screen.value}) }}">{{ 'entry.summary.change'|trans({}, 'portal') }}<span class="visually-hidden">: {{ label }}</span></a></dd>
+            </div>
+        {% endfor %}
+    </dl>
+    <p class="entry-summary__state"><a href="{{ path('portal_location_preview', {number: number}) }}">{{ 'entry.screen.overview.preview'|trans({}, 'portal') }}</a></p>
+    {% if form is defined %}{{ form_row(form.rights) }}{% endif %}
+{% endblock %}

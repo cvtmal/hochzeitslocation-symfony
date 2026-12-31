@@ -27,7 +27,7 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * POR-12: a submitted location reaches the CRM through #43's listener, with its own wording on the timeline. A location
- * from the wizard has no address yet, and a failing CRM stays out of the manager's submit.
+ * from the entry flow may have no street address, and a failing CRM stays out of the manager's submit.
  */
 final class LocationSubmittedTest extends KernelTestCase
 {

@@ -7,6 +7,7 @@ namespace App\Portal\Form;
 use App\Cms\ReadModel\VenueEdit;
 use App\Portal\ReadModel\EntryDraftView;
 use App\Portal\ValueObject\EntryScreen;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\TermGroup;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -15,8 +16,8 @@ use Symfony\Component\Form\FormTypeInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Builds the form of one entry screen (#97), filled from the draft or from the location. A screen built later adds one
- * line to `forVenue()`. The form's id is fixed, because the buttons stand outside the form and name it.
+ * Builds the form of one entry screen (#97), filled from the draft or from the location. The form's id is
+ * fixed, because the buttons stand outside the form and name it.
  */
 final readonly class EntryForms
 {
@@ -24,7 +25,7 @@ final readonly class EntryForms
     private const string ID = 'entry-form';
 
     /** The term groups of each chip screen, in the order of the page. */
-    private const array TERM_GROUPS = [
+    public const array TERM_GROUPS = [
         EntryScreen::Ceremony->value => [TermGroup::Ceremony],
         EntryScreen::Features->value => [TermGroup::Amenity, TermGroup::Surroundings, TermGroup::Technology, TermGroup::Infrastructure],
         EntryScreen::Food->value => [TermGroup::Dining],
@@ -55,9 +56,11 @@ final readonly class EntryForms
     }
 
     /**
+     * @param string $accountEmail what the inquiry address starts with while the location has none
+     *
      * @return FormInterface<mixed>
      */
-    public function forVenue(EntryScreen $screen, VenueEdit $edit): FormInterface
+    public function forVenue(EntryScreen $screen, VenueEdit $edit, string $accountEmail): FormInterface
     {
         [$data, $type] = match ($screen) {
             EntryScreen::Kind => [EntryKindData::fromVenue($edit), EntryKindType::class],
@@ -70,7 +73,8 @@ final readonly class EntryForms
             EntryScreen::Photos => [EntryPhotosData::fromVenue($edit), FormType::class],
             EntryScreen::Style => [EntryTermsData::fromVenue($edit), EntryTermsType::class],
             EntryScreen::Text => [$this->text($edit), EntryTextType::class],
-            default => throw new \LogicException(\sprintf('The screen "%s" is not built.', $screen->value)),
+            EntryScreen::Contact => [self::contact($edit, $accountEmail), EntryContactType::class],
+            default => throw new \LogicException(\sprintf('The screen "%s" has a form of its own.', $screen->value)),
         };
 
         $groups = self::TERM_GROUPS[$screen->value] ?? null;
@@ -80,6 +84,32 @@ final readonly class EntryForms
             $data,
             $this->urls->generate('portal_entry_screen', ['number' => $edit->number(), 'screen' => $screen->value]),
             null === $groups ? [] : ['groups' => $groups],
+        );
+    }
+
+    /**
+     * @param Package|null $requested the paid package asked for already
+     *
+     * @return FormInterface<mixed>
+     */
+    public function package(VenueEdit $edit, ?Package $requested): FormInterface
+    {
+        return $this->form(
+            EntryPackageType::class,
+            new EntryPackageData($requested ?? $edit->header->package),
+            $this->urls->generate('portal_entry_screen', ['number' => $edit->number(), 'screen' => EntryScreen::Package->value]),
+        );
+    }
+
+    /**
+     * @return FormInterface<mixed>
+     */
+    public function submission(int $number): FormInterface
+    {
+        return $this->form(
+            SubmitLocationType::class,
+            new SubmitLocationData(),
+            $this->urls->generate('portal_entry_screen', ['number' => $number, 'screen' => EntryScreen::Overview->value]),
         );
     }
 
@@ -96,13 +126,21 @@ final readonly class EntryForms
         return $data;
     }
 
+    private static function contact(VenueEdit $edit, string $accountEmail): EntryContactData
+    {
+        $data = EntryContactData::fromVenue($edit);
+        $data->inquiryEmail ??= $accountEmail;
+
+        return $data;
+    }
+
     /**
      * @param class-string<FormTypeInterface> $type
      * @param array<string, mixed>            $options
      *
      * @return FormInterface<mixed>
      */
-    private function form(string $type, EntryScreenData $data, string $action, array $options = []): FormInterface
+    private function form(string $type, object $data, string $action, array $options = []): FormInterface
     {
         return $this->forms->createNamed(self::NAME, $type, $data, ['action' => $action, 'attr' => ['id' => self::ID, 'novalidate' => 'novalidate']] + $options);
     }

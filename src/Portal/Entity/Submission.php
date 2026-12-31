@@ -9,6 +9,7 @@ use App\Portal\Repository\SubmissionRepository;
 use App\Portal\ValueObject\EntryScreen;
 use App\Portal\ValueObject\SubmissionStatus;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -54,6 +55,10 @@ class Submission
     /** Where the entry flow goes on (#97); null: no screen is known. */
     #[ORM\Column(type: Types::STRING, length: 12, nullable: true, enumType: EntryScreen::class)]
     private ?EntryScreen $currentScreen = null;
+
+    /** The paid package the manager asked for (#104), never `free` (chk_portal_submissions_requested_package); null: none. */
+    #[ORM\Column(type: Types::STRING, length: 10, nullable: true, enumType: Package::class)]
+    private ?Package $requestedPackage = null;
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTimeImmutable $createdAt;
@@ -119,6 +124,19 @@ class Submission
     public function rememberScreen(?EntryScreen $screen): void
     {
         $this->currentScreen = $screen;
+    }
+
+    public function requestedPackage(): ?Package
+    {
+        return $this->requestedPackage;
+    }
+
+    /**
+     * Only a wish: `updatedAt` keeps saying when the review last moved.
+     */
+    public function rememberPackage(?Package $package): void
+    {
+        $this->requestedPackage = $package;
     }
 
     public function updatedAt(): \DateTimeImmutable

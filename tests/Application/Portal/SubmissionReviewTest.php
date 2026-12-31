@@ -324,7 +324,7 @@ final class SubmissionReviewTest extends WebTestCase
         self::assertSame('submitted', $this->submissionStatus($venue));
     }
 
-    public function test_reject_mails_the_reason_and_returns_to_the_check(): void
+    public function test_reject_mails_the_reason_and_the_link_to_the_overview(): void
     {
         $this->logInAs(AdminRole::Editor);
         $manager = $this->createManager(attributes: ['email' => 'petra@example.ch']);
@@ -345,13 +345,13 @@ final class SubmissionReviewTest extends WebTestCase
         self::assertEmailAddressContains($mail, 'To', 'petra@example.ch');
         self::assertEmailHeaderSame($mail, 'Subject', 'Deine Location Seehaus');
         self::assertEmailHtmlBodyContains($mail, self::REASON);
-        self::assertEmailHtmlBodyContains($mail, '/konto/locations/'.$venue->number().'/einrichten/pruefen');
+        self::assertEmailHtmlBodyContains($mail, '/konto/locations/'.$venue->number().'/eintragen/uebersicht');
 
         self::assertSame(1, (int) $this->connection->fetchOne('SELECT count(*) FROM admin_audit_log WHERE command = ?', [RejectSubmission::class]));
         self::assertStringContainsString('Eintrag abgelehnt.', $this->client->followRedirect()->filter('.toast--success')->text());
 
         $this->logInAsManager($manager);
-        $this->client->request('GET', '/konto/locations/'.$venue->number().'/einrichten/pruefen');
+        $this->client->request('GET', '/konto/locations/'.$venue->number().'/eintragen/uebersicht');
         self::assertSelectorTextContains('main', self::REASON);
     }
 
@@ -366,8 +366,8 @@ final class SubmissionReviewTest extends WebTestCase
         self::assertSame('rejected', $this->submissionStatus($venue));
 
         $this->logInAsManager($manager);
-        $crawler = $this->client->request('GET', '/konto/locations/'.$venue->number().'/einrichten/pruefen');
-        $this->client->submit($crawler->filter('form[name="submit_location"]')->form(), ['submit_location[rights]' => '1']);
+        $crawler = $this->client->request('GET', '/konto/locations/'.$venue->number().'/eintragen/uebersicht');
+        $this->client->submit($crawler->filter('form[name="entry"]')->form(), ['entry[rights]' => '1']);
 
         self::assertSame('submitted', $this->submissionStatus($venue));
         $crawler = $this->client->request('GET', self::QUEUE);

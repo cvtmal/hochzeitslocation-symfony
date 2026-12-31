@@ -153,11 +153,13 @@ entry:
     progress: 'Schritt {chapter} von 3, zu {percent} % ausgefüllt'
     flash:
         saved: Gespeichert. Du kannst später genau hier weitermachen.
+        package_requested: Danke für deine Anfrage. Unser Team meldet sich bei dir.
     overview:
         resume: Weiter eintragen
         unnamed: Noch ohne Namen
     chapter:
         eyebrow: Schritt {chapter}
+        search_link: Deine Location gibt es schon? Suche sie.
         one:
             title: Erzähl uns von deiner Location
             text: Zuerst fragen wir, was für ein Ort es ist und wo er liegt. Danach, wie viele Gäste bei dir feiern können.
@@ -207,6 +209,48 @@ entry:
         text:
             question: Dein Text
             hint: Ein bis zwei Sätze, die Paare zuerst lesen. Ändere alles, wie du willst.
+        contact:
+            question: Wer sind die Gastgeber?
+            hint: Anfragen von Paaren gehen direkt an diese Adresse, ohne Umweg über uns.
+            photo:
+                title: Foto von dir oder deinem Team
+                optional: freiwillig
+                text: Paare feiern lieber bei Menschen, die sie schon ein wenig kennen. Ein Foto der Gastgeber macht dein Profil persönlicher und schafft Vertrauen, noch vor dem ersten Gespräch.
+                help: 'JPEG, PNG oder WebP, höchstens 10 MB.'
+                add: Foto hinzufügen
+                replace: Foto ersetzen
+                remove: Foto entfernen
+        package:
+            question: Welches Paket passt zu dir?
+            hint: Du kannst jederzeit wechseln. Bei Standard und Premium meldet sich unser Team bei dir, bis dahin bleibt dein Eintrag, wie er ist.
+            requested: 'Deine Anfrage für {package} ist bei uns. Unser Team meldet sich bei dir.'
+        overview:
+            question: Stimmt alles?
+            hint: Du kannst jeden Punkt noch ändern. Danach prüfen wir deinen Eintrag und schalten ihn frei.
+            hint_in_review: Wir melden uns per E-Mail, sobald dein Eintrag online ist.
+            preview: Vorschau deines Profils ansehen
+            to_account: Zu meinem Konto
+    summary:
+        change: Ändern
+        missing: fehlt
+        needed: 'fehlt, nötig zum Veröffentlichen'
+        guests: '{min, select, none {bis {max} Gäste} other {{min} bis {max} Gäste}}{ideal, select, none {} other {, ideal {ideal}}}'
+        row:
+            kind: Art
+            setting: Lage
+            address: Name und Adresse
+            guests: Gäste
+            usage: Nutzung
+            ceremony: Trauung
+            features: Ausstattung
+            food: Essen
+            photos: Fotos
+            style: Stil
+            text: Text
+            hosts_photo: Foto der Gastgeber
+            contact: Kontakt
+            inquiry_email: E-Mail für Anfragen
+            package: Paket
     # The proposed text (R-79). The Stil words stand after a colon because three of them cannot be inflected.
     proposal:
         kind: '{kind, select, villa {eine {label}} special {eine besondere Hochzeitslocation} none {eine Hochzeitslocation} other {ein {label}}}'
@@ -228,44 +272,26 @@ entry:
         capacity_max: Höchstens
         usage: Nutzung
         summary: Kurztext
+        hosts_photo: Foto
+        package: Paket
+        salutation: Anrede
+        contact_person: Ansprechperson
+        inquiry_email: E-Mail
+        phone: Telefon
+        website: Website (wenn vorhanden)
     placeholder:
         canton: Bitte wählen
+        salutation: Keine Angabe
         usage: Keine Angabe
 onboarding:
     new:
-        title: Neue Location eintragen
-        intro: Drei Angaben reichen für den Anfang. Den Rest ergänzt du in den nächsten Schritten.
-        submit: Weiter
-        search_link: Deine Location gibt es schon? Suche sie.
         create_anyway: Trotzdem neu anlegen
-        field:
-            name: Name der Location
-            capacity: Maximale Gästezahl
-            town: PLZ und Ort
-            canton: Kanton
-        placeholder:
-            canton: Bitte wählen
         matches:
             title: Diese Locations gibt es schon
             ask: Zugriff anfragen
-    progress: Schritt {position} von {total}
-    step:
-        texte: Texte
-        ausstattung: Ausstattung
-        hochzeit: Hochzeit
-        fotos: Fotos
-        kontakt: Kontakt
-        pruefen: Prüfen
-    next: Weiter
-    back: Zurück
-    photos:
-        intro: Lade Fotos deiner Location hoch. Das erste Foto ist das Titelfoto.
     check:
-        title: Prüfen und veröffentlichen
-        missing: Das fehlt noch
+        inquiry_email: E-Mail für Anfragen
         hint_inquiry: Für diese Location ist keine E-Mail-Adresse für Anfragen hinterlegt. Trage sie im Kontakt ein.
-        preview: Vorschau
-        edit: Angaben ändern
         rights: Ich darf diese Location vertreten und habe die Rechte an ihren Texten und Fotos.
         submit: Veröffentlichen
         resubmit: Wieder veröffentlichen
@@ -277,7 +303,6 @@ onboarding:
         rejected: Abgelehnt
         in_review: Wird geprüft
     location:
-        resume: Weiter einrichten
         resubmit: Wieder veröffentlichen
         in_review: Wird geprüft
     queue:

@@ -25,10 +25,10 @@ use Symfony\Component\Mime\Email;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * "Prüfen" (#45, POR-12): the page, "Veröffentlichen" and the way back online. A wizard rule sends a draft without an
- * inquiry address back to `kontakt`; the publish rule itself has no such gap.
+ * The Übersicht (#104, R-86): every point with its value, "Veröffentlichen" and the way back online. A draft needs an
+ * inquiry address to be submitted; the publish rule itself has no such gap.
  */
-final class WizardCheckTest extends WebTestCase
+final class EntryOverviewTest extends WebTestCase
 {
     use Factories;
     use PortalSession {
@@ -64,11 +64,10 @@ final class WizardCheckTest extends WebTestCase
         $crawler = $this->client->request('GET', $this->url($venue));
 
         self::assertResponseIsSuccessful();
-        self::assertSame('Schritt 6 von 6', $crawler->filter('.progress__label')->text());
-        self::assertSame('Das fehlt noch', $crawler->filter('#check-missing')->text());
-        $gap = $crawler->filter('section[aria-labelledby="check-missing"] li a');
-        self::assertSame('Mindestens ein Foto', $gap->text());
-        self::assertSame($this->url($venue, 'fotos'), $gap->attr('href'));
+        $row = $crawler->filter('#punkt-photos');
+        self::assertSame('fehlt, nötig zum Veröffentlichen', $row->filter('.entry-summary__needed')->text());
+        self::assertSame($this->url($venue, 'fotos'), $row->filter('a')->attr('href'));
+        self::assertCount(1, $crawler->filter('.entry-summary__needed'));
 
         $crawler = $this->press($venue);
 
@@ -85,7 +84,7 @@ final class WizardCheckTest extends WebTestCase
 
         $crawler = $this->client->request('GET', $this->url($venue));
 
-        self::assertSame(['Kurztext', 'Haupt-Art', 'Mindestens ein Foto'], $crawler->filter('section[aria-labelledby="check-missing"] li a')->each(static fn (Crawler $gap): string => $gap->text()));
+        self::assertSame(['Art', 'Fotos', 'Text'], $crawler->filter('.entry-summary__needed')->each(static fn (Crawler $value): string => $value->ancestors()->first()->filter('dt')->text()));
 
         $crawler = $this->press($venue);
 
@@ -102,21 +101,27 @@ final class WizardCheckTest extends WebTestCase
         $crawler = $this->press($venue, rights: false);
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
-        self::assertStringContainsString('Bitte bestätige, dass du', $crawler->filter('form[name="submit_location"]')->text());
+        self::assertStringContainsString('Bitte bestätige, dass du', $crawler->filter('form[name="entry"]')->text());
         self::assertSame('draft', $this->submissionStatus($venue));
         self::assertSame([], $this->mails);
     }
 
-    public function test_a_draft_without_inquiry_address_goes_back_to_kontakt_on_get_and_post(): void
+    public function test_a_draft_without_inquiry_address_cannot_be_submitted(): void
     {
         $venue = $this->draft($this->logInAsManager(), self::NO_ADDRESS);
 
-        $this->client->request('GET', $this->url($venue));
-        self::assertResponseRedirects($this->url($venue, 'kontakt'));
+        $crawler = $this->client->request('GET', $this->url($venue));
 
-        $this->client->request('POST', $this->url($venue), ['submit_location' => ['rights' => '1']]);
-        self::assertResponseRedirects($this->url($venue, 'kontakt'));
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('#punkt-inquiry-email .entry-summary__needed'));
+        self::assertCount(1, $crawler->filter('.entry-summary__needed'));
+
+        $crawler = $this->press($venue);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertStringContainsString('Es fehlt: E-Mail für Anfragen', $crawler->filter('.form-error')->text());
         self::assertSame('draft', $this->submissionStatus($venue));
+        self::assertSame([], $this->mails);
     }
 
     public function test_a_rejected_location_without_inquiry_address_gets_the_hint_and_may_submit(): void
@@ -127,7 +132,8 @@ final class WizardCheckTest extends WebTestCase
         $crawler = $this->client->request('GET', $this->url($venue));
 
         self::assertResponseIsSuccessful();
-        self::assertSame('/konto/locations/'.$venue->number().'#kontakt', $crawler->selectLink('Für diese Location ist keine E-Mail-Adresse für Anfragen hinterlegt. Trage sie im Kontakt ein.')->attr('href'));
+        self::assertCount(0, $crawler->filter('.entry-summary__needed'));
+        self::assertSame($this->url($venue, 'kontakt'), $crawler->selectLink('Für diese Location ist keine E-Mail-Adresse für Anfragen hinterlegt. Trage sie im Kontakt ein.')->attr('href'));
 
         $this->press($venue);
 
@@ -163,7 +169,7 @@ final class WizardCheckTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Wird geprüft', $crawler->filter('[role="status"]')->text());
-        self::assertCount(0, $crawler->filter('form[name="submit_location"]'));
+        self::assertCount(0, $crawler->filter('form[name="entry"]'));
     }
 
     public function test_submit_sends_two_mails_and_fires_the_event(): void
@@ -203,8 +209,8 @@ final class WizardCheckTest extends WebTestCase
         $venue = $this->draft($this->logInAsManager());
         $form = $this->form($venue);
 
-        $this->client->submit($form, ['submit_location[rights]' => '1']);
-        $this->client->submit($form, ['submit_location[rights]' => '1']);
+        $this->client->submit($form, ['entry[rights]' => '1']);
+        $this->client->submit($form, ['entry[rights]' => '1']);
 
         self::assertResponseRedirects($this->url($venue), Response::HTTP_SEE_OTHER);
         self::assertCount(2, $this->mails);
@@ -216,10 +222,10 @@ final class WizardCheckTest extends WebTestCase
         $venue = $this->venue($this->logInAsManager());
         SubmissionFactory::new()->submitted()->create(['venue' => $venue]);
 
-        $form = $this->client->request('GET', $this->url($venue, 'texte'))->filter('form[name="venue_texts"]')->form();
-        $this->client->submit($form, ['venue_texts[texts][de][summary]' => 'Während der Prüfung geändert.']);
+        $form = $this->client->request('GET', $this->url($venue, 'text'))->filter('form[name="entry"]')->form();
+        $this->client->submit($form, ['entry[summary]' => 'Während der Prüfung geändert.']);
 
-        self::assertResponseRedirects($this->url($venue, 'ausstattung'), Response::HTTP_SEE_OTHER);
+        self::assertResponseRedirects($this->url($venue, 'kapitel/3'), Response::HTTP_SEE_OTHER);
         self::assertSame('Während der Prüfung geändert.', $this->connection->fetchOne("SELECT summary FROM venue_translations WHERE venue_id = ? AND locale = 'de'", [$venue->id()]));
         self::assertSame('submitted', $this->submissionStatus($venue));
     }
@@ -232,7 +238,7 @@ final class WizardCheckTest extends WebTestCase
         $crawler = $this->client->request('GET', $this->url($venue));
 
         self::assertResponseIsSuccessful();
-        self::assertSame('Die Angaben reichen nicht aus.', $crawler->filter('section[aria-labelledby="check-rejected"] .card__body')->text());
+        self::assertSame('Die Angaben reichen nicht aus.', $crawler->filter('section[aria-labelledby="entry-rejected"] p')->text());
         self::assertSame('Veröffentlichen', $this->button($crawler));
     }
 
@@ -247,6 +253,66 @@ final class WizardCheckTest extends WebTestCase
         self::assertSame('Wieder veröffentlichen', $this->button($this->client->request('GET', $this->url($accepted))));
         self::assertSame('Wieder veröffentlichen', $this->button($this->client->request('GET', $this->url($claimed))));
         self::assertSame('Veröffentlichen', $this->button($this->client->request('GET', $this->url($draft))));
+    }
+
+    public function test_every_point_shows_its_value_or_fehlt(): void
+    {
+        $venue = $this->draft($this->logInAsManager());
+        $this->connection->executeStatement("UPDATE venues SET contact_person = 'Anna Muster', phone = '+41441234567', capacity_min = 20, capacity_max = 120 WHERE id = ?", [$venue->id()]);
+
+        $crawler = $this->client->request('GET', $this->url($venue));
+
+        self::assertSame(
+            ['Art', 'Lage', 'Name und Adresse', 'Gäste', 'Nutzung', 'Trauung', 'Ausstattung', 'Essen', 'Fotos', 'Stil', 'Text', 'Foto der Gastgeber', 'Kontakt', 'E-Mail für Anfragen', 'Paket'],
+            $crawler->filter('.entry-summary dt')->each(static fn (Crawler $name): string => $name->text()),
+        );
+        $value = static fn (string $row): string => $crawler->filter('#punkt-'.$row.' dd')->first()->text();
+        self::assertStringStartsWith('20 bis 120 Gäste', $value('guests'));
+        self::assertStringContainsString($venue->name(), $value('address'));
+        self::assertSame('1 Foto', $value('photos'));
+        self::assertSame('Ein Haus am See.', $value('text'));
+        self::assertSame('Anna Muster, +41441234567', $value('contact'));
+        self::assertSame(self::ADDRESS, $value('inquiry-email'));
+        self::assertSame('Gratis', $value('package'));
+        foreach (['setting', 'usage', 'ceremony', 'features', 'food', 'style', 'hosts-photo'] as $row) {
+            self::assertSame('fehlt', $value($row), $row);
+        }
+        self::assertStringNotContainsString('term.', $crawler->filter('.entry-summary')->text());
+    }
+
+    public function test_aendern_leads_to_the_screen(): void
+    {
+        $venue = $this->draft($this->logInAsManager());
+
+        $links = $this->client->request('GET', $this->url($venue))->filter('.entry-summary__change a');
+
+        self::assertCount(15, $links);
+        self::assertSame('Ändern: Art', $links->first()->text());
+        foreach ($links->each(static fn (Crawler $link): string => (string) $link->attr('href')) as $href) {
+            $this->client->request('GET', $href);
+            self::assertResponseIsSuccessful($href);
+        }
+    }
+
+    public function test_a_requested_package_stays_on_the_page(): void
+    {
+        $venue = $this->draft($this->logInAsManager());
+        $this->connection->executeStatement("UPDATE portal_submissions SET requested_package = 'premium' WHERE venue_id = ?", [$venue->id()]);
+
+        $crawler = $this->client->request('GET', $this->url($venue));
+
+        self::assertSame('Premium', $crawler->filter('#punkt-package dd')->first()->text());
+        self::assertSame('free', $this->connection->fetchOne('SELECT package FROM venues WHERE id = ?', [$venue->id()]));
+    }
+
+    public function test_opening_the_overview_stores_no_screen(): void
+    {
+        $venue = $this->draft($this->logInAsManager());
+
+        $this->client->request('GET', $this->url($venue));
+
+        self::assertResponseIsSuccessful();
+        self::assertNull($this->connection->fetchOne('SELECT current_screen FROM portal_submissions WHERE venue_id = ?', [$venue->id()]));
     }
 
     /**
@@ -283,17 +349,17 @@ final class WizardCheckTest extends WebTestCase
 
     private function press(Venue $venue, bool $rights = true): Crawler
     {
-        return $this->client->submit($this->form($venue), $rights ? ['submit_location[rights]' => '1'] : []);
+        return $this->client->submit($this->form($venue), $rights ? ['entry[rights]' => '1'] : []);
     }
 
     private function form(Venue $venue): Form
     {
-        return $this->client->request('GET', $this->url($venue))->filter('form[name="submit_location"]')->form();
+        return $this->client->request('GET', $this->url($venue))->filter('form[name="entry"]')->form();
     }
 
     private function button(Crawler $crawler): string
     {
-        return $crawler->filter('form[name="submit_location"] button[type="submit"]')->text();
+        return $crawler->filter('button.entry__next')->text();
     }
 
     private function recordTheEvent(): void
@@ -326,8 +392,8 @@ final class WizardCheckTest extends WebTestCase
         return $this->connection->fetchOne('SELECT status FROM portal_submissions WHERE venue_id = ?', [$venue->id()]);
     }
 
-    private function url(Venue $venue, string $step = 'pruefen'): string
+    private function url(Venue $venue, string $screen = 'uebersicht'): string
     {
-        return '/konto/locations/'.$venue->number().'/einrichten/'.$step;
+        return '/konto/locations/'.$venue->number().'/eintragen/'.$screen;
     }
 }

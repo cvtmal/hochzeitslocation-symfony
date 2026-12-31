@@ -13,7 +13,8 @@
 # `stats_collect` (#47) guards POST /_stats, the statistics beacon: 120 sends per 10 minutes per client
 # IP. Over the limit the beacon gets its 204 and nothing is written. Filesystem only, so no Neon.
 # `portal_package_request` (#67) guards POST /fuer-locations/anfrage, the price page's request for a paid
-# package: 5 per hour per client IP, consumed only after the form is valid. Its own budget, so a request
+# package: 5 per hour per client IP, consumed only after the form is valid. The entry flow's package screen
+# (#104) takes from it too, keyed by the manager id. Its own budget, so a request
 # takes nothing from register and forgot.
 # `portal_partner_submit` (#84) guards POST /backlink/einreichen, the partner form of the badge page: 5 per hour
 # per client IP, consumed only after the form is valid. Its own budget, like #67's.

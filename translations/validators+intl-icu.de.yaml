@@ -350,8 +350,6 @@ portal:
         too_many_styles: Wähle höchstens drei Wörter. Bitte eines abwählen.
         photo_required: Bitte wähle ein Foto aus.
     onboarding:
-        town_required: Bitte gib PLZ und Ort an.
-        inquiry_email_required: Bitte gib eine E-Mail-Adresse für Anfragen an.
         rights_required: Bitte bestätige, dass du die Location vertreten darfst und die Rechte an ihren Texten und Fotos hast.
         reason_required: Bitte gib einen Grund an.
         reason_too_long: Bitte höchstens {limit} Zeichen eingeben.

@@ -31,7 +31,7 @@ final class EntryScreenTest extends TestCase
         self::assertSame([1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3], $chapters);
     }
 
-    public function test_the_way_through_the_built_screens(): void
+    public function test_the_way_through_the_screens(): void
     {
         self::assertSame(EntryScreen::Setting, EntryScreen::Kind->next());
         self::assertSame(EntryScreen::Address, EntryScreen::Setting->next());
@@ -42,7 +42,10 @@ final class EntryScreenTest extends TestCase
         self::assertSame(EntryScreen::Photos, EntryScreen::Food->next());
         self::assertSame(EntryScreen::Style, EntryScreen::Photos->next());
         self::assertSame(EntryScreen::Text, EntryScreen::Style->next());
-        self::assertNull(EntryScreen::Text->next());
+        self::assertSame(EntryScreen::Contact, EntryScreen::Text->next());
+        self::assertSame(EntryScreen::Package, EntryScreen::Contact->next());
+        self::assertSame(EntryScreen::Overview, EntryScreen::Package->next());
+        self::assertNull(EntryScreen::Overview->next());
 
         self::assertNull(EntryScreen::Kind->previous());
         self::assertSame(EntryScreen::Kind, EntryScreen::Setting->previous());
@@ -50,18 +53,20 @@ final class EntryScreenTest extends TestCase
         self::assertSame(EntryScreen::Guests, EntryScreen::Ceremony->previous());
         self::assertSame(EntryScreen::Food, EntryScreen::Photos->previous());
         self::assertSame(EntryScreen::Photos, EntryScreen::Style->previous());
-        self::assertSame(EntryScreen::Text, EntryScreen::Overview->previous());
+        self::assertSame(EntryScreen::Text, EntryScreen::Contact->previous());
+        self::assertSame(EntryScreen::Contact, EntryScreen::Package->previous());
+        self::assertSame(EntryScreen::Package, EntryScreen::Overview->previous());
     }
 
     public function test_the_edges_of_a_chapter(): void
     {
-        self::assertSame(EntryScreen::Kind, EntryScreen::firstBuiltOf(1));
-        self::assertSame(EntryScreen::Ceremony, EntryScreen::firstBuiltOf(2));
-        self::assertNull(EntryScreen::firstBuiltOf(3));
+        self::assertSame(EntryScreen::Kind, EntryScreen::firstOf(1));
+        self::assertSame(EntryScreen::Ceremony, EntryScreen::firstOf(2));
+        self::assertSame(EntryScreen::Contact, EntryScreen::firstOf(3));
 
-        self::assertNull(EntryScreen::lastBuiltBefore(1));
-        self::assertSame(EntryScreen::Guests, EntryScreen::lastBuiltBefore(2));
-        self::assertSame(EntryScreen::Text, EntryScreen::lastBuiltBefore(3));
+        self::assertNull(EntryScreen::lastBefore(1));
+        self::assertSame(EntryScreen::Guests, EntryScreen::lastBefore(2));
+        self::assertSame(EntryScreen::Text, EntryScreen::lastBefore(3));
     }
 
     public function test_the_progress_counts_the_chapter_page_and_every_screen(): void

@@ -9,6 +9,7 @@ use App\Crm\Command\CreateCompanyForVenue;
 use App\Crm\Command\RecordPackageRequest;
 use App\Crm\EventListener\RecordPackageRequestListener;
 use App\Crm\ReadModel\PackageRequestLocationQuery;
+use App\Crm\ReadModel\VenueCompanyQuery;
 use App\Portal\Event\PackageRequested;
 use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
@@ -27,7 +28,7 @@ final class RecordPackageRequestListenerTest extends TestCase
     {
         $bus = $this->recordingBus();
 
-        (new RecordPackageRequestListener($bus, $this->locations('company-1'), new NullLogger()))($this->event());
+        (new RecordPackageRequestListener($bus, $this->locations('company-1'), $this->venueCompanies(), new NullLogger()))($this->event());
 
         self::assertCount(1, $bus->messages);
         $this->assertRecorded($bus->messages[0], 'company-1');
@@ -37,7 +38,7 @@ final class RecordPackageRequestListenerTest extends TestCase
     {
         $bus = $this->recordingBus();
 
-        (new RecordPackageRequestListener($bus, $this->locations(false, 'venue-1'), new NullLogger()))($this->event());
+        (new RecordPackageRequestListener($bus, $this->locations(false, 'venue-1'), $this->venueCompanies(), new NullLogger()))($this->event());
 
         self::assertCount(2, $bus->messages);
         self::assertInstanceOf(CreateCompanyForVenue::class, $bus->messages[0]);
@@ -49,7 +50,7 @@ final class RecordPackageRequestListenerTest extends TestCase
     {
         $bus = $this->recordingBus();
 
-        (new RecordPackageRequestListener($bus, $this->locations(false, false), new NullLogger()))($this->event());
+        (new RecordPackageRequestListener($bus, $this->locations(false, false), $this->venueCompanies(), new NullLogger()))($this->event());
 
         self::assertCount(2, $bus->messages);
         self::assertInstanceOf(CreateCompany::class, $bus->messages[0]);
@@ -79,7 +80,7 @@ final class RecordPackageRequestListenerTest extends TestCase
         $output = fopen('php://memory', 'w+');
         self::assertIsResource($output);
 
-        (new RecordPackageRequestListener($bus, $this->locations('company-1'), new Logger(LogLevel::ERROR, $output)))($this->event());
+        (new RecordPackageRequestListener($bus, $this->locations('company-1'), $this->venueCompanies(), new Logger(LogLevel::ERROR, $output)))($this->event());
 
         $line = (string) stream_get_contents($output, offset: 0);
         self::assertStringContainsString('[error] Package request request-1: writing it to the CRM failed ('.$class.' at '.__FILE__.':', $line);
@@ -107,7 +108,7 @@ final class RecordPackageRequestListenerTest extends TestCase
         $output = fopen('php://memory', 'w+');
         self::assertIsResource($output);
 
-        (new RecordPackageRequestListener($bus, new PackageRequestLocationQuery($connection), new Logger(LogLevel::ERROR, $output)))($this->event());
+        (new RecordPackageRequestListener($bus, new PackageRequestLocationQuery($connection), $this->venueCompanies(), new Logger(LogLevel::ERROR, $output)))($this->event());
 
         self::assertSame([], $bus->messages);
         $line = (string) stream_get_contents($output, offset: 0);
@@ -158,6 +159,17 @@ final class RecordPackageRequestListenerTest extends TestCase
         $connection->method('fetchOne')->willReturn($companyId, $venueId);
 
         return new PackageRequestLocationQuery($connection);
+    }
+
+    /**
+     * A request without a venue never asks for the company of one, so an answer from here would show in the result.
+     */
+    private function venueCompanies(): VenueCompanyQuery
+    {
+        $connection = self::createStub(Connection::class);
+        $connection->method('fetchOne')->willReturn('company-of-a-venue');
+
+        return new VenueCompanyQuery($connection);
     }
 
     private function event(): PackageRequested
