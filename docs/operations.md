@@ -67,12 +67,9 @@ steps 1 and 2 already use the first two.
    the domain, then the mailbox. Give it a password of letters and digits only (see [Mail](#mail)):
    step 5 needs it.
 4. **Sentry.** Create the organisation with the data storage location **EU**, which cannot be changed
-   later, then one PHP project, one cron monitor and one uptime monitor (see
+   later, then one PHP project and one uptime monitor (see
    [Monitoring](#monitoring)). Without Sentry, `SENTRY_DSN` stays empty and
    `legal.privacy.hosting.errors` and its template line are deleted.
-5. **Backup workflow off.** As soon as `backup.yaml` is on `main`, disable it: **Actions → Backup →
-   ⋯ → Disable workflow**. It stays off until
-   [When to enable the nightly backup](#when-to-enable-the-nightly-backup).
 
 ### 1. Website, DNS and directories
 
@@ -142,9 +139,6 @@ In the GitHub environment `production`, set the four secrets `deploy.yaml` reads
 | `HOSTPOINT_SSH_USER` | `djweddin` |
 | `HOSTPOINT_KNOWN_HOSTS` | The output of `ssh-keyscan <host>`, checked against the fingerprint in the panel |
 
-The backup's secrets are different: see
-[When to enable the nightly backup](#when-to-enable-the-nightly-backup).
-
 ### 5. `.env.local`
 
 Copy the template, then fill it in on the server, not on the Mac:
@@ -173,8 +167,7 @@ rules, especially for Neon's connection string.
    ssh -t "$PROD_SSH" 'cd www/hochzeitslocation.ch && /usr/local/php85/bin/php bin/console app:admin:create-user <e-mail> --role=admin'
    ```
    Then sign in at `/admin` with e-mail and password. With `ADMIN_TOTP_REQUIRED=1` the first login enrols the authenticator app.
-5. Set up mail, monitoring and backups: see [Mail](#mail), [Monitoring](#monitoring) and
-   [Backups and restore](#backups-and-restore).
+5. Set up mail and monitoring: see [Mail](#mail) and [Monitoring](#monitoring).
 
 ## Deploy and purge
 
@@ -255,7 +248,7 @@ run always deploys the head of `main`, and the workflow has no input for an olde
 Migrations are never reverted, so the reverted code runs on the newer schema. That works because
 migrations are additive, except #55's, #56's, #59's second and #65's second (their own undo is in
 §CRM contacts switch (#55), §CRM one Eintrag per Location (#56), §Venue kinds (#59) and
-§Packages (#65)). If data itself is wrong, see [Backups and restore](#backups-and-restore).
+§Packages (#65)). If data itself is wrong, see [Restore](#restore).
 
 ### CI on harness-only commits (#58)
 
@@ -2308,88 +2301,29 @@ a failed delivery is no longer a 503 that the guest sees and can retry. The mail
 locally, and a failure later comes back as a **bounce to `hallo@hochzeitslocation.ch`**, so someone
 has to read that mailbox.
 
-## Backups and restore
+## Restore
+
+There is no backup system (owner, 2026-12-31): the site is pre-launch and the repository is public, so a
+workflow must never store a dump as an artifact. What exists:
 
 | What | Where | Reach |
 |---|---|---|
 | Database, a mistake just now | Neon's restore window | 6 hours on Free, up to 7 days on Launch |
-| Database, durable | `backup.yaml`, nightly at 04:17 UTC: `pg_dump`, then a test restore | Plain artifacts in GitHub, 7 days. A mistake noticed later has no backup. |
-| Media | `bin/pull-media-backup`, by hand from the Mac | As far back as the backup disk keeps it: nothing is ever deleted |
+| Database, before a risky step | A Neon branch of `production`, made by hand | Until the branch is deleted |
+| Media uploaded by staff | Only on the server | No copy |
 
 `pg_dump` on the host is version 16 and cannot dump Neon 18, so **never run `pg_dump` on the server**.
-The backup runs in Actions with a Postgres 18 image.
-
-### When to enable the nightly backup
-
-The schedule starts as soon as `backup.yaml` is on `main`, and it **fails every night** until
-`NEON_BACKUP_URL` exists and production has venues and photos. The `allow_empty` input covers a manual run only, never the schedule. So:
-
-1. Keep it disabled from [Before you start](#before-you-start) until the first import is done.
-2. Run the first import (see [Content import](#content-import)).
-3. Add the secrets. Unlike the deploy secrets, these are **repository secrets**, because the backup
-   job does not use the `production` environment:
-   - `NEON_BACKUP_URL`: Neon's direct string. pg_dump uses libpq directly, so this one may keep
-     `channel_binding=require`.
-   - `SENTRY_CRON_URL`: optional, the cron monitor's URL.
-4. Enable the workflow, run it once by hand, and check that it is green.
-
-To prove the path earlier, enable it, add `NEON_BACKUP_URL`, dispatch it with `allow_empty` ticked,
-and disable it again.
-
-### Restore a dump locally
-
-Do this once before go-live, then after any large change. Download the artifact from the Backup
-run and unzip it, which gives a `hochzeitslocation-<time>.dump`.
-
-The `.dump` holds every inquiry in clear text, so delete it when the restore is done. In a local
-checkout, this replaces the dev database:
-
-```sh
-docker compose exec -T database psql -U app -d postgres -c 'DROP DATABASE IF EXISTS app WITH (FORCE)'
-make db-create
-docker compose exec -T database pg_restore --exit-on-error --no-owner --no-acl --no-publications --no-subscriptions -U app -d app < hochzeitslocation-<time>.dump
-docker compose restart php
-make sf c="cache:pool:clear cache.content_blocks"
-```
-
-Open `/locations`. Photos need the media backup on top. To go back to demo data, run
-`make db-fresh && make seed`.
 
 ### Restore production
 
-There is no scripted restore into production; it needs a calm head and these steps:
+There is no scripted restore into production. Use Neon's restore in its console: inside the window to a
+point in time, otherwise from a branch made by hand.
 
-- For a mistake inside the window, use Neon's restore in its console.
-- For anything older, download the dump as above, `pg_restore` it into a new Neon database with a
-  Postgres 18 image, using the flags above, and then point `DATABASE_URL` at it. This path has not
-  been rehearsed.
-
-Either way, finish in the app directory, because the content-block snapshot and the HTTP cache still
-hold the old data, and then run the `purge` action:
+Then finish in the app directory, because the content-block snapshot and the HTTP cache still
+hold the old data, and run the `purge` action:
 
 ```sh
 /usr/local/php85/bin/php bin/console cache:pool:clear cache.content_blocks
-```
-
-### Media backup
-
-Once staff upload photos, the originals exist only on the server. Set `PROD_SSH` and `BACKUP_DIR`
-(for example, an external disk), then pull regularly and verify:
-
-```sh
-BACKUP_DIR=/Volumes/Backup/hochzeitslocation sh bin/pull-media-backup
-BACKUP_DIR=/Volumes/Backup/hochzeitslocation sh bin/pull-media-backup --verify
-```
-
-`--verify` compares checksums without copying, and exits 1 if a server file is missing or differs.
-The result lands in `var-media/` and `public-media/` below `BACKUP_DIR`. Before go-live, copy one
-venue's directory out of the backup and open a photo, to prove the backup is readable.
-
-To restore, rsync the directory back. Nothing is deleted on the server:
-
-```sh
-rsync -rltz "$BACKUP_DIR/var-media/" "$PROD_SSH:www/hochzeitslocation.ch/var/media/"
-rsync -rltz "$BACKUP_DIR/public-media/" "$PROD_SSH:www/hochzeitslocation.ch/public/media/"
 ```
 
 ## Monitoring
@@ -2412,9 +2346,6 @@ Sentry runs in production only. Each event carries the deployed sha as its relea
 Use `/robots.txt`, not `/health`: it needs no database, so the check never wakes Neon. `/health`
 queries the database and would keep the compute awake all month.
 
-**The backup** reports to a Sentry cron monitor through `SENTRY_CRON_URL`. The monitor also tells you
-when the job stopped running at all, which a red run cannot do.
-
 ## Neon plan
 
 Launch is the recommended plan, set to autoscale between 0.25 and 0.5 CU with scale-to-zero after
@@ -2424,7 +2355,7 @@ CU-hours a month, and running out suspends the compute until the month ends. Wit
 uncached page fail at once.
 
 What wakes Neon: crawlers on filter-chip URLs, every `/admin` request, every inquiry and phone
-reveal, the Statistik refresh button, the 03:15 cron job and the nightly backup. The statistics
+reveal, the Statistik refresh button and the 03:15 cron job. The statistics
 beacon does not: it writes a file.
 
 **Review after a month.**
@@ -2442,10 +2373,6 @@ set both in `.env.local`.
 
 **Mail from the cache guard:** `bin/cron-cache-guard` prints nothing within the limits. A mail with
 `HTTP cache store: … bytes, … files.` means the store hit a limit and was emptied.
-
-**Backups:** the nightly backup fails loudly until `NEON_BACKUP_URL` and the first import exist, and
-`allow_empty` covers a dispatch only. See
-[When to enable the nightly backup](#when-to-enable-the-nightly-backup).
 
 **PHP settings:** `expose_php=Off` in `public/.user.ini` has no effect, because PHP reads that
 setting from `php.ini` only. `public/.htaccess` removes the `X-Powered-By` header instead.
@@ -2654,7 +2581,7 @@ without "Am See" for a venue in no lake region does.
 
 **Undo.** There is no undo command. Every changed venue has its audit row in `/admin/audit-log`
 (actor `console`), which names it and the changed fields. To set one venue back, staff edit it in
-the CMS. To set them all back, see [Backups and restore](#backups-and-restore). The lake rule goes
+the CMS. To set them all back, see [Restore](#restore). The lake rule goes
 with a revert of the #68 commits (§Going back); the "Am See" values it added stay as data.
 
 ## Missing venues (#82)
@@ -2675,7 +2602,7 @@ Three venues of the owner's list (R-41) were checked against the content folders
 - **Review:** partner submissions from `/backlink` land in `/admin/partner` ("Partner" in the sidebar, count = new submissions). "Freigeben" puts the partner on `/partner` and purges the page cache; "Ablehnen" takes an approved one off again. Rejected rows are kept. No mail goes out, to the sender or to staff.
 - **Nightly link check:** `bin/cron-daily` step `partner-links` runs `app:portal:check-partner-links --quiet`. It visits every partner that is not rejected, the least recently checked first, at most 200 a night: one GET, 10 s idle and 20 s in all, at most 3 redirects, the first megabyte of the page. Private and reserved addresses are refused on every hop (`NoPrivateNetworkHttpClient`). A link counts when an `href` points at `hochzeitslocation.ch` or `www.hochzeitslocation.ch` (the host of `DEFAULT_URI`); anything else, an unreachable site included, is "nicht gefunden". The queue shows the result and its time. A good night prints nothing; a failed database write prints `<id>: <reason>` and fails the chain.
 - **By hand:** `bin/console app:portal:check-partner-links --dry-run` prints each website's finding and writes nothing; without `--dry-run` it records like the nightly run.
-- **Logos:** originals in `MEDIA_ROOT/partners/<id>.<ext>`, variants in `public/media/partners/<id>-<width>.<format>`. Both are kept by the deploy (`public/media/` is protected), so `bin/pull-media-backup` covers them.
+- **Logos:** originals in `MEDIA_ROOT/partners/<id>.<ext>`, variants in `public/media/partners/<id>-<width>.<format>`. Both are kept by the deploy (`public/media/` is protected).
 - **Badge files:** `public/badge/hochzeitslocation-{hell,dunkel}.{svg,png}` are copies of the logo. When the badge design arrives, replace the four files under the same names; the embed codes already out there keep working.
 
 ## Page texts (#75)
@@ -2805,7 +2732,7 @@ other page is as before.
 **Undo.** There is no undo command. Every changed page has its audit row in `/admin/audit-log`
 (actor `console`, subject `landing_page` and the slug) with the command it ran. To set one
 page back, change its row in the sheet and run again (or, from #76, edit it in the back office and
-set the row away from "fertig"). To set them all back, see [Backups and restore](#backups-and-restore).
+set the row away from "fertig"). To set them all back, see [Restore](#restore).
 
 ## Form cleanup (#83)
 
