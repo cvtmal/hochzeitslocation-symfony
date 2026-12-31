@@ -141,6 +141,15 @@ class Invitation
         return InvitationState::Submitted !== $this->state && $this->advance(InvitationState::Submitted, $at);
     }
 
+    /**
+     * The person has saved again, which changes no state.
+     */
+    public function recordActivity(\DateTimeImmutable $at): void
+    {
+        $this->lastActivityAt = $at;
+        $this->updatedAt = $at;
+    }
+
     public function extend(\DateTimeImmutable $at): void
     {
         $this->expiresAt = self::validFrom($at);

@@ -7,6 +7,7 @@ namespace App\Contributions\Repository;
 use App\Contributions\Entity\Invitation;
 use App\Contributions\Exception\InvitationNotFound;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Uuid;
 
@@ -26,6 +27,19 @@ class InvitationRepository extends ServiceEntityRepository
     public function get(string $id): Invitation
     {
         $invitation = Uuid::isValid($id) ? $this->find($id) : null;
+
+        return $invitation ?? throw InvitationNotFound::forId($id);
+    }
+
+    /**
+     * Loads the invitation under `SELECT … FOR UPDATE` (inside the bus transaction), so that a double tap on a phone
+     * runs one after the other.
+     *
+     * @throws InvitationNotFound also for an id that is no UUID
+     */
+    public function lock(string $id): Invitation
+    {
+        $invitation = Uuid::isValid($id) ? $this->find($id, LockMode::PESSIMISTIC_WRITE) : null;
 
         return $invitation ?? throw InvitationNotFound::forId($id);
     }
