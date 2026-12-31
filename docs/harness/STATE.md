@@ -37,7 +37,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | #98 `questionnaire-expert` | research | c98-research | B · 8002 | 12-31 17:49 | background session; critical path |
 | #91 `map-premium` | review + land | c91-review | C · 8003 | 12-31 17:11 | background session |
-| #97 `entry-flow-base` | implement, segment B (phases 5–8) | c97-impl-2 | D · 8004 | 12-31 17:43 | background session; critical path; segment A done; checkpoint after phase 6 if needed |
+| #97 `entry-flow-base` | implement, from step 6.2 to the end | c97-impl-3 | D · 8004 | 12-31 17:51 | background session; critical path |
 | #94 `home-tile-photos` | review + land | c94-review | A · 8001 | 12-31 17:20 | background session |
 
 ## Next actions
