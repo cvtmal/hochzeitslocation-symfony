@@ -38,7 +38,7 @@ final class EntryDraftFlowTest extends WebTestCase
     private const string TOO_MANY = 'Du hast bereits 10 unfertige Locations. Schliesse eine davon ab oder schreib uns.';
     private const array GUESTS = ['capacityMin' => '20', 'capacityIdealMin' => '60', 'capacityIdealMax' => '100', 'capacityMax' => '120', 'usage' => 'exclusive'];
 
-    public function test_chapter_one_ends_at_the_wizards_first_gap_with_every_value(): void
+    public function test_chapter_one_ends_at_chapter_two_with_every_value(): void
     {
         $this->logInAsManager();
 
@@ -56,8 +56,9 @@ final class EntryDraftFlowTest extends WebTestCase
 
         $page = $this->client->followRedirect();
         self::assertSame('Zeig, was deine Location besonders macht', $page->filter('h1')->text());
-        $this->client->click($page->filter('.entry__next')->link());
-        self::assertResponseRedirects('/konto/locations/'.$number.'/einrichten/texte');
+        $page = $this->client->click($page->filter('.entry__next')->link());
+        self::assertResponseIsSuccessful();
+        self::assertStringEndsWith('/konto/locations/'.$number.'/eintragen/trauung', (string) $page->getUri());
 
         self::assertSame([
             'main_kind' => 'villa',

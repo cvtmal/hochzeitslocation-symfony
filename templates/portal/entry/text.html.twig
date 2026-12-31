@@ -1,0 +1,12 @@
+{% extends 'portal/entry/_layout.html.twig' %}
+
+{% block question %}{{ 'entry.screen.text.question'|trans({}, 'portal') }}{% endblock %}
+{% block hint %}{{ 'entry.screen.text.hint'|trans({}, 'portal') }}{% endblock %}
+
+{% block screen %}
+    {{ form_row(form.summary) }}
+{% endblock %}
+
+{% block scripts %}
+    <script type="module" src="{{ asset('js/admin/char-counter.js') }}"></script>
+{% endblock %}

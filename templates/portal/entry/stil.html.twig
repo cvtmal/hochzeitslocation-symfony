@@ -1,0 +1,11 @@
+{% extends 'portal/entry/_layout.html.twig' %}
+
+{% block question %}{{ 'entry.screen.style.question'|trans({}, 'portal') }}{% endblock %}
+{% block hint %}{{ 'entry.screen.style.hint'|trans({}, 'portal') }}{% endblock %}
+
+{% block screen %}
+    {{ include('portal/entry/_chips.html.twig', {
+        field: form.style,
+        legend: 'entry.screen.style.question'|trans({}, 'portal'),
+    }, with_context = false) }}
+{% endblock %}
