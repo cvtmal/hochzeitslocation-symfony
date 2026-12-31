@@ -75,17 +75,26 @@ final class InvitationQuery
         $label = VenueChoiceQuery::LABEL;
         $row = $this->connection->fetchAssociative(
             <<<SQL
-                SELECT i.id, i.kind, i.name, i.state, i.profession, i.venue_id, {$label} AS venue_label
+                SELECT i.id, i.kind, i.name, i.state, i.profession, i.venue_id, {$label} AS venue_label,
+                       t.topic, t.working_title, t.questions
                 FROM contribution_invitations i
                 LEFT JOIN venues v ON v.id = i.venue_id
                 LEFT JOIN towns tw ON tw.id = v.town_id
+                LEFT JOIN contribution_topics t ON t.id = i.topic_id
                 WHERE i.token = :token AND i.locked_at IS NULL AND i.expires_at > :now
                 SQL,
             ['token' => $token, 'now' => $now],
             ['now' => Types::DATETIMETZ_IMMUTABLE],
         );
 
-        return false === $row ? null : new UsableInvitation(
+        if (false === $row) {
+            return null;
+        }
+
+        /** @var list<string> $questions */
+        $questions = null === $row['questions'] ? [] : json_decode((string) $row['questions'], true, flags: \JSON_THROW_ON_ERROR);
+
+        return new UsableInvitation(
             (string) $row['id'],
             InvitationKind::from((string) $row['kind']),
             (string) $row['name'],
@@ -93,6 +102,9 @@ final class InvitationQuery
             null === $row['profession'] ? null : Profession::from((string) $row['profession']),
             null === $row['venue_id'] ? null : (string) $row['venue_id'],
             null === $row['venue_label'] ? null : (string) $row['venue_label'],
+            null === $row['topic'] ? null : (string) $row['topic'],
+            null === $row['working_title'] ? null : (string) $row['working_title'],
+            $questions,
         );
     }
 
