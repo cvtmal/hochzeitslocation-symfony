@@ -22,7 +22,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 final class BexioErrorsTest extends TestCase
 {
     private const string TOKEN = 'secret-test-token';
-    private const string INVOICE = '{"id": 871, "document_nr": "RE-00871", "total": "529.70", "total_remaining_payments": "529.70", "is_valid_from": "2027-01-04", "is_valid_to": "2027-02-03", "kb_item_status_id": 8}';
+    private const string INVOICE = '{"id": 871, "document_nr": "RE-00871", "total": "529.70", "total_received_payments": "0.00", "total_remaining_payments": "529.70", "is_valid_from": "2027-01-04", "is_valid_to": "2027-02-03", "kb_item_status_id": 8}';
 
     /**
      * @param class-string<DomainException> $exception
