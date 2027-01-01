@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Crm\ReadModel;
 
+use App\Crm\CarriedPackage;
 use App\Crm\ValueObject\RenewalWindow;
+use App\Crm\ValueObject\TaskDueDate;
 use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -12,7 +14,8 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The renewals due (CRM-8, D22): won deals, not renewed yet, whose contract ends inside `RenewalWindow`. An open or lost
- * deal has no running contract, and an ended one leaves the widget and the page «Verlängerungen». One statement each.
+ * deal has no running contract, and an ended one leaves the widget and the page «Verlängerungen» until it has rolled
+ * (`toRoll()`). One statement each.
  */
 final class RenewalsQuery
 {
@@ -21,8 +24,9 @@ final class RenewalsQuery
     private const string WHERE = <<<'SQL'
         WHERE s.is_won
           AND d.contract_end_on BETWEEN :first AND :last
-          AND NOT EXISTS (SELECT 1 FROM crm_deals n WHERE n.renewed_from_id = d.id)
-        SQL;
+        SQL.self::NOT_RENEWED;
+
+    private const string NOT_RENEWED = ' AND NOT EXISTS (SELECT 1 FROM crm_deals n WHERE n.renewed_from_id = d.id)';
 
     private const string SCOPE = self::FROM.self::WHERE;
 
@@ -83,8 +87,8 @@ final class RenewalsQuery
     }
 
     /**
-     * The deals `app:crm:renewal-tasks` still has to write a task for. The done task of a deal counts: it is not created
-     * again. A cancelled term needs no reminder. `CreateRenewalTaskHandler` asks the same of the locked row.
+     * The deals `app:crm:renewal-tasks` still has to write a task for. The done task of a term counts: it is not created
+     * again until the contract has rolled. A cancelled term needs no reminder. `CreateRenewalTaskHandler` asks the same of the locked row.
      *
      * @return list<string>
      */
@@ -96,6 +100,24 @@ final class RenewalsQuery
             .self::NOT_CANCELLED
             .' ORDER BY d.contract_end_on, d.id',
             $this->window(),
+        ));
+    }
+
+    /**
+     * The contracts `app:crm:roll-contracts` moves on (S41): won, ended today or earlier, not cancelled for that end, not
+     * replaced by a later deal, and still carried by their Eintrag. `RollContractHandler::rolls()` is the same rule on the
+     * locked rows.
+     *
+     * @return list<string>
+     */
+    public function toRoll(): array
+    {
+        return array_map(strval(...), $this->connection->fetchFirstColumn(
+            'SELECT d.id '.self::FROM
+            .'WHERE s.is_won AND d.contract_end_on <= :today AND '.CarriedPackage::SQL
+            .self::NOT_RENEWED.self::NOT_CANCELLED
+            .' ORDER BY d.contract_end_on, d.id',
+            ['today' => TaskDueDate::today($this->clock->now())],
         ));
     }
 

@@ -30,7 +30,8 @@ class TaskRepository extends ServiceEntityRepository
     }
 
     /**
-     * The one renewal task of a deal, done or not (`uk_crm_tasks_renewal`).
+     * The one renewal task of a deal's running term, done or not (`uk_crm_tasks_renewal`). The roll takes the mark off a
+     * done one.
      */
     public function renewalOf(string $dealId): ?Task
     {
