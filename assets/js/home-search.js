@@ -1,10 +1,8 @@
 // "Wo" (#72): turns each text field with a data-suggest-url into a combobox over `_search_where`: the header's search and
-// the filter dialog. For a field `x` the list is `x-list` and the hidden field `x-value`. A pick writes the suggestion's
-// value there and tells it with a `change` event. In the header that field is `ort`, and the resolver `home_search`
-// decides every target URL, so no URL rule lives here; in the dialog region-filter.js reads it. Without this script the
-// field is a plain text input. A list that comes with rows (the header's) shows them while the field is empty: suggested
-// regions, and "In der Nähe" as a link (data-href). The header's "Art" and "Gäste" panels are <details> with radios:
-// a choice goes into the summary and closes the panel, as do Escape and a click outside.
+// the filter dialog. For a field `x` the list is `x-list` and the hidden field `x-value`; a pick writes its value there
+// with a `change` event. The resolver `home_search` decides every target URL; in the dialog region-filter.js reads the
+// value. A list that comes with rows shows them while the field is empty. The header's "Art" is a <details> with
+// radios: a choice goes into the summary and closes it, as do Escape and a click outside.
 document.querySelectorAll('[data-suggest-url]').forEach((input) => {
     const list = document.getElementById(`${input.id}-list`);
     const value = document.getElementById(`${input.id}-value`);
@@ -127,7 +125,7 @@ document.querySelectorAll('[data-suggest-url]').forEach((input) => {
     });
     input.addEventListener('input', () => {
         const text = input.value.trim();
-        // Any edit drops an earlier pick, and a list older than the text must go: Enter would take its first row.
+        // An edit drops an earlier pick and the old list: Enter would take its first row.
         value.value = '';
         close();
         if (text.length < (/^\d/.test(text) ? 1 : 2)) {
@@ -162,6 +160,19 @@ const shut = (but) => picks.forEach((pick) => {
     }
 });
 picks.forEach((pick) => {
+    // Opens on the press, before "Wo" blurs, so the CSS slides across; the click must not shut it.
+    const summary = pick.firstElementChild;
+    let pressed;
+    summary.addEventListener('pointerdown', ({ button }) => {
+        pressed = !button && !pick.open;
+        pick.open ||= pressed;
+    });
+    summary.addEventListener('click', (event) => {
+        if (pressed) {
+            event.preventDefault();
+            pressed = false;
+        }
+    });
     pick.addEventListener('change', ({ target }) => {
         pick.querySelector('[data-pick-value]').textContent = target.closest('label').querySelector('[data-pick-label]').textContent;
         pick.open = false;
