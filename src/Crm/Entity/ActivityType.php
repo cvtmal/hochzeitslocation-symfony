@@ -26,6 +26,13 @@ class ActivityType
     public const EMAIL_SENT = 'email_sent';
     public const PACKAGE_REQUEST = 'package_request';
 
+    /**
+     * The types that count as a contact with the Location; a note is none (S37, G27).
+     *
+     * @var list<string>
+     */
+    public const CONTACTS = [self::CALL, self::MEETING, self::EMAIL_LOGGED];
+
     #[ORM\Id]
     #[ORM\Column(type: Types::STRING, length: 30)]
     private string $code;

@@ -16,7 +16,7 @@ final readonly class PillToneExtension
 {
     private const array TONES = [
         'stage' => ['prospect' => 'blue', 'customer' => 'green', 'former_customer' => 'grey'],
-        'deal' => ['contacted' => 'blue', 'offer' => 'amber', 'negotiation' => 'pink', 'won' => 'green', 'lost' => 'red'],
+        'deal' => ['contacted' => 'blue', 'offer' => 'amber', 'won' => 'green', 'lost' => 'red'],
         'inquiry' => ['new' => 'pink', 'seen' => 'blue', 'done' => 'green'],
         'mail' => ['sent' => 'green', 'failed' => 'red', 'pending' => 'amber', 'skipped' => 'grey'],
     ];

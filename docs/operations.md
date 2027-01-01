@@ -3442,3 +3442,54 @@ that go with everything in them, videos of sent questionnaires, and unfinished u
 that had no reminder yet. An unfinished upload of an
 invitation that goes too is in both numbers. The days of the videos and of the reminder are constants in
 `VideoRetention`, the other periods in `PurgeContributionsHandler`.
+
+## Deal phases (#115)
+
+#115 takes the pipeline from six phases to five: «Verhandlung» goes, and its deals move to «Angebot
+gesendet». One migration, `Version20270101124750`, in one transaction: it prints the deals per phase,
+stops on a phase it does not know, adds `crm_deals.stage_entered_at` (when the deal entered its phase:
+its newest stage change, else the day it was created), moves the deals of `negotiation` to `offer` and
+deletes that row. No deal is deleted, and no timeline entry is written or changed.
+
+**1. Before the deploy (read-only).** In the main checkout, with `make up` running, as in §CRM one
+Eintrag per Location (#56) step 1. The query writes nothing. It is the migration's own, so its numbers
+are those of the `#115 pre:` lines in the deploy log.
+
+```sh
+read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+SELECT s.code, count(d.id) AS n FROM crm_deal_stages s LEFT JOIN crm_deals d ON d.stage_code = s.code GROUP BY s.code, s.position ORDER BY s.position;
+SQL
+```
+
+| Outcome | Meaning |
+|---|---|
+| `new`, `contacted`, `offer`, `negotiation`, `won`, `lost` | The expected state: deploy |
+| `negotiation` above 0 | That many deals move to «Angebot gesendet» |
+| `negotiation` at 0 | No deal moves; only the row goes |
+| Five rows, no `negotiation` | The migration has run already |
+| Any other code | The migration stops and changes nothing. Tell the lead |
+
+**2. What the deploy prints.**
+
+- **All is well:** one line per phase, for example `[notice] #115 pre: offer = <n>`, and the deploy goes on.
+- **An unknown phase:** `#115 precondition failed: unknown phase(s) <codes>. Nothing was changed. See docs/operations.md "Deal phases (#115)".`,
+  then `bin/deploy` says `the migration failed, the app is unchanged`. The old code serves on the old
+  schema. Tell the lead, do not retry.
+- **`canceling statement due to lock timeout`:** a query held `crm_deals` or `crm_deal_stages` for 15 s, so
+  the migration gave up before changing anything. Deploy again at a quieter moment.
+
+**3. The deploy window.** For the seconds between the migration and the sync, the old code runs on the
+new schema. The new column has a default, so a deal can be created and moved. A move to «Verhandlung»
+is refused, because the phase is gone.
+
+**4. After the deploy.** The query of step 1 shows five rows, and `offer` is the old `offer` plus the
+old `negotiation`. The board has five columns.
+
+**5. Undo.** `doctrine:migrations:execute 'DoctrineMigrations\Version20270101124750' --down` brings the row
+back and drops the column. It does not bring back which deals stood in «Verhandlung»: they stay in
+`offer`. If that matters, note them before the deploy, in the `psql` of step 1:
+
+```sql
+SELECT id, name FROM crm_deals WHERE stage_code = 'negotiation';
+```

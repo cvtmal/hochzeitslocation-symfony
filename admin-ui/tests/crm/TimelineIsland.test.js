@@ -318,8 +318,10 @@ describe('TimelineIsland', () => {
         ['Anruf', 'call', 'Anruf erfassen', 'Worum ging es im Anruf?'],
         ['Meeting', 'meeting', 'Meeting erfassen', 'Worum ging es im Meeting?'],
     ])('logs from the %s tab', async (name, type, submit, placeholder) => {
+        const reload = vi.fn();
+        vi.stubGlobal('location', { href: 'http://localhost/admin/crm/firmen/c1', reload });
         wrapper = island();
-        fetch.mockResolvedValueOnce(json({ entry: entry('e1', '2026-10-29T14:02', { type, body: 'Gesagt' }) }, 201));
+        fetch.mockResolvedValueOnce(json({ entry: entry('e1', '2026-10-29T14:02', { type, body: 'Gesagt' }), stageChanged: false }, 201));
 
         await tab(wrapper, name).trigger('click');
         expect(tab(wrapper, name).attributes('aria-selected')).toBe('true');
@@ -335,6 +337,7 @@ describe('TimelineIsland', () => {
         expect(sentBody(fetch, 'POST')).toEqual({ kind: 'company', recordId: 'c1', type, body: 'Gesagt', occurredAt: '2026-10-29T14:02' });
         expect(bodies(wrapper)).toEqual(['Gesagt']);
         expect(wrapper.get('textarea').element.value).toBe('');
+        expect(reload).not.toHaveBeenCalled();
     });
 
     it('logs the moment of the save while the date was not touched', async () => {
@@ -424,6 +427,26 @@ describe('TimelineIsland', () => {
 
         await tab(wrapper, 'Aufgabe').trigger('click');
         await wrapper.get('input[type="text"]').setValue('Einmal');
+        await wrapper.get('form').trigger('submit');
+        await flushPromises();
+        expect(reload).toHaveBeenCalledOnce();
+
+        await wrapper.get('form').trigger('submit');
+        await flushPromises();
+
+        expect(sent(fetch, 'POST')).toHaveLength(1);
+        expect(reload).toHaveBeenCalledOnce();
+        expect(wrapper.get('button[type="submit"]').attributes('aria-busy')).toBe('true');
+    });
+
+    it('reloads the page when a contact moved the deal, and a second press in the gap sends nothing', async () => {
+        const reload = vi.fn();
+        vi.stubGlobal('location', { href: 'http://localhost/admin/crm/deals/d1', reload });
+        wrapper = island();
+        fetch.mockResolvedValueOnce(json({ entry: entry('e1', '2026-10-29T14:02', { type: 'call', body: 'Gesagt' }), stageChanged: true }, 201));
+
+        await tab(wrapper, 'Anruf').trigger('click');
+        await wrapper.get('textarea').setValue('Gesagt');
         await wrapper.get('form').trigger('submit');
         await flushPromises();
         expect(reload).toHaveBeenCalledOnce();
