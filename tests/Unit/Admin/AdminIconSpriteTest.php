@@ -17,9 +17,9 @@ use Symfony\Component\Asset\VersionStrategy\EmptyVersionStrategy;
 final class AdminIconSpriteTest extends TestCase
 {
     private const array REQUIRED = [
-        'arrow-down', 'arrow-up', 'bell', 'building-2', 'calendar', 'chart-column', 'check', 'chevron-down', 'chevron-left', 'chevron-right', 'chevrons-up-down', 'download',
-        'ellipsis', 'external-link', 'eye', 'file-text', 'grip-vertical', 'history', 'inbox', 'landmark', 'layout-dashboard', 'log-out', 'mail', 'menu', 'phone', 'plus', 'search', 'shield',
-        'square-check-big', 'square-kanban', 'sticky-note', 'type', 'upload', 'users', 'x',
+        'arrow-down', 'arrow-right', 'arrow-up', 'bell', 'building-2', 'calendar', 'chart-column', 'check', 'chevron-down', 'chevron-left', 'chevron-right', 'chevrons-up-down', 'download',
+        'ellipsis', 'external-link', 'eye', 'file-text', 'grip-vertical', 'history', 'inbox', 'landmark', 'layout-dashboard', 'link', 'log-out', 'mail', 'menu', 'mouse-pointer-click', 'phone', 'plus', 'repeat', 'search', 'shield',
+        'square-check-big', 'square-kanban', 'sticky-note', 'triangle-alert', 'type', 'upload', 'user', 'users', 'x',
     ];
 
     public function test_ids_are_unique_and_sorted(): void

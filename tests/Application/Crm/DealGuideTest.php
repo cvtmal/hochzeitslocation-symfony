@@ -39,14 +39,14 @@ final class DealGuideTest extends WebTestCase
 
         $links = $this->client->request('GET', $url)->filter('.deal-header a[href="'.self::GERMAN.'"]');
 
-        self::assertSame(['Anleitung'], $links->each(static fn ($link): string => $link->text()));
+        self::assertSame(['Hilfe'], $links->each(static fn ($link): string => $link->text()));
     }
 
     /**
      * @param list<string> $sections
      */
-    #[TestWith([self::GERMAN, 'de', 'Anleitung für den Verkauf', ['Dein Teil', 'Nach dem Ja', 'Ein Jahr später', 'Dein Tag'], self::HUNGARIAN, 'hu', 'Magyar'])]
-    #[TestWith([self::HUNGARIAN, 'hu', 'Útmutató az értékesítéshez', ['A te feladatod', 'Az igen után', 'Egy évvel később', 'A napod'], self::GERMAN, 'de', 'Deutsch'])]
+    #[TestWith([self::GERMAN, 'de', 'Anleitung', ['Der Weg', 'Dein Teil', 'Nach dem Ja', 'Ein Jahr später', 'Dein Tag'], self::HUNGARIAN, 'hu', 'Magyar'])]
+    #[TestWith([self::HUNGARIAN, 'hu', 'Útmutató', ['Az út', 'A te feladatod', 'Az igen után', 'Egy évvel később', 'A napod'], self::GERMAN, 'de', 'Deutsch'])]
     public function test_an_editor_reads_the_guide_and_changes_its_language(string $url, string $language, string $title, array $sections, string $otherUrl, string $otherLanguage, string $otherLabel): void
     {
         $this->logInAs(AdminRole::Editor);
@@ -60,6 +60,10 @@ final class DealGuideTest extends WebTestCase
         self::assertSame($sections, $guide->filter('h2')->each(static fn ($heading): string => $heading->text()));
         self::assertStringContainsString('{offer.link}', $guide->text());
         self::assertStringNotContainsString('guide.', $guide->text());
+        self::assertSame(['Neu', 'Kontaktiert', 'Angebot gesendet', 'Gewonnen', 'Verloren'], $guide->filter('.guide-path .pill')->extract(['_text']));
+        self::assertCount(0, $guide->filter('a, button, input'), 'The buttons of the guide are pictures.');
+        self::assertCount(0, $guide->filter('.btn:not([role="img"][aria-label])'), 'A drawn button has a name.');
+        self::assertLessThan(190, \count(preg_split('/\s+/', $guide->text()) ?: []), 'The guide explains by pictures.');
         self::assertSame([[$otherUrl, $otherLanguage, $otherLanguage, $otherLabel]], $page->filter('.page-header__actions a')->extract(['href', 'lang', 'hreflang', '_text']));
     }
 
