@@ -21,6 +21,7 @@ Below 808 px, where the back office's menu used to stack above every page (the t
 
 - **Native popover instead of the kit's `<dialog>` drawer:** the menu is in the page once and opens without its script. To undo: remove `popover` and the two buttons; the flex wrap then stacks the menu again.
 - **The search stays in the drawer** and has no button of its own in the top bar. Cmd/Ctrl+K works at every width.
+- **The page behind the open drawer takes no clicks** (`pointer-events: none` on `.shell__content`, in `_layout.scss`): a popover's backdrop lets a tap through, so a tap beside the drawer also pressed what lay under it (review finding F-M1).
 - **`autofocus` on the close button** moves the focus in when the drawer opens. It takes no focus when a page loads.
 
 ## Deviations

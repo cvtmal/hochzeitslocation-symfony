@@ -50,6 +50,12 @@
         }
     }
 
+    // A popover's backdrop lets pointer events through: without this, a tap beside the drawer also follows the link
+    // or presses the button under the scrim.
+    .shell__sidebar:popover-open + .shell__content {
+        pointer-events: none;
+    }
+
     .btn.shell__close {
         position: absolute;
         top: 12px;
