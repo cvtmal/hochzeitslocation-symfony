@@ -10,6 +10,7 @@ use App\Billing\Exception\CustomerNotChosen;
 use App\Billing\Port\BillingSystem;
 use App\Billing\Repository\BillingCustomerRepository;
 use App\Billing\Repository\BillingInvoiceRepository;
+use App\Billing\ValueObject\InvoiceStatus;
 use App\Shared\Messenger\CommandHandlerInterface;
 use Psr\Clock\ClockInterface;
 
@@ -33,12 +34,14 @@ final class PrepareCustomerHandler implements CommandHandlerInterface
         $invoice->assertTransferable();
 
         $customer = $this->customers->find($invoice->companyId());
-        $linkedMeanwhile = null !== $customer && $customer->reference() !== $command->linkedReference;
+        // Linked by somebody faster than this page, or by an earlier try whose draft may exist over there for that customer.
+        $keepLinked = null !== $customer
+            && ($customer->reference() !== $command->linkedReference || InvoiceStatus::Transferring === $invoice->state());
 
-        if (!$linkedMeanwhile && null === $command->chosenReference && $command->createNew) {
+        if (!$keepLinked && null === $command->chosenReference && $command->createNew) {
             $reference = $this->billing->createCustomer($invoice->customer())->reference;
         } else {
-            $reference = ($linkedMeanwhile ? null : $command->chosenReference)
+            $reference = ($keepLinked ? null : $command->chosenReference)
                 ?? $customer?->reference()
                 ?? throw CustomerNotChosen::create();
             $this->billing->updateCustomer($reference, $invoice->customer());
