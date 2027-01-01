@@ -37,6 +37,17 @@ describe('crm-record.js', () => {
         expect(document.activeElement.id).toBe('phone');
     });
 
+    it.each(['package', 'amount'])('replaces an element that lists several fields when %s changes', async (name) => {
+        const offer = (text) => `<section data-crm-refresh="package amount"><p>${text}</p></section>`;
+        document.body.innerHTML = offer('Alter Text');
+        vi.stubGlobal('fetch', vi.fn(async () => page(offer('Neuer Text'))));
+
+        saved(name);
+        await settled();
+
+        expect(document.querySelector('[data-crm-refresh]').textContent).toBe('Neuer Text');
+    });
+
     it('asks for nothing on a field without a card', async () => {
         document.body.innerHTML = card('Alte Firma');
         const fetch = vi.fn();

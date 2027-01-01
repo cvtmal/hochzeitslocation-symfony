@@ -1,4 +1,47 @@
+{#
+    The offers of a deal (S38), in the shape of `crm/deal/_card.html.twig`. Context from `DealOfferPanel`: offers
+    (list<DealOfferRow>), offer_lost, offer_gaps (list<OfferGap>), offer_form (null when nothing can be sent). The dialog
+    sits inside the section, so that an inline edit of package or price replaces its text as well (`crm-record.js`).
+#}
 <section class="card crm-side" id="angebot" data-crm-refresh="package amount" aria-labelledby="deal-offer-panel-title">
-    <div class="card__head"><h2 id="deal-offer-panel-title">{{ 'offer.panel.title'|trans({}, 'crm') }}</h2></div>
-    {{ include('admin/crm/deal/_offer_dialog.html.twig', {form: offer_form}, with_context = false) }}
+    <div class="card__head">
+        <h2 id="deal-offer-panel-title">{{ 'offer.panel.title'|trans({}, 'crm') }}</h2>
+        {% if offer_form and not offer_lost and offer_gaps is empty %}
+            {{ include('admin/components/_button.html.twig', {
+                label: (offers is empty ? 'offer.panel.send' : 'offer.panel.send_again')|trans({}, 'crm'),
+                size: 'sm',
+                attributes: {commandfor: 'deal-offer', command: 'show-modal'},
+            }, with_context = false) }}
+        {% endif %}
+    </div>
+    <div class="card__body">
+        {% if offer_lost %}
+            <p class="crm-side__empty">{{ 'offer.panel.lost'|trans({}, 'crm') }}</p>
+        {% elseif offer_gaps is not empty %}
+            {% set missing = offer_gaps|map(gap => gap.labelKey|trans({}, 'crm'))|join(', ') %}
+            <p class="crm-side__empty">{{ 'offer.panel.gaps'|trans({gaps: missing}, 'crm') }}</p>
+        {% elseif offers is empty %}
+            <p class="crm-side__empty">{{ 'offer.panel.empty'|trans({}, 'crm') }}</p>
+        {% endif %}
+        {% if offers is not empty %}
+            <ul class="crm-side__list">
+                {% for offer in offers %}
+                    <li class="crm-side__item">
+                        <span class="crm-side__text">
+                            <span>{{ offer.recipientName }}</span>
+                            <span class="crm-side__detail">{{ offer.recipientEmail }}</span>
+                            <span class="crm-side__detail">{{ 'offer.panel.sent'|trans({date: offer.sentAt|swiss_date, name: offer.senderName}, 'crm') }}</span>
+                            <span class="crm-side__detail">{{ 'offer.panel.valid_until'|trans({date: offer.expiresAt|swiss_date}, 'crm') }}</span>
+                        </span>
+                        <span class="deal-side__facts">
+                            <span>{{ include('admin/components/_pill.html.twig', {label: offer.state.labelKey|trans({}, 'crm'), tone: offer.state.tone}, with_context = false) }}</span>
+                            <span>{{ offer.package|trans }}</span>
+                            <span class="deal-side__amount">{{ offer.amountRappen|chf }}</span>
+                        </span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+    {% if offer_form %}{{ include('admin/crm/deal/_offer_dialog.html.twig', {form: offer_form}, with_context = false) }}{% endif %}
 </section>

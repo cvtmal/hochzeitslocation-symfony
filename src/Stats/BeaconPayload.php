@@ -32,8 +32,8 @@ final class BeaconPayload
             return [];
         }
 
-        // The path of an invitation (#95) holds its secret, and `stats_events` is kept for good.
-        if (str_starts_with(self::clip(self::field($body, 'u')) ?? '', '/einladung/')) {
+        // The path of an invitation (#95) and of an offer (#119) holds its secret, and `stats_events` is kept for good.
+        if (1 === preg_match('~^/(?:einladung|angebot)/~', self::clip(self::field($body, 'u')) ?? '')) {
             return [];
         }
 

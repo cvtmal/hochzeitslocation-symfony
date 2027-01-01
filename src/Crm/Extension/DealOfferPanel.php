@@ -6,6 +6,9 @@ namespace App\Crm\Extension;
 
 use App\Admin\Extension\RecordPanel;
 use App\Crm\DealOfferForm;
+use App\Crm\ReadModel\DealOfferDraftQuery;
+use App\Crm\ReadModel\DealOfferQuery;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -18,8 +21,11 @@ final readonly class DealOfferPanel implements RecordPanel
     public const string FORM_ATTRIBUTE = '_deal_offer_form';
 
     public function __construct(
+        private DealOfferDraftQuery $drafts,
+        private DealOfferQuery $offers,
         private DealOfferForm $form,
         private RequestStack $requests,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -35,10 +41,16 @@ final readonly class DealOfferPanel implements RecordPanel
 
     public function context(string $recordId): array
     {
+        $draft = $this->drafts->forDeal($recordId) ?? throw new \LogicException('The page shows an existing deal.');
         $refused = $this->requests->getCurrentRequest()?->attributes->get(self::FORM_ATTRIBUTE);
-        $form = $refused instanceof FormInterface ? $refused : $this->form->form($recordId);
+        $form = $refused instanceof FormInterface ? $refused : ($draft->isSendable() ? $this->form->form($draft) : null);
 
-        return ['offer_form' => $form->createView()];
+        return [
+            'offers' => $this->offers->ofDeal($recordId, $this->clock->now()),
+            'offer_lost' => $draft->lost,
+            'offer_gaps' => $draft->gaps(),
+            'offer_form' => $form?->createView(),
+        ];
     }
 
     public function priority(): int

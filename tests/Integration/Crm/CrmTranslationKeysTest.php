@@ -15,6 +15,9 @@ use App\Crm\ValueObject\CustomerNoteField;
 use App\Crm\ValueObject\DealProperty;
 use App\Crm\ValueObject\InquiryStatus;
 use App\Crm\ValueObject\LostReason;
+use App\Crm\ValueObject\OfferConfirmationField;
+use App\Crm\ValueObject\OfferGap;
+use App\Crm\ValueObject\OfferState;
 use App\Crm\ValueObject\TaskDue;
 use App\Inquiries\ValueObject\MailStatus;
 use Doctrine\DBAL\Connection;
@@ -62,6 +65,9 @@ final class CrmTranslationKeysTest extends KernelTestCase
             'timeline.email.send_failed', 'timeline.email.hint', 'timeline.email.no_address',
             // EmailTemplatesController: the flashes, and EmailTemplateNameTaken on the form.
             'email_template.flash.saved', 'email_template.flash.deleted', 'email_template.name_taken', 'nav.email_templates',
+            // DealOfferController: what a refused or sent offer says.
+            'offer.flash.sent', 'offer.flash.stale', 'offer.flash.lost', 'offer.flash.incomplete', 'offer.flash.contact_gone',
+            'offer.error.link_missing', 'offer.error.not_sent', 'offer.term',
             // ImportCustomerHandler: the logged mail's body and the note's heading.
             'customer_import.mail_body', 'customer_import.note.heading',
         ];
@@ -89,6 +95,9 @@ final class CrmTranslationKeysTest extends KernelTestCase
         }
         foreach (LostReason::cases() as $case) {
             $keys[] = 'deal.lost_reason.'.$case->value;
+        }
+        foreach ([...OfferGap::cases(), ...OfferState::cases(), ...OfferConfirmationField::cases()] as $case) {
+            $keys[] = $case->labelKey();
         }
         foreach (InquiryStatus::cases() as $case) {
             $keys[] = 'inquiry.status.'.$case->value;

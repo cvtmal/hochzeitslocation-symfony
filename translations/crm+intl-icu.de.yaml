@@ -711,6 +711,42 @@ offer:
     term: 12 Monate ab der Aktivierung. Danach verlängert sich das Paket jeweils um weitere 12 Monate, kündbar bis 30 Tage vor Ablauf.
     panel:
         title: Angebot
+        send: Angebot senden
+        send_again: Erneut senden
+        empty: Noch kein Angebot gesendet.
+        gaps: 'Für ein Angebot fehlt noch: {gaps}.'
+        lost: Der Deal ist verloren. Es kann kein Angebot gesendet werden.
+        sent: 'Gesendet am {date} von {name}'
+        valid_until: 'Link gültig bis {date}'
+    gap:
+        package: Paket
+        price: Preis
+        contact: Kontakt mit E-Mail-Adresse
+    state:
+        confirmed: bestätigt
+        replaced: ersetzt
+        expired: abgelaufen
+        open: offen
+    flash:
+        sent: Das Angebot ist gesendet.
+        stale: Paket oder Preis haben sich inzwischen geändert. Das Angebot wurde nicht gesendet, die Seite zeigt jetzt den neuen Stand.
+        lost: Der Deal ist verloren. Das Angebot wurde nicht gesendet.
+        incomplete: Für das Angebot fehlen Angaben. Es wurde nicht gesendet.
+        contact_gone: Der Empfänger ist nicht mehr verfügbar. Das Angebot wurde nicht gesendet.
+    error:
+        link_missing: "Im Text fehlt der Platzhalter für den Link: '{offer.link}'."
+        not_sent: Die E-Mail konnte nicht gesendet werden. Bitte noch einmal versuchen.
+    public:
+        title: Dein Angebot
+        package: Paket
+        price: Preis
+        price_net: '{price} zzgl. MwSt.'
+        term: Laufzeit
+        valid_until: 'Dieses Angebot ist gültig bis {date}.'
+        accept: Passt alles? Antworte einfach auf unsere E-Mail, dann ist das Angebot angenommen.
+    unavailable:
+        title: Dieser Link ist nicht mehr gültig
+        text: 'Das Angebot ist abgelaufen oder wurde ersetzt. Schreib uns an {email}, dann schicken wir dir ein neues.'
     form:
         title: Angebot senden
         close: Schliessen
