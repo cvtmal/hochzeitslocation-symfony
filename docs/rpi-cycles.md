@@ -116,10 +116,10 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 107 | `contribution-retention` | W4 | R-97 | 105 | — | — | Plan | S | ✅ Done |
 | 108 | `guide-draft` | W4 | R-105, R-107 | 99, 103, 106 | `contribution_submissions` (guide made) | — | Research | M | ✅ Done |
 | 109 | `acceptance` | W5 | all | all | — | G21 | Research | L | ✅ Done |
-| 110 | `bexio-invoicing` | W6 | R-109 | — | — | G22 | Research | L | In progress |
+| 110 | `bexio-invoicing` | W6 | R-109 | — | — | G22 | Research | L | ✅ Done |
 | 111 | `mitarbeiter-role` | W6 | R-110 | — | — | — | Research | M | In progress |
-| 112 | `bexio-settings` | W7 | R-111 | 110, 111 | creates `billing_settings` | — | Research | M | Waiting for #110 and #111 |
-| 113 | `invoices` | W8 | R-112 | 110, 111, 112 | creates `billing_invoices`, `billing_invoice_lines`, `billing_customers` | — | Research | L | Waiting for #112 |
+| 112 | `bexio-settings` | W7 | R-111 | 110, 111 | creates `billing_settings` | — | Research | M | In progress |
+| 113 | `invoices` | W8 | R-112 | 110, 111, 112 | creates `billing_invoices`, `billing_invoice_lines`, `billing_customers` | — | Research | L | In progress |
 | 114 | `finance-overview` | W9 | R-113 | 113 | — | — | Research | M | Waiting for #113 |
 
 R-108 (answering the issues) belongs to every cycle and to the CTO: S26.
