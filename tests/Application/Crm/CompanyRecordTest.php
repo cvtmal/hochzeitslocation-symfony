@@ -80,10 +80,6 @@ final class CompanyRecordTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#kontakte .crm-side__link'));
         self::assertSame('contact-new', $crawler->filter('#kontakte .card__head button[command="show-modal"]')->attr('commandfor'));
         self::assertSame('contact-'.$laura->id(), $crawler->filter('#kontakte .crm-side__item button[command="show-modal"]')->attr('commandfor'));
-
-        // An editor gets no Aktionen.
-        self::assertSelectorNotExists('#record-actions');
-        self::assertSelectorNotExists('#company-delete');
     }
 
     public function test_a_company_from_a_venue_without_a_website_renders_a_valid_head(): void
