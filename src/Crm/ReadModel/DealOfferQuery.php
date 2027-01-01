@@ -45,7 +45,7 @@ final class DealOfferQuery
     private static function row(array $row): DealOfferRow
     {
         /** @var array<string, string> $confirmation */
-        $confirmation = null === $row['confirmation'] ? [] : json_decode((string) $row['confirmation'], true, flags: \JSON_THROW_ON_ERROR);
+        $confirmation = json_decode((string) $row['confirmation'], true, flags: \JSON_THROW_ON_ERROR);
 
         return new DealOfferRow(
             Package::from((string) $row['package']),
