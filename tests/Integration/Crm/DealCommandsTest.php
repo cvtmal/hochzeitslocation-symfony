@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Crm;
 
 use App\Admin\ValueObject\AdminRole;
+use App\Crm\Command\ActivateDealPackage;
+use App\Crm\Command\ChangeContractTerm;
 use App\Crm\Command\ChangeDealProperty;
 use App\Crm\Command\CreateDeal;
 use App\Crm\Command\DeleteCompany;
@@ -37,7 +39,6 @@ use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\Package;
-use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -372,6 +373,8 @@ final class DealCommandsTest extends KernelTestCase
             new ChangeDealProperty($id, DealProperty::Name, 'Basic', null),
             new MoveDealStage($id, 'offer', 'new', $actor),
             new WinDeal($id, Package::Premium, 120000, 'new', $actor),
+            new ActivateDealPackage($id, new \DateTimeImmutable('2027-01-01'), 12, Package::Free),
+            new ChangeContractTerm($id, new \DateTimeImmutable('2027-01-01'), null, null, null),
             new DeleteDeal($id),
             new DeleteDeal('keine-uuid'),
         ] as $command) {
@@ -389,6 +392,7 @@ final class DealCommandsTest extends KernelTestCase
             static fn (Deal $deal): object => new ChangeDealProperty($deal->id(), DealProperty::Name, 'Neu', $deal->name()),
             static fn (Deal $deal): object => new MoveDealStage($deal->id(), 'offer', 'new', $actor),
             static fn (Deal $deal): object => new WinDeal($deal->id(), Package::Premium, 120000, 'new', $actor),
+            static fn (Deal $deal): object => new ChangeContractTerm($deal->id(), new \DateTimeImmutable('2027-01-01'), null, null, null),
             static fn (Deal $deal): object => new DeleteDeal($deal->id()),
         ];
         foreach ($commands as $command) {
@@ -427,29 +431,6 @@ final class DealCommandsTest extends KernelTestCase
     private static function venue(): Venue
     {
         return VenueFactory::new()->withoutLocation(null)->create();
-    }
-
-    /**
-     * The tables of the command's `FOR UPDATE` statements, company and deal only, in the order they ran.
-     *
-     * @return list<string>
-     */
-    private function lockOrder(object $command): array
-    {
-        $holder = self::getContainer()->get('doctrine.debug_data_holder');
-        self::assertInstanceOf(BacktraceDebugDataHolder::class, $holder);
-        $holder->reset();
-
-        $this->dispatch($command);
-
-        $tables = [];
-        foreach ($holder->getData()['default'] ?? [] as $query) {
-            if (str_contains((string) $query['sql'], 'FOR UPDATE') && 1 === preg_match('/FROM (crm_companies|crm_deals)\b/', (string) $query['sql'], $match)) {
-                $tables[] = $match[1];
-            }
-        }
-
-        return $tables;
     }
 
     private function rows(string $sql, mixed ...$parameters): int
