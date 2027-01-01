@@ -12,10 +12,12 @@ use App\Venues\ValueObject\Package;
 final readonly class PublicOffer
 {
     public function __construct(
+        public string $id,
         public string $venueName,
         public Package $package,
         public int $amountRappen,
         public \DateTimeImmutable $expiresAt,
+        public bool $confirmed,
     ) {
     }
 }

@@ -178,6 +178,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     {
         return match ($route) {
             'inquiry_batch_submit' => $inquiryBody + ['nr' => [(string) $number]],
+            'crm_offer' => ['offer_confirmation' => ['_token' => 'csrf-token']],
             'invitation_step' => QuestionnaireFields::step(1),
             'invitation_video' => ['name' => 'Fest.mp4', 'size' => '1000'],
             'invitation_video_piece' => ['offset' => '0'],

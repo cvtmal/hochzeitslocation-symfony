@@ -22,6 +22,7 @@
 # a UUID, so it needs no ClientIpKey. 12 GB are about 1,430 pieces, and every interruption announces the video again.
 # `offer_view` (#119) guards every address below /angebot/: 60 per 10 minutes per client IP, consumed before the token is
 # looked up, so it also slows guessing.
+# `offer_confirm` (#124) guards POST /angebot/{token}: 5 per hour per client IP, consumed only after the form is valid.
 framework:
     rate_limiter:
         phone_reveal:
@@ -74,6 +75,11 @@ framework:
             limit: 60
             interval: '10 minutes'
             cache_pool: cache.offer_view
+        offer_confirm:
+            policy: sliding_window
+            limit: 5
+            interval: '1 hour'
+            cache_pool: cache.offer_confirm
     cache:
         pools:
             cache.phone_reveal:
@@ -95,6 +101,8 @@ framework:
             cache.contribution_upload:
                 adapter: cache.app
             cache.offer_view:
+                adapter: cache.app
+            cache.offer_confirm:
                 adapter: cache.app
 
 # Tests clear the pools in setUp(): an array adapter would not work there, because the test client

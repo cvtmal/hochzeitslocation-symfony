@@ -72,6 +72,10 @@ final class CrmTranslationKeysTest extends KernelTestCase
             'deal.activation.term.ends_before_start',
             'offer.flash.sent', 'offer.flash.stale', 'offer.flash.lost', 'offer.flash.incomplete', 'offer.flash.contact_gone',
             'offer.error.link_missing', 'offer.error.not_sent', 'offer.term',
+            // OfferPageController: the limit's sentence.
+            'offer.public.confirm.too_many',
+            // ConfirmDealOfferHandler: the entry, the task and the notification; OfferConfirmationMailer: the mail.
+            'activity.offer_confirmed.offer', 'task.offer_confirmed_title', 'offer.notification', 'offer.mail.subject', 'offer.mail.body',
             // ImportCustomerHandler: the logged mail's body and the note's heading.
             'customer_import.mail_body', 'customer_import.note.heading',
         ];

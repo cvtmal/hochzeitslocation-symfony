@@ -406,8 +406,8 @@ final class CompanyRecordTest extends WebTestCase
         self::assertSame($author->id(), $props['viewerId']);
         self::assertSame('/admin/api/crm/companies/'.$company->id().'/timeline', $props['urls']['timeline']);
         self::assertSame('/admin/api/crm/activities', $props['urls']['activities']);
-        self::assertSame(['note', 'email_logged', 'email_sent', 'call', 'meeting', 'inquiry', 'package_request', 'deal_stage_changed'], array_column($props['types'], 'code'));
-        self::assertSame(['Notizen', 'Erfasste E-Mails', 'Gesendete E-Mails', 'Anrufe', 'Meetings', 'Anfragen', 'Paketanfragen', 'Deal-Phasen'], array_column($props['types'], 'tab'));
+        self::assertSame(['note', 'email_logged', 'email_sent', 'call', 'meeting', 'inquiry', 'package_request', 'offer_confirmed', 'deal_stage_changed'], array_column($props['types'], 'code'));
+        self::assertSame(['Notizen', 'Erfasste E-Mails', 'Gesendete E-Mails', 'Anrufe', 'Meetings', 'Anfragen', 'Paketanfragen', 'Bestätigte Angebote', 'Deal-Phasen'], array_column($props['types'], 'tab'));
         self::assertSame(['Notiz', 'E-Mail', 'Anruf', 'Meeting', 'Aufgabe'], array_column($props['composer'], 'label'));
         self::assertSame(['Andrea Keller'], array_column($props['assignees'], 'name'));
         self::assertNull($props['nextStep']);

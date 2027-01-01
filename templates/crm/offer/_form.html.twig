@@ -1,0 +1,42 @@
+{#
+    The form that confirms an offer (S38). Variable: form (`OfferConfirmationType`). It walks the form's children and knows
+    no field by name, so a new `ConfirmationField` needs nothing here. Looks are the inquiry form's; no script.
+#}
+{% macro field(field) %}
+    {%- set errors = field.vars.errors -%}
+    {%- set attr = field.vars.attr|merge({class: 'inquiry-form__control'}) -%}
+    {%- if errors|length > 0 %}{% set attr = attr|merge({'aria-invalid': 'true', 'aria-describedby': field.vars.id ~ '_error'}) %}{% endif -%}
+    <div class="inquiry-form__field">
+        <label class="inquiry-form__label" for="{{ field.vars.id }}">{{ field.vars.label|trans({}, 'crm') }}</label>
+        {{ form_widget(field, {attr: attr}) }}
+        {% if errors|length > 0 %}<p class="inquiry-form__error" id="{{ field.vars.id }}_error">{{ icon('info', {class: 'icon--sm'}) }}<span>{% for error in errors %}{{ error.message }}{% if not loop.last %} {% endif %}{% endfor %}</span></p>{% endif %}
+    </div>
+{% endmacro %}
+<div class="offer-page__confirm">
+    <h2 class="offer-page__subtitle">{{ 'offer.public.confirm.title'|trans({}, 'crm') }}</h2>
+    <p class="offer-page__hint">{{ 'offer.public.confirm.hint'|trans({}, 'crm') }}</p>
+    {% if not form.vars.valid %}
+        <div class="inquiry-form__summary" role="alert">
+            {{ icon('info') }}
+            <div>
+                {% for error in form.vars.errors %}
+                    <p>{{ error.message }}</p>
+                {% else %}
+                    <p>{{ 'offer.public.confirm.error'|trans({}, 'crm') }}</p>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+    {{ form_start(form, {attr: {class: 'inquiry-form__form'}}) }}
+        {% for child in form %}
+            {% if 'hidden' not in child.vars.block_prefixes and 'button' not in child.vars.block_prefixes %}
+                {{ _self.field(child) }}
+            {% endif %}
+        {% endfor %}
+        {{ form_rest(form) }}
+        <div class="inquiry-form__actions">
+            {{ include('components/_button.html.twig', {label: 'offer.public.confirm.submit'|trans({}, 'crm'), type: 'submit', size: 'lg'}, with_context = false) }}
+            <p class="inquiry-form__privacy">{{ 'offer.public.confirm.privacy'|trans({}, 'crm') }} <a href="{{ path('datenschutz') }}">{{ 'offer.public.confirm.privacy_link'|trans({}, 'crm') }}</a></p>
+        </div>
+    {{ form_end(form) }}
+</div>

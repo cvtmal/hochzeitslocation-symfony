@@ -138,6 +138,7 @@ final class PublicCacheHeadersTest extends WebTestCase
         yield 'invitation, any other address, unknown' => ['invitation_fallback', 'GET', '/einladung/unbekannt/anderes', 404, self::PRIVATE, null];
         yield 'invitation, unknown' => ['invitation', 'GET', '/einladung/unbekannt', 404, self::PRIVATE, null];
         yield 'personal offer' => ['crm_offer', 'GET', '/angebot/{offer}', 200, self::PRIVATE, null];
+        yield 'personal offer, confirming' => ['crm_offer', 'POST', '/angebot/{offer}', 303, self::PRIVATE, null];
         yield 'personal offer, unknown' => ['crm_offer', 'GET', '/angebot/unbekannt', 404, self::PRIVATE, null];
         yield 'personal offer, any other address' => ['crm_offer_fallback', 'GET', '/angebot/{offer}/anderes', 303, self::PRIVATE, null];
         yield 'personal offer, any other address, unknown' => ['crm_offer_fallback', 'GET', '/angebot/unbekannt/anderes', 404, self::PRIVATE, null];
@@ -209,6 +210,7 @@ final class PublicCacheHeadersTest extends WebTestCase
     {
         return match ($route) {
             'inquiry_batch_submit' => $inquiryBody + ['nr' => [(string) $number]],
+            'crm_offer' => ['offer_confirmation' => ['_token' => 'csrf-token']],
             'invitation_step' => QuestionnaireFields::step(1),
             'invitation_video' => ['name' => 'Fest.mp4', 'size' => '1000'],
             'portal_offer_request' => ['_token' => 'csrf-token'] + PackageRequestFields::valid(),

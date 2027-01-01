@@ -13,6 +13,7 @@ use App\Crm\Form\DealOfferType;
 use App\Crm\Form\DealWinType;
 use App\Crm\Form\EmailTemplateType;
 use App\Crm\Form\LinkVenueType;
+use App\Crm\Form\OfferConfirmationType;
 use App\Crm\Form\TaskType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -43,6 +44,7 @@ final class CrmFormsCsrfTest extends KernelTestCase
         yield 'contract term' => [ContractTermType::class, []];
         yield 'email template' => [EmailTemplateType::class, []];
         yield 'deal offer' => [DealOfferType::class, ['contacts' => [], 'filled_at_sending' => []]];
+        yield 'offer confirmation' => [OfferConfirmationType::class, []];
         yield 'confirmation' => [ConfirmActionType::class, []];
     }
 

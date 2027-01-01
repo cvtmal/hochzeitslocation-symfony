@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Application\Crm;
 
+use App\Admin\ValueObject\AdminRole;
 use App\Crm\Entity\DealOffer;
 use App\Crm\ValueObject\OfferToken;
+use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
 use App\Factory\DealOfferFactory;
@@ -35,9 +37,11 @@ final class OfferPageTest extends WebTestCase
         self::mockTime(self::NOW);
         $this->client = self::createClient();
         $this->client->disableReboot();
-        $pool = self::getContainer()->get('cache.offer_view');
-        self::assertInstanceOf(CacheItemPoolInterface::class, $pool);
-        $pool->clear();
+        foreach (['cache.offer_view', 'cache.offer_confirm'] as $name) {
+            $pool = self::getContainer()->get($name);
+            self::assertInstanceOf(CacheItemPoolInterface::class, $pool);
+            $pool->clear();
+        }
         $connection = self::getContainer()->get(Connection::class);
         self::assertInstanceOf(Connection::class, $connection);
         $this->connection = $connection;
@@ -62,7 +66,8 @@ final class OfferPageTest extends WebTestCase
         self::assertSame(['Premium', "CHF 1'200 zzgl. MwSt."], \array_slice($this->facts(), 0, 2));
         self::assertStringStartsWith('12 Monate ab der Aktivierung.', $this->facts()[2]);
         self::assertSelectorTextContains('.offer-page__until', '30.06.2027');
-        self::assertSelectorTextContains('.offer-page__accept', 'Antworte einfach auf unsere E-Mail');
+        self::assertSelectorTextSame('main form button[type="submit"]', 'Angebot bestätigen');
+        self::assertSelectorCount(6, 'main form .inquiry-form__control:not([required])');
         self::assertStringNotContainsString($offer->recipientEmail(), (string) $this->client->getResponse()->getContent());
         $this->assertPersonal();
     }
@@ -119,6 +124,8 @@ final class OfferPageTest extends WebTestCase
 
     public function test_no_address_below_a_link_puts_the_token_into_the_log(): void
     {
+        // The confirmation at the end gives an administrator the task «Rechnung stellen».
+        AdminUserFactory::createOne(['role' => AdminRole::Admin]);
         $token = $this->offer()->token();
         $log = tempnam(sys_get_temp_dir(), 'offer-log-');
         self::assertIsString($log);
@@ -127,7 +134,7 @@ final class OfferPageTest extends WebTestCase
 
         try {
             foreach ([
-                ['POST', '', 303], ['PUT', '', 303], ['GET', '/', 301], ['GET', '/a/b', 303], ['GET', '/a%0Ab', 303],
+                ['POST', '', 422], ['PUT', '', 303], ['GET', '/', 301], ['GET', '/a/b', 303], ['GET', '/a%0Ab', 303],
                 // Not UTF-8: a route with the option utf8 never matches these.
                 ['GET', '/%FF', 303], ['GET', '%FF', 404],
             ] as [$method, $path, $status]) {
@@ -138,6 +145,9 @@ final class OfferPageTest extends WebTestCase
                 // The router itself takes a trailing slash away, before it looks at the token.
                 self::assertResponseStatusCodeSame('/' === $path ? 301 : 404, $method.' '.$path);
             }
+
+            $this->client->request('POST', '/angebot/'.$token, ['offer_confirmation' => ['_token' => 'csrf-token']], server: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+            self::assertResponseStatusCodeSame(303);
 
             // Proves that this file is where the log goes. The test client ignores the policy and would send the referer.
             $this->client->getHistory()->clear();

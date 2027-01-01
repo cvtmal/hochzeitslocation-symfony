@@ -17,7 +17,7 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Moves a deal to another phase and writes the `deal_stage_changed` entry on the timelines of the deal and its
- * Location (D28), for a move by hand and for one by the system (S37). The caller holds the locks, company then deal
+ * Location (D28), for a move by hand and for one by the system (S37). Without an acting user the system moved it. The caller holds the locks, company then deal
  * (D11), decides whether the move is allowed, and flushes. The entry's title and payload are a snapshot: the
  * Location's timeline outlives a deleted deal (D17-d). `lost_reason` is in the payload of a lost deal only, and no
  * screen shows it.
@@ -29,7 +29,7 @@ final readonly class DealStageMove
     ) {
     }
 
-    public function move(Deal $deal, DealStage $target, ?LostReason $reason, string $actingUserId, \DateTimeImmutable $at): void
+    public function move(Deal $deal, DealStage $target, ?LostReason $reason, ?string $actingUserId, \DateTimeImmutable $at): void
     {
         $from = $deal->stage();
         $deal->moveTo($target, $reason, $at);
@@ -43,7 +43,7 @@ final readonly class DealStageMove
             EntityId::generate(),
             $this->em->find(ActivityType::class, ActivityType::DEAL_STAGE_CHANGED) ?? throw new \LogicException('The migration seeds this type.'),
             $at,
-            $this->em->getReference(AdminUser::class, $actingUserId),
+            null === $actingUserId ? null : $this->em->getReference(AdminUser::class, $actingUserId),
             $deal->name(),
             null,
             $payload,
