@@ -731,6 +731,7 @@ offer:
         lost: Der Deal ist verloren. Es kann kein Angebot gesendet werden.
         sent: 'Gesendet am {date} von {name}'
         valid_until: 'Link gültig bis {date}'
+        confirmed: 'Bestätigt am {date}, {time}'
     gap:
         package: Paket
         price: Preis
@@ -756,7 +757,17 @@ offer:
         price_net: '{price} zzgl. MwSt.'
         term: Laufzeit
         valid_until: 'Dieses Angebot ist gültig bis {date}.'
-        accept: Passt alles? Antworte einfach auf unsere E-Mail, dann ist das Angebot angenommen.
+        confirm:
+            title: Angebot bestätigen
+            hint: Alle Angaben sind freiwillig. Ohne Rechnungsadresse verwenden wir die Adresse, die wir von dir haben.
+            submit: Angebot bestätigen
+            error: Bitte prüfe deine Angaben.
+            too_many: Zu viele Versuche. Bitte warte eine Stunde und versuch es dann nochmals.
+            privacy: Wir nutzen deine Angaben für die Rechnung und dein Paket.
+            privacy_link: Datenschutz
+        thanks:
+            title: Vielen Dank!
+            text: Dein Angebot ist bestätigt. Die Rechnung schicken wir dir per E-Mail. Wir schalten dein Paket frei und schreiben dir, sobald es online ist.
     unavailable:
         title: Dieser Link ist nicht mehr gültig
         text: 'Das Angebot ist abgelaufen oder wurde ersetzt. Schreib uns an {email}, dann schicken wir dir ein neues.'

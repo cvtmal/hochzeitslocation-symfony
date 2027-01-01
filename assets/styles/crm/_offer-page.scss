@@ -10,6 +10,14 @@
     p {
         margin: 0;
     }
+
+    textarea.inquiry-form__control {
+        min-height: 7rem;
+    }
+
+    .inquiry-form__error {
+        margin: var(--space-8) 0 0;
+    }
 }
 
 .offer-page__title {
@@ -46,6 +54,21 @@
     }
 }
 
-.offer-page .offer-page__accept {
-    margin-top: var(--space-16);
+.offer-page .offer-page__thanks {
+    margin-bottom: var(--space-24);
+}
+
+// The form that confirms the offer (#124). Inputs, errors and the summary are the inquiry form's.
+.offer-page__confirm {
+    margin-top: var(--space-32);
+}
+
+.offer-page__subtitle {
+    margin: 0 0 var(--space-8);
+    font-size: var(--fs-h3);
+    line-height: var(--lh-h3);
+}
+
+.offer-page .offer-page__hint {
+    margin-bottom: var(--space-24);
 }

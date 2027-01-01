@@ -6,6 +6,7 @@ namespace App\Crm\Extension;
 
 use App\Admin\Extension\RecordPanel;
 use App\Crm\DealOfferForm;
+use App\Crm\OfferConfirmationFields;
 use App\Crm\ReadModel\DealOfferDraftQuery;
 use App\Crm\ReadModel\DealOfferQuery;
 use Psr\Clock\ClockInterface;
@@ -24,6 +25,7 @@ final readonly class DealOfferPanel implements RecordPanel
         private DealOfferDraftQuery $drafts,
         private DealOfferQuery $offers,
         private DealOfferForm $form,
+        private OfferConfirmationFields $fields,
         private RequestStack $requests,
         private ClockInterface $clock,
     ) {
@@ -47,6 +49,7 @@ final readonly class DealOfferPanel implements RecordPanel
 
         return [
             'offers' => $this->offers->ofDeal($recordId, $this->clock->now()),
+            'offer_fields' => $this->fields->all(),
             'offer_lost' => $draft->lost,
             'offer_gaps' => $draft->gaps(),
             'offer_form' => $form?->createView(),

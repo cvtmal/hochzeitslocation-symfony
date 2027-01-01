@@ -161,6 +161,28 @@ final class DealOfferTest extends WebTestCase
         self::assertDoesNotMatchRegularExpression("/\b(2['’]?190|219000)\b/u", $html, 'The sum of the offers is nowhere, in the props of an island neither.');
     }
 
+    public function test_a_confirmed_offer_shows_when_and_what_the_venue_answered(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $deal = $this->deal();
+        // 00:05 in Zurich, still the day before in UTC.
+        self::mockTime('2026-12-31 23:05:00 UTC');
+        // Not in the order of the fields: the panel's is theirs.
+        DealOfferFactory::new(['deal' => $deal])->confirmed(['remark' => "Bitte <b>per Post</b>.\nDanke!", 'invoice_company' => 'Seeblick AG'])->create();
+
+        $panel = $this->page($deal)->filter('#angebot');
+
+        self::assertSame(
+            ['laura@seeblick.example', 'Bestätigt am 01.01.2027, 00:05', 'Firma: Seeblick AG', 'Bemerkung: Bitte <b>per Post</b>. Danke!'],
+            array_values(array_filter(
+                $panel->filter('.crm-side__detail')->each(static fn (Crawler $line): string => $line->text()),
+                static fn (string $line): bool => !str_starts_with($line, 'Gesendet am'),
+            )),
+        );
+        self::assertSame('bestätigt', $panel->filter('.pill')->text());
+        self::assertSame(["CHF 1'200"], $panel->filter('.deal-side__amount')->each(static fn (Crawler $amount): string => $amount->text()));
+    }
+
     public function test_a_lost_deal_has_no_button_and_a_post_is_refused(): void
     {
         $this->logInAs(AdminRole::Editor);

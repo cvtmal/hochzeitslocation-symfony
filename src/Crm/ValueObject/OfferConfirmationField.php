@@ -35,6 +35,9 @@ enum OfferConfirmationField: string implements ConfirmationField
         };
     }
 
+    /**
+     * @return positive-int
+     */
     public function maxLength(): int
     {
         return match ($this) {

@@ -20,6 +20,9 @@ interface ConfirmationField
      */
     public function inputType(): string;
 
+    /**
+     * @return positive-int
+     */
     public function maxLength(): int;
 
     /**

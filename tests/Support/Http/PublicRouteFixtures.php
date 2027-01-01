@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Support\Http;
 
+use App\Admin\ValueObject\AdminRole;
 use App\Cms\Command\SaveAuthor;
 use App\Cms\Command\SaveExpertReport;
 use App\Cms\Command\SaveGuide;
 use App\Contributions\Command\AnnounceVideo;
 use App\Contributions\ValueObject\UploadProgress;
+use App\Factory\AdminUserFactory;
 use App\Factory\DealOfferFactory;
 use App\Factory\InvitationFactory;
 use App\Factory\VenueSlugHistoryFactory;
@@ -63,7 +65,7 @@ trait PublicRouteFixtures
         $this->inTown('Stäfa', 5);
         $gone = $this->inCanton(Canton::BE, 1, VenueStatus::Unpublished)[0];
 
-        foreach (['cache.phone_reveal', 'cache.inquiry_submit', 'cache.portal_package_request', 'cache.portal_partner_submit', 'cache.contribution_save', 'cache.contribution_upload', 'cache.offer_view'] as $name) {
+        foreach (['cache.phone_reveal', 'cache.inquiry_submit', 'cache.portal_package_request', 'cache.portal_partner_submit', 'cache.contribution_save', 'cache.contribution_upload', 'cache.offer_view', 'cache.offer_confirm'] as $name) {
             $pool = self::getContainer()->get($name);
             self::assertInstanceOf(CacheItemPoolInterface::class, $pool);
             $pool->clear();
@@ -89,6 +91,8 @@ trait PublicRouteFixtures
         $video = $bus->dispatch(new AnnounceVideo($invitation->id(), 'Film.mp4', 1000))->last(HandledStamp::class)?->getResult();
         self::assertInstanceOf(UploadProgress::class, $video);
 
+        // Confirming it gives an administrator the task «Rechnung stellen».
+        AdminUserFactory::createOne(['role' => AdminRole::Admin]);
         DealOfferFactory::createOne(['token' => self::OFFER_TOKEN, 'sentAt' => new \DateTimeImmutable(self::FROZEN_NOW)]);
 
         return [

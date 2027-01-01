@@ -1,6 +1,6 @@
 {#
-    The page of a personal offer link (S38). Variable: offer (PublicOffer). The hreflang block stays empty: it would print
-    the token.
+    The page of a personal offer link (S38). Variables: offer (PublicOffer), form (null once the offer is confirmed: the
+    page then says thank you). The hreflang block stays empty: it would print the token.
 #}
 {% extends 'base.html.twig' %}
 
@@ -17,7 +17,12 @@
 {% block main %}
     <div class="container">
         <section class="offer-page">
-            <h1 class="offer-page__title">{{ 'offer.public.title'|trans({}, 'crm') }}</h1>
+            {% if offer.confirmed %}
+                <h1 class="offer-page__title">{{ 'offer.public.thanks.title'|trans({}, 'crm') }}</h1>
+                <p class="offer-page__thanks">{{ 'offer.public.thanks.text'|trans({}, 'crm') }}</p>
+            {% else %}
+                <h1 class="offer-page__title">{{ 'offer.public.title'|trans({}, 'crm') }}</h1>
+            {% endif %}
             <p class="offer-page__venue">{{ offer.venueName }}</p>
             <dl class="offer-page__facts">
                 <dt>{{ 'offer.public.package'|trans({}, 'crm') }}</dt>
@@ -27,8 +32,10 @@
                 <dt>{{ 'offer.public.term'|trans({}, 'crm') }}</dt>
                 <dd>{{ 'offer.term'|trans({}, 'crm') }}</dd>
             </dl>
-            <p class="offer-page__until">{{ 'offer.public.valid_until'|trans({date: offer.expiresAt|swiss_date}, 'crm') }}</p>
-            <p class="offer-page__accept">{{ 'offer.public.accept'|trans({}, 'crm') }}</p>
+            {% if not offer.confirmed %}
+                <p class="offer-page__until">{{ 'offer.public.valid_until'|trans({date: offer.expiresAt|swiss_date}, 'crm') }}</p>
+                {{ include('crm/offer/_form.html.twig', {form}, with_context = false) }}
+            {% endif %}
         </section>
     </div>
 {% endblock %}

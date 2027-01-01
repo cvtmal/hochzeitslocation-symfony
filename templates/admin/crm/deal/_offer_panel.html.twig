@@ -1,6 +1,6 @@
 {#
     The offers of a deal (S38), in the shape of `crm/deal/_card.html.twig`. Context from `DealOfferPanel`: offers
-    (list<DealOfferRow>), offer_lost, offer_gaps (list<OfferGap>), offer_form (null when nothing can be sent). The dialog
+    (list<DealOfferRow>), offer_fields (list<ConfirmationField>, the order of a confirmed offer's answers), offer_lost, offer_gaps (list<OfferGap>), offer_form (null when nothing can be sent). The dialog
     sits inside the section, so that an inline edit of package or price replaces its text as well (`crm-record.js`).
 #}
 <section class="card crm-side" id="angebot" data-crm-refresh="package amount" aria-labelledby="deal-offer-panel-title">
@@ -31,7 +31,14 @@
                             <span>{{ offer.recipientName }}</span>
                             <span class="crm-side__detail">{{ offer.recipientEmail }}</span>
                             <span class="crm-side__detail">{{ 'offer.panel.sent'|trans({date: offer.sentAt|swiss_date, name: offer.senderName}, 'crm') }}</span>
-                            <span class="crm-side__detail">{{ 'offer.panel.valid_until'|trans({date: offer.expiresAt|swiss_date}, 'crm') }}</span>
+                            {% if offer.confirmedAt %}
+                                <span class="crm-side__detail">{{ 'offer.panel.confirmed'|trans({date: offer.confirmedAt|swiss_date, time: offer.confirmedAt|date('H:i', 'Europe/Zurich')}, 'crm') }}</span>
+                                {% for field in offer_fields|filter(field => offer.confirmation[field.key] is defined) %}
+                                    <span class="crm-side__detail">{{ field.labelKey|trans({}, 'crm') }}: {{ offer.confirmation[field.key]|nl2br }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="crm-side__detail">{{ 'offer.panel.valid_until'|trans({date: offer.expiresAt|swiss_date}, 'crm') }}</span>
+                            {% endif %}
                         </span>
                         <span class="deal-side__facts">
                             <span>{{ include('admin/components/_pill.html.twig', {label: offer.state.labelKey|trans({}, 'crm'), tone: offer.state.tone}, with_context = false) }}</span>

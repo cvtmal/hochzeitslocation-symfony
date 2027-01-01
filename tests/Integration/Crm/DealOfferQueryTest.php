@@ -22,6 +22,7 @@ use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Venues\ValueObject\Package;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -29,6 +30,7 @@ use Zenstruck\Foundry\Test\Factories;
  */
 final class DealOfferQueryTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
     use RollsBackDatabase;
 
@@ -40,7 +42,8 @@ final class DealOfferQueryTest extends KernelTestCase
         $sender = AdminUserFactory::createOne();
         $at = static fn (string $sent): array => ['deal' => $deal, 'sentBy' => $sender, 'sentAt' => new \DateTimeImmutable($sent)];
         DealOfferFactory::new($at('2026-01-01 10:00:00+00'))->replaced()->create();
-        DealOfferFactory::new($at('2026-01-02 10:00:00+00'))->replaced()->confirmed()->create();
+        self::mockTime('2026-01-03 10:00:00 UTC');
+        DealOfferFactory::new($at('2026-01-02 10:00:00+00'))->replaced()->confirmed(['remark' => 'Danke!', 'invoice_town' => 'Thun'])->create();
         DealOfferFactory::createOne($at('2026-12-31 10:00:00+00'));
         DealOfferFactory::createOne(['sentAt' => new \DateTimeImmutable('2026-12-30')]);
 
@@ -56,7 +59,11 @@ final class DealOfferQueryTest extends KernelTestCase
             new \DateTimeImmutable('2026-12-31 10:00:00+00'),
             new \DateTimeImmutable('2027-06-29 10:00:00+00'),
             OfferState::Open,
+            null,
+            [],
         ), $rows[0]);
+        self::assertEquals(new \DateTimeImmutable('2026-01-03 10:00:00+00'), $rows[1]->confirmedAt);
+        self::assertEquals(['remark' => 'Danke!', 'invoice_town' => 'Thun'], $rows[1]->confirmation);
     }
 
     public function test_an_offer_expires_on_the_second_and_a_confirmed_one_never(): void
@@ -126,7 +133,15 @@ final class DealOfferQueryTest extends KernelTestCase
         self::assertNotNull($page);
         self::assertSame([$deal->company()->name(), Package::Premium, 120000], [$page->venueName, $page->package, $page->amountRappen]);
         self::assertEquals(new \DateTimeImmutable(self::NOW), $page->expiresAt);
+        self::assertSame([$offer->id(), false], [$page->id, $page->confirmed]);
         self::assertNull($this->pages()->byToken($offer->token(), new \DateTimeImmutable(self::NOW)), 'Expired.');
+    }
+
+    public function test_the_link_of_a_confirmed_offer_does_not_expire(): void
+    {
+        $offer = DealOfferFactory::new(['sentAt' => new \DateTimeImmutable('2026-01-01 12:00:00+00')])->confirmed()->create();
+
+        self::assertTrue($this->pages()->byToken($offer->token(), new \DateTimeImmutable(self::NOW))?->confirmed);
     }
 
     public function test_every_dead_link_answers_null(): void
@@ -135,7 +150,10 @@ final class DealOfferQueryTest extends KernelTestCase
         $replaced = DealOfferFactory::new()->replaced()->create();
         $lost = DealOfferFactory::createOne(['deal' => DealFactory::new()->inStage('lost')]);
 
-        foreach ([$replaced->token(), $lost->token(), str_repeat('a', 43), 'kurz', "\xFF"] as $token) {
+        $confirmedReplaced = DealOfferFactory::new()->confirmed()->replaced()->create();
+        $confirmedLost = DealOfferFactory::new(['deal' => DealFactory::new()->inStage('lost')])->confirmed()->create();
+
+        foreach ([$replaced->token(), $lost->token(), $confirmedReplaced->token(), $confirmedLost->token(), str_repeat('a', 43), 'kurz', "\xFF"] as $token) {
             self::assertNull($this->pages()->byToken($token, $now));
         }
     }
