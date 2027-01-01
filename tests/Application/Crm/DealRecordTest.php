@@ -91,6 +91,10 @@ final class DealRecordTest extends WebTestCase
         self::assertSame('deal', $this->timelineProps($crawler)['kind']);
         self::assertSame('/admin/api/crm/deals/'.$deal->id().'/timeline', $this->timelineProps($crawler)['urls']['timeline'] ?? null);
         self::assertNull($this->timelineProps($crawler)['email']);
+        self::assertSame(
+            ['types' => ['call', 'meeting', 'email_logged'], 'title' => 'Bei Seeblick Events nachfassen'],
+            $this->timelineProps($crawler)['nextStep'] ?? null,
+        );
     }
 
     public function test_the_fields_hold_the_stored_value_and_edit_an_amount_as_francs(): void

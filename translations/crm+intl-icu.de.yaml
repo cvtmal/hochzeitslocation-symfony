@@ -442,8 +442,8 @@ activity:
 
 timeline:
     section: Aktivitäten
-    filters: Aktivitätstypen
-    all: Aktivitäten
+    filters: Aktivitäten filtern
+    all: Alle Aktivitäten
     empty: Noch keine Aktivitäten.
     empty_filtered: Keine Einträge dieser Art.
     more: Mehr laden
@@ -467,6 +467,16 @@ timeline:
         submit: Aufgabe erstellen
         due_on: Fällig am
         assignee: Zuständig
+    next_step:
+        question: Nächster Schritt?
+        help: Wann möchtest du wieder nachfassen?
+        tomorrow: Morgen
+        in_three_days: In 3 Tagen
+        next_week: Nächste Woche
+        own_date: Eigenes Datum
+        create: Aufgabe anlegen
+        skip: Überspringen
+        title: 'Bei {location} nachfassen'
     entry:
         edit: Bearbeiten
         edit_body: Text des Eintrags

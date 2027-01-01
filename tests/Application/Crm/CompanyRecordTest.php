@@ -410,6 +410,8 @@ final class CompanyRecordTest extends WebTestCase
         self::assertSame(['Notizen', 'Erfasste E-Mails', 'Gesendete E-Mails', 'Anrufe', 'Meetings', 'Anfragen', 'Paketanfragen', 'Deal-Phasen'], array_column($props['types'], 'tab'));
         self::assertSame(['Notiz', 'E-Mail', 'Anruf', 'Meeting', 'Aufgabe'], array_column($props['composer'], 'label'));
         self::assertSame(['Andrea Keller'], array_column($props['assignees'], 'name'));
+        self::assertNull($props['nextStep']);
+        self::assertSame('Alle Aktivitäten', $props['labels']['all']);
         self::assertSame('__type__ von __actor__', $props['labels']['by']);
         self::assertSame('«__venue__» publiziert', $props['labels']['system']['published']);
 
