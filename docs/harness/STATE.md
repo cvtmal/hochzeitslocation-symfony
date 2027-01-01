@@ -38,6 +38,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | #110 `bexio-invoicing` | implement, segment A of 2 (plan done 01:44; research 01:39: port `Billing\Port\BillingSystem` with 8 methods, 3 exceptions, 7 account ids as env) | `c110-impl` (background session; `c110-impl-2` takes over at step 3.1) | A | 2027-01-01 01:46 | owner's request of 2027-01-01 (S32, G22, D-070); reference copy of `bexio-cli` in the lane under `.rpi-tracking/bexio-cli/` |
 | #111 `mitarbeiter-role` | research | `c111-research` (background session) | B | 2027-01-01 01:50 | owner's second request of the night (S33, D-072); runs beside #110; the CTO adds both cycles to `docs/release-report.md` after they landed |
 | #112 `bexio-settings` | not started | — | — | — | owner's third request (S34, D-073): waits for #110 and #111; open its lane and start research (`git show <branch>:<path>`) once `c110-impl-2` has committed the Bexio adapter and #111 has a plan; implement only after both landed and `harness lane sync` |
+| #113 `invoices`, #114 `finance-overview` | not started | — | — | — | owner's fourth request (S35, D-074): #113 after #110, #111, #112 (research and plan earlier, on the branches; copy the `bexio-cli` reference into its lane as for #110); #114 after #113 |
 
 ## Next actions
 

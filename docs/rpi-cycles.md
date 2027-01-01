@@ -62,7 +62,7 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
    | File | Owner | Others may |
    |---|---|---|
    | `composer.json`, `composer.lock`, `admin-ui/package*.json`, `Makefile`, `compose.yaml`, `docker/*`, `.github/workflows/*`, `public/.user.ini` | nobody: no new package and no new limit in this plan (S1); one exception: `fix-parallel-tests` adds ParaTest and changes the `Makefile` test targets (D-053) | add a dependency only with a one-line reason in the outcome file; on a lock conflict take `main`'s file and run the add command again |
-   | `tests/Architecture/ArchitectureRules.php` (`MODULES`), `tests/Architecture/ModuleBoundariesTest.php`, `config/packages/doctrine.yaml`, the module tables of `CLAUDE.md` | #95 (the module `Contributions`); after the plan #110 (the module `Billing`), then #112 (`Billing` may depend on `Admin`) | nothing |
+   | `tests/Architecture/ArchitectureRules.php` (`MODULES`), `tests/Architecture/ModuleBoundariesTest.php`, `config/packages/doctrine.yaml`, the module tables of `CLAUDE.md` | #95 (the module `Contributions`); after the plan #110 (the module `Billing`), then #112 (`Billing` may depend on `Admin`), then #113 (`Crm` may depend on `Billing`) | nothing |
    | `config/packages/security.yaml` | nobody: no new firewall; after the plan #111 may change the role hierarchy and the access rules of `/admin` | nothing; a need for one goes to the CTO |
    | `config/packages/rate_limiter.yaml`, `config/services.yaml` (parameters) | — | append their own limiter or parameter |
    | `templates/base.html.twig`, `templates/layout/*` | nobody | nothing |
@@ -78,7 +78,7 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
    | The back-office invitation screen `templates/admin/contributions/invitation/show.html.twig` | #95: it includes one partial per panel | one partial each: `_submission` #98, `_files` W2 #102 · W3 #105, `_takeover` W3 #106 · W4 #108 |
    | `src/Story/ContributionsStory.php` | #95 | append their own demo rows |
    | `src/Shared/EventListener/SecurityHeadersListener.php` | #105 | nothing |
-   | `bin/cron-daily`, `deploy/*`, `tests/Deploy/*`, `tests/Unit/Shared/HostingFilesTest.php` | #107 | nothing |
+   | `bin/cron-daily`, `deploy/*`, `tests/Deploy/*`, `tests/Unit/Shared/HostingFilesTest.php` | #107; after the plan #113 may add one nightly command | nothing |
    | `translations/*` | — | add keys for their own feature in their module's file; change the wording of an existing line only where their section says so. On a rebase conflict keep both sides' lines |
    | `assets/styles/app.scss`, `assets/styles/admin.scss`, `admin-ui/src/islands.js` | — | append one line for their own partial or island |
    | `docs/operations.md` | — | append their own runbook section |
@@ -119,6 +119,8 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 110 | `bexio-invoicing` | W6 | R-109 | — | — | G22 | Research | L | In progress |
 | 111 | `mitarbeiter-role` | W6 | R-110 | — | — | — | Research | M | In progress |
 | 112 | `bexio-settings` | W7 | R-111 | 110, 111 | creates `billing_settings` | — | Research | M | Waiting for #110 and #111 |
+| 113 | `invoices` | W8 | R-112 | 110, 111, 112 | creates `billing_invoices`, `billing_invoice_lines`, `billing_customers` | — | Research | L | Waiting for #112 |
+| 114 | `finance-overview` | W9 | R-113 | 113 | — | — | Research | M | Waiting for #113 |
 
 R-108 (answering the issues) belongs to every cycle and to the CTO: S26.
 
@@ -134,6 +136,8 @@ W4  #108 guide-draft  ‖  #107 contribution-retention
 W5  #109 acceptance
 W6  #110 bexio-invoicing  ‖  #111 mitarbeiter-role   (added 2027-01-01, after the plan)
 W7  #112 bexio-settings   (research and plan may start on the branches of #110 and #111)
+W8  #113 invoices         (research and plan may start on the branch of #110)
+W9  #114 finance-overview
 ```
 
 A wave may hold more cycles than lanes. The CTO starts them in the order written and fills a lane as soon as it is free. A cycle may start as soon as every cycle in its "Depends on" column has landed, whatever its wave.
@@ -392,6 +396,17 @@ The owner's words: "add a place where Junus later can add and store the bexio PA
 - **Module.** `Billing` may depend on `Admin` from #112 on, as `Cms` and `Crm` do; it joins the back-office modules that no public module may use. The table is `billing_settings`, one row.
 - **Not in #112:** a second system beside Bexio, OAuth, a reminder before the token's 60 days end (the screen may show the date the token was stored, nothing more), any invoice screen.
 
+### S35. Invoices and the financial overview (owner, 2027-01-01)
+
+The owner's words: "add some financial overview to the backoffice so admin users have an overview of what is financially going on and of course a way to edit and manage all the invoice stuff." #113 builds the invoices, #114 the overview. Everything here is admin only (S33): no link for a Mitarbeiter, 403 on every address.
+
+- **Our own record first.** An invoice is a row of `billing_invoices` with its lines in `billing_invoice_lines`, owned by `Billing`: customer, title, lines (text, quantity, unit price in Rappen, VAT), dates, state, and the reference and number the other system gave it. It is written here and then transferred through the port of S32. Bexio numbers, sends and books it; a payment is recorded in Bexio and read back. CHF only.
+- **Customer.** The customer of an invoice is a Location of the CRM (a company). `billing_customers` keeps, per company, the reference in the other system, found by search or created with the first transfer, and the invoice keeps the name and address it was written with. `Billing` knows the company only by its id and that copy; `Crm` may depend on `Billing` from #113 on and offers «Rechnung erstellen» on a Location and on a deal (package and price filled in). `Billing` never depends on `Crm`.
+- **Managing invoices**, under «Rechnungen» in the back office: the list with state and amounts, filtered by state; create; edit while it is a draft; transfer and issue; send by e-mail through the other system; cancel; delete a draft; the PDF; «Stand abrufen» for one invoice and for all open ones, and the same once a night. The port of #110 grows by exactly what these need (cancel, delete, PDF, the paid amount, and the like): the use case now exists, so S32's rule is met. Each new Bexio request gets its tests as in S32.
+- **Without a token** an invoice can be written, edited and deleted and stays a draft; transferring says that billing is not configured (S34's screen is where to fix it). The screens never fail because Bexio does: an error of the port is a message on the page.
+- **Overview**, under «Finanzen»: what was invoiced, paid, is open and is overdue, for this month and this year and per month over the last twelve; and from the CRM the value of won deals and of the open pipeline, by package. The figures come from our own tables, never from a call to Bexio while the page loads. Tables and tiles from the UI kit; a chart only if the kit has one.
+- **Not building:** online payment, reminders for unpaid invoices, credit notes, recurring invoices or an automatic yearly renewal, bookkeeping, exports, a second currency, webhooks, a customer area for invoices in `/konto`.
+
 ## Requirements
 
 IDs point into `docs/scope.md`, which holds the wording.
@@ -457,6 +472,8 @@ IDs point into `docs/scope.md`, which holds the wording.
 | R-109 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S32 | Invoices through a port; Bexio adapter with the endpoints we need; built without a token | — | 110 |
 | R-110 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S33 | «Redaktion» becomes «Mitarbeiter»: no «Einstellungen», no money totals, nothing of billing; manages «Konten»; deletes unpublished venues, Locations and deals | — | 111 |
 | R-111 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S34 | An admin-only place in the back office for the Bexio token, stored in clear text | — | 112 |
+| R-112 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S35 | Create, edit and manage invoices in the back office, admin only, transferred to Bexio through the port | — | 113 |
+| R-113 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S35 | A financial overview for admins | — | 114 |
 
 ## Reference material
 
@@ -713,6 +730,27 @@ The gates (`make lint`, `make test`) and the CI workflow exist and have the shap
 - Do not edit `docs/release-report.md` (the CTO does). The outcome file says in a few plain lines, for Junus and the owner, how to enter the token and check it.
 - UI: one back-office page; `make validate-html URL=<its path> ADMIN=1`, and a look at it beside «E-Mail-Vorlagen».
 - **Done when:** an application test as admin saves a token and ids, reads the token back in full on the screen, and the row holds it unchanged; the same addresses answer 403 for a Mitarbeiter; the audit log has the change without the token; «Verbindung prüfen» is tested against `MockHttpClient` for a good token, a refused one and none; the Bexio adapter taken from the container sends the stored token; `make release-check` in CI starts the application with an empty table; no request left the machine for `api.bexio.com`; `make lint` is green.
+
+## W8 and W9 Invoices and finances (added after the plan)
+
+### 113. `invoices`
+
+- The owner's request of 2027-01-01 (R-112). Read S12, S13, S19, S24, S25, S31, S32, S33, S34 and S35; S35 holds the rules of this cycle. Outcome files of #110, #111 and #112; before they have landed, read their code with `git show <branch>:<path>`. Implement only after all three have landed and the lane is synced.
+- **Research:** what #110's port and adapters offer and what S35's actions need beyond it (the Bexio requests for those: reference copy of S32 in the lane, research artifact of #110 in the main checkout's archived tracking files or on its lane); how a CRM screen with a list, a form and row actions is built, and where a Location and a deal would carry «Rechnung erstellen»; how the nightly job runs commands; what #111 left as the way to make a screen admin only.
+- The three tables (migration with `down()`), the invoice with its states, commands and handlers for every action of S35, the list and the form under «Rechnungen», the two buttons in the CRM, the new port methods with the Bexio and the in-memory side, the nightly refresh, demo invoices in a story of its own.
+- Size L: the plan marks a handoff point (suggested: after tables, states, commands and port methods; then the screens).
+- Do not edit `docs/release-report.md`. The outcome file holds, for the owner, the invoice's states in plain words and what works before a token is stored.
+- UI checks of S11 for the new pages, as admin.
+- **Done when:** on the lane's stack an admin writes an invoice for a demo Location from a deal, edits it, and deletes another; with the in-memory adapter in tests it is transferred, issued, sent, read back as paid, and cancelled; without a token the transfer shows the not-configured message and the invoice stays a draft; every address answers 403 for a Mitarbeiter; every new port method has its Bexio tests; `make phpstan` fails when `Billing` uses `Crm` (probe); `make lint` is green; no request left the machine for `api.bexio.com`.
+
+### 114. `finance-overview`
+
+- The owner's request of 2027-01-01 (R-113). Read S12, S13, S19, S25, S31, S33 and S35. Outcome files of #111 and #113.
+- **Research:** which figures the tables of #113 and the CRM's deals can give, where the back office has a dashboard or tiles to build from, and how the CRM's figures reach a page of `Billing` without a dependency of `Billing` on `Crm` (an extension point, or the page lives where it may read both).
+- The page «Finanzen» with the figures of S35, read models in DBAL, the navigation entry, admin only.
+- Do not edit `docs/release-report.md`. The outcome file explains each figure in one line (what is counted, from which date).
+- UI checks of S11 for the page, as admin.
+- **Done when:** with the demo invoices and deals of the seed each figure on the page equals a hand count in a test; a Mitarbeiter gets 403 and sees no link; the page makes no request to the port; `make lint` is green.
 
 ## Out of scope / proposals (not scheduled)
 
