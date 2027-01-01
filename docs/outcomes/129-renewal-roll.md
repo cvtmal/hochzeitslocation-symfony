@@ -44,6 +44,7 @@ A back-office user records a venue's cancellation with «Kündigung erfassen» o
 
 - The list, the widget, the reminder and the notice still include a contract whose Eintrag has another package, which will not roll: #130 (D-089)
 - A cancellation follows a corrected end only while the deal is won; a deal made by «Verlängern» and then lost keeps its old contract from rolling: #130 decides
+- Minor review finding, not scheduled: the runbook says of `renewed by a later deal` that the later deal is the contract; where that deal was lost or is still open, there is none, so look at the deal ids the count prints
 - At 390 px the day of the cancellation and the buttons are right of the first view; the table scrolls in its frame (since #127): not scheduled
 
 ## Verification
