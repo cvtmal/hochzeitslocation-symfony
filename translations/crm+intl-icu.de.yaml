@@ -66,6 +66,7 @@ nav:
     inquiries: Anfragen
     tasks: Aufgaben
     email_templates: E-Mail-Vorlagen
+    finance: Finanzen
 
 search:
     companies: Locations
@@ -609,6 +610,40 @@ renewal:
         window_count: '{shown} von {total}, nächste 60 Tage'
         ends: 'endet {date}'
         empty: In den nächsten 60 Tagen endet kein Vertrag.
+finance:
+    title: Finanzen
+    month: '{month, date, ::yMMMM}'
+    invoices: '{count, plural, one {# Rechnung} other {# Rechnungen}}'
+    deals_count: '{count, plural, one {# Deal} other {# Deals}}'
+    outstanding:
+        open: Offen
+        overdue: Überfällig
+    summary:
+        title: Rechnungen (inkl. MWST)
+        this_month: Dieser Monat
+        this_year: Dieses Jahr
+        note: Fakturiert, offen und überfällig zählen nach Rechnungsdatum, Zahlungen nach Zahlungsdatum. Eine Teilzahlung zählt im Monat der letzten Zahlung. Zahlungen werden einmal pro Nacht abgeholt. Entwürfe und stornierte Rechnungen zählen nicht.
+    months:
+        title: Letzte zwölf Monate (inkl. MWST)
+        chart: Fakturiert pro Monat
+        chart_value: CHF, gerundet
+    column:
+        period: Zeitraum
+        month: Monat
+        invoiced: Fakturiert
+        paid: Bezahlt
+        open: Davon offen
+        overdue: Davon überfällig
+        package: Paket
+        won_month: Gewonnen diesen Monat
+        won_year: Gewonnen dieses Jahr
+        pipeline: Offene Pipeline
+    deals:
+        title: Deals (ohne MWST)
+        no_package: Kein Paket
+        total: Total
+        note: Gewonnene Deals zählen nach dem Datum, an dem sie gewonnen wurden. Die Pipeline zeigt alle offenen Deals mit ihrem vollen Betrag.
+
 email_template:
     new: Neue Vorlage
     name_taken: Es gibt bereits eine Vorlage mit diesem Namen.

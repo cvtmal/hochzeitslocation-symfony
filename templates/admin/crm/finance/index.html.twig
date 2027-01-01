@@ -1,0 +1,143 @@
+{#
+    Finanzen (#114, S35), admin only. Context from `Crm\Controller\FinanceController`: outstanding (Outstanding), month
+    (InvoiceMonth), year (the same four sums as an array), months list<InvoiceMonth> (12, oldest first), deals
+    list<DealFigures> (Premium, Standard, no package), deals_total (the six sums as an array).
+    Invoice amounts include VAT, deal amounts do not: nothing here adds or compares the two.
+    `_amount` instead of `|chf` for invoices, because an overpayment can make an amount negative.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ 'finance.title'|trans({}, 'crm') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item" aria-current="page">{{ 'finance.title'|trans({}, 'crm') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'finance.title'|trans({}, 'crm') }}</h1>
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    {% set open_invoices = path('admin_billing_invoices', {status: 'open'}) %}
+    <div class="stats-kpis">
+        {{ include('admin/components/_kpi.html.twig', {
+            label: 'finance.outstanding.open'|trans({}, 'crm'),
+            value: include('admin/billing/invoice/_amount.html.twig', {rappen: outstanding.openRappen}, with_context = false),
+            detail: 'finance.invoices'|trans({count: outstanding.openCount}, 'crm'),
+            href: open_invoices,
+        }, with_context = false) }}
+        {{ include('admin/components/_kpi.html.twig', {
+            label: 'finance.outstanding.overdue'|trans({}, 'crm'),
+            value: include('admin/billing/invoice/_amount.html.twig', {rappen: outstanding.overdueRappen}, with_context = false),
+            detail: 'finance.invoices'|trans({count: outstanding.overdueCount}, 'crm'),
+            href: open_invoices,
+        }, with_context = false) }}
+    </div>
+
+    <section class="stats-section" aria-labelledby="finance-invoices">
+        <h2 id="finance-invoices">{{ 'finance.summary.title'|trans({}, 'crm') }}</h2>
+        {% embed 'admin/components/_table.html.twig' with {
+            label: 'finance.summary.title'|trans({}, 'crm'),
+            id: 'finance-invoices-table',
+            columns: [
+                {label: 'finance.column.period'|trans({}, 'crm')},
+                {label: 'finance.column.invoiced'|trans({}, 'crm')},
+                {label: 'finance.column.paid'|trans({}, 'crm')},
+                {label: 'finance.column.open'|trans({}, 'crm')},
+                {label: 'finance.column.overdue'|trans({}, 'crm')},
+            ],
+            rows: [
+                {label: 'finance.summary.this_month'|trans({}, 'crm'), figures: month},
+                {label: 'finance.summary.this_year'|trans({}, 'crm'), figures: year},
+            ],
+        } only %}
+            {% block rows %}
+                {% for row in rows %}
+                    <tr>
+                        <td>{{ row.label }}</td>
+                        <td>{{ include('admin/billing/invoice/_amount.html.twig', {rappen: row.figures.invoicedRappen}, with_context = false) }}</td>
+                        <td>{{ include('admin/billing/invoice/_amount.html.twig', {rappen: row.figures.paidRappen}, with_context = false) }}</td>
+                        <td>{{ include('admin/billing/invoice/_amount.html.twig', {rappen: row.figures.openRappen}, with_context = false) }}</td>
+                        <td>{{ include('admin/billing/invoice/_amount.html.twig', {rappen: row.figures.overdueRappen}, with_context = false) }}</td>
+                    </tr>
+                {% endfor %}
+            {% endblock %}
+        {% endembed %}
+        <p class="stats-note muted">{{ 'finance.summary.note'|trans({}, 'crm') }}</p>
+    </section>
+
+    <section class="stats-section" aria-labelledby="finance-months">
+        <h2 id="finance-months">{{ 'finance.months.title'|trans({}, 'crm') }}</h2>
+        <div class="card">
+            {# Whole francs: the chart prints plain numbers, the table below has the exact amounts. #}
+            {{ include('admin/components/_bar_chart.html.twig', {
+                points: months|map(row => {
+                    label: 'finance.month'|trans({month: date(row.month|date('Y-m-d', 'Europe/Zurich'))}, 'crm'),
+                    value: (row.invoicedRappen / 100)|round,
+                }),
+                label: 'finance.months.chart'|trans({}, 'crm'),
+                value_label: 'finance.months.chart_value'|trans({}, 'crm'),
+                label_heading: 'finance.column.month'|trans({}, 'crm'),
+            }, with_context = false) }}
+        </div>
+        {% embed 'admin/components/_table.html.twig' with {
+            label: 'finance.months.title'|trans({}, 'crm'),
+            id: 'finance-months-table',
+            columns: [
+                {label: 'finance.column.month'|trans({}, 'crm')},
+                {label: 'finance.column.invoiced'|trans({}, 'crm')},
+                {label: 'finance.column.paid'|trans({}, 'crm')},
+                {label: 'finance.column.open'|trans({}, 'crm')},
+                {label: 'finance.column.overdue'|trans({}, 'crm')},
+            ],
+            rows: months,
+        } only %}
+            {% block rows %}
+                {% for row in rows %}
+                    <tr>
+                        <td>{{ 'finance.month'|trans({month: date(row.month|date('Y-m-d', 'Europe/Zurich'))}, 'crm') }}</td>
+                        <td>{{ include('admin/billing/invoice/_amount.html.twig', {rappen: row.invoicedRappen}, with_context = false) }}</td>
+                        <td>{{ include('admin/billing/invoice/_amount.html.twig', {rappen: row.paidRappen}, with_context = false) }}</td>
+                        <td>{{ include('admin/billing/invoice/_amount.html.twig', {rappen: row.openRappen}, with_context = false) }}</td>
+                        <td>{{ include('admin/billing/invoice/_amount.html.twig', {rappen: row.overdueRappen}, with_context = false) }}</td>
+                    </tr>
+                {% endfor %}
+            {% endblock %}
+        {% endembed %}
+    </section>
+
+    <section class="stats-section" aria-labelledby="finance-deals">
+        <h2 id="finance-deals">{{ 'finance.deals.title'|trans({}, 'crm') }}</h2>
+        {% embed 'admin/components/_table.html.twig' with {
+            label: 'finance.deals.title'|trans({}, 'crm'),
+            id: 'finance-deals-table',
+            columns: [
+                {label: 'finance.column.package'|trans({}, 'crm')},
+                {label: 'finance.column.won_month'|trans({}, 'crm')},
+                {label: 'finance.column.won_year'|trans({}, 'crm')},
+                {label: 'finance.column.pipeline'|trans({}, 'crm')},
+            ],
+            rows: deals|map(row => {
+                label: row.package ? row.package|trans : 'finance.deals.no_package'|trans({}, 'crm'),
+                figures: row,
+                total: false,
+            })|merge([{label: 'finance.deals.total'|trans({}, 'crm'), figures: deals_total, total: true}]),
+        } only %}
+            {% block rows %}
+                {% for row in rows %}
+                    <tr>
+                        <td>{% if row.total %}<strong>{{ row.label }}</strong>{% else %}{{ row.label }}{% endif %}</td>
+                        <td>{{ row.figures.wonMonthRappen|chf }}<br><span class="muted">{{ 'finance.deals_count'|trans({count: row.figures.wonMonthCount}, 'crm') }}</span></td>
+                        <td>{{ row.figures.wonYearRappen|chf }}<br><span class="muted">{{ 'finance.deals_count'|trans({count: row.figures.wonYearCount}, 'crm') }}</span></td>
+                        <td>{{ row.figures.openRappen|chf }}<br><span class="muted">{{ 'finance.deals_count'|trans({count: row.figures.openCount}, 'crm') }}</span></td>
+                    </tr>
+                {% endfor %}
+            {% endblock %}
+        {% endembed %}
+        <p class="stats-note muted">{{ 'finance.deals.note'|trans({}, 'crm') }}</p>
+    </section>
+{% endblock %}
