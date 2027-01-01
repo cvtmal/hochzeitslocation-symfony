@@ -16,7 +16,7 @@ use Symfony\Component\Translation\TranslatorBagInterface;
 /**
  * A type is three things that must agree: a row in `crm_activity_types`, a registered TimelineActivityType and a
  * line in `admin-ui/src/timeline/types.js`. A later cycle that adds one of them alone fails here. Every registered
- * type also needs `activity.tab.<code>`, composable or not, or its filter tab shows the raw key.
+ * type also needs `activity.tab.<code>`, composable or not, or its filter option shows the raw key.
  */
 final class TimelineTypesPinTest extends KernelTestCase
 {

@@ -1,15 +1,14 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, ref } from 'vue';
 import { adminFetch } from '../api.js';
 import TimelineComposer from '../crm/TimelineComposer.vue';
 import TimelineList from '../crm/TimelineList.vue';
 import { isNewer } from '../crm/entries.js';
 import { failureOf } from '../crm/failure.js';
 
-// The middle column of a company or deal record (CRM-3, CRM-4, D12): filter tabs, composer, list. The first page
-// comes with the props (P6), so opening a record costs no request. `kind` and `recordId` name the record (the lead's
-// D1); #28 adds a `deal` kind in PHP and nothing here. Quick actions `[data-composer-tab]` in the left card are
-// outside the island, hence the document listener. Props: `Crm\TimelineProps`.
+// The middle column of a company or deal record (CRM-3, CRM-4, D12): composer, filter select, list. The
+// first page comes with the props (P6), so opening a record costs no request. `kind` and `recordId` name the record
+// (the lead's D1). Props: `Crm\TimelineProps`.
 const props = defineProps({
     kind: { type: String, required: true },
     recordId: { type: String, required: true },
@@ -22,15 +21,17 @@ const props = defineProps({
     labels: { type: Object, required: true },
     locale: { type: String, required: true },
     email: { type: Object, default: null }, // {recipients, templates, urls}; null on a deal
+    nextStep: { type: Object, default: null }, // {types, title}; null on a company
 });
 
 const entries = ref(props.page.entries);
 const next = ref(props.page.next);
-// The list on screen: set only when its page arrives, so the active tab and the list never disagree.
+// The list on screen: set only when its page arrives.
 const filter = ref(null);
+// What the select shows: the choice at once, and after a failed load again the list on screen.
+const chosen = ref(null);
 const loading = ref(false);
 const failure = ref(null);
-const composerForm = ref(null);
 const reloadHref = window.location.href.split('#')[0];
 
 const filters = [{ code: null, tab: props.labels.all }, ...props.types];
@@ -62,18 +63,13 @@ async function load(type, before) {
     } catch (error) {
         if (error.name !== 'AbortError') {
             failure.value = failureOf(error, props.labels);
+            chosen.value = filter.value;
         }
     } finally {
         if (running === controller) {
             running = null;
             loading.value = false;
         }
-    }
-}
-
-function selectFilter(code) {
-    if (code !== filter.value) {
-        load(code, null);
     }
 }
 
@@ -98,18 +94,7 @@ function remove(id) {
     entries.value = entries.value.filter((entry) => entry.id !== id);
 }
 
-function onQuickAction(event) {
-    const button = event.target instanceof Element ? event.target.closest('[data-composer-tab]') : null;
-    if (button) {
-        composerForm.value?.open(button.dataset.composerTab);
-    }
-}
-
-onMounted(() => document.addEventListener('click', onQuickAction));
-onBeforeUnmount(() => {
-    document.removeEventListener('click', onQuickAction);
-    running?.abort();
-});
+onBeforeUnmount(() => running?.abort());
 </script>
 
 <template>
@@ -117,25 +102,7 @@ onBeforeUnmount(() => {
     class="crm-timeline"
     :aria-label="labels.section"
   >
-    <nav
-      class="tabs crm-timeline__filters"
-      :aria-label="labels.filters"
-    >
-      <button
-        v-for="item in filters"
-        :key="item.code ?? 'all'"
-        type="button"
-        class="tab crm-timeline__filter"
-        :class="{ 'tab--active': item.code === filter }"
-        :aria-pressed="item.code === filter ? 'true' : 'false'"
-        @click="selectFilter(item.code)"
-      >
-        {{ item.tab }}
-      </button>
-    </nav>
-
     <TimelineComposer
-      ref="composerForm"
       :kind="kind"
       :record-id="recordId"
       :tabs="composer"
@@ -144,8 +111,31 @@ onBeforeUnmount(() => {
       :urls="urls"
       :labels="labels"
       :email="email"
+      :next-step="nextStep"
       @logged="place"
     />
+
+    <div>
+      <label
+        class="visually-hidden"
+        for="timeline-filter"
+      >{{ labels.filters }}</label>
+      <!-- Every change loads, the type on screen too: going back to it has to abort the load of the other one. -->
+      <select
+        id="timeline-filter"
+        v-model="chosen"
+        class="filter-bar__control"
+        @change="load(chosen, null)"
+      >
+        <option
+          v-for="item in filters"
+          :key="item.code ?? 'all'"
+          :value="item.code"
+        >
+          {{ item.tab }}
+        </option>
+      </select>
+    </div>
 
     <p
       v-if="failure"

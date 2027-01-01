@@ -39,7 +39,7 @@
         {% set chips = chips|merge([{label: label, remove_href: admin_query_path({q: null}), remove_label: 'list.chip.remove'|trans({label: label}, 'crm')}]) %}
     {% endif %}
     {% if filter.stage %}
-        {% set label = 'list.chip.stage'|trans({label: filter.stage|trans}, 'crm') %}
+        {% set label = 'list.chip.status'|trans({label: filter.stage|trans}, 'crm') %}
         {% set chips = chips|merge([{label: label, remove_href: admin_query_path({stage: null}), remove_label: 'list.chip.remove'|trans({label: label}, 'crm')}]) %}
     {% endif %}
     {% if filter.owner %}

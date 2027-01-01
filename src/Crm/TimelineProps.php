@@ -6,6 +6,7 @@ namespace App\Crm;
 
 use App\Admin\Extension\TimelineActivityType;
 use App\Admin\Extension\TimelineActivityTypeRegistry;
+use App\Crm\Entity\ActivityType;
 use App\Crm\ReadModel\EmailRecipient;
 use App\Crm\ReadModel\EmailTemplateQuery;
 use App\Crm\ReadModel\OwnerOption;
@@ -54,6 +55,14 @@ final readonly class TimelineProps
         'saved' => 'timeline.composer.saved',
         'dueOn' => 'timeline.task.due_on',
         'assignee' => 'timeline.task.assignee',
+        'nextQuestion' => 'timeline.next_step.question',
+        'nextHelp' => 'timeline.next_step.help',
+        'nextTomorrow' => 'timeline.next_step.tomorrow',
+        'nextInThreeDays' => 'timeline.next_step.in_three_days',
+        'nextWeek' => 'timeline.next_step.next_week',
+        'nextOwnDate' => 'timeline.next_step.own_date',
+        'nextCreate' => 'timeline.next_step.create',
+        'nextSkip' => 'timeline.next_step.skip',
         'edit' => 'timeline.entry.edit',
         'editBody' => 'timeline.entry.edit_body',
         'save' => 'timeline.entry.save',
@@ -99,16 +108,17 @@ final readonly class TimelineProps
     /**
      * @param list<OwnerOption>    $assignees  who a new task can go to
      * @param list<EmailRecipient> $recipients who a mail from this record can go to
+     * @param string|null          $location   the Location's name on a deal, where a logged contact asks for the next step
      *
      * @return array<string, mixed>
      */
-    public function of(RecordKind $kind, string $id, string $viewerId, array $assignees, array $recipients = []): array
+    public function of(RecordKind $kind, string $id, string $viewerId, array $assignees, array $recipients = [], ?string $location = null): array
     {
         return [
             'kind' => $kind->value,
             'recordId' => $id,
             'page' => $this->timeline->page($kind, $id, null, null)->toArray($viewerId, $this->types->composableCodes()),
-            // Every visible type is a filter tab, so each needs `activity.tab.<code>`, composable or not.
+            // Every visible type is a filter option, so each needs `activity.tab.<code>`, composable or not.
             'types' => array_map(fn (TimelineActivityType $type): array => [
                 'code' => $type->code(),
                 'label' => $type->label()->trans($this->translator),
@@ -117,6 +127,10 @@ final readonly class TimelineProps
             'composer' => $this->composerTabs(),
             'assignees' => array_map(static fn (OwnerOption $owner): array => ['id' => $owner->id, 'name' => $owner->name], $assignees),
             'email' => RecordKind::Deal === $kind ? null : $this->email($recipients),
+            'nextStep' => null === $location ? null : [
+                'types' => ActivityType::CONTACTS,
+                'title' => $this->crm('timeline.next_step.title', ['location' => $location]),
+            ],
             'viewerId' => $viewerId,
             'urls' => [
                 'activities' => $this->urls->generate('admin_api_crm_activity_log'),

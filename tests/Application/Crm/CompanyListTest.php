@@ -83,7 +83,9 @@ final class CompanyListTest extends WebTestCase
         self::assertSame(['Kunde mit Location'], $this->names($this->client->request('GET', '/admin/crm/locations?venues=with')));
         $crawler = $this->client->request('GET', '/admin/crm/locations?venues=without&stage=customer');
         self::assertSame(['Kunde ohne Location'], $this->names($crawler));
-        self::assertSame(['Phase: Kunde'], $crawler->filter('.filter-chip')->each(static fn (Crawler $chip): string => $chip->text()));
+        self::assertSame(['Status: Kunde'], $crawler->filter('.filter-chip')->each(static fn (Crawler $chip): string => $chip->text()));
+        self::assertSame('Status', $crawler->filter('.filter-bar label[for="'.$crawler->filter('.filter-bar select[name="stage"]')->attr('id').'"]')->text());
+        self::assertSame('Alle Status', $crawler->filter('.filter-bar select[name="stage"] option')->first()->text());
         self::assertSame('Ohne Eintrag', $crawler->filter('.tab--active')->text());
         self::assertSame('page', $crawler->filter('.tab--active')->attr('aria-current'));
         // The tabs keep the other filters; the search form and "Filter zurücksetzen" keep the tab.
@@ -142,7 +144,7 @@ final class CompanyListTest extends WebTestCase
 
         $this->client->request('GET', '/admin/crm/locations?q=nichts');
 
-        self::assertSelectorTextContains('.empty', 'Keine Locations');
+        self::assertSelectorTextContains('.empty', 'Keine Locations gefunden');
     }
 
     public function test_the_list_stays_within_its_statements(): void

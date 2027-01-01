@@ -252,7 +252,7 @@ final class CompanyRecordTest extends WebTestCase
         self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM crm_companies WHERE venue_id IS NOT NULL'));
         self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM venues WHERE id = ?', [$venue->id()]));
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('#locations', 'Noch kein Eintrag zugeordnet.');
+        self::assertSelectorTextContains('#locations', 'Diese Location hat noch keinen Eintrag.');
         self::assertSame('link-venue', $crawler->filter('#locations button[command="show-modal"]')->attr('commandfor'));
     }
 
@@ -410,6 +410,8 @@ final class CompanyRecordTest extends WebTestCase
         self::assertSame(['Notizen', 'Erfasste E-Mails', 'Gesendete E-Mails', 'Anrufe', 'Meetings', 'Anfragen', 'Paketanfragen', 'Deal-Phasen'], array_column($props['types'], 'tab'));
         self::assertSame(['Notiz', 'E-Mail', 'Anruf', 'Meeting', 'Aufgabe'], array_column($props['composer'], 'label'));
         self::assertSame(['Andrea Keller'], array_column($props['assignees'], 'name'));
+        self::assertNull($props['nextStep']);
+        self::assertSame('Alle Aktivitäten', $props['labels']['all']);
         self::assertSame('__type__ von __actor__', $props['labels']['by']);
         self::assertSame('«__venue__» publiziert', $props['labels']['system']['published']);
 
@@ -425,8 +427,7 @@ final class CompanyRecordTest extends WebTestCase
         self::assertSame('21.08.2026, 10:00', $fallback->first()->filter('.timeline-item__meta')->text());
         self::assertSame('Eintrag 21', $fallback->first()->filter('.muted')->text());
 
-        self::assertSame(['note', 'email_logged', 'call', 'task'], $crawler->filter('.crm-record__card [data-composer-tab]')->each(static fn (Crawler $button): ?string => $button->attr('data-composer-tab')));
-        self::assertSame(['Notiz', 'E-Mail', 'Anruf', 'Aufgabe'], $crawler->filter('.crm-record__card [data-composer-tab]')->each(static fn (Crawler $button): string => $button->text()));
+        self::assertCount(0, $crawler->filter('[data-composer-tab]'));
     }
 
     public function test_a_body_reaches_the_page_only_as_text(): void
@@ -566,7 +567,7 @@ final class CompanyRecordTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/crm/locations/'.$company->id());
 
-        self::assertSame('Noch keine Aktivitäten.', $crawler->filter('[data-island="timeline"] .crm-timeline')->text());
+        self::assertSame('Hier ist noch nichts passiert. Halte oben den ersten Kontakt oder eine Notiz fest.', $crawler->filter('[data-island="timeline"] .crm-timeline')->text());
     }
 
     public function test_the_deals_card_shows_five_with_the_total_and_a_link_to_all(): void
@@ -598,7 +599,7 @@ final class CompanyRecordTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/crm/locations/'.$company->id());
 
-        self::assertSame('Noch keine Deals.', $crawler->filter('#deals .crm-side__empty')->text());
+        self::assertSame('Hier gibt es noch keinen Deal.', $crawler->filter('#deals .crm-side__empty')->text());
         self::assertCount(0, $crawler->filter('.deal-side__all'));
     }
 
@@ -620,7 +621,6 @@ final class CompanyRecordTest extends WebTestCase
         self::assertSame($url, $crawler->filter('.tabs--record .tab')->first()->attr('href'));
         self::assertSame($company->name(), $crawler->filter('h1')->text());
         self::assertCount(6, $crawler->filter('.table tbody .crm-list__link'));
-        self::assertCount(0, $crawler->filter('[data-composer-tab]'));
         self::assertSame(1, $crawler->filter('a[href="/admin/crm/deals/'.$deals[0]->id().'"]')->count());
     }
 
@@ -631,7 +631,7 @@ final class CompanyRecordTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/crm/locations/'.$company->id().'/deals');
 
-        self::assertSame('Noch keine Deals.', $crawler->filter('.empty__title')->text());
+        self::assertSame('Hier gibt es noch keinen Deal.', $crawler->filter('.empty__title')->text());
     }
 
     public function test_the_deals_tab_of_an_unknown_company_is_a_404(): void

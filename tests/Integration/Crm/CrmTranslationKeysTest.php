@@ -45,10 +45,13 @@ final class CrmTranslationKeysTest extends KernelTestCase
             'flash.action_failed',
             // The bootstrap and the panel: BootstrapOutcome's two branches.
             'bootstrap.flash.done', 'bootstrap.flash.failures', 'panel.flash.created', 'panel.flash.already',
-            // TimelineProps' private list, and the quick actions.
+            // TimelineProps' private list, and the composer's task tab.
             'timeline.section', 'timeline.filters', 'timeline.all', 'timeline.empty', 'timeline.empty_filtered', 'timeline.more',
             'timeline.anonymised', 'timeline.composer.title', 'timeline.composer.tabs', 'timeline.composer.date', 'timeline.composer.saved',
             'timeline.task.label', 'timeline.task.placeholder', 'timeline.task.submit', 'timeline.task.due_on', 'timeline.task.assignee',
+            'timeline.next_step.question', 'timeline.next_step.help', 'timeline.next_step.tomorrow', 'timeline.next_step.in_three_days',
+            'timeline.next_step.next_week', 'timeline.next_step.own_date', 'timeline.next_step.create', 'timeline.next_step.skip',
+            'timeline.next_step.title',
             'timeline.entry.edit', 'timeline.entry.edit_body', 'timeline.entry.save', 'timeline.entry.cancel', 'timeline.entry.delete',
             'timeline.entry.delete_title', 'timeline.entry.delete_text', 'timeline.entry.delete_confirm', 'timeline.entry.deleted',
             'timeline.close', 'timeline.reload', 'timeline.session_gone', 'timeline.page_outdated', 'timeline.error', 'timeline.by',

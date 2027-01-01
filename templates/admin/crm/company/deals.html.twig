@@ -10,9 +10,6 @@
 
 {% block record_identity %}{{ include('admin/crm/company/_identity.html.twig', {company: company}, with_context = false) }}{% endblock %}
 
-{# The quick actions open the timeline's composer, which this tab does not have. #}
-{% block record_quick_actions %}{% endblock %}
-
 {% block record_properties %}{{ include('admin/crm/company/_properties.html.twig', {company: company, owners: owners}, with_context = false) }}{% endblock %}
 
 {% block record_dialogs %}

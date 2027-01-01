@@ -82,7 +82,7 @@ final class DealRecordController extends AbstractController
             'deal' => $deal,
             'phases' => $phases,
             'owners' => OwnerOptionsQuery::selectable($staff, $deal->ownerId),
-            'timeline' => $timeline->of(RecordKind::Deal, $id, $user->id(), OwnerOptionsQuery::selectable($staff)),
+            'timeline' => $timeline->of(RecordKind::Deal, $id, $user->id(), OwnerOptionsQuery::selectable($staff), location: $deal->companyName),
             'tasks' => $tasks->openOf(RecordKind::Deal, $id),
             'stage_form' => $this->forms->createNamed(DealStageType::NAME, DealStageType::class, $stageData, [
                 'action' => $this->generateUrl('admin_crm_deals_stage', ['id' => $id]),
