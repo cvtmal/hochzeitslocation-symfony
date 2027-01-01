@@ -8,8 +8,9 @@ use App\Contributions\Questionnaire\Questionnaires;
 use App\Contributions\ValueObject\FileKind;
 use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\InvitationState;
+use App\Contributions\ValueObject\NextStep;
+use App\Contributions\ValueObject\PieceStage;
 use App\Contributions\ValueObject\Profession;
-use App\Contributions\ValueObject\TopicState;
 use App\Contributions\ValueObject\WritingMode;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -33,8 +34,14 @@ final class ContributionsTranslationKeysTest extends KernelTestCase
         foreach (InvitationState::cases() as $state) {
             $keys[] = 'state.'.$state->value;
         }
-        foreach (TopicState::cases() as $state) {
-            $keys[] = 'topic.state.'.$state->value;
+        foreach (PieceStage::cases() as $stage) {
+            $keys[] = 'stage.'.$stage->value;
+        }
+        foreach (NextStep::cases() as $step) {
+            $keys[] = 'next_step.'.$step->value;
+        }
+        foreach ([PieceStage::Draft, PieceStage::Scheduled, PieceStage::Published] as $stage) {
+            $keys[] = 'topic.guide.'.$stage->value;
         }
         foreach (Profession::cases() as $profession) {
             $keys[] = 'profession.'.$profession->value;

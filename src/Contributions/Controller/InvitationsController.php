@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contributions\Controller;
 
+use App\Admin\Extension\NavigationRegistry;
 use App\Contributions\Command\CreateInvitation;
 use App\Contributions\Event\ContributionsEvents;
 use App\Contributions\Event\InvitationStateChanged;
@@ -14,7 +15,6 @@ use App\Contributions\Form\TakeOverData;
 use App\Contributions\Form\TakeOverType;
 use App\Contributions\Questionnaire\Questionnaires;
 use App\Contributions\ReadModel\FileQuery;
-use App\Contributions\ReadModel\InvitationListQuery;
 use App\Contributions\ReadModel\InvitationQuery;
 use App\Contributions\ReadModel\SubmissionDetail;
 use App\Contributions\ReadModel\SubmissionQuery;
@@ -39,8 +39,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The invitations in the back office (R-90, R-99): the list, the form of a new one and the screen of one.
- * `InvitationActionsController` holds what the buttons post to.
+ * The invitations in the back office (R-99): the form of a new one to a Location-Empfehlung, and the screen of one of
+ * either kind. `ExpertReportOverviewController` and the page of a topic list them, `InvitationActionsController` holds
+ * what the buttons post to.
  */
 #[IsGranted('ROLE_EDITOR')]
 #[Route('/admin/einladungen', options: [LocalizedRoutes::UNLOCALIZED => true])]
@@ -52,15 +53,7 @@ final class InvitationsController extends AbstractController
     ) {
     }
 
-    #[Route('', name: 'admin_invitations', methods: ['GET'])]
-    public function index(Request $request, InvitationListQuery $list): Response
-    {
-        return $this->render('admin/contributions/invitation/index.html.twig', [
-            'list' => $list->page(self::page($request), $this->clock->now()),
-        ]);
-    }
-
-    #[Route('/neu', name: 'admin_invitations_new', methods: ['GET', 'POST'])]
+    #[Route('/neu', name: 'admin_invitations_new', defaults: [NavigationRegistry::ROUTE_ATTRIBUTE => 'admin_expert_reports'], methods: ['GET', 'POST'])]
     public function new(Request $request, MessageBusInterface $commandBus, ContributionsEvents $events, TranslatorInterface $translator): Response
     {
         $data = new InvitationData();
@@ -88,12 +81,13 @@ final class InvitationsController extends AbstractController
     }
 
     #[Route('/{id}', name: 'admin_invitations_show', requirements: ['id' => Requirement::UUID], defaults: [ContentSecurityPolicy::ROUTE_ATTRIBUTE => ContentSecurityPolicy::UPLOADED_VIDEOS], methods: ['GET'])]
-    public function show(string $id, SubmissionQuery $submissions, FileQuery $files, Questionnaires $questionnaires): Response
+    public function show(string $id, Request $request, SubmissionQuery $submissions, FileQuery $files, Questionnaires $questionnaires): Response
     {
         $invitation = $this->invitations->byId($id, $this->clock->now()) ?? throw $this->createNotFoundException();
         $submission = $submissions->byInvitation($id);
         $venue = null === $submission ? null : $this->answeredVenue($submission);
         $isGuide = InvitationKind::Guide === $invitation->kind;
+        $request->attributes->set(NavigationRegistry::ROUTE_ATTRIBUTE, $isGuide ? 'admin_guides' : 'admin_expert_reports');
 
         return $this->render('admin/contributions/invitation/show.html.twig', [
             'invitation' => $invitation,
@@ -133,16 +127,5 @@ final class InvitationsController extends AbstractController
         $view->children['venue']->vars['display_value'] = null === $data->venue ? '' : $this->invitations->venueName($data->venue) ?? '';
 
         return $this->render('admin/contributions/invitation/new.html.twig', ['form' => $view], new Response(status: $status));
-    }
-
-    /**
-     * As `AccountsController::page()`. A page outside the range is clamped by the query.
-     */
-    private static function page(Request $request): int
-    {
-        $value = $request->query->all()['page'] ?? null;
-        $page = \is_string($value) ? filter_var($value, \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
-
-        return false === $page ? 1 : $page;
     }
 }

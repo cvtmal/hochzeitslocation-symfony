@@ -1018,21 +1018,6 @@ guides:
     nav: Hochzeitstipps
     list:
         title: Hochzeitstipps
-        new: Neuer Hochzeitstipp
-        authors: Autor:innen
-        table_label: Hochzeitstipps
-        column:
-            h1: Überschrift
-            slug: Slug
-            author: Autor:in
-            published_on: Datum
-            status: Status
-        empty:
-            title: Noch keine Hochzeitstipps
-    status:
-        draft: Entwurf
-        scheduled: Geplant
-        live: Live
     editor:
         new_title: Neuer Hochzeitstipp
         card:
@@ -1098,17 +1083,6 @@ expert_reports:
     nav: Location-Empfehlungen
     list:
         title: Location-Empfehlungen
-        new: Neuer Erfahrungsbericht
-        authors: Autor:innen
-        table_label: Erfahrungsberichte
-        column:
-            h1: Überschrift
-            venue: Eintrag
-            author: Autor:in
-            published_on: Datum
-            status: Status
-        empty:
-            title: Noch keine Erfahrungsberichte
     editor:
         new_title: Neuer Erfahrungsbericht
         card:

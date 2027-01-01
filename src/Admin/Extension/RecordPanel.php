@@ -13,7 +13,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 interface RecordPanel
 {
     /**
-     * `venue`, `company`, `contact` or `deal`.
+     * `venue`, `company`, `contact`, `deal`, `guide` or `expert_report`.
      */
     public function recordType(): string;
 

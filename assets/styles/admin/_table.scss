@@ -71,6 +71,12 @@
     white-space: normal;
 }
 
+// A cell with a long text that may take several lines, so that the last columns stay in view.
+.table--list td.table__text {
+    min-width: 11rem;
+    white-space: normal;
+}
+
 .table__sort {
     display: inline-flex;
     align-items: center;

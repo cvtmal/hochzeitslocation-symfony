@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Contributions;
 
 use App\Contributions\Form\TopicData;
+use App\Contributions\ReadModel\PieceProgress;
 use App\Contributions\ReadModel\TopicRow;
+use App\Contributions\ValueObject\InvitationKind;
+use App\Contributions\ValueObject\PieceStage;
 use App\Contributions\ValueObject\TopicState;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -84,6 +87,6 @@ final class TopicDataTest extends TestCase
      */
     private static function row(array $questions): TopicRow
     {
-        return new TopicRow('id', 'Torte', null, 700, 'Konditorin', 'Die Torte', $questions, TopicState::Open);
+        return new TopicRow('id', 'Torte', null, 700, 'Konditorin', 'Die Torte', $questions, TopicState::Open, 0, new PieceProgress(InvitationKind::Guide, PieceStage::Open));
     }
 }

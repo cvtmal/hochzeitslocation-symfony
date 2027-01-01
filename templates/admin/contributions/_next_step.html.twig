@@ -1,0 +1,37 @@
+{#
+    The one next step of a Hochzeitstipp or a Location-Empfehlung (#92) as a button or link; nothing when there is none.
+    Include with `with_context = false`: progress (PieceProgress), name (names the row for a screen reader; leave it out
+    where the page is about this one piece), size, variant. «Link kopieren» ships hidden and needs the page's one
+    [data-copy-status], see copy-link.js.
+#}
+{% set step = progress.nextStep %}
+{% if step %}
+    {% set is_guide = progress.kind.value == 'guide' %}
+    {% set label = ('next_step.' ~ step.value)|trans({}, 'contributions') %}
+    {% set attributes = name|default(false) ? {'aria-label': 'next_step.for'|trans({step: label, name: name}, 'contributions')} : {} %}
+    {% if step.value == 'copy_link' %}
+        {% set attributes = attributes|merge({
+            hidden: 'hidden',
+            'data-copy-text': url('invitation', {token: progress.linkToken}),
+            'data-copied-label': 'invitation.copied'|trans({}, 'contributions'),
+        }) %}
+    {% elseif step.value == 'invite' %}
+        {% set href = path('admin_topics_invite', {id: progress.topicId}) %}
+    {% elseif step.value == 'open_invitation' %}
+        {% set href = path('admin_invitations_show', {id: progress.invitationId}) %}
+    {% elseif step.value == 'view_answers' %}
+        {% set href = path('admin_invitations_show', {id: progress.sentInvitationId, _fragment: 'submission-card'}) %}
+    {% elseif step.value == 'edit_text' %}
+        {% set href = path(is_guide ? 'admin_guides_edit' : 'admin_expert_reports_edit', {id: progress.postId}) %}
+    {% else %}
+        {% set href = path(is_guide ? 'guide' : 'expert_report', {slug: progress.postSlug}) %}
+        {% set attributes = attributes|merge({target: '_blank', rel: 'noopener'}) %}
+    {% endif %}
+    {{ include('admin/components/_button.html.twig', {
+        label: label,
+        size: size|default(null),
+        variant: variant|default('secondary'),
+        href: href|default(null),
+        attributes: attributes,
+    }, with_context = false) }}
+{% endif %}

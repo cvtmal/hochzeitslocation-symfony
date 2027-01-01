@@ -250,7 +250,7 @@ final class SecurityHeadersTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(self::POLICY."; media-src 'self'", preg_replace("/ 'nonce-[^']+'/", '', (string) $this->client->getResponse()->headers->get('Content-Security-Policy')));
 
-        foreach (['/admin/einladungen', '/einladung/'.$invitation->token().'/schritt/1', '/'] as $url) {
+        foreach (['/admin/profi-empfehlungen', '/einladung/'.$invitation->token().'/schritt/1', '/'] as $url) {
             $this->client->request('GET', $url);
             self::assertResponseIsSuccessful($url);
             self::assertStringNotContainsString('media-src', (string) $this->client->getResponse()->headers->get('Content-Security-Policy'), $url);

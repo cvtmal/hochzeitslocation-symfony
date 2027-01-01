@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Contributions\Controller;
 
+use App\Admin\Extension\NavigationRegistry;
 use App\Contributions\Form\TopicData;
 use App\Contributions\Form\TopicStateType;
 use App\Contributions\Form\TopicType;
+use App\Contributions\ReadModel\InvitationListQuery;
 use App\Contributions\ReadModel\TopicQuery;
 use App\Contributions\ValueObject\ContributionsFlash;
 use App\Shared\Translation\LocalizedRoutes;
 use App\Shared\Uid\EntityId;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,23 +23,17 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The topics of the guides in the back office (R-103): the list and the form. `TopicActionsController` holds the
- * state, the deletion and the invitation.
+ * The page of a topic in the back office (R-103, #92): its form, its invitations and the guide made from them.
+ * `GuideOverviewController` lists the topics, `TopicActionsController` holds the state, the deletion and the invitation.
  */
 #[IsGranted('ROLE_EDITOR')]
-#[Route('/admin/themen', options: [LocalizedRoutes::UNLOCALIZED => true])]
+#[Route('/admin/themen', defaults: [NavigationRegistry::ROUTE_ATTRIBUTE => 'admin_guides'], options: [LocalizedRoutes::UNLOCALIZED => true])]
 final class TopicsController extends AbstractController
 {
     public function __construct(
         private readonly TopicQuery $topics,
         private readonly MessageBusInterface $commandBus,
     ) {
-    }
-
-    #[Route('', name: 'admin_topics', methods: ['GET'])]
-    public function index(): Response
-    {
-        return $this->render('admin/contributions/topic/index.html.twig', ['rows' => $this->topics->all()]);
     }
 
     #[Route('/neu', name: 'admin_topics_new', methods: ['GET', 'POST'])]
@@ -46,7 +43,7 @@ final class TopicsController extends AbstractController
         $form = $this->createForm(TopicType::class, $data);
         $form->handleRequest($request);
         if (!$form->isSubmitted() || !$form->isValid()) {
-            return $this->render('admin/contributions/topic/edit.html.twig', ['topic' => null, 'form' => $form, 'state_form' => null]);
+            return $this->render('admin/contributions/topic/edit.html.twig', ['topic' => null, 'form' => $form, 'state_form' => null, 'invitations' => []]);
         }
 
         $id = EntityId::generate();
@@ -57,7 +54,7 @@ final class TopicsController extends AbstractController
     }
 
     #[Route('/{id}', name: 'admin_topics_edit', requirements: ['id' => Requirement::UUID], methods: ['GET', 'POST'])]
-    public function edit(string $id, Request $request): Response
+    public function edit(string $id, Request $request, InvitationListQuery $invitations, ClockInterface $clock): Response
     {
         $topic = $this->topics->find($id) ?? throw $this->createNotFoundException();
         $data = TopicData::fromRow($topic);
@@ -67,7 +64,8 @@ final class TopicsController extends AbstractController
             return $this->render('admin/contributions/topic/edit.html.twig', [
                 'topic' => $topic,
                 'form' => $form,
-                'state_form' => null !== $topic->liveGuideId ? null : $this->createForm(TopicStateType::class, ['state' => $topic->state], [
+                'invitations' => $invitations->ofTopic($id, $clock->now()),
+                'state_form' => null !== $topic->progress->postId ? null : $this->createForm(TopicStateType::class, ['state' => $topic->state], [
                     'action' => $this->generateUrl('admin_topics_state', ['id' => $id]),
                 ]),
             ]);
