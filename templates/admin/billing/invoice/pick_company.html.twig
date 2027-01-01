@@ -1,0 +1,33 @@
+{#
+    «Neue Rechnung» without a Location: a GET form that comes back with `?company=`. Context: form.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% form_theme form 'admin/form/theme.html.twig' %}
+
+{% block title %}{{ 'invoice.new.title'|trans({}, 'billing') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section.crm'|trans({}, 'admin') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_billing_invoices') }}">{{ 'invoice.list.title'|trans({}, 'billing') }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'invoice.new.title'|trans({}, 'billing') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header"><h1>{{ 'invoice.new.title'|trans({}, 'billing') }}</h1></div>
+{% endblock %}
+
+{% block main %}
+    {{ form_start(form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
+        {% embed 'admin/components/_card.html.twig' with {title: 'invoice.new.company_card'|trans({}, 'billing'), id: 'invoice-company', pick_form: form} only %}
+            {% block body %}
+                <p class="muted">{{ 'invoice.new.intro'|trans({}, 'billing') }}</p>
+                <div class="crm-create__fields">{{ form_row(pick_form.company) }}</div>
+            {% endblock %}
+            {% block foot %}
+                {{ include('admin/components/_button.html.twig', {label: 'invoice.new.next'|trans({}, 'billing'), variant: 'primary', type: 'submit'}, with_context = false) }}
+                {{ include('admin/components/_button.html.twig', {label: 'invoice.form.cancel'|trans({}, 'billing'), variant: 'ghost', href: path('admin_billing_invoices')}, with_context = false) }}
+            {% endblock %}
+        {% endembed %}
+    {{ form_end(form) }}
+{% endblock %}

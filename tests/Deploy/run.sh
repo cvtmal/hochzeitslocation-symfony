@@ -606,7 +606,7 @@ cron_daily() {
     run sh "$APP/bin/cron-daily"
     expect_exit "cron-daily exits 0 on a good night" 0
     expect_no_output "a good night prints nothing"
-    expect_calls "cron-daily runs its nine commands in order" "app app:inquiries:purge
+    expect_calls "cron-daily runs its ten commands in order" "app app:inquiries:purge
 app app:contributions:purge
 app app:crm:refresh-stages
 app app:crm:renewal-tasks
@@ -614,6 +614,7 @@ app app:crm:backfill-inquiries
 app app:inquiries:report-stuck
 app app:stats:ingest
 app app:portal:check-partner-links
+app app:billing:refresh-invoices
 app cache:pool:prune"
     expect_gone "an abandoned upload is swept" "$APP/var/import-staging/abandoned"
     [ -d "$APP/var/import-staging/young" ] || fail "a young upload was swept"
@@ -645,6 +646,7 @@ app app:crm:backfill-inquiries
 app app:inquiries:report-stuck
 app app:stats:ingest
 app app:portal:check-partner-links
+app app:billing:refresh-invoices
 app cache:pool:prune"
 
     STUB_PRINT=app:inquiries:report-stuck

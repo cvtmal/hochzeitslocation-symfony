@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Crm\Twig;
 
-use App\Crm\ValueObject\Chf;
+use App\Shared\ValueObject\Chf;
 use Twig\Attribute\AsTwigFilter;
 
 /**

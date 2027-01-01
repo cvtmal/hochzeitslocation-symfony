@@ -27,7 +27,8 @@ interface BillingSystem
     public function check(): ConnectionCheck;
 
     /**
-     * A term with an @ finds the exact e-mail address, any other term a part of the name.
+     * A term with an @ finds the exact e-mail address, any other term a part of the name. A private person is
+     * found by the last name only.
      *
      * @return list<Customer>
      */
@@ -39,7 +40,7 @@ interface BillingSystem
     public function createCustomer(CustomerDetails $details): Customer;
 
     /**
-     * An e-mail of null keeps the stored one.
+     * An e-mail of null keeps the stored one. A private person keeps the stored name.
      */
     public function updateCustomer(string $reference, CustomerDetails $details): Customer;
 
@@ -51,6 +52,15 @@ interface BillingSystem
     public function invoice(string $reference): Invoice;
 
     /**
+     * An invoice that the system does not know is left out.
+     *
+     * @param list<string> $references
+     *
+     * @return list<Invoice>
+     */
+    public function invoices(array $references): array;
+
+    /**
      * After BillingUnavailable, read the invoice before repeating: it may be issued.
      */
     public function issue(string $reference): Invoice;
@@ -60,4 +70,25 @@ interface BillingSystem
      * After BillingUnavailable the mail may be out, so a person decides whether to repeat.
      */
     public function send(string $reference, InvoiceMail $mail): void;
+
+    /**
+     * Read the invoice first: whether the system refuses one with a payment is unknown.
+     * After BillingUnavailable, read the invoice: Cancelled means done.
+     */
+    public function cancel(string $reference): Invoice;
+
+    /**
+     * Refused unless the invoice is a draft. After BillingUnavailable it may be gone; createDraft() then makes a new one.
+     */
+    public function deleteDraft(string $reference): void;
+
+    /**
+     * The bytes of the PDF.
+     */
+    public function pdf(string $reference): string;
+
+    /**
+     * The day of the latest payment, null without one.
+     */
+    public function lastPaymentOn(string $reference): ?\DateTimeImmutable;
 }

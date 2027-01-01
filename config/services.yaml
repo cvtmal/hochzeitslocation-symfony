@@ -159,6 +159,9 @@ when@test:
                 $apiKey: 'test-model-key'
         # Callers of the billing port get a working system without Bexio; BillingWiringTest takes the real adapter.
         App\Billing\Port\BillingSystem: '@App\Billing\Adapter\InMemory\InMemoryBillingSystem'
+        App\Billing\Adapter\InMemory\InMemoryBillingSystem:
+            autowire: true
+            public: true
         App\Billing\Adapter\Bexio\BexioBillingSystem:
             autowire: true
             public: true

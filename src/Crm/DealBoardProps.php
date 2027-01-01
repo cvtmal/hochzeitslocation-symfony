@@ -8,9 +8,9 @@ use App\Crm\ReadModel\DealBoard;
 use App\Crm\ReadModel\DealBoardCard;
 use App\Crm\ReadModel\DealColumn;
 use App\Crm\ReadModel\DealFilter;
-use App\Crm\ValueObject\Chf;
 use App\Crm\ValueObject\LostReason;
 use App\Shared\Twig\SwissFormatExtension;
+use App\Shared\ValueObject\Chf;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

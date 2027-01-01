@@ -150,6 +150,10 @@ abstract class BillingSystemTestCase extends TestCase
             yield 'invoice '.$reference => [static fn (BillingSystem $billing) => $billing->invoice($reference)];
             yield 'issue '.$reference => [static fn (BillingSystem $billing) => $billing->issue($reference)];
             yield 'send '.$reference => [static fn (BillingSystem $billing) => $billing->send($reference, self::mail())];
+            yield 'cancel '.$reference => [static fn (BillingSystem $billing) => $billing->cancel($reference)];
+            yield 'delete '.$reference => [static fn (BillingSystem $billing) => $billing->deleteDraft($reference)];
+            yield 'pdf '.$reference => [static fn (BillingSystem $billing) => $billing->pdf($reference)];
+            yield 'payment '.$reference => [static fn (BillingSystem $billing) => $billing->lastPaymentOn($reference)];
         }
     }
 
@@ -162,6 +166,62 @@ abstract class BillingSystemTestCase extends TestCase
         $this->expectNotToPerformAssertions();
 
         $billing->send($invoice->reference, self::mail());
+    }
+
+    public function test_several_invoices_are_read_and_an_unknown_one_is_left_out(): void
+    {
+        $billing = $this->billing();
+        $customer = self::customer($billing)->reference;
+        $first = $billing->createDraft(self::draft($customer));
+        $billing->createDraft(self::draft($customer, 'deal-2'));
+        $third = $billing->createDraft(self::draft($customer, 'deal-3'));
+
+        self::assertEquals([$first, $third], $billing->invoices([$third->reference, $first->reference, '99999', 'demo-1']));
+        self::assertSame([], $billing->invoices([]));
+    }
+
+    public function test_an_issued_invoice_can_be_cancelled(): void
+    {
+        $billing = $this->billing();
+        $invoice = $billing->createDraft(self::draft(self::customer($billing)->reference));
+        $billing->issue($invoice->reference);
+
+        $cancelled = $billing->cancel($invoice->reference);
+
+        self::assertSame(InvoiceState::Cancelled, $cancelled->state);
+        self::assertEquals($cancelled, $billing->invoice($invoice->reference));
+    }
+
+    public function test_a_deleted_draft_can_be_created_again_as_a_new_invoice(): void
+    {
+        $billing = $this->billing();
+        $draft = self::draft(self::customer($billing)->reference);
+        $first = $billing->createDraft($draft);
+
+        $billing->deleteDraft($first->reference);
+
+        self::assertSame([], $billing->invoices([$first->reference]));
+        self::assertNotSame($first->reference, $billing->createDraft($draft)->reference);
+    }
+
+    public function test_an_issued_invoice_cannot_be_deleted(): void
+    {
+        $billing = $this->billing();
+        $invoice = $billing->createDraft(self::draft(self::customer($billing)->reference));
+        $billing->issue($invoice->reference);
+
+        $this->expectException(BillingRequestRefused::class);
+
+        $billing->deleteDraft($invoice->reference);
+    }
+
+    public function test_an_invoice_has_a_pdf_and_no_payment_yet(): void
+    {
+        $billing = $this->billing();
+        $invoice = $billing->createDraft(self::draft(self::customer($billing)->reference));
+
+        self::assertStringStartsWith('%PDF-', $billing->pdf($invoice->reference));
+        self::assertNull($billing->lastPaymentOn($invoice->reference));
     }
 
     abstract protected function billing(): BillingSystem;

@@ -1,0 +1,91 @@
+{#
+    Rechnungen (S35). Context from `InvoiceListController`: tab InvoiceTab, tabs list<InvoiceTab>, counts InvoiceCounts,
+    list InvoiceListPage, refresh_form.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ 'invoice.list.title'|trans({}, 'billing') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section.crm'|trans({}, 'admin') }}</li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'invoice.list.title'|trans({}, 'billing') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'invoice.list.title'|trans({}, 'billing') }}</h1>
+        </div>
+        <div class="page-header__actions">
+            {{ form_start(refresh_form) }}
+                {{ include('admin/components/_button.html.twig', {label: 'invoice.list.refresh_all'|trans({}, 'billing'), type: 'submit'}, with_context = false) }}
+            {{ form_end(refresh_form) }}
+            {{ include('admin/components/_button.html.twig', {label: 'invoice.list.new'|trans({}, 'billing'), variant: 'primary', icon: 'plus', href: path('admin_billing_invoices_new')}, with_context = false) }}
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    {% set items = [] %}
+    {% for item in tabs %}
+        {% set items = items|merge([{
+            label: ('invoice.list.tab.' ~ item.value)|trans({}, 'billing'),
+            href: path('admin_billing_invoices', {status: item.value}),
+            count: counts.of(item),
+            active: item == tab,
+        }]) %}
+    {% endfor %}
+    {{ include('admin/components/_tabs.html.twig', {label: 'invoice.list.tabs_label'|trans({}, 'billing'), items: items}, with_context = false) }}
+
+    {% embed 'admin/components/_table.html.twig' with {
+        label: 'invoice.list.title'|trans({}, 'billing'),
+        id: 'invoice-list',
+        columns: [
+            {label: 'invoice.list.column.number'|trans({}, 'billing')},
+            {label: 'invoice.list.column.customer'|trans({}, 'billing')},
+            {label: 'invoice.list.column.issued_on'|trans({}, 'billing')},
+            {label: 'invoice.list.column.due_on'|trans({}, 'billing')},
+            {label: 'invoice.list.column.total'|trans({}, 'billing')},
+            {label: 'invoice.list.column.open'|trans({}, 'billing')},
+            {label: 'invoice.list.column.status'|trans({}, 'billing')},
+        ],
+        list: list,
+        tab: tab,
+    } only %}
+        {% block rows %}
+            {% for row in list.rows %}
+                {% embed 'admin/components/_table_row.html.twig' with {row: row} only %}
+                    {% block cells %}
+                        <td>
+                            <span class="crm-list__text">
+                                <a class="crm-list__link" href="{{ path('admin_billing_invoices_show', {id: row.id}) }}">{{ row.number ?? row.title }}</a>
+                                {% if row.number is not null %}<span class="crm-list__detail">{{ row.title }}</span>{% endif %}
+                            </span>
+                        </td>
+                        <td>{{ row.customerName }}</td>
+                        <td class="muted">{{ row.issuedOn|swiss_date }}</td>
+                        <td class="muted">{{ row.dueOn|swiss_date }}</td>
+                        <td>{{ row.totalRappen|chf }}</td>
+                        <td>{{ row.openRappen is null ? '—' : include('admin/billing/invoice/_amount.html.twig', {rappen: row.openRappen}, with_context = false) }}</td>
+                        <td>{{ include('admin/billing/invoice/_status.html.twig', {status: row.status, overdue: row.overdue}, with_context = false) }}</td>
+                    {% endblock %}
+                {% endembed %}
+            {% endfor %}
+        {% endblock %}
+        {% block empty %}
+            {% set empty = tab.value == 'all' ? 'all' : 'tab' %}
+            {{ include('admin/components/_empty.html.twig', {icon: 'file-text', title: ('invoice.list.empty.' ~ empty ~ '.title')|trans({}, 'billing'), text: ('invoice.list.empty.' ~ empty ~ '.text')|trans({}, 'billing')}, with_context = false) }}
+        {% endblock %}
+        {% block foot %}
+            {{ include('admin/components/_pagination.html.twig', {
+                page: list.page,
+                last_page: list.lastPage,
+                total: list.total,
+                per_page: list.perPage,
+                label: 'invoice.list.pagination.label'|trans({}, 'billing'),
+                previous_label: 'invoice.list.pagination.previous'|trans({}, 'billing'),
+                next_label: 'invoice.list.pagination.next'|trans({}, 'billing'),
+            }, with_context = false) }}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

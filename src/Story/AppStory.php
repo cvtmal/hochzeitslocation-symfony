@@ -16,6 +16,7 @@ final class AppStory extends Story
         AdminStory::load();
         PortalStory::load();
         CrmStory::load();
+        BillingStory::load();
         RegionsStory::load();
         CuratedListStory::load();
         ProfilePackagesStory::load();

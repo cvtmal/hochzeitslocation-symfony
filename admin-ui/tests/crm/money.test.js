@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fixture from '../fixtures/chf.json';
 import { formatChf, groupDigits } from '../../src/crm/money.js';
 
-// `tests/Unit/Crm/ChfFixtureTest.php` holds PHP to the same file (N6).
+// `tests/Unit/Shared/ChfFixtureTest.php` holds PHP to the same file (N6).
 describe('money', () => {
     it.each(fixture.vectors)('formats $rappen Rappen as $text', ({ rappen, text }) => {
         expect(formatChf(rappen)).toBe(text);

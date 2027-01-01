@@ -1,0 +1,56 @@
+{#
+    The fields of an invoice, new or stored. Include with `with_context = false`: form (FormView of `InvoiceType`),
+    cancel_href, reload_href (optional: the stored invoice, after a refused stale save).
+    One fieldset per row of `form.lines`; a line is added by filling a free row, and removed by emptying its row.
+#}
+{% form_theme form 'admin/form/theme.html.twig' %}
+{{ form_start(form, {attr: {class: 'content-editor', novalidate: 'novalidate', 'data-unsaved-guard': ''}}) }}
+    {{ form_errors(form) }}
+    {% if reload_href|default(null) %}
+        <p class="content-editor__stale"><a href="{{ reload_href }}">{{ 'invoice.edit.reload'|trans({}, 'billing') }}</a></p>
+    {% endif %}
+    {% embed 'admin/components/_card.html.twig' with {title: 'invoice.form.card.customer'|trans({}, 'billing'), id: 'invoice-customer', invoice_form: form} only %}
+        {% block body %}
+            {{ include('admin/components/_required_hint.html.twig', with_context = false) }}
+            {{ form_row(invoice_form.customerName) }}
+            {{ form_row(invoice_form.customerStreet) }}
+            <div class="field-row">
+                {{ form_row(invoice_form.customerPostcode) }}
+                {{ form_row(invoice_form.customerCity) }}
+            </div>
+            {{ form_row(invoice_form.customerEmail) }}
+        {% endblock %}
+    {% endembed %}
+    {% embed 'admin/components/_card.html.twig' with {title: 'invoice.form.card.invoice'|trans({}, 'billing'), id: 'invoice-details', invoice_form: form} only %}
+        {% block body %}
+            {{ form_row(invoice_form.title) }}
+            <div class="field-row">
+                {{ form_row(invoice_form.issuedOn) }}
+                {{ form_row(invoice_form.dueOn) }}
+            </div>
+        {% endblock %}
+    {% endembed %}
+    {% embed 'admin/components/_card.html.twig' with {title: 'invoice.form.card.lines'|trans({}, 'billing'), id: 'invoice-lines', lines: form.lines, cancel_href: cancel_href} only %}
+        {% block body %}
+            <p class="form-hint">{{ 'invoice.form.vat_hint'|trans({}, 'billing') }}</p>
+            <p class="form-hint">{{ 'invoice.form.rows_hint'|trans({}, 'billing') }}</p>
+            {{ form_errors(lines) }}
+            {% for line in lines %}
+                <fieldset class="field field--group venue-card__row">
+                    <legend class="field__label">{{ 'invoice.form.line.legend'|trans({number: loop.index}, 'billing') }}</legend>
+                    {{ form_errors(line) }}
+                    {{ form_row(line.text) }}
+                    <div class="field-row">
+                        {{ form_row(line.quantity) }}
+                        {{ form_row(line.unitPrice) }}
+                    </div>
+                </fieldset>
+            {% endfor %}
+            {% do lines.setRendered() %}
+        {% endblock %}
+        {% block foot %}
+            {{ include('admin/components/_button.html.twig', {label: 'invoice.form.save'|trans({}, 'billing'), variant: 'primary', type: 'submit'}, with_context = false) }}
+            {{ include('admin/components/_button.html.twig', {label: 'invoice.form.cancel'|trans({}, 'billing'), variant: 'ghost', href: cancel_href}, with_context = false) }}
+        {% endblock %}
+    {% endembed %}
+{{ form_end(form) }}

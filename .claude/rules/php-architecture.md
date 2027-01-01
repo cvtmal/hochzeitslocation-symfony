@@ -94,7 +94,7 @@ Anything else (services, value objects, form types) is `final` by default.
 | Stats | Venues, Inquiries, Shared |
 | Admin | Shared |
 | Cms | Admin, Venues, Geo, Media, Stats, Shared |
-| Crm | Admin, Venues, Geo, Inquiries, Portal, Shared |
+| Crm | Admin, Venues, Geo, Inquiries, Portal, Billing, Shared |
 | Portal | Admin, Cms, Venues, Geo, Media, Stats, Shared |
 | Contributions | Admin, Cms, Venues, Media, Shared |
 | Billing | Admin, Shared |

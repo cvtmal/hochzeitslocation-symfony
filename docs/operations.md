@@ -2227,7 +2227,7 @@ Enter the three lines of `deploy/crontab.txt` in the panel's Cronjob Manager. Al
 |---|---|---|
 | `5 0 * * *` | `bin/cron-midnight` | Empties the HTTP cache after listings expire at midnight |
 | `2-59/5 * * * *` | `bin/cron-cache-guard` | Empties it only when it is over its size or file limit |
-| `15 3 * * *` | `bin/cron-daily` | Inquiry purge, questionnaire purge and video reminders, CRM stage refresh and renewal tasks, inquiry backfill, stuck-inquiry report, statistics ingest, cache pool prune, staging, session and limiter-lock sweeps |
+| `15 3 * * *` | `bin/cron-daily` | Inquiry purge, questionnaire purge and video reminders, CRM stage refresh and renewal tasks, inquiry backfill, stuck-inquiry report, statistics ingest, partner link check, state and payments of open invoices from Bexio, cache pool prune, staging, session and limiter-lock sweeps |
 
 The two cache jobs share a lock, `var/cache-clear.lock`. The midnight clear waits up to 60 s for it,
 and the guard skips a tick when it is held.
@@ -2245,6 +2245,7 @@ prints nothing, so every mail is worth reading.
 | `cron-daily: staging-sweep failed`, `sessions-sweep`, or `lock-sweep` | The sweep could not delete. `bin/cron-daily` creates its directories itself, so a missing directory is not the cause. | Read the step's own output in the mail, fix that, and run `sh bin/cron-daily` in the app directory |
 | `cron-daily: crm-backfill failed`, with lines `<id>: <class>` | One inquiry could not be ingested. The line names the class only. | Nothing at first: the next night retries it. If the same id comes back, read the class and check that row. A `crm-backfill` line with a count only (`1 inquiries ingested, 0 failed.`) and no "failed" line is a repaired inquiry, not an error. |
 | `cron-daily: stats-ingest failed` | The day files were not loaded. Often Neon was unreachable. Nothing is lost: the files stay in `var/stats/spool`. | Nothing at first: the next night or the Statistik button loads them. If it fails again, see [Statistik](#statistik). |
+| `cron-daily: billing-refresh failed` | The open invoices were not, or not all, brought up to date from Bexio. The line below it says why, for example that the token has expired. | See [Bexio](#bexio), "The mail of the night". |
 | `<id> venue <n> since <time> UTC` | An inquiry stayed `pending`: its process died, and the venue may have no mail | See below |
 | `cron-midnight: the cache lock stayed busy for 60 s` | A guard run held the lock | If the next night is clean, nothing. A lock older than 10 minutes is taken over by itself. |
 
@@ -2304,9 +2305,10 @@ has to read that mailbox.
 
 ## Bexio
 
-The site can create customers and invoices in Bexio, but no screen makes an invoice yet. Without a
-token the site runs as before and sends nothing to Bexio. Only the check below uses the connection,
-and it only reads.
+Admins write invoices in the back office under «Rechnungen» and transfer them to Bexio, which numbers,
+sends and books them. Without a token an invoice can be written, changed and deleted, and nothing goes
+to Bexio: a transfer says «Die Rechnungsstellung ist noch nicht eingerichtet» and the invoice stays a
+draft.
 
 **Set up.** In Bexio, automatic invoice numbers must be on. Then, as an admin in the back office:
 
@@ -2334,9 +2336,63 @@ The same check by shell, in the app directory: `/usr/local/php85/bin/php bin/con
 | «Bexio antwortet gerade nicht. …» | `The billing system is not available: …` | Wait and check again. If the English text says that the *answer* is not readable or lacks something, and that stays, it is a fault in the site: pass the text on |
 | «Bexio hat die Anfrage abgelehnt. …» | `The billing system refused the request: …` or `This record is not in the billing system any more.` | Repeating does not help: it is a fault in the site, so pass the English text on |
 
-**The first real run is yours, never a session's.** All of this follows Bexio's specification; nothing
-has been tried against the real Bexio. A test invoice to your own address comes with the first
-invoice screen.
+**Working with invoices.**
+
+- Once an invoice is transferred, Bexio decides its state and amounts. Record payments in Bexio. The
+  site takes them over at 03:15, or at once with «Stand abrufen» or «Alle Stände abrufen».
+- The night asks for open and partly paid invoices only. If you change a paid invoice in Bexio, press
+  «Stand abrufen» on its page.
+- **Never delete an invoice in Bexio that the site has issued: cancel it.** A deleted one stays open in
+  the site, and the back office cannot close it.
+- A transfer sets name and address of the chosen customer in Bexio to those of the invoice. A private
+  person keeps the name. Search for a private person by the last name.
+- The VAT rate of 8.1 % is fixed in the site. A new rate is a change in the code, and a new choice under
+  «Einstellungen → Bexio».
+
+| On an invoice's page | What to do |
+|---|---|
+| «Ergebnis der Übertragung unbekannt. …» | Click «Erneut übertragen». It makes no second invoice |
+| «Bexio kommt auf ein anderes Total. …» | The tax chosen under «Einstellungen → Bexio» is not 8.1 %. Choose the right one, save, transfer again |
+| «Vielleicht ist die Mail schon draussen; …» | Look at the invoice in Bexio before you send it again |
+
+**The mail of the night.** `cron-daily: billing-refresh failed` comes with one of these lines:
+
+| Line | What to do |
+|---|---|
+| `The billing system refused the token: …` | Make a new token and save it. The next night catches up |
+| `Billing is not configured, set …` | There are open invoices, but token or values are missing: do **Set up** again |
+| `The billing system is not available: …` | Nothing at first: the next night does it |
+| `<number>: not in the billing system any more.` | The invoice was deleted in Bexio. All others are up to date. The mail comes every night until a developer closes that invoice in the database |
+| Any other line | Look for it in the table of the check above. If it is not there, press «Alle Stände abrufen»; if that fails too, pass the line on |
+
+By hand, in the app directory: `/usr/local/php85/bin/php bin/console app:billing:refresh-invoices`.
+
+**The first real run is yours, never a session's.** All of this follows Bexio's specification, and no
+session has tried it against the real Bexio. Do it before the first invoice to a customer. Make a
+Location in the CRM for the test, with your own name, address and e-mail.
+
+1. «Rechnung erstellen» on that Location, with one line whose text has an `&` and a line break. Then
+   «Übertragen» with «Neuen Kunden anlegen». The invoice must be «Offen» and have a number. In Bexio
+   look at the customer, both characters in the line, the due date, and the total.
+2. Open «PDF»: the address and the QR bill must be complete, although we send no country.
+3. «Senden» to yourself: the mail must have the PDF and a link that opens the invoice.
+4. Record a part payment in Bexio, but do not refresh yet. «Stornieren» must be refused. Now «Alle
+   Stände abrufen»: the page must show «Teilweise bezahlt», the amount and the day.
+5. Try to cancel that invoice in Bexio itself and write down what it says. If it does cancel, press
+   «Stand abrufen», which must show «Storniert», and go on with step 7.
+6. Remove the payment in Bexio, «Stand abrufen», then «Stornieren». Both sides must say cancelled.
+   Write down which open amount Bexio shows.
+7. Make a private person in Bexio with your last name. Write a second invoice for the Location, and at
+   the transfer choose «Anderen Kunden wählen» and search for the last name. In Bexio the person's name
+   must be unchanged and the address new.
+8. Under «Einstellungen → Bexio» choose a tax with another rate and save. Write a third invoice and transfer it. The
+   page must say «Bexio kommt auf ein anderes Total», the invoice stays a draft, and Bexio has no draft
+   left. Choose the right tax again and save.
+
+- **Outcome A:** every step is as described. Cancel the second invoice and delete the third; the site
+  can be used.
+- **Outcome B:** a step is different. Stop, do not repeat the step, and pass on its number, the text on
+  the page and what Bexio shows. Send no invoice to a customer before that is settled.
 
 ## Restore
 

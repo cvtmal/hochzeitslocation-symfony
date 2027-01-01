@@ -1,0 +1,38 @@
+{#
+    «Senden» (S35). Context from `InvoiceSendController`: invoice (InvoiceRecord), form.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% form_theme form 'admin/form/theme.html.twig' %}
+
+{% block title %}{{ 'invoice.send.title'|trans({number: invoice.number}, 'billing') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section.crm'|trans({}, 'admin') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_billing_invoices') }}">{{ 'invoice.list.title'|trans({}, 'billing') }}</a></li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_billing_invoices_show', {id: invoice.id}) }}">{{ invoice.number }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'invoice.record.send'|trans({}, 'billing') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header"><h1>{{ 'invoice.send.title'|trans({number: invoice.number}, 'billing') }}</h1></div>
+{% endblock %}
+
+{% block main %}
+    <div class="card card__body">
+        {{ form_start(form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
+            {% if invoice.sentAt %}
+                <p id="invoice-already-sent"><strong>{{ 'invoice.send.already_sent'|trans({date: invoice.sentAt|swiss_date, to: invoice.sentTo}, 'billing') }}</strong></p>
+            {% endif %}
+            {{ include('admin/components/_required_hint.html.twig', with_context = false) }}
+            {{ form_errors(form) }}
+            {{ form_row(form.to) }}
+            {{ form_row(form.subject) }}
+            {{ form_row(form.text) }}
+            <div class="card__actions">
+                {{ include('admin/components/_button.html.twig', {label: 'invoice.send.submit'|trans({}, 'billing'), variant: 'primary', icon: 'mail', type: 'submit'}, with_context = false) }}
+                {{ include('admin/components/_button.html.twig', {label: 'invoice.send.back'|trans({}, 'billing'), variant: 'ghost', href: path('admin_billing_invoices_show', {id: invoice.id})}, with_context = false) }}
+            </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

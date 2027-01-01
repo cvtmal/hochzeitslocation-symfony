@@ -23,6 +23,8 @@ use App\Billing\ValueObject\InvoiceState;
 final class BexioBillingSystem implements BillingSystem
 {
     private const int COMPANY = 1;
+    /** Its `name_1` is the last name and its `name_2` the first. */
+    private const int PERSON = 2;
     private const int EARNINGS = 1;
     /** Bexio adds the VAT to the prices. */
     private const int VAT_ADDED = 0;
@@ -99,11 +101,16 @@ final class BexioBillingSystem implements BillingSystem
         $path = '/2.0/contact/'.self::id($reference);
         // Bexio may clear a field that is left out, so what was set by hand there goes back as it was read.
         $stored = array_diff_key($this->client->request('GET', $path), array_flip(self::READ_ONLY_CONTACT_FIELDS));
+        $fields = self::contactFields($details);
+        if (self::PERSON === ($stored['contact_type_id'] ?? null)) {
+            // We have one name and do not split it, so a person's two stay as they are.
+            unset($fields['name_1']);
+        }
 
         return self::customer(new BexioRecord($this->client->request('POST', $path, [
             ...$stored,
             'house_number' => null,
-            ...self::contactFields($details),
+            ...$fields,
         ])));
     }
 
@@ -149,16 +156,33 @@ final class BexioBillingSystem implements BillingSystem
         return self::toInvoice(new BexioRecord($this->client->request('GET', '/2.0/kb_invoice/'.self::id($reference))));
     }
 
+    public function invoices(array $references): array
+    {
+        // What is no id of Bexio is unknown there, like an id without an invoice.
+        $ids = array_map(intval(...), array_filter($references, ctype_digit(...)));
+        if ([] === $ids) {
+            return [];
+        }
+
+        $found = $this->records('POST', '/2.0/kb_invoice/search?order_by=id_asc&limit=2000', [
+            ['field' => 'id', 'value' => (string) min($ids), 'criteria' => '>='],
+        ]);
+        // Before the mapping, so that a foreign invoice with an unknown status breaks nothing.
+        $asked = array_filter($found, static fn (BexioRecord $invoice): bool => \in_array($invoice->int('id'), $ids, true));
+
+        return array_map(self::toInvoice(...), array_values($asked));
+    }
+
     public function issue(string $reference): Invoice
     {
-        $this->act('/2.0/kb_invoice/'.self::id($reference).'/issue');
+        $this->act('POST', '/2.0/kb_invoice/'.self::id($reference).'/issue');
 
         return $this->invoice($reference);
     }
 
     public function send(string $reference, InvoiceMail $mail): void
     {
-        $this->act('/2.0/kb_invoice/'.self::id($reference).'/send', [
+        $this->act('POST', '/2.0/kb_invoice/'.self::id($reference).'/send', [
             'recipient_email' => $mail->to,
             'subject' => $mail->subject,
             'message' => $mail->text."\n\n".self::LINK_PLACEHOLDER,
@@ -166,12 +190,46 @@ final class BexioBillingSystem implements BillingSystem
         ]);
     }
 
+    public function cancel(string $reference): Invoice
+    {
+        $this->act('POST', '/2.0/kb_invoice/'.self::id($reference).'/cancel');
+
+        return $this->invoice($reference);
+    }
+
+    public function deleteDraft(string $reference): void
+    {
+        if (InvoiceState::Draft !== $this->invoice($reference)->state) {
+            throw BillingRequestRefused::because('It is not a draft any more.');
+        }
+
+        $this->act('DELETE', '/2.0/kb_invoice/'.self::id($reference));
+    }
+
+    public function pdf(string $reference): string
+    {
+        $file = new BexioRecord($this->client->request('GET', '/2.0/kb_invoice/'.self::id($reference).'/pdf'));
+        $bytes = base64_decode($file->text('content'), true);
+
+        return false !== $bytes && str_starts_with($bytes, '%PDF-') ? $bytes : throw BillingUnavailable::because('The answer has no PDF.');
+    }
+
+    public function lastPaymentOn(string $reference): ?\DateTimeImmutable
+    {
+        $days = array_map(
+            static fn (BexioRecord $payment): \DateTimeImmutable => $payment->day('date'),
+            $this->records('GET', '/2.0/kb_invoice/'.self::id($reference).'/payment'),
+        );
+
+        return [] === $days ? null : max($days);
+    }
+
     /**
      * @param array<string, mixed>|null $json
      */
-    private function act(string $path, ?array $json = null): void
+    private function act(string $method, string $path, ?array $json = null): void
     {
-        if (!(new BexioRecord($this->client->request('POST', $path, $json)))->isTrue('success')) {
+        if (!(new BexioRecord($this->client->request($method, $path, $json)))->isTrue('success')) {
             throw BillingRequestRefused::because('It did not confirm the action.');
         }
     }
@@ -231,9 +289,14 @@ final class BexioBillingSystem implements BillingSystem
 
     private static function customer(BexioRecord $contact): Customer
     {
+        $name = $contact->text('name_1');
+        if (self::PERSON === $contact->int('contact_type_id')) {
+            $name = trim($contact->textOrNull('name_2').' '.$name);
+        }
+
         return new Customer(
             $contact->id(),
-            $contact->text('name_1'),
+            $name,
             $contact->textOrNull('mail'),
             $contact->textOrNull('address'),
             $contact->textOrNull('postcode'),
@@ -258,6 +321,7 @@ final class BexioBillingSystem implements BillingSystem
             },
             // Not total_gross: in Bexio that is the amount without VAT.
             $invoice->rappen('total'),
+            $invoice->rappen('total_received_payments'),
             $invoice->rappen('total_remaining_payments'),
             $invoice->day('is_valid_from'),
             $invoice->day('is_valid_to'),

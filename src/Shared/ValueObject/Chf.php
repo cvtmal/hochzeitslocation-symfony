@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Crm\ValueObject;
+namespace App\Shared\ValueObject;
 
 /**
  * Swiss francs as integer Rappen (S13, D6). Everything goes through strings, never a float: `0.29` is 29 Rappen here,

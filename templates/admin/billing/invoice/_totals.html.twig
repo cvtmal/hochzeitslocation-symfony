@@ -1,0 +1,15 @@
+{#
+    Net, VAT, rounding and total. Include with `with_context = false`: totals (InvoiceTotals).
+#}
+<dl class="crm-inbox__facts billing-totals">
+    <dt>{{ 'invoice.record.totals.net'|trans({}, 'billing') }}</dt>
+    <dd>{{ totals.netRappen|chf }}</dd>
+    <dt>{{ 'invoice.record.totals.vat'|trans({}, 'billing') }}</dt>
+    <dd>{{ totals.vatRappen|chf }}</dd>
+    {% if totals.roundingRappen != 0 %}
+        <dt>{{ 'invoice.record.totals.rounding'|trans({}, 'billing') }}</dt>
+        <dd>{{ include('admin/billing/invoice/_amount.html.twig', {rappen: totals.roundingRappen}, with_context = false) }}</dd>
+    {% endif %}
+    <dt><strong>{{ 'invoice.record.totals.total'|trans({}, 'billing') }}</strong></dt>
+    <dd><strong>{{ totals.totalRappen|chf }}</strong></dd>
+</dl>

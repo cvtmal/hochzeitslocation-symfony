@@ -171,6 +171,7 @@ create:
 
 record:
     actions: Aktionen
+    invoice: Rechnung erstellen
     properties: Eigenschaften
     tabs_label: Bereiche
     tab:
@@ -320,12 +321,16 @@ deal:
         flash:
             created: Verlängerung angelegt.
             refused: Dieser Deal lässt sich nicht verlängern. Er ist schon verlängert oder hat keinen laufenden Vertrag.
+    invoice:
+        title: 'Paket {package}'
+        line: 'Paket {package}{period, select, both {, Laufzeit {start} bis {end}} start {, Laufzeit ab {start}} end {, Laufzeit bis {end}} other {}}'
     export:
         company: Location
         stage: Phase
         lost_reason: Verlustgrund
         amount: Wert (CHF)
     record:
+        invoice: Rechnung erstellen
         stage: Phase
         stage_submit: Phase speichern
         lost_reason: Verlustgrund

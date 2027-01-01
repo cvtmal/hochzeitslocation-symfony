@@ -1,0 +1,5 @@
+{#
+    An amount that may be below zero (`|chf` cannot write one): a rounding, or what is open after an overpayment.
+    Include with `with_context = false`: rappen (int).
+#}
+{{- rappen < 0 ? '−' }}{{ rappen|abs|chf -}}

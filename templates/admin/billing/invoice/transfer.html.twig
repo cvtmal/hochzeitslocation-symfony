@@ -1,0 +1,77 @@
+{#
+    «Übertragen» (S35). Context from `InvoiceTransferController`: invoice (InvoiceRecord), form (null after a failed
+    search), search_error (message or null), choosing (false: the linked customer stays), choose_other (the Location has a
+    linked customer and wants another), term (what was searched).
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ 'invoice.transfer.title'|trans({}, 'billing') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section.crm'|trans({}, 'admin') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_billing_invoices') }}">{{ 'invoice.list.title'|trans({}, 'billing') }}</a></li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_billing_invoices_show', {id: invoice.id}) }}">{{ invoice.title }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'invoice.transfer.title'|trans({}, 'billing') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'invoice.transfer.title'|trans({}, 'billing') }}</h1>
+            <p class="muted">{{ 'invoice.transfer.intro'|trans({}, 'billing') }}</p>
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    {% if invoice.status.value == 'transferring' %}
+        <p class="card card__body"><strong>{{ 'invoice.record.unknown_outcome'|trans({}, 'billing') }}</strong></p>
+    {% endif %}
+
+    <section class="card" aria-labelledby="transfer-customer">
+        <div class="card__head"><h2 id="transfer-customer">{{ 'invoice.transfer.customer_title'|trans({}, 'billing') }}</h2></div>
+        <div class="card__body content-editor">
+            {% if choosing %}
+                <form class="form" method="get" action="{{ path('admin_billing_invoices_transfer', {id: invoice.id}) }}" role="search">
+                    {% if choose_other %}<input type="hidden" name="kunde" value="neu">{% endif %}
+                    <div class="field">
+                        <label class="field__label" for="transfer-q">{{ 'invoice.transfer.search.label'|trans({}, 'billing') }}</label>
+                        <input type="search" id="transfer-q" name="q" value="{{ term }}" maxlength="200" aria-describedby="transfer-q-help">
+                        <span class="field__help" id="transfer-q-help">{{ 'invoice.transfer.search.help'|trans({}, 'billing') }}</span>
+                    </div>
+                    <div>{{ include('admin/components/_button.html.twig', {label: 'invoice.transfer.search.submit'|trans({}, 'billing'), icon: 'search', type: 'submit'}, with_context = false) }}</div>
+                </form>
+            {% else %}
+                <p>{{ 'invoice.transfer.linked'|trans({}, 'billing') }}</p>
+                {% if invoice.status.isEditable %}
+                    <p><a href="{{ path('admin_billing_invoices_transfer', {id: invoice.id, kunde: 'neu'}) }}">{{ 'invoice.transfer.choose_other'|trans({}, 'billing') }}</a></p>
+                {% endif %}
+            {% endif %}
+
+            {% if search_error %}
+                <p class="form-error" role="alert">{{ search_error|trans }}</p>
+                <div>{{ include('admin/components/_button.html.twig', {label: 'invoice.transfer.back'|trans({}, 'billing'), variant: 'ghost', href: path('admin_billing_invoices_show', {id: invoice.id})}, with_context = false) }}</div>
+            {% else %}
+                {% form_theme form 'admin/form/theme.html.twig' %}
+                {{ form_start(form, {attr: {class: 'form', novalidate: 'novalidate', id: 'transfer-form'}}) }}
+                    {{ form_errors(form) }}
+                    {% if form.customer is defined %}{{ form_row(form.customer) }}{% endif %}
+                    <p class="form-hint">{{ 'invoice.transfer.overwrites'|trans({}, 'billing') }}</p>
+                    <div class="card__actions">
+                        {{ include('admin/components/_button.html.twig', {label: 'invoice.transfer.submit'|trans({}, 'billing'), variant: 'primary', type: 'submit'}, with_context = false) }}
+                        {{ include('admin/components/_button.html.twig', {label: 'invoice.transfer.back'|trans({}, 'billing'), variant: 'ghost', href: path('admin_billing_invoices_show', {id: invoice.id})}, with_context = false) }}
+                    </div>
+                {{ form_end(form) }}
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}
+
+{% block aside %}
+    {% embed 'admin/components/_card.html.twig' with {title: 'invoice.record.customer'|trans({}, 'billing'), id: 'transfer-address', customer: invoice.customer} only %}
+        {% block body %}{{ include('admin/billing/invoice/_customer.html.twig', {customer: customer}, with_context = false) }}{% endblock %}
+    {% endembed %}
+    {% embed 'admin/components/_card.html.twig' with {title: 'invoice.record.totals.title'|trans({}, 'billing'), id: 'transfer-totals', totals: invoice.totals} only %}
+        {% block body %}{{ include('admin/billing/invoice/_totals.html.twig', {totals: totals}, with_context = false) }}{% endblock %}
+    {% endembed %}
+{% endblock %}

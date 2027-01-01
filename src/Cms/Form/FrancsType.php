@@ -13,7 +13,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * A whole-franc amount of the #70 cards (plan P5): an `IntegerType` without grouping, shown by the admin theme's
- * `money_widget` with the CHF addon (block prefix `money`). The data class converts to Rappen. Not `Crm\Form\ChfTextType`:
+ * `money_widget` with the CHF addon (block prefix `money`). The data class converts to Rappen. Not `Admin\Form\ChfTextType`:
  * Cms may not use Crm, and these amounts have no centimes.
  *
  * Digits only: `IntegerType` without grouping reads in `en` and would take `150,50` or `1,500` for some integer, and
