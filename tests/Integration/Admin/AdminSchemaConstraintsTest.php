@@ -122,6 +122,40 @@ final class AdminSchemaConstraintsTest extends KernelTestCase
         $this->manager('Anna@example.ch');
     }
 
+    /**
+     * @return iterable<string, array{string, array<string, string|null>}>
+     */
+    public static function invalidNotifications(): iterable
+    {
+        yield 'blank text' => ['chk_admin_notifications_text', ['text' => '   ']];
+        yield 'another site' => ['chk_admin_notifications_path', ['path' => 'https://example.ch']];
+        yield 'a path that only starts alike' => ['chk_admin_notifications_path', ['path' => '/administration']];
+        yield 'the manager area' => ['chk_admin_notifications_path', ['path' => '/konto']];
+    }
+
+    /**
+     * @param array<string, string|null> $override
+     */
+    #[DataProvider('invalidNotifications')]
+    public function test_a_notification_row_is_refused(string $constraint, array $override): void
+    {
+        $id = $this->user();
+
+        $this->expectViolationOf($constraint);
+
+        $this->notification($override + ['user_id' => $id]);
+    }
+
+    public function test_deleting_a_user_deletes_the_notifications(): void
+    {
+        $id = $this->user();
+        $this->notification(['user_id' => $id]);
+
+        $this->connection->delete('admin_users', ['id' => $id]);
+
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT count(*) FROM admin_notifications WHERE user_id = :user', ['user' => $id]));
+    }
+
     private function expectViolationOf(string $constraint): void
     {
         $this->expectException(DriverException::class);
@@ -172,6 +206,18 @@ final class AdminSchemaConstraintsTest extends KernelTestCase
             'subject_type' => 'probe',
             'subject_id' => 'x',
             'changes' => '{}',
+        ]);
+    }
+
+    /**
+     * @param array<string, string|null> $override
+     */
+    private function notification(array $override): void
+    {
+        $this->connection->insert('admin_notifications', $override + [
+            'id' => EntityId::generate(),
+            'text' => 'Anna hat bestätigt.',
+            'path' => '/admin',
         ]);
     }
 }
