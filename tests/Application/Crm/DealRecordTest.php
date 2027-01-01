@@ -6,9 +6,11 @@ namespace App\Tests\Application\Crm;
 
 use App\Admin\ValueObject\AdminRole;
 use App\Crm\Command\MoveDealStage;
+use App\Crm\Command\WinDeal;
 use App\Crm\Entity\Contact;
 use App\Crm\Entity\Deal;
 use App\Crm\ValueObject\LostReason;
+use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
 use App\Factory\ContactFactory;
 use App\Factory\DealFactory;
@@ -20,6 +22,7 @@ use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -29,6 +32,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class DealRecordTest extends WebTestCase
 {
     use AdminSession;
+    use ClockSensitiveTrait;
     use CountsQueries;
     use Factories;
 
@@ -214,14 +218,97 @@ final class DealRecordTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#deal_stage_lostReason option[selected]:not([value=""])'));
     }
 
-    public function test_a_click_on_gewonnen_wins_the_deal(): void
+    public function test_gewonnen_asks_for_package_and_price_and_writes_the_invoice_task(): void
+    {
+        self::mockTime('2026-12-01 09:30:00 UTC');
+        $this->logInAs(AdminRole::Editor);
+        $admin = AdminUserFactory::createOne(['role' => AdminRole::Admin]);
+        $venue = VenueFactory::new()->withoutLocation(null)->package(Package::Free)->create();
+        $deal = DealFactory::new()->inStage('offer')->create(['company' => CompanyFactory::new()->withVenue($venue)->create(), 'venue' => $venue, 'package' => Package::Standard, 'amountRappen' => 90000]);
+
+        $crawler = $this->client->request('GET', $this->url($deal));
+
+        $button = $crawler->filter('.deal-phases__close button')->first();
+        self::assertSame(['Gewonnen', 'button', 'deal-win'], [$button->text(), $button->attr('type'), $button->attr('commandfor')]);
+        self::assertCount(0, $crawler->filter('button[value="won"]'));
+        self::assertCount(1, $crawler->filter('dialog#deal-win:not([data-dialog-open])'));
+        self::assertSame(['standard', '900'], [$crawler->filter('#deal_win_package option[selected]')->attr('value'), $crawler->filter('#deal_win_amount')->attr('value')]);
+
+        $this->submitWin($crawler, 'premium', "2'400");
+
+        self::assertResponseRedirects($this->url($deal), 303);
+        self::assertSame(
+            ['stage_code' => 'won', 'package' => 'premium', 'amount_rappen' => 240000],
+            $this->connection()->fetchAssociative('SELECT stage_code, package, amount_rappen FROM crm_deals WHERE id = ?', [$deal->id()]),
+        );
+        self::assertSame(
+            [['kind' => 'invoice', 'due_on' => '2026-12-01', 'assignee_id' => $admin->id(), 'done_at' => null]],
+            $this->connection()->fetchAllAssociative('SELECT kind, due_on, assignee_id, done_at FROM crm_tasks WHERE deal_id = ?', [$deal->id()]),
+        );
+        self::assertSame('free', $this->connection()->fetchOne('SELECT package FROM venues WHERE id = ?', [$venue->id()]));
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('.toast', 'Phase gespeichert.');
+        self::assertCount(0, $crawler->filter('dialog#deal-win'));
+    }
+
+    public function test_a_win_without_package_and_price_comes_back_open(): void
     {
         $this->logInAs(AdminRole::Editor);
         $deal = DealFactory::createOne();
 
-        $this->clickPhase($deal, 'won');
+        $this->submitWin($this->client->request('GET', $this->url($deal)), '', '');
 
-        self::assertSame('won', $this->stageOf($deal));
+        self::assertResponseStatusCodeSame(422);
+        $dialog = $this->client->getCrawler()->filter('dialog#deal-win[data-dialog-open]');
+        self::assertCount(1, $dialog);
+        self::assertCount(2, $dialog->filter('.field__error'));
+        self::assertSame(['true', 'true'], [$dialog->filter('#deal_win_package')->attr('aria-invalid'), $dialog->filter('#deal_win_amount')->attr('aria-invalid')]);
+        self::assertSame('new', $this->stageOf($deal));
+        self::assertSame(0, $this->taskCount());
+    }
+
+    public function test_a_win_from_an_outdated_page_is_refused(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $deal = DealFactory::createOne();
+        $crawler = $this->client->request('GET', $this->url($deal));
+        $this->clickPhase($deal, 'offer');
+        $this->client->followRedirect();
+
+        $this->submitWin($crawler, 'premium', '2400');
+
+        self::assertResponseRedirects($this->url($deal), 303);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.toast', 'Dieser Deal wurde inzwischen verschoben.');
+        self::assertSame('offer', $this->stageOf($deal));
+        self::assertSame(0, $this->taskCount());
+    }
+
+    public function test_winning_a_won_deal_again_does_nothing(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $deal = DealFactory::createOne();
+        $crawler = $this->client->request('GET', $this->url($deal));
+        $this->connection()->executeStatement("UPDATE crm_deals SET stage_code = 'won', closed_at = CURRENT_TIMESTAMP WHERE id = ?", [$deal->id()]);
+
+        $this->submitWin($crawler, 'premium', '2400');
+
+        self::assertResponseRedirects($this->url($deal), 303);
+        self::assertSame(0, $this->auditRows(WinDeal::class));
+        self::assertSame(0, $this->taskCount());
+    }
+
+    public function test_a_mitarbeiter_sees_the_deals_price_and_no_sum(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $company = CompanyFactory::createOne();
+        $deal = DealFactory::createOne(['company' => $company, 'amountRappen' => 120000]);
+        DealFactory::createOne(['company' => $company, 'amountRappen' => 230000]);
+
+        $crawler = $this->client->request('GET', $this->url($deal));
+
+        self::assertSame("1'200", $crawler->filter('dialog#deal-win #deal_win_amount')->attr('value'));
+        self::assertDoesNotMatchRegularExpression("/3(?:'|’|&#039;|\\\\u0027)?500/u", (string) $this->client->getResponse()->getContent());
     }
 
     #[TestWith(['won', 'Gewonnen am 01.10.2026', 'Verloren'])]
@@ -350,6 +437,16 @@ final class DealRecordTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', $this->url($deal));
         $this->client->submit($crawler->filter('.deal-phases button[value="'.$code.'"]')->form());
+    }
+
+    private function submitWin(Crawler $page, string $package, string $amount): void
+    {
+        $this->client->submit($page->filter('form#deal-win-form')->form(['deal_win[package]' => $package, 'deal_win[amount]' => $amount]));
+    }
+
+    private function taskCount(): int
+    {
+        return (int) $this->connection()->fetchOne('SELECT count(*) FROM crm_tasks');
     }
 
     private function lose(Deal $deal, string $reason = ''): void

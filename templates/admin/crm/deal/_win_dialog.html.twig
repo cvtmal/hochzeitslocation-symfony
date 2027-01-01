@@ -1,0 +1,25 @@
+{#
+    The dialog «Gewonnen» (S39): `form` (the view of DealWinType). Include with `with_context = false`. Its button carries
+    `commandfor="deal-win" command="show-modal"`. The board's twin is `DealBoardIsland.vue`.
+#}
+{% form_theme form 'admin/form/theme.html.twig' %}
+{% embed 'admin/components/_modal.html.twig' with {
+    id: 'deal-win',
+    title: 'deal.win.title'|trans({}, 'crm'),
+    close_label: 'deal.win.close'|trans({}, 'crm'),
+    open: form.vars.submitted,
+    win_form: form,
+} only %}
+    {% block body %}
+        {{ form_start(win_form, {attr: {id: 'deal-win-form', class: 'form', novalidate: 'novalidate'}}) }}
+            {{ form_errors(win_form) }}
+            <p>{{ 'deal.win.text'|trans({}, 'crm') }}</p>
+            {{ form_row(win_form.package) }}
+            {{ form_row(win_form.amount) }}
+        {{ form_end(win_form) }}
+    {% endblock %}
+    {% block footer %}
+        <form method="dialog"><button class="btn">{{ 'deal.win.cancel'|trans({}, 'crm') }}</button></form>
+        {{ include('admin/components/_button.html.twig', {label: 'deal.win.confirm'|trans({}, 'crm'), variant: 'primary', type: 'submit', attributes: {form: 'deal-win-form'}}, with_context = false) }}
+    {% endblock %}
+{% endembed %}

@@ -1,7 +1,8 @@
 {#
     The phase bar of a deal (#116): `deal` (DealRecord), `phases` (list of DealStageView), `stage_form` (the view of
-    DealStageType). One form, one click, one move; a click on the present phase changes nothing. The hidden inputs are
-    written by hand, without ids, because `_lost_dialog` renders the same form view.
+    DealStageType). One form, one click, one move; a click on the present phase changes nothing. Both closed phases open a
+    dialog instead: `_lost_dialog`, which renders the same form view (so the hidden inputs here are written by hand,
+    without ids), and `_win_dialog`, which has its own form.
 #}
 {% set current = phases|filter(phase => phase.code == deal.stage)|first %}
 {% set name = stage_form.stage.vars.full_name %}
@@ -21,8 +22,8 @@
             {{ include('admin/components/_button.html.twig', {
                 label: ('deal.stage.' ~ phase.code)|trans({}, 'crm'),
                 size: 'sm',
-                type: phase.isLost ? 'button' : 'submit',
-                attributes: phase.isLost ? {commandfor: 'deal-lost', command: 'show-modal'} : {name: name, value: phase.code},
+                type: 'button',
+                attributes: {commandfor: phase.isLost ? 'deal-lost' : 'deal-win', command: 'show-modal'},
             }, with_context = false) }}
         {% endfor %}
     </div>
