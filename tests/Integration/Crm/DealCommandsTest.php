@@ -18,7 +18,6 @@ use App\Crm\Entity\Deal;
 use App\Crm\Exception\CompanyHasDeals;
 use App\Crm\Exception\CompanyHasNoVenue;
 use App\Crm\Exception\CompanyNotFound;
-use App\Crm\Exception\ContractEndsBeforeStart;
 use App\Crm\Exception\DealNeedsWinning;
 use App\Crm\Exception\DealNotFound;
 use App\Crm\Exception\InvalidPropertyValue;
@@ -105,18 +104,6 @@ final class DealCommandsTest extends KernelTestCase
         self::assertSame(0, $this->rows('SELECT count(*) FROM crm_deals WHERE company_id = ?', $company->id()));
     }
 
-    public function test_a_contract_cannot_end_before_it_starts(): void
-    {
-        $deal = DealFactory::createOne(['contractStartOn' => new \DateTimeImmutable('2027-01-02'), 'contractEndOn' => new \DateTimeImmutable('2027-12-31')]);
-        $this->failure(new ChangeDealProperty($deal->id(), DealProperty::ContractEnd, '2027-01-01', '2027-12-31'), ContractEndsBeforeStart::class);
-        $this->em->clear();
-        $this->failure(new ChangeDealProperty($deal->id(), DealProperty::ContractStart, '2028-01-01', '2027-01-02'), ContractEndsBeforeStart::class);
-        $this->em->clear();
-
-        self::assertSame('2027-12-31', $this->connection->fetchOne('SELECT contract_end_on FROM crm_deals WHERE id = ?', [$deal->id()]));
-        self::assertSame('2028-01-01', $this->dispatch(new ChangeDealProperty($deal->id(), DealProperty::ContractEnd, '2028-01-01', '2027-12-31')));
-    }
-
     /**
      * @return iterable<string, array{DealProperty, string, string, string}>
      */
@@ -125,7 +112,6 @@ final class DealCommandsTest extends KernelTestCase
         yield 'name' => [DealProperty::Name, '  Top Premium ', 'Top Premium', 'name'];
         yield 'package' => [DealProperty::Package, 'standard', 'standard', 'package'];
         yield 'amount as typed' => [DealProperty::Amount, "1'234.50", '123450', 'amount_rappen'];
-        yield 'contract start' => [DealProperty::ContractStart, '2027-01-01', '2027-01-01', 'contract_start_on'];
         yield 'expected close' => [DealProperty::ExpectedClose, '2026-12-24', '2026-12-24', 'expected_close_on'];
     }
 
@@ -167,7 +153,7 @@ final class DealCommandsTest extends KernelTestCase
         yield 'three decimals' => [DealProperty::Amount, '12.345'];
         yield 'a negative amount' => [DealProperty::Amount, '-1'];
         yield 'above the limit' => [DealProperty::Amount, '100000000'];
-        yield 'no date' => [DealProperty::ContractEnd, 'morgen'];
+        yield 'no date' => [DealProperty::ExpectedClose, 'morgen'];
         yield 'the 31st of a short month' => [DealProperty::ExpectedClose, '2027-02-31'];
         yield 'unknown package' => [DealProperty::Package, 'gold'];
         yield 'unknown owner' => [DealProperty::Owner, '019a0000-0000-7000-8000-00000000c999'];

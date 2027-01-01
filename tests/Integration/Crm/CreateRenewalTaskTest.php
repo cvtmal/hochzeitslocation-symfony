@@ -6,13 +6,12 @@ namespace App\Tests\Integration\Crm;
 
 use App\Admin\Entity\AdminUser;
 use App\Admin\ValueObject\AdminRole;
-use App\Crm\Command\ChangeDealProperty;
+use App\Crm\Command\ChangeContractTerm;
 use App\Crm\Command\CreateRenewalTask;
 use App\Crm\Command\MoveDealStage;
 use App\Crm\Entity\Deal;
 use App\Crm\Entity\Task;
 use App\Crm\Exception\NoTaskAssignee;
-use App\Crm\ValueObject\DealProperty;
 use App\Crm\ValueObject\LostReason;
 use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
@@ -193,7 +192,7 @@ final class CreateRenewalTaskTest extends KernelTestCase
         $deal = $this->ending('2026-12-31');
         $task = $this->renewalTask($deal);
 
-        self::assertSame($end, $this->dispatch(new ChangeDealProperty($deal->id(), DealProperty::ContractEnd, $end, '2026-12-31')));
+        $this->dispatch(new ChangeContractTerm($deal->id(), null, new \DateTimeImmutable($end), null, new \DateTimeImmutable('2026-12-31')));
 
         self::assertSame(['due_on' => $due, 'done_at' => null, 'updated_at' => '2026-11-01 10:00'], $this->state($task));
     }
@@ -204,7 +203,7 @@ final class CreateRenewalTaskTest extends KernelTestCase
         $deal = $this->ending('2026-12-31');
         $task = $this->renewalTask($deal);
 
-        $this->dispatch(new ChangeDealProperty($deal->id(), DealProperty::ContractEnd, null, '2026-12-31'));
+        $this->dispatch(new ChangeContractTerm($deal->id(), null, null, null, new \DateTimeImmutable('2026-12-31')));
 
         self::assertSame(['due_on' => '2026-12-01', 'done_at' => '2026-11-01 10:00', 'updated_at' => '2026-11-01 10:00'], $this->state($task));
     }
@@ -215,8 +214,8 @@ final class CreateRenewalTaskTest extends KernelTestCase
     public static function changesATaskFollows(): iterable
     {
         yield 'leaves won' => [static fn (Deal $deal, string $actor): object => new MoveDealStage($deal->id(), 'offer', 'won', $actor)];
-        yield 'new end' => [static fn (Deal $deal, string $actor): object => new ChangeDealProperty($deal->id(), DealProperty::ContractEnd, '2027-03-31', '2026-12-31')];
-        yield 'no end' => [static fn (Deal $deal, string $actor): object => new ChangeDealProperty($deal->id(), DealProperty::ContractEnd, null, '2026-12-31')];
+        yield 'new end' => [static fn (Deal $deal, string $actor): object => new ChangeContractTerm($deal->id(), null, new \DateTimeImmutable('2027-03-31'), null, new \DateTimeImmutable('2026-12-31'))];
+        yield 'no end' => [static fn (Deal $deal, string $actor): object => new ChangeContractTerm($deal->id(), null, null, null, new \DateTimeImmutable('2026-12-31'))];
     }
 
     /**
@@ -262,8 +261,8 @@ final class CreateRenewalTaskTest extends KernelTestCase
         $onOpen = $this->renewalTask($open);
         $before = [$this->state($onWon), $this->state($onOpen)];
 
-        $this->dispatch(new ChangeDealProperty($won->id(), DealProperty::ContractStart, '2026-01-01', null));
-        $this->dispatch(new ChangeDealProperty($open->id(), DealProperty::ContractEnd, '2027-03-31', '2026-12-31'));
+        $this->dispatch(new ChangeContractTerm($won->id(), new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-12-31'), null, new \DateTimeImmutable('2026-12-31')));
+        $this->dispatch(new ChangeContractTerm($open->id(), null, new \DateTimeImmutable('2027-03-31'), null, new \DateTimeImmutable('2026-12-31')));
 
         self::assertSame($before, [$this->state($onWon), $this->state($onOpen)]);
     }

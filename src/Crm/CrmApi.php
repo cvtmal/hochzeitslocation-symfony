@@ -12,7 +12,6 @@ use App\Crm\Exception\CompanyNotFound;
 use App\Crm\Exception\CompanyStageDerived;
 use App\Crm\Exception\ContactNotFound;
 use App\Crm\Exception\ContactOfAnotherCompany;
-use App\Crm\Exception\ContractEndsBeforeStart;
 use App\Crm\Exception\DealNeedsWinning;
 use App\Crm\Exception\DealNotFound;
 use App\Crm\Exception\InvalidPropertyValue;
@@ -324,7 +323,6 @@ final class CrmApi
                 $exception instanceof CompanyStageDerived => $this->error('value', 'api.stage_derived', Response::HTTP_UNPROCESSABLE_ENTITY),
                 $exception instanceof InvalidPropertyValue => $this->error('value', $exception->isRequired() ? 'api.required' : 'api.unknown_choice', Response::HTTP_UNPROCESSABLE_ENTITY),
                 $exception instanceof PackageNotForSale => $this->error('value', 'api.unknown_choice', Response::HTTP_UNPROCESSABLE_ENTITY),
-                $exception instanceof ContractEndsBeforeStart => $this->error('value', 'api.contract_ends_before_start', Response::HTTP_UNPROCESSABLE_ENTITY),
                 $exception instanceof VenueNotLinked => $this->error('value', 'api.venue_not_linked', Response::HTTP_UNPROCESSABLE_ENTITY),
                 $exception instanceof ContactOfAnotherCompany => $this->error('value', 'api.contact_of_another_company', Response::HTTP_UNPROCESSABLE_ENTITY),
                 $exception instanceof UnknownDealStage, $exception instanceof DealNeedsWinning => $this->error('stage', 'api.unknown_choice', Response::HTTP_UNPROCESSABLE_ENTITY),

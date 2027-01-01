@@ -159,18 +159,6 @@ class Deal
         $this->touch();
     }
 
-    public function changeContractStart(?\DateTimeImmutable $on): void
-    {
-        $this->contractStartOn = $on;
-        $this->touch();
-    }
-
-    public function changeContractEnd(?\DateTimeImmutable $on): void
-    {
-        $this->contractEndOn = $on;
-        $this->touch();
-    }
-
     public function changeExpectedClose(?\DateTimeImmutable $on): void
     {
         $this->expectedCloseOn = $on;

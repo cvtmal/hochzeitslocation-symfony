@@ -54,7 +54,7 @@ final readonly class RecordFieldsExtension
     }
 
     /**
-     * A deal's stored amount is Rappen and its dates `Y-m-d`, so `DealProperty` gives the text of each, as the API does.
+     * A deal's stored amount is Rappen and its expected close `Y-m-d`, so `DealProperty` gives the text of each, as the API does.
      * A Location's Eintrag can have been released since, and a select has to offer what the deal holds.
      *
      * @param list<OwnerOption> $owners the selectable owners (`OwnerOptionsQuery::selectable()`)
@@ -76,8 +76,6 @@ final readonly class RecordFieldsExtension
             ['draft' => DealProperty::Amount->draft($amount)] + $this->field(DealProperty::Amount, 'amount', $amount, DealProperty::Amount->display($amount)),
             $this->field(DealProperty::Package, 'select', $deal->package?->value, $deal->package?->trans($this->translator), options: $packages),
             $this->field(DealProperty::Venue, 'select', $deal->venue?->id, $deal->venue?->name, options: $venues),
-            $this->dateField(DealProperty::ContractStart, $deal->contractStartOn),
-            $this->dateField(DealProperty::ContractEnd, $deal->contractEndOn),
             $this->dateField(DealProperty::ExpectedClose, $deal->expectedCloseOn),
             $this->field(DealProperty::Owner, 'select', $deal->ownerId, $deal->ownerName, options: self::ownerOptions($owners)),
         ];

@@ -38,7 +38,6 @@ api:
     not_yours: Nur der Verfasser kann diesen Eintrag ändern.
     read_only: Dieser Eintrag lässt sich nicht ändern.
     stage_derived: Der Status dieser Location ergibt sich aus ihren gewonnenen Deals.
-    contract_ends_before_start: Das Vertragsende liegt vor dem Vertragsbeginn.
     venue_not_linked: Dieser Eintrag gehört nicht zu dieser Location.
     contact_of_another_company: Dieser Kontakt gehört zu einer anderen Location.
     lost_reason_required: Bitte einen Grund für den Verlust wählen.

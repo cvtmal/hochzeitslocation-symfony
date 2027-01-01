@@ -25,8 +25,6 @@ final readonly class DealRecord
         public ?CompanyRecordVenue $venue,
         public ?Package $package,
         public ?int $amountRappen,
-        public ?string $contractStartOn,
-        public ?string $contractEndOn,
         public ?string $expectedCloseOn,
         public string $stage,
         public ?string $ownerId,

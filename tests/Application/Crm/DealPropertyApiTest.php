@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Application\Crm;
 
 use App\Admin\ValueObject\AdminRole;
-use App\Crm\ValueObject\CompanyStage;
 use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
@@ -125,7 +124,7 @@ final class DealPropertyApiTest extends WebTestCase
         yield 'negative' => ['amount', '-5'];
         yield 'words' => ['amount', 'viel'];
         yield 'no such day' => ['expected_close', '2027-02-30'];
-        yield 'not a date' => ['contract_start', '1.3.2027'];
+        yield 'not a date' => ['expected_close', '1.3.2027'];
         yield 'no such package' => ['package', 'gold'];
         yield 'gratis is no sale' => ['package', 'free'];
         yield 'no id' => ['owner', 'andrea'];
@@ -156,17 +155,6 @@ final class DealPropertyApiTest extends WebTestCase
         self::assertSame(['value'], array_keys($this->errors()));
     }
 
-    public function test_a_contract_ending_before_its_start_is_a_422(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-        $deal = DealFactory::createOne(['contractStartOn' => new \DateTimeImmutable('2027-01-01')]);
-
-        $this->patch($deal->id(), ['field' => 'contract_end', 'value' => '2026-12-31', 'expected' => null]);
-
-        self::assertResponseStatusCodeSame(422);
-        self::assertSame(['value' => ['Das Vertragsende liegt vor dem Vertragsbeginn.']], $this->errors());
-    }
-
     public function test_a_venue_of_another_company_is_a_422(): void
     {
         $this->logInAs(AdminRole::Editor);
@@ -179,24 +167,15 @@ final class DealPropertyApiTest extends WebTestCase
         self::assertSame(['value' => ['Dieser Eintrag gehört nicht zu dieser Location.']], $this->errors());
     }
 
-    public function test_the_end_of_a_won_contract_moves_the_company_stage(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-        $company = CompanyFactory::new()->inStage(CompanyStage::Customer)->create();
-        $deal = DealFactory::new()->inStage('won')->create(['company' => $company, 'contractEndOn' => new \DateTimeImmutable('2099-12-31')]);
-
-        $this->patch($deal->id(), ['field' => 'contract_end', 'value' => '2000-01-01', 'expected' => '2099-12-31']);
-
-        self::assertResponseIsSuccessful();
-        self::assertSame('former_customer', $this->connection->fetchOne('SELECT stage FROM crm_companies WHERE id = ?', [$company->id()]));
-    }
-
-    public function test_the_stage_and_the_company_are_no_fields(): void
+    /**
+     * The term changes only through its own two dialogs (S39).
+     */
+    public function test_the_stage_the_company_and_the_term_are_no_fields(): void
     {
         $this->logInAs(AdminRole::Editor);
         $deal = DealFactory::createOne();
 
-        foreach (['stage', 'company'] as $field) {
+        foreach (['stage', 'company', 'contract_start', 'contract_end'] as $field) {
             $this->patch($deal->id(), ['field' => $field, 'value' => 'won', 'expected' => 'new']);
             self::assertResponseStatusCodeSame(422);
             self::assertSame(['field'], array_keys($this->errors()));
