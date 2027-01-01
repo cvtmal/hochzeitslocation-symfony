@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Crm\ReadModel;
 
-use App\Crm\ValueObject\LostReason;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenuePlace;
@@ -19,13 +18,13 @@ final class DealRecordQuery
 {
     private const string SQL = <<<'SQL'
         SELECT d.id, d.name, d.company_id, d.package, d.amount_rappen, d.contract_start_on, d.contract_end_on,
-               d.expected_close_on, d.stage_code, d.owner_id, d.lost_reason, d.closed_at, d.created_at,
+               d.expected_close_on, d.stage_code, d.owner_id, d.closed_at, d.created_at,
                c.name AS company_name, u.display_name AS owner_name,
                d.venue_id, v.number AS venue_number, v.name AS venue_name, v.package AS venue_package, v.award AS venue_award,
                tw.name AS venue_town, v.canton_code AS venue_canton,
                COALESCE((
                    SELECT json_agg(json_build_object('id', p.id, 'first_name', p.first_name, 'last_name', p.last_name,
-                                                     'position', p.position)
+                                                     'position', p.position, 'email', p.email, 'phone', p.phone)
                                    ORDER BY lower(p.last_name), lower(coalesce(p.first_name, '')), p.id)
                    FROM crm_contacts p
                    WHERE p.company_id = d.company_id
@@ -83,7 +82,6 @@ final class DealRecordQuery
             (string) $row['stage_code'],
             self::text($row['owner_id']),
             self::text($row['owner_name']),
-            null === $row['lost_reason'] ? null : LostReason::from((string) $row['lost_reason']),
             null === $row['closed_at'] ? null : new \DateTimeImmutable((string) $row['closed_at']),
             new \DateTimeImmutable((string) $row['created_at']),
             array_map(static fn (array $contact): CompanyRecordContact => new CompanyRecordContact(
@@ -91,6 +89,8 @@ final class DealRecordQuery
                 self::text($contact['first_name']),
                 (string) $contact['last_name'],
                 self::text($contact['position']),
+                self::text($contact['email']),
+                self::text($contact['phone']),
             ), self::list($row['contacts'])),
             self::options($row['company_venues']),
             (bool) $row['renewable'],

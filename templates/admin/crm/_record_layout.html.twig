@@ -3,6 +3,7 @@
     no page since #55). Contract: extend it and set `record_type` ('company', 'deal'), `record_id`, `record_title`, `list_route`
     and `list_label` (translated). Blocks:
       record_crumb       the breadcrumb's last item, `record_title` by default; spans with `data-crm-follow` keep it current
+      record_bar         a full-width bar above the cards: the deal's phases; empty on a Location
       record_identity    the head of the left card: avatar, h1, link, pill (P15: no page header beside the breadcrumb)
       record_quick_actions  under the head: buttons `[data-composer-tab]` that open a tab of the timeline's composer
       record_properties  the `record-properties` island with its read-only fallback
@@ -50,6 +51,7 @@
 {% endblock %}
 
 {% block main %}
+    {%- block record_bar %}{% endblock %}
     <div class="crm-record">
         <section class="card crm-record__card" aria-labelledby="record-title">
             <div class="crm-record__identity">{% block record_identity %}{% endblock %}</div>

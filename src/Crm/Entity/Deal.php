@@ -185,15 +185,6 @@ class Deal
         $this->updatedAt = $at;
     }
 
-    /**
-     * A lost deal's reason, corrected without leaving the stage: `closedAt` stays the day it was lost.
-     */
-    public function changeLostReason(LostReason $reason): void
-    {
-        $this->lostReason = $reason;
-        $this->touch();
-    }
-
     public function id(): string
     {
         return $this->id;

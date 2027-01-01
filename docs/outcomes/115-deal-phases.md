@@ -8,7 +8,7 @@ The pipeline has five phases: «Neu», «Kontaktiert», «Angebot gesendet», «
 
 - Migration `Version20270101124750`: prints `#115 pre: <phase> = <n>`, stops on a phase it does not know, moves the deals, deletes `negotiation`, sets the positions 1 to 5, adds and fills `crm_deals.stage_entered_at` (`timestamptz`, not null, default now). It has a `down()`. Runbook: `docs/operations.md` § Deal phases (#115).
 - `App\Crm\DealStageMove::move(Deal $deal, DealStage $target, ?LostReason $reason, string $actingUserId, \DateTimeImmutable $at): void`.
-- `Deal::stageEnteredAt()`; set in the constructor (= `createdAt`) and in `moveTo()`, not by `changeLostReason()`.
+- `Deal::stageEnteredAt()`; set in the constructor (= `createdAt`) and in `moveTo()`.
 - `DealStage::CONTACTED`; `ActivityType::CONTACTS` (`call`, `meeting`, `email_logged`).
 - `POST` of a new timeline entry answers 201 `{"entry": …, "stageChanged": bool}` (`TimelineApi::logged()`); always false on a Location. The answers to an edit and to a sent mail are unchanged.
 - The payload of `deal_stage_changed` has `lost_reason` when the deal is lost; otherwise the key is absent. No screen shows it.
@@ -47,6 +47,7 @@ The entry type «Anruf» and the field «Telefon» stay, because they name a thi
 - `DealBoardTest::test_a_mitarbeiter_gets_counts_and_single_amounts_but_no_sum` was not in the plan's list and needed the new number of columns.
 - The Chrome extension could not reach the lane (connection refused, while `curl` on this computer got 200), so a script in headless Chromium checked the pages.
 - The stack stays up for the review, as the CTO asked; the plan said `make down`.
+- After the merge of #116 `DealBoardTest::test_no_screen_offers_the_former_phase` looks for the buttons of the phase bar instead of the options of the phase select.
 
 ## Carried forward
 
@@ -63,3 +64,4 @@ The entry type «Anruf» and the field «Telefon» stay, because they name a thi
 - On a new deal as admin: a note left «Neu» with no reload; a call reloaded the page once and showed «Kontaktiert» with both entries.
 - `make lighthouse` on a deal page: accessibility 100, best practices 100, performance 83 (dev server), SEO 54 (`noindex`).
 - Pending: production's counts per phase, which the CTO reads in the deploy's `#115 pre:` lines.
+- Review: no finding. The migration ran down and up with the real runner on the seeded database, with two deals in `negotiation`: an unknown phase stopped it and nothing changed; without it every deal, activity and task was kept and `offer` grew by the two. After the merge of #116: `make lint`, `DealRecordTest`, `DealCommandsTest` and `DealBoardTest` (87 tests) green.

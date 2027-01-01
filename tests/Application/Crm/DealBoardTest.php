@@ -109,8 +109,8 @@ final class DealBoardTest extends WebTestCase
         self::assertCount(0, $list->filter('option[value="negotiation"]'));
 
         $record = $this->client->request('GET', self::BOARD.'/'.$deal->id());
-        self::assertGreaterThan(0, $record->filter('option[value="offer"]')->count());
-        self::assertCount(0, $record->filter('option[value="negotiation"]'));
+        self::assertCount(1, $record->filter('.deal-phases button[value="offer"]'));
+        self::assertCount(0, $record->filter('[value="negotiation"]'));
         self::assertSame('Verhandlung', $this->props($record, 'timeline')['labels']['stages']['negotiation']);
     }
 
