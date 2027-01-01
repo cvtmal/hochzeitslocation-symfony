@@ -23,6 +23,7 @@ use App\Crm\Exception\StaleProperty;
 use App\Crm\Exception\UnknownDealStage;
 use App\Crm\Exception\VenueNotLinked;
 use App\Crm\Form\ActivityEdit;
+use App\Crm\Form\DealWin;
 use App\Crm\Form\EmailDraftRequest;
 use App\Crm\Form\NewActivity;
 use App\Crm\Form\NewEmail;
@@ -31,11 +32,14 @@ use App\Crm\Form\PropertyConstraints;
 use App\Crm\Form\PropertyEdit;
 use App\Crm\Form\StageMove;
 use App\Crm\ValueObject\ActivityDate;
+use App\Crm\ValueObject\DealProperty;
 use App\Crm\ValueObject\LostReason;
 use App\Crm\ValueObject\PropertyValue;
 use App\Crm\ValueObject\RecordKind;
 use App\Crm\ValueObject\TaskDueDate;
 use App\Shared\Validator\CleanText;
+use App\Shared\ValueObject\Chf;
+use App\Venues\ValueObject\Package;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -263,6 +267,37 @@ final class CrmApi
         \assert(\is_string($stage) && \is_string($expected) && (null === $lostReason || \is_string($lostReason)));
 
         return new StageMove($stage, $expected, null === $lostReason ? null : LostReason::from($lostReason));
+    }
+
+    /**
+     * Reads `{"package", "amount", "expected"}`, the dialog «Gewonnen». The amount is the text as typed.
+     *
+     * @param list<string> $stages the codes of `crm_deal_stages`
+     */
+    public function win(Request $request, array $stages): DealWin|JsonResponse
+    {
+        $payload = self::payload($request);
+        $package = $payload['package'] ?? null;
+        $amount = self::canonicalText($payload, 'amount');
+        $expected = $payload['expected'] ?? null;
+        $packages = array_map(static fn (Package $sold): string => $sold->value, DealProperty::packages());
+
+        $violations = $this->validator->startContext()
+            ->atPath('package')->validate($package, self::choice($packages, 'crm.deal.package'))
+            ->atPath('amount')->validate($amount, new Assert\Sequentially([
+                new Assert\NotNull(message: 'crm.property.required'),
+                ...PropertyConstraints::amount(),
+            ]))
+            ->atPath('expected')->validate($expected, self::choice($stages, 'crm.deal.stage'))
+            ->getViolations();
+
+        if (\count($violations) > 0) {
+            return $this->invalid($violations);
+        }
+
+        \assert(\is_string($package) && \is_string($amount) && \is_string($expected));
+
+        return new DealWin(Package::from($package), Chf::parse($amount), $expected);
     }
 
     public function invalid(ConstraintViolationListInterface $violations): JsonResponse
