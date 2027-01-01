@@ -54,5 +54,6 @@ A venue opens the personal link of its offer (`/angebot/<token>`), fills in what
 - With #126: after confirming over HTTP, the deal's invoice form holds the five answers and the deal's package and price.
 - Open, with an error, and confirmed at 390, 1280 and 1440 px, and by keyboard; the panel at the same widths as admin and as Mitarbeiter. vnu: no errors on the open page, the confirmed page and the deal page.
 - Lighthouse (mobile), two runs each: open 99 and 99, confirmed 99 and 99, `/datenschutz` as control 98, 99 and 99; accessibility and best practices 100. SEO 58 is the `noindex`. Earlier runs of 78 and 83 came from a busy machine.
-- Left to the CI: `DealRecordTest` (10 statements), `WinDealTest`, `DealCommandsTest`, `TimelineTypesPinTest`, `InvoiceFormTest`, `AssetBudgetTest`, `AdminAssetBudgetTest`, `SchemaInSyncTest`, and the rest of the suite.
+- CI of the pull request on d2fb9368: all 11 checks green, the whole suite and the byte budgets among them.
+- Review, on the lane's stack with a fresh seed: four POSTs at the same moment gave one entry, one task, one notification and one mail; an expired, a replaced and a lost offer answered 404 and wrote nothing; a deal already won kept its price and its one «Rechnung stellen». Neither the token nor an answer is in the PHP log (at debug level) or in the audit table. Not looked at: the web server's access log, which normally holds the address of every request.
 - Pending for a human: the public page on a real phone.
