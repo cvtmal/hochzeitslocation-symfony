@@ -34,6 +34,7 @@ final class RenewalsWidgetTest extends WebTestCase
 
         self::assertSame('Verlängerungen', $widget->filter('h2')->text());
         self::assertSame('nächste 60 Tage', $widget->filter('.renewal-widget__window')->text());
+        self::assertSame('/admin/crm/deals/verlaengerungen', $widget->filter('.renewal-widget__window a')->attr('href'));
         self::assertSame('Seehotel Bellerive', $widget->filter('.renewal-widget__company')->text());
         self::assertSame('/admin/crm/deals/'.$deal->id(), $widget->filter('.renewal-widget__company')->attr('href'));
         self::assertSame('Premium · endet 30.11.2026', $widget->filter('.crm-list__detail')->text());

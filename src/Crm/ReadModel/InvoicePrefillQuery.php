@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Crm\ReadModel;
 
+use App\Crm\ValueObject\ContractPeriod;
 use App\Crm\ValueObject\OfferConfirmationField;
 use App\Crm\ValueObject\TaskDueDate;
 use App\Venues\ValueObject\Package;
@@ -45,6 +46,24 @@ final class InvoicePrefillQuery
         ) offer ON true
         SQL;
 
+    /**
+     * While the task "Rechnung für Verlängerung" is open, the invoice is the one of the term the venue was told about
+     * (S41). The newest notice up to the deal's end counts, not only the one of that end: once the contract has rolled,
+     * the deal's end is a year further and the open task still means the notice before.
+     */
+    private const string RENEWAL = <<<'SQL'
+        LEFT JOIN LATERAL (
+            SELECT r.contract_end_on, r.next_amount_rappen
+            FROM crm_renewals r
+            WHERE r.deal_id = d.id AND r.notice_sent_at IS NOT NULL AND r.contract_end_on <= d.contract_end_on
+              AND EXISTS (
+                  SELECT 1 FROM crm_tasks t WHERE t.deal_id = d.id AND t.kind = 'renewal_invoice' AND t.done_at IS NULL
+              )
+            ORDER BY r.contract_end_on DESC
+            LIMIT 1
+        ) renewal ON true
+        SQL;
+
     public function __construct(
         private readonly Connection $connection,
     ) {
@@ -58,7 +77,7 @@ final class InvoicePrefillQuery
         return $this->facts(
             'SELECT '.self::CUSTOMER.',
                     NULL AS deal_id, NULL AS deal_name, NULL AS package, NULL AS amount_rappen,
-                    NULL AS contract_start_on, NULL AS contract_end_on, NULL AS confirmation
+                    NULL AS contract_start_on, NULL AS contract_end_on, NULL AS renewal_end_on, NULL AS confirmation
              FROM crm_companies c '.self::VENUE.'
              WHERE c.id = :id',
             $companyId,
@@ -72,10 +91,10 @@ final class InvoicePrefillQuery
     {
         return $this->facts(
             'SELECT '.self::CUSTOMER.',
-                    d.id AS deal_id, d.name AS deal_name, d.package, d.amount_rappen, d.contract_start_on, d.contract_end_on,
-                    offer.confirmation
+                    d.id AS deal_id, d.name AS deal_name, d.package, COALESCE(renewal.next_amount_rappen, d.amount_rappen) AS amount_rappen,
+                    d.contract_start_on, d.contract_end_on, renewal.contract_end_on AS renewal_end_on, offer.confirmation
              FROM crm_deals d
-             JOIN crm_companies c ON c.id = d.company_id '.self::VENUE.' '.self::OFFER.'
+             JOIN crm_companies c ON c.id = d.company_id '.self::VENUE.' '.self::OFFER.' '.self::RENEWAL.'
              WHERE d.id = :id',
             $dealId,
         );
@@ -91,6 +110,7 @@ final class InvoicePrefillQuery
             return null;
         }
         $answers = null === $row['confirmation'] ? [] : (array) json_decode((string) $row['confirmation'], true, flags: \JSON_THROW_ON_ERROR);
+        [$start, $end] = self::term($row);
 
         return new InvoicePrefillFacts(
             (string) $row['company_id'],
@@ -108,14 +128,36 @@ final class InvoicePrefillQuery
             self::text($row['deal_name']),
             null === $row['package'] ? null : Package::from((string) $row['package']),
             null === $row['amount_rappen'] ? null : (int) $row['amount_rappen'],
-            TaskDueDate::parse($row['contract_start_on']),
-            TaskDueDate::parse($row['contract_end_on']),
+            $start,
+            $end,
             self::text($answers[OfferConfirmationField::InvoiceCompany->value] ?? null),
             self::text($answers[OfferConfirmationField::InvoiceStreet->value] ?? null),
             self::text($answers[OfferConfirmationField::InvoicePostcode->value] ?? null),
             self::text($answers[OfferConfirmationField::InvoiceTown->value] ?? null),
             self::text($answers[OfferConfirmationField::InvoiceEmail->value] ?? null),
         );
+    }
+
+    /**
+     * The deal's own term, or the next one while a renewal waits for its invoice and the contract has not rolled yet. It
+     * has rolled when its term starts on or after the end the notice named; comparing the two ends would take a term that
+     * was corrected after the notice for a rolled one.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array{?\DateTimeImmutable, ?\DateTimeImmutable}
+     */
+    private static function term(array $row): array
+    {
+        $start = TaskDueDate::parse($row['contract_start_on']);
+        $end = TaskDueDate::parse($row['contract_end_on']);
+        $renewalEnd = TaskDueDate::parse($row['renewal_end_on']);
+        if (null === $renewalEnd || null === $end || (null !== $start && $start >= $renewalEnd)) {
+            return [$start, $end];
+        }
+        $next = ContractPeriod::next($start, $end);
+
+        return [$next->start, $next->end];
     }
 
     /**

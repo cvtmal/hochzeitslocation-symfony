@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * N12: the next period runs as long as the old one in calendar terms, so a day count does not drift over a leap year.
  * S39: an activated term ends on the start's day again, months later, clamped to the last day of a shorter month.
+ * S41: a term rolls into one of the same number of months that starts on the old end.
  */
 final class ContractPeriodTest extends TestCase
 {
@@ -76,5 +77,48 @@ final class ContractPeriodTest extends TestCase
         $this->expectException(InvalidContractLength::class);
 
         ContractPeriod::ofMonths(new \DateTimeImmutable('2027-01-01'), $months);
+    }
+
+    /**
+     * @return iterable<string, array{?string, string, int, string}>
+     */
+    public static function rolls(): iterable
+    {
+        yield 'an older term that ends on the last day' => ['2026-01-01', '2026-12-31', 12, '2027-12-31'];
+        yield 'an activated year' => ['2026-01-01', '2027-01-01', 12, '2028-01-01'];
+        yield 'thirteen months (DM-6)' => ['2027-01-01', '2028-02-01', 13, '2029-03-01'];
+        yield 'no start' => [null, '2027-02-15', 12, '2028-02-15'];
+        yield 'a clamped month' => ['2027-01-31', '2027-02-28', 1, '2027-03-28'];
+        yield 'a clamped half-year' => ['2026-08-31', '2027-02-28', 6, '2027-08-28'];
+        yield 'one day' => ['2027-01-15', '2027-01-15', 1, '2027-02-15'];
+        yield 'longer than an activation allows' => ['2020-03-01', '2026-03-01', 72, '2032-03-01'];
+    }
+
+    #[DataProvider('rolls')]
+    public function test_the_term_a_contract_rolls_into(?string $start, string $end, int $months, string $nextEnd): void
+    {
+        $startOn = null === $start ? null : new \DateTimeImmutable($start);
+        $endOn = new \DateTimeImmutable($end);
+
+        self::assertSame($months, ContractPeriod::lengthInMonths($startOn, $endOn));
+        $next = ContractPeriod::next($startOn, $endOn);
+        self::assertSame([$end, $nextEnd], [$next->start->format('Y-m-d'), $next->end->format('Y-m-d')]);
+    }
+
+    public function test_the_length_of_an_activated_term_is_read_back(): void
+    {
+        $wrong = [];
+        for ($day = new \DateTimeImmutable('2027-01-01'); $day->format('Y') < 2028; $day = $day->modify('+1 day')) {
+            if ((int) $day->format('j') < 28) {
+                continue;
+            }
+            for ($months = ContractPeriod::MIN_MONTHS; $months <= ContractPeriod::MAX_MONTHS; ++$months) {
+                if ($months !== ContractPeriod::lengthInMonths($day, ContractPeriod::ofMonths($day, $months)->end)) {
+                    $wrong[] = $day->format('Y-m-d').' + '.$months;
+                }
+            }
+        }
+
+        self::assertSame([], $wrong);
     }
 }

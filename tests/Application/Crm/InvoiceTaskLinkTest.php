@@ -18,7 +18,7 @@ use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The way from the task "Rechnung stellen" to the prefilled invoice form of its deal (S39), for admins only (S33).
+ * The way from the tasks "Rechnung stellen" (S39) and "Rechnung für Verlängerung" (S41) to the prefilled invoice form of their deal, for admins only (S33).
  */
 final class InvoiceTaskLinkTest extends WebTestCase
 {
@@ -74,12 +74,33 @@ final class InvoiceTaskLinkTest extends WebTestCase
     }
 
     /**
+     * @return iterable<string, array{AdminRole, int}>
+     */
+    public static function rolesAtARenewalTask(): iterable
+    {
+        yield 'admin' => [AdminRole::Admin, 1];
+        yield 'mitarbeiter' => [AdminRole::Editor, 0];
+    }
+
+    #[DataProvider('rolesAtARenewalTask')]
+    public function test_an_open_renewal_task_has_the_link_for_an_admin(AdminRole $role, int $links): void
+    {
+        ['user' => $user] = $this->logInAs($role);
+        $deal = $this->dealWithInvoiceTask($user, TaskKind::RenewalInvoice);
+
+        $crawler = $this->open(self::TASKS, $deal);
+
+        self::assertSame([self::TITLE], $crawler->filter('.crm-task__title')->each(static fn (Crawler $title): string => $title->text()));
+        self::assertCount($links, $crawler->filter('.crm-task a[href="'.self::NEW_INVOICE.$deal->id().'"]'));
+    }
+
+    /**
      * @return iterable<string, array{?TaskKind, bool}>
      */
     public static function tasksWithoutTheLink(): iterable
     {
         yield 'done' => [TaskKind::Invoice, true];
-        yield 'renewal invoice' => [TaskKind::RenewalInvoice, false];
+        yield 'renewal invoice, done' => [TaskKind::RenewalInvoice, true];
         yield 'downgrade' => [TaskKind::Downgrade, false];
         yield 'no kind' => [null, false];
     }
@@ -97,10 +118,10 @@ final class InvoiceTaskLinkTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.crm-task a[href*="/admin/rechnungen"]'));
     }
 
-    private function dealWithInvoiceTask(AdminUser $assignee): Deal
+    private function dealWithInvoiceTask(AdminUser $assignee, TaskKind $kind = TaskKind::Invoice): Deal
     {
         $deal = DealFactory::createOne(['package' => Package::Premium, 'amountRappen' => 120_000]);
-        TaskFactory::createOne(['title' => self::TITLE, 'assignee' => $assignee, 'deal' => $deal, 'kind' => TaskKind::Invoice]);
+        TaskFactory::createOne(['title' => self::TITLE, 'assignee' => $assignee, 'deal' => $deal, 'kind' => $kind]);
 
         return $deal;
     }

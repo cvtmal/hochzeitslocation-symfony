@@ -44,4 +44,12 @@ class TaskRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['deal' => $dealId, 'kind' => TaskKind::Invoice]);
     }
+
+    /**
+     * The open task to invoice a deal's next term; `uk_crm_tasks_open_kind` allows one.
+     */
+    public function openRenewalInvoiceOf(string $dealId): ?Task
+    {
+        return $this->findOneBy(['deal' => $dealId, 'kind' => TaskKind::RenewalInvoice, 'doneAt' => null]);
+    }
 }

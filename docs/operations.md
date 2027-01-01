@@ -3578,3 +3578,43 @@ SQL
 | `other_package` above 0 | These deals have a term, so they are not on the list. Where the Eintrag should have the sold package, set it on the CMS card «Paket»; that writes its own task «Rechnung stellen» |
 | `no_invoice_task` at 0 | Every deal that waits has its invoice task |
 | `no_invoice_task` above 0 | These deals were won before #120. Activating writes no task, so an admin writes their invoice from the deal («Aktionen», «Rechnung erstellen») |
+
+## Renewal notice (#127)
+
+#127 adds the page «Verlängerungen» (a link on «Deals») with «Hinweis senden»: an e-mail that tells a
+venue that its term ends, and one task «Rechnung für Verlängerung» for an admin. Nothing is sent by itself. One
+migration, `Version20270101150313`, in one transaction: it stops when a template is already named
+«Hinweis zur Verlängerung», creates `crm_renewals` and writes that template with the code
+`renewal_notice`. No existing row is changed or deleted.
+
+**1. Before the deploy:** nothing. The migration checks the name itself.
+
+**2. What the deploy prints.**
+
+- **All is well:** nothing of its own, and the deploy goes on.
+- **The name is taken:** `#127 precondition failed: a template is already named "Hinweis zur Verlängerung". Nothing was changed. See docs/operations.md "Renewal notice (#127)".`,
+  then `bin/deploy` says `the migration failed, the app is unchanged`. The old code serves on the old
+  schema. Rename the template as an admin under `/admin/crm/vorlagen` and deploy again.
+
+**3. After the deploy.** `/admin/crm/vorlagen` lists «Hinweis zur Verlängerung»; admins can change its
+text, but not delete it. `/admin/crm/deals/verlaengerungen` lists the won deals whose term ends within 60
+days.
+
+**4. Undo.** Going back to the old code needs no undo: revert and deploy (§Going back). The old code runs
+on the new schema, the notices stay stored, and open tasks «Rechnung für Verlängerung» stay on the task
+list without their link to the invoice form. `down()` takes the schema back too, and it **deletes the
+record of every sent notice**, with the price of the next term, and the template with the changes staff made
+to it. A new `up` brings none of them back. The mails stay on the timeline, and the tasks stay. To see what
+would be lost, run this first, in the `psql` of §Offers (#119) step 1:
+
+```sql
+SELECT count(*) AS notices, count(*) FILTER (WHERE contract_end_on >= current_date) AS running FROM crm_renewals WHERE notice_sent_at IS NOT NULL;
+```
+
+Then, in the app directory, before deploying the revert, because the revert takes the migration's file away:
+
+```sh
+/usr/local/php85/bin/php bin/console doctrine:migrations:execute 'DoctrineMigrations\Version20270101150313' --down --no-interaction
+```
+
+Until the revert is live, «Verlängerungen» and «Rechnung erstellen» on a deal fail, because the new code reads the table.

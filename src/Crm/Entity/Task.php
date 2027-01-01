@@ -115,6 +115,12 @@ class Task
         $this->updatedAt = $at;
     }
 
+    public function rename(string $title, \DateTimeImmutable $at): void
+    {
+        $this->title = $title;
+        $this->updatedAt = $at;
+    }
+
     public function moveDueTo(\DateTimeImmutable $dueOn, \DateTimeImmutable $at): void
     {
         $this->dueOn = $dueOn;
