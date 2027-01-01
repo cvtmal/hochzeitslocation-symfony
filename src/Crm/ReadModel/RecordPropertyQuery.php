@@ -50,8 +50,6 @@ final class RecordPropertyQuery
             DealProperty::Venue => 'venue_id',
             DealProperty::Package => 'package',
             DealProperty::Amount => 'amount_rappen',
-            DealProperty::ContractStart => 'contract_start_on',
-            DealProperty::ContractEnd => 'contract_end_on',
             DealProperty::ExpectedClose => 'expected_close_on',
             DealProperty::Owner => 'owner_id',
         };

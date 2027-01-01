@@ -30,7 +30,7 @@ final class CloseMonthTest extends TestCase
     public function test_a_row_shows_an_amount_and_a_day_and_leaves_the_rest_to_its_options(): void
     {
         self::assertSame("CHF 1'250.50", DealProperty::Amount->display('125050'));
-        self::assertSame('31.12.2027', DealProperty::ContractEnd->display('2027-12-31'));
+        self::assertSame('31.12.2027', DealProperty::ExpectedClose->display('2027-12-31'));
         self::assertNull(DealProperty::Owner->display('some-id'));
         self::assertNull(DealProperty::Amount->display(null));
     }

@@ -16,6 +16,7 @@
             ],
         }, with_context = false) }}
         {{ actions|default('') }}
+        {{ include('admin/components/_button.html.twig', {label: 'deal.activation.list.link'|trans({}, 'crm'), href: path('admin_crm_deals_waiting')}, with_context = false) }}
         {{ include('admin/components/_button.html.twig', {label: 'list.deals.new'|trans({}, 'crm'), variant: 'primary', icon: 'plus', attributes: {commandfor: 'deal-start', command: 'show-modal'}}, with_context = false) }}
     </div>
 </div>

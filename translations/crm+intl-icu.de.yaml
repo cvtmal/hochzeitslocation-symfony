@@ -38,7 +38,6 @@ api:
     not_yours: Nur der Verfasser kann diesen Eintrag ändern.
     read_only: Dieser Eintrag lässt sich nicht ändern.
     stage_derived: Der Status dieser Location ergibt sich aus ihren gewonnenen Deals.
-    contract_ends_before_start: Das Vertragsende liegt vor dem Vertragsbeginn.
     venue_not_linked: Dieser Eintrag gehört nicht zu dieser Location.
     contact_of_another_company: Dieser Kontakt gehört zu einer anderen Location.
     lost_reason_required: Bitte einen Grund für den Verlust wählen.
@@ -304,17 +303,48 @@ deal:
         session_gone: Sitzung abgelaufen. Bitte die Seite neu laden.
         forbidden: Sitzung abgelaufen. Bitte die Seite neu laden.
         error: Verschieben nicht möglich. Bitte erneut versuchen.
-    package:
-        action: Paket anwenden
-        title: Paket auf Eintrag anwenden
-        text: '«{venue}» hat heute das Paket {current}. Der Deal verkauft {offered}.'
-        confirm: Paket anwenden
-        cancel: Nicht jetzt
-        close: Schliessen
+    activation:
+        title: Aktivierung
+        waiting: Gewonnen, noch nicht aktiviert
+        sold: 'Verkauft: {package}'
+        current: 'Auf dem Eintrag «{venue}»: {package}{granted, select, yes { (nicht bezahlt)} other {}}'
+        activate:
+            title: Paket aktivieren
+            text: '«{venue}» hat heute das Paket {current}{granted, select, yes { (nicht bezahlt)} other {}}. Mit dem Aktivieren gilt {sold}, und die Laufzeit beginnt.'
+            start: Beginn
+            months: Dauer in Monaten
+            end: Endet am
+            confirm: Paket aktivieren
+            cancel: Abbrechen
+            close: Schliessen
+        term:
+            title: Laufzeit ändern
+            start: Beginn
+            end: Ende
+            confirm: Speichern
+            cancel: Abbrechen
+            close: Schliessen
+            span: '{dates, select, both {Laufzeit {start} bis {end}} start {Laufzeit ab {start}} end {Laufzeit bis {end}} other {Noch keine Laufzeit}}'
+            ends_before_start: Das Ende liegt vor dem Beginn.
         flash:
-            applied: Das Paket gilt jetzt auf dem Eintrag.
+            activated: Das Paket ist aktiviert. Die Laufzeit steht beim Deal.
             stale: Das Paket dieses Eintrags wurde inzwischen geändert. Bitte noch einmal prüfen.
-            gone: Für diesen Deal gibt es kein Paket mehr anzuwenden.
+            gone: Dieser Deal wartet nicht mehr auf die Aktivierung.
+            term_saved: Die Laufzeit ist gespeichert.
+            term_stale: Die Laufzeit wurde inzwischen geändert. Bitte noch einmal prüfen.
+        list:
+            title: Gewonnen, noch nicht aktiviert
+            link: Noch nicht aktiviert
+            empty: Kein gewonnener Deal wartet auf die Aktivierung.
+            table_label: Gewonnene Deals ohne Aktivierung
+            actions: Aktion
+            action_for: 'Paket aktivieren für {location}'
+            granted: nicht bezahlt
+            column:
+                location: Location
+                sold: Verkauft
+                current: Auf dem Eintrag
+                won_on: Gewonnen am
     renew:
         action: Verlängern
         title: Deal verlängern

@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Crm;
 
+use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
  * Helpers for the CRM command tests: dispatch on command.bus, the handler's exception, the audit
- * rows of a subject. Needs `$this->connection` and `$this->em` (RollsBackDatabase).
+ * rows of a subject, the order of the row locks. Needs `$this->connection` and `$this->em` (RollsBackDatabase).
  */
 trait DispatchesCrmCommands
 {
@@ -62,6 +63,29 @@ trait DispatchesCrmCommands
             /* @var array<string, mixed> $changes */
             return ['command' => (string) $row['command'], 'changes' => $changes];
         }, $rows);
+    }
+
+    /**
+     * The tables of the command's `FOR UPDATE` statements, company, deal and venue only, in the order they ran.
+     *
+     * @return list<string>
+     */
+    private function lockOrder(object $command): array
+    {
+        $holder = self::getContainer()->get('doctrine.debug_data_holder');
+        self::assertInstanceOf(BacktraceDebugDataHolder::class, $holder);
+        $holder->reset();
+
+        $this->dispatch($command);
+
+        $tables = [];
+        foreach ($holder->getData()['default'] ?? [] as $query) {
+            if (str_contains((string) $query['sql'], 'FOR UPDATE') && 1 === preg_match('/FROM (crm_companies|crm_deals|venues)\b/', (string) $query['sql'], $match)) {
+                $tables[] = $match[1];
+            }
+        }
+
+        return $tables;
     }
 
     private function rows(string $sql, mixed ...$params): int

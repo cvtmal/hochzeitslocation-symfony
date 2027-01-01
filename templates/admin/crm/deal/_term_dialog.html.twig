@@ -1,0 +1,23 @@
+{#
+    The dialog «Laufzeit ändern» (S39): `form` (the view of ContractTermType). Include with `with_context = false`.
+#}
+{% form_theme form 'admin/form/theme.html.twig' %}
+{% embed 'admin/components/_modal.html.twig' with {
+    id: 'deal-term',
+    title: 'deal.activation.term.title'|trans({}, 'crm'),
+    close_label: 'deal.activation.term.close'|trans({}, 'crm'),
+    open: form.vars.submitted,
+    term_form: form,
+} only %}
+    {% block body %}
+        {{ form_start(term_form, {attr: {id: 'deal-term-form', class: 'form', novalidate: 'novalidate'}}) }}
+            {{ form_errors(term_form) }}
+            {{ form_row(term_form.startOn) }}
+            {{ form_row(term_form.endOn) }}
+        {{ form_end(term_form) }}
+    {% endblock %}
+    {% block footer %}
+        <form method="dialog"><button class="btn">{{ 'deal.activation.term.cancel'|trans({}, 'crm') }}</button></form>
+        {{ include('admin/components/_button.html.twig', {label: 'deal.activation.term.confirm'|trans({}, 'crm'), variant: 'primary', type: 'submit', attributes: {form: 'deal-term-form'}}, with_context = false) }}
+    {% endblock %}
+{% endembed %}

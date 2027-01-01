@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Crm;
 
 use App\Admin\ValueObject\AdminRole;
+use App\Crm\Command\ActivateDealPackage;
+use App\Crm\Command\ChangeContractTerm;
 use App\Crm\Command\ChangeDealProperty;
 use App\Crm\Command\CreateDeal;
 use App\Crm\Command\DeleteCompany;
@@ -16,7 +18,6 @@ use App\Crm\Entity\Deal;
 use App\Crm\Exception\CompanyHasDeals;
 use App\Crm\Exception\CompanyHasNoVenue;
 use App\Crm\Exception\CompanyNotFound;
-use App\Crm\Exception\ContractEndsBeforeStart;
 use App\Crm\Exception\DealNeedsWinning;
 use App\Crm\Exception\DealNotFound;
 use App\Crm\Exception\InvalidPropertyValue;
@@ -37,7 +38,6 @@ use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\Package;
-use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -104,18 +104,6 @@ final class DealCommandsTest extends KernelTestCase
         self::assertSame(0, $this->rows('SELECT count(*) FROM crm_deals WHERE company_id = ?', $company->id()));
     }
 
-    public function test_a_contract_cannot_end_before_it_starts(): void
-    {
-        $deal = DealFactory::createOne(['contractStartOn' => new \DateTimeImmutable('2027-01-02'), 'contractEndOn' => new \DateTimeImmutable('2027-12-31')]);
-        $this->failure(new ChangeDealProperty($deal->id(), DealProperty::ContractEnd, '2027-01-01', '2027-12-31'), ContractEndsBeforeStart::class);
-        $this->em->clear();
-        $this->failure(new ChangeDealProperty($deal->id(), DealProperty::ContractStart, '2028-01-01', '2027-01-02'), ContractEndsBeforeStart::class);
-        $this->em->clear();
-
-        self::assertSame('2027-12-31', $this->connection->fetchOne('SELECT contract_end_on FROM crm_deals WHERE id = ?', [$deal->id()]));
-        self::assertSame('2028-01-01', $this->dispatch(new ChangeDealProperty($deal->id(), DealProperty::ContractEnd, '2028-01-01', '2027-12-31')));
-    }
-
     /**
      * @return iterable<string, array{DealProperty, string, string, string}>
      */
@@ -124,7 +112,6 @@ final class DealCommandsTest extends KernelTestCase
         yield 'name' => [DealProperty::Name, '  Top Premium ', 'Top Premium', 'name'];
         yield 'package' => [DealProperty::Package, 'standard', 'standard', 'package'];
         yield 'amount as typed' => [DealProperty::Amount, "1'234.50", '123450', 'amount_rappen'];
-        yield 'contract start' => [DealProperty::ContractStart, '2027-01-01', '2027-01-01', 'contract_start_on'];
         yield 'expected close' => [DealProperty::ExpectedClose, '2026-12-24', '2026-12-24', 'expected_close_on'];
     }
 
@@ -166,7 +153,7 @@ final class DealCommandsTest extends KernelTestCase
         yield 'three decimals' => [DealProperty::Amount, '12.345'];
         yield 'a negative amount' => [DealProperty::Amount, '-1'];
         yield 'above the limit' => [DealProperty::Amount, '100000000'];
-        yield 'no date' => [DealProperty::ContractEnd, 'morgen'];
+        yield 'no date' => [DealProperty::ExpectedClose, 'morgen'];
         yield 'the 31st of a short month' => [DealProperty::ExpectedClose, '2027-02-31'];
         yield 'unknown package' => [DealProperty::Package, 'gold'];
         yield 'unknown owner' => [DealProperty::Owner, '019a0000-0000-7000-8000-00000000c999'];
@@ -372,6 +359,8 @@ final class DealCommandsTest extends KernelTestCase
             new ChangeDealProperty($id, DealProperty::Name, 'Basic', null),
             new MoveDealStage($id, 'offer', 'new', $actor),
             new WinDeal($id, Package::Premium, 120000, 'new', $actor),
+            new ActivateDealPackage($id, new \DateTimeImmutable('2027-01-01'), 12, Package::Free),
+            new ChangeContractTerm($id, new \DateTimeImmutable('2027-01-01'), null, null, null),
             new DeleteDeal($id),
             new DeleteDeal('keine-uuid'),
         ] as $command) {
@@ -389,6 +378,7 @@ final class DealCommandsTest extends KernelTestCase
             static fn (Deal $deal): object => new ChangeDealProperty($deal->id(), DealProperty::Name, 'Neu', $deal->name()),
             static fn (Deal $deal): object => new MoveDealStage($deal->id(), 'offer', 'new', $actor),
             static fn (Deal $deal): object => new WinDeal($deal->id(), Package::Premium, 120000, 'new', $actor),
+            static fn (Deal $deal): object => new ChangeContractTerm($deal->id(), new \DateTimeImmutable('2027-01-01'), null, null, null),
             static fn (Deal $deal): object => new DeleteDeal($deal->id()),
         ];
         foreach ($commands as $command) {
@@ -427,29 +417,6 @@ final class DealCommandsTest extends KernelTestCase
     private static function venue(): Venue
     {
         return VenueFactory::new()->withoutLocation(null)->create();
-    }
-
-    /**
-     * The tables of the command's `FOR UPDATE` statements, company and deal only, in the order they ran.
-     *
-     * @return list<string>
-     */
-    private function lockOrder(object $command): array
-    {
-        $holder = self::getContainer()->get('doctrine.debug_data_holder');
-        self::assertInstanceOf(BacktraceDebugDataHolder::class, $holder);
-        $holder->reset();
-
-        $this->dispatch($command);
-
-        $tables = [];
-        foreach ($holder->getData()['default'] ?? [] as $query) {
-            if (str_contains((string) $query['sql'], 'FOR UPDATE') && 1 === preg_match('/FROM (crm_companies|crm_deals)\b/', (string) $query['sql'], $match)) {
-                $tables[] = $match[1];
-            }
-        }
-
-        return $tables;
     }
 
     private function rows(string $sql, mixed ...$parameters): int

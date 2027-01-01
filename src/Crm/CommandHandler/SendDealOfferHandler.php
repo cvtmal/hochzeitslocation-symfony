@@ -39,7 +39,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Sends an offer and keeps what it said (S38). Locks: company, deal, contact, as `SendCrmEmailHandler` takes them again.
- * The mail goes through that handler, dispatched unstamped like `ApplyDealPackageHandler`'s, so both commit together.
+ * The mail goes through that handler, dispatched unstamped like `ActivateDealPackageHandler`'s, so both commit together.
  *
  * A failed mail changes nothing but the timeline (D2): the venue still holds the earlier link, so that one stays open.
  * Once the mail is out the earlier offer is replaced and a deal before «Angebot gesendet» moves there; a later phase

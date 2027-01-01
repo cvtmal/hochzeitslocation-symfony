@@ -7,7 +7,7 @@ namespace App\Crm\Exception;
 use App\Shared\Exception\DomainException;
 
 /**
- * A contract's end before its start, refused ahead of chk_crm_deals_contract (N11). The API answers 422.
+ * A contract's end before its start, refused ahead of chk_crm_deals_contract (N11). The form of «Laufzeit ändern» says it.
  */
 final class ContractEndsBeforeStart extends DomainException
 {

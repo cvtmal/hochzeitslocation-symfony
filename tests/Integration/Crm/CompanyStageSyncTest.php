@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Crm;
 
 use App\Admin\ValueObject\AdminRole;
-use App\Crm\Command\ChangeDealProperty;
+use App\Crm\Command\ChangeContractTerm;
 use App\Crm\Command\DeleteDeal;
 use App\Crm\Command\MoveDealStage;
 use App\Crm\Command\WinDeal;
 use App\Crm\CompanyStageSync;
 use App\Crm\Entity\Company;
 use App\Crm\ValueObject\CompanyStage;
-use App\Crm\ValueObject\DealProperty;
 use App\Crm\ValueObject\LostReason;
 use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
@@ -179,19 +178,19 @@ final class CompanyStageSyncTest extends KernelTestCase
         $company = CompanyFactory::new()->inStage(CompanyStage::Customer)->create();
         $deal = DealFactory::new()->inStage('won')->create(['company' => $company]);
 
-        $this->dispatch(new ChangeDealProperty($deal->id(), DealProperty::ContractEnd, '2020-12-31', null));
+        $this->dispatch(new ChangeContractTerm($deal->id(), null, new \DateTimeImmutable('2020-12-31'), null, null));
         self::assertSame('former_customer', $this->stage($company));
 
-        $this->dispatch(new ChangeDealProperty($deal->id(), DealProperty::ContractEnd, null, '2020-12-31'));
+        $this->dispatch(new ChangeContractTerm($deal->id(), null, null, null, new \DateTimeImmutable('2020-12-31')));
         self::assertSame('customer', $this->stage($company));
     }
 
-    public function test_an_edit_on_an_open_deal_leaves_the_stage_alone(): void
+    public function test_a_term_on_an_open_deal_leaves_the_stage_alone(): void
     {
         $company = CompanyFactory::new()->inStage(CompanyStage::Customer)->create();
         $deal = DealFactory::createOne(['company' => $company]);
 
-        $this->dispatch(new ChangeDealProperty($deal->id(), DealProperty::ContractEnd, '2020-12-31', null));
+        $this->dispatch(new ChangeContractTerm($deal->id(), null, new \DateTimeImmutable('2020-12-31'), null, null));
 
         self::assertSame('customer', $this->stage($company));
     }

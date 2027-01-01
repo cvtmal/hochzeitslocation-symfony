@@ -15,7 +15,7 @@ use Doctrine\ORM\Mapping as ORM;
  * object, a company or a deal (chk_crm_tasks_one_object; none when created from the task list). A
  * task goes with its company or deal (CASCADE). `isRenewal` marks the one task `app:crm:renewal-tasks` writes
  * for a deal (uk_crm_tasks_renewal, which survives completion, so a done task is not created again);
- * while open it follows the deal's `contract_end` and its leaving won. `kind` names the other automatic tasks of a
+ * while open it follows the end of the deal's term and its leaving won. `kind` names the other automatic tasks of a
  * deal (S39): one invoice task ever, done or not (uk_crm_tasks_invoice), and one open task of each kind
  * (uk_crm_tasks_open_kind).
  */

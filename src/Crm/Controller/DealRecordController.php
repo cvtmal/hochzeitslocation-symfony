@@ -14,7 +14,6 @@ use App\Crm\Form\DealStageData;
 use App\Crm\Form\DealStageType;
 use App\Crm\Form\DealWinData;
 use App\Crm\Form\DealWinType;
-use App\Crm\ReadModel\DealPackageOfferQuery;
 use App\Crm\ReadModel\DealRecord;
 use App\Crm\ReadModel\DealRecordQuery;
 use App\Crm\ReadModel\DealStageQuery;
@@ -56,7 +55,7 @@ final class DealRecordController extends AbstractController
     }
 
     #[Route('', name: 'admin_crm_deals_show', methods: ['GET', 'POST'])]
-    public function show(string $id, Request $request, OwnerOptionsQuery $owners, DealStageQuery $stages, DealPackageOfferQuery $offers, TimelineProps $timeline, TaskListQuery $tasks, #[CurrentUser] AdminIdentity $user): Response
+    public function show(string $id, Request $request, OwnerOptionsQuery $owners, DealStageQuery $stages, TimelineProps $timeline, TaskListQuery $tasks, #[CurrentUser] AdminIdentity $user): Response
     {
         $deal = $this->deals->find($id) ?? throw $this->createNotFoundException();
         $phases = $stages->all();
@@ -90,7 +89,6 @@ final class DealRecordController extends AbstractController
             ])->createView(),
             'win_form' => $winForm->createView(),
             'delete_form' => $this->deleteForm($id)->createView(),
-            'package_offer' => $offers->forDeal($id),
         ], new Response(status: $winForm->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 

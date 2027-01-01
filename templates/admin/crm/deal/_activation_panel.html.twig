@@ -1,0 +1,44 @@
+{#
+    «Aktivierung» (S39). Context from `DealActivationPanel`: activation (DealActivation), activate_form (only while the
+    deal waits), term_form (only on another won deal or one with a date). Without either form there is nothing to say and
+    no section. The dialogs sit inside it, so that an inline edit of package or Eintrag replaces them too (`crm-record.js`).
+#}
+{% if activate_form or term_form %}
+    <section class="card crm-side" id="aktivierung" data-crm-refresh="package venue" aria-labelledby="deal-activation-title">
+        <div class="card__head">
+            <h2 id="deal-activation-title">{{ 'deal.activation.title'|trans({}, 'crm') }}</h2>
+            {{ include('admin/components/_button.html.twig', {
+                label: (activate_form ? 'deal.activation.activate.title' : 'deal.activation.term.title')|trans({}, 'crm'),
+                size: 'sm',
+                attributes: {commandfor: activate_form ? 'deal-activate' : 'deal-term', command: 'show-modal'},
+            }, with_context = false) }}
+        </div>
+        <div class="card__body">
+            <ul class="crm-side__list">
+                <li class="crm-side__item">
+                    <span class="crm-side__text">
+                        {% if activate_form %}
+                            <span class="crm-side__name">{{ 'deal.activation.waiting'|trans({}, 'crm') }}</span>
+                            <span class="crm-side__detail">{{ 'deal.activation.sold'|trans({package: activation.sold|trans}, 'crm') }}</span>
+                        {% endif %}
+                        {% if activation.won and activation.current %}
+                            <span class="crm-side__detail">{{ 'deal.activation.current'|trans({venue: activation.venueName, package: activation.current|trans, granted: activation.granted ? 'yes' : 'no'}, 'crm') }}</span>
+                        {% endif %}
+                        {% if term_form %}
+                            <span>{{ 'deal.activation.term.span'|trans({
+                                dates: activation.startOn and activation.endOn ? 'both' : (activation.startOn ? 'start' : (activation.endOn ? 'end' : 'none')),
+                                start: activation.startOn ? activation.startOn|date('d.m.Y') : '',
+                                end: activation.endOn ? activation.endOn|date('d.m.Y') : '',
+                            }, 'crm') }}</span>
+                        {% endif %}
+                    </span>
+                </li>
+            </ul>
+        </div>
+        {% if activate_form %}
+            {{ include('admin/crm/deal/_activate_dialog.html.twig', {deal: activation, form: activate_form, open: activate_form.vars.submitted}, with_context = false) }}
+        {% else %}
+            {{ include('admin/crm/deal/_term_dialog.html.twig', {form: term_form}, with_context = false) }}
+        {% endif %}
+    </section>
+{% endif %}

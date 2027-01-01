@@ -160,7 +160,7 @@ final readonly class PropertyConstraints
             DealProperty::Venue, DealProperty::Owner => self::reference(),
             DealProperty::Package => self::choice(array_map(static fn (Package $package): string => $package->value, DealProperty::packages()), required: false),
             DealProperty::Amount => self::amount(),
-            DealProperty::ContractStart, DealProperty::ContractEnd, DealProperty::ExpectedClose => self::date(),
+            DealProperty::ExpectedClose => self::date(),
         };
     }
 
