@@ -84,7 +84,7 @@ Module-first modular monolith: `src/<Module>/<Layer>/`, namespace `App\<Module>\
   | Crm | Admin, Venues, Geo, Inquiries, Portal |
   | Portal | Admin, Cms, Venues, Geo, Media, Stats |
   | Contributions | Admin, Cms, Venues, Media |
-  | Billing | — |
+  | Billing | Admin |
 
   No public module depends on `Admin`, `Cms`, `Crm`, `Portal`, `Contributions` or `Billing`.
 
@@ -134,7 +134,7 @@ Each module's notes live in `.claude/rules/module-<name>.md`, which load by them
 | Crm | `.claude/rules/module-crm.md` | Companies, contacts, deals, tasks, activities |  |
 | Portal | `.claude/rules/module-portal.md` | Manager accounts, `/konto` firewall and session cookie, signed links, venue access, staff account list | any `/konto` route or `security.yaml` edit |
 | Contributions | `.claude/rules/module-contributions.md` | Invitations, their links, mails and back-office screens | any `/einladung` route |
-| Billing | `.claude/rules/module-billing.md` | Port for customers and invoices, Bexio and in-memory adapter, `app:billing:check` | any work on invoices |
+| Billing | `.claude/rules/module-billing.md` | Port for customers and invoices, Bexio and in-memory adapter, the `billing_settings` table and its Bexio screen, `app:billing:check` | any work on invoices |
 
 ## Exception conventions
 
