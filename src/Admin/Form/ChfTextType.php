@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Crm\Form;
+namespace App\Admin\Form;
 
-use App\Crm\ValueObject\Chf;
+use App\Shared\ValueObject\Chf;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Exception\TransformationFailedException;

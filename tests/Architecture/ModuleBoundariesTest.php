@@ -21,13 +21,13 @@ use PHPat\Test\PHPat;
  *   Stats     → Venues, Inquiries
  *   Admin     → (nothing)
  *   Cms       → Admin, Venues, Geo, Media, Stats
- *   Crm       → Admin, Venues, Geo, Inquiries, Portal
+ *   Crm       → Admin, Venues, Geo, Inquiries, Portal, Billing
  *   Portal    → Admin, Cms, Venues, Geo, Media, Stats
  *   Contributions → Admin, Cms, Venues, Media
  *   Billing   → Admin
  *
- * No public module depends on Admin, Cms or Crm. Only Crm depends on Portal. No module depends on
- * Contributions or Billing.
+ * No public module depends on Admin, Cms or Crm. Only Crm depends on Portal and on Billing. No module depends
+ * on Contributions.
  */
 final class ModuleBoundariesTest extends ArchitectureRules
 {
@@ -267,7 +267,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
             ->because('Cms may only use Admin, Venues, Geo, Media and Stats.');
     }
 
-    public function test_crm_depends_only_on_admin_venues_geo_inquiries_portal(): Rule
+    public function test_crm_depends_only_on_admin_venues_geo_inquiries_portal_billing(): Rule
     {
         return PHPat::rule()
             ->classes(Selector::inNamespace('App\Crm'))
@@ -280,9 +280,8 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Cms'),
                 Selector::inNamespace('App\Stats'),
                 Selector::inNamespace('App\Contributions'),
-                Selector::inNamespace('App\Billing'),
             )
-            ->because('Crm may only use Admin, Venues, Geo, Inquiries and Portal.');
+            ->because('Crm may only use Admin, Venues, Geo, Inquiries, Portal and Billing.');
     }
 
     public function test_portal_depends_only_on_admin_cms_venues_geo_media(): Rule

@@ -81,7 +81,7 @@ Module-first modular monolith: `src/<Module>/<Layer>/`, namespace `App\<Module>\
   | Stats | Venues, Inquiries |
   | Admin | — |
   | Cms | Admin, Venues, Geo, Media, Stats |
-  | Crm | Admin, Venues, Geo, Inquiries, Portal |
+  | Crm | Admin, Venues, Geo, Inquiries, Portal, Billing |
   | Portal | Admin, Cms, Venues, Geo, Media, Stats |
   | Contributions | Admin, Cms, Venues, Media |
   | Billing | Admin |

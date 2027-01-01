@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Crm;
 
-use App\Crm\ValueObject\Chf;
 use App\Crm\ValueObject\CloseMonth;
 use App\Crm\ValueObject\DealProperty;
+use App\Shared\ValueObject\Chf;
 use PHPUnit\Framework\TestCase;
 
 /**

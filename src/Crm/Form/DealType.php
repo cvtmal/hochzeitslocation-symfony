@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Crm\Form;
 
+use App\Admin\Form\ChfTextType;
 use App\Crm\ReadModel\DealFormCompany;
 use App\Crm\ValueObject\DealProperty;
 use App\Crm\ValueObject\TaskDueDate;

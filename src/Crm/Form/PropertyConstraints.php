@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Crm\Form;
 
-use App\Crm\ValueObject\Chf;
 use App\Crm\ValueObject\CompanyProperty;
 use App\Crm\ValueObject\CompanyStage;
 use App\Crm\ValueObject\ContactProperty;
 use App\Crm\ValueObject\DealProperty;
 use App\Crm\ValueObject\TaskDueDate;
 use App\Shared\Validator\CleanText;
+use App\Shared\ValueObject\Chf;
 use App\Venues\ValueObject\Package;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints as Assert;

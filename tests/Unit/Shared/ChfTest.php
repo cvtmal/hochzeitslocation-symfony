@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Crm;
+namespace App\Tests\Unit\Shared;
 
-use App\Crm\ValueObject\Chf;
+use App\Shared\ValueObject\Chf;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
