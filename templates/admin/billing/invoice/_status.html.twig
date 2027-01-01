@@ -1,0 +1,7 @@
+{#
+    The state of an invoice as a pill, and a red one beside it when it is overdue. Include with `with_context = false`:
+      status (InvoiceStatus), overdue (bool, default false).
+#}
+{%- set tones = {draft: 'grey', transferring: 'amber', open: 'blue', partly_paid: 'amber', paid: 'green', cancelled: 'grey'} -%}
+{{- include('admin/components/_pill.html.twig', {label: status|trans, tone: tones[status.value]}, with_context = false) -}}
+{%- if overdue|default(false) %} {{ include('admin/components/_pill.html.twig', {label: 'invoice.overdue'|trans({}, 'billing'), tone: 'red'}, with_context = false) }}{% endif -%}

@@ -1,5 +1,6 @@
 nav:
     settings: Bexio
+    invoices: Rechnungen
 settings:
     title: Bexio
     token_stored: 'Gespeichert am {date}.'
@@ -38,3 +39,50 @@ invoice:
         partly_paid: Teilweise bezahlt
         paid: Bezahlt
         cancelled: Storniert
+    overdue: Überfällig
+    list:
+        title: Rechnungen
+        new: Neue Rechnung
+        refresh_all: Alle Stände abrufen
+        tabs_label: Rechnungen nach Status
+        tab:
+            all: Alle
+            draft: Entwürfe
+            open: Offen
+            paid: Bezahlt
+            cancelled: Storniert
+        column:
+            number: Rechnung
+            customer: Kunde
+            issued_on: Datum
+            due_on: Fällig am
+            total: Total
+            open: Offen
+            status: Status
+        empty:
+            all:
+                title: Noch keine Rechnungen
+                text: Schreib die erste mit «Neue Rechnung».
+            tab:
+                title: Keine Rechnungen
+                text: Mit diesem Status gibt es zurzeit keine.
+        pagination:
+            label: Seiten
+            previous: Zurück
+            next: Weiter
+    flash:
+        refreshed_all: Alle offenen Rechnungen sind auf dem neusten Stand.
+        refreshed_except: 'In Bexio nicht gefunden: {numbers}. Alle anderen offenen Rechnungen sind auf dem neusten Stand.'
+        action_failed: Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.
+    failure:
+        not_configured: 'Die Rechnungsstellung ist noch nicht eingerichtet. Token und Konten trägst du unter Einstellungen → Bexio ein.{draft, select, yes { Die Rechnung bleibt ein Entwurf.} other {}}'
+        refused: 'Bexio hat die Anfrage abgelehnt: {detail}'
+        refused_without_detail: Bexio hat die Anfrage abgelehnt. Vielleicht gibt es den Eintrag dort nicht mehr.
+        unavailable: Bexio antwortet gerade nicht. Versuche es später noch einmal.
+        customer_not_chosen: Wähle zuerst den Kunden in Bexio aus.
+        invalid_lines: 'Eine Rechnung hat mindestens eine und höchstens {max} Positionen.'
+        has_payments: In Bexio ist schon eine Zahlung zu dieser Rechnung erfasst. Darum kannst du sie nicht stornieren.
+        not_found: Diese Rechnung gibt es nicht mehr.
+        not_in_state: Das geht mit dem jetzigen Status der Rechnung nicht.
+        total_differs: Bexio kommt auf ein anderes Total. Prüfe den MWST-Satz unter Einstellungen → Bexio. Die Rechnung bleibt ein Entwurf.
+        stale: Jemand hat diese Rechnung inzwischen geändert. Lade die Seite neu und trage deine Änderungen noch einmal ein.
