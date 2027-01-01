@@ -12,6 +12,11 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 final class NavigationRegistry
 {
     /**
+     * Request attribute for a page whose own route is not below its menu item's: the name of the item's route.
+     */
+    public const string ROUTE_ATTRIBUTE = '_admin_navigation_route';
+
+    /**
      * @param iterable<NavigationItem> $items
      */
     public function __construct(

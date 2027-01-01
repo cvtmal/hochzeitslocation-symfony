@@ -127,3 +127,11 @@
         {% endembed %}
     {% endif %}
 {% endblock %}
+
+{% block aside %}
+    {%- if guide -%}
+        {%- for panel in admin_record_panels('guide', guide.id) -%}
+            {{ include(panel.template, panel.context) }}
+        {%- endfor -%}
+    {%- endif -%}
+{% endblock %}

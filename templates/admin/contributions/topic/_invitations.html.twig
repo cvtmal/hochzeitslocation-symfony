@@ -1,0 +1,42 @@
+{#
+    Everybody invited to write about a topic (#92). Include with `with_context = false`: topic (TopicRow), invitations
+    (list of InvitationRow).
+#}
+{% embed 'admin/components/_card.html.twig' with {title: 'topic.card.invitations'|trans({}, 'contributions'), id: 'topic-invitations', topic: topic, invitations: invitations} only %}
+    {% block actions %}
+        {{ include('admin/components/_button.html.twig', {label: 'topic.action.invite'|trans({}, 'contributions'), size: 'sm', href: path('admin_topics_invite', {id: topic.id})}, with_context = false) }}
+    {% endblock %}
+    {% block body %}
+        {% if invitations %}
+            {% embed 'admin/components/_table.html.twig' with {
+                label: 'topic.card.invitations'|trans({}, 'contributions'),
+                id: 'invitation-list',
+                columns: [
+                    {label: 'invitation.column.name'|trans({}, 'contributions')},
+                    {label: 'stage.column'|trans({}, 'contributions')},
+                    {label: 'invitation.column.last_activity'|trans({}, 'contributions')},
+                    {label: 'next_step.column'|trans({}, 'contributions')},
+                ],
+                invitations: invitations,
+            } only %}
+                {% block rows %}
+                    {% for row in invitations %}
+                        {% embed 'admin/components/_table_row.html.twig' with {row: row} only %}
+                            {% block cells %}
+                                <td class="table__text">
+                                    <a href="{{ path('admin_invitations_show', {id: row.id}) }}">{{ row.name }}</a>
+                                    {% if row.postTitle %}<div class="muted">{{ row.postTitle }}</div>{% endif %}
+                                </td>
+                                <td>{{ include('admin/contributions/_stage.html.twig', {progress: row.progress, locked: row.locked, expired: row.expired}, with_context = false) }}</td>
+                                <td class="muted">{{ row.lastActivityAt ? row.lastActivityAt|swiss_date ~ ', ' ~ row.lastActivityAt|date('H:i') : '–' }}</td>
+                                <td>{{ include('admin/contributions/_next_step.html.twig', {progress: row.progress, name: row.name, size: 'sm'}, with_context = false) }}</td>
+                            {% endblock %}
+                        {% endembed %}
+                    {% endfor %}
+                {% endblock %}
+            {% endembed %}
+        {% else %}
+            <p class="muted">{{ 'topic.invitations.none'|trans({}, 'contributions') }}</p>
+        {% endif %}
+    {% endblock %}
+{% endembed %}

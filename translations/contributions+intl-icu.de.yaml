@@ -1,6 +1,32 @@
 kind:
     expert_report: Location-Empfehlung
     guide: Hochzeitstipp
+stage:
+    column: Stand
+    open: Offen
+    requested: Angefragt
+    in_progress: In Arbeit
+    submitted: Eingereicht
+    draft: Entwurf
+    scheduled: Geplant
+    published: Online
+next_step:
+    column: Nächster Schritt
+    for: "{step}: {name}"
+    invite: Einladung erstellen
+    copy_link: Link kopieren
+    open_invitation: Einladung öffnen
+    view_answers: Antworten ansehen
+    edit_text: Text bearbeiten
+    view_page: Ansehen
+guides:
+    without: Hochzeitstipp ohne Thema
+    by: "von {name}"
+expert_reports:
+    without: Erfahrungsbericht ohne Einladung
+origin:
+    card: Herkunft
+    author: Antworten von
 state:
     open: offen
     opened: geöffnet
@@ -351,10 +377,7 @@ mail:
     button: Einladung öffnen
     validity: Der Link ist bis am {date} gültig.
     personal: Der Link gehört dir persönlich. Bitte leite ihn nicht weiter.
-nav: Einladungen
 invitation:
-    list:
-        title: Einladungen
     new:
         title: Einladung erstellen
         card: Wen einladen?
@@ -366,10 +389,7 @@ invitation:
     expired: Abgelaufen
     column:
         name: Name
-        piece: Beitrag
-        state: Status
         last_activity: Letzte Aktivität
-        actions: Aktionen
     field:
         link: Persönlicher Link
         name: Name
@@ -390,13 +410,10 @@ invitation:
     action:
         new: Einladung erstellen
         copy: Link kopieren
-        copy_for: "Link kopieren: {name}"
         send: Einladung per E-Mail senden
         extend: Verlängern
         lock: Sperren
-        lock_for: "Sperren: {name}"
         delete: Löschen
-        delete_for: "Löschen: {name}"
     dialog:
         close: Schliessen
         cancel: Abbrechen
@@ -407,7 +424,7 @@ invitation:
             title: Einladung löschen?
             text: Die Einladung von {name} wird gelöscht, mit allen Antworten, Fotos und Videos. Das lässt sich nicht rückgängig machen. Ein übernommener Entwurf bleibt.
     empty:
-        title: Noch keine Einladungen
+        title: Noch keine Location-Empfehlungen
         text: Eine neue Einladung ergibt einen persönlichen Link zum Verschicken.
     pagination:
         label: Seiten
@@ -489,16 +506,12 @@ flash:
         not_submitted: Der Fragebogen ist noch nicht abgeschickt.
         invalid: Der Entwurf liess sich nicht anlegen, wahrscheinlich ist ein Text zu lang. Lege die Autor:in von Hand an und wähle sie hier aus.
 topic:
-    nav: Themen
-    list:
-        title: Themen
     new:
         title: Neues Thema
     action:
         new: Neues Thema
         save: Speichern
         invite: Einladung erstellen
-        invite_for: "Einladung erstellen: {topic}"
         delete: Löschen
         state: Status setzen
         up: "Frage {number} nach oben"
@@ -508,13 +521,12 @@ topic:
     card:
         details: Angaben
         questions: Fragen
+        invitations: Einladungen
         state: Status
     column:
         topic: Thema
         searches: Suchen pro Monat
         profession: Beruf
-        state: Status
-        actions: Aktionen
     field:
         topic: Thema
         search_term: Suchbegriff
@@ -527,15 +539,13 @@ topic:
         search_term: Nur nötig, wenn er vom Thema abweicht.
         questions: Leere Zeilen fallen beim Speichern weg, danach stehen wieder freie Zeilen bereit. Verschieben und Entfernen speichern das ganze Formular.
         state: Der Status folgt den Einladungen von selbst. Hier lässt er sich von Hand setzen.
-    state:
-        open: Offen
-        requested: Angefragt
-        in_progress: In Arbeit
-        submitted: Eingereicht
-        published: Veröffentlicht
-    live:
-        text: Der Hochzeitstipp zu diesem Thema ist online. Darum steht der Status auf «Veröffentlicht».
-        open: Hochzeitstipp öffnen
+    invitations:
+        count: "{count} Einladungen"
+        none: Noch niemand eingeladen.
+    guide:
+        draft: Der Text ist angelegt und noch nicht online. Online geht er mit dem Datum, das du beim Text setzt.
+        scheduled: "Der Text geht am {date} online."
+        published: "Der Text ist seit dem {date} online."
     dialog:
         title: Thema löschen?
         text: "Das Thema «{topic}» und seine Fragen werden gelöscht."

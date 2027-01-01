@@ -33,7 +33,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * Extend, lock, delete and send an invitation (R-87, R-89), delete one of its files, and take over the photos the draft of its Hochzeitstipp
  * left for later (R-107). Each form carries the token `invitation`; a wrong one changes nothing. Locking and deleting
- * end on the list, the others on the invitation's screen.
+ * end where the invitation is listed, the others on its screen.
  */
 #[IsGranted('ROLE_EDITOR')]
 #[Route('/admin/einladungen/{id}', requirements: ['id' => Requirement::UUID], options: [LocalizedRoutes::UNLOCALIZED => true], methods: ['POST'])]
@@ -76,7 +76,7 @@ final class InvitationActionsController extends AbstractController
         }
         $this->addFlash('success', ContributionsFlash::message('flash.locked', ['name' => $invitation->name]));
 
-        return $this->toList();
+        return $this->toList($invitation);
     }
 
     #[Route('/loeschen', name: 'admin_invitations_delete')]
@@ -89,7 +89,7 @@ final class InvitationActionsController extends AbstractController
         $this->dispatch(new DeleteInvitation($id));
         $this->addFlash('success', ContributionsFlash::message('flash.deleted', ['name' => $invitation->name]));
 
-        return $this->toList();
+        return $this->toList($invitation);
     }
 
     #[Route('/senden', name: 'admin_invitations_send')]
@@ -172,8 +172,13 @@ final class InvitationActionsController extends AbstractController
         return $this->redirectToRoute('admin_invitations_show', ['id' => $id], Response::HTTP_SEE_OTHER);
     }
 
-    private function toList(): RedirectResponse
+    /**
+     * The page of its topic, or the list of the Location-Empfehlungen.
+     */
+    private function toList(InvitationDetail $invitation): RedirectResponse
     {
-        return $this->redirectToRoute('admin_invitations', [], Response::HTTP_SEE_OTHER);
+        return null === $invitation->topicId
+            ? $this->redirectToRoute('admin_expert_reports', [], Response::HTTP_SEE_OTHER)
+            : $this->redirectToRoute('admin_topics_edit', ['id' => $invitation->topicId], Response::HTTP_SEE_OTHER);
     }
 }

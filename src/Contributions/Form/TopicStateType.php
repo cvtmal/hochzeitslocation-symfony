@@ -22,7 +22,7 @@ final class TopicStateType extends AbstractType
             'label' => 'topic.field.state',
             'help' => 'topic.help.state',
             'class' => TopicState::class,
-            'choice_label' => static fn (TopicState $state): string => 'topic.state.'.$state->value,
+            'choice_label' => static fn (TopicState $state): string => 'stage.'.$state->value,
         ]);
     }
 

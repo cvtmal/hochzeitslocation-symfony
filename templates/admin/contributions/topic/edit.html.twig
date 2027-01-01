@@ -1,7 +1,8 @@
 {#
     A topic, new or stored (R-103). Context from `TopicsController`: topic (TopicRow, null for a new one), form,
-    state_form (null for a new one and while the guide made from it is live: the state then follows the guide, #108). The buttons that move or remove a question submit the whole form, so nothing typed
-    is lost and no script is needed. They stand only below stored questions.
+    invitations (list of InvitationRow), state_form (null for a new one and once a guide was made from it: the guide then
+    decides, #92). The buttons that move or remove a question submit the whole form, so nothing typed is lost and no
+    script is needed. They stand only below stored questions.
 #}
 {% extends 'admin/base.html.twig' %}
 
@@ -13,23 +14,24 @@
 
 {% block breadcrumbs %}
     <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
-    <li class="breadcrumbs__item"><a href="{{ path('admin_topics') }}">{{ 'topic.list.title'|trans({}, 'contributions') }}</a></li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_guides') }}">{{ 'guides.list.title'|trans({}, 'cms') }}</a></li>
     <li class="breadcrumbs__item" aria-current="page">{{ heading }}</li>
 {% endblock %}
 
 {% block page_header %}
     {% embed 'admin/components/_record_header.html.twig' with {title: heading, topic: topic} only %}
-        {% block meta %}{% if topic %}{{ include('admin/contributions/topic/_state.html.twig', {state: topic.state}, with_context = false) }}{% endif %}{% endblock %}
+        {% block meta %}{% if topic %}{{ include('admin/contributions/_stage.html.twig', {progress: topic.progress}, with_context = false) }}{% endif %}{% endblock %}
         {% block actions %}
             {% if topic %}
                 {{ include('admin/components/_button.html.twig', {label: 'topic.action.delete'|trans({}, 'contributions'), variant: 'ghost', attributes: {commandfor: 'topic-delete', command: 'show-modal'}}, with_context = false) }}
-                {{ include('admin/components/_button.html.twig', {label: 'topic.action.invite'|trans({}, 'contributions'), variant: 'primary', icon: 'mail', href: path('admin_topics_invite', {id: topic.id})}, with_context = false) }}
+                {{ include('admin/contributions/_next_step.html.twig', {progress: topic.progress, variant: 'primary'}, with_context = false) }}
             {% endif %}
         {% endblock %}
     {% endembed %}
 {% endblock %}
 
 {% block main %}
+    {% if topic %}<p class="visually-hidden" role="status" data-copy-status></p>{% endif %}
     {{ form_start(form, {attr: {class: 'content-editor', novalidate: 'novalidate', 'data-unsaved-guard': ''}}) }}
         {# Enter in a field presses the first submit button of the form, which must not be one that moves a question. #}
         <button class="visually-hidden" type="submit" tabindex="-1" aria-hidden="true">{{ 'topic.action.save'|trans({}, 'contributions') }}</button>
@@ -79,12 +81,9 @@
         {% endembed %}
     {{ form_end(form) }}
     {% if topic %}
-        {% if topic.liveGuideId %}
-            {% embed 'admin/components/_card.html.twig' with {title: 'topic.card.state'|trans({}, 'contributions'), id: 'topic-state', guide: topic.liveGuideId} only %}
-                {% block body %}
-                    <p>{{ 'topic.live.text'|trans({}, 'contributions') }} <a href="{{ path('admin_guides_edit', {id: guide}) }}">{{ 'topic.live.open'|trans({}, 'contributions') }}</a></p>
-                {% endblock %}
-            {% endembed %}
+        {{ include('admin/contributions/topic/_invitations.html.twig', {topic: topic, invitations: invitations}, with_context = false) }}
+        {% if topic.progress.postId %}
+            {{ include('admin/contributions/topic/_guide.html.twig', {progress: topic.progress}, with_context = false) }}
         {% else %}
             {% form_theme state_form 'admin/form/theme.html.twig' %}
             {{ form_start(state_form, {attr: {class: 'content-editor'}}) }}

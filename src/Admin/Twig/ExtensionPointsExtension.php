@@ -35,7 +35,8 @@ final class ExtensionPointsExtension
     #[AsTwigFunction('admin_navigation')]
     public function navigation(): array
     {
-        $route = $this->requests->getMainRequest()?->attributes->get('_route');
+        $attributes = $this->requests->getMainRequest()?->attributes;
+        $route = $attributes?->get(NavigationRegistry::ROUTE_ATTRIBUTE) ?? $attributes?->get('_route');
 
         return $this->navigation->sections(\is_string($route) ? $route : null);
     }

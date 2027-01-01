@@ -13,7 +13,6 @@ use App\Cms\Command\SaveGuide;
 use App\Cms\Command\UploadArticleImage;
 use App\Cms\ReadModel\VenueEdit;
 use App\Cms\ReadModel\VenueListRow;
-use App\Cms\ValueObject\GuideStatus;
 use App\Cms\ValueObject\TriState;
 use App\Cms\ValueObject\VenueCard;
 use App\Geo\Exception\InvalidRegion;
@@ -102,9 +101,6 @@ final class CmsTranslationKeysTest extends KernelTestCase
         }
         foreach (TriState::cases() as $state) {
             $keys[] = 'tri_state.'.$state->value;
-        }
-        foreach (GuideStatus::cases() as $status) {
-            $keys[] = 'guides.status.'.$status->value;
         }
         foreach (VenueRegionSource::cases() as $case) {
             $keys[] = 'regions.source.'.$case->value;

@@ -122,3 +122,11 @@
         {% endembed %}
     {% endif %}
 {% endblock %}
+
+{% block aside %}
+    {%- if report -%}
+        {%- for panel in admin_record_panels('expert_report', report.id) -%}
+            {{ include(panel.template, panel.context) }}
+        {%- endfor -%}
+    {%- endif -%}
+{% endblock %}

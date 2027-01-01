@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contributions\Controller;
 
+use App\Admin\Extension\NavigationRegistry;
 use App\Contributions\Command\CreateInvitation;
 use App\Contributions\Command\DeleteTopic;
 use App\Contributions\Command\SetTopicState;
@@ -35,7 +36,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * Set the state of a topic, delete it, and invite a person to write about it (R-103, R-105).
  */
 #[IsGranted('ROLE_EDITOR')]
-#[Route('/admin/themen/{id}', requirements: ['id' => Requirement::UUID], options: [LocalizedRoutes::UNLOCALIZED => true])]
+#[Route('/admin/themen/{id}', requirements: ['id' => Requirement::UUID], defaults: [NavigationRegistry::ROUTE_ATTRIBUTE => 'admin_guides'], options: [LocalizedRoutes::UNLOCALIZED => true])]
 final class TopicActionsController extends AbstractController
 {
     private const string CSRF_ID = 'topic';
@@ -89,7 +90,7 @@ final class TopicActionsController extends AbstractController
         }
         $this->addFlash('success', ContributionsFlash::message('topic.flash.deleted'));
 
-        return $this->redirectToRoute('admin_topics', [], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_guides', [], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/einladung', name: 'admin_topics_invite', methods: ['GET', 'POST'])]

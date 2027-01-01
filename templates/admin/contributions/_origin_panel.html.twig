@@ -1,0 +1,21 @@
+{#
+    Where a guide or an Erfahrungsbericht comes from (#92), beside its editor. Filled by `GuideOriginPanel` and
+    `ExpertReportOriginPanel`: origin (PostOrigin, or null for a post nobody was invited for: then nothing).
+#}
+{% if origin|default(null) %}
+    {% embed 'admin/components/_card.html.twig' with {title: 'origin.card'|trans({}, 'contributions'), id: 'post-origin', origin: origin} only %}
+        {% block body %}
+            {% if origin.topicId %}
+                {% set topic %}<a href="{{ path('admin_topics_edit', {id: origin.topicId}) }}">{{ origin.topic }}</a>{% endset %}
+                {{ include('admin/components/_property.html.twig', {label: 'invitation.field.topic'|trans({}, 'contributions'), value: topic}, with_context = false) }}
+            {% endif %}
+            {{ include('admin/components/_property.html.twig', {label: 'origin.author'|trans({}, 'contributions'), value: origin.name}, with_context = false) }}
+        {% endblock %}
+        {% block foot %}
+            {{ include('admin/components/_button.html.twig', {
+                label: 'next_step.view_answers'|trans({}, 'contributions'),
+                href: path('admin_invitations_show', {id: origin.invitationId, _fragment: 'submission-card'}),
+            }, with_context = false) }}
+        {% endblock %}
+    {% endembed %}
+{% endif %}

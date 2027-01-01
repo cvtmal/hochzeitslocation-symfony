@@ -1,0 +1,15 @@
+{#
+    The guide made from a topic (#92), the furthest one when there are several. Include with `with_context = false`:
+    progress (PieceProgress with a post).
+#}
+{% embed 'admin/components/_card.html.twig' with {title: 'kind.guide'|trans({}, 'contributions'), id: 'topic-guide', progress: progress} only %}
+    {% block body %}
+        <p>{{ ('topic.guide.' ~ progress.stage.value)|trans({date: progress.publishedOn ? progress.publishedOn|swiss_date : ''}, 'contributions') }}</p>
+    {% endblock %}
+    {% block foot %}
+        {% if progress.stage.value == 'published' %}
+            {{ include('admin/contributions/_next_step.html.twig', {progress: progress}, with_context = false) }}
+        {% endif %}
+        {{ include('admin/components/_button.html.twig', {label: 'next_step.edit_text'|trans({}, 'contributions'), href: path('admin_guides_edit', {id: progress.postId})}, with_context = false) }}
+    {% endblock %}
+{% endembed %}

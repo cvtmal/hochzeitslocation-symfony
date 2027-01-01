@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Contributions;
 
-use App\Contributions\ReadModel\InvitationListQuery;
 use App\Contributions\ReadModel\InvitationQuery;
-use App\Contributions\ReadModel\InvitationRow;
 use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\InvitationState;
 use App\Contributions\ValueObject\InvitationToken;
@@ -135,43 +133,8 @@ final class InvitationQueryTest extends KernelTestCase
         self::assertNull($this->invitations()->venueName('keine-id'));
     }
 
-    public function test_the_list_is_newest_first_and_clamps_the_page(): void
-    {
-        InvitationFactory::createOne(['name' => 'Älteste', 'at' => $this->now->modify('-70 days')]);
-        InvitationFactory::createMany(InvitationListQuery::PER_PAGE - 1, ['at' => $this->now->modify('-1 day')]);
-        InvitationFactory::new()->locked()->create(['name' => 'Neueste']);
-
-        $first = $this->list()->page(1, $this->now);
-        self::assertSame(InvitationListQuery::PER_PAGE + 1, $first->total);
-        self::assertSame(2, $first->lastPage);
-        self::assertCount(InvitationListQuery::PER_PAGE, $first->rows);
-        self::assertSame('Neueste', $first->rows[0]->name);
-        self::assertTrue($first->rows[0]->locked);
-        self::assertFalse($first->rows[0]->expired);
-
-        $second = $this->list()->page(2, $this->now);
-        self::assertSame(['Älteste'], array_map(static fn (InvitationRow $row): string => $row->name, $second->rows));
-        self::assertTrue($second->rows[0]->expired);
-
-        self::assertSame(2, $this->list()->page(\PHP_INT_MAX, $this->now)->page);
-        self::assertSame(1, $this->list()->page(-3, $this->now)->page);
-    }
-
-    public function test_an_empty_list_has_one_page(): void
-    {
-        $page = $this->list()->page(1, $this->now);
-
-        self::assertSame([], $page->rows);
-        self::assertSame(1, $page->lastPage);
-    }
-
     private function invitations(): InvitationQuery
     {
         return new InvitationQuery($this->connection);
-    }
-
-    private function list(): InvitationListQuery
-    {
-        return new InvitationListQuery($this->connection);
     }
 }
