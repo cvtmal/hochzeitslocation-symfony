@@ -1,6 +1,6 @@
 {#-
     The head of the deal pages. Include with `with_context = false`: view (`board` or `liste`), query (what a view switch
-    keeps), and optionally count, figure (translated) and actions (captured markup).
+    keeps), start_form (the dialog "Deal starten"), and optionally count, figure (translated) and actions (captured markup).
 -#}
 <div class="page-header deal-header">
     <div class="deal-header__title">
@@ -16,6 +16,7 @@
             ],
         }, with_context = false) }}
         {{ actions|default('') }}
-        {{ include('admin/components/_button.html.twig', {label: 'list.deals.new'|trans({}, 'crm'), variant: 'primary', icon: 'plus', href: path('admin_crm_deals_new')}, with_context = false) }}
+        {{ include('admin/components/_button.html.twig', {label: 'list.deals.new'|trans({}, 'crm'), variant: 'primary', icon: 'plus', attributes: {commandfor: 'deal-start', command: 'show-modal'}}, with_context = false) }}
     </div>
 </div>
+{{ include('admin/crm/deal/_start_dialog.html.twig', {form: start_form}, with_context = false) }}

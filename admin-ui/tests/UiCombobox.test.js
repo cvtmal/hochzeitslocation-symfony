@@ -131,6 +131,15 @@ describe('UiCombobox', () => {
             expect(combobox.get('[role="option"]').text()).toContain('Stäfa');
         });
 
+        it('adds the search to an address that has a query', async () => {
+            vi.stubGlobal('fetch', vi.fn(async () => json({ options: [] })));
+            const combobox = box({ url: '/towns?eintrag=1' });
+
+            await type(combobox, 'st');
+
+            expect(fetch.mock.calls[0][0]).toBe('/towns?eintrag=1&q=st');
+        });
+
         it('asks nothing below two characters', async () => {
             vi.stubGlobal('fetch', vi.fn());
             const combobox = box({ url: '/towns' });

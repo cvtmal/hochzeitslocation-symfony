@@ -21,7 +21,7 @@
             {{ include('admin/components/_button.html.twig', {label: 'deal.board.filter'|trans({}, 'crm'), type: 'submit'}, with_context = false) }}
         </form>
     {% endset %}
-    {{ include('admin/crm/deal/_header.html.twig', {figure: open_figure, view: 'board', query: query, actions: filter_markup}, with_context = false) }}
+    {{ include('admin/crm/deal/_header.html.twig', {figure: open_figure, view: 'board', query: query, actions: filter_markup, start_form: start_form}, with_context = false) }}
 {% endblock %}
 
 {% block main %}

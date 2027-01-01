@@ -15,7 +15,7 @@
             {{ include('admin/components/_button.html.twig', {label: 'list.export'|trans({}, 'crm'), variant: 'secondary', icon: 'download', href: path('admin_crm_deals_export', app.request.query.all|filter((value, key) => key != 'page' and key != 'ansicht'))}, with_context = false) }}
         {% endif %}
     {% endset %}
-    {{ include('admin/crm/deal/_header.html.twig', {count: list.total, view: 'liste', query: query, actions: export_markup}, with_context = false) }}
+    {{ include('admin/crm/deal/_header.html.twig', {count: list.total, view: 'liste', query: query, actions: export_markup, start_form: start_form}, with_context = false) }}
 {% endblock %}
 
 {% block main %}

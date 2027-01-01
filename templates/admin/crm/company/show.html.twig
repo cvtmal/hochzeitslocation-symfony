@@ -39,6 +39,8 @@
             {{ include('admin/components/_button.html.twig', {label: 'record.venues.link_submit'|trans({}, 'crm'), variant: 'primary', type: 'submit', attributes: {form: 'link-venue-form'}}, with_context = false) }}
         {% endblock %}
     {% endembed %}
+    {% else %}
+        {{ include('admin/crm/deal/_start_dialog.html.twig', {form: start_form}, with_context = false) }}
     {% endif %}
     {% embed 'admin/components/_modal.html.twig' with {
         id: 'contact-new',
@@ -176,7 +178,7 @@
         </div>
     </section>
 
-    {{ include('admin/crm/deal/_card.html.twig', {deals: deals, add_href: path('admin_crm_deals_new', {company: company.id}), all_href: path('admin_crm_companies_deals', {id: company.id})}, with_context = false) }}
+    {{ include('admin/crm/deal/_card.html.twig', {deals: deals, has_venue: company.venue is not null, all_href: path('admin_crm_companies_deals', {id: company.id})}, with_context = false) }}
 
     {{ include('admin/crm/task/_card.html.twig', {tasks: tasks, return_to: path('admin_crm_companies_show', {id: company.id})}, with_context = false) }}
 {% endblock %}

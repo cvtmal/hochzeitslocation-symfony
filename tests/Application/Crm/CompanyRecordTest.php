@@ -572,7 +572,7 @@ final class CompanyRecordTest extends WebTestCase
     public function test_the_deals_card_shows_five_with_the_total_and_a_link_to_all(): void
     {
         $this->logInAs(AdminRole::Editor);
-        $company = CompanyFactory::createOne();
+        $company = CompanyFactory::new()->withVenue(VenueFactory::new()->withoutLocation(null)->create())->create();
         DealFactory::new()->inStage('offer')->create(['name' => 'Verlängerung 2027', 'company' => $company, 'package' => Package::Premium, 'amountRappen' => 480000, 'contractEndOn' => new \DateTimeImmutable('2027-12-31')]);
         DealFactory::new()->inStage('won')->many(5)->create(['company' => $company]);
         DealFactory::createOne();
@@ -581,7 +581,7 @@ final class CompanyRecordTest extends WebTestCase
 
         $card = $crawler->filter('#deals');
         self::assertSame('Deals (6)', $card->filter('h2')->text());
-        self::assertSame('/admin/crm/deals/neu?company='.$company->id(), $card->filter('.card__head a')->attr('href'));
+        self::assertSame('deal-start', $card->filter('.card__head button')->attr('commandfor'));
         self::assertCount(5, $card->filter('.crm-side__item'));
         $first = $card->filter('.crm-side__item')->first();
         self::assertSame('Verlängerung 2027', $first->filter('.crm-side__link')->text());

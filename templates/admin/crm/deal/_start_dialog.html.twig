@@ -1,0 +1,25 @@
+{#
+    The dialog "Deal starten" (S36, S37). Include with `with_context = false`: form (`DealStart::view()`). Its button carries
+    `commandfor="deal-start" command="show-modal"`. The field Location is there only where the page does not fix it.
+#}
+{% form_theme form 'admin/form/theme.html.twig' %}
+{% embed 'admin/components/_modal.html.twig' with {
+    id: 'deal-start',
+    title: 'deal.start.title'|trans({}, 'crm'),
+    close_label: 'deal.start.close'|trans({}, 'crm'),
+    open: form.vars.submitted,
+    start_form: form,
+} only %}
+    {% block body %}
+        {{ form_start(start_form, {attr: {id: 'deal-start-form', class: 'form', novalidate: 'novalidate'}}) }}
+            {{ form_errors(start_form) }}
+            {% if start_form.company is defined %}{{ form_row(start_form.company) }}{% endif %}
+            {{ form_row(start_form.package) }}
+            {{ form_row(start_form.amount) }}
+        {{ form_end(start_form) }}
+    {% endblock %}
+    {% block footer %}
+        <form method="dialog"><button class="btn">{{ 'deal.start.cancel'|trans({}, 'crm') }}</button></form>
+        {{ include('admin/components/_button.html.twig', {label: 'deal.start.submit'|trans({}, 'crm'), variant: 'primary', type: 'submit', attributes: {form: 'deal-start-form'}}, with_context = false) }}
+    {% endblock %}
+{% endembed %}

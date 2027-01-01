@@ -1,12 +1,13 @@
 {#
-    The Deals card of a record (`Company.dc.html`, D27, N13). Include with `with_context = false`: deals (DealCard), and
-    optionally add_href ("+ Deal", a company's) and all_href (shown when the card holds fewer rows than there are).
+    The Deals card of a record (`Company.dc.html`, D27, N13). Include with `with_context = false`: deals (DealCard),
+    has_venue (without an Eintrag there is no "+ Deal", but a line that says why), and optionally all_href (shown when the
+    card holds fewer rows than there are). The page includes `_start_dialog` when has_venue is true.
 #}
 <section class="card crm-side" id="deals" aria-labelledby="crm-deals-title">
     <div class="card__head">
         <h2 id="crm-deals-title">{{ 'deal.card.title'|trans({}, 'crm') }} <span class="crm-side__count">({{ deals.total }})</span></h2>
-        {% if add_href|default(false) %}
-            {{ include('admin/components/_button.html.twig', {label: 'deal.card.add'|trans({}, 'crm'), icon: 'plus', variant: 'ghost', size: 'sm', href: add_href}, with_context = false) }}
+        {% if has_venue %}
+            {{ include('admin/components/_button.html.twig', {label: 'deal.card.add'|trans({}, 'crm'), icon: 'plus', variant: 'ghost', size: 'sm', attributes: {commandfor: 'deal-start', command: 'show-modal'}}, with_context = false) }}
         {% endif %}
     </div>
     <div class="card__body">
@@ -33,6 +34,9 @@
             {% if all_href|default(false) and deals.total > deals.rows|length %}
                 <p class="deal-side__all"><a href="{{ all_href }}">{{ 'deal.card.all'|trans({}, 'crm') }}</a></p>
             {% endif %}
+        {% endif %}
+        {% if not has_venue %}
+            <p class="crm-side__empty">{{ 'deal.start.needs_venue'|trans({}, 'crm') }}</p>
         {% endif %}
     </div>
 </section>

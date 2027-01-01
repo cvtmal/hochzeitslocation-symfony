@@ -5,39 +5,33 @@ declare(strict_types=1);
 namespace App\Crm\Form;
 
 use App\Crm\Command\CreateDeal;
-use App\Crm\ValueObject\TaskDueDate;
+use App\Shared\Validator\CleanText;
 use App\Venues\ValueObject\Package;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * "Deal erfassen" (CRM-7), the second step: the deal of one company (N5). The rules are `PropertyConstraints`', set by
- * `DealType`. The days stay strings, the value the inline edit sends, so one shape rule covers both.
+ * "Deal starten": the Location, the package and the price before VAT. On a Location's pages the Location is set before
+ * the form is built and is no field.
  */
 final class DealData
 {
-    public ?string $name = null;
-    public ?Package $package = null;
-    public ?int $amount = null;
-    public ?string $contractStart = null;
-    public ?string $contractEnd = null;
-    public ?string $expectedClose = null;
-    public ?string $owner = null;
+    #[Assert\NotNull(message: 'crm.deal.company')]
+    #[CleanText]
+    #[Assert\Uuid(message: 'crm.deal.company', normalizer: 'mb_scrub')]
+    public ?string $company = null;
 
-    /**
-     * @param string|null $venueId the Location's Eintrag, which a new deal takes (#56 D7)
-     */
-    public function toCommand(string $id, string $companyId, ?string $venueId): CreateDeal
+    #[Assert\NotNull(message: 'crm.deal.package')]
+    public ?Package $package = null;
+
+    #[Assert\NotNull(message: 'crm.property.required')]
+    public ?int $amount = null;
+
+    public function toCommand(string $id, string $ownerId): CreateDeal
     {
-        return new CreateDeal(
-            $id,
-            (string) $this->name,
-            $companyId,
-            $venueId,
-            $this->package,
-            $this->amount,
-            TaskDueDate::parse($this->contractStart),
-            TaskDueDate::parse($this->contractEnd),
-            TaskDueDate::parse($this->expectedClose),
-            $this->owner,
-        );
+        if (null === $this->company || null === $this->package || null === $this->amount) {
+            throw new \LogicException('The form validates before the command is built.');
+        }
+
+        return new CreateDeal($id, $this->company, $this->package, $this->amount, $ownerId);
     }
 }

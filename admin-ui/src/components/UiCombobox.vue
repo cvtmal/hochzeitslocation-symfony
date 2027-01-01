@@ -80,7 +80,7 @@ async function load(q) {
     const { signal } = controller;
 
     try {
-        const { options } = await adminFetch(`${props.url}?q=${encodeURIComponent(q)}`, { signal });
+        const { options } = await adminFetch(`${props.url}${props.url.includes('?') ? '&' : '?'}q=${encodeURIComponent(q)}`, { signal });
         if (!signal.aborted) {
             show(options);
         }

@@ -7,19 +7,21 @@ namespace App\Crm\CommandHandler;
 use App\Crm\Command\CreateDeal;
 use App\Crm\Entity\Deal;
 use App\Crm\Entity\DealStage;
-use App\Crm\Exception\ContractEndsBeforeStart;
-use App\Crm\Exception\InvalidPropertyValue;
+use App\Crm\Exception\CompanyHasNoVenue;
 use App\Crm\Exception\PackageNotForSale;
 use App\Crm\OwnerResolver;
 use App\Crm\Repository\CompanyRepository;
 use App\Crm\Repository\DealRepository;
 use App\Crm\Repository\DealStageRepository;
-use App\Crm\ValueObject\PropertyValue;
+use App\Crm\ValueObject\TaskDueDate;
 use App\Shared\Messenger\CommandHandlerInterface;
+use App\Shared\Translation\EnabledLocale;
+use Psr\Clock\ClockInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The form offers only the company's venues and the paid packages; the handler holds both rules, the venue's under the
- * company's lock.
+ * The dialog offers only Locations with an Eintrag and the paid packages; the handler holds both rules, the Eintrag's
+ * under the Location's lock.
  */
 final class CreateDealHandler implements CommandHandlerInterface
 {
@@ -28,33 +30,36 @@ final class CreateDealHandler implements CommandHandlerInterface
         private readonly DealRepository $deals,
         private readonly DealStageRepository $stages,
         private readonly OwnerResolver $owners,
+        private readonly ClockInterface $clock,
+        private readonly TranslatorInterface $translator,
+        private readonly EnabledLocale $locales,
     ) {
     }
 
     public function __invoke(CreateDeal $command): void
     {
-        $name = PropertyValue::canonical($command->name) ?? throw InvalidPropertyValue::required('name');
         $company = $this->companies->lock($command->companyId);
-        if (null !== $command->contractStartOn && null !== $command->contractEndOn && $command->contractEndOn < $command->contractStartOn) {
-            throw ContractEndsBeforeStart::forDeal($command->id);
-        }
-        if (null !== $command->package && !$command->package->isPaid()) {
+        if (!$command->package->isPaid()) {
             throw PackageNotForSale::forPackage($command->package);
         }
+        $venue = $company->venue() ?? throw CompanyHasNoVenue::forCompany($company->id());
 
-        $deal = new Deal(
+        $locale = $this->locales->default();
+        $name = $this->translator->trans('deal.start.name', [
+            'package' => $command->package->trans($this->translator, $locale),
+            // The year goes in as text: as a number the catalogue's ICU would group it, 2'027.
+            'year' => substr(TaskDueDate::today($this->clock->now()), 0, 4),
+        ], 'crm', $locale);
+
+        $this->deals->add(new Deal(
             $command->id,
             $name,
             $company,
             $this->stages->get(DealStage::NEW),
-            null === $command->venueId ? null : $this->companies->venueOf($company->id(), $command->venueId),
+            $venue,
             $command->package,
             $command->amountRappen,
-            $command->contractStartOn,
-            $command->contractEndOn,
-            $command->expectedCloseOn,
-            $this->owners->resolve($command->ownerId),
-        );
-        $this->deals->add($deal);
+            owner: $this->owners->resolve($command->ownerId),
+        ));
     }
 }

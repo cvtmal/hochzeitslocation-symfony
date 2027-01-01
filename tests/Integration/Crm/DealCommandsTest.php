@@ -13,6 +13,7 @@ use App\Crm\Command\MoveDealStage;
 use App\Crm\Entity\ActivityType;
 use App\Crm\Entity\Deal;
 use App\Crm\Exception\CompanyHasDeals;
+use App\Crm\Exception\CompanyHasNoVenue;
 use App\Crm\Exception\CompanyNotFound;
 use App\Crm\Exception\ContractEndsBeforeStart;
 use App\Crm\Exception\DealNotFound;
@@ -37,6 +38,7 @@ use App\Venues\ValueObject\Package;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -45,6 +47,7 @@ use Zenstruck\Foundry\Test\Factories;
  */
 final class DealCommandsTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use DispatchesCrmCommands;
     use Factories;
     use RollsBackDatabase;
@@ -56,18 +59,9 @@ final class DealCommandsTest extends KernelTestCase
         $owner = AdminUserFactory::createOne();
         $id = EntityId::generate();
 
-        $this->dispatch(new CreateDeal(
-            $id,
-            '  Premium 2027 ',
-            $company->id(),
-            $venue->id(),
-            Package::Premium,
-            120050,
-            new \DateTimeImmutable('2027-01-01'),
-            new \DateTimeImmutable('2027-12-31'),
-            new \DateTimeImmutable('2026-12-01'),
-            $owner->id(),
-        ));
+        // 2027 in Zurich, still 2026 in UTC.
+        self::mockTime('2026-12-31 23:30:00 UTC');
+        $this->dispatch(new CreateDeal($id, $company->id(), Package::Premium, 120050, $owner->id()));
 
         self::assertSame(
             [
@@ -76,9 +70,9 @@ final class DealCommandsTest extends KernelTestCase
                 'venue_id' => $venue->id(),
                 'package' => 'premium',
                 'amount_rappen' => 120050,
-                'contract_start_on' => '2027-01-01',
-                'contract_end_on' => '2027-12-31',
-                'expected_close_on' => '2026-12-01',
+                'contract_start_on' => null,
+                'contract_end_on' => null,
+                'expected_close_on' => null,
                 'stage_code' => 'new',
                 'owner_id' => $owner->id(),
                 'lost_reason' => null,
@@ -87,40 +81,28 @@ final class DealCommandsTest extends KernelTestCase
             $this->connection->fetchAssociative('SELECT name, company_id, venue_id, package, amount_rappen, contract_start_on, contract_end_on, expected_close_on, stage_code, owner_id, lost_reason, closed_at FROM crm_deals WHERE id = ?', [$id]),
         );
         self::assertSame(
-            [['command' => CreateDeal::class, 'changes' => ['fields' => ['name', 'venue', 'package', 'amount', 'contract_start', 'contract_end', 'expected_close', 'owner']]]],
+            [['command' => CreateDeal::class, 'changes' => ['fields' => ['name', 'venue', 'package', 'amount', 'owner']]]],
             $this->auditRows('deal', $id),
         );
     }
 
-    public function test_a_new_deal_needs_a_name_and_a_company(): void
+    public function test_a_new_deal_needs_a_company(): void
     {
-        $company = CompanyFactory::createOne();
-
-        self::assertTrue($this->failure(new CreateDeal(EntityId::generate(), '   ', $company->id()), InvalidPropertyValue::class)->isRequired());
-        $this->failure(new CreateDeal(EntityId::generate(), 'Premium', EntityId::generate()), CompanyNotFound::class);
+        $this->failure(new CreateDeal(EntityId::generate(), EntityId::generate(), Package::Premium, 120000, AdminUserFactory::createOne()->id()), CompanyNotFound::class);
     }
 
-    public function test_a_new_deal_takes_only_the_companys_own_venue(): void
+    public function test_a_new_deal_needs_the_locations_eintrag(): void
     {
         $company = CompanyFactory::createOne();
-        $other = CompanyFactory::new()->withVenue(self::venue())->create();
-        $foreignVenue = (string) $this->connection->fetchOne('SELECT venue_id FROM crm_companies WHERE id = ?', [$other->id()]);
 
-        $this->failure(new CreateDeal(EntityId::generate(), 'Premium', $company->id(), $foreignVenue), VenueNotLinked::class);
-        $this->failure(new CreateDeal(EntityId::generate(), 'Premium', $company->id(), self::venue()->id()), VenueNotLinked::class);
-        $this->failure(new CreateDeal(EntityId::generate(), 'Premium', $company->id(), 'keine-uuid'), VenueNotLinked::class);
-        $this->em->clear();
+        $failure = $this->failure(new CreateDeal(EntityId::generate(), $company->id(), Package::Premium, 120000, AdminUserFactory::createOne()->id()), CompanyHasNoVenue::class);
 
+        self::assertSame($company->id(), $failure->companyId);
         self::assertSame(0, $this->rows('SELECT count(*) FROM crm_deals WHERE company_id = ?', $company->id()));
     }
 
     public function test_a_contract_cannot_end_before_it_starts(): void
     {
-        $this->failure(
-            new CreateDeal(EntityId::generate(), 'Premium', CompanyFactory::createOne()->id(), contractStartOn: new \DateTimeImmutable('2027-01-02'), contractEndOn: new \DateTimeImmutable('2027-01-01')),
-            ContractEndsBeforeStart::class,
-        );
-
         $deal = DealFactory::createOne(['contractStartOn' => new \DateTimeImmutable('2027-01-02'), 'contractEndOn' => new \DateTimeImmutable('2027-12-31')]);
         $this->failure(new ChangeDealProperty($deal->id(), DealProperty::ContractEnd, '2027-01-01', '2027-12-31'), ContractEndsBeforeStart::class);
         $this->em->clear();
@@ -204,7 +186,7 @@ final class DealCommandsTest extends KernelTestCase
         self::assertSame([], $this->auditRows('deal', $deal->id()));
 
         $id = EntityId::generate();
-        $this->failure(new CreateDeal($id, 'Gratis 2027', CompanyFactory::createOne()->id(), package: Package::Free), PackageNotForSale::class);
+        $this->failure(new CreateDeal($id, CompanyFactory::new()->withVenue(self::venue())->create()->id(), Package::Free, 0, AdminUserFactory::createOne()->id()), PackageNotForSale::class);
         self::assertFalse($this->connection->fetchOne('SELECT 1 FROM crm_deals WHERE id = ?', [$id]));
     }
 
