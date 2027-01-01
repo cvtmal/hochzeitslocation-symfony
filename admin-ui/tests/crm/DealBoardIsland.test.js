@@ -24,10 +24,14 @@ const labels = {
     lostConfirm: 'Verschieben',
     lostCancel: 'Abbrechen',
     lostClose: 'Schliessen',
-    packageTitle: 'Paket auf Eintrag anwenden',
-    packageConfirm: 'Paket anwenden',
-    packageCancel: 'Nicht jetzt',
-    packageClose: 'Schliessen',
+    winTitle: 'Deal gewonnen',
+    winText: 'Stimmen Paket und Preis?',
+    winPackage: 'Paket',
+    winChoose: 'Bitte wählen',
+    winAmount: 'Preis ohne MWST',
+    winConfirm: 'Als gewonnen speichern',
+    winCancel: 'Abbrechen',
+    winClose: 'Schliessen',
     stale: 'Dieser Deal wurde inzwischen verschoben.',
     notFound: 'Dieser Deal existiert nicht mehr.',
     reload: 'Seite neu laden',
@@ -43,6 +47,7 @@ function card(id, overrides = {}) {
         company: 'Seeblick Events',
         href: `/admin/crm/deals/${id}`,
         stageUrl: `/admin/api/crm/deals/${id}/stage`,
+        winUrl: `/admin/api/crm/deals/${id}/win`,
         package: null,
         amountRappen: 100000,
         expectedCloseOn: '2026-11-15',
@@ -78,13 +83,14 @@ function board(overrides = {}) {
 }
 
 const lostReasons = [{ value: 'budget', label: 'Budget' }, { value: 'other', label: 'Anderer Grund' }];
+const packages = [{ value: 'standard', label: 'Standard' }, { value: 'premium', label: 'Premium' }];
 
 function json(body, status = 200) {
     return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
 function island(overrides) {
-    return mount(DealBoardIsland, { props: { columns: board(overrides), lostReasons, labels }, attachTo: document.body });
+    return mount(DealBoardIsland, { props: { columns: board(overrides), lostReasons, packages, labels }, attachTo: document.body });
 }
 
 const columnOf = (wrapper, code) => wrapper.get(`[data-column="${code}"]`);
@@ -110,6 +116,17 @@ function stubFetch(answer) {
 }
 
 const sent = (fetch, call = 0) => JSON.parse(fetch.mock.calls[call][1].body);
+
+const wonWith = (amountRappen) => ({ stage: 'won', closedOn: '2026-11-01', package: { code: 'premium', label: 'Premium' }, amountRappen });
+const winIsOpen = (wrapper) => wrapper.get('#deal-win').attributes('open') !== undefined;
+const winValues = (wrapper) => [wrapper.get('#deal-win-package').element.value, wrapper.get('#deal-win-amount').element.value];
+
+async function win(wrapper, { package: sold, amount }) {
+    await wrapper.get('#deal-win-package').setValue(sold);
+    await wrapper.get('#deal-win-amount').setValue(amount);
+    await wrapper.get('#deal-win-form').trigger('submit');
+    await flushPromises();
+}
 
 describe('DealBoardIsland', () => {
     afterEach(() => {
@@ -195,7 +212,7 @@ describe('DealBoardIsland', () => {
     });
 
     it('moves a card through the menu, which is no role=menu', async () => {
-        const fetch = stubFetch(async () => json({ stage: 'won', closedOn: '2026-11-01' }));
+        const fetch = stubFetch(async () => json(wonWith(240000)));
         const wrapper = island();
 
         const menu = cardOf(wrapper, 'a').get('.dropdown');
@@ -205,10 +222,20 @@ describe('DealBoardIsland', () => {
         expect(menu.findAll('[data-deal-target]').map((item) => item.text())).toEqual(['Angebot', 'Gewonnen', 'Verloren']);
 
         await menu.get('[data-deal-target="won"]').trigger('click');
-        await flushPromises();
+        expect(winIsOpen(wrapper)).toBe(true);
+        expect(fetch).not.toHaveBeenCalled();
+        expect(cardsIn(wrapper, 'new')).toEqual(['a', 'b']);
 
+        await win(wrapper, { package: 'premium', amount: "2'400" });
+
+        expect(fetch.mock.calls[0][0]).toBe('/admin/api/crm/deals/a/win');
+        expect(fetch.mock.calls[0][1].method).toBe('POST');
+        expect(sent(fetch)).toEqual({ package: 'premium', amount: "2'400", expected: 'new' });
+        expect(winIsOpen(wrapper)).toBe(false);
         expect(cardsIn(wrapper, 'won')).toEqual(['a', 'w']);
-        expect(sent(fetch).stage).toBe('won');
+        expect(cardOf(wrapper, 'a').text()).toContain('Premium');
+        expect(cardOf(wrapper, 'a').text()).toContain("CHF 2'400");
+        expect(status(wrapper)).toBe('Deal a ist jetzt in Gewonnen.');
         expect(cardOf(wrapper, 'a').text()).toContain('Gewonnen 01.11.2026');
         expect(document.activeElement).toBe(cardOf(wrapper, 'a').get('[data-deal-focus]').element);
     });
@@ -359,7 +386,9 @@ describe('DealBoardIsland', () => {
         stubFetch(() => new Promise((resolve) => { finish = resolve; }));
         const wrapper = island();
 
-        await cardOf(wrapper, 'a').get('[data-deal-target="won"]').trigger('click');
+        await cardOf(wrapper, 'a').get('[data-deal-target="lost"]').trigger('click');
+        await wrapper.get('#deal-lost-reason').setValue('budget');
+        await wrapper.get('#deal-lost-form').trigger('submit');
         await flushPromises();
         expect(document.querySelector('[data-deal-open]').textContent).toBe('Offen: CHF 0 · 1 Deal');
 
@@ -395,11 +424,12 @@ describe('DealBoardIsland', () => {
         expect(columnOf(wrapper, 'offer').get('.deal-column__sum').text()).toBe("CHF 1'000");
 
         answer = new Response('', { status: 500 });
-        await next(wrapper, 'a').trigger('click');
+        await cardOf(wrapper, 'a').get('[data-deal-target="new"]').trigger('click');
         await flushPromises();
 
         expect(columnOf(wrapper, 'offer').get('.deal-column__sum').text()).toBe("CHF 1'000");
-        expect(columnOf(wrapper, 'won').get('.pill').text()).toBe('1');
+        expect(columnOf(wrapper, 'new').get('.deal-column__sum').text()).toBe("CHF 8'000");
+        expect(columnOf(wrapper, 'new').get('.pill').text()).toBe('49');
     });
 
     it('counts a deal without an amount as nothing', async () => {
@@ -413,26 +443,29 @@ describe('DealBoardIsland', () => {
         expect(columnOf(wrapper, 'offer').get('.deal-column__sum').text()).toBe('CHF 0');
     });
 
-    it('updates the figure of the head, which leaves won and lost out', async () => {
-        document.body.innerHTML = '<span data-deal-open>Offen: CHF 2\'000 · 2 Deals</span>';
-        stubFetch(async () => json({ stage: 'won', closedOn: '2026-11-01' }));
+    it('moves the sums with the old price out and the new price in when a deal is won', async () => {
+        document.body.innerHTML = '<span data-deal-open>Offen: CHF 1\'000 · 2 Deals</span>';
+        stubFetch(async () => json(wonWith(240000)));
         const wrapper = island();
 
         await cardOf(wrapper, 'a').get('[data-deal-target="won"]').trigger('click');
-        await flushPromises();
+        await win(wrapper, { package: 'premium', amount: '2400' });
 
         expect(document.querySelector('[data-deal-open]').textContent).toBe('Offen: CHF 0 · 1 Deal');
+        expect(columnOf(wrapper, 'new').get('.deal-column__sum').text()).toBe('CHF 0');
+        expect(columnOf(wrapper, 'won').get('.deal-column__sum').text()).toBe("CHF 3'400");
     });
 
     it('shows no sum when the server sends none, also after a move and a rollback', async () => {
         document.body.innerHTML = '<span data-deal-open>Offen: 2 Deals</span>';
-        let answer = json({ stage: 'won', closedOn: '2026-11-01' });
+        let answer = json(wonWith(240000));
         stubFetch(async () => answer);
         const withoutSum = { sumRappen: null };
         const wrapper = mount(DealBoardIsland, {
             props: {
                 columns: board({ new: withoutSum, offer: withoutSum, won: withoutSum, lost: withoutSum }),
                 lostReasons,
+                packages,
                 labels: { ...labels, openOne: 'Offen: 1 Deal', openOther: 'Offen: %n Deals' },
             },
             attachTo: document.body,
@@ -442,7 +475,10 @@ describe('DealBoardIsland', () => {
         expect(cardOf(wrapper, 'a').text()).toContain("CHF 1'000");
 
         await cardOf(wrapper, 'a').get('[data-deal-target="won"]').trigger('click');
-        await flushPromises();
+        await win(wrapper, { package: 'premium', amount: '2400' });
+
+        expect(cardsIn(wrapper, 'won')).toEqual(['a', 'w']);
+        expect(cardOf(wrapper, 'a').text()).toContain("CHF 2'400");
 
         expect(columnOf(wrapper, 'new').get('.pill').text()).toBe('1');
         expect(wrapper.find('.deal-column__sum').exists()).toBe(false);
@@ -466,47 +502,115 @@ describe('DealBoardIsland', () => {
         expect(status(wrapper)).toBe('Deal a ist jetzt in Angebot.');
     });
 
-    it('asks to apply the package when a won move answers an offer, with a native form', async () => {
-        const packageOffer = { action: '/admin/crm/deals/a/paket', token: 'csrf-token', expected: 'free', text: '«Villa» hat heute das Paket Gratis.' };
-        stubFetch(async () => json({ stage: 'won', closedOn: '2026-11-01', packageOffer }));
-        const wrapper = island();
+    it.each([
+        ['a drop', (wrapper) => drag(wrapper, 'o', 'won')],
+        ['Weiter', (wrapper) => next(wrapper, 'o').trigger('click')],
+        ['the menu', (wrapper) => cardOf(wrapper, 'o').get('[data-deal-target="won"]').trigger('click')],
+    ])('asks for package and price through %s, filled with the deal\'s', async (_way, start) => {
+        const fetch = stubFetch(async () => json({}));
+        const offer = card('o', { package: { code: 'standard', label: 'Standard' } });
+        const wrapper = island({ offer: { cards: [offer], count: 1 } });
 
-        await drag(wrapper, 'a', 'won');
+        await start(wrapper);
         await flushPromises();
 
-        const form = wrapper.get('#deal-package-form');
-        expect(wrapper.get('#deal-package').attributes('open')).toBeDefined();
-        expect(form.text()).toContain('«Villa» hat heute das Paket Gratis.');
-        expect(form.attributes('method')).toBe('post');
-        expect(form.attributes('action')).toBe('/admin/crm/deals/a/paket');
-        expect(form.get('[name="_token"]').element.value).toBe('csrf-token');
-        expect(form.get('[name="expected"]').element.value).toBe('free');
-        expect(form.get('[name="return_to"]').element.value).toBe(window.location.pathname + window.location.search);
-        expect(wrapper.get('#deal-package button[type="submit"]').attributes('form')).toBe('deal-package-form');
+        expect(winIsOpen(wrapper)).toBe(true);
+        expect(winValues(wrapper)).toEqual(['standard', "1'000"]);
+        expect(wrapper.findAll('#deal-win-package option').map((option) => option.text())).toEqual(['Bitte wählen', 'Standard', 'Premium']);
+        expect(fetch).not.toHaveBeenCalled();
+        expect(cardsIn(wrapper, 'offer')).toEqual(['o']);
     });
 
-    it('closes the package prompt on Nicht jetzt and leaves the card won', async () => {
-        const packageOffer = { action: '/admin/crm/deals/a/paket', token: 'csrf-token', expected: 'free', text: 'Text' };
-        stubFetch(async () => json({ stage: 'won', closedOn: '2026-11-01', packageOffer }));
+    it('leaves the card where it is when the win is cancelled, and forgets what was typed', async () => {
+        const fetch = stubFetch(async () => json({}));
+        const wrapper = island();
+
+        await cardOf(wrapper, 'b').get('[data-deal-target="won"]').trigger('click');
+        expect(winValues(wrapper)).toEqual(['', '']);
+        await wrapper.get('#deal-win-amount').setValue('900');
+        await wrapper.get('#deal-win .modal__footer button').trigger('click');
+        await flushPromises();
+
+        expect(winIsOpen(wrapper)).toBe(false);
+        expect(fetch).not.toHaveBeenCalled();
+        expect(cardsIn(wrapper, 'new')).toEqual(['a', 'b']);
+
+        await cardOf(wrapper, 'b').get('[data-deal-target="won"]').trigger('click');
+        expect(winValues(wrapper)).toEqual(['', '']);
+    });
+
+    it('shows a refused package and price at their fields and stays open', async () => {
+        stubFetch(async () => json({ errors: { package: ['Bitte ein Paket wählen.'], amount: ['Bitte ausfüllen.'] } }, 422));
+        const wrapper = island();
+
+        await cardOf(wrapper, 'b').get('[data-deal-target="won"]').trigger('click');
+        await win(wrapper, { package: '', amount: '' });
+
+        expect(winIsOpen(wrapper)).toBe(true);
+        expect(wrapper.get('#deal-win-package-error').text()).toBe('Bitte ein Paket wählen.');
+        expect(wrapper.get('#deal-win-amount-error').text()).toBe('Bitte ausfüllen.');
+        expect(wrapper.get('#deal-win-amount').attributes('aria-describedby')).toBe('deal-win-amount-error');
+        expect(document.activeElement).toBe(wrapper.get('#deal-win-package').element);
+        expect(cardsIn(wrapper, 'new')).toEqual(['a', 'b']);
+    });
+
+    it('keeps the dialog and the card when the win fails', async () => {
+        stubFetch(async () => new Response('', { status: 500 }));
         const wrapper = island();
 
         await cardOf(wrapper, 'a').get('[data-deal-target="won"]').trigger('click');
-        await flushPromises();
-        await wrapper.get('#deal-package .modal__footer button').trigger('click');
-        await flushPromises();
+        await win(wrapper, { package: 'premium', amount: '2400' });
 
-        expect(wrapper.get('#deal-package').attributes('open')).toBeUndefined();
-        expect(cardsIn(wrapper, 'won')).toContain('a');
+        expect(winIsOpen(wrapper)).toBe(true);
+        expect(wrapper.get('#deal-win .form-error').text()).toBe('Verschieben nicht möglich.');
+        expect(winValues(wrapper)).toEqual(['premium', '2400']);
+        expect(cardsIn(wrapper, 'new')).toEqual(['a', 'b']);
     });
 
-    it('asks nothing when a won move answers no offer', async () => {
-        stubFetch(async () => json({ stage: 'won', closedOn: '2026-11-01', packageOffer: null }));
+    it('closes the win and offers a reload when another person moved the deal', async () => {
+        stubFetch(async () => json({ errors: { '': ['stale'] } }, 409));
         const wrapper = island();
 
         await cardOf(wrapper, 'a').get('[data-deal-target="won"]').trigger('click');
+        await win(wrapper, { package: 'premium', amount: '2400' });
+
+        expect(winIsOpen(wrapper)).toBe(false);
+        expect(wrapper.get('[role="alert"]').text()).toContain('Dieser Deal wurde inzwischen verschoben.');
+        expect(wrapper.get('[role="alert"] a').text()).toBe('Seite neu laden');
+        expect(cardsIn(wrapper, 'new')).toEqual(['a', 'b']);
+    });
+
+    it('sends one win at a time and cannot be closed meanwhile', async () => {
+        let finish;
+        const fetch = stubFetch(() => new Promise((resolve) => { finish = resolve; }));
+        const wrapper = island();
+
+        await cardOf(wrapper, 'a').get('[data-deal-target="won"]').trigger('click');
+        await win(wrapper, { package: 'premium', amount: '2400' });
+        await wrapper.get('#deal-win-form').trigger('submit');
+        await wrapper.get('#deal-win .modal__footer button').trigger('click');
+
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(winIsOpen(wrapper)).toBe(true);
+
+        finish(json(wonWith(240000)));
         await flushPromises();
 
-        expect(wrapper.get('#deal-package').attributes('open')).toBeUndefined();
+        expect(winIsOpen(wrapper)).toBe(false);
+        expect(cardsIn(wrapper, 'won')).toEqual(['a', 'w']);
+    });
+
+    it('wins a lost deal, which loses its reason', async () => {
+        const fetch = stubFetch(async () => json(wonWith(100000)));
+        const wrapper = island();
+
+        await cardOf(wrapper, 'l').get('[data-deal-target="won"]').trigger('click');
+        await win(wrapper, { package: 'premium', amount: '1000' });
+
+        expect(sent(fetch).expected).toBe('lost');
+        expect(cardsIn(wrapper, 'won')).toEqual(['l', 'w']);
+        expect(cardOf(wrapper, 'l').text()).not.toContain('Verloren: Budget');
+        expect(columnOf(wrapper, 'lost').get('.deal-column__sum').text()).toBe('CHF 0');
     });
 
     it('sends one move per card at a time', async () => {

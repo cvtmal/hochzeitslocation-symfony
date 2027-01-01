@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Crm;
 
+use App\Admin\ValueObject\AdminRole;
 use App\Crm\Command\ChangeDealProperty;
 use App\Crm\Command\CreateDeal;
 use App\Crm\Command\DeleteCompany;
 use App\Crm\Command\DeleteDeal;
 use App\Crm\Command\MoveDealStage;
+use App\Crm\Command\WinDeal;
 use App\Crm\Entity\ActivityType;
 use App\Crm\Entity\Deal;
 use App\Crm\Exception\CompanyHasDeals;
 use App\Crm\Exception\CompanyHasNoVenue;
 use App\Crm\Exception\CompanyNotFound;
 use App\Crm\Exception\ContractEndsBeforeStart;
+use App\Crm\Exception\DealNeedsWinning;
 use App\Crm\Exception\DealNotFound;
 use App\Crm\Exception\InvalidPropertyValue;
 use App\Crm\Exception\LostReasonRequired;
@@ -240,9 +243,8 @@ final class DealCommandsTest extends KernelTestCase
      */
     public static function moves(): iterable
     {
-        $phases = ['new', 'contacted', 'offer', 'won', 'lost'];
-        foreach ($phases as $from) {
-            foreach ($phases as $to) {
+        foreach (['new', 'contacted', 'offer', 'won', 'lost'] as $from) {
+            foreach (['new', 'contacted', 'offer', 'lost'] as $to) {
                 if ($from !== $to) {
                     yield \sprintf('%s to %s', $from, $to) => [$from, $to];
                 }
@@ -250,9 +252,9 @@ final class DealCommandsTest extends KernelTestCase
         }
     }
 
-    /** R-115: every phase can be set by hand, from every other. */
+    /** R-115: every phase can be set by hand, from every other; won has its own command (WinDealTest). */
     #[DataProvider('moves')]
-    public function test_a_deal_moves_from_every_phase_to_every_other(string $from, string $to): void
+    public function test_a_deal_moves_from_every_phase_to_every_other_but_won(string $from, string $to): void
     {
         $deal = DealFactory::new()->inStage($from, new \DateTimeImmutable('2026-05-01 08:00:00 UTC'))->create();
         self::mockTime('2026-12-01 09:30:00 UTC');
@@ -263,7 +265,7 @@ final class DealCommandsTest extends KernelTestCase
         self::assertSame(
             [
                 'stage_code' => $to,
-                'closed_at' => \in_array($to, ['won', 'lost'], true) ? $at : null,
+                'closed_at' => 'lost' === $to ? $at : null,
                 'lost_reason' => 'lost' === $to ? 'budget' : null,
                 'stage_entered_at' => $at,
             ],
@@ -338,16 +340,14 @@ final class DealCommandsTest extends KernelTestCase
         );
     }
 
-    public function test_a_won_deal_is_stamped_closed_without_a_reason(): void
+    public function test_a_move_to_won_is_refused(): void
     {
-        $deal = DealFactory::new()->inStage('lost', reason: LostReason::Other)->create();
+        $deal = DealFactory::new()->inStage('offer')->create();
 
-        $this->dispatch(new MoveDealStage($deal->id(), 'won', 'lost', AdminUserFactory::createOne()->id()));
+        self::assertSame($deal->id(), $this->failure(new MoveDealStage($deal->id(), 'won', 'offer', AdminUserFactory::createOne()->id()), DealNeedsWinning::class)->dealId);
 
-        $row = $this->connection->fetchAssociative('SELECT lost_reason, closed_at FROM crm_deals WHERE id = ?', [$deal->id()]);
-        self::assertIsArray($row);
-        self::assertNull($row['lost_reason']);
-        self::assertNotNull($row['closed_at']);
+        self::assertSame('offer', $this->connection->fetchOne('SELECT stage_code FROM crm_deals WHERE id = ?', [$deal->id()]));
+        self::assertSame(0, $this->rows('SELECT count(*) FROM crm_activities'));
     }
 
     public function test_deleting_a_deal_keeps_a_stage_change_on_the_company_and_says_so_in_the_audit(): void
@@ -370,7 +370,8 @@ final class DealCommandsTest extends KernelTestCase
 
         foreach ([
             new ChangeDealProperty($id, DealProperty::Name, 'Basic', null),
-            new MoveDealStage($id, 'won', 'new', $actor),
+            new MoveDealStage($id, 'offer', 'new', $actor),
+            new WinDeal($id, Package::Premium, 120000, 'new', $actor),
             new DeleteDeal($id),
             new DeleteDeal('keine-uuid'),
         ] as $command) {
@@ -381,11 +382,13 @@ final class DealCommandsTest extends KernelTestCase
     public function test_every_deal_write_locks_the_company_before_the_deal(): void
     {
         $company = CompanyFactory::createOne();
-        $actor = AdminUserFactory::createOne()->id();
+        // An admin, because winning writes an admin's task.
+        $actor = AdminUserFactory::createOne(['role' => AdminRole::Admin])->id();
 
         $commands = [
             static fn (Deal $deal): object => new ChangeDealProperty($deal->id(), DealProperty::Name, 'Neu', $deal->name()),
-            static fn (Deal $deal): object => new MoveDealStage($deal->id(), 'won', 'new', $actor),
+            static fn (Deal $deal): object => new MoveDealStage($deal->id(), 'offer', 'new', $actor),
+            static fn (Deal $deal): object => new WinDeal($deal->id(), Package::Premium, 120000, 'new', $actor),
             static fn (Deal $deal): object => new DeleteDeal($deal->id()),
         ];
         foreach ($commands as $command) {

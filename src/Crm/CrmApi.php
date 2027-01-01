@@ -13,6 +13,7 @@ use App\Crm\Exception\CompanyStageDerived;
 use App\Crm\Exception\ContactNotFound;
 use App\Crm\Exception\ContactOfAnotherCompany;
 use App\Crm\Exception\ContractEndsBeforeStart;
+use App\Crm\Exception\DealNeedsWinning;
 use App\Crm\Exception\DealNotFound;
 use App\Crm\Exception\InvalidPropertyValue;
 use App\Crm\Exception\LostReasonRequired;
@@ -22,6 +23,7 @@ use App\Crm\Exception\StaleProperty;
 use App\Crm\Exception\UnknownDealStage;
 use App\Crm\Exception\VenueNotLinked;
 use App\Crm\Form\ActivityEdit;
+use App\Crm\Form\DealWin;
 use App\Crm\Form\EmailDraftRequest;
 use App\Crm\Form\NewActivity;
 use App\Crm\Form\NewEmail;
@@ -30,11 +32,14 @@ use App\Crm\Form\PropertyConstraints;
 use App\Crm\Form\PropertyEdit;
 use App\Crm\Form\StageMove;
 use App\Crm\ValueObject\ActivityDate;
+use App\Crm\ValueObject\DealProperty;
 use App\Crm\ValueObject\LostReason;
 use App\Crm\ValueObject\PropertyValue;
 use App\Crm\ValueObject\RecordKind;
 use App\Crm\ValueObject\TaskDueDate;
 use App\Shared\Validator\CleanText;
+use App\Shared\ValueObject\Chf;
+use App\Venues\ValueObject\Package;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -264,6 +269,37 @@ final class CrmApi
         return new StageMove($stage, $expected, null === $lostReason ? null : LostReason::from($lostReason));
     }
 
+    /**
+     * Reads `{"package", "amount", "expected"}`, the dialog «Gewonnen». The amount is the text as typed.
+     *
+     * @param list<string> $stages the codes of `crm_deal_stages`
+     */
+    public function win(Request $request, array $stages): DealWin|JsonResponse
+    {
+        $payload = self::payload($request);
+        $package = $payload['package'] ?? null;
+        $amount = self::canonicalText($payload, 'amount');
+        $expected = $payload['expected'] ?? null;
+        $packages = array_map(static fn (Package $sold): string => $sold->value, DealProperty::packages());
+
+        $violations = $this->validator->startContext()
+            ->atPath('package')->validate($package, self::choice($packages, 'crm.deal.package'))
+            ->atPath('amount')->validate($amount, new Assert\Sequentially([
+                new Assert\NotNull(message: 'crm.property.required'),
+                ...PropertyConstraints::amount(),
+            ]))
+            ->atPath('expected')->validate($expected, self::choice($stages, 'crm.deal.stage'))
+            ->getViolations();
+
+        if (\count($violations) > 0) {
+            return $this->invalid($violations);
+        }
+
+        \assert(\is_string($package) && \is_string($amount) && \is_string($expected));
+
+        return new DealWin(Package::from($package), Chf::parse($amount), $expected);
+    }
+
     public function invalid(ConstraintViolationListInterface $violations): JsonResponse
     {
         return new JsonResponse(ValidationErrors::fromViolations($violations)->toArray(), Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -291,7 +327,7 @@ final class CrmApi
                 $exception instanceof ContractEndsBeforeStart => $this->error('value', 'api.contract_ends_before_start', Response::HTTP_UNPROCESSABLE_ENTITY),
                 $exception instanceof VenueNotLinked => $this->error('value', 'api.venue_not_linked', Response::HTTP_UNPROCESSABLE_ENTITY),
                 $exception instanceof ContactOfAnotherCompany => $this->error('value', 'api.contact_of_another_company', Response::HTTP_UNPROCESSABLE_ENTITY),
-                $exception instanceof UnknownDealStage => $this->error('stage', 'api.unknown_choice', Response::HTTP_UNPROCESSABLE_ENTITY),
+                $exception instanceof UnknownDealStage, $exception instanceof DealNeedsWinning => $this->error('stage', 'api.unknown_choice', Response::HTTP_UNPROCESSABLE_ENTITY),
                 $exception instanceof LostReasonRequired => $this->error('lostReason', 'api.lost_reason_required', Response::HTTP_UNPROCESSABLE_ENTITY),
                 $exception instanceof NoEmailAddress => $this->error('contactId', 'api.no_email_address', Response::HTTP_UNPROCESSABLE_ENTITY),
                 $exception instanceof ActivityNotYours => $this->error('', 'api.not_yours', Response::HTTP_FORBIDDEN),

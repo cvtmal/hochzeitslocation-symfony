@@ -79,7 +79,7 @@ final class RenewalTasksCommandTest extends KernelTestCase
         [$status, $output] = $this->renewalTasks();
 
         self::assertSame(Command::FAILURE, $status);
-        self::assertStringContainsString($failing->id().': Nobody active can take the renewal task', $output);
+        self::assertStringContainsString($failing->id().': Nobody active can take the task', $output);
         self::assertStringContainsString('1 renewal tasks created, 0 skipped, 1 failed.', $output);
         self::assertSame(1, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_tasks WHERE deal_id = ?', [$fine->id()]));
     }

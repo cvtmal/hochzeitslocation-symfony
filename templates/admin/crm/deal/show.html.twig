@@ -46,6 +46,9 @@
     {% if lost.code != deal.stage %}
         {{ include('admin/crm/deal/_lost_dialog.html.twig', {stage_form: stage_form, lost: lost.code}, with_context = false) }}
     {% endif %}
+    {% if not (phases|filter(phase => phase.code == deal.stage)|first).isWon %}
+        {{ include('admin/crm/deal/_win_dialog.html.twig', {form: win_form}, with_context = false) }}
+    {% endif %}
     {% if package_offer %}
         {% embed 'admin/components/_modal.html.twig' with {
             id: 'deal-package',

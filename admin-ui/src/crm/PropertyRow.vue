@@ -135,7 +135,7 @@ async function save() {
         display.value = answer.display ?? displayOf(answer.value, typed);
         editText.value = answer.draft ?? null;
         if (changed) {
-            emit('saved', { name: props.field.name, value: value.value, display: display.value });
+            emit('saved', { name: props.field.name, value: value.value, display: display.value, draft: editText.value ?? value.value });
         }
         // What was typed during the save stays: the row closes only on what it sent.
         if (new FormData(form.value).get(props.field.name) === sent) {

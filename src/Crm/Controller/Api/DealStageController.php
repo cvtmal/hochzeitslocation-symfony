@@ -7,8 +7,6 @@ namespace App\Crm\Controller\Api;
 use App\Admin\Security\AdminIdentity;
 use App\Crm\Command\MoveDealStage;
 use App\Crm\CrmApi;
-use App\Crm\PackageOfferProps;
-use App\Crm\ReadModel\DealPackageOfferQuery;
 use App\Crm\ReadModel\DealStageQuery;
 use App\Crm\ReadModel\DealStageState;
 use App\Shared\Translation\LocalizedRoutes;
@@ -24,10 +22,10 @@ use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * One move on the board (D17-a): `{"stage", "expected", "lostReason"}` in, `{"stage", "closedOn", "packageOffer"}`
- * out, the offer being the won prompt's form (D20). The deal already at the target answers without a dispatch, whatever
- * `expected` says, so two people choosing the same stage leave one audit row (D17-b, P1); the handler repeats the check
- * under its locks.
+ * One move on the board (D17-a): `{"stage", "expected", "lostReason"}` in, `{"stage", "closedOn"}` out. Winning has its
+ * own address (`DealWinController`). The deal already at the target answers without a dispatch, whatever `expected`
+ * says, so two people choosing the same stage leave one audit row (D17-b, P1); the handler repeats the check under its
+ * locks.
  */
 #[IsGranted('ROLE_EDITOR')]
 #[IsCsrfTokenValid('admin_api', tokenKey: 'X-CSRF-Token', methods: ['PATCH'], tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
@@ -40,8 +38,6 @@ final class DealStageController extends AbstractController
         #[CurrentUser] AdminIdentity $user,
         CrmApi $api,
         DealStageQuery $stages,
-        DealPackageOfferQuery $offers,
-        PackageOfferProps $offerProps,
         MessageBusInterface $commandBus,
     ): JsonResponse {
         $move = $api->stageMove($request, $stages->codes());
@@ -54,7 +50,7 @@ final class DealStageController extends AbstractController
             return $api->notFound();
         }
         if ($move->stage === $state->stage) {
-            return self::answer($state, $offerProps->of($offers->forDeal($id)));
+            return self::answer($state);
         }
 
         try {
@@ -65,14 +61,11 @@ final class DealStageController extends AbstractController
 
         $moved = $stages->stateOf($id);
 
-        return null === $moved ? $api->notFound() : self::answer($moved, $offerProps->of($offers->forDeal($id)));
+        return null === $moved ? $api->notFound() : self::answer($moved);
     }
 
-    /**
-     * @param ?array<string, string> $packageOffer
-     */
-    private static function answer(DealStageState $state, ?array $packageOffer): JsonResponse
+    private static function answer(DealStageState $state): JsonResponse
     {
-        return new JsonResponse(['stage' => $state->stage, 'closedOn' => $state->closedOn, 'packageOffer' => $packageOffer]);
+        return new JsonResponse(['stage' => $state->stage, 'closedOn' => $state->closedOn]);
     }
 }

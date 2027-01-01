@@ -100,7 +100,7 @@ describe('RecordPropertiesIsland', () => {
         expect(row(wrapper, 'phone').find('form').exists()).toBe(false);
         expect(row(wrapper, 'phone').get('.property__value').text()).toBe('+41 44 111 11 11');
         expect(document.activeElement).toBe(row(wrapper, 'phone').get('.property__edit').element);
-        expect(saved).toHaveBeenCalledWith({ name: 'phone', value: '+41 44 111 11 11', display: '+41 44 111 11 11' });
+        expect(saved).toHaveBeenCalledWith({ name: 'phone', value: '+41 44 111 11 11', display: '+41 44 111 11 11', draft: '+41 44 111 11 11' });
     });
 
     it('sends the value of the last answer as expected', async () => {
@@ -441,6 +441,8 @@ describe('RecordPropertiesIsland', () => {
         it('takes the shown value and the next edit text from the answer', async () => {
             vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ value: '200000', display: "CHF 2'000", draft: "2'000" })));
             const wrapper = dealIsland([amount]);
+            const saved = vi.fn();
+            wrapper.element.addEventListener('crm:property-saved', (event) => saved(event.detail));
 
             await row(wrapper, 'amount').find('.property__edit').trigger('click');
             await flushPromises();
@@ -449,6 +451,7 @@ describe('RecordPropertiesIsland', () => {
             await flushPromises();
 
             expect(row(wrapper, 'amount').find('.property__value').text()).toBe("CHF 2'000");
+            expect(saved).toHaveBeenCalledWith({ name: 'amount', value: '200000', display: "CHF 2'000", draft: "2'000" });
 
             await row(wrapper, 'amount').find('.property__edit').trigger('click');
             await flushPromises();
