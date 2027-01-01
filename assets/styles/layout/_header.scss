@@ -675,6 +675,16 @@ $search-panel-open: '.suggestions:not([hidden]), .home-search__pick[open]';
             animation: search-panel-fade .3s ease-in .35s backwards;
         }
 
+        // A closed <details> only skips its content, which keeps the finished fade: from the second opening on, the rows
+        // would stand there before the ground. Not displayed, as the closed "Wo" list, the panel fades in every time.
+        .home-search__pick::details-content {
+            content-visibility: visible;
+        }
+
+        .home-search__pick:not([open]) > .search-panel {
+            display: none;
+        }
+
         .suggestions:not([hidden]),
         .home-search__pick[open] > .search-panel {
             anchor-name: --search-panel;
