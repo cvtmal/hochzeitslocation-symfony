@@ -241,7 +241,6 @@ bootstrap:
 panel:
     tasks: Offene Aufgaben
     title: CRM
-    open: Location öffnen
     stage_since: "{stage} · seit {year}"
     contact: Kontakt
     no_contact: Noch kein Kontakt

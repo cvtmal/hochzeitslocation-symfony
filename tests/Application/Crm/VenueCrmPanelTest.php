@@ -49,9 +49,8 @@ final class VenueCrmPanelTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $panel = $crawler->filter('aside section[aria-labelledby="crm"]');
         self::assertSame('CRM', $panel->filter('h2')->text());
-        self::assertSame('/admin/crm/locations/'.$company->id(), $panel->filter('.crm-panel__open')->attr('href'));
-        self::assertSame('Location öffnen', $panel->filter('.crm-panel__open')->text());
-        self::assertSame('Seeblick Events GmbH', $panel->filter('.crm-panel__name')->text());
+        self::assertSame('Seeblick Events GmbH', $panel->filter('a.crm-panel__name')->text());
+        self::assertSame('/admin/crm/locations/'.$company->id(), $panel->filter('a.crm-panel__name')->attr('href'));
         self::assertSame('SE', $panel->filter('.avatar')->text());
         self::assertSame('Kunde · seit '.$company->createdAt()->setTimezone(new \DateTimeZone('Europe/Zurich'))->format('Y'), $panel->filter('.crm-panel__stage')->text());
         self::assertSame('Kontakt', $panel->filter('dt')->text());
@@ -160,7 +159,7 @@ final class VenueCrmPanelTest extends WebTestCase
         self::assertSame('Dieser Eintrag gehört noch zu keiner Location.', $panel->filter('p')->text());
         self::assertSame('/admin/crm/eintraege/'.$venue->id().'/location', $panel->filter('form')->attr('action'));
         self::assertSame('Location anlegen', $panel->filter('form button')->text());
-        self::assertCount(0, $panel->filter('.crm-panel__open'));
+        self::assertCount(0, $panel->filter('.crm-panel__name'));
     }
 
     public function test_the_button_creates_the_company_and_returns_to_the_editor(): void

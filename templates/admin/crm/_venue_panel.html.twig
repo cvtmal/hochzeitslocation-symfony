@@ -5,17 +5,12 @@
 #}
 {% if crm_venue|default(null) %}
     {% embed 'admin/components/_card.html.twig' with {title: 'panel.title'|trans({}, 'crm'), id: 'crm', crm_venue: crm_venue} only %}
-        {% block actions %}
-            {% if crm_venue.companyId %}
-                <a class="crm-panel__open" href="{{ path('admin_crm_companies_show', {id: crm_venue.companyId}) }}">{{ 'panel.open'|trans({}, 'crm') }}</a>
-            {% endif %}
-        {% endblock %}
         {% block body %}
             {% if crm_venue.companyId %}
                 <div class="crm-panel__company">
                     {{ include('admin/components/_avatar.html.twig', {initials: crm_venue.initials, square: true}, with_context = false) }}
                     <span class="crm-panel__text">
-                        <span class="crm-panel__name">{{ crm_venue.companyName }}</span>
+                        <a class="crm-panel__name" href="{{ path('admin_crm_companies_show', {id: crm_venue.companyId}) }}">{{ crm_venue.companyName }}</a>
                         <span class="crm-panel__stage">{{ 'panel.stage_since'|trans({stage: crm_venue.stage|trans, year: crm_venue.since|date('Y', 'Europe/Zurich')}, 'crm') }}</span>
                     </span>
                 </div>

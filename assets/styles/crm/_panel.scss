@@ -1,9 +1,4 @@
 // The CRM card on a venue (LocationEdit.dc.html:244-256), in `.shell__aside` of the venue editor.
-.crm-panel__open {
-    font-size: 13px;
-    font-weight: 600;
-}
-
 .crm-panel__company {
     display: flex;
     align-items: center;
@@ -13,6 +8,7 @@
 .crm-panel__text {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     min-width: 0;
 }
 
