@@ -77,7 +77,7 @@ Upstream: candidate
 Date: 2026-12-13
 From: c77-impl and c78-impl (#77, #78): `sed`/`cat` on files under `src/` loaded two rule files (+95k) within minutes; c78-impl reached 254k in 6 minutes with no checkpoint
 Binds: teammates
-Rule: A teammate reads a file under `src/`, `tests/`, `translations/`, `templates/`, `assets/`, `config/` or `docs/operations.md` only with `git show HEAD:<path>` or through a subagent, never with Read, `cat`, `sed`, `grep` or `head` by path; it edits such files through a subagent or a python script that prints nothing. After every plan step it commits WIP and runs `harness ctx <name>`; at 190k it writes its checkpoint report and stops.
+Rule: A teammate reads a file under `src/`, `tests/`, `translations/`, `templates/`, `assets/`, `config/` or `docs/operations.md` only with `git show HEAD:<path>` or through a subagent, never with Read, `cat`, `sed`, `grep` or `head` by path; it edits such files through a subagent or a python script that prints nothing. After every plan step it commits WIP and runs `harness ctx <name>`; at 200k (L-5) it writes its checkpoint report and stops.
 Upstream: project only
 
 ### L-10 · One landing at a time, and no harness push meanwhile

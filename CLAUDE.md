@@ -170,7 +170,7 @@ Host ports default to 8080 (nginx), 5432 (Postgres) and 8025 (Mailpit), the main
 <!-- dark-factory:harness:begin -->
 # Hochzeitslocation
 
-Swiss wedding-venue listing site with a home page, a filtered listing, one detail page per venue and a Merkliste without login, plus a back office (CMS, CRM) and a portal for location managers. Built with Symfony 7.4, PHP 8.5 and PostgreSQL. Scope: `docs/scope.md`. Plan: `docs/rpi-cycles.md`. The project is built by an autonomous agent harness: one CTO session that spawns teammates, one teammate session per phase of a cycle.
+Swiss wedding-venue listing site with a home page, a filtered listing, one detail page per venue and a Merkliste without login, plus a back office (CMS, CRM) and a portal for location managers. Built with Symfony 7.4, PHP 8.5 and PostgreSQL. Scope: `docs/scope-sales-flow.md`. Plan: `docs/rpi-cycles.md`. The project is built by an autonomous agent harness: one CTO session that spawns teammates, one teammate session per phase of a cycle.
 
 ## Which role are you?
 
@@ -190,7 +190,7 @@ Swiss wedding-venue listing site with a home page, a filtered listing, one detai
 
 | Path | What |
 |---|---|
-| `docs/scope.md` | scope |
+| `docs/scope-sales-flow.md` | scope of the current plan (`docs/scope.md` is the finished issue batch) |
 | `docs/rpi-cycles.md` | cycles, waves, lanes, owner gates, settled decisions |
 | `docs/outcomes/<nn>-<slug>.md` | what each finished cycle delivered; the handoff between cycles |
 | `docs/release-report.md` | each requirement with its state at the end of the run; written by the last cycle |
@@ -199,7 +199,7 @@ Swiss wedding-venue listing site with a home page, a filtered listing, one detai
 
 ## The application
 
-Cycles #0–#57 were built under the first plan (`docs/rpi-cycles-v1.md`) and #58–#87 under the second (`docs/rpi-cycles-v2.md`, scope `docs/scope-v2.md`); both plans are archived, and the current one starts at #88. Commands, module map and conventions are above this block; module notes are in `.claude/rules/`.
+Cycles #0–#57 were built under the first plan (`docs/rpi-cycles-v1.md`), #58–#87 under the second (`docs/rpi-cycles-v2.md`, scope `docs/scope-v2.md`) and #88–#114 under the third (`docs/rpi-cycles-v3.md`, scope `docs/scope.md`); the three plans are archived, and the current one starts at #115. Commands, module map and conventions are above this block; module notes are in `.claude/rules/`.
 <!-- dark-factory:harness:end -->
 
 <!-- dark-factory:authorisation:begin -->

@@ -1,16 +1,16 @@
 # Hochzeitslocation: RPI cycles
 
-_Last updated: 2027-01-01 · Source of scope: `docs/scope.md` · Who runs it: the CTO playbook (skill `dark-factory:cto-playbook`)_
+_Last updated: 2027-01-01 · Source of scope: `docs/scope-sales-flow.md` · Who runs it: the CTO playbook (skill `dark-factory:cto-playbook`)_
 
-We are working off eight GitHub issues on hochzeitslocation.ch, a Swiss wedding-venue listing site that is online with over 900 venues: a one-question-per-screen flow for managers who enter a location, new venue fields, a built meta description, four leftovers of the redesign, and questionnaires with a personal link through which professionals deliver a Location-Empfehlung or a Hochzeitstipp. The scope document is the scope. This file turns it into `/rpi` cycles and sets the order.
+We are fitting the deal flow of the back office's CRM to how packages are really sold on hochzeitslocation.ch: five phases, a deal started in one dialog, an offer e-mail with a public confirmation page, winning by hand, an invoice task at the yes, activation with the contract term as a step of administration, contracts that renew themselves, and calmer screens for sales people. The scope document is the scope. This file turns it into `/rpi` cycles and sets the order.
 
-The application exists. Cycles #0–#57 are in `docs/rpi-cycles-v1.md`, #58–#87 in `docs/rpi-cycles-v2.md` (scope: `docs/scope-v2.md`), both archived unchanged. Nobody reads those files as a whole. Cycle numbers below #88, the gates `Q1`–`Q20` and `G2`–`G16`, and the requirements `R-1`–`R-52`, `LP-5`, `MK-1` and the like in `CLAUDE.md` and `.claude/rules/` point into them. What those cycles built is described in the module notes `.claude/rules/module-<name>.md`, which are the handoff for everything before #88.
+The application exists and is online. Cycles #0–#57 are in `docs/rpi-cycles-v1.md`, #58–#87 in `docs/rpi-cycles-v2.md` (scope `docs/scope-v2.md`), #88–#114 in `docs/rpi-cycles-v3.md` (scope `docs/scope.md`, the finished issue batch, and the owner's requests of 2027-01-01), all archived unchanged. Nobody reads those files as a whole. Cycle numbers below #115, the gates `Q1`–`Q20` and `G2`–`G21`, and the requirements `R-1`–`R-113`, `LP-5`, `MK-1` and the like in `CLAUDE.md` and `.claude/rules/` point into them. What those cycles built is described in the module notes `.claude/rules/module-<name>.md`, which are the handoff for everything before #115.
 
-**Names.** `#n` is a cycle. `GH-n` is a GitHub issue. `R-n` is a requirement; R-53 to R-108 are in `docs/scope.md`. `Q-n` is an open question of `docs/scope.md`, each already decided there.
+**Names.** `#n` is a cycle. `R-n` is a requirement; R-114 to R-138 are in `docs/scope-sales-flow.md`. `Q-n` is an open question of that document, each decided there or in the gates below. Flows are A to F, and `DM-n` is line n of its "Done means". On screens a **Location** is the CRM company (code `Company`, table `crm_companies`), an **Eintrag** its venue, a **deal** one sale of a package to a Location, a **Phase** a row of `crm_deal_stages` (code: stage). **Sales** is a user with the role «Mitarbeiter» (`ROLE_EDITOR`), **admin** one with `ROLE_ADMIN`, **a back-office user** either.
 
 One cycle = one slug = one pass through Research → Plan → Implement → Review. A cycle ends with the gates green and exactly one commit on `main`. Cycles are grouped in **waves**: cycles in the same wave depend only on earlier waves, so they run in parallel, each in its own **lane** (git worktree + ports).
 
-**Reading guide (context budget).** A session working on a cycle reads: this file from the top down to the end of **Settled decisions**, then the rows of **Requirements** for the IDs in its cycle's overview row (each row names the section of `docs/scope.md` to read), **Reference material**, its own cycle section, and the outcome files `docs/outcomes/<nn>-<slug>.md` of the cycles in its "Depends on" column. Of the scope document it reads those sections, plus the flows (`F-n`, § Flows) and the questions (`Q-n`, § Open questions) that its cycle section cites by number, and nothing else. Nothing else from this file, and nothing from the archived plans beyond a section this file names.
+**Reading guide (context budget).** A session working on a cycle reads: this file from the top down to the end of **Settled decisions**, then the rows of **Requirements** for the IDs in its cycle's overview row (each row names the section of `docs/scope-sales-flow.md` to read), **Reference material**, its own cycle section, and the outcome files `docs/outcomes/<nn>-<slug>.md` of the cycles in its "Depends on" column. Of the scope document it reads those sections, plus the flows and the questions (`Q-n`) that its cycle section cites, and nothing else. Nothing else from this file, and nothing from the archived plans beyond a section this file names.
 
 ## How to run a cycle
 
@@ -20,31 +20,31 @@ The CTO session assigns cycles to teammates (the CTO playbook, skill `dark-facto
 2. Then `/rpi-plan <slug>` → `/rpi-implement <slug>` → `/rpi-review <slug>`. RPI asks for `/clear` between phases. A teammate cannot clear itself, so **a phase boundary is a session boundary**: the CTO ends the teammate and starts a fresh one for the next phase. The artifact on disk is the only handoff.
 3. RPI's "the human reviews before `/clear`" checkpoints go to the CTO, never to the owner. The teammate ends each phase with the short report from the teammate guide; the CTO accepts it or sends it back.
 4. If the review says `Needs Rework`, the cycle re-enters the phase the review names. A cycle counts as done only when its review says `Complete` and its commit is on `main`.
-5. The implementation session writes `docs/outcomes/<nn>-<slug>.md`, and the review session corrects it before it lands the cycle, so the file is part of the cycle's commit: interfaces, names, commands, deviations, decisions taken, what is carried forward. It also writes the issue comment files of S26. It is the handoff to later cycles, so write it for a reader who has not seen the code. Keep it under 80 lines.
-6. The CTO then sets the cycle's row in the overview to `✅ Done` and posts the issue comments (S26). Only the CTO edits this file.
+5. The implementation session writes `docs/outcomes/<nn>-<slug>.md`, and the review session corrects it before it lands the cycle, so the file is part of the cycle's commit: interfaces, names, commands, deviations, decisions taken, what is carried forward. It is the handoff to later cycles, so write it for a reader who has not seen the code. Keep it under 80 lines.
+6. The CTO then sets the cycle's row in the overview to `✅ Done`. Only the CTO edits this file.
 
 Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-*.md` inside the lane's worktree (git-ignored). `harness lane close` copies them to the main checkout before it removes the worktree.
 
 ## Important
 
 - **Never ask the owner to decide.** Apply your own recommendation, record it (research artifact, then the outcome file) and move on. The only exceptions are the **Owner gates** below, and each of those has a default.
-- **One commit per cycle**, made by `harness land`. The subject is `<slug>: <what it delivers>`. Rework after landing goes in a new commit on top. Commit rules: `CLAUDE.md` § Git.
-- **The app stays runnable.** After every cycle, `make init` works in a fresh lane, `make db-fresh && make seed` loads the demo data, and `http://localhost:${NGINX_HOST_PORT}/health` answers `{"status":"ok"}`. `main` can be deployed after every landing: a half-built flow never strands a manager (S29).
+- **One commit per cycle**, squash-merged by the CTO from the cycle's pull request (local rule L-11; nobody runs `harness land`). The subject is `<slug>: <what it delivers>`. Rework after landing goes in a new commit on top. Commit rules: `CLAUDE.md` § Git.
+- **The app stays runnable.** After every cycle, `make init` works in a fresh lane, `make db-fresh && make seed` loads the demo data, and `http://localhost:${NGINX_HOST_PORT}/health` answers `{"status":"ok"}`. `main` can be deployed after every landing: no landing leaves a sales person or a venue with a step that leads nowhere (S36).
 - **Tests are part of the cycle**, not of a later one. Every rule a cycle implements has a test in it.
-- **No secrets and no personal data in the repository.** The real venue content (`content/`, `CONTENT_ROOT`, `MEDIA_ROOT`) is git-ignored and exists only in the main checkout. A lane has the demo data only: tests and checks use fixtures in the shape of the real data, never the real data.
+- **No secrets and no personal data in the repository.** A lane has the demo data only: tests and checks use fixtures in the shape of the real data, never the real data.
 - **Scope is the scope document.** A cycle that finds a gap writes it under "Carried forward" in its outcome file; the CTO decides whether it becomes a cycle.
-- **Effort.** There is no deadline. The owner's measure is "don't do a PhD: if it works, it works": the simplest build that meets the requirement, one research round, no engineering for unrealistic input (lower the limit and refuse it), no option that nobody asked for.
-- **Existing data is real.** Over 900 published venues, their photos, the manager accounts, and meta descriptions that customers typed. A migration keeps data. A migration that re-keys, merges or deletes rows gets a section in `docs/operations.md` with a read-only count query the owner runs before the deploy, and says what each outcome means. Never state what production holds; the count decides.
+- **Effort.** There is no deadline. The owner's measure is "don't do a PhD: if it works, it works": the simplest build that meets the requirement, one research round, no engineering for unrealistic input (lower the limit and refuse it), no option that nobody asked for. At most two people use the back office, never on the same thing: no concurrency work beyond the locks the deal handlers already take.
+- **Existing data is real.** Production holds deals in every phase, contract dates, tasks and e-mail templates. A migration keeps data. A migration that re-keys, merges or deletes rows prints its counts before it changes anything, aborts on a state it does not expect, and gets a section in `docs/operations.md` with a read-only count query and what each outcome means. Never state what production holds; the count decides.
 - **Harness sessions may deploy (owner, 2027-01-01; local rule L-13); none changes `robots.txt`.** The CTO runs `deploy.yaml` after a landing; a lane has nothing to deploy.
-- **S25, S26 and S31 bind every cycle** and are read by every teammate, whatever a local rule says about reading only the settled decisions a cycle section names.
-- **UI cycles** build from the existing components and tokens (`templates/components/`, `assets/styles/`, the styleguide) and the wording of the issues and previews. Final look and wording are Junus's, who restyles through pull requests afterwards: do not polish. Compare each changed page at 390 px and 1440 px with a neighbouring existing page. With no browser tools in the session, run `make lighthouse` and `make validate-html` and say so in the outcome file.
-- **The previews are large.** `docs/reference/previews/49-location-eintragen.html` has 180 KB. Never read a preview whole: grep it for the screen you build, or let a subagent write the wording you need to a file.
-- **New copy is German, addresses the reader with "du"**, and goes into the module's catalogue (S4). The back office keeps its wording.
+- **S25, S31 and S36 bind every cycle** and are read by every teammate, whatever a local rule says about reading only the settled decisions a cycle section names.
+- **UI cycles** build from the back office's kit (`templates/admin/components/`, the Vue kit in `admin-ui/src/components/`, the `--a-*` tokens, the styleguide page) and add no component where the kit has one. The work is done on a desktop: look at every changed screen at 1280 px and 1440 px, as admin and as Mitarbeiter (the seed has both logins); it must stay usable at 390 px (S11). With no browser tools in the session, run `make validate-html … ADMIN=1` and `make lighthouse … ADMIN=1` and say so in the outcome file. Do not polish.
+- **Copy is German** and goes into the module's catalogue (S4). Back-office texts are plain and warm (R-137) and never assume that a contact is a call (R-116). A mail to a venue addresses it as the existing CRM templates do.
+- **`.claude/rules/module-crm.md` has 49 KB and loads in every CRM session.** A cycle corrects there what it made false and adds at most ten lines, under one heading of its own (`**Built in #<n>**`); what it built and why goes into the outcome file.
 
 ## Running cycles in parallel
 
 1. **One lane per cycle.** `harness lane open <slug> --no-install` (local rule L-1) creates the worktree `.claude/worktrees/<slug>` on branch `<slug>` from `origin/main` and assigns a lane letter and port. A session enters it with `EnterWorktree` and its `path`. Two cycles never share a working tree, and nobody builds in the main checkout.
-2. **Ports.** Each lane is its own Compose project with its own containers, Postgres volume and `app_test`. Export the lane's ports before `make init` or `make up` (`CLAUDE.md` § Local ports and parallel lanes). `harness land` runs the gates in the lane, so the lane's stack must be up.
+2. **Ports.** Each lane is its own Compose project with its own containers, Postgres volume and `app_test`. Export the lane's ports before `make init` or `make up` (`CLAUDE.md` § Local ports and parallel lanes). `make lint` and the touched tests run in the lane, so the lane's stack must be up.
 
    | Lane | `NGINX_HOST_PORT` | `DB_HOST_PORT` | `MAILPIT_HOST_PORT` |
    |---|---|---|---|
@@ -55,34 +55,34 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
    | D | 8004 | 5436 | 8029 |
 
    Never start a second test run in a lane while one is running (`CLAUDE.md` § Testing). If a new lane fails at network create, pin a `10.247.x.0/24` subnet in the lane's `compose.override.yaml`; never prune networks.
-3. **Finishing.** After the review is `Complete`: `harness land -m "<slug>: <subject>"` in the lane. It rebases onto `origin/main`, squashes to one commit, runs the gates (`make lint`, `make test`), and pushes to `main`; if the push is rejected it rebases, tests and pushes again. Then the CTO runs `harness lane close <slug>`.
-4. **Migrations.** Name each migration `VersionYYYYMMDDHHMMSS` from the wall clock at the moment it is written. Hand-written SQL, each with a `down()`. The **Schema** column of the overview says which cycle may create or alter which table; no table has two such cycles in one wave. The tables `venue_reviews` and `venue_rating_highlights` wait for the owner's drop (branch `google-rating-drop`): no cycle touches them.
+3. **Finishing.** After the review is `Complete` the teammate commits and reports; it does not land (local rule L-11). The CTO runs `harness lane sync <slug>` and `.rpi-tracking/cto/prland.sh <slug> "<slug>: <subject>"`: the branch is pushed, the pull request's CI runs the gates (`make lint`, the suite in 8 shards, the byte budgets), and a green run is squash-merged into `main`. Then the CTO runs `harness lane close <slug>`.
+4. **Migrations.** Name each migration `VersionYYYYMMDDHHMMSS` from the wall clock at the moment it is written. Hand-written SQL, each with a `down()`. The **Schema** column of the overview says which cycle may create or alter which table; no table has two such cycles in one wave. `crm_deal_stages` and the columns of `crm_deals` belong to #115 alone: after it no cycle alters either table, and a cycle that thinks it needs a column there writes the need into its research and asks the CTO. The tables `venue_reviews` and `venue_rating_highlights` wait for the owner's drop (branch `google-rating-drop`): no cycle touches them.
 5. **Hotspot files.** Some files are owned by one cycle per wave. The others fill the slots it left and never restructure it:
 
    | File | Owner | Others may |
    |---|---|---|
-   | `composer.json`, `composer.lock`, `admin-ui/package*.json`, `Makefile`, `compose.yaml`, `docker/*`, `.github/workflows/*`, `public/.user.ini` | nobody: no new package and no new limit in this plan (S1); one exception: `fix-parallel-tests` adds ParaTest and changes the `Makefile` test targets (D-053) | add a dependency only with a one-line reason in the outcome file; on a lock conflict take `main`'s file and run the add command again |
-   | `tests/Architecture/ArchitectureRules.php` (`MODULES`), `tests/Architecture/ModuleBoundariesTest.php`, `config/packages/doctrine.yaml`, the module tables of `CLAUDE.md` | #95 (the module `Contributions`); after the plan #110 (the module `Billing`), then #112 (`Billing` may depend on `Admin`), then #113 (`Crm` may depend on `Billing`) | nothing |
-   | `config/packages/security.yaml` | nobody: no new firewall; after the plan #111 may change the role hierarchy and the access rules of `/admin` | nothing; a need for one goes to the CTO |
-   | `config/packages/rate_limiter.yaml`, `config/services.yaml` (parameters) | — | append their own limiter or parameter |
-   | `templates/base.html.twig`, `templates/layout/*` | nobody | nothing |
-   | `templates/search/home.html.twig` | #94 | #91 adds one link to the map |
-   | `templates/search/_card.html.twig`, `templates/search/landing/_card.html.twig`, `templates/search/_similar_venues.html.twig` | #88 | nothing |
-   | `templates/venues/detail/*`, `Venues\ReadModel\VenueDetailQuery` and `VenueDetail` | W0 #90 · W1 #96 | #92 changes `_actions.html.twig` only; #89 reads through a query of its own (S28) |
-   | `src/Cms/Form/Venue*`, `templates/admin/cms/venue/_card_*`, `src/Portal/ValueObject/LocationCard.php`, `src/Cms/ValueObject/FormAreas.php` | W0 #90 · W1 #96 | #89 changes the texts card only (`VenueLocaleTextsType`, `_card_texts`) |
-   | `src/Story/DemoStory.php`, `src/Factory/VenueFactory.php`, `docs/content-format.md` with its schema, the venue content import | W0 #90 · W1 #96 | add a story or factory file of their own and one line in `AppStory` |
-   | `src/Portal/ValueObject/EntryScreen.php`, `templates/portal/entry/_layout.html.twig`, the flow's controller | W1 #97 · W3 #104 | W2 #100 and #101: one line per screen they build (S29) |
-   | `admin-ui/src/islands/PhotoManagerIsland.vue` and the files it imports | #101 | nothing |
-   | The step engine of the questionnaire (`src/Contributions/Questionnaire/*`, its controller and layout) | W1 #98 · W2 #102 | #103 adds a definition class and step templates of its own |
-   | `templates/contributions/questionnaire/_uploads.html.twig` | W1 #98 (link fields) · W2 #102 · W3 #105 | nothing |
-   | The back-office invitation screen `templates/admin/contributions/invitation/show.html.twig` | #95: it includes one partial per panel | one partial each: `_submission` #98, `_files` W2 #102 · W3 #105, `_takeover` W3 #106 · W4 #108 |
-   | `src/Story/ContributionsStory.php` | #95 | append their own demo rows |
-   | `src/Shared/EventListener/SecurityHeadersListener.php` | #105 | nothing |
-   | `bin/cron-daily`, `deploy/*`, `tests/Deploy/*`, `tests/Unit/Shared/HostingFilesTest.php` | #107; after the plan #113 may add one nightly command | nothing |
+   | `crm_deal_stages`, `crm_deals` (schema), `Crm\Entity\{Deal,DealStage}`, `MoveDealStage` and its handler | #115; #120 adds the refusal of `won` to `MoveDealStage` | write rows through the handlers; add a method to `Deal` only for a command of their own; #116 removes `changeLostReason` with its command |
+   | The deal page: `templates/admin/crm/deal/show.html.twig`, `templates/admin/crm/_record_layout.html.twig`, `DealRecordController`, `DealRecordQuery`, `DealStageFormController` | #116 | add a panel of their own through `Admin\Extension\RecordPanel` (class in `Crm\Extension`, its own template, dialog, controller and read model): «Angebot» #119 then #124, «Aktivierung» #125. #120 changes the «Gewonnen» button in `deal/_phase_bar.html.twig` and adds its dialog partial. #125 deletes «Paket anwenden» with its dialog and the two contract rows; #129 deletes «Verlängern» with its dialog. Nobody else edits these files |
+   | The board: `admin-ui/src/islands/DealBoardIsland.vue`, `admin-ui/src/crm/Deal{Card,Column}.vue`, `Crm\DealBoardProps`, `DealBoardQuery`, `templates/admin/crm/deal/board.html.twig`, `assets/styles/crm/_deals.scss`, `assets/styles/admin/_kanban.scss`, `UiKanban*.vue` | W1 #120 · W2 #128 | #115 changes only what the new set of phases breaks |
+   | `templates/admin/crm/deal/_header.html.twig`, `DealCreateController`, `CreateDeal` and its handler, `Crm\Form\DealData` | #117 | #125 and #127 add one link each to the header (their list) |
+   | The timeline: `admin-ui/src/islands/TimelineIsland.vue`, `admin-ui/src/crm/Timeline*.vue`, `admin-ui/src/timeline/*`, `templates/admin/crm/_timeline.html.twig`, `_quick_actions.html.twig`, `Crm\TimelineProps` | #122 | #115 makes one change before it (the page shows the new phase after a logged contact, and `TimelineProps` loses `negotiation`); #124 adds one line to `types.js` for its entry type |
+   | The back-office shell: `templates/admin/base.html.twig`, `templates/admin/layout/*`, `assets/styles/admin/_{layout,sidebar,topbar}.scss` | W0 #118 · W1 #123 | nothing; a new vanilla script gets one line in `templates/admin/components/_scripts.html.twig` |
+   | `crm_tasks` (schema), `Crm\Entity\Task`, `Crm\TaskAssignee` | W1 #120 (`kind`) · W3 #129 (the renewal reminder of a new term) | write tasks through `CreateTask` or a handler of their own, with a kind S39 lists |
+   | `templates/admin/crm/task/*`, `TaskListQuery` | #126 (the link on an invoice task) | #121 reads through a query of its own |
+   | `crm_email_templates` (schema and rows), `Crm\ValueObject\MergeFields`, `EmailTemplatesController` and its templates, `SendCrmEmail` and its handler (#119 opens it to deals) | W1 #119 · W2 #127 | nothing |
+   | `crm_deal_offers`, `Crm\ValueObject\OfferConfirmationField`, `templates/crm/offer/*`, the offer's panel | W1 #119 · W2 #124 | #126 reads the confirmation through a query of its own |
+   | `ApplyDealPackage*`, `DealPackageController`, `DealPackageOfferQuery`, `PackageOfferProps`, `Crm\ValueObject\{ContractPeriod,DealProperty}` | #125; before it #120 removes the board's use of `PackageOfferProps` | nothing |
+   | `RenewalsQuery`, `RenewalWindow`, `RenewalsWidget`, `templates/admin/crm/widgets/_renewals.html.twig`, `RenewalTasksCommand`, `crm_renewals` | W2 #127 · W3 #129 | nothing |
+   | `Crm\Mailer\CrmMailer`, `templates/admin/crm/email/*` | — | add a method and a template of their own |
+   | A pinned statement count (`CountsQueries`, the dashboard's and the records' ceilings in `module-crm.md`) | — | raise it by what the cycle adds, say so in the outcome file; on a rebase conflict add both lanes' raises |
+   | `src/Story/CrmStory.php`, `src/Story/BillingStory.php` | W0 #115 (the phases) | later cycles append their own demo rows |
+   | `config/packages/rate_limiter.yaml`, `config/services.yaml` (parameters), `Shared\Routing\ReservedPaths` | — | append their own limiter, parameter or path |
+   | `bin/cron-daily`, `deploy/*`, `tests/Deploy/*`, `tests/Unit/Shared/HostingFilesTest.php` | #129 adds one nightly step | nothing |
+   | `composer.json`, `composer.lock`, `admin-ui/package*.json`, `Makefile`, `compose.yaml`, `docker/*`, `.github/workflows/*`, `config/packages/security.yaml`, `tests/Architecture/*`, `config/packages/doctrine.yaml`, the module tables of `CLAUDE.md`, `templates/base.html.twig`, `templates/layout/*` | nobody: no new package, module, dependency arrow, firewall or role in this plan (S1, S2) | nothing; a need for one goes to the CTO |
    | `translations/*` | — | add keys for their own feature in their module's file; change the wording of an existing line only where their section says so. On a rebase conflict keep both sides' lines |
-   | `assets/styles/app.scss`, `assets/styles/admin.scss`, `admin-ui/src/islands.js` | — | append one line for their own partial or island |
+   | `assets/styles/admin.scss`, `admin-ui/src/islands.js` | — | append one line for their own partial or island |
    | `docs/operations.md` | — | append their own runbook section |
-   | `CLAUDE.md`, `.claude/rules/*` | #95 for the new module's rows and `module-contributions.md`; #110 for `Billing`'s rows and `module-billing.md` | edit their own module's rule file in place; correct a line there that their cycle made false |
+   | `.claude/rules/*` | — | edit their own module's rule file in place (see **Important**) |
    | `docs/product.md` | the product owner | nothing; what should change goes into the outcome file |
    | `docs/rpi-cycles*.md`, `docs/harness/*`, `docs/scope*.md`, `docs/reference/*` | CTO | nothing |
 
@@ -90,674 +90,483 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
 
 ## Overview and order of execution
 
-Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase handoff). Requirements are the `R-n` of `docs/scope.md`.
+Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase handoff). Requirements are the `R-n` of `docs/scope-sales-flow.md`. **V** marks a cycle of the smallest version (the cut line).
 
 | # | Slug | Wave | Requirements | Depends on | Schema | Gate | Start at | Size | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| 88 | `badge-labels` | W0 | R-53, R-54, R-55 | — | — | G17 | Plan | S | ✅ Done |
-| 89 | `meta-description` | W0 | R-60, R-61, R-62, R-63, R-64, R-65, R-66 | — | — | G17 | Research | M | ✅ Done |
-| 90 | `venue-capacity-food` | W0 | R-67, R-68, R-69, R-70 | — | `venues` (ideal range), `taxonomy_terms` (rows), `venue_partners` (category check) | — | Research | L | ✅ Done |
-| 91 | `map-premium` | W0 | R-56 | — | — | — | Research | M | ✅ Done |
-| 92 | `inquiry-prefill` | W0 | R-57 | — | — | G17 | Plan | S | ✅ Done |
-| 93 | `zentralschweiz` | W0 | R-58 | — | `regions` (aliases, one row), `landing_pages` (rows) | — | Research | M | ✅ Done |
-| 94 | `home-tile-photos` | W0 | R-59 | — | — | G18 | Research | M | ✅ Done |
-| 95 | `invitations` | W0 | R-87, R-88, R-89, R-90, R-99 | — | creates `contribution_invitations` | — | Research | L | ✅ Done |
-| 96 | `venue-contact-extras` | W1 | R-71, R-72, R-81 | 90 | `venues`, `venue_translations` | — | Research | M | ✅ Done |
-| 97 | `entry-flow-base` | W1 | R-73, R-74, R-75, R-76, R-77, R-78, R-80, R-86 | 89, 90 | creates `portal_entry_drafts`; `portal_submissions` (current screen) | — | Research | L | ✅ Done |
-| 98 | `questionnaire-expert` | W1 | R-91, R-94, R-95, R-100, R-101 | 95 | creates `contribution_submissions` | — | Research | L | ✅ Done |
-| 99 | `guide-topics` | W1 | R-103, R-104, R-105 | 95 | creates `contribution_topics`; `contribution_invitations` (topic) | — | Research | M | ✅ Done |
-| 100 | `entry-content` | W2 | R-74, R-75, R-79, R-80, R-84, R-86 | 97 | — | — | Research | L | ✅ Done |
-| 101 | `entry-photos` | W2 | R-82, R-86 | 97 | — | — | Research | M | ✅ Done |
-| 102 | `questionnaire-photos` | W2 | R-92, R-93, R-98 | 98 | creates `contribution_files` | G19, G20 | Research | L | ✅ Done |
-| 103 | `questionnaire-guide` | W2 | R-106 | 98, 99 | — | — | Research | M | ✅ Done |
-| 104 | `entry-finish` | W3 | R-78, R-81, R-83, R-85, R-86 | 96, 100, 101 | `portal_submissions` (requested package) | — | Research | L | ✅ Done |
-| 105 | `video-upload` | W3 | R-92, R-93, R-98 | 102 | `contribution_files` (upload progress) | G19 | Research | L | ✅ Done |
-| 106 | `expert-draft` | W3 | R-96, R-102 | 98, 102 | `authors` (Instagram), `contribution_submissions` (draft made) | — | Research | M | ✅ Done |
-| 107 | `contribution-retention` | W4 | R-97 | 105 | — | — | Plan | S | ✅ Done |
-| 108 | `guide-draft` | W4 | R-105, R-107 | 99, 103, 106 | `contribution_submissions` (guide made) | — | Research | M | ✅ Done |
-| 109 | `acceptance` | W5 | all | all | — | G21 | Research | L | ✅ Done |
-| 110 | `bexio-invoicing` | W6 | R-109 | — | — | G22 | Research | L | ✅ Done |
-| 111 | `mitarbeiter-role` | W6 | R-110 | — | — | — | Research | M | ✅ Done |
-| 112 | `bexio-settings` | W7 | R-111 | 110, 111 | creates `billing_settings` | — | Research | M | ✅ Done |
-| 113 | `invoices` | W8 | R-112 | 110, 111, 112 | creates `billing_invoices`, `billing_invoice_lines`, `billing_customers` | — | Research | L | ✅ Done |
-| 114 | `finance-overview` | W9 | R-113 | 113 | — | — | Research | M | ✅ Done |
-
-R-108 (answering the issues) belongs to every cycle and to the CTO: S26.
+| 115 | `deal-phases` **V** | W0 | R-114, R-115, R-116 | — | `crm_deal_stages` (rows), `crm_deals` (`stage_entered_at`, phase of existing rows) | G25, G27, G30 | Research | M | Open |
+| 116 | `deal-page-phases` **V** | W0 | R-115, R-133, R-134 | — | — | — | Research | M | Open |
+| 117 | `deal-start` **V** | W0 | R-117, R-118 | — | — | G24 | Research | M | Open |
+| 118 | `admin-notifications` **V** | W0 | R-121 | — | creates `admin_notifications` | — | Research | M | Open |
+| 119 | `offer-email` **V** | W1 | R-119, R-120 | 115 | creates `crm_deal_offers`; `crm_email_templates` (`code`, one row) | G23, G29 | Research | L | Open |
+| 120 | `deal-win` **V** | W1 | R-115, R-122, R-123 | 115, 116 | `crm_tasks` (`kind`) | — | Research | M | Open |
+| 121 | `sales-dashboard` | W1 | R-123, R-136 | 115 | — | — | Research | M | Open |
+| 122 | `deal-timeline` | W1 | R-135, R-137 | 115, 116 | — | — | Research | M | Open |
+| 123 | `admin-drawer` | W1 | R-138 | 118 | — | — | Research | S | Open |
+| 124 | `offer-confirmation` **V** | W2 | R-120, R-121 | 118, 119, 120 | `crm_activity_types` (one row) | G23 | Research | L | Open |
+| 125 | `deal-activation` **V** | W2 | R-125, R-126, R-127 | 116, 117, 120 | — | — | Research | L | Open |
+| 126 | `invoice-prefill` **V** | W2 | R-124 | 119, 120 | — | G22 | Plan | S | Open |
+| 127 | `renewal-notice` | W2 | R-129, R-130 | 117, 119, 120 | creates `crm_renewals`; `crm_email_templates` (one row) | G28, G29 | Research | M | Open |
+| 128 | `deal-board` | W2 | R-123, R-131, R-132 | 115, 117, 120 | — | — | Research | M | Open |
+| 129 | `renewal-roll` | W3 | R-128, R-130 | 125, 127 | `crm_tasks` (renewal reminder) | G26 | Research | L | Open |
+| 130 | `acceptance` | W4 | all | all | — | — | Research | L | Open |
 
 ### Waves at a glance
 
 ```
-W0  #95 invitations  ‖  #90 venue-capacity-food  ‖  #89 meta-description  ‖  #93 zentralschweiz
-    then in freed lanes: #91 map-premium, #94 home-tile-photos, #88 badge-labels, #92 inquiry-prefill
-W1  #98 questionnaire-expert  ‖  #97 entry-flow-base  ‖  #99 guide-topics  ‖  #96 venue-contact-extras
-W2  #102 questionnaire-photos  ‖  #100 entry-content  ‖  #101 entry-photos  ‖  #103 questionnaire-guide
-W3  #106 expert-draft  ‖  #104 entry-finish  ‖  #105 video-upload
-W4  #108 guide-draft  ‖  #107 contribution-retention
-W5  #109 acceptance
-W6  #110 bexio-invoicing  ‖  #111 mitarbeiter-role   (added 2027-01-01, after the plan)
-W7  #112 bexio-settings   (research and plan may start on the branches of #110 and #111)
-W8  #113 invoices         (research and plan may start on the branch of #110)
-W9  #114 finance-overview
+W0  #115 deal-phases  ‖  #116 deal-page-phases  ‖  #117 deal-start  ‖  #118 admin-notifications
+W1  #119 offer-email  ‖  #120 deal-win
+    then in freed lanes: #121 sales-dashboard, #122 deal-timeline, #123 admin-drawer
+W2  #124 offer-confirmation  ‖  #125 deal-activation  ‖  #126 invoice-prefill
+    then in freed lanes: #127 renewal-notice, #128 deal-board
+W3  #129 renewal-roll
+W4  #130 acceptance
 ```
 
-A wave may hold more cycles than lanes. The CTO starts them in the order written and fills a lane as soon as it is free. A cycle may start as soon as every cycle in its "Depends on" column has landed, whatever its wave.
+A wave may hold more cycles than lanes. The CTO starts them in the order written and fills a lane as soon as it is free; a cycle marked **V** gets a free lane before any other. A cycle may start as soon as every cycle in its "Depends on" column has landed, whatever its wave.
 
-**Lanes by kind of work.** Four tracks touch different files: the small public changes (#88, #91–#94: `Search`, `Geo`, `Inquiries`, templates), the venue model (#89, #90, #96: `Venues`, `Seo`, `Cms\Form`), the entry flow (#97, #100, #101, #104: `Portal`), and the questionnaires (#95, #98, #99, #102, #103, #105–#108: the new module `Contributions`).
+**Lanes by kind of work.** Four tracks touch different files: the sale (#115, #117, #119, #120, #124: phases, commands, the offer and its public page), the deal's screens (#116, #122, #128: deal page, timeline, board), administration (#125, #126, #127, #129: activation, term, invoice, renewal), and the shell and dashboard (#118, #123, #121: `Admin`, widgets).
 
-**Critical path:** #95 → #98 → #102 → #106 → #108 (questionnaires), and #90 → #97 → #100 → #104 (entry flow). Start #95 and #90 first.
+**Critical path:** #115 → #119 → #124 (offer and confirmation), and #115 → #120 → #125 (win and activation). Start #115 first; #119 starts the moment it has landed, #120 when #116 has landed too.
 
 **Milestones.** To look at a result, the owner pulls `main` in the main checkout and runs `make db-migrate && make admin-build`.
-- After W0: GH-20 and GH-22 closed; the built meta description (GH-44 closed); the map switch, the prefilled inquiry, `/zentralschweiz` and the tile photos (GH-24 closed); invitations can be created and their links opened.
-- After W1: every new venue field (GH-43 closed); chapter 1 of the new entry flow; the Location-Empfehlung questionnaire without uploads; the topic list.
-- After W3: the whole entry flow, the old wizard gone (GH-49 closed); photos and videos in the questionnaire; a submission becomes a draft (GH-38 closed after #107).
-- After W4: Hochzeitstipps from the topic list (GH-45 closed).
+- After W0: five phases, a logged contact moves a new deal to «Kontaktiert»; the phase bar and the contacts on the deal page; a deal from one dialog; the place for notifications in the shell.
+- After #119 and #120: «Angebot senden» with a link that shows the offer; «Gewonnen» with its dialog and the task «Rechnung stellen».
+- After #124, #125 and #126: **the smallest version** (flows A to E; DM-1 to DM-6 and DM-9). The CTO says so in `STATE.md`.
+- After #128: the board (DM-8). After W3: renewal (flow F, DM-7).
 
-**What can move.** #88, #91, #92, #93 and #94 depend on nothing and fill any free lane in any wave. #96 is needed only by #104. #99 and #103 are needed only by #108.
+**What can move.** #121, #122, #123, #127, #128 and #129 are not part of the smallest version: each yields its lane to an open **V** cycle and may slip to any later wave. #118 is needed only by #123 and #124.
 
-**Cut line.** Nothing is cut. What can land after a first release, cut from the end: #108, #103, #99 (the Hochzeitstipp questionnaire), #107, #105 (videos in pieces; until it lands a professional sends videos as links). Never held back for anything else: #88, #89, #90.
+**Cut line.** The smallest version is the nine **V** cycles (R-114 to R-127, R-133, R-134), agreed by the owner on 2027-01-01. What can land after a first release, cut from the end: #129 and #127 (renewal: no contract sold this way ends within a year), then #128, #122, #121, #123 (screens). If the CTO cuts, #130 runs on what has landed and lists the rest as not built.
 
 ## Owner gates
 
-Every gate has a default, so no cycle is blocked as a whole. The CTO records answers here and in `docs/harness/DECISIONS.md`. G2–G16 are the earlier plan's and closed.
+Every gate has a default, so no cycle is blocked as a whole. The CTO records answers here and in `docs/harness/DECISIONS.md`. G2–G21 are the earlier plans' and closed. Q-4 (an offer link works 180 days) and Q-5 (task, notification and e-mail) are answered and settled in S38 and S40.
 
 | ID | Question | Default until answered | Affects |
 |---|---|---|---|
 | G1 | Where does the repository live? | Answered: `origin` is `github.com/cvtmal/hochzeitslocation-symfony`. A push or a `gh` call that answers "not found" means the wrong `gh` account is active: Owner inbox ("`gh auth switch` to cvtmal"), never a token. | all |
-| G17 | Junus has not confirmed Q-2 (one form of the guest clause), Q-8 (which card gets date and guests), Q-16 (singular names and new labels). | The decisions of `docs/scope.md` § Open questions. An answer of his on an issue that differs becomes a `fix-` lane. | #88, #89, #92 |
-| G18 | Q-9: which photo on which home tile? | The mechanism lands with no photo configured, so a tile without one keeps its illustration. If the main checkout's database holds the real venues, the session picks per tile the cover photo of a published Premium venue of that kind, looks at each picture, and lists the choices in the issue comment. If it does not, choosing goes to the Owner inbox. | #94 |
-| G19 | How much disk may uploads use at Hostpoint? | Q-4's limits: 30 photos, 10 videos of at most 2 GB, 12 GB per invitation. Files lie under `var/contributions`, outside `var/media`. The runbook of #102 says how to read the free disk before inviting many people. | #102, #105 |
-| G20 | Q-5: is there a HEIC converter at Hostpoint? | No conversion. HEIC is stored as sent; staff download it; the preview is a placeholder. | #102 |
-| G21 | May the CTO comment on and close the issues? | Yes (R-108, owner 2026-12-31), as `cvtmal`. It needs `Bash(gh issue *)` in the allow rules of `.claude/settings.json`, which only the owner adds. Without it, or if a call is refused, the comment files stay where they are and the Owner inbox lists the issues to answer. | CTO, #109 |
-| G22 | The Bexio personal access token and the ids of the owner's Bexio account (user, tax, booking account, bank account and the like). | None exists yet. #110 is built and tested without them: no session, test or CI job ever calls `api.bexio.com`. The application starts without a token, and the port answers "not configured". The owner enters the token later by the runbook section of #110 and checks it with the console command. Found by the research of #110: a personal access token has full access, ends after 60 days and is renewed by hand; signing in with OAuth would be a later cycle. After #112 the token is entered in the back office («Einstellungen» → «Bexio», S34), not on the server. | #110, #112 |
+| G22 | The Bexio token and account ids. | Entered in the back office under «Einstellungen» → «Bexio» (S34). No lane, test or CI job ever calls `api.bexio.com`; tests use the in-memory adapter. | #126 |
+| G23 | Q-3: the confirmation page in detail. The owner said details will follow. | The six optional fields of R-120, no upload, no choice of another package, no terms checkbox. The fields are one list in code (S38), so a later field is one entry and its label, with no migration and no new template. | #119, #124 |
+| G24 | Q-2: list prices. | None. Sales types the price. | #117 |
+| G25 | Q-1: «Verhandlung». | Dropped; its deals move to «Angebot gesendet». | #115 |
+| G26 | Q-6: rolling on. | A nightly job moves the term on by its length on the end date when no cancellation is recorded; the package stays. | #129 |
+| G27 | Q-7: venues that only get the newsletter. | Sales writes a note on the deal. No contact type «Newsletter»; a note moves no phase. | #115 |
+| G28 | Q-8: the price at renewal. | The notice names the price of the running term; the sender can change it before sending. | #127 |
+| G29 | The wording of the offer e-mail, of the renewal notice and of the sentence that says the term. | The cycle writes them from R-119, R-126 and R-128 (12 months from the activation, renews by the same length, cancel until 30 days before the end). Both mails are templates an admin edits under «E-Mail-Vorlagen»; the sentence is one catalogue line. The outcome file prints each text for the owner. | #119, #127 |
+| G30 | Has somebody looked at production's deals before #115 is deployed? | The migration prints how many deals each phase holds and aborts on a phase it does not know, and `docs/operations.md` has the count query. The CTO deploys (L-13) and puts the printed counts into `STATE.md`. | #115 |
 
 ## Settled decisions
 
 Settled now so that parallel cycles do not each decide them differently. A cycle that finds strong evidence against one records it in its research and continues on the settled path. A settled decision changes only by a CTO edit to this file.
 
-S1–S25 keep their numbers, because `CLAUDE.md` and `.claude/rules/` cite them. Each is given here in short, with what this scope changes marked **Changed**. The full text of S1–S17 is the section of the same number in `docs/rpi-cycles-v1.md`, of S18–S24 in `docs/rpi-cycles-v2.md`; read one only when your cycle works inside that topic.
+S1–S35 keep their numbers, because `CLAUDE.md` and `.claude/rules/` cite them. Those a cycle of this plan works with are given here in short; the rest are in the table below them. The full text of S1–S17 is the section of the same number in `docs/rpi-cycles-v1.md`, of S18–S24 in `docs/rpi-cycles-v2.md`, of S25–S35 in `docs/rpi-cycles-v3.md`; read one only when your cycle works inside that topic. S36–S42 are new and hold this plan.
 
 ### S1. Stack
 
-Symfony 7.4 on PHP 8.5, PostgreSQL 18 (`pg_trgm`, `unaccent`, `cube`, `earthdistance`), Doctrine ORM 3 / DBAL 4, Twig, AssetMapper, Sass through the dart-sass binary, Docker Compose for everything. No Node at runtime; no JS framework or library on the public site. Vue 3 islands only in `/admin` and `/konto`. Images are processed with gd. **No new Composer or npm package in this plan**, and no change to the upload limits (25 MB a file, 26 MB a request): large files go up in pieces through an endpoint of our own (S30).
+Symfony 7.4 on PHP 8.5, PostgreSQL 18, Doctrine ORM 3 / DBAL 4, Twig, AssetMapper, Sass through the dart-sass binary, Docker Compose for everything. No Node at runtime; no JS framework on the public site. Vue 3 islands only in `/admin` and `/konto`, and only where a screen needs one. **No new Composer or npm package in this plan.**
 
 ### S2. Architecture
 
-Module-first monolith, `src/<Module>/<Layer>/`. Modules, layers and allowed dependencies are the tables in `CLAUDE.md` § Architecture; phpat enforces them in `make phpstan`. Public reads go controller → `ReadModel` (DBAL, `final readonly` view objects); writes go command → `command.bus` → handler; no query bus. **Changed:** one new module, `Contributions` (S30), created by #95. No other new module and no new firewall. **Changed 2027-01-01:** a second new module, `Billing` (S32), created by #110. A public page that a back-office module must know about is published as an event or through a `Shared\Extension` interface, never by a dependency of a public module on `Admin`, `Cms`, `Crm`, `Portal` or `Contributions`.
-
-### S3. Frontend
-
-Twig components under `templates/components/`, one Sass partial per component, design tokens as CSS custom properties, vanilla ES modules loaded only on the pages that need them, an inline Lucide sprite. Progressive enhancement: every form works without JS; a script adds comfort (drag order, «Alles möglich», copy link) and is the only way for one thing, the upload of a video in pieces. Details: `.claude/rules/frontend.md`.
+Module-first monolith, `src/<Module>/<Layer>/`. Modules, layers and allowed dependencies are the tables in `CLAUDE.md` § Architecture; phpat enforces them in `make phpstan`. Reads go controller → `ReadModel` (DBAL, `final readonly` view objects); writes go command → `command.bus` → handler; no query bus. **This plan adds no module, no dependency arrow, no firewall and no role.** Everything of the sale lives in `Crm`, which may use `Admin`, `Venues`, `Geo`, `Inquiries`, `Portal` and `Billing`; the notifications live in `Admin`; `Billing` still names no class, route or table of `Crm`. The public confirmation page is a controller of `Crm` outside every firewall, as the questionnaire of `Contributions` is.
 
 ### S4. Internationalisation
 
-German only. One ICU catalogue per module, no user-facing string outside a catalogue. Fixed vocabularies are enums or code-keyed rows with labels in catalogues. Every public route is declared in the localized form (`path: ['de' => '/…']`). Query parameters are language-neutral codes. Details: `.claude/rules/i18n.md`.
+German only. One ICU catalogue per module, no user-facing string outside a catalogue. Fixed vocabularies are enums or code-keyed rows with labels in catalogues. Every public route is declared in the localized form (`path: ['de' => '/…']`). Never write a `{token}` into a `+intl-icu` line, and pass a year as text. Details: `.claude/rules/i18n.md`.
 
 ### S5. URLs
 
-Every public address sits directly under the domain; route names never change; fixed paths win over the landing route `/{slug}`, which is the last public route; `Shared\Routing\ReservedPaths` refuses a slug that equals a first path segment. A URL with a filter parameter carries `noindex,follow`. Old URLs answer with one 301. **Changed:** `/zentralschweiz` is a landing page (#93); `/in-meiner-naehe?package=premium` is the Premium view of the map (#91); `/einladung/{token}` and what lies below it are the questionnaire (S30).
-
-### S6. Ranking
-
-Lists order by `package_rank` (Premium 1, Standard 2, Gratis 3), then the daily shuffle, then id. An award is a badge only.
-
-### S7. Merkliste without login
-
-Unchanged: the cookie `merkliste` holds venue numbers, public pages never read it server-side.
-
-### S8. Content files, then the CMS
-
-Unchanged: the database is the master; the file import dispatches the same `Venues` commands. A cycle that changes the venue model changes the content format (`docs/content-format.md` and its schema) in the same commit.
-
-### S9. Images
-
-Unchanged: originals outside `public/`, derivatives at 360/640/960/1280/1920 px, `<picture>` with AVIF, WebP and JPEG. Files of a questionnaire are not images in this sense (S30).
+Every public address sits directly under the domain; route names never change; fixed paths win over the landing route `/{slug}`; `Shared\Routing\ReservedPaths` refuses a slug that equals a first path segment. **Added:** `/angebot/{token}` is the confirmation page (S38).
 
 ### S10. Caching
 
-Public GET pages start no session, set no cookie and send `PublicCache::page()` (`public, s-maxage=86400, stale-while-revalidate=86400`). Every write that changes a public page purges the cache. Only `/admin` and `/konto` have a session. **Changed:** the pages under `/einladung/` start no session either, and send `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow` (R-88).
+Public GET pages start no session, set no cookie and send `PublicCache::page()`. Only `/admin` and `/konto` have a session. **Added:** `/angebot/{token}` starts no session and sets no cookie either, and sends `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow`, as the pages under `/einladung/` do. It is in no sitemap.
 
 ### S11. Budgets and quality gates
 
-Unchanged, and no budget is raised: mobile Lighthouse ≥ 95 in all four categories, LCP ≤ 2.0 s, CLS ≤ 0.05, TBT ≤ 100 ms; listing HTML ≤ 60 KB gzip; CSS ≤ 25 KB gzip; our own JS ≤ 15 KB gzip per public page (`near-me.js` ≤ 4096 bytes); ≤ 2 font files; uncached p95 ≤ 200 ms for a list and ≤ 120 ms for a venue. The group `overlay.js + live-count.js + region-filter.js` has 12 bytes left: nobody adds to those three files. `/konto` and `/admin` fall under the admin budgets (`AdminAssetBudgetTest`). Every cycle: `make cs-fix` → `make lint` → `make test` → `make perf-check`. Every public UI cycle also: the 390 / 1440 px comparison, `make lighthouse URL=…` and `make validate-html URL=…` on the pages it touched, and a keyboard-only walkthrough. Every `/konto` or back-office UI cycle instead: usable at 390 px and 1440 px, Lighthouse Accessibility ≥ 95 on one screen (`ADMIN=1` or `PORTAL=1`), `make admin-lint` and `make admin-test`.
+No budget is raised (mobile Lighthouse ≥ 95, the byte budgets of `make perf-check`; `/admin` falls under `AdminAssetBudgetTest`). Every cycle: `make cs-fix` → `make lint` → the tests it touches → its pull request's CI. Every back-office UI cycle also: usable at 390 px, checked at 1280 px and 1440 px, Lighthouse Accessibility ≥ 95 on one changed screen (`ADMIN=1`), `make admin-lint` and `make admin-test`, a keyboard-only walk through each new dialog. The public page of S38 also: the 390 / 1440 px look, `make lighthouse` (its SEO category does not count: the page is `noindex` on purpose), `make validate-html`, a keyboard-only walk.
 
 ### S12. Back office (`/admin`)
 
-Unchanged: staff only, roles `admin` and `editor`, server pages with Vue islands where interaction pays off, extension points in `Admin\Extension`, the audit log for every `AuditableCommand`, stale-edit checks. A new screen plugs in through an extension point and does not edit the shell. Details: `.claude/rules/module-admin.md`.
+Staff only, roles `admin` and `editor` (S33), server pages with Vue islands where interaction pays off, extension points in `Admin\Extension` (`NavigationItem`, `DashboardWidget`, `RecordTab`, `RecordPanel`, `SearchProvider`, `TimelineActivityType`), the audit log for every `AuditableCommand`, stale-edit checks (`expected`). A new screen plugs in through an extension point and does not edit the shell. A handler that would change nothing is not dispatched (the no-op rule of `module-crm.md`). Details: `.claude/rules/module-admin.md`.
 
 ### S13. CRM model
 
-Unchanged: a deal sells a package; a Location is a company with at most one Eintrag.
-
-### S14. Owner data
-
-Unchanged: nothing is inferred; a fact is set only when a venue or staff stated it.
-
-### S15. Brand design
-
-Unchanged: warm, light, one strong pink, Figtree, "du".
-
-### S16. Location-Konten (`/konto`)
-
-Module `Portal`, own users, firewall and session; the first publication and every return from offline go through staff; one write path through the `Venues` commands; `Portal` reuses `Cms\Form` in the editor. **Changed:** the six-step wizard is replaced by the entry flow of S29, and "Meta-Beschreibung" is gone from `/konto` (R-60).
-
-### S17. Statistik
-
-Unchanged: cookieless, the beacon writes to a day file. No new tracking in this plan.
-
-### S18. Vocabulary
-
-Unchanged: 13 kinds (`VenueKind`, one Haupt-Art in `venues.main_kind`, up to three weitere Arten), Lage (`setting`, six codes), Stil (`style`, nine codes), See / Gegend as stated regions. **Added:** S27.
+A deal sells a package; a Location is a company with at most one Eintrag. Money is int Rappen, CHF, before VAT (`Shared\ValueObject\Chf`, `Admin\Form\ChfTextType`).
 
 ### S19. Packages and awards
 
-`venues.package` (`free`, `standard`, `premium`), `venues.award` (NULL, `empfehlung`, `beliebte_location`); what a package shows is decided only in `Venues\ValueObject\Package`; limits hide, they never delete. **Changed (R-55):** the award `empfehlung` is shown as «Experten-Tipp». The stored value, the enum case and which venues carry it stay.
-
-### S20. Regions
-
-Unchanged: `regions` in `Geo` with one JSONB rule (cantons, municipalities, circles), `venue_regions` in `Venues` written by `RecomputeVenueRegions`, one primary region per venue. **Added (#93):** `regions.aliases`, further names under which the home search suggests a region.
-
-### S21. Landing pages and editorial pages
-
-Unchanged: `landing_pages`, `guides`, `authors`, `expert_reports`, `article_images` are `Cms` entities with `Cms` commands (`SaveGuide`, `SaveExpertReport`, `SaveAuthor`, `UploadArticleImage`); their public pages are in `Search`. A row without `published_on` is a draft. `noindex,follow` unless `indexable` and at least 3 venues.
+`venues.package` (`free`, `standard`, `premium`); a deal sells `standard` or `premium`, never `free`. What a package shows is decided only in `Venues\ValueObject\Package`. A package on an Eintrag is set only by `Venues\Command\ChangeVenuePackage`.
 
 ### S22. Public forms
 
-Every public form is built like the inquiry form: a plain POST that works without JS, stateless CSRF, the honeypot field, a rate limiter, post/redirect/get, and no session. No third-party captcha. A form that stores a name or an e-mail address shows one line that links to `/datenschutz`, and its cycle adds the purpose to that page. The questionnaire follows this; its token takes the honeypot's place.
-
-### S23. Imports and seeds
-
-An import is a repeatable console command that dispatches the module's commands. A seed that production needs (the region and landing page of #93, the 21 topics of #99) is a migration; where a seed file under `data/` and a test pin the table, the cycle changes all three. Demo data is Foundry and fictional.
+Every public form is built like the inquiry form: a plain POST that works without JS, stateless CSRF, a rate limiter, post/redirect/get, no session, no third-party captcha. A form behind a personal link needs no honeypot: the token takes its place. A form that stores a name or an e-mail address shows one line that links to `/datenschutz`, and its cycle adds the purpose to that page.
 
 ### S24. Data
 
-Naming, types, keys and entity mapping: `.claude/rules/database.md`. Ids come from `EntityId::generate()`. Times are `timestamptz`. Fixed sets are `CHECK` constraints or code-keyed rows. Uniqueness and integrity live in the database as well as in the handler (`.claude/rules/validation.md`).
+Naming, types, keys and entity mapping: `.claude/rules/database.md`. Ids come from `EntityId::generate()`. Fixed sets are `CHECK` constraints or code-keyed rows. Uniqueness and integrity live in the database as well as in the handler (`.claude/rules/validation.md`). The CRM's tables use `TIMESTAMP(0) WITH TIME ZONE`; "today" is `TaskDueDate::today()`, Europe/Zurich.
 
 ### S25. Done for every cycle
 
-`make cs-fix`, `make lint` and the tests of the touched files green in the lane after the rebase onto `origin/main`; the full suite and the byte budgets green in the CI of the cycle's pull request, never as a local full run (local rule L-11) (a cycle that touches `bin/`, `deploy/` or `tests/Deploy` also runs ShellCheck as the CI job `ops-lint` does). The UI checks of S11 done and recorded for the pages the cycle touched. Every new rule covered by a test in the narrowest suite. The module's rule file under `.claude/rules/` corrected. The outcome file and the issue comment files written (S26). Nothing left unfinished without an entry under "Carried forward".
+`make cs-fix`, `make lint` and the tests of the touched files green in the lane after the rebase onto `origin/main`; the full suite and the byte budgets green in the CI of the cycle's pull request, never as a local full run (local rule L-11) (a cycle that touches `bin/`, `deploy/` or `tests/Deploy` also runs ShellCheck as the CI job `ops-lint` does). The UI checks of S11 done and recorded for the screens the cycle touched. Every new rule covered by a test in the narrowest suite. The module's rule file under `.claude/rules/` corrected. The outcome file written. Nothing left unfinished without an entry under "Carried forward".
 
-Nothing in a cycle's diff that its section does not ask for: no option that no requirement names, no abstraction with one caller, no handling of a state that cannot occur. A review reports each one as a major finding.
-
-### S26. Answering the issues (R-108)
-
-- The implementation session writes one file per issue its cycle serves, `docs/outcomes/comments/<nn>-gh-<n>.md`, committed with the cycle: a short text in German for Junus, and nothing else in the file. It says what is new, where to see it, which templates and style files to edit, which translation keys hold the wording, and which templates the cycle rewrote (so open pull requests can be rebased).
-- After the landing the CTO posts the file unread with `gh issue comment <n> --body-file <file>` as `cvtmal`, and closes an issue with `gh issue close <n>` when no open cycle is left for it. Teammates never call `gh issue`. This is the owner's instruction (R-108); it needs the allow rule of G21.
-
-  | Issue | Cycles | Closed after |
-  |---|---|---|
-  | GH-20 | #88 | #88 |
-  | GH-22 | #88 | #88 |
-  | GH-24 | #91, #92, #93, #94 | the last of them |
-  | GH-44 | #89 | #89 |
-  | GH-43 | #90, #96 | #96 |
-  | GH-49 | #97, #100, #101, #104 | #104 |
-  | GH-38 | #95, #98, #102, #105, #106, #107 | the last of them |
-  | GH-45 | #99, #103, #108 | #108 |
-
-### S27. New venue fields (R-67 to R-72)
-
-Every field is written by a `Venues` command, maintained in the back office and in the `/konto` editor, part of the content format, and kept by existing imports. None gets a search filter. Where a text lives (`venues` or `venue_translations`) follows `.claude/rules/i18n.md`.
-
-| Field | Name | Cycle |
-|---|---|---|
-| Ideal für | `venues.capacity_ideal_min`, `capacity_ideal_max`; the check `capacity_min ≤ ideal_min ≤ ideal_max ≤ capacity_max` where each is set, in the database and in the handler | #90 |
-| Mindestens in `/konto` | `venues.capacity_min` exists; the `/konto` capacity card gets it | #90 |
-| Essen | new `dining` codes `organic`, `diabetic`, `lactose_free`, `no_pork`, `regional_seasonal`, `flying_dinner`, `midnight_snack`, `next_day_brunch` | #90 |
-| «Alles möglich» | a button, never stored: it ticks `vegetarian`, `vegan`, `gluten_free`, `lactose_free`, `allergy_friendly`, `halal`, `kosher`, `organic`, `diabetic`, `no_pork` | #90 |
-| Eigene Küche | `infrastructure.own_kitchen`. This takes back one line of #83, which struck the kitchen codes: the struck-field tests change for the Essen codes `organic` and `diabetic`, which #83 struck too and R-68 brings back; `venues.catering` and the import mapping stay | #90 |
-| Mobiliar | `PartnerCategory::Furniture` (`furniture`) | #90 |
-| Hinweis ans Team | `team_note`, never in a public read model | #96 |
-| Anrede | `contact_salutation`: `ms`, `mr` or NULL | #96 |
-| Freie Art | `custom_kind`, only with the Haupt-Art `special`; the profile shows it in place of «Besondere Location»; cards, filters and the meta description use the fixed kind | #96 |
-| Weitere Sprachen | `languages_other`, free text beside the `language` terms | #96 |
-| Gastgeber-Foto | one photo per venue, stored and delivered like an author's photo; every package; shown beside the contact | #96 |
-
-### S28. Meta description of a venue (R-60 to R-66)
-
-- Precedence: `venue_translations.meta_description` when set, else the built sentence. The sentence is built in `Seo` on every request from a fixed pattern; no language model, nothing stored.
-- `<meta name="description">`, `og:description`, `twitter:description` and the JSON-LD description carry the same fitted value.
-- The facts the sentence needs beyond `VenueDetail` (the stated region and whether it is a lake, ceremony and overnight terms) come from one read model of #89's own in `Venues`, not from changes to `VenueDetailQuery`.
-- Wording lives in catalogues: `term.kind_singular.<code>` (`venues`, 13 keys), one locative phrase per Lage code («am See», «in den Bergen»), and one per stated region where "am {Name}" is wrong. A stated region with `is_lake` reads «am {Name}». A region without a phrase falls back to the main Lage.
-- One form of the guest clause: «für bis zu {n} Gäste» (Q-2).
-
-### S29. Entry flow in `/konto` (R-73 to R-86)
-
-- The flow has screens of its own in `Portal`: `Portal\ValueObject\EntryScreen` lists the 13 screens of R-73 in order with their chapter; templates under `templates/portal/entry/`, one per screen; route names begin with `portal_entry_`. It does not reuse the editor's cards. Every screen dispatches the existing `Venues` commands with only its own fields changed.
-- **Before the venue exists.** `venues` needs a name, a town and «Höchstens». The answers of chapter 1 are therefore kept in `portal_entry_drafts` (manager, answers as JSONB, current screen). When the manager leaves the last screen of chapter 1, `CreateOwnLocation` creates the venue from the draft and the draft is deleted; if name, town or «Höchstens» is missing, the flow goes back to that screen and says that these three are needed to go on. This is the one exception to R-78. A draft counts towards `MAX_UNFINISHED` and is listed in `/konto` as begun.
-- **Resume.** `portal_submissions.current_screen` holds the screen the manager left. An entry without one (begun in the old wizard) opens at the first screen without a value (R-85).
-- **Checking** happens only on the Übersicht. To submit, an entry needs what it needs today: short text, Haupt-Art, one photo, an inquiry e-mail address, the rights checkbox.
-- **The Fotos screen** uses the existing photo island with its `<noscript>` form. Everything else is a server-rendered form; scripts are small files of the flow's own.
-- **While the flow is being built** (#97 to #104), "Neue Location eintragen" leads into the new flow. `EntryScreen` knows which screens are built; after the last built one the flow hands over to the old wizard's resume route, which finds the first gap. #104 builds the last screens, removes this hand-over and the old wizard, and redirects the old addresses.
-- The proposed text of R-79 is a fixed pattern in a catalogue; no language model.
-
-### S30. Invitations and questionnaires (R-87 to R-107)
-
-- **Module `Contributions`**, namespace `App\Contributions`. It may depend on `Admin`, `Cms`, `Venues`, `Media` and `Shared`; no module depends on it. It holds the entities, the public questionnaire, the back-office screens (plugged in through `Admin\Extension`), its mails (`Contributions\Mailer`, "du") and its catalogue `contributions`.
-- **Tables.** `contribution_invitations` (id, kind `expert_report` or `guide`, token, name, e-mail, profession, venue, note, state, expires at, locked at, last activity at, topic from #99), `contribution_submissions` (one per invitation: answers as JSONB keyed by field code, current step, submitted at, the draft made from it), `contribution_files` (invitation, kind `photo`, `video` or `author_photo`, original name, stored name, size, MIME type, bytes received, completed at, deleted at), `contribution_topics` (#99). Deleting an invitation deletes its rows and its files.
-- **Invitation.** The token is 32 random bytes, base64url, stored in clear so that staff can copy the link again. Valid 60 days; extending sets a new 60 days from now. States `open`, `opened`, `started`, `submitted`; only the entity's own methods change the state, and each change dispatches `Contributions\Event\InvitationStateChanged`. `Contributions\ValueObject\Profession`: `dj_music`, `photo_video`, `officiant`, `planning_catering_decor`, `other`.
-- **Addresses.** `/einladung/{token}` opens the questionnaire at the step where the person stopped; `/einladung/{token}/schritt/{n}`; `/einladung/{token}/danke`; files and uploads below `/einladung/{token}/`. A token that is unknown, locked or expired answers 404 with one short page that names nobody. Back office: `/admin/einladungen` and `/admin/themen`. Headers: S10.
-- **Questionnaire.** A questionnaire is a definition class per kind: steps, fields, which are required, which depend on the profession. One engine renders and saves any definition. An answer to a question the current profession does not show is kept, never deleted (R-101). After sending, the link shows only the thank-you page.
-- **Files.** Root `%kernel.project_dir%/var/contributions/<invitation id>/` (parameter `app.contributions_root`), outside `public/` and outside `var/media`, so the deploy keeps it. A file is served only by a controller: under `/einladung/{token}/` to the link's holder, under `/admin/einladungen/` to staff. Any other address answers 404.
-- **Limits.** Per invitation at most 30 photos (JPEG, PNG, WebP, HEIC; 10 MB each, as venue photos), 10 videos (MP4, MOV, WebM; 2 GB each), 12 GB in all. An upload beyond a limit is refused with a sentence. HEIC is stored as sent and never converted; an author photo is JPEG, PNG or WebP.
-- **Upload in pieces** (#105). The script cuts a video into pieces of 8 MB and sends them in order. The server knows `bytes_received` per file, appends a piece only when its offset equals that number, and answers with the new number; any other offset is answered with the current number, so an interrupted upload continues from there, also after the page was reloaded and the same file chosen again (same name and size). Without JS there is no video upload: the link fields are the way.
-- **Drafts.** «Als Entwurf übernehmen» dispatches the `Cms` commands of S21; nothing is published by it. A draft takes the first YouTube or Vimeo link as its one video (Q-3). A topic counts as «Veröffentlicht» when the guide made from it has a `published_on` that is not in the future.
-- **Privacy.** One line on the first step links to `/datenschutz`; #98 adds one sentence there. No further machinery.
+Nothing in a cycle's diff that its section does not ask for: no option that no requirement names, no abstraction with one caller, no handling of a state that cannot occur. Code that a cycle makes dead (a command, a route, a template, a catalogue key) is deleted in that cycle. A review reports each one as a major finding.
 
 ### S31. Not building
 
-- Playing uploaded videos on public pages; transcoding; a player of our own. The public site embeds YouTube and Vimeo only.
-- Pushing videos to YouTube automatically.
-- More than one video in an Erfahrungsbericht or a Hochzeitstipp.
-- A login for professionals.
-- Publishing a submission automatically.
-- Texts written by a language model, for the meta description and for the proposed text of the entry flow.
-- Final look and wording: build with the existing components and the wording of the issues and previews.
-- Search filters for the new fields (ideal guest number, food options, Eigene Küche); the ideal range on cards or in the guest filter.
-- Prices on the Paket screen beyond what `/fuer-locations` shows; online payment.
-- GH-18, and everything in `docs/product.md` § Open product questions.
-- Also not: a HEIC converter; thumbnails or derivatives of uploaded files beyond what a cycle's section names; a new Composer or npm package; an API; e-mail reminders for unfinished questionnaires; a status page for the professional beyond the thank-you page; changes to the Vue photo island beyond R-82.
+The non-goals of `docs/scope-sales-flow.md`:
+
+- No newsletter sending from the back office, and no newsletter list.
+- No reading of a mailbox: a venue's reply by e-mail is recorded by hand.
+- No list prices, price rules or discount approval.
+- No signed contract, no PDF offer, no e-signature.
+- No online payment, and no switch-off for unpaid invoices.
+- No deal from a «Paketanfrage» or from a new registration: sales is outbound.
+- No automatic follow-up mails, no fixed follow-up rhythm, and no automatic «Verloren».
+- No new role and no new right for «Mitarbeiter».
+
+Also not, because a cycle might build it unasked: a new module, package, firewall or API; a table for contracts (the term stays on the deal, S39); a length or a term field on the offer; a «Link kopieren» for the offer; a dashboard widget for the deals that wait for activation; a panel «Verlängerung» on the deal; a reminder to a venue that has not confirmed; an invoice that is written, or a task that is ticked off, by the system; a package that is set or taken away by the system; notifications by push, with settings, types or a retention job; a setting for prices per package; a contact type «Newsletter»; texts written by a language model; and everything in `docs/product.md` § Open product questions.
 
 A cycle that needs one of these does not build it: it writes the need under "Carried forward" in its outcome file.
 
-### S32. Billing and Bexio (owner, 2027-01-01)
+### S33. The role «Mitarbeiter»
 
-The owner wants everything about invoices to go through a port with an adapter to a third-party system, Bexio first, built now and without a token (G22). #110 builds it.
+People read «Admin» and «Mitarbeiter»; code keeps `AdminRole::Editor` and `ROLE_EDITOR`. A Mitarbeiter does sales and may do everything that is not `ROLE_ADMIN`. Admin only: every screen of «Einstellungen» (so a sales person cannot edit an e-mail template, only the text of the mail they send), the CSV exports, every screen of `Billing`, of invoices or of financial figures, and **every figure that adds money up over several deals or customers**. A Mitarbeiter sees and edits the value of a single deal. Each new address that is admin only is refused with 403 by a rule on the server, not only by a hidden link (R-123).
 
-- **Module.** `Billing`, a new module that depends on no other module. No module depends on it yet: the first cycle that issues an invoice from the back office adds that arrow (expected from `Crm`). A public module never depends on it.
-- **Port.** One interface, or a few small ones, in `Billing\Port`, with `final readonly` value objects. It speaks in the site's terms (customer, invoice, line, amount in Rappen, state, due date) and names nothing of Bexio; the reference to a record in the other system is an opaque string. A caller can swap the system behind it without a change.
-- **Adapters** in `Billing\Adapter\<Name>`: `Bexio` (REST, JSON, Bearer token, over the installed `symfony/http-client` with a scoped client; no SDK and no new package), `InMemory` (tests and dev), and the answer without a token: the container starts, and the first use throws a domain exception that says billing is not configured. Only `Billing\Adapter\Bexio` knows a Bexio path, field or id. phpat: `Port` uses no adapter, nothing outside `Billing\Adapter\Bexio` uses it, and a probe test proves the rule fires. The new layers are added to the layer rules; no existing rule is loosened.
-- **Errors.** A caller never sees an HttpClient exception: the adapter turns Bexio's answers (401, 403, 404, 422, 429, 5xx, timeout, unreadable body) into the module's own exceptions, the simplest set that lets a caller tell "try again later" from "this request is wrong" from "not configured". At most one repeat, and only after a 429 that names a short wait.
-- **Configuration.** `BEXIO_API_TOKEN` (empty in `.env`) and the base URL as a parameter. The ids of the owner's Bexio account that an invoice needs are env variables or parameters, never values in the repository (it is public). Research says which ones Bexio requires.
-- **Never the real API.** No lane, test or CI job calls `api.bexio.com`. Tests run the Bexio adapter against `MockHttpClient` with answers in the shape of Bexio's OpenAPI specification and assert method, path, headers and body of every request.
-- **Reference.** A copy of the tracked files of the owner's `bexio-cli` lies in the lane under `.rpi-tracking/bexio-cli/` (git-ignored; Bexio's specification is not ours to publish, so nothing of it is committed, and test fixtures are written by hand in its shape). Worth reading there: `docs/reference/bexio-openapi.json` (large: query it with `jq` or python, never read it whole), `docs/reference/README.md`, `docs/research/findings.md`, `docs/permissions.md`, `.claude/rules/client.md`, `docs/outcomes/02-client.md` and `10-skill-invoices.md`, `internal/client`.
-- **Not in #110:** a table or migration, a back-office screen, a mail, a webhook, automatic invoicing, online payment, bookkeeping (journal, accounts, VAT reports), a write to the CRM, a second real adapter. Calling Bexio is not "an API" in the sense of S31, which means offering one.
-- **S25 and this cycle.** The port, the Bexio adapter and the in-memory adapter are the requirement, so "no abstraction with one caller" does not count against them. It counts against the rest: no port method without a use case that research names, and no Bexio endpoint "for completeness".
+### S35. Invoices
 
-### S33. The role «Mitarbeiter» (owner, 2027-01-01)
+An invoice is a row of `billing_invoices`, written in the back office by an admin and transferred through `Billing\Port\BillingSystem`. `Crm` offers «Rechnung erstellen» on a Location and on a deal and fills in the form through `Crm\Extension\InvoiceCustomerDirectory` and `InvoicePrefillQuery`. Nothing in this plan calls the port or Bexio another way, writes an invoice by itself, or sends a payment reminder. Rules: `.claude/rules/module-billing.md`.
 
-The owner's words: the role «Redaktion» is renamed to «Mitarbeiter». Mitarbeiter do sales: deals, Locations, venues, "all the sales stuff". They do not see how the business does in money, and nothing of Bexio, invoices or the financial dashboards that will come later. #111 builds it.
+### The other settled decisions
 
-- **Name.** Everywhere a person reads the role (back office, mails, documents, rule files) it is «Mitarbeiter». The stored value and the role constant stay as they are, unless the German word «Redaktion» itself is what is stored; then a migration renames it and keeps every user's role. No user loses or gains a role by the rename.
-- **«Einstellungen» is admin only:** «Benutzer», «Audit-Log», «E-Mail-Vorlagen» and whatever else stands in that group. A Mitarbeiter does not see the group and gets 403 on each of its addresses, by a rule on the server and not only by a hidden link.
-- **«Konten» is the exception** (the owner listed it under both; the more exact sentence wins, D-072): a Mitarbeiter manages the location managers' portal accounts under `/admin/konten` with every action an admin has there. The entry moves out of «Einstellungen» to where Mitarbeiter see it, next to the Locations of the CRM. The address stays.
-- **Deleting.** A Mitarbeiter may delete an unpublished venue, a CRM Location and a deal, which only an admin could. The other conditions of those deletes stay (unpublished stays unpublished-only; what blocks a delete today still blocks it).
-- **Money.** A Mitarbeiter sees and edits a single deal with its amount, and the prices of packages. A Mitarbeiter sees no figure that adds money up over several deals or customers: sums of a pipeline or a list, turnover, totals per month, and the like. Research lists every such place in the back office; each is hidden for the role and, where it has an address of its own, refused with 403. Counts (number of deals, page views, inquiries) are not money and stay.
-- **Billing and finance later.** Every back-office screen of `Billing`, of invoices or of financial figures is admin only. #111 writes that rule into `.claude/rules/module-admin.md`, so that the cycles that build those screens find it.
-- Everything else a Mitarbeiter could do as «Redaktion» stays. An admin loses nothing.
+Unchanged, and no cycle of this plan works inside them. Read the full text only when yours does.
 
-### S34. Bexio settings in the back office (owner, 2027-01-01)
+| No. | Topic | In one line |
+|---|---|---|
+| S3 | Frontend | Twig components, one Sass partial each, vanilla ES modules, progressive enhancement (`.claude/rules/frontend.md`) |
+| S6 | Ranking | `package_rank`, then the daily shuffle, then id |
+| S7 | Merkliste | Cookie `merkliste`, never read server-side on public pages |
+| S8 | Content files | The database is the master; the import dispatches `Venues` commands |
+| S9 | Images | Originals outside `public/`, derivatives in five widths |
+| S14 | Owner data | Nothing is inferred; a fact is set only when a venue or staff stated it |
+| S15 | Brand design | Warm, light, one strong pink, Figtree, "du" on the public site |
+| S16 | `/konto` | Module `Portal`, own users, firewall and session |
+| S17 | Statistik | Cookieless; no new tracking in this plan |
+| S18 | Vocabulary | 13 kinds, Lage, Stil, stated regions |
+| S20 | Regions | `regions` in `Geo`, `venue_regions` in `Venues` |
+| S21 | Landing and editorial pages | `Cms` entities, public pages in `Search` |
+| S23 | Imports and seeds | A seed that production needs is a migration; demo data is Foundry and fictional |
+| S26 | Answering the issues | Not in this plan: no GitHub issue belongs to it, so no comment files |
+| S27–S30 | Venue fields, meta description, entry flow, questionnaires | Built by #88–#108; rules in the module notes |
+| S32, S34 | Billing port, Bexio settings | Built by #110 and #112; rules in `module-billing.md` |
 
-The owner's words: "add a place where Junus later can add and store the bexio PAT. store it in clear text in database just in case so i can see it as well. we're business partners thats how we want it." And: the role «Mitarbeiter» has no access to that place. #112 builds it, after #110 and #111.
+### S36. The sales flow: what holds for every cycle
 
-- **Screen.** «Einstellungen» → «Bexio» in the back office, admin only by the rule of S33 (no link for a Mitarbeiter, 403 on every address of it). It plugs in through the extension points (S12).
-- **Clear text, on the owner's word.** The token is stored as it was typed, in a database column without encryption, and the screen shows it in full to an admin. Nobody adds encryption, masking, a "reveal" step or a warning text: it is decided (D-073). Two things follow from ordinary care and are not machinery: the audit log records who changed the settings and when, never the token; and the token appears in no log line, exception message, test fixture or file of the repository.
-- **One source of configuration.** The same screen holds the account ids that #110 found Bexio needs (user, language, bank account, currency, payment type, revenue account, tax). After #112 the Bexio adapter reads token and ids from the database only; the `BEXIO_*` env variables of #110 go away, except the base URL parameter. `BexioConfig` of #110 stays the one class the adapter asks.
-- **«Verbindung prüfen».** A button on the screen runs the check of #110 with the stored token and shows what Bexio answers and the ids to choose from, so that Junus can finish the set-up without a shell. `app:billing:check` reads the same stored settings.
-- **Module.** `Billing` may depend on `Admin` from #112 on, as `Cms` and `Crm` do; it joins the back-office modules that no public module may use. The table is `billing_settings`, one row.
-- **Not in #112:** a second system beside Bexio, OAuth, a reminder before the token's 60 days end (the screen may show the date the token was stored, nothing more), any invoice screen.
+- **Two domains.** Winning is sales: the phase, the offer, the yes, the task for the admin. Activating is administration: the package on the Eintrag and the term. Code and screens keep them apart: no handler of one dispatches a command of the other, `WinDeal` never changes an Eintrag, and nothing but `ActivateDealPackage` sets a deal's package on an Eintrag. The invoice belongs to the admin and waits for neither.
+- **By hand beats automatic.** A back-office user can set every phase at any time (R-115). The system moves a deal only forward, only on the three events of S37, and never touches a deal that is won or lost. Nothing is ever set to «Verloren», reminded, invoiced, activated, downgraded or sent by the system on its own; the one nightly change is the roll of S41.
+- **Deployable after every landing.** A cycle that adds a step leaves the old way working until the cycle that replaces it lands: «Paket anwenden» on the deal page stays until #125, and the offer's link shows the offer from #119 on, before #124 adds the confirmation. Two gaps are accepted: between #120 and #125 «Paket anwenden» still writes its own task «Rechnung stellen» on the Location, so a deal won in those days may have two; between #127 and #129 a venue's cancellation is written as a note on the deal, and «Verlängern» stays.
+- **Money on screens.** S33. A test logs in as Mitarbeiter on every screen a cycle adds or changes and finds no sum.
+- **People.** A deal's sales person is its «Zuständig» (`owner_id`); where a deal has none, `Crm\TaskAssignee::among()` decides as it does today. "An admin" for a task is the oldest active admin, through `TaskAssignee`.
+- **Where things plug in.** Panels on the deal page, widgets on the dashboard and entries of the timeline come through the extension points (S12). The hotspot table says who may edit the deal page, the board, the timeline and the shell.
+- **Screens.** A dialog is the kit's `_modal` with a server form, which reopens with its errors as the contact dialogs do; an island only on the board and in the timeline, which are islands already.
 
-### S35. Invoices and the financial overview (owner, 2027-01-01)
+### S37. Phases and moves (R-114 to R-118)
 
-The owner's words: "add some financial overview to the backoffice so admin users have an overview of what is financially going on and of course a way to edit and manage all the invoice stuff." #113 builds the invoices, #114 the overview. Everything here is admin only (S33): no link for a Mitarbeiter, 403 on every address.
+- **Phases.** The codes are `new`, `contacted`, `offer`, `won`, `lost`, at positions 1 to 5. `offer` keeps its code and reads «Angebot gesendet». #115 moves every deal in `negotiation` to `offer` and deletes that row. The catalogue line `deal.stage.negotiation` stays, because old timeline entries name the phase.
+- **`crm_deals.stage_entered_at`** (added by #115): when the deal entered its present phase. `Deal` sets it at creation and in `moveTo()`. Filled for existing deals from their newest `deal_stage_changed` entry, else from `created_at`. The board's cards (R-132) and the dashboard (R-136) read it.
+- **Moves by hand.** `MoveDealStage` takes a deal from any phase to any other, with `expected` as the stale check; `lost` needs a `LostReason`; leaving `won` or `lost` clears `closed_at` and the reason. From #120 on, `won` is reached only through `WinDeal` (S39).
+- **Moves by the system**, each in the transaction of its cause and with the usual `deal_stage_changed` entry: (1) the first contact on a deal in `new` moves it to `contacted`; a contact is an entry of the type `call`, `meeting` or `email_logged`, and a note is none (G27); a deal's composer has no mail tab, so the only mail sent from a deal is the offer, which is move (2); (2) a sent offer moves a deal in `new` or `contacted` to `offer`; (3) a confirmed offer wins the deal (S38).
+- **Starting a deal.** Only a Location with an Eintrag gets a deal. One dialog asks for Location, package and price. The name is generated as package and year («Premium 2027», the year of the day it is created) and can be changed afterwards; «Zuständig» is the user who creates it; the phase is `new`. The price is typed, before VAT; there is no list price (G24).
 
-- **Our own record first.** An invoice is a row of `billing_invoices` with its lines in `billing_invoice_lines`, owned by `Billing`: customer, title, lines (text, quantity, unit price in Rappen, VAT), dates, state, and the reference and number the other system gave it. It is written here and then transferred through the port of S32. Bexio numbers, sends and books it; a payment is recorded in Bexio and read back. CHF only. The business is VAT-registered (owner, 2027-01-01): a line's price is without VAT, the rate is stored on the line, and the invoice shows net, VAT and total.
-- **Customer.** The customer of an invoice is a Location of the CRM (a company). `billing_customers` keeps, per company, the reference in the other system, found by search or created with the first transfer, and the invoice keeps the name and address it was written with. `Billing` knows the company only by its id and that copy; `Crm` may depend on `Billing` from #113 on and offers «Rechnung erstellen» on a Location and on a deal (package and price filled in). `Billing` never depends on `Crm`.
-- **Managing invoices**, under «Rechnungen» in the back office: the list with state and amounts, filtered by state; create; edit while it is a draft; transfer and issue; send by e-mail through the other system; cancel; delete a draft; the PDF; «Stand abrufen» for one invoice and for all open ones, and the same once a night. The port of #110 grows by exactly what these need (cancel, delete, PDF, the paid amount, and the like): the use case now exists, so S32's rule is met. Each new Bexio request gets its tests as in S32.
-- **Without a token** an invoice can be written, edited and deleted and stays a draft; transferring says that billing is not configured (S34's screen is where to fix it). The screens never fail because Bexio does: an error of the port is a message on the page.
-- **Overview**, under «Finanzen»: what was invoiced, paid, is open and is overdue, for this month and this year and per month over the last twelve; and from the CRM the value of won deals and of the open pipeline, by package. The figures come from our own tables, never from a call to Bexio while the page loads. Tables and tiles from the UI kit; a chart only if the kit has one.
-- **Not building:** online payment, reminders for unpaid invoices, credit notes, recurring invoices or an automatic yearly renewal, bookkeeping, exports, a second currency, webhooks, a customer area for invoices in `/konto`.
+### S38. Offer and confirmation (R-119 to R-121)
+
+- **Table `crm_deal_offers`** (created by #119): id, deal (CASCADE), token (unique), package, amount in Rappen, recipient name and e-mail, sent at, sent by, expires at (sent at + 180 days, Q-4), replaced at, confirmed at, `confirmation` (JSONB, `{}` until confirmed). At most one offer per deal is not replaced (partial unique index). Sending again sets `replaced_at` on the earlier one and makes a new row with a new token.
+- **Token.** 32 random bytes, base64url, stored in clear, as an invitation's is.
+- **Sending.** «Angebot senden» is one server form, prefilled from the template: recipient (a contact of the Location that has an e-mail address), subject and text. Sales reads exactly what will go and may change it. It refuses a deal without a package, without a price, or without such a contact, and says which is missing; it refuses a lost deal, and a text without `{offer.link}`. The mail goes the way of `SendCrmEmail`, which refuses a deal today (`RecordKind::Deal` throws in its handler): #119 opens it to deals, so the mail is an `email_sent` entry on the deal and its Location and `INQUIRY_RECIPIENT_OVERRIDE` holds. The timeline's composer on a deal stays without a mail tab. A mail that could not be sent leaves no open offer and moves nothing.
+- **Template.** `crm_email_templates` gets `code` (unique, NULL for the templates staff make). A template with a code is seeded by a migration, is edited under «E-Mail-Vorlagen» like any other, and cannot be deleted. The seeded text of `offer` invites the venue to open the link, look at the offer and accept it, and to answer the mail with questions: it reads true before #124 adds the button and after, because #124 may not change the row. Codes: `offer` (#119), `renewal_notice` (#127). Tokens of the offer, added to `MergeFields`: `{offer.package}`, `{offer.price}`, `{offer.term}`, `{offer.link}`.
+- **The term in words** is one catalogue sentence, used by `{offer.term}` and by the page: 12 months from the activation, renewing by the same length, cancellable until 30 days before the end (G29). The offer stores no length; another length is set at the activation (S39).
+- **The page.** `GET /angebot/{token}` (route `crm_offer`), in `Crm`, outside every firewall, with the public layout and the headers of S10. It shows the Eintrag's name, the package, the price with «zzgl. MwSt.» and the term sentence. An offer is valid while it is not replaced, not expired, and its deal exists and is not lost. Every other case, an unknown token included, gets one friendly page with HTTP 404 that names nobody and says how to reach us. A confirmed offer shows the thank-you page on every later visit.
+- **Confirmation fields (G23).** `Crm\ValueObject\OfferConfirmationField` is the one list: `invoice_company`, `invoice_street`, `invoice_postcode`, `invoice_town`, `invoice_email`, `remark`; each case knows its input type, its longest length and its label key; all are optional. The form, the validation, the stored JSON (keyed by the case's value), the timeline entry and the deal's panel are built by walking that list, so a later field is one case and one label. No upload, no other package, no checkbox.
+- **Confirming** is a plain POST to the same address (S22; limiter `offer_confirm`, added by #124; the page's GET has the limiter `offer_view` of #119), then a redirect back to it. `ConfirmDealOffer` has no actor. In one commit it stores the answers and `confirmed_at`, dispatches `WinDeal` with the offer's package and price, writes an entry of the new type `offer_confirmed` (position 9, not composable) on the deal and its Location, and tells the deal's sales person as S40 says. A second POST changes nothing. A deal that was already won by hand still takes the confirmation and the three notices, and gets no second invoice task.
+
+### S39. Winning, the invoice task, activating, the term (R-122 to R-127)
+
+- **`WinDeal`** (deal, package, price, `expected`, actor or none): sets package and price, moves the deal to `won`, and writes the task «Rechnung stellen» for an admin, on the deal, due the same Zurich day. It never dispatches a command of `Venues`. By hand it is one dialog that confirms package and price, with the same fields and catalogue keys on the board (in the island) and on the deal page (a `_modal` form); both end in `WinDeal`.
+- **`crm_tasks.kind`** (added by #120): NULL for every other task (one somebody wrote, «Angebot bestätigt» of S40, the next step of S42), else `invoice`, `renewal_invoice` or `downgrade` (one CHECK that lists all three, so #127 and #129 need no migration for it). A deal has at most one task of each kind that is open, and at most one `invoice` task ever (partial unique indexes), so winning twice writes one. `is_renewal` stays as it is.
+- **Waiting for activation** is read live, with no stored flag: the deal is `won`, has an Eintrag whose package differs from the deal's (the rule `DealPackageOfferQuery` has today), and has no `contract_end_on`. A deal with a term is a contract and never waits again: a deal whose Eintrag was downgraded after a cancellation (S41), and an older deal of a Location that has bought another package since, stay off the list. The list «Gewonnen, noch nicht aktiviert» is a page for every back-office user (R-125 asks for one list, so no dashboard widget); the deal shows the state in its panel «Aktivierung».
+- **`ActivateDealPackage`** (deal, start, months, `expected`) replaces `ApplyDealPackage`: under the locks company, deal, venue it dispatches `Venues\Command\ChangeVenuePackage` unstamped, so both commit together, and sets the term: start (default today), months (default 12, any whole number from 1 to 60), end = start plus that many months. It does not fire `VenueEvents::paidPackageSet()`, so it writes no invoice task; the CMS card «Paket» keeps firing it and keeps its task. It does not touch the phase.
+- **The term** stays where it is, in `crm_deals.contract_start_on` and `contract_end_on`, so every deal keeps the term it has and no data moves. From #125 on it is written only by `ActivateDealPackage`, by `ChangeContractTerm` (the correction, open to every back-office user, in the panel «Aktivierung») and by the roll of S41. The two cases leave `DealProperty`, the inline edit and the deal dialog; the page shows the term read-only. What follows a changed end today (the open renewal task moves or is completed) moves with the writers.
+- **The invoice (R-124).** An admin opens the invoice form from the task of kind `invoice` (a link only an admin sees) or from the deal. `InvoicePrefillQuery` takes package and price from the deal, and from the deal's newest confirmed offer each of company name, street, postcode, town and e-mail that the venue filled in; a field it left empty comes from the Location as today. The remark is not copied. Nothing completes the task by itself.
+
+### S40. Notifications (R-121, Q-5)
+
+- **In `Admin`:** the table `admin_notifications` (id, user with CASCADE, text of at most 200 characters, a back-office path, created at, read at), the command `Admin\Command\NotifyUser` (not auditable), and one place in the shell's top bar: a bell with the number of unread ones; opening it lists the unread ones, newest first; choosing one marks it read and opens its path; «Alle gelesen» marks the rest. The text is written in German by the caller, at the moment it notifies.
+- **No statement in a page's own request.** Many screens have pinned statement counts. The bell reads through one JSON address after the page has loaded, from a small vanilla script that every back-office page loads (`AdminAssetBudgetTest` counts it).
+- **How sales learns of a confirmation:** a task «Angebot bestätigt» on the deal, due today, for the deal's sales person; a notification for the same person with the Location's name and the deal's path; and an e-mail to their own address (`admin_users.email`, through `CrmMailer`) that names the Location and links to the deal. Task and notification commit with the confirmation; the mail goes after the commit, and a mail that fails is logged and never shown to the venue.
+
+### S41. Renewal (R-128 to R-130)
+
+- **A contract** is a won deal with a term. Its cancel deadline is the end minus 30 days. Its length is the whole months from start to end, and 12 where there is no start.
+- **Table `crm_renewals`** (created by #127): one row per deal and term end (unique pair, deal with CASCADE): notice sent at, by whom and to whom, the price of the next term in Rappen, cancellation recorded at and by whom.
+- **The list «Verlängerungen»** is a page of its own for every back-office user (R-129: one list that shows when the notice went; the widget has no room for the form and the days): the contracts that end within 60 days (`RenewalWindow`), with end, cancel deadline and the day the notice went. The dashboard widget keeps its rows and links to the page. The nightly renewal task (`is_renewal`) stays: it is what reminds a person to send the notice.
+- **«Hinweis senden»** is built like «Angebot senden»: a server form prefilled from the template `renewal_notice`, with the recipient, the text and the price of the next term (default: the deal's price, G28). Tokens: `{contract.end}`, `{contract.cancel_until}`, `{contract.next_term}`, `{contract.price}`. Sending writes the `email_sent` entry, the row of `crm_renewals`, and one task of kind `renewal_invoice` for an admin, on the deal, due on the cancel deadline (today when that has passed); the task names the price. Sending again writes no second task.
+- **«Kündigung erfassen»** (#129) is an action on the list «Verlängerungen», which then shows the day of the cancellation. It records the cancellation for the running term, completes the open `renewal_invoice` task, and writes one task of kind `downgrade` («Paket zurückstufen») for the deal's sales person, due on the end date. Nothing downgrades an Eintrag by itself.
+- **The roll** (#129, G26): `app:crm:roll-contracts`, one `--quiet` step of `bin/cron-daily` after `crm-renewal-tasks`. A contract rolls when its end is today or earlier, its running term has no cancellation, its Eintrag still carries the deal's package, and no other deal names it in `renewed_from_id` (that one was renewed the old way, and the newer deal is the contract): the term moves on by its length (new start = old end, new end = old end plus the length), as often as it takes for the end to be after today; package and the deal's price stay. Every other won deal with a past end is left alone. A cancelled contract is never rolled. A second run in the same night changes nothing.
+- **«Verlängern» goes** (#129): `RenewDeal`, its handler, controller, route, dialog and keys. `crm_deals.renewed_from_id` and its values stay.
+
+### S42. The screens sales works on (R-131 to R-138)
+
+- **Deal page (#116).** The phases are a row of steps in one form; one click moves the deal. «Gewonnen» and «Verloren» are two buttons beside it; the reason for «Verloren» is asked in a dialog and shown nowhere else on the page. Each contact of the Location shows phone and e-mail as `tel:` and `mailto:` links.
+- **Board (#128).** At 1280 × 800 px and wider the board has no sideways scroll, every open phase is in view, and «Gewonnen» and «Verloren» are in view as places to drop a card. A card leads with the Location's name, then package, value, the earliest open task of the deal with its due day or «Kein nächster Schritt», and the days in its phase; a due day or an expected close in the past is marked. Without an owner in the address the board shows the viewer's deals («Meine Deals»); a changed filter applies at once.
+- **Timeline (#122).** One filter in place of the nine tabs; no quick-action icon that repeats a composer tab. After a saved contact (the three types of S37) the composer asks «Nächster Schritt?» with «Morgen», «In 3 Tagen», «Nächste Woche», a date of one's own and a way to skip; a choice writes a task for the viewer on the deal.
+- **Words.** The Location's `stage` reads «Status» wherever a person reads it; «Phase» means the deal's phase only. Column, enum and route names stay.
+- **Dashboard (#121).** For the viewer: their open tasks on deals that are due today or overdue; their open deals without an open task; their open deals that have been longest in their phase; and the number of deals they won this month. A number, never CHF, for every role.
+- **Phone (#123).** At 390 px the menu is a drawer that opens from a button in the top bar, so a page starts with its content; wider screens look as they do today.
 
 ## Requirements
 
-IDs point into `docs/scope.md`, which holds the wording.
+IDs point into `docs/scope-sales-flow.md`, which holds the wording.
 
-| ID | Section of `docs/scope.md` | Requirement | Issue | Cycle |
-|---|---|---|---|---|
-| R-53 | Already built, to close | Several regions at once: check and close | GH-20 | 88 |
-| R-54 | Badges and award (GH-22) | «Profi-Empfehlung» on cards, one line at 390 px | GH-22 | 88 |
-| R-55 | Badges and award (GH-22) | Award shown as «Experten-Tipp» | GH-22 | 88 |
-| R-56 | Redesign leftovers (GH-24) | Map switch «Nur Premium» / «Alle Locations», link from home | GH-24 | 91 |
-| R-57 | Redesign leftovers (GH-24) | Date and guests in the scroll-along card, handed to the inquiry form | GH-24 | 92 |
-| R-58 | Redesign leftovers (GH-24) | Landing page `/zentralschweiz` | GH-24 | 93 |
-| R-59 | Redesign leftovers (GH-24) | Photos on the home category tiles | GH-24 | 94 |
-| R-60 | Meta description of a venue (GH-44) | No "Meta-Beschreibung" under `/konto`; a save keeps the value | GH-44 | 89 |
-| R-61 | Meta description of a venue (GH-44) | Stored text wins, else the built sentence | GH-44 | 89 |
-| R-62 | Meta description of a venue (GH-44) | Pattern of the sentence and its parts | GH-44 | 89 |
-| R-63 | Meta description of a venue (GH-44) | 120 to 155 characters; fill up and shorten in order | GH-44 | 89 |
-| R-64 | Meta description of a venue (GH-44) | Singular names of the 13 kinds | GH-44 | 89 |
-| R-65 | Meta description of a venue (GH-44) | Same value in `og:description` and JSON-LD | GH-44 | 89 |
-| R-66 | Meta description of a venue (GH-44) | Fixed pattern, no language model | GH-44 | 89 |
-| R-67 | Fields of a location (GH-43) | Mindestens, Ideal für, Höchstens | GH-43 | 90 |
-| R-68 | Fields of a location (GH-43) | Eight food options, «Alles möglich» | GH-43 | 90 |
-| R-69 | Fields of a location (GH-43) | «Eigene Küche» | GH-43 | 90 |
-| R-70 | Fields of a location (GH-43) | Partner category «Mobiliar» | GH-43 | 90 |
-| R-71 | Fields of a location (GH-43) | «Hinweis ans Team» | GH-43 | 96 |
-| R-72 | Fields of a location (GH-43) | Salutation, free-text kind, further languages | GH-43 | 96 |
-| R-73 | Entering a location in `/konto` (GH-49) | Three chapters with intermediate pages and animated pictures | GH-49 | 97 |
-| R-74 | Entering a location in `/konto` (GH-49) | One question per screen | GH-49 | 97, 100 |
-| R-75 | Entering a location in `/konto` (GH-49) | Tiles for Art and Lage; chips for Trauung, Essen, Stil | GH-49 | 97, 100 |
-| R-76 | Entering a location in `/konto` (GH-49) | Fixed bottom bar with progress | GH-49 | 97 |
-| R-77 | Entering a location in `/konto` (GH-49) | «Speichern & beenden», resume at the screen left | GH-49 | 97 |
-| R-78 | Entering a location in `/konto` (GH-49) | Go on without filling in; checking on the Übersicht | GH-49 | 97, 104 |
-| R-79 | Entering a location in `/konto` (GH-49) | Proposed text, character counter | GH-49 | 100 |
-| R-80 | Entering a location in `/konto` (GH-49) | Guest screen and Essen screen | GH-49 | 97, 100 |
-| R-81 | Entering a location in `/konto` (GH-49) | Photo of the hosts | GH-49 | 96, 104 |
-| R-82 | Entering a location in `/konto` (GH-49) | Fotos screen: drop area, «Titelfoto», order by drag and buttons | GH-49 | 101 |
-| R-83 | Entering a location in `/konto` (GH-49) | Paket screen; Standard or Premium sends the request | GH-49 | 104 |
-| R-84 | Entering a location in `/konto` (GH-49) | The flow asks only what R-73 names | GH-49 | 100 |
-| R-85 | Entering a location in `/konto` (GH-49) | Old wizard gone; begun entries continue | GH-49 | 104 |
-| R-86 | Entering a location in `/konto` (GH-49) | 390 and 1440 px, keyboard, "du", works without JS | GH-49 | 97, 100, 101, 104 |
-| R-87 | Invitations and questionnaires: the common base (GH-38, GH-45) | Invitation with a personal link, 60 days, extend, lock, delete | GH-38 | 95 |
-| R-88 | Invitations and questionnaires: the common base (GH-38, GH-45) | `noindex`, not in the sitemap, no shared cache | GH-38 | 95 |
-| R-89 | Invitations and questionnaires: the common base (GH-38, GH-45) | «Link kopieren», «Einladung per E-Mail senden» | GH-38 | 95 |
-| R-90 | Invitations and questionnaires: the common base (GH-38, GH-45) | States and the list of invitations | GH-38 | 95 |
-| R-91 | Invitations and questionnaires: the common base (GH-38, GH-45) | Steps saved one by one; continue on any device; required fields | GH-38 | 98 |
-| R-92 | Invitations and questionnaires: the common base (GH-38, GH-45) | Photos, videos in pieces, link fields | GH-38 | 102, 105 |
-| R-93 | Invitations and questionnaires: the common base (GH-38, GH-45) | Files are not public; staff view and download | GH-38 | 102, 105 |
-| R-94 | Invitations and questionnaires: the common base (GH-38, GH-45) | Thank-you page, confirmation mail, notice to staff | GH-38 | 98 |
-| R-95 | Invitations and questionnaires: the common base (GH-38, GH-45) | Submission shown with its invitation | GH-38 | 98 |
-| R-96 | Invitations and questionnaires: the common base (GH-38, GH-45) | «Als Entwurf übernehmen» with a new or existing author | GH-38 | 106 |
-| R-97 | Invitations and questionnaires: the common base (GH-38, GH-45) | Retention | GH-38 | 107 |
-| R-98 | Invitations and questionnaires: the common base (GH-38, GH-45) | Upload limits per invitation | GH-38 | 102, 105 |
-| R-99 | Questionnaire for a Location-Empfehlung (GH-38) | Area «Einladungen», what creating one asks | GH-38 | 95 |
-| R-100 | Questionnaire for a Location-Empfehlung (GH-38) | Seven steps | GH-38 | 98 |
-| R-101 | Questionnaire for a Location-Empfehlung (GH-38) | Questions by profession; answers survive a change | GH-38 | 98 |
-| R-102 | Questionnaire for a Location-Empfehlung (GH-38) | Erfahrungsbericht as a draft | GH-38 | 106 |
-| R-103 | Topic list and questionnaire for Hochzeitstipps (GH-45) | Topic list with questions and state | GH-45 | 99 |
-| R-104 | Topic list and questionnaire for Hochzeitstipps (GH-45) | The 21 topics | GH-45 | 99 |
-| R-105 | Topic list and questionnaire for Hochzeitstipps (GH-45) | «Einladung erstellen» on a topic; the state follows | GH-45 | 99, 108 |
-| R-106 | Topic list and questionnaire for Hochzeitstipps (GH-45) | Four steps, two ways to write | GH-45 | 103 |
-| R-107 | Topic list and questionnaire for Hochzeitstipps (GH-45) | Hochzeitstipp as a draft | GH-45 | 108 |
-| R-108 | Answering the issues | A German comment per landed piece; close what is finished | all | every cycle (S26), CTO |
-| R-109 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S32 | Invoices through a port; Bexio adapter with the endpoints we need; built without a token | — | 110 |
-| R-110 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S33 | «Redaktion» becomes «Mitarbeiter»: no «Einstellungen», no money totals, nothing of billing; manages «Konten»; deletes unpublished venues, Locations and deals | — | 111 |
-| R-111 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S34 | An admin-only place in the back office for the Bexio token, stored in clear text | — | 112 |
-| R-112 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S35 | Create, edit and manage invoices in the back office, admin only, transferred to Bexio through the port | — | 113 |
-| R-113 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S35 | A financial overview for admins | — | 114 |
+| ID | Section of `docs/scope-sales-flow.md` | Requirement | Cycle |
+|---|---|---|---|
+| R-114 | The sale | Five phases; «Verhandlung» goes, its deals move | 115 |
+| R-115 | The sale | Every phase can be set by hand, on the board and on the deal page | 115, 116, 120 |
+| R-116 | The sale | A first contact of any kind moves «Neu» to «Kontaktiert»; no text assumes a call | 115 |
+| R-117 | The sale | A deal is started in one dialog; generated name; «Zuständig» is the creator | 117 |
+| R-118 | The sale | The price is typed, before VAT | 117 |
+| R-119 | The sale | «Angebot senden»: template, preview, link; the earlier link stops working | 119 |
+| R-120 | The sale | Public confirmation page, 180 days, a friendly page for every dead link | 119, 124 |
+| R-121 | The sale | A confirmation wins the deal and tells sales in three ways | 118, 124 |
+| R-122 | The sale | Winning by hand in one dialog; one task «Rechnung stellen»; the Eintrag is untouched | 120 |
+| R-123 | The sale | A Mitarbeiter sees a deal's value and no sum, no invoice | 120, 121, 128 |
+| R-124 | Administration: invoice and activation | The invoice form is prefilled from the deal and the confirmed address | 126 |
+| R-125 | Administration: invoice and activation | The list «Gewonnen, noch nicht aktiviert» | 125 |
+| R-126 | Administration: invoice and activation | «Paket aktivieren» with start and months | 125 |
+| R-127 | Administration: invoice and activation | The term belongs to the activation; existing terms stay; no second invoice task | 125 |
+| R-128 | Renewal | A term rolls on by its length unless cancelled; deadline 30 days before the end | 129 |
+| R-129 | Renewal | The list «Verlängerungen» and «Hinweis senden» | 127 |
+| R-130 | Renewal | The admin's task after the notice; «Kündigung erfassen»; «Verlängern» goes | 127, 129 |
+| R-131 | The screens sales works on | A board that fits a 1280 px screen | 128 |
+| R-132 | The screens sales works on | Cards that say what is next; «Meine Deals»; filters apply at once | 128 |
+| R-133 | The screens sales works on | Phase bar on the deal page | 116 |
+| R-134 | The screens sales works on | Contacts with phone and e-mail | 116 |
+| R-135 | The screens sales works on | «Nächster Schritt?» after a logged contact | 122 |
+| R-136 | The screens sales works on | A dashboard for the sales person's day | 121 |
+| R-137 | The screens sales works on | One timeline filter, no doubled icons, warm texts, «Status» | 122 |
+| R-138 | The screens sales works on | The menu as a drawer at 390 px | 123 |
 
 ## Reference material
 
-- **Scope:** `docs/scope.md`. Product view today: `docs/product.md`.
-- **Issues:** `docs/reference/issues/gh-<n>.md`, snapshots of 2026-12-31. Where the scope document and an issue differ, the scope document wins.
-- **Previews:** `docs/reference/previews/49-location-eintragen.html` (entry flow) and `38-fragebogen-location-empfehlung.html` (wording of every question, questions per profession). The issue wins over its preview. Never read one whole.
-- **Illustrations:** `docs/reference/illustrations/08-eintragen-animiert/` (the three chapter pictures, animated SVG, with `statisch/` and `webp/`), `01-lage`, `03-gebaeudearten` and the README there.
-- **What exists:** `CLAUDE.md` and `.claude/rules/module-<name>.md` (a module's file loads by itself when one of its files is read). Operations and runbooks: `docs/operations.md`. Content format: `docs/content-format.md`.
-- **Design:** `docs/reference/public/` (public boards), `docs/reference/admin/` (back office), the running styleguide page of the app.
-- **Earlier plans:** `docs/rpi-cycles-v1.md`, `docs/rpi-cycles-v2.md`, by section only. Outcome files of #58–#87 in `docs/outcomes/`.
+- **Scope:** `docs/scope-sales-flow.md`. Product view today: `docs/product.md`.
+- **What exists:** `CLAUDE.md` and `.claude/rules/module-<name>.md` (a module's file loads by itself when one of its files is read): `module-crm.md` for every cycle, `module-admin.md` for the shell, the kit and the extension points, `module-billing.md` for #126, `module-contributions.md` for how a public page behind a token is built (#119, #124). Operations and runbooks: `docs/operations.md`.
+- **Outcome files of what this plan builds on:** `docs/outcomes/111-mitarbeiter-role.md` (who sees which figure), `113-invoices.md` (the invoice form and its prefill), `114-finance-overview.md`.
+- **Design:** `docs/reference/admin/` (back office boards), the running styleguide page of the app.
+- **Earlier plans:** `docs/rpi-cycles-v1.md`, `-v2.md`, `-v3.md`, by section only.
 
-## W0 Foundations (no dependencies)
+## W0 Phases, deal page, start of a deal, notifications
 
-The gates (`make lint`, `make test`) and the CI workflow exist and have the shape the harness reads (#58), so cycles of W0 can land in any order.
+The gates (`make lint` in the lane, the whole suite in the CI of the cycle's pull request, local rule L-11) and the CI workflow exist and have the shape the harness reads (#58), and every shared dependency is installed: no cycle of this plan adds a package. The four cycles of W0 depend on nothing and touch different files.
 
-### 88. `badge-labels`
+### 115. `deal-phases`
 
-- R-53: run the four statements of R-53 against the lane's stack (several `region[]`, a single `region`, the limit of 20, the checkboxes with one chip each) and name the tests that pin them. Build nothing for it.
-- R-54: `search/_card`, `search/landing/_card` and `search/_similar_venues` use a new key with «Profi-Empfehlung»; the profile keeps `badge.expert_recommended` with its rosette. The badge stays on one line at 390 px.
-- R-55: the label of `award.empfehlung` becomes «Experten-Tipp», and with it every place that prints the award's name (profile, package badge and select in the back office, CRM timeline sentence). No value, enum case or migration changes.
-- **Done when:** a card of a venue with a published Erfahrungsbericht shows «Profi-Empfehlung» and does not wrap at 390 px; the profile of a venue with the award shows «Experten-Tipp»; no test or template still expects the text "Empfehlung" for the award; the comment files for GH-20 and GH-22 exist.
+- Read S13, S24, S37. Gates G25, G27, G30.
+- **Research lists**, each with its file: every place that names a phase code, counts six phases or uses `probability` (`PillToneExtension`, `TimelineProps`, `CompanyStageSync`, `DealFiguresQuery`, the board's and the list's queries, the CSV export, both stories, the catalogue, the tests), and every text on a deal, board, composer or task screen that assumes a call.
+- One migration with a `down()`: it prints `#115 pre: <phase> = <n>` for every phase, aborts on a phase code it does not know, moves the deals in `negotiation` to `offer`, deletes that row, sets the positions 1 to 5, and adds and fills `crm_deals.stage_entered_at` (S37). `docs/operations.md` gets the section "Deal phases (#115)" with the read-only count query and what each outcome means.
+- `offer` reads «Angebot gesendet» everywhere; `deal.stage.negotiation` stays for old entries and is offered nowhere.
+- `MoveDealStage` moves a deal from any phase to any other by hand, as S37 says, and `Deal` keeps `stage_entered_at`.
+- The first contact (S37): saving an entry of the type `call`, `meeting` or `email_logged` on a deal in `new` moves it to `contacted` in the same transaction. A note moves nothing, and so does a contact on a deal in any other phase. The deal page shows the new phase without a reload by hand: the answer to a saved entry says whether the phase changed, and the island then reloads the page. That is the one change this cycle makes to the timeline's files; it edits no template of the deal page (#116 owns them).
+- The texts that assume a call are reworded (R-116); the outcome file lists old and new.
+- The demo data has no deal in `negotiation`.
+- **Done when:** the migration test starts from deals in all six old phases and ends with five phases, every deal kept, the `negotiation` deals in `offer`, and `stage_entered_at` filled; `down()` brings the sixth row back; a test moves a deal from each phase to each other one; a logged call, meeting and e-mail each move a new deal to «Kontaktiert», a note does not, and a deal in «Angebot gesendet» stays; no screen offers «Verhandlung»; `make lint` is green.
 
-### 89. `meta-description`
+### 116. `deal-page-phases`
 
-- Build S28: the sentence of R-62 with the table of its parts, the length rules of R-63, the precedence of R-61.
-- The read model of S28 in `Venues` for the facts `VenueDetail` lacks; `Seo\ValueObject\VenueFacts` takes the result. JSON-LD gets the fitted value (it is uncut today).
-- Catalogue keys: 13 singular kinds, six Lage phrases, a phrase for each region with `stated = true` that "am {Name}" does not fit.
-- R-60: `/konto` shows no "Meta-Beschreibung", neither in the editor's texts card nor in the wizard's step `texte`; the back office keeps the field. A save from `/konto` leaves the stored value as it is.
-- Unit tests: every row of R-62's table with the fact present and missing, the example sentence, each shortening step of R-63 in order, the fill-up below 120, a cut that never splits a word.
-- **Done when:** a demo venue without a stored text has a description of 120 to 155 characters, identical in `<meta name="description">`, `og:description` and JSON-LD; one with a stored text shows that text; a `/konto` save does not clear it; the issue comment names the catalogue keys.
+- Read S12, S36, S37, S42.
+- The phase bar (`deal/_phase_bar.html.twig`): one form whose steps are the open phases; a click posts `MoveDealStage` with `expected`; the present step carries `aria-current`; every step is reached by keyboard. «Gewonnen» and «Verloren» are two buttons beside the steps. On a won or lost deal the bar says so, and a click on a step moves the deal back (R-115).
+- «Verloren» opens a `_modal` dialog that asks for the reason (required) in a warm, plain tone. The reason is shown nowhere else on the page; the timeline's entry keeps it. Until #120 lands, «Gewonnen» posts the move directly.
+- The phase select, the field «Verlustgrund» and «Phase speichern» go, with `ChangeDealLostReason` and whatever else has no caller left.
+- The contacts of the Location on the deal page: name, position, phone as a `tel:` link, e-mail as a `mailto:` link; a contact without one shows none.
+- The page keeps `admin_record_panels('deal', id)` and the «Aktionen» dropdown as they are: later cycles bring panels of their own (hotspot table).
+- UI checks of S11, as admin and as Mitarbeiter.
+- **Done when:** an application test sets every open phase from the deal page with one POST each (DM-9), loses a deal only with a reason, and reopens a lost and a won deal; the page has no phase select and no «Verlustgrund» field; each contact's phone and e-mail are links; a stale `expected` shows the existing message; `make lint` is green.
 
-### 90. `venue-capacity-food`
+### 117. `deal-start`
 
-- Build the rows of S27 marked #90: the ideal range with its checks, the eight `dining` codes, `infrastructure.own_kitchen`, the partner category `furniture`.
-- Back office: the ideal range beside minimum and maximum. `/konto`: the capacity card asks «Mindestens», «Ideal für» (two numbers) and «Höchstens». Both refuse what R-67 refuses, with a sentence.
-- «Alles möglich» as a button beside the Essen chips in both editors, as a small script; without JS the chips are ticked one by one.
-- Profile: «Ideal für 60 bis 90 Gäste» beside the capacity, and in the Markdown twin. The new terms appear with their groups as the existing ones do.
-- Content format, schema, import, `VenueFactory`, `DemoStory`, `FormAreas` and its fixture: every new field and code.
-- No new code enters `SearchCriteria::FILTER_CODES` or `FilterSet`.
-- **Done when:** a venue saves 30 / 60–90 / 150 in both editors and the profile shows the range; an ideal range of 100–90 or of 10–200 with a maximum of 150 is refused in the form and by the database; the eight options and «Eigene Küche» can be ticked and show on the profile; a Mobiliar partner can be added; an import of a content file without the new fields changes nothing.
+- Read S12, S13, S36, S37. Gate G24.
+- One `_modal` dialog «Deal starten» with Location, package (Standard or Premium) and price (`ChfTextType`, before VAT). On a Location's page the Location is fixed. On «Deals» (the header of board and list) the Location is a search: the kit's combobox over `admin_api_crm_companies`, limited to Locations with an Eintrag through a query flag of that address: the invoice form uses the same address and keeps every Location.
+- `CreateDeal`: the generated name (`{Paket} {Jahr}`, the year as text), the creating user as «Zuständig», the Location's Eintrag, the phase `new`. The name stays editable by the inline edit.
+- A Location without an Eintrag has no button; one line says that a deal needs an Eintrag. The handler refuses it as well.
+- A refused form reopens the dialog with its errors. After a save the browser is on the new deal's page.
+- The second page goes: `deal/new.html.twig`, `pick_company.html.twig` and their routes; the old address of the form redirects to the board.
+- The contract dates are no field of the dialog (S39 takes them off the deal in #125; the inline edit keeps them until then).
+- UI checks of S11, as Mitarbeiter.
+- **Done when:** an application test as Mitarbeiter starts a deal from a Location and one from «Deals» with one POST each and finds the name «Premium <year>», themselves as «Zuständig» and the phase «Neu» (DM-1, first half); a Location without an Eintrag is refused; the old form address answers with a redirect; no template or route of the two-page flow is left; `make lint` is green.
 
-### 91. `map-premium`
+### 118. `admin-notifications`
 
-- `/in-meiner-naehe?package=premium` shows only Premium venues, as pins and in the list below; without the parameter, or with any other value, all venues, as today. The parameter survives a place search on the page.
-- A switch «Nur Premium» / «Alle Locations» on the page: two real links, the current one marked. It works without JS.
-- With the parameter the page is `noindex,follow`; the canonical stays the bare address.
-- The home page gets one link to the Premium view. The home page loads no Google Maps.
-- `near-me.js` stays under its 4096 bytes.
-- **Done when:** on the demo data the Premium view shows fewer pins than the full view and only Premium venues in the list; the switch changes the address; the home link opens the Premium view; the budget tests pass.
+- Read S12, S40. This cycle touches `Admin` only and owns the shell in this wave.
+- **Research:** how the top bar and its scripts are built, which script every back-office page loads, what `AdminAssetBudgetTest` leaves free, and how a JSON address of `Admin` is protected (CSRF `admin_api`).
+- `admin_notifications` (migration with `down()`), the entity, `NotifyUser` with its handler, a read model, and three JSON addresses: the viewer's unread notifications, mark one read, mark all read. A user reads and marks only their own.
+- The bell in the top bar with its count, the list in the kit's dropdown, the small script, an entry on the styleguide page. No statement is added to any page's own request (S40).
+- The seed writes two unread notifications for the dev admin, so the place can be seen.
+- Not here: anything that writes a notification for a real event (#124 is the first caller), e-mail, polling while a page is open.
+- UI checks of S11; the bell must be reachable at 390 px.
+- **Done when:** a test notifies user A and finds the notification in A's list and not in B's; marking one read and «Alle gelesen» work and leave B's alone; another user's notification id answers 404; no pinned statement count in the suite changed; `AdminAssetBudgetTest`, `make admin-lint` and `make admin-test` are green; the bell works with the keyboard alone; `make lint` is green.
 
-### 92. `inquiry-prefill`
+## W1 Offer, win, and the first screens
 
-- The scroll-along card (`templates/venues/detail/_actions.html.twig`) gets two optional fields, date and number of guests, in the sticky card from the `lg` breakpoint up. The bottom bar on a phone stays as it is: it has no room for fields.
-- The venue page is cached and renders the same for everyone, so the hand-over is a small script: the card's button copies both values into the inquiry form's `eventDate` and `guests` and jumps to `#anfrage`. Without JS the two fields are not shown and the card is as today.
-- A venue without an inquiry form shows no fields.
-- **Done when:** at 1440 px a date and "80" typed in the card stand in the inquiry form after the button; the page's JS stays within S11; `PublicCacheHeadersTest` still passes for the venue page.
+### 119. `offer-email`
 
-### 93. `zentralschweiz`
+- Read S5, S10, S11, S22, S36, S37, S38. Gates G23, G29. Outcome file of #115.
+- **Research:** how `SendCrmEmail`, `MergeFields`, the draft address and the templates screen work and where a failed mail is decided; how `Contributions` built its session-free pages behind a token (controller, headers, limiter, the 404 page, `ReservedPaths`); which contact line the public site already has for "how to reach us".
+- Migration: `crm_deal_offers` with the `confirmation` column, `crm_email_templates.code` and the row `offer` with a German text that uses all four tokens. `Crm\ValueObject\OfferConfirmationField` with the six cases of S38 (#124 builds the form from it, #126 reads it).
+- «Angebot senden»: the panel «Angebot» on the deal page with the form of S38. `SendDealOffer` replaces the open offer, makes the new one, sends through `SendCrmEmail`, which this cycle opens to a deal (S38), and moves a deal in `new` or `contacted` to `offer`. What is missing is said by name; a lost deal is refused.
+- The panel shows when the offer went, to whom and from whom, until when the link works, and its state (offen, ersetzt, abgelaufen, bestätigt); «Erneut senden» is the same form.
+- A template with a code cannot be deleted, and its help lists its tokens.
+- The public page of S38 for a valid offer, with a line that says to answer the e-mail to accept (until #124 adds the button), and the friendly 404 page for every other case. Headers of S10, the limiter `offer_view`, `angebot` in `ReservedPaths`, no cookie, no session, in no sitemap.
+- Size L: the plan marks a handoff point (suggested: after table, command, form and panel; then the public page).
+- UI checks of S11 for the panel (as Mitarbeiter) and for the public page.
+- **Done when:** on the lane's stack «Angebot senden» puts a mail with package, price, term and link into Mailpit and the deal is in «Angebot gesendet» (DM-2); the link opens without a login and shows venue, package, price and term, with no `Set-Cookie` and with the two headers; a second send makes the first link answer the friendly page, and so do an offer past 180 days, a lost deal, a deleted deal and an unknown token; a deal without a package, a price or a contact with an address is refused with its reason, and so is a lost deal; the mail is an `email_sent` entry on the deal and on its Location; a mail that fails leaves no open offer and the phase as it was; `make lint` is green.
 
-- A region `zentralschweiz`, type `hub`, rule cantons LU, UR, SZ, OW, NW, ZG, and its landing page row (type `region`, indexable), by a new migration; `data/geo/regions/seed.json`, `data/landing/seed.json` and the two seed tests follow (S23).
-- `regions.aliases` (S20) with "Innerschweiz" for this region; the suggestion query of the home search matches aliases as it matches names.
-- `/zentralschweiz` and `/vierwaldstaettersee` show each other under "Verwandte Seiten". Research finds the smallest way (the pages' `parent_id`, if the hub lists and breadcrumbs stay as they are).
-- No venue that has a primary region today gets another one through the new region. Research reads the tie-break of S20 and, if it would move one, the cycle changes the proposal so that it does not; a test pins the demo venue in Kriens.
-- A runbook section in `docs/operations.md`: `venue_regions` fills at the next deploy through `RecomputeVenueRegions`, with a count query for the venues whose primary region changed.
-- **Done when:** `/zentralschweiz` answers 200 and lists a demo venue from Luzern and one from Zug; the sitemap holds it; the home search suggests it for "Zentralschweiz" and for "Innerschweiz"; each of the two pages links to the other; the Kriens venue keeps its primary region.
+### 120. `deal-win`
 
-### 94. `home-tile-photos`
+- Read S33, S36, S37, S39. Outcome files of #115 and #116.
+- Migration: `crm_tasks.kind` with its CHECK and the partial unique indexes of S39; `Task` knows its kind.
+- `WinDeal` and its handler (S39), under the locks the deal handlers take, with the no-op rule. From now on `MoveDealStage` refuses the target `won` with a domain exception, so nothing is won without package and price.
+- The board: a drop on «Gewonnen», and the card's step to the next phase when that is `won`, opens the win dialog with package and price prefilled; cancelling puts the card back. The question whether to apply the package goes from the board with its props; the board never changes an Eintrag.
+- The deal page: the «Gewonnen» button of the phase bar opens a `_modal` with the same fields and keys. «Paket anwenden» under «Aktionen» is left alone (#125 replaces it).
+- The task «Rechnung stellen»: kind `invoice`, on the deal, for an admin, due today; one per deal ever.
+- Leaving `won` by hand stays possible (S37) and leaves the task.
+- A test as Mitarbeiter: the dialog shows this deal's price, and no screen of this cycle shows a sum (R-123).
+- UI checks of S11 for both dialogs.
+- **Done when:** a deal is won from the board (island test and JSON test) and from the deal page (application test) with one dialog each, and each time an admin has one task «Rechnung stellen» on the deal, due today, while the Eintrag's package is unchanged (DM-4); winning the same deal again writes no second task; `MoveDealStage` to `won` is refused; the board asks nothing about applying a package; `make admin-test` and `make lint` are green.
 
-- Each of the 13 category tiles of the home page can show a photo instead of its illustration. Which photo is configuration: one entry per kind, pointing at a venue photo the way the home hero does (`HomeHeroQuery`, by file hash, published venues only). A kind without an entry, or whose photo is gone, keeps its illustration.
-- The photo is delivered in the tile's size through `venue_picture` with fitting widths, lazy, with an empty alt text beside the tile's label.
-- G18: fill the configuration as the gate says.
-- The home page stays within `HomeHtmlBudgetTest` and the Lighthouse figures of S11.
-- **Done when:** with an entry for a demo venue's photo that tile shows the photo in AVIF, WebP and JPEG; a tile without an entry shows its illustration; the issue comment lists kind, venue and photo for each entry and says how to change one.
+### 121. `sales-dashboard`
 
-### 95. `invitations`
+- Read S12, S33, S36, S37, S42. Outcome file of #115.
+- **Research:** how a `DashboardWidget` is built and ordered, what the dashboard's pinned statement count is, and which existing queries already read a viewer's tasks and deals.
+- The four figures of S42 as widgets between «Neue Anfragen» and «Meine Aufgaben», each for the viewer only: tasks on deals due today or overdue (with the deal and its Location), open deals without an open task, the five open deals longest in their phase with the days, and the number of deals won this month (Zurich). Each row links to its deal.
+- At most three more statements on the dashboard; the pin is raised by what is added.
+- An empty widget speaks in the tone of R-137 (nothing to do is good news).
+- The existing widgets stay as they are.
+- UI checks of S11, as Mitarbeiter and as admin.
+- **Done when:** with seeded deals and tasks each figure equals a hand count in a test, for two different users; no CHF amount is on the dashboard for a Mitarbeiter; the dashboard's statement pin is the old one plus what the outcome file names; `make lint` is green.
 
-- The module `Contributions` (S2, S30): `MODULES`, the boundary rules, the Doctrine mapping, the catalogue `contributions`, `.claude/rules/module-contributions.md`, the module rows in `CLAUDE.md`, and a phpat probe test as the other modules have.
-- `contribution_invitations` with the entity, its states and `InvitationStateChanged` (S30). Commands: create, extend, lock, delete, send by e-mail.
-- Back office «Einladungen» (`/admin/einladungen`), reached from «Location-Empfehlungen» through the navigation extension point: the list of R-90 (name, piece, state, last activity; per row copy link, lock, delete) and the form of R-99 (name required; e-mail, profession, location from the venue list, note).
-- After creating: the screen of one invitation with the link, «Link kopieren» (a small script; the link is also plain text to select) and, when an e-mail address is stored, «Einladung per E-Mail senden» (mail in "du" with the link). The screen includes one partial per panel (hotspot table); this cycle builds the panel with the invitation's own data.
-- Public: `/einladung/{token}` greets with the name («Hallo Anna»), says what is asked, and sets the state `opened`. Unknown, locked and expired tokens get the short page of S30. Headers of S10; the routes are in no sitemap.
-- `ContributionsStory` with invitations in each state and one fixed demo token, so that `make lighthouse` and `make validate-html` can open the page.
-- **Done when:** F-3 of the scope works on the lane's stack; the list shows the state `open`, and `opened` after the link was visited; a locked and an expired link answer 404 with the short page; the invitation mail is in Mailpit; `PublicPagesStartNoSessionTest` covers the new page; `make phpstan` fails when `Search` uses a class of `Contributions` (probe).
+### 122. `deal-timeline`
 
-## W1 Fields, flow shell, questionnaire
+- Read S12, S36, S37, S42. Outcome files of #115 and #116. This cycle owns the timeline's files.
+- One filter in place of the nine tabs (a select or a menu of the kit, «Alle Aktivitäten» first); what it sends to `TimelineApi` stays.
+- The quick-action icons that repeat a composer tab go from the deal's and the Location's page; an icon that does something else stays.
+- «Nächster Schritt?» after a saved contact on a deal (S42): a choice writes a task through the existing task address, for the viewer, on the deal, due on the chosen day (Zurich), with a title from the catalogue that names the Location; the island then reloads the page, as #115 does after a changed phase, so the task card shows it (no edit to the deal page or to `task/*`); skipping writes nothing.
+- Warm, plain texts: research lists every empty state and dialog of the deal, Location and task screens with its key; the cycle rewords them (the lost dialogs and «Noch keine Aktivitäten» among them) and prints old and new in the outcome file.
+- «Status» for the Location's `stage` wherever a person reads it (property label, list column, filter, CSV header, timeline sentence). No code name changes.
+- UI checks of S11; `make admin-test` for the island.
+- **Done when:** the timeline has one filter control and filters as before; a Vitest case saves a call and creates the task for «Morgen», and another skips; no quick-action icon repeats a composer tab; no screen says «Phase» for a Location; `CrmTranslationKeysTest` and the pin tests of the timeline are green; `make lint` is green.
 
-### 96. `venue-contact-extras`
+### 123. `admin-drawer`
 
-- Build the rows of S27 marked #96: `team_note`, `contact_salutation`, `custom_kind`, `languages_other`, the hosts' photo.
-- Back office and `/konto` editor: each field on the card it belongs to (contact, terms, wedding). «Hinweis ans Team» can be written only in `/konto`; staff read it on the venue and in the review of a new location (`/admin/pruefung`).
-- The hosts' photo: upload, replace and remove in both editors (JPEG, PNG, WebP, the limits of a venue photo); the profile shows it beside the contact for every package.
-- Profile: `custom_kind` in place of «Besondere Location» in the head and the facts; the further languages after the fixed ones. Cards, filters and the meta description keep the fixed kind.
-- Content format, schema, import, `VenueFactory`, `DemoStory`.
-- **Done when:** each field saves in both editors and survives an import; `team_note` appears in no public response (a test greps the profile and its Markdown twin); a `custom_kind` on a venue of another Haupt-Art is refused; the profile of a demo venue shows the hosts' photo.
+- Read S11, S12, S42. Outcome file of #118. This cycle owns the shell in this wave.
+- **Research:** how the sidebar is laid out today and at which width it stacks above the page.
+- Below that width the sidebar is a drawer: closed when a page loads, opened by a menu button in the top bar, closed by the button, by Escape, by a click beside it and by choosing an entry. Focus moves into it and back; the button carries `aria-expanded`. Without its script the menu is still reachable.
+- The bell of #118 and the search stay reachable at 390 px.
+- Wider screens are unchanged.
+- **Done when:** at 390 px a back-office page starts with its breadcrumb and title, and the menu opens and closes with the keyboard alone; at 1280 px and 1440 px the shell's markup and look are as before; Lighthouse Accessibility ≥ 95 on one page at the phone size (`ADMIN=1`); `AdminAssetBudgetTest` and `make lint` are green.
 
-### 97. `entry-flow-base`
+## W2 Confirmation, activation, invoice; then renewal notice and board
 
-- Build the shell of S29: `EntryScreen`, the flow's controller and layout (question, one grey sentence, the fixed bottom bar with «Zurück» and «Weiter», the progress bar in three segments, «Speichern & beenden» at the top right), the chapter pages with the animated SVG of `08-eintragen-animiert` (still under `prefers-reduced-motion`).
-- `portal_entry_drafts` and `portal_submissions.current_screen`, with resume: `/konto` lists a begun entry with "Weiter eintragen", which opens the screen it was left on.
-- Chapter 1: Art and Lage as tiles with line icons (radio inputs, so they work with the keyboard and without JS), Name und Adresse, Gästezahlen und Nutzung with «Mindestens», «Ideal für», «Höchstens». The venue is created at the end of the chapter as S29 says.
-- «Weiter» and «Speichern & beenden» both save; both work without JS. Every screen can be left empty, with the one exception of S29.
-- After chapter 1 the flow hands over to the old wizard (S29). "Neue Location eintragen" starts the new flow.
-- **Done when:** a manager goes through chapter 1 at 390 px with the keyboard alone and lands in the old wizard at its first gap with every value in place; «Speichern & beenden» on the Lage screen and "Weiter eintragen" open the Lage screen with the Art chosen before; leaving the chapter without a name leads back to the name screen; an eleventh unfinished entry is refused.
+### 124. `offer-confirmation`
 
-### 98. `questionnaire-expert`
+- Read S10, S11, S22, S36, S38, S39, S40. Gate G23. Outcome files of #118, #119 and #120.
+- The form on `/angebot/{token}`, built by walking `OfferConfirmationField`, with one button to confirm; the rules of S22 with the limiter `offer_confirm`; the line that links to `/datenschutz` and one sentence added there.
+- `ConfirmDealOffer` as S38 says: answers stored (trimmed, `CleanText`, each case's longest length), the deal won through `WinDeal`, the entry `offer_confirmed`, the task and the notification of S40 in the same commit, then the mail to the sales person.
+- The new entry type by the recipe of `module-crm.md` ("A new entry type"): the row at position 9, the extension class, one line in `types.js`, the keys, the pin tests.
+- After confirming, the page thanks the venue and says what happens next (the invoice comes by e-mail, we put the package live and write when it is); every later visit shows that the offer is confirmed.
+- The panel «Angebot» on the deal shows the time of the confirmation and the answers, walked from the same list.
+- The cases of S38: a second POST, a deal already won by hand, a lost deal.
+- Size L: the plan marks a handoff point (suggested: after the command with its effects; then the page and the panel).
+- UI checks of S11 for the public page, without JS as well.
+- **Done when:** on the lane's stack the link takes an invoice address and a remark and confirms; the deal is «Gewonnen», the answers are on its panel and in its timeline, the sales person has a task due today, an unread notification and a mail in Mailpit that names the Location and links to the deal, an admin has «Rechnung stellen», and the Eintrag's package is unchanged (DM-3); confirming with every field empty works; a second POST changes nothing; a test adds a seventh case to the list in a test double and finds it in form, stored JSON and panel with no other change; the response sets no cookie; `make lint` is green.
 
-- The engine of S30 and `contribution_submissions`: steps rendered from a definition, each step saved on «Weiter», resume at the current step on any device, required fields marked with * and enforced when leaving a step forwards, «Zurück» without loss. States `started` and `submitted` through the invitation.
-- The definition for a Location-Empfehlung: the seven steps of R-100 with the wording of the preview, the profession questions of step 5, the prefill from the invitation (name, profession, location). The location is chosen from the published venues, with free text as the way out.
-- Step 6 holds the link fields (several, YouTube, Vimeo, WeTransfer, Dropbox) and the name for the photo credit in `_uploads.html.twig`; the author photo of step 1 and the uploads come with #102.
-- Sending: the thank-you page, the confirmation mail to the person, the notice to staff (`site.contact_email`). After that the link shows only the thank-you page.
-- Back office: the panel `_submission` on the invitation screen shows every answer under its question, also those of a profession no longer chosen.
-- The privacy line on step 1 and the sentence in `/datenschutz` (S30).
-- **Done when:** F-4 of the scope works without its uploads: steps 1 to 4 on one device, the same link on another opens step 5 with the DJ questions; a missing required field holds the step; changing the profession and back keeps the first answers; both mails are in Mailpit; staff read the submission; the questionnaire pages pass `make lighthouse` and `make validate-html`.
+### 125. `deal-activation`
 
-### 99. `guide-topics`
+- Read S19, S33, S36, S39. Outcome files of #116, #117 and #120.
+- **Research:** everything that reads or writes the two contract columns today (`DealProperty`, the inline edit, `ChangeDealProperty`, the renewal task's follow-up, `RenewalsQuery`, the list, the CSV, the figures), and the path of `ApplyDealPackage` with its event.
+- `ActivateDealPackage` (S39) in place of `ApplyDealPackage`, with its controller, route and tests: start, months, the end shown before saving. «Paket anwenden» goes from «Aktionen» with its dialog, props and keys.
+- `ChangeContractTerm`: «Laufzeit ändern» with start and end, for every back-office user. The contract cases leave `DealProperty` and the inline edit; the follow-up of a changed end moves to the two writers.
+- The panel «Aktivierung» on a won deal: «Gewonnen, noch nicht aktiviert» with «Paket aktivieren», or the package on the Eintrag with the term and «Laufzeit ändern».
+- The list «Gewonnen, noch nicht aktiviert»: a page for every back-office user with «Paket aktivieren» on each row and one link in the deals header. It holds the deals that wait by the rule of S39, so a deal with a term is never on it.
+- Tests for R-127: activating writes no task «Rechnung stellen»; the CMS card «Paket» still writes its own; a deal that holds a start and an end before this cycle holds the same after it; a won deal with a term whose Eintrag has another package is not on the list.
+- `docs/operations.md` gets the section "Activation (#125)" with two read-only counts and what each outcome means: won deals with a term whose Eintrag has another package (they are off the list; the CMS card «Paket» sets theirs), and won deals that wait for activation without a task of kind `invoice` (won before #120: the admin invoices them from the deal).
+- Size L: the plan marks a handoff point (suggested: after the two commands; then panel and list). UI checks of S11, as Mitarbeiter and as admin.
+- **Done when:** on the lane's stack «Paket aktivieren» with 13 months sets the package on the Eintrag and an end 13 months after the start (DM-6), from the deal and from the list; the deal then leaves the list; a Mitarbeiter can do it; winning alone still changes no Eintrag; the term can be corrected and cannot be typed by the inline edit; no class, route or key of `ApplyDealPackage` is left; `make lint` is green.
 
-- `contribution_topics`: topic, search term, searches per month, wanted profession, working title, the questions as an ordered list, state (`open`, `requested`, `in_progress`, `submitted`, `published`). Commands to create, edit and delete.
-- Back office «Themen» (`/admin/themen`), reached from «Hochzeitstipps»: the list sorted by searches per month, and the form, in which the questions can be edited, added, removed and reordered (with buttons; no island is needed).
-- The 21 topics of `docs/reference/issues/gh-45.md` by migration, each with state, profession, working title and questions exactly as written there. A test counts 21 and compares one topic word for word.
-- «Einladung erstellen» on a topic: an invitation of kind `guide` with the topic (the column on `contribution_invitations`), name required, e-mail and note optional; then the screens of #95. Several invitations per topic.
-- The state follows `InvitationStateChanged`: `requested` at the first invitation, `in_progress` at `started`, `submitted` at `submitted`. It never moves backwards by itself. Staff can set any state by hand. `published` by itself comes with #108.
-- **Done when:** the list shows 21 topics in the order of their search numbers; a topic's questions can be reordered and saved; creating an invitation moves an `open` topic to `requested`; the invitation's screen and list show the topic as the piece.
+### 126. `invoice-prefill`
 
-## W2 Screens, files, second questionnaire
+- Read S33, S35, S36, S38, S39. Outcome files of #119 and #120, and `docs/outcomes/113-invoices.md`. Starts at Plan: the files are known (`Crm\Extension\InvoiceCustomerDirectory`, `InvoicePrefillQuery`, the task partials).
+- The prefill of S39: per field the confirmed address where the venue filled it, else the Location's as today; package and price from the deal as today.
+- A task of kind `invoice` shows an admin the link «Rechnung erstellen» to the prefilled form of its deal; a Mitarbeiter sees the task without it, and the form's address stays 403 for them.
+- `Billing` changes only if the prefill cannot pass a field through today's interface; it still names nothing of `Crm`.
+- The test uses a confirmed offer made by a factory, so this cycle does not wait for #124.
+- **Done when:** for a deal with a confirmed offer the admin's invoice form holds the deal's package and price and the address from the confirmation (DM-5); a field the venue left empty holds the Location's value; a deal without a confirmed offer is prefilled as before; the link is on the task for an admin and not for a Mitarbeiter; the statement pins of the deal page are unchanged; `make lint` is green.
 
-### 100. `entry-content`
+### 127. `renewal-notice`
 
-- Chapter 2 without the Fotos screen: Trauung, Ausstattung, Essen, drei Wörter zum Stil, Text. One line each in `EntryScreen` marks them as built.
-- Trauung, Essen and Stil are chips (checkboxes); Stil takes at most three of the nine values, refused beyond that with a sentence. Essen has the options of R-68 and «Alles möglich». Ausstattung asks the feature groups the old step `ausstattung` asked.
-- Text: the proposed text of R-79 from Art, Lage, the Stil words and the guest number, shown when the field is still empty; free to change; a character counter. No meta description.
-- R-84: the flow asks nothing the table of R-73 does not name. Rules, service, table layouts, languages, rooms, documents and FAQ are not in it.
-- **Done when:** the five screens save and can each be left empty; a fourth Stil word is refused; the proposal for a demo entry (Schloss, am See, romantisch and elegant, 150) reads as a sentence and is replaced by what the manager types; the screens stand in the order of R-73 (Fotos before the Stil and Text screens); a screen that is not built yet is skipped, and after the last built one the flow hands over to the old wizard.
+- Read S33, S36, S38, S39, S41. Gates G28, G29. Outcome files of #117, #119 and #120 (the task's `kind`).
+- Migration: `crm_renewals` and the row `renewal_notice` of `crm_email_templates`, with a German text that uses its four tokens.
+- The page «Verlängerungen» of S41 with one link in the deals header; the widget links to it.
+- «Hinweis senden» on a contract: the form of S41, built the way #119 built «Angebot senden» (read its outcome file and reuse what it made, no second way to send a templated mail). `SendRenewalNotice` writes the mail's entry, the row and the admin's task.
+- The list shows the day the notice went and to whom.
+- Nothing here runs at night, and nothing is sent without the button. Until #129 lands a cancellation is a note on the deal (S36).
+- UI checks of S11, as Mitarbeiter.
+- **Done when:** on the lane's stack «Hinweis senden» on a contract that ends within 60 days puts the notice with end date, cancel deadline, next term and price into Mailpit, the list shows the day, and an admin has one task «Rechnung für Verlängerung» due on the cancel deadline (DM-7, first half); a changed price is the one in the mail and on the task; sending again writes no second task; a contract that ends later is not on the list; `make lint` is green.
 
-### 101. `entry-photos`
+### 128. `deal-board`
 
-- The Fotos screen: one large drop area, the photos below it, the first marked «Titelfoto». One line in `EntryScreen` marks it as built.
-- Order by dragging and by two buttons per photo (move forward, move back), so it works with the keyboard and on a phone. The `<noscript>` form of today stays the way without JS.
-- The change is made in the existing photo island and its endpoints; the `/konto` editor's photo page and the back office get the mark and the buttons with it.
-- **Done when:** five photos upload at 390 px; a photo is moved to the front with the buttons by keyboard alone and carries «Titelfoto» after a reload; `make admin-test` covers the buttons and the mark; the island stays within the admin budget.
+- Read S33, S36, S37, S42. Outcome files of #115, #117 and #120. This cycle owns the board in this wave.
+- **Research:** the board's measures today (column width, the board area at 1280, 1440 and 1728 px), what `DealBoardQuery` reads per card, and the pinned statement count of the board.
+- The layout of S42; the cycle chooses how (for example narrow columns for «Gewonnen» and «Verloren») inside the kit. The hint on how to move a card goes, or stands above the columns.
+- The card of S42. The next task and the days in the phase come with the cards' statement or with one more; the pin says which.
+- «Meine Deals» as the board's start, and filters that apply when they change, without a button. The list view keeps its filters.
+- The win dialog of #120 and the lost dialog still open on a drop; a card can still be moved with the keyboard.
+- A Mitarbeiter still gets no sum in a column's head.
+- UI checks of S11 at 1280, 1440 and 1728 px.
+- **Done when:** at 1280 × 800 px the board has no sideways scroll and all five phases are in view, and a card is dragged to «Gewonnen» without scrolling (DM-8; a browser check, or the measured widths in a test with the reason in the outcome file); a card shows Location, package, value, next task or «Kein nächster Schritt» and the days in its phase, and marks a past due day; the board opens on the viewer's deals; changing a filter reloads without a button; `make admin-test` and `make lint` are green.
 
-### 102. `questionnaire-photos`
+## W3 Renewal
 
-- `contribution_files` and the store of S30: files under `app.contributions_root`, named by id, never under `public/`.
-- Photos in the questionnaire: a plain file field that takes several files (JPEG, PNG, WebP, HEIC), in the uploads step and for the author photo of step 1 (no HEIC there). The person sees what they uploaded and can remove each one; HEIC shows a placeholder with its file name.
-- Serving: one controller for the link's holder, one for staff, both streaming from the store with `nosniff`; the panel `_files` on the invitation screen lists every file to view and download.
-- The limits of S30 for photos and the total, checked before a file is stored (R-98).
-- Deleting an invitation removes its directory.
-- A runbook section: where the files lie, how to read the free disk (`sh bin/deploy check`) (G19).
-- **Done when:** a photo's address answers 404 without the token and without a staff login, and 200 with either; a 31st photo is refused with a sentence; a HEIC file is stored and can be downloaded by staff; deleting the invitation leaves no file behind.
+### 129. `renewal-roll`
 
-### 103. `questionnaire-guide`
+- Read S36, S39, S41. Gate G26. Outcome files of #125 and #127.
+- **Research:** how the nightly renewal task is written and kept unique (`uk_crm_tasks_renewal` survives completion, so today a deal gets one renewal task ever), and what that means once a term rolls on; how a step enters `bin/cron-daily` and its tests.
+- «Kündigung erfassen» on the list «Verlängerungen», which then shows the day of the cancellation: `RecordContractCancellation` as S41 says. No panel on the deal.
+- `app:crm:roll-contracts` and its command per contract (S41), through the term's writer of #125; the step in `bin/cron-daily`, with ShellCheck and `make deploy-test`.
+- A rolled contract gets its renewal task again for the new end: the cycle changes the uniqueness of the renewal task as research finds simplest (a migration on `crm_tasks`).
+- «Verlängern» goes (S41).
+- `docs/operations.md` § Cron names the new step and gets a read-only count with what each outcome means: the contracts the first night will roll by the rule of S41, and the won deals with a past end it leaves alone (another package on the Eintrag, or renewed by a later deal). The CTO reads the count before the deploy and puts it into `STATE.md`.
+- Size L: the plan marks a handoff point (suggested: after the cancellation and the list; then the roll, the cron step and the removal of «Verlängern»).
+- UI checks of S11 for the list.
+- **Done when:** «Kündigung erfassen» closes the admin's task and writes «Paket zurückstufen» for the end date (DM-7, second half); the job rolls a contract of 12 and one of 13 months by their length on their end date, leaves a cancelled one, one that ends tomorrow, one whose Eintrag has another package and one that a later deal renewed alone, brings a contract that ended two lengths ago to an end after today in one run, and changes nothing on a second run; a rolled contract appears on «Verlängerungen» again when its new end comes near and gets a new renewal task; no class, route or key of `RenewDeal` is left; `make lint` and the `ops-lint` checks are green.
 
-- The definition for a Hochzeitstipp: the four steps of R-106, with topic and working title at the top of step 2.
-- Step 2 offers «Frei schreiben» (one large field, the topic's questions beside it as prompts, guide value 600 to 900 words) and «Entlang der Fragen» (one field per question, none required). Switching keeps what was written in each; without JS the switch is a pair of links that save first.
-- Optional in both: a title proposal, five short tips, questions of couples with answers.
-- Step 3 renders `_uploads.html.twig` as it is on `main`; step 4 has the three confirmations.
-- The topic's questions are copied into the submission when the person first opens step 2, so a later edit of the topic does not move answers.
-- **Done when:** F-6 of the scope works up to "Eingereicht": a guide invitation opens the four steps, six of eight questions answered «Entlang der Fragen» are saved, a switch to «Frei schreiben» and back keeps both texts, and sending moves the topic to `submitted`.
+## W4 Acceptance
 
-## W3 Finish the flow, videos, first draft
-
-### 104. `entry-finish`
-
-- Chapter 3: Gastgeber und Kontakt (the hosts' photo of #96 above contact person, salutation and contact details, with the text of GH-49 point 8), Paket, Übersicht.
-- Paket: Gratis, Standard and Premium with the services `/fuer-locations` names. Choosing Standard or Premium sends the same request as there (`PortalMailer::sendPackageRequestNotice`, the event `PackageRequested`) once, and tells the manager that the team will get in touch; the entry stays Gratis.
-- Übersicht: every point of the flow with its value or "fehlt", and «Ändern» to its screen; the rights checkbox; submit only when the facts of S29 are there. Submitting does what the old wizard's last step did (`SubmitLocation`, both mails, `LocationSubmitted`).
-- Remove the old wizard: `WizardStep`, `WizardForms`, `WizardController`, `NewLocationController`, their templates and tests, and the hand-over of S29. The old addresses (`/konto/locations/neu`, `…/einrichten`, `…/einrichten/{step}`) redirect into the flow. Links in `/konto` and in the rejection mail point to the flow.
-- R-85: an entry begun in the old wizard opens at the first screen without a value and has every value it had.
-- Walk F-1 and F-2 of the scope at 390 px and with the keyboard alone, and with JS switched off.
-- **Done when:** F-1 ends with a submitted entry that staff accept as today; F-2 resumes on the Essen screen; no class or template of the old wizard is left; a fixture entry in the old wizard's state continues in the flow; choosing Premium puts the notice in Mailpit and the request on the company in the CRM.
-
-### 105. `video-upload`
-
-- Upload in pieces as S30 describes: the endpoints under `/einladung/{token}/`, the append with the offset check, the completed mark when the last byte is there, the type check (MP4, MOV, WebM) on the first piece.
-- The script in the uploads step: several videos, a progress bar each, continue after a dropped connection, and after a reload when the same file is chosen again. It stays within the 15 KB of the page.
-- The limits of S30 for videos and the total, checked when an upload is announced and again as pieces arrive (R-98).
-- The link's holder sees each video by name and size and can remove it. Staff view it in the panel `_files` with `<video controls>` and download it; the controllers answer range requests. `SecurityHeadersListener` allows `media-src 'self'` on that back-office screen only.
-- A Vitest for the script's cutting and resuming; an Application test that sends a file of more than 26 MB in pieces, breaks off, asks for the offset and finishes.
-- **Done when:** the test above passes and the stored file equals the sent one byte for byte; a piece with a wrong offset is answered with the right one and changes nothing; an eleventh video and a file announced with more than 2 GB are refused; staff play and download a demo video; public pages still send no `media-src`.
-
-### 106. `expert-draft`
-
-- «Als Entwurf übernehmen» in the panel `_takeover` of a submitted Location-Empfehlung invitation.
-- The author: pick an existing one, or create one from the answers (name, role from the profession, short portrait as bio, website, Instagram, the author photo of the submission) through `SaveAuthor`. `authors` gets an Instagram address, editable in the author form and shown on the author's page beside the website.
-- The venue: the one chosen in the questionnaire; when the person typed free text, staff pick the venue first.
-- The draft through `SaveExpertReport`, without `published_on`: linked to venue and author, the answers under their questions as the body for staff to rewrite, the first YouTube or Vimeo link as its video. Research lists the fields `SaveExpertReport` requires and says where each comes from.
-- The submission remembers the draft made from it; the panel then links to it and offers no second take-over.
-- **Done when:** F-5 of the scope works up to the draft: one click creates an Erfahrungsbericht that is not public, with author, author photo and venue; a free-text location asks for the venue first; a second click is not possible; nothing is published.
-
-## W4 Second draft, retention
-
-### 107. `contribution-retention`
-
-- A console command `app:contributions:purge [--dry-run]` after the pattern of `app:inquiries:purge`, with a step in `bin/cron-daily`.
-- It deletes: an invitation that was never sent, with its rows and files, 30 days after its link expired; the video files of a sent questionnaire 90 days after sending, the rows marked so that the panel says "gelöscht am"; unfinished pieces of uploads older than 7 days.
-- Answers and photos of a sent questionnaire stay until staff delete the invitation.
-- A runbook section in `docs/operations.md`.
-- **Done when:** with a frozen clock each of the three rules deletes exactly what it names and `--dry-run` deletes nothing; `tests/Deploy` and `HostingFilesTest` know the new step; ShellCheck passes.
-
-### 108. `guide-draft`
-
-- «Als Entwurf übernehmen» for a submitted Hochzeitstipp invitation, in the same panel and with the same author step as #106.
-- The draft through `SaveGuide`, without `published_on`: «Entlang der Fragen» makes each answered question a subheading with its answer below; «Frei schreiben» takes the text as it is. The title proposal becomes the title (else the working title), the five tips a list in the body, the questions of couples the guide's FAQ, the first YouTube or Vimeo link its video.
-- Every uploaded picture that gd can read becomes an article image through `UploadArticleImage`; the panel lists the Markdown line of each and names the HEIC files that were left out.
-- The topic's state `published` follows the guide (S30): shown as «Veröffentlicht» once the guide made from the topic is live.
-- **Done when:** F-6 of the scope works to its end: the draft has the questions as subheadings, the pictures are under "Bilder für Beiträge", publishing the guide shows the topic as «Veröffentlicht», and nothing was published by the take-over.
-
-## W5 Acceptance
-
-### 109. `acceptance`
+### 130. `acceptance`
 
 - Depends on every other cycle and is alone in its wave.
-- Walks the flows F-1 to F-7 of `docs/scope.md` and the eleven lines of its "Done means" in the running application with the seeded data. Each one passes, is fixed here, or is listed in the report.
-- Compares the cycles with each other: logic that two lanes each built (the two take-overs, the two file controllers, the flow's and the editor's forms for the same field), different names or interfaces for the same thing, code that no requirement asks for, leftovers of the old wizard and of the hand-over of S29. It fixes what is small and lists the rest in the report as "not scheduled"; the CTO decides whether one becomes a cycle.
-- Checks S26: every issue has its comments, and the issues with nothing left are closed. What is missing goes into the report for the CTO.
-- Writes the release report `docs/release-report.md`: each requirement R-53 to R-108 with its state, what is pending for a human (G17 to G21, the runbook queries, the deploy), what is not scheduled.
+- Walks the flows A to F of `docs/scope-sales-flow.md` and the nine lines of its "Done means" in the running application with the seeded data, as a Mitarbeiter, as an admin and as the venue. Each one passes, is fixed here, or is listed in the report.
+- Compares the cycles with each other: logic that two lanes each built (the two forms that send a templated mail, the two dialogs for «Gewonnen», the writers of the term, the lists under «Deals»), different names for the same thing, code that no requirement asks for, and leftovers of what this plan removed (`negotiation`, the two-page deal form, `ApplyDealPackage`, `RenewDeal`, the phase select). It fixes what is small and lists the rest in the report as "not scheduled"; the CTO decides whether one becomes a cycle.
+- Checks the two rules of S36 across the whole flow: no handler of sales dispatches a command of administration or the other way round, and a Mitarbeiter finds no sum, invoice or invoice status on any screen of this plan.
+- Checks S31: nothing of the list was built.
+- Moves the present `docs/release-report.md` unchanged to `docs/release-report-v3.md` and writes a new one: each requirement R-114 to R-138 with its state, what is pending for a human (G23 to G30, the count query of #115, the texts of G29, the deploy), what is not scheduled.
 - A cycle that the CTO adds after this one has a bullet in its section: bring the release report up to date.
 - **Done when:** every flow and every "Done means" line passes or is in the report; the gates are green; the report exists.
-
-## W6 Invoicing (added after the plan)
-
-### 110. `bexio-invoicing`
-
-- The owner's request of 2027-01-01 (R-109). Read S2, S12, S13, S19, S25, S31 and S32; S32 holds the rules of this cycle.
-- **Research answers two questions.** (1) How does the back office track packages, deals, prices and invoices today (`Crm`, `Cms`, `Venues\ValueObject\Package`, `/fuer-locations`)? Is anything called an invoice, a payment or "paid" stored anywhere? From that: the use cases the port needs, each with who would call it. (2) Which Bexio endpoints, fields and account ids do those use cases need (reference copy of S32), and what has the owner's CLI learned about the API that the specification does not say (findings, client rules)?
-- **Upper bound of the port**, narrowed by research to what the use cases need: check the connection; customer: find by reference, search by name or e-mail, create, update; invoice: create as a draft for a customer with lines (text, quantity, unit price, VAT), title and due date; read one (number, state, totals, open amount, dates); list those of a customer; issue; send by e-mail through the other system or mark as sent; the PDF; cancel or delete; read its payments. Recording a payment and everything of bookkeeping stay in Bexio.
-- The module `Billing` (S32): `MODULES`, the layer and boundary rules with the probe test, the module rows of `CLAUDE.md`, `.claude/rules/module-billing.md` (current rules only, short).
-- The Bexio adapter with every endpoint the port needs, the in-memory adapter, the not-configured answer, and the wiring that chooses between them (token set: Bexio; test environment: in memory).
-- Console command `app:billing:check`: without a token it says what is missing and ends with a non-zero code; with one it asks the other system who we are and prints the ids the configuration needs (whichever S32 "Configuration" turns out to require), so that the owner can fill them in. Tested against `MockHttpClient`.
-- `docs/operations.md`: a section "Bexio" that says where the token and the ids go in production, which rights the token needs, how to check, and what happens while none is set. The outcome file holds a table "port method → Bexio request", the list of env variables, what the owner has to do (G22), and under "Carried forward" the hook for the cycle that will issue the first invoice from the back office: which screen, which command, where the reference would be stored.
-- Bring `docs/release-report.md` up to date: one short section for #110 and R-109, and G22 under "For people".
-- No UI, so the checks of S11 do not apply. No issue belongs to this cycle, so S26 asks for no comment file.
-- **Done when:** every port method has a test through the Bexio adapter (request and mapped answer) and the error mapping of S32 has one per case; the same behaviour tests pass against the in-memory adapter where they make sense; the container starts in `prod` without a token (`make release-check` in CI); `app:billing:check` works in both states; `make phpstan` fails when a class outside `Billing\Adapter\Bexio` uses one inside it (probe); `make lint` is green; no request left the machine for `api.bexio.com`.
-
-### 111. `mitarbeiter-role`
-
-- The owner's request of 2027-01-01 (R-110). Read S12, S13, S16, S25, S31 and S33; S33 holds the rules of this cycle. It runs beside #110 and touches nothing of `Billing`.
-- **Research lists**, each with file and address: how the two roles are stored, named and checked today (security configuration, voters, attributes, the navigation extension point, templates); every entry of «Einstellungen»; every action that is admin only today; every place that shows money added up over several records (CRM lists, pipeline, dashboard, statistics, exports); and where «Redaktion» is written (catalogues, mails, documents, rule files, seeds, tests).
-- The rename, the admin-only group, «Konten» for Mitarbeiter and its new place in the navigation, the three deletes, and the hidden totals, as S33 says. One way of checking a right, the one the back office already has; no second mechanism beside it.
-- `.claude/rules/module-admin.md` (and the rule files of `Crm`, `Cms`, `Portal` where a line became false): who may do what, in place, short. `docs/operations.md` only if a migration renames a stored value.
-- Do not edit `docs/release-report.md` (the CTO adds the lines after both cycles of this wave have landed). The outcome file holds a table "what a Mitarbeiter may and may not do" and the list of hidden figures, written for the owner.
-- UI: the navigation and a few buttons change; compare the back office's shell as admin and as Mitarbeiter (`make validate-html … ADMIN=1` for a changed page; the seed needs a Mitarbeiter login for the second look, add one if there is none).
-- **Done when:** an application test logs in as Mitarbeiter and gets 403 on every address of «Einstellungen» and on every address of a money total, 200 on `/admin/konten` and its actions, and can delete an unpublished venue, a Location and a deal; the same tests as admin still pass; the navigation of a Mitarbeiter shows no «Einstellungen» and shows «Konten»; no page, mail or document says «Redaktion» for the role any more; a single deal shows its amount to a Mitarbeiter; `make lint` is green.
-
-## W7 Bexio settings (added after the plan)
-
-### 112. `bexio-settings`
-
-- The owner's request of 2027-01-01 (R-111). Read S12, S24, S25, S31, S32, S33 and S34; S34 holds the rules of this cycle. Outcome files: `docs/outcomes/110-bexio-invoicing.md` and `111-mitarbeiter-role.md`. Before those cycles have landed, read their code with `git show bexio-invoicing:<path>` and `git show mitarbeiter-role:<path>`; implement only after both have landed and the lane is synced.
-- **Research:** how a neighbouring settings screen is built («E-Mail-Vorlagen»: controller, form, command, handler, audit, navigation entry, tests), how #111 made «Einstellungen» admin only, and how `BexioConfig` and the wiring of #110 get their values.
-- `billing_settings` (migration with `down()`, entity or DBAL as the neighbours do), the command that saves the settings (auditable, the token never in the audit entry), the screen with the token in full and the ids, «Verbindung prüfen».
-- `BexioConfig` built from the stored row; the env variables of #110 removed from `.env`, the wiring, the tests and the documents; `app:billing:check` on the stored settings. With no row or an empty token the adapter answers "not configured" as before, and the application starts.
-- The module tables of `CLAUDE.md` and the phpat rules: `Billing` may depend on `Admin`, no public module on `Billing` (probe). `.claude/rules/module-billing.md` and `docs/operations.md` § Bexio corrected: the set-up is now the screen.
-- Do not edit `docs/release-report.md` (the CTO does). The outcome file says in a few plain lines, for Junus and the owner, how to enter the token and check it.
-- UI: one back-office page; `make validate-html URL=<its path> ADMIN=1`, and a look at it beside «E-Mail-Vorlagen».
-- **Done when:** an application test as admin saves a token and ids, reads the token back in full on the screen, and the row holds it unchanged; the same addresses answer 403 for a Mitarbeiter; the audit log has the change without the token; «Verbindung prüfen» is tested against `MockHttpClient` for a good token, a refused one and none; the Bexio adapter taken from the container sends the stored token; `make release-check` in CI starts the application with an empty table; no request left the machine for `api.bexio.com`; `make lint` is green.
-
-## W8 and W9 Invoices and finances (added after the plan)
-
-### 113. `invoices`
-
-- The owner's request of 2027-01-01 (R-112). Read S12, S13, S19, S24, S25, S31, S32, S33, S34 and S35; S35 holds the rules of this cycle. Outcome files of #110, #111 and #112; before they have landed, read their code with `git show <branch>:<path>`. Implement only after all three have landed and the lane is synced.
-- **Research:** what #110's port and adapters offer and what S35's actions need beyond it (the Bexio requests for those: reference copy of S32 in the lane, research artifact of #110 in the main checkout's archived tracking files or on its lane); how a CRM screen with a list, a form and row actions is built, and where a Location and a deal would carry «Rechnung erstellen»; how the nightly job runs commands; what #111 left as the way to make a screen admin only.
-- The three tables (migration with `down()`), the invoice with its states, commands and handlers for every action of S35, the list and the form under «Rechnungen», the two buttons in the CRM, the new port methods with the Bexio and the in-memory side, the nightly refresh, demo invoices in a story of its own.
-- Size L: the plan marks a handoff point (suggested: after tables, states, commands and port methods; then the screens).
-- Do not edit `docs/release-report.md`. The outcome file holds, for the owner, the invoice's states in plain words and what works before a token is stored.
-- UI checks of S11 for the new pages, as admin.
-- **Done when:** on the lane's stack an admin writes an invoice for a demo Location from a deal, edits it, and deletes another; with the in-memory adapter in tests it is transferred, issued, sent, read back as paid, and cancelled; without a token the transfer shows the not-configured message and the invoice stays a draft; every address answers 403 for a Mitarbeiter; every new port method has its Bexio tests; `make phpstan` fails when `Billing` uses `Crm` (probe); `make lint` is green; no request left the machine for `api.bexio.com`.
-
-### 114. `finance-overview`
-
-- The owner's request of 2027-01-01 (R-113). Read S12, S13, S19, S25, S31, S33 and S35. Outcome files of #111 and #113.
-- **Research:** which figures the tables of #113 and the CRM's deals can give, where the back office has a dashboard or tiles to build from, and how the CRM's figures reach a page of `Billing` without a dependency of `Billing` on `Crm` (an extension point, or the page lives where it may read both).
-- The page «Finanzen» with the figures of S35, read models in DBAL, the navigation entry, admin only.
-- Do not edit `docs/release-report.md`. The outcome file explains each figure in one line (what is counted, from which date).
-- UI checks of S11 for the page, as admin.
-- **Done when:** with the demo invoices and deals of the seed each figure on the page equals a hand count in a test; a Mitarbeiter gets 403 and sees no link; the page makes no request to the port; `make lint` is green.
 
 ## Out of scope / proposals (not scheduled)
 
 What the scope document excludes is in S31, where teammates read it. Ideas noted for later:
 
-- The ideal guest range on cards and in the guest filter (Q-12); filters for the new food options.
-- Several videos per Erfahrungsbericht or Hochzeitstipp (Q-3).
-- A HEIC converter, once it is known what the hosting offers (Q-5, `deploy/probe.php`).
-- Date and guests in the bottom bar on a phone (#92 leaves it as it is).
-- Carried over, waiting for the owner: the branch `google-rating-drop`; the security batch of the audit of 2026-11-04; the Bridebook crawler, parked. Earlier proposals: the last sections of `docs/rpi-cycles-v1.md` and `docs/rpi-cycles-v2.md`.
+- A price per package as a setting that prefills the deal dialog (Q-2).
+- More fields on the confirmation page, once the owner names them (G23): one case each in `OfferConfirmationField`.
+- Ticking off «Rechnung stellen» when the invoice of its deal is saved.
+- A length on the offer, for customers who get another term than 12 months.
+- Notifications for other events (a new inquiry, a task that was assigned).
+- Carried over, waiting for the owner: the branch `google-rating-drop`; the security batch of the audit of 2026-11-04; the Bridebook crawler, parked. Earlier proposals: the last sections of `docs/rpi-cycles-v1.md`, `-v2.md` and `-v3.md`.
