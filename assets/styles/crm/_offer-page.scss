@@ -1,0 +1,51 @@
+@use '../venues/detail/shared';
+
+// The page of a personal offer link (#119).
+.offer-page {
+    @include shared.card;
+
+    max-width: 40rem;
+    margin: var(--space-16) auto var(--space-64);
+
+    p {
+        margin: 0;
+    }
+}
+
+.offer-page__title {
+    margin: 0 0 var(--space-8);
+    font-size: var(--fs-h2);
+    line-height: var(--lh-h2);
+}
+
+.offer-page__venue {
+    color: var(--c-ink-strong);
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-semibold);
+    line-height: var(--lh-h3);
+    overflow-wrap: anywhere;
+}
+
+.offer-page__facts {
+    margin: var(--space-24) 0;
+    padding: var(--space-24) 0;
+    border-block: 1px solid var(--c-line-soft);
+
+    dt {
+        color: var(--c-ink-muted);
+        font-size: var(--fs-small);
+        line-height: var(--lh-small);
+    }
+
+    dd {
+        margin: 0;
+    }
+
+    dd + dt {
+        margin-top: var(--space-16);
+    }
+}
+
+.offer-page .offer-page__accept {
+    margin-top: var(--space-16);
+}
