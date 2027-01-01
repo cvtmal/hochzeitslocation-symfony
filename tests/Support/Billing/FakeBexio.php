@@ -7,8 +7,12 @@ namespace App\Tests\Support\Billing;
 use App\Billing\Adapter\Bexio\BexioBillingSystem;
 use App\Billing\Adapter\Bexio\BexioClient;
 use App\Billing\Adapter\Bexio\BexioConfig;
+use App\Billing\Adapter\InMemory\InMemoryBillingSystem;
+use App\Tests\Support\Http\WixImageResponses;
+use PHPUnit\Framework\Assert;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -43,6 +47,21 @@ final class FakeBexio
         $config = new BexioConfig($token, ...[...self::IDS, ...$ids]);
 
         return new BexioBillingSystem(new BexioClient($http, $config, $clock), $config);
+    }
+
+    /**
+     * Puts the real adapter in the place of the in-memory one and answers its check. Call it before
+     * anything asks the container for the port.
+     */
+    public static function connect(ContainerInterface $container): void
+    {
+        $responses = $container->get(WixImageResponses::class);
+        Assert::assertInstanceOf(WixImageResponses::class, $responses);
+        foreach (self::lookups() as $request => $body) {
+            $responses->url('https://api.bexio.com'.substr($request, \strlen('GET ')), self::json($body));
+        }
+
+        $container->set(InMemoryBillingSystem::class, $container->get(BexioBillingSystem::class));
     }
 
     /**

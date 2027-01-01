@@ -8,8 +8,11 @@ use App\Billing\Adapter\Bexio\BexioBillingSystem;
 use App\Billing\Adapter\InMemory\InMemoryBillingSystem;
 use App\Billing\Exception\BillingNotConfigured;
 use App\Billing\Port\BillingSystem;
+use App\Tests\Support\Billing\FakeBexio;
 use App\Tests\Support\Http\WixImageResponses;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class BillingWiringTest extends KernelTestCase
@@ -43,6 +46,17 @@ final class BillingWiringTest extends KernelTestCase
         } finally {
             [$_SERVER['BEXIO_API_TOKEN'], $_ENV['BEXIO_API_TOKEN']] = $saved;
         }
+    }
+
+    public function test_the_check_command_reaches_bexio_once_the_adapter_is_in_place(): void
+    {
+        FakeBexio::connect(self::getContainer());
+        $kernel = self::$kernel;
+        self::assertNotNull($kernel);
+        $check = new CommandTester((new Application($kernel))->find('app:billing:check'));
+
+        self::assertSame(1, $check->execute([]));
+        self::assertStringContainsString('BEXIO_API_TOKEN', $check->getDisplay());
     }
 
     /**
