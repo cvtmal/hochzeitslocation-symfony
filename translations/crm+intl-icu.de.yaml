@@ -688,6 +688,7 @@ renewal:
         cancel: Kündigung erfassen
         cancel_for: 'Kündigung erfassen für {location}'
         cancelled: 'Gekündigt am {date}'
+        not_renewing: 'Verlängert sich nicht: Der Eintrag hat dieses Paket nicht.'
         cancel_text: '{location} hat auf den {date} gekündigt. Der Vertrag verlängert sich dann nicht, und die Aufgabe «Paket zurückstufen» wird auf diesen Tag erfasst. Das lässt sich nicht rückgängig machen.'
         column:
             location: Location
@@ -700,9 +701,9 @@ renewal:
     flash:
         sent: Der Hinweis ist gesendet.
         stale: Die Laufzeit wurde inzwischen geändert. Der Hinweis wurde nicht gesendet, die Liste zeigt jetzt den neuen Stand.
-        gone: Dieser Vertrag steht nicht mehr in der Liste oder ist gekündigt. Der Hinweis wurde nicht gesendet.
+        gone: Dieser Vertrag verlängert sich nicht oder steht nicht mehr in der Liste. Der Hinweis wurde nicht gesendet.
         cancelled: Die Kündigung ist erfasst. «Paket zurückstufen» steht bei den Aufgaben.
-        cancel_refused: Dieser Vertrag steht nicht mehr in der Liste, oder seine Laufzeit wurde geändert. Die Kündigung wurde nicht erfasst.
+        cancel_refused: Dieser Vertrag verlängert sich nicht, steht nicht mehr in der Liste, oder seine Laufzeit wurde geändert. Die Kündigung wurde nicht erfasst.
         contact_gone: Der Empfänger ist nicht mehr verfügbar. Der Hinweis wurde nicht gesendet.
 finance:
     title: Finanzen

@@ -26,7 +26,17 @@ final class RenewalsQuery
           AND d.contract_end_on BETWEEN :first AND :last
         SQL.self::NOT_RENEWED;
 
-    private const string NOT_RENEWED = ' AND NOT EXISTS (SELECT 1 FROM crm_deals n WHERE n.renewed_from_id = d.id)';
+    /**
+     * No later deal in its place: none that names it, and no won one on the same Eintrag that ends later.
+     * `DealRepository::isRenewed()` is the same rule for one deal; change both together.
+     */
+    private const string NOT_RENEWED = <<<'SQL'
+         AND NOT EXISTS (SELECT 1 FROM crm_deals n WHERE n.renewed_from_id = d.id)
+         AND NOT EXISTS (
+            SELECT 1 FROM crm_deals n JOIN crm_deal_stages ns ON ns.code = n.stage_code
+            WHERE ns.is_won AND n.venue_id = d.venue_id AND (n.contract_end_on, n.id) > (d.contract_end_on, d.id)
+         )
+        SQL;
 
     private const string SCOPE = self::FROM.self::WHERE;
 
@@ -42,8 +52,8 @@ final class RenewalsQuery
     private const string LIST_COLUMNS = <<<'SQL'
         SELECT d.id, d.name, d.package, d.contract_end_on, c.id AS company_id, c.name AS company_name,
                r.notice_sent_at, r.notice_recipient_name, r.cancelled_at,
-               EXISTS (SELECT 1 FROM crm_contacts p WHERE p.company_id = d.company_id AND p.email IS NOT NULL) AS has_recipient
-        SQL;
+               EXISTS (SELECT 1 FROM crm_contacts p WHERE p.company_id = d.company_id AND p.email IS NOT NULL) AS has_recipient,
+        SQL.' '.CarriedPackage::SQL.' AS renews ';
 
     private const string LIST_JOINS = <<<'SQL'
         JOIN crm_companies c ON c.id = d.company_id
@@ -88,7 +98,8 @@ final class RenewalsQuery
 
     /**
      * The deals `app:crm:renewal-tasks` still has to write a task for. The done task of a term counts: it is not created
-     * again until the contract has rolled. A cancelled term needs no reminder. `CreateRenewalTaskHandler` asks the same of the locked row.
+     * again until the contract has rolled. A cancelled term needs no reminder, nor does one that will not renew because
+     * the Eintrag does not carry its package. `CreateRenewalTaskHandler` asks the same of the locked row.
      *
      * @return list<string>
      */
@@ -97,6 +108,7 @@ final class RenewalsQuery
         return array_map(strval(...), $this->connection->fetchFirstColumn(
             'SELECT d.id '.self::SCOPE
             .' AND NOT EXISTS (SELECT 1 FROM crm_tasks t WHERE t.deal_id = d.id AND t.is_renewal)'
+            .' AND '.CarriedPackage::SQL
             .self::NOT_CANCELLED
             .' ORDER BY d.contract_end_on, d.id',
             $this->window(),
@@ -150,6 +162,7 @@ final class RenewalsQuery
             null === $row['notice_recipient_name'] ? null : (string) $row['notice_recipient_name'],
             (bool) $row['has_recipient'],
             null === $row['cancelled_at'] ? null : new \DateTimeImmutable((string) $row['cancelled_at']),
+            (bool) $row['renews'],
         );
     }
 

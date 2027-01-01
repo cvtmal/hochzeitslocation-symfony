@@ -61,6 +61,6 @@ final class RenewalsController extends AbstractController
      */
     private static function running(array $rows, mixed $dealId): ?RenewalListRow
     {
-        return array_find($rows, static fn (RenewalListRow $row): bool => $row->dealId === $dealId && null === $row->cancelledAt);
+        return array_find($rows, static fn (RenewalListRow $row): bool => $row->dealId === $dealId && null === $row->cancelledAt && $row->renews);
     }
 }

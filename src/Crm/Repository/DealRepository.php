@@ -65,10 +65,22 @@ class DealRepository extends ServiceEntityRepository
         );
     }
 
+    /**
+     * Whether a later deal took this one's place: one that names it, or a won one on the same Eintrag that ends later.
+     * `RenewalsQuery::NOT_RENEWED` is the same rule in a list; change both together.
+     */
     public function isRenewed(string $id): bool
     {
         return (bool) $this->getEntityManager()->getConnection()->fetchOne(
-            'SELECT EXISTS (SELECT 1 FROM crm_deals WHERE renewed_from_id = ?)',
+            <<<'SQL'
+                SELECT EXISTS (
+                    SELECT 1 FROM crm_deals d, crm_deals n JOIN crm_deal_stages ns ON ns.code = n.stage_code
+                    WHERE d.id = ? AND (
+                        n.renewed_from_id = d.id
+                        OR (ns.is_won AND n.venue_id = d.venue_id AND (n.contract_end_on, n.id) > (d.contract_end_on, d.id))
+                    )
+                )
+                SQL,
             [$id],
         );
     }

@@ -7,8 +7,8 @@ namespace App\Crm\Exception;
 use App\Shared\Exception\DomainException;
 
 /**
- * The notice and the cancellation (S41) are for a won deal whose end is inside `RenewalWindow` and that no later deal
- * replaced; a cancelled term gets no notice.
+ * The notice and the cancellation (S41) are for a won deal whose end is inside `RenewalWindow`, that no later deal
+ * replaced and whose package its Eintrag carries; a cancelled term gets no notice.
  */
 final class DealNotRenewable extends DomainException
 {
@@ -30,6 +30,11 @@ final class DealNotRenewable extends DomainException
     public static function alreadyRenewed(string $dealId): self
     {
         return new self(\sprintf('Deal "%s" was renewed already.', $dealId));
+    }
+
+    public static function notCarried(string $dealId): self
+    {
+        return new self(\sprintf('The Eintrag of deal "%s" does not carry its package.', $dealId));
     }
 
     public static function cancelled(string $dealId): self

@@ -9,7 +9,8 @@ use App\Venues\ValueObject\Package;
 /**
  * One contract of the page «Verlängerungen» (#127, S41). `noticeSentAt` and its recipient are those of the running term,
  * null while none went; `cancelledAt` is the day its cancellation was recorded. `hasRecipient`: the Location has a
- * contact with an address. It names no price.
+ * contact with an address. `renews`: the Eintrag carries the package (`CarriedPackage`); without it the contract ends by
+ * itself and has neither a notice nor a cancellation. It names no price.
  */
 final readonly class RenewalListRow
 {
@@ -25,6 +26,7 @@ final readonly class RenewalListRow
         public ?string $noticeRecipientName,
         public bool $hasRecipient,
         public ?\DateTimeImmutable $cancelledAt,
+        public bool $renews,
     ) {
     }
 }
