@@ -32,16 +32,17 @@ final class BexioClient
      */
     public function request(string $method, string $path, ?array $json = null): array
     {
-        if ('' === $this->config->token) {
-            throw BillingNotConfigured::missing('BEXIO_API_TOKEN');
+        $token = $this->config->token();
+        if ('' === $token) {
+            throw BillingNotConfigured::missing('api_token');
         }
 
-        [$status, $body, $reset] = $this->send($method, $path, $json);
+        [$status, $body, $reset] = $this->send($token, $method, $path, $json);
 
         // A 429 was not carried out, so this repeat is safe for a write too.
         if (429 === $status && ctype_digit($reset) && (int) $reset <= self::LONGEST_WAIT_SECONDS) {
             $this->clock->sleep((int) $reset);
-            [$status, $body] = $this->send($method, $path, $json);
+            [$status, $body] = $this->send($token, $method, $path, $json);
         }
 
         $answer = json_decode($body, true);
@@ -67,9 +68,9 @@ final class BexioClient
      *
      * @return array{int, string, string} status, body, seconds until Bexio accepts requests again ('' if not given)
      */
-    private function send(string $method, string $path, ?array $json): array
+    private function send(#[\SensitiveParameter] string $token, string $method, string $path, ?array $json): array
     {
-        $options = ['auth_bearer' => $this->config->token];
+        $options = ['auth_bearer' => $token];
 
         if (null !== $json) {
             $options['json'] = $json;

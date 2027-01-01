@@ -48,7 +48,7 @@ final class BexioRequestsTest extends TestCase
             return $fake($method, $url, $options);
         }, FakeBexio::URL);
 
-        $check = FakeBexio::adapter($http, ids: ['taxId' => ''])->check();
+        $check = FakeBexio::adapter($http, ids: ['tax_id' => null])->check();
 
         self::assertSame([
             'GET https://bexio.test/3.0/users/me',
@@ -61,13 +61,13 @@ final class BexioRequestsTest extends TestCase
             'GET https://bexio.test/2.0/language',
         ], $requests);
         self::assertEquals(new ConnectionCheck('Firma Test GmbH', 'Eva Beispiel', [
-            new ConnectionSetting('BEXIO_USER_ID', '3', [3 => 'Eva Beispiel']),
-            new ConnectionSetting('BEXIO_LANGUAGE_ID', '1', [1 => 'Deutsch']),
-            new ConnectionSetting('BEXIO_BANK_ACCOUNT_ID', '1', [1 => 'Hauptkonto CH9300762011623852957']),
-            new ConnectionSetting('BEXIO_CURRENCY_ID', '1', [1 => 'CHF', 2 => 'EUR']),
-            new ConnectionSetting('BEXIO_PAYMENT_TYPE_ID', '4', [4 => 'Überweisung']),
-            new ConnectionSetting('BEXIO_ACCOUNT_ID', '101', [101 => '3400 Dienstleistungserlöse']),
-            new ConnectionSetting('BEXIO_TAX_ID', '', [17 => '8.1% Umsatz']),
+            new ConnectionSetting('user_id', '3', [3 => 'Eva Beispiel']),
+            new ConnectionSetting('language_id', '1', [1 => 'Deutsch']),
+            new ConnectionSetting('bank_account_id', '1', [1 => 'Hauptkonto CH9300762011623852957']),
+            new ConnectionSetting('currency_id', '1', [1 => 'CHF', 2 => 'EUR']),
+            new ConnectionSetting('payment_type_id', '4', [4 => 'Überweisung']),
+            new ConnectionSetting('account_id', '101', [101 => '3400 Dienstleistungserlöse']),
+            new ConnectionSetting('tax_id', '', [17 => '8.1% Umsatz']),
         ]), $check);
     }
 

@@ -5,64 +5,56 @@ declare(strict_types=1);
 namespace App\Billing\Adapter\Bexio;
 
 use App\Billing\Exception\BillingNotConfigured;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use App\Billing\ReadModel\BillingSettingsQuery;
+use App\Billing\ReadModel\BillingSettingsRow;
+use Symfony\Component\DependencyInjection\Attribute\AutowireCallable;
 
 /**
- * The ids are strings because `%env(int:…)%` throws on an empty value, and empty is a valid state.
+ * Reads the stored row at each use: the container is built without a table, and a check right after a save sees the
+ * new token.
  */
 final readonly class BexioConfig
 {
+    /**
+     * @param \Closure(): BillingSettingsRow $settings
+     */
     public function __construct(
-        #[\SensitiveParameter]
-        #[Autowire(env: 'BEXIO_API_TOKEN')]
-        public string $token,
-        #[Autowire(env: 'BEXIO_USER_ID')]
-        private string $userId,
-        #[Autowire(env: 'BEXIO_LANGUAGE_ID')]
-        private string $languageId,
-        #[Autowire(env: 'BEXIO_BANK_ACCOUNT_ID')]
-        private string $bankAccountId,
-        #[Autowire(env: 'BEXIO_CURRENCY_ID')]
-        private string $currencyId,
-        #[Autowire(env: 'BEXIO_PAYMENT_TYPE_ID')]
-        private string $paymentTypeId,
-        #[Autowire(env: 'BEXIO_ACCOUNT_ID')]
-        private string $accountId,
-        #[Autowire(env: 'BEXIO_TAX_ID')]
-        private string $taxId,
+        #[AutowireCallable(service: BillingSettingsQuery::class, method: 'current')]
+        private \Closure $settings,
     ) {
     }
 
     /**
-     * @return array<string, string> value by variable, without the token
+     * Empty while none is stored.
      */
-    public function settings(): array
+    public function token(): string
     {
-        return [
-            'BEXIO_USER_ID' => $this->userId,
-            'BEXIO_LANGUAGE_ID' => $this->languageId,
-            'BEXIO_BANK_ACCOUNT_ID' => $this->bankAccountId,
-            'BEXIO_CURRENCY_ID' => $this->currencyId,
-            'BEXIO_PAYMENT_TYPE_ID' => $this->paymentTypeId,
-            'BEXIO_ACCOUNT_ID' => $this->accountId,
-            'BEXIO_TAX_ID' => $this->taxId,
-        ];
+        return ($this->settings)()->apiToken ?? '';
     }
 
     /**
-     * @return array<string, int> id by variable
+     * @return array<string, string> value by setting name, without the token; empty while it is not chosen
      */
-    public function ids(string ...$variables): array
+    public function settings(): array
     {
-        $settings = $this->settings();
-        $missing = '' === $this->token ? ['BEXIO_API_TOKEN'] : [];
+        return array_map(static fn (?int $id): string => (string) $id, ($this->settings)()->ids->toArray());
+    }
+
+    /**
+     * @return array<string, int> id by setting name
+     */
+    public function ids(string ...$names): array
+    {
+        $row = ($this->settings)();
+        $stored = $row->ids->toArray();
+        $missing = null === $row->apiToken ? ['api_token'] : [];
         $ids = [];
 
-        foreach ($variables as $variable) {
-            if (ctype_digit($settings[$variable])) {
-                $ids[$variable] = (int) $settings[$variable];
+        foreach ($names as $name) {
+            if (null === $stored[$name]) {
+                $missing[] = $name;
             } else {
-                $missing[] = $variable;
+                $ids[$name] = $stored[$name];
             }
         }
 

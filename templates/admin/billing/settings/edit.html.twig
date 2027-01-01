@@ -1,0 +1,50 @@
+{% extends 'admin/base.html.twig' %}
+
+{% form_theme form 'admin/form/theme.html.twig' %}
+
+{% block title %}{{ 'settings.title'|trans({}, 'billing') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section.settings'|trans({}, 'admin') }}</li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'settings.title'|trans({}, 'billing') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <h1>{{ 'settings.title'|trans({}, 'billing') }}</h1>
+    </div>
+{% endblock %}
+
+{% block main %}
+    {% if result %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'settings.check.title'|trans({}, 'billing'), id: 'billing-check', result: result} only %}
+            {% block body %}
+                {% if result.error is defined %}
+                    <p class="form-error" role="alert">{{ result.error|trans({}, 'billing') }}</p>
+                    {% if result.detail is defined %}<p class="form-hint" lang="en">{{ result.detail }}</p>{% endif %}
+                {% else %}
+                    <p>{{ 'settings.check.connected'|trans({company: result.company, user: result.user}, 'billing') }}</p>
+                    {% if result.open is empty %}
+                        <p>{{ 'settings.check.ready'|trans({}, 'billing') }}</p>
+                    {% else %}
+                        <p>{{ 'settings.check.open'|trans({fields: result.open|map(name => ('settings.field.' ~ name)|trans({}, 'billing'))|join(', ')}, 'billing') }}</p>
+                    {% endif %}
+                {% endif %}
+            {% endblock %}
+        {% endembed %}
+    {% endif %}
+    <div class="card card__body">
+        {{ form_start(form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
+            {{ form_errors(form) }}
+            {{ form_row(form.apiToken) }}
+            {% if token_stored_at %}<p class="form-hint">{{ 'settings.token_stored'|trans({date: token_stored_at|swiss_date}, 'billing') }}</p>{% endif %}
+            <p class="form-hint">{{ 'settings.ids_hint'|trans({}, 'billing') }}</p>
+            {{ form_rest(form) }}
+            <div>
+                {{ include('admin/components/_button.html.twig', {label: 'settings.save'|trans({}, 'billing'), variant: 'primary', type: 'submit'}, with_context = false) }}
+                {{ include('admin/components/_button.html.twig', {label: 'settings.check.action'|trans({}, 'billing'), href: path('admin_billing_settings_check')}, with_context = false) }}
+            </div>
+            <p class="form-hint">{{ 'settings.check.hint'|trans({}, 'billing') }}</p>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

@@ -12,7 +12,7 @@ use Symfony\Component\Process\Process;
  * missing from phpstan.neon.dist) would pass `make phpstan` silently. This runs PHPStan with
  * ModuleBoundariesTest against probe modules under Fixtures/ModuleBoundaries: the allowed edge
  * Venues → Geo must stay clean, the forbidden edges Geo → Venues, Cms → Crm, Portal → Search,
- * Search → Contributions and Billing → its Bexio adapter must be the only errors.
+ * Search → Contributions, Search → Billing and Billing → its Bexio adapter must be the only errors.
  */
 final class ModuleBoundariesProbeTest extends TestCase
 {
@@ -30,8 +30,8 @@ final class ModuleBoundariesProbeTest extends TestCase
         /** @var array{totals: array{file_errors: int}, files: array<string, array{messages: list<array{message: string}>}>} $result */
         $result = json_decode($output, true, flags: \JSON_THROW_ON_ERROR);
 
-        self::assertSame(5, $result['totals']['file_errors'], 'Expected exactly the Geo → Venues, Cms → Crm, Portal → Search, Search → Contributions and Billing → its Bexio adapter errors: '.$output);
-        self::assertCount(5, $result['files'], $output);
+        self::assertSame(6, $result['totals']['file_errors'], 'Expected exactly the Geo → Venues, Cms → Crm, Portal → Search, Search → Contributions, Search → Billing and Billing → its Bexio adapter errors: '.$output);
+        self::assertCount(6, $result['files'], $output);
 
         $messageFor = static function (string $suffix) use ($result, $output): string {
             foreach ($result['files'] as $file => $errors) {
@@ -47,6 +47,7 @@ final class ModuleBoundariesProbeTest extends TestCase
         self::assertStringContainsString('App\Crm\Probe\CompanyCard', $messageFor('Cms/ReachesIntoCrm.php'), $output);
         self::assertStringContainsString('App\Search\Probe\ResultCard', $messageFor('Portal/ReachesIntoSearch.php'), $output);
         self::assertStringContainsString('App\Contributions\Probe\InvitationCard', $messageFor('Search/ReachesIntoContributions.php'), $output);
+        self::assertStringContainsString('App\Billing\Probe\InvoiceCard', $messageFor('Search/ReachesIntoBilling.php'), $output);
         self::assertStringContainsString('App\Billing\Adapter\Bexio\BexioCard', $messageFor('Billing/ReachesIntoBexio.php'), $output);
     }
 }

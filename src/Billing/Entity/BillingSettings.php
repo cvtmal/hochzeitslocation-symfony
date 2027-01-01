@@ -79,4 +79,27 @@ class BillingSettings
         $this->accountId = $ids->accountId;
         $this->taxId = $ids->taxId;
     }
+
+    public function system(): string
+    {
+        return $this->system;
+    }
+
+    public function apiTokenStoredAt(): ?\DateTimeImmutable
+    {
+        return $this->apiTokenStoredAt;
+    }
+
+    public function ids(): AccountIds
+    {
+        return new AccountIds(
+            $this->userId,
+            $this->languageId,
+            $this->bankAccountId,
+            $this->currencyId,
+            $this->paymentTypeId,
+            $this->accountId,
+            $this->taxId,
+        );
+    }
 }

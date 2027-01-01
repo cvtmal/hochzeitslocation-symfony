@@ -1,0 +1,32 @@
+nav:
+    settings: Bexio
+settings:
+    title: Bexio
+    token_stored: 'Gespeichert am {date}.'
+    ids_hint: Nach «Verbindung prüfen» stehen hier die Einträge aus Bexio zur Auswahl.
+    save: Speichern
+    field:
+        api_token: Token
+        api_token_help: Erstelle ihn auf developer.bexio.com/pat. Er gilt 60 Tage.
+        user_id: Benutzer
+        language_id: Sprache
+        bank_account_id: Bankkonto
+        currency_id: Währung
+        payment_type_id: Zahlungsart
+        account_id: Ertragskonto
+        tax_id: MWST-Satz
+        choose: Bitte wählen
+    check:
+        action: Verbindung prüfen
+        hint: Geprüft wird, was gespeichert ist.
+        title: Ergebnis der Prüfung
+        connected: 'Verbunden mit {company} als {user}.'
+        ready: Alles ist eingerichtet.
+        open: 'Wähle noch aus und speichere: {fields}.'
+        missing: Bexio ist noch nicht eingerichtet. Speichere zuerst den Token und prüfe dann die Verbindung.
+        token_refused: Bexio nimmt den Token nicht an. Er ist falsch oder abgelaufen. Erstelle einen neuen und speichere ihn.
+        right_missing: Dem Token fehlt ein Recht. Wer ihn erstellt, braucht in Bexio die Rechte für Kontakte und Rechnungen.
+        unavailable: Bexio antwortet gerade nicht. Versuche es später noch einmal.
+        refused: Bexio hat die Anfrage abgelehnt. Das ist ein Fehler der Website.
+    flash:
+        saved: Die Einstellungen sind gespeichert.

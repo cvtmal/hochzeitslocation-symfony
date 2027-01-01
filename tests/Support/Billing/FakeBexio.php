@@ -8,6 +8,8 @@ use App\Billing\Adapter\Bexio\BexioBillingSystem;
 use App\Billing\Adapter\Bexio\BexioClient;
 use App\Billing\Adapter\Bexio\BexioConfig;
 use App\Billing\Adapter\InMemory\InMemoryBillingSystem;
+use App\Billing\ReadModel\BillingSettingsRow;
+use App\Billing\ValueObject\AccountIds;
 use App\Tests\Support\Http\WixImageResponses;
 use PHPUnit\Framework\Assert;
 use Symfony\Component\Clock\ClockInterface;
@@ -24,13 +26,13 @@ final class FakeBexio
 {
     public const string URL = 'https://bexio.test';
     public const array IDS = [
-        'userId' => '3',
-        'languageId' => '1',
-        'bankAccountId' => '1',
-        'currencyId' => '1',
-        'paymentTypeId' => '4',
-        'accountId' => '101',
-        'taxId' => '17',
+        'user_id' => 3,
+        'language_id' => 1,
+        'bank_account_id' => 1,
+        'currency_id' => 1,
+        'payment_type_id' => 4,
+        'account_id' => 101,
+        'tax_id' => 17,
     ];
 
     /** @var array<int, array<string, mixed>> */
@@ -40,11 +42,15 @@ final class FakeBexio
     private array $invoices = [];
 
     /**
-     * @param array<string, string> $ids overrides of IDS
+     * @param array<string, ?int> $ids overrides of IDS
      */
     public static function adapter(HttpClientInterface $http, string $token = 'test-token', array $ids = [], ClockInterface $clock = new MockClock()): BexioBillingSystem
     {
-        $config = new BexioConfig($token, ...[...self::IDS, ...$ids]);
+        $config = new BexioConfig(static fn (): BillingSettingsRow => new BillingSettingsRow(
+            '' === $token ? null : $token,
+            null,
+            AccountIds::fromArray([...self::IDS, ...$ids]),
+        ));
 
         return new BexioBillingSystem(new BexioClient($http, $config, $clock), $config);
     }

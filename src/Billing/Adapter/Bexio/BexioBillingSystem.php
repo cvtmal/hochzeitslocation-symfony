@@ -55,18 +55,18 @@ final class BexioBillingSystem implements BillingSystem
         $name = trim($user->textOrNull('firstname').' '.$user->textOrNull('lastname'));
         $userLabel = '' !== $name ? $name : $user->text('email');
         $choices = [
-            'BEXIO_USER_ID' => [$user->id() => $userLabel],
-            'BEXIO_LANGUAGE_ID' => self::choices($languages, 'name'),
-            'BEXIO_BANK_ACCOUNT_ID' => self::choices($bankAccounts, 'name', 'iban_nr'),
-            'BEXIO_CURRENCY_ID' => self::choices($currencies, 'name'),
-            'BEXIO_PAYMENT_TYPE_ID' => self::choices($paymentTypes, 'name'),
-            'BEXIO_ACCOUNT_ID' => self::choices($accounts, 'account_no', 'name'),
-            'BEXIO_TAX_ID' => self::choices($taxes, 'display_name'),
+            'user_id' => [$user->id() => $userLabel],
+            'language_id' => self::choices($languages, 'name'),
+            'bank_account_id' => self::choices($bankAccounts, 'name', 'iban_nr'),
+            'currency_id' => self::choices($currencies, 'name'),
+            'payment_type_id' => self::choices($paymentTypes, 'name'),
+            'account_id' => self::choices($accounts, 'account_no', 'name'),
+            'tax_id' => self::choices($taxes, 'display_name'),
         ];
 
         $settings = [];
-        foreach ($this->config->settings() as $variable => $value) {
-            $settings[] = new ConnectionSetting($variable, $value, $choices[$variable]);
+        foreach ($this->config->settings() as $name => $value) {
+            $settings[] = new ConnectionSetting($name, $value, $choices[$name]);
         }
 
         return new ConnectionCheck($company->text('name'), $userLabel, $settings);
@@ -83,13 +83,13 @@ final class BexioBillingSystem implements BillingSystem
 
     public function createCustomer(CustomerDetails $details): Customer
     {
-        $ids = $this->config->ids('BEXIO_USER_ID', 'BEXIO_LANGUAGE_ID');
+        $ids = $this->config->ids('user_id', 'language_id');
 
         return self::customer(new BexioRecord($this->client->request('POST', '/2.0/contact', [
             'contact_type_id' => self::COMPANY,
-            'language_id' => $ids['BEXIO_LANGUAGE_ID'],
-            'user_id' => $ids['BEXIO_USER_ID'],
-            'owner_id' => $ids['BEXIO_USER_ID'],
+            'language_id' => $ids['language_id'],
+            'user_id' => $ids['user_id'],
+            'owner_id' => $ids['user_id'],
             ...self::contactFields($details),
         ])));
     }
@@ -123,11 +123,11 @@ final class BexioBillingSystem implements BillingSystem
         return self::toInvoice(new BexioRecord($this->client->request('POST', '/2.0/kb_invoice', [
             'title' => $draft->title,
             'contact_id' => $customerId,
-            'user_id' => $ids['BEXIO_USER_ID'],
-            'language_id' => $ids['BEXIO_LANGUAGE_ID'],
-            'bank_account_id' => $ids['BEXIO_BANK_ACCOUNT_ID'],
-            'currency_id' => $ids['BEXIO_CURRENCY_ID'],
-            'payment_type_id' => $ids['BEXIO_PAYMENT_TYPE_ID'],
+            'user_id' => $ids['user_id'],
+            'language_id' => $ids['language_id'],
+            'bank_account_id' => $ids['bank_account_id'],
+            'currency_id' => $ids['currency_id'],
+            'payment_type_id' => $ids['payment_type_id'],
             'mwst_type' => self::VAT_ADDED,
             'mwst_is_net' => true,
             'is_valid_from' => $draft->date->format('Y-m-d'),
@@ -137,8 +137,8 @@ final class BexioBillingSystem implements BillingSystem
                 'type' => 'KbPositionCustom',
                 'amount' => (string) $line->quantity,
                 'unit_price' => number_format($line->unitPriceRappen / 100, 2, '.', ''),
-                'account_id' => $ids['BEXIO_ACCOUNT_ID'],
-                'tax_id' => $ids['BEXIO_TAX_ID'],
+                'account_id' => $ids['account_id'],
+                'tax_id' => $ids['tax_id'],
                 'text' => $line->text,
             ], $draft->lines),
         ])));

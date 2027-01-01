@@ -89,7 +89,7 @@ services:
             $boardId: '%env(FLIPNOTE_BOARD_ID)%'
             $token: '%env(FLIPNOTE_TOKEN)%'
 
-    # Invoices (#110). While BEXIO_API_TOKEN is empty every call says "not configured" and sends nothing.
+    # Invoices (#110). Without a stored token (Einstellungen → Bexio) every call says "not configured" and sends nothing.
     App\Billing\Port\BillingSystem: '@App\Billing\Adapter\Bexio\BexioBillingSystem'
 
     # The nightly partner link check (#84): any host, so no scoped client; private and reserved
