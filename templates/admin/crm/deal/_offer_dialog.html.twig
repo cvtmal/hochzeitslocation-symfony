@@ -1,0 +1,25 @@
+{#
+    The dialog «Angebot senden» (S38). Include with `with_context = false`: form (`DealOfferForm`). Its button carries
+    `commandfor="deal-offer" command="show-modal"`.
+#}
+{% form_theme form 'admin/form/theme.html.twig' %}
+{% embed 'admin/components/_modal.html.twig' with {
+    id: 'deal-offer',
+    title: 'offer.form.title'|trans({}, 'crm'),
+    close_label: 'offer.form.close'|trans({}, 'crm'),
+    open: form.vars.submitted,
+    offer_form: form,
+} only %}
+    {% block body %}
+        {{ form_start(offer_form, {attr: {id: 'deal-offer-form', class: 'form', novalidate: 'novalidate'}}) }}
+            {{ form_errors(offer_form) }}
+            {{ form_row(offer_form.contact) }}
+            {{ form_row(offer_form.subject) }}
+            {{ form_row(offer_form.body) }}
+        {{ form_end(offer_form) }}
+    {% endblock %}
+    {% block footer %}
+        <form method="dialog"><button class="btn">{{ 'offer.form.cancel'|trans({}, 'crm') }}</button></form>
+        {{ include('admin/components/_button.html.twig', {label: 'offer.form.submit'|trans({}, 'crm'), variant: 'primary', type: 'submit', attributes: {form: 'deal-offer-form'}}, with_context = false) }}
+    {% endblock %}
+{% endembed %}

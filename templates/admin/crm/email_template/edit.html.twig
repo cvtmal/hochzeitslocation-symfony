@@ -15,7 +15,11 @@
     <div class="page-header">
         <h1>{{ email_template.name }}</h1>
         <div class="page-header__actions">
-            {{ include('admin/components/_button.html.twig', {label: 'email_template.delete.action'|trans({}, 'crm'), variant: 'danger', attributes: {commandfor: 'email-template-delete', command: 'show-modal'}}, with_context = false) }}
+            {% if email_template.code is null %}
+                {{ include('admin/components/_button.html.twig', {label: 'email_template.delete.action'|trans({}, 'crm'), variant: 'danger', attributes: {commandfor: 'email-template-delete', command: 'show-modal'}}, with_context = false) }}
+            {% else %}
+                <p class="form-hint">{{ 'email_template.delete.protected'|trans({}, 'crm') }}</p>
+            {% endif %}
         </div>
     </div>
 {% endblock %}
@@ -23,20 +27,22 @@
 {% block main %}
     {{ include('admin/crm/email_template/_form.html.twig', {form: form}, with_context = false) }}
 
-    {% embed 'admin/components/_modal.html.twig' with {
-        id: 'email-template-delete',
-        title: 'email_template.delete.title'|trans({}, 'crm'),
-        close_label: 'email_template.delete.close'|trans({}, 'crm'),
-        danger: true,
-        email_template: email_template,
-        delete_form: delete_form,
-    } only %}
-        {% block body %}<p>{{ 'email_template.delete.text'|trans({name: email_template.name}, 'crm') }}</p>{% endblock %}
-        {% block footer %}
-            <form method="dialog"><button class="btn" autofocus>{{ 'email_template.delete.cancel'|trans({}, 'crm') }}</button></form>
-            {{ form_start(delete_form) }}
-                {{ include('admin/components/_button.html.twig', {label: 'email_template.delete.confirm'|trans({}, 'crm'), variant: 'danger', type: 'submit'}, with_context = false) }}
-            {{ form_end(delete_form) }}
-        {% endblock %}
-    {% endembed %}
+    {% if email_template.code is null %}
+        {% embed 'admin/components/_modal.html.twig' with {
+            id: 'email-template-delete',
+            title: 'email_template.delete.title'|trans({}, 'crm'),
+            close_label: 'email_template.delete.close'|trans({}, 'crm'),
+            danger: true,
+            email_template: email_template,
+            delete_form: delete_form,
+        } only %}
+            {% block body %}<p>{{ 'email_template.delete.text'|trans({name: email_template.name}, 'crm') }}</p>{% endblock %}
+            {% block footer %}
+                <form method="dialog"><button class="btn" autofocus>{{ 'email_template.delete.cancel'|trans({}, 'crm') }}</button></form>
+                {{ form_start(delete_form) }}
+                    {{ include('admin/components/_button.html.twig', {label: 'email_template.delete.confirm'|trans({}, 'crm'), variant: 'danger', type: 'submit'}, with_context = false) }}
+                {{ form_end(delete_form) }}
+            {% endblock %}
+        {% endembed %}
+    {% endif %}
 {% endblock %}

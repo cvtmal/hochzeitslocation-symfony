@@ -692,10 +692,12 @@ email_template:
         subject: Betreff
         body: Nachricht
         fields_help: 'Platzhalter: {fields}. Sie werden beim Auswählen der Vorlage ausgefüllt.'
+        fields_help_offer: 'Platzhalter: {fields}. Sie werden im Formular «Angebot senden» ausgefüllt, der Link erst beim Senden.'
         save: Speichern
         cancel: Abbrechen
     delete:
         action: Löschen
+        protected: «Angebot senden» braucht diese Vorlage. Sie lässt sich nicht löschen.
         title: Vorlage löschen
         text: '«{name}» wird endgültig gelöscht. Bereits gesendete E-Mails bleiben im Verlauf bestehen.'
         confirm: Löschen
@@ -704,6 +706,28 @@ email_template:
     flash:
         saved: Vorlage gespeichert.
         deleted: Vorlage gelöscht.
+        protected: Diese Vorlage lässt sich nicht löschen.
+offer:
+    term: 12 Monate ab der Aktivierung. Danach verlängert sich das Paket jeweils um weitere 12 Monate, kündbar bis 30 Tage vor Ablauf.
+    panel:
+        title: Angebot
+    form:
+        title: Angebot senden
+        close: Schliessen
+        cancel: Abbrechen
+        submit: Angebot senden
+        contact: Empfänger
+        contact_choose: Bitte wählen
+        subject: Betreff
+        body: Nachricht
+        fields_help: 'Beim Senden ausgefüllt: {fields}.'
+    field:
+        invoice_company: Firma
+        invoice_street: Strasse und Nummer
+        invoice_postcode: PLZ
+        invoice_town: Ort
+        invoice_email: E-Mail für die Rechnung
+        remark: Bemerkung
 lookup:
     venue_number: 'Nr. {number}'
     venue_company: 'bei {company}'

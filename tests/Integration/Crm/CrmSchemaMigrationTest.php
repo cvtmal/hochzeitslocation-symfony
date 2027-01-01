@@ -23,7 +23,7 @@ final class CrmSchemaMigrationTest extends KernelTestCase
     private const TABLES = [
         'crm_companies', 'crm_contacts', 'crm_activity_types', 'crm_activities',
         'crm_activity_companies', 'crm_tasks', 'crm_deal_stages', 'crm_deals', 'crm_activity_deals',
-        'crm_inquiry_links', 'crm_email_templates',
+        'crm_inquiry_links', 'crm_email_templates', 'crm_deal_offers',
     ];
 
     private const IDS = [
@@ -176,6 +176,15 @@ final class CrmSchemaMigrationTest extends KernelTestCase
         yield 'blank template name' => ['chk_crm_email_templates_content', [\sprintf($template, '  ', 'Betreff', 'Text')]];
         yield 'blank template subject' => ['chk_crm_email_templates_content', [\sprintf($template, 'Vorlage', '', 'Text')]];
         yield 'blank template body' => ['chk_crm_email_templates_content', [\sprintf($template, 'Vorlage', 'Betreff', ' ')]];
+        yield 'template code taken' => ['uk_crm_email_templates_code', ["INSERT INTO crm_email_templates (id, code, name, subject, body_markdown) VALUES (gen_random_uuid(), 'offer', 'Zweite', 'Betreff', 'Text')"]];
+
+        // crm_deal_offers, inserted per case: a seeded one would hold the admin of 'company owner is not deleted'
+        yield 'offer token taken' => ['uk_crm_deal_offers_token', [self::offer(), self::offer(deal: '{deal2}')]];
+        yield 'offer of unknown deal' => ['fk_crm_deal_offers_deal_id', [self::offer(deal: '{missing}')]];
+        yield 'offer sent by nobody known' => ['fk_crm_deal_offers_sent_by_id', [self::offer(sender: '{missing}')]];
+        yield 'offer for the free package' => ['chk_crm_deal_offers_package', [self::offer(package: 'free')]];
+        yield 'offer with a negative amount' => ['chk_crm_deal_offers_amount', [self::offer(amount: -1)]];
+        yield 'offer confirmation not an object' => ['chk_crm_deal_offers_confirmation', [self::offer(), "UPDATE crm_deal_offers SET confirmation = '[]'"]];
     }
 
     /**
@@ -183,6 +192,7 @@ final class CrmSchemaMigrationTest extends KernelTestCase
      */
     public static function partialIndexRejections(): iterable
     {
+        yield 'two offers of a deal that are not replaced' => ['uk_crm_deal_offers_open', [self::offer(), self::offer(token: 'b')]];
         yield 'a second won stage' => ['uk_crm_deal_stages_won', ["INSERT INTO crm_deal_stages (code, position, probability, is_won) VALUES ('extra', 900, 100, TRUE)"]];
         yield 'a second lost stage' => ['uk_crm_deal_stages_lost', ["INSERT INTO crm_deal_stages (code, position, probability, is_lost) VALUES ('extra', 900, 0, TRUE)"]];
         yield 'a second renewal task on a deal' => ['uk_crm_tasks_renewal', [
@@ -273,7 +283,7 @@ final class CrmSchemaMigrationTest extends KernelTestCase
         );
         $tested = array_values(array_unique(array_map(static fn (array $case): string => $case[0], iterator_to_array(self::rejections()))));
 
-        self::assertCount(11, $primaryKeys);
+        self::assertCount(12, $primaryKeys);
         foreach ($names as $name) {
             self::assertContains($name, $tested, $name.' has no rejection case');
         }
@@ -321,6 +331,11 @@ final class CrmSchemaMigrationTest extends KernelTestCase
         self::assertSame(0, $this->rows("SELECT count(*) FROM crm_activity_companies WHERE company_id = '{company}'"));
         self::assertSame(0, $this->rows("SELECT count(*) FROM crm_tasks WHERE id = '{task}'"));
         self::assertSame(1, $this->rows("SELECT count(*) FROM crm_activities WHERE id = '{activity}'"));
+    }
+
+    private static function offer(string $deal = '{deal}', string $token = 'a', string $package = 'premium', int $amount = 120000, string $sender = '{admin}'): string
+    {
+        return \sprintf("INSERT INTO crm_deal_offers (id, deal_id, token, package, amount_rappen, recipient_name, recipient_email, sent_at, sent_by_id, expires_at) VALUES (gen_random_uuid(), '%s', '%s', '%s', %d, 'Anna Muster', 'anna@example.test', CURRENT_TIMESTAMP, '%s', CURRENT_TIMESTAMP)", $deal, $token, $package, $amount, $sender);
     }
 
     private function sql(string $sql): int

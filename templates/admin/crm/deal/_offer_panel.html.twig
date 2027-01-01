@@ -1,0 +1,4 @@
+<section class="card crm-side" id="angebot" data-crm-refresh="package amount" aria-labelledby="deal-offer-panel-title">
+    <div class="card__head"><h2 id="deal-offer-panel-title">{{ 'offer.panel.title'|trans({}, 'crm') }}</h2></div>
+    {{ include('admin/crm/deal/_offer_dialog.html.twig', {form: offer_form}, with_context = false) }}
+</section>
