@@ -11,7 +11,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireCallable;
 
 /**
  * Reads the stored row at each use: the container is built without a table, and a check right after a save sees the
- * new token.
+ * new token. A stored connection is used before the access token, also when it has ended: then a person must see it.
  */
 final readonly class BexioConfig
 {
@@ -21,15 +21,21 @@ final readonly class BexioConfig
     public function __construct(
         #[AutowireCallable(service: BillingSettingsQuery::class, method: 'current')]
         private \Closure $settings,
+        private BexioTokenRenewal $renewal,
     ) {
     }
 
     /**
-     * Empty while none is stored.
+     * Empty while there is neither a connection nor an access token.
      */
     public function token(): string
     {
-        return ($this->settings)()->apiToken ?? '';
+        $row = ($this->settings)();
+        if (null === $row->connection) {
+            return $row->apiToken ?? '';
+        }
+
+        return $this->renewal->isFresh($row->connection) ? $row->connection->accessToken : $this->renewal->renew();
     }
 
     /**
@@ -47,7 +53,7 @@ final readonly class BexioConfig
     {
         $row = ($this->settings)();
         $stored = $row->ids->toArray();
-        $missing = null === $row->apiToken ? ['api_token'] : [];
+        $missing = $row->hasAccess() ? [] : ['api_token'];
         $ids = [];
 
         foreach ($names as $name) {

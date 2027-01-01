@@ -26,7 +26,7 @@ final class InvoicesWithoutTokenTest extends WebTestCase
     use Factories;
 
     private const string LIST = '/admin/rechnungen';
-    private const string NOT_SET_UP = 'Die Rechnungsstellung ist noch nicht eingerichtet. Token und Konten trägst du unter Einstellungen → Bexio ein.';
+    private const string NOT_SET_UP = 'Die Rechnungsstellung ist noch nicht eingerichtet. Zugang und Konten trägst du unter Einstellungen → Bexio ein.';
     private const string STAYS_DRAFT = self::NOT_SET_UP.' Die Rechnung bleibt ein Entwurf.';
 
     private WixImageResponses $http;

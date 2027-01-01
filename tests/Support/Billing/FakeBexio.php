@@ -7,14 +7,18 @@ namespace App\Tests\Support\Billing;
 use App\Billing\Adapter\Bexio\BexioBillingSystem;
 use App\Billing\Adapter\Bexio\BexioClient;
 use App\Billing\Adapter\Bexio\BexioConfig;
+use App\Billing\Adapter\Bexio\BexioTokenEndpoint;
+use App\Billing\Adapter\Bexio\BexioTokenRenewal;
 use App\Billing\Adapter\InMemory\InMemoryBillingSystem;
 use App\Billing\ReadModel\BillingSettingsRow;
 use App\Billing\ValueObject\AccountIds;
 use App\Tests\Support\Http\WixImageResponses;
+use Doctrine\DBAL\DriverManager;
 use PHPUnit\Framework\Assert;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -25,6 +29,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final class FakeBexio
 {
     public const string URL = 'https://bexio.test';
+    public const string TOKEN_URL = 'https://auth.bexio.com/realms/bexio/protocol/openid-connect/token';
     public const array IDS = [
         'user_id' => 3,
         'language_id' => 1,
@@ -52,9 +57,46 @@ final class FakeBexio
             '' === $token ? null : $token,
             null,
             AccountIds::fromArray([...self::IDS, ...$ids]),
-        ));
+        ), self::renewal($clock));
 
         return new BexioBillingSystem(new BexioClient($http, $config, $clock), $config);
+    }
+
+    /**
+     * For a config without a connection, or with a fresh one: it has no database to renew in.
+     */
+    public static function renewal(ClockInterface $clock = new MockClock(), HttpClientInterface $auth = new MockHttpClient([])): BexioTokenRenewal
+    {
+        return new BexioTokenRenewal(DriverManager::getConnection(['driver' => 'pdo_pgsql']), new BexioTokenEndpoint($auth, $clock), $clock);
+    }
+
+    /**
+     * Answers the login server's token endpoint in turn; the last response answers every later request.
+     */
+    public static function login(ContainerInterface $container, MockResponse ...$responses): void
+    {
+        $transport = $container->get(WixImageResponses::class);
+        Assert::assertInstanceOf(WixImageResponses::class, $transport);
+        $transport->url(self::TOKEN_URL, ...$responses);
+    }
+
+    /**
+     * @param array<string, mixed> $changes null removes a field
+     */
+    public static function tokens(array $changes = []): MockResponse
+    {
+        return self::json(array_filter([
+            'access_token' => 'new-access',
+            'expires_in' => 3600,
+            'refresh_token' => 'new-refresh',
+            'token_type' => 'Bearer',
+            ...$changes,
+        ], static fn (mixed $value): bool => null !== $value));
+    }
+
+    public static function loginError(string $error, int $status = 400): MockResponse
+    {
+        return self::json(['error' => $error, 'error_description' => 'Something with secret-test-token'], $status);
     }
 
     /**

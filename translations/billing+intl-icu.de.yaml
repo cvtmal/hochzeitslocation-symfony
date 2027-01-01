@@ -7,8 +7,10 @@ settings:
     ids_hint: Nach «Verbindung prüfen» stehen hier die Einträge aus Bexio zur Auswahl.
     save: Speichern
     field:
+        client_id: Client-ID
+        client_secret: Client-Secret
         api_token: Token
-        api_token_help: Erstelle ihn auf developer.bexio.com/pat. Er gilt 60 Tage.
+        api_token_help: Nur nötig, solange die Website nicht mit Bexio verbunden ist. Erstelle ihn auf developer.bexio.com/pat. Er gilt 60 Tage.
         user_id: Benutzer
         language_id: Sprache
         bank_account_id: Bankkonto
@@ -24,11 +26,32 @@ settings:
         connected: 'Verbunden mit {company} als {user}.'
         ready: Alles ist eingerichtet.
         open: 'Wähle noch aus und speichere: {fields}.'
-        missing: Bexio ist noch nicht eingerichtet. Speichere zuerst den Token und prüfe dann die Verbindung.
-        token_refused: Bexio nimmt den Token nicht an. Er ist falsch oder abgelaufen. Erstelle einen neuen und speichere ihn.
-        right_missing: Dem Token fehlt ein Recht. Wer ihn erstellt, braucht in Bexio die Rechte für Kontakte und Rechnungen.
+        missing: Bexio ist noch nicht eingerichtet. Verbinde die Website mit Bexio oder speichere einen Token und prüfe dann die Verbindung.
+        token_refused: Bexio nimmt den Token nicht an. Er ist falsch oder abgelaufen. Verbinde die Website neu mit Bexio oder speichere einen neuen Token.
+        connection_lost: Die Verbindung mit Bexio ist beendet. Ein Admin muss die Website unter Einstellungen → Bexio neu verbinden.
+        client_refused: Bexio nimmt Client-ID oder Client-Secret nicht an. Vergleiche beide mit der App auf developer.bexio.com.
+        right_missing: Dem Token fehlt ein Recht. Wer ihn erstellt oder die Website verbindet, braucht in Bexio die Rechte für Kontakte und Rechnungen.
         unavailable: Bexio antwortet gerade nicht. Versuche es später noch einmal.
         refused: Bexio hat die Anfrage abgelehnt. Das ist ein Fehler der Website.
+    connection:
+        title: Verbindung mit Bexio
+        none: Die Website ist nicht mit Bexio verbunden. Verbinde sie einmal, dann erneuert sie ihren Zugang selbst.
+        since: 'Verbunden seit {date}. Die Website erneuert ihren Zugang selbst.'
+        return_url: 'Trage in der App auf developer.bexio.com diese Adresse als «Allowed redirect URL» ein:'
+        client_hint: Speichere zuerst Client-ID und Client-Secret der App. Dann kannst du die Website verbinden.
+        start: Mit Bexio verbinden
+        again: Neu verbinden
+        end: Verbindung trennen
+        return:
+            title: Zurück zur Website
+            next: Weiter
+        flash:
+            connected: Die Website ist mit Bexio verbunden.
+            ended: Die Verbindung mit Bexio ist getrennt.
+            not_ended: Das hat nicht geklappt. Versuche es noch einmal.
+            client_missing: Speichere zuerst Client-ID und Client-Secret.
+            expired: Der Versuch ist abgelaufen. Klicke noch einmal auf «Mit Bexio verbinden».
+            denied: Bexio hat die Verbindung nicht erlaubt.
     flash:
         saved: Die Einstellungen sind gespeichert.
 invoice:
@@ -163,7 +186,7 @@ invoice:
         refreshed_except: 'In Bexio nicht gefunden: {numbers}. Alle anderen offenen Rechnungen sind auf dem neusten Stand.'
         action_failed: Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.
     failure:
-        not_configured: 'Die Rechnungsstellung ist noch nicht eingerichtet. Token und Konten trägst du unter Einstellungen → Bexio ein.{draft, select, yes { Die Rechnung bleibt ein Entwurf.} other {}}'
+        not_configured: 'Die Rechnungsstellung ist noch nicht eingerichtet. Zugang und Konten trägst du unter Einstellungen → Bexio ein.{draft, select, yes { Die Rechnung bleibt ein Entwurf.} other {}}'
         refused: 'Bexio hat die Anfrage abgelehnt: {detail}'
         refused_without_detail: Bexio hat die Anfrage abgelehnt. Vielleicht gibt es den Eintrag dort nicht mehr.
         unavailable: Bexio antwortet gerade nicht. Versuche es später noch einmal.

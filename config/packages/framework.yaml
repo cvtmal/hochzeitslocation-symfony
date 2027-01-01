@@ -74,6 +74,16 @@ framework:
                 timeout: 10
                 max_duration: 30
                 max_redirects: 0
+            # Bexio's login, for the tokens of the connection. No retry: a code works once. max_duration stays below
+            # BexioTokenRenewal::LOCK_TIMEOUT.
+            bexio_auth.client:
+                base_uri: '%billing.bexio_auth_base_uri%'
+                headers:
+                    Accept: 'application/json'
+                    User-Agent: 'hochzeitslocation.ch billing'
+                timeout: 10
+                max_duration: 15
+                max_redirects: 0
 
 when@test:
     framework:

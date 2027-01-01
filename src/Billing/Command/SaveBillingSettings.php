@@ -9,8 +9,8 @@ use App\Shared\Messenger\AuditableCommand;
 use App\Shared\Messenger\AuditSubject;
 
 /**
- * Stores the access token and the ids of the billing system (S34, `admin` only, decided by the controller). The
- * summary names the changed settings only, because one of them is the token.
+ * Stores the access token, the client of the connection and the ids of the billing system (S34, `admin` only, decided
+ * by the controller). The summary names the changed settings only, because two of them are secrets.
  */
 final readonly class SaveBillingSettings implements AuditableCommand
 {
@@ -22,6 +22,9 @@ final readonly class SaveBillingSettings implements AuditableCommand
         public ?string $apiToken,
         public AccountIds $ids,
         public array $changed,
+        public ?string $clientId = null,
+        #[\SensitiveParameter]
+        public ?string $clientSecret = null,
     ) {
     }
 

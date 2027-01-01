@@ -50,6 +50,8 @@ main() {
     step partner-links "$PHP" bin/console --no-interaction --quiet app:portal:check-partner-links
     # #113: takes over what was paid in the billing system; a failure or an unknown invoice prints under --quiet.
     step billing-refresh "$PHP" bin/console --no-interaction --quiet app:billing:refresh-invoices
+    # Without open invoices the step above sends nothing, and Bexio ends a connection that nobody uses for a year.
+    step billing-connection "$PHP" bin/console --no-interaction --quiet app:billing:keep-connection
     step pool-prune "$PHP" bin/console --no-interaction --quiet cache:pool:prune
     # #25: abandoned uploads in the import staging directory, older than a day.
     step staging-sweep find var/import-staging -mindepth 1 -maxdepth 1 -mtime +1 -exec rm -rf {} +

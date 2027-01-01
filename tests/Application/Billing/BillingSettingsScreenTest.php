@@ -39,7 +39,7 @@ final class BillingSettingsScreenTest extends WebTestCase
         self::assertSame('Die Einstellungen sind gespeichert.', trim($crawler->filter('.toast')->text()));
         self::assertSame('test-token', $crawler->filter('#billing_settings_apiToken')->text());
         self::assertSame('3', $crawler->filter('#billing_settings_user_id')->attr('value'));
-        self::assertStringContainsString('Gespeichert am ', $crawler->filter('.card')->text());
+        self::assertStringContainsString('Gespeichert am ', $crawler->filter('form.form')->text());
         self::assertSame(['bexio', 'test-token', 3, null, 17], $this->connection->fetchNumeric('SELECT system, api_token, user_id, language_id, tax_id FROM billing_settings'));
 
         $audit = $this->connection->fetchAllAssociative("SELECT * FROM admin_audit_log WHERE subject_type = 'billing_settings'");
@@ -124,7 +124,7 @@ final class BillingSettingsScreenTest extends WebTestCase
         $result = $crawler->filter('section.card')->text();
         self::assertStringContainsString('Verbunden mit Firma Test GmbH als Eva Beispiel.', $result);
         self::assertStringContainsString('Wähle noch aus und speichere: Währung, MWST-Satz.', $result);
-        self::assertSame(['Token', ...self::LABELS], $crawler->filter('form.form label')->each(static fn (Crawler $label): string => $label->text()));
+        self::assertSame(['Client-ID', 'Client-Secret', 'Token', ...self::LABELS], $crawler->filter('form.form label')->each(static fn (Crawler $label): string => $label->text()));
         self::assertCount(7, $crawler->filter('form.form select'));
         self::assertSame(['Bitte wählen', 'CHF (1)', 'EUR (2)'], $crawler->filter('#billing_settings_currency_id option')->each(static fn (Crawler $option): string => $option->text()));
         self::assertSame('3', $crawler->filter('#billing_settings_user_id option[selected]')->attr('value'));

@@ -2229,7 +2229,7 @@ Enter the three lines of `deploy/crontab.txt` in the panel's Cronjob Manager. Al
 |---|---|---|
 | `5 0 * * *` | `bin/cron-midnight` | Empties the HTTP cache after listings expire at midnight |
 | `2-59/5 * * * *` | `bin/cron-cache-guard` | Empties it only when it is over its size or file limit |
-| `15 3 * * *` | `bin/cron-daily` | Inquiry purge, questionnaire purge and video reminders, CRM stage refresh and renewal tasks, contracts that roll on, inquiry backfill, stuck-inquiry report, statistics ingest, partner link check, state and payments of open invoices from Bexio, cache pool prune, staging, session and limiter-lock sweeps |
+| `15 3 * * *` | `bin/cron-daily` | Inquiry purge, questionnaire purge and video reminders, CRM stage refresh and renewal tasks, contracts that roll on, inquiry backfill, stuck-inquiry report, statistics ingest, partner link check, state and payments of open invoices from Bexio, renewal of an unused Bexio connection, cache pool prune, staging, session and limiter-lock sweeps |
 
 The two cache jobs share a lock, `var/cache-clear.lock`. The midnight clear waits up to 60 s for it,
 and the guard skips a tick when it is held.
@@ -2249,6 +2249,7 @@ prints nothing, so every mail is worth reading.
 | `cron-daily: crm-backfill failed`, with lines `<id>: <class>` | One inquiry could not be ingested. The line names the class only. | Nothing at first: the next night retries it. If the same id comes back, read the class and check that row. A `crm-backfill` line with a count only (`1 inquiries ingested, 0 failed.`) and no "failed" line is a repaired inquiry, not an error. |
 | `cron-daily: stats-ingest failed` | The day files were not loaded. Often Neon was unreachable. Nothing is lost: the files stay in `var/stats/spool`. | Nothing at first: the next night or the Statistik button loads them. If it fails again, see [Statistik](#statistik). |
 | `cron-daily: billing-refresh failed` | The open invoices were not, or not all, brought up to date from Bexio. The line below it says why, for example that the token has expired. | See [Bexio](#bexio), "The mail of the night". |
+| `cron-daily: billing-connection failed` | The unused connection to Bexio could not be renewed. The line below it says why. | See the table in [Bexio](#bexio). Bexio not answering is nothing to act on: the next night tries again |
 | `<id> venue <n> since <time> UTC` | An inquiry stayed `pending`: its process died, and the venue may have no mail | See below |
 | `cron-midnight: the cache lock stayed busy for 60 s` | A guard run held the lock | If the next night is clean, nothing. A lock older than 10 minutes is taken over by itself. |
 
@@ -2309,22 +2310,36 @@ has to read that mailbox.
 ## Bexio
 
 Admins write invoices in the back office under «Rechnungen» and transfer them to Bexio, which numbers,
-sends and books them. Without a token an invoice can be written, changed and deleted, and nothing goes
+sends and books them. Without access to Bexio an invoice can be written, changed and deleted, and nothing goes
 to Bexio: a transfer says «Die Rechnungsstellung ist noch nicht eingerichtet» and the invoice stays a
 draft.
 
 **Set up.** In Bexio, automatic invoice numbers must be on. Then, as an admin in the back office:
 
-1. Make a token at `https://developer.bexio.com/pat`. It has the full access of the person who makes
-   it, so that person needs the rights for contacts and invoices.
-2. Open «Einstellungen → Bexio», paste the token and click «Speichern».
-3. Click «Verbindung prüfen». The page shows the company and the user, and offers the choices from
+1. Open «Einstellungen → Bexio». It shows the address that Bexio sends you back to
+   (`https://<our host>/bexio/verbunden`).
+2. At `https://developer.bexio.com` create an app and enter that address as «Allowed redirect URL».
+3. Copy the app's Client-ID and Client-Secret into the page and click «Speichern».
+4. Click «Mit Bexio verbinden», log in to Bexio and agree. The site then works with the rights of the
+   person who agreed, so that person needs the rights for contacts and invoices.
+5. Click «Verbindung prüfen». The page shows the company and the user, and offers the choices from
    Bexio for the seven values. Choose all seven and click «Speichern».
-4. Click «Verbindung prüfen» again. It must say «Alles ist eingerichtet.»
+6. Click «Verbindung prüfen» again. It must say «Alles ist eingerichtet.»
 
 The check uses what is saved, so save before you check.
 
-**Every 60 days** the token expires. Make a new one, paste it over the old one, save and check.
+**The connection renews itself.** It ends only if somebody removes the app in Bexio, if the person who
+agreed loses the access to Bexio, if another Client-ID is saved, or if it is unused for a year, which
+the nightly step `billing-connection` prevents. Then click «Mit Bexio verbinden» or «Neu verbinden». A
+new Client-Secret needs no new connection: save it.
+
+**Without an app**, a token from `https://developer.bexio.com/pat` works too: paste it into «Token»,
+save and check. It has the full access of the person who makes it and expires after 60 days; then paste
+a new one. The site uses it only while it is not connected: «Verbindung trennen» switches to it.
+
+**If the check says that a right is missing** although the person has it, the app's scopes are too
+narrow: Bexio does not document which one the lists of accounts, taxes and currencies need, perhaps
+`accounting`. A developer adds it to `BexioAuthorization::SCOPES`, then connect again.
 
 The same check by shell, in the app directory: `/usr/local/php85/bin/php bin/console app:billing:check`.
 
@@ -2332,10 +2347,12 @@ The same check by shell, in the app directory: `/usr/local/php85/bin/php bin/con
 
 | On the page | By shell | What to do |
 |---|---|---|
-| «Bexio ist noch nicht eingerichtet. …» | `Billing is not configured, set …` | Save the token, then check again |
+| «Bexio ist noch nicht eingerichtet. …» | `Billing is not configured, set …` | Connect the site or save a token, then check again |
 | «Wähle noch aus und speichere: …» | `Set these to an id from their list: …` | Choose the values it names on the page and save |
-| «Bexio nimmt den Token nicht an. …» | `The billing system refused the token: …` | Make a new token and save it |
-| «Dem Token fehlt ein Recht. …» | `The token of the billing system lacks a right …` | Give the token's owner the right in Bexio |
+| «Bexio nimmt den Token nicht an. …» | `The billing system refused the token: …` | Click «Neu verbinden». Without a connection: make a new token and save it |
+| «Die Verbindung mit Bexio ist beendet. …» | `The connection to the billing system has ended. …` | Click «Neu verbinden» |
+| «Bexio nimmt Client-ID oder Client-Secret nicht an. …» | `The billing system refused the client id or the client secret.` | Compare both with the app on `developer.bexio.com` and save |
+| «Dem Token fehlt ein Recht. …» | `The token of the billing system lacks a right …` | Give the person who connected, or made the token, the right in Bexio; see also the scopes above |
 | «Bexio antwortet gerade nicht. …» | `The billing system is not available: …` | Wait and check again. If the English text says that the *answer* is not readable or lacks something, and that stays, it is a fault in the site: pass the text on |
 | «Bexio hat die Anfrage abgelehnt. …» | `The billing system refused the request: …` or `This record is not in the billing system any more.` | Repeating does not help: it is a fault in the site, so pass the English text on |
 
@@ -2362,8 +2379,9 @@ The same check by shell, in the app directory: `/usr/local/php85/bin/php bin/con
 
 | Line | What to do |
 |---|---|
-| `The billing system refused the token: …` | Make a new token and save it. The next night catches up |
-| `Billing is not configured, set …` | There are open invoices, but token or values are missing: do **Set up** again |
+| `The billing system refused the token: …` | Click «Neu verbinden», or make a new token and save it. The next night catches up |
+| `The connection to the billing system has ended. …` | Click «Neu verbinden». The next night catches up |
+| `Billing is not configured, set …` | There are open invoices, but access or values are missing: do **Set up** again |
 | `The billing system is not available: …` | Nothing at first: the next night does it |
 | `<number>: not in the billing system any more.` | The invoice was deleted in Bexio. All others are up to date. The mail comes every night until a developer closes that invoice in the database |
 | Any other line | Look for it in the table of the check above. If it is not there, press «Alle Stände abrufen»; if that fails too, pass the line on |

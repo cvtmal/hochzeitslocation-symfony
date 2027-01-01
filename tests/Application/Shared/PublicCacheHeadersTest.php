@@ -145,6 +145,7 @@ final class PublicCacheHeadersTest extends WebTestCase
         yield 'personal offer, any other address, unknown' => ['crm_offer_fallback', 'GET', '/angebot/unbekannt/anderes', 404, self::PRIVATE, null];
         yield 'home' => ['home', 'GET', '/', 200, self::LISTING, null];
         yield 'home, HEAD' => ['home', 'HEAD', '/', 200, self::LISTING, null];
+        yield 'back from the billing system' => ['billing_connection_return', 'GET', '/bexio/verbunden?code=x&state=y', 200, self::PRIVATE, null];
         yield 'health' => ['health', 'GET', '/health', 200, self::PRIVATE, null];
         yield 'stats' => ['_stats_collect', 'POST', '/_stats', 204, self::PRIVATE, null];
         // #64: the paths before the move. The redirects are public like the slug 301, the old telefon path too.

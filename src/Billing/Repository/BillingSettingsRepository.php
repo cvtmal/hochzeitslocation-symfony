@@ -17,4 +17,18 @@ class BillingSettingsRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, BillingSettings::class);
     }
+
+    /**
+     * The one row, created on the first save.
+     */
+    public function current(): BillingSettings
+    {
+        $settings = $this->find(BillingSettings::SYSTEM);
+        if (null === $settings) {
+            $settings = new BillingSettings();
+            $this->getEntityManager()->persist($settings);
+        }
+
+        return $settings;
+    }
 }
