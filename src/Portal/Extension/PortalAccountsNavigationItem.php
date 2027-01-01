@@ -13,7 +13,7 @@ final class PortalAccountsNavigationItem implements NavigationItem
 {
     public function section(): NavigationSection
     {
-        return NavigationSection::Settings;
+        return NavigationSection::Crm;
     }
 
     public function label(): TranslatableInterface
@@ -43,11 +43,11 @@ final class PortalAccountsNavigationItem implements NavigationItem
 
     public function priority(): int
     {
-        return 250;
+        return 400;
     }
 
     public function requiredRole(): string
     {
-        return 'ROLE_ADMIN';
+        return 'ROLE_EDITOR';
     }
 }

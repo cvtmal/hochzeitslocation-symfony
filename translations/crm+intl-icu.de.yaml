@@ -268,6 +268,7 @@ deal:
         other: Anderer Grund
     board:
         open: 'Offen: CHF {sum} · {count, plural, one {# Deal} other {{n} Deals}}'
+        open_count: 'Offen: {count, plural, one {# Deal} other {{n} Deals}}'
         hint: Karten ziehen oder «Weiter →» bzw. das Menü «Verschieben nach» benutzen. Bei «Gewonnen» fragt das CRM, ob das Paket auf den Eintrag angewendet werden soll.
         to_list: Deals als Liste anzeigen
         filter: Filtern

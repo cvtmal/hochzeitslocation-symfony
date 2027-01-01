@@ -98,7 +98,7 @@ final class VenueEditorTest extends WebTestCase
         self::assertSame($this->url($venue).'/vorschau', $crawler->filter('.record-header__actions a')->eq(0)->attr('href'));
         self::assertSame('/location/schloss-seeblick', $crawler->filter('.record-header__actions a')->eq(1)->attr('href'));
         self::assertSame($this->url($venue).'/unpublizieren', $crawler->filter('form[name="unpublish"]')->attr('action'));
-        // Delete is for admins, and only for an unpublished venue.
+        // Delete is only for an unpublished venue, the audit log only for admins.
         self::assertSelectorNotExists('#venue-delete');
         self::assertSelectorNotExists('a[href^="/admin/audit-log"]');
     }

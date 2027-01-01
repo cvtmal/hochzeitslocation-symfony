@@ -24,10 +24,10 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The manager accounts in the back office (POR-3): admins only. The list's rows post field-less forms, so each
+ * The manager accounts in the back office (POR-3), for both staff roles. The list's rows post field-less forms, so each
  * action leaves an audit row through `command.bus`, and a deactivated account's sessions end on the next request.
  */
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('ROLE_EDITOR')]
 #[Route('/admin/konten', options: [LocalizedRoutes::UNLOCALIZED => true])]
 final class AccountsController extends AbstractController
 {

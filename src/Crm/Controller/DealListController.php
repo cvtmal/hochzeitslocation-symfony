@@ -28,7 +28,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * The deals (D12): the board, or with `?ansicht=liste` #24's server list. Filters are GET parameters reloading the page,
  * so a saved view is a bookmark; invalid ones give the unfiltered page at 422 with a notice. Both views share the form's
- * three statements (owners, stages, months); the list adds COUNT and the rows, the board its cards and totals.
+ * three statements (owners, stages, months); the list adds COUNT and the rows, the board its cards and totals
+ * (sums for admins only, S33).
  */
 #[IsGranted('ROLE_EDITOR')]
 final class DealListController extends AbstractController
@@ -64,12 +65,13 @@ final class DealListController extends AbstractController
 
         $filter = $filters->toBoardFilter();
         $board = $boards->board($columns, $filter);
+        $withSums = $this->isGranted('ROLE_ADMIN');
 
         return $this->render('admin/crm/deal/board.html.twig', [
             'form' => $form,
             'board' => $board,
-            'props' => $props->of($board, $filter),
-            'open_figure' => $props->openFigure($board->openSumRappen, $board->openCount),
+            'props' => $props->of($board, $filter, $withSums),
+            'open_figure' => $props->openFigure($withSums ? $board->openSumRappen : null, $board->openCount),
             'query' => self::viewQuery($filter),
         ], $response);
     }

@@ -13,11 +13,12 @@ use Doctrine\ORM\EntityManagerInterface;
 use Zenstruck\Foundry\Story;
 
 /**
- * The dev admin, with credentials that are public on purpose (`CLAUDE.md` ### Admin). Idempotent.
+ * The dev admin and the dev Mitarbeiter, with credentials that are public on purpose (`CLAUDE.md` ### Admin). Idempotent.
  */
 final class AdminStory extends Story
 {
     public const string EMAIL = 'admin@hochzeitslocation.test';
+    public const string EDITOR_EMAIL = 'mitarbeiter@hochzeitslocation.test';
     public const string PASSWORD = 'admin-dev-password';
     public const string TOTP_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
 
@@ -31,17 +32,23 @@ final class AdminStory extends Story
 
     public function build(): void
     {
-        if (null !== $this->users->findOneByEmail(self::EMAIL)) {
+        $this->staff(self::EMAIL, 'Andrea Admin', AdminRole::Admin);
+        $this->staff(self::EDITOR_EMAIL, 'Mia Mitarbeiter', AdminRole::Editor);
+    }
+
+    private function staff(string $email, string $displayName, AdminRole $role): void
+    {
+        if (null !== $this->users->findOneByEmail($email)) {
             return;
         }
 
-        $admin = AdminUserFactory::createOne([
-            'email' => self::EMAIL,
-            'displayName' => 'Andrea Admin',
+        $user = AdminUserFactory::createOne([
+            'email' => $email,
+            'displayName' => $displayName,
             'passwordHash' => $this->hasher->hash(self::PASSWORD),
-            'role' => AdminRole::Admin,
+            'role' => $role,
         ]);
-        $admin->enrolTotp($this->cipher->encrypt(self::TOTP_SECRET));
+        $user->enrolTotp($this->cipher->encrypt(self::TOTP_SECRET));
         $this->em->flush();
     }
 }

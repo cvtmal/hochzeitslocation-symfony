@@ -16,7 +16,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The props of the `deal-board` island (D12, D16), everything it shows, so the board costs no request after the page.
- * Strings with a value in them carry `%name` markers, which the island fills in.
+ * Strings with a value in them carry `%name` markers, which the island fills in. Without `$withSums` no sum over several
+ * deals is in them, because props are page source (S33).
  */
 final readonly class DealBoardProps
 {
@@ -63,20 +64,24 @@ final readonly class DealBoardProps
     /**
      * @return array<string, mixed>
      */
-    public function of(DealBoard $board, DealFilter $filter): array
+    public function of(DealBoard $board, DealFilter $filter, bool $withSums): array
     {
         return [
-            'columns' => array_map(fn (DealColumn $column): array => $this->column($column, $filter), $board->columns),
+            'columns' => array_map(fn (DealColumn $column): array => $this->column($column, $filter, $withSums), $board->columns),
             'lostReasons' => array_map(fn (LostReason $reason): array => ['value' => $reason->value, 'label' => $reason->trans($this->translator)], LostReason::cases()),
-            'labels' => $this->labels(),
+            'labels' => $this->labels($withSums),
         ];
     }
 
     /**
-     * The figure of the head (`Pipeline.dc.html`), the page's text and the island's after a move.
+     * The figure of the head (`Pipeline.dc.html`), the page's text and the island's after a move. Without a sum it is the count alone.
      */
-    public function openFigure(int $sumRappen, int $count): string
+    public function openFigure(?int $sumRappen, int $count): string
     {
+        if (null === $sumRappen) {
+            return $this->translator->trans('deal.board.open_count', ['count' => $count, 'n' => $this->swiss->number($count)], 'crm');
+        }
+
         return $this->translator->trans('deal.board.open', [
             'sum' => Chf::format($sumRappen),
             'count' => $count,
@@ -87,7 +92,7 @@ final readonly class DealBoardProps
     /**
      * @return array<string, mixed>
      */
-    private function column(DealColumn $column, DealFilter $filter): array
+    private function column(DealColumn $column, DealFilter $filter, bool $withSums): array
     {
         $code = $column->stage->code;
 
@@ -97,7 +102,7 @@ final readonly class DealBoardProps
             'isWon' => $column->stage->isWon,
             'isLost' => $column->stage->isLost,
             'count' => $column->count,
-            'sumRappen' => $column->sumRappen,
+            'sumRappen' => $withSums ? $column->sumRappen : null,
             'moreHref' => $this->urls->generate('admin_crm_deals', array_filter(
                 ['ansicht' => 'liste', 'stage' => $code, 'owner' => $filter->owner, 'abschluss' => $filter->month],
                 static fn (?string $value): bool => null !== $value,
@@ -130,9 +135,9 @@ final readonly class DealBoardProps
     /**
      * @return array<string, string>
      */
-    private function labels(): array
+    private function labels(bool $withSums): array
     {
-        $labels = ['openOne' => $this->openLabel(1), 'openOther' => $this->openLabel(2)];
+        $labels = ['openOne' => $this->openLabel(1, $withSums), 'openOther' => $this->openLabel(2, $withSums)];
         foreach (self::LABELS as $prop => [$key, $markers]) {
             $labels[$prop] = $this->translator->trans($key, $markers, 'crm');
         }
@@ -140,8 +145,8 @@ final readonly class DealBoardProps
         return $labels;
     }
 
-    private function openLabel(int $count): string
+    private function openLabel(int $count, bool $withSums): string
     {
-        return $this->translator->trans('deal.board.open', ['sum' => '%sum', 'count' => $count, 'n' => '%n'], 'crm');
+        return $this->translator->trans($withSums ? 'deal.board.open' : 'deal.board.open_count', ['sum' => '%sum', 'count' => $count, 'n' => '%n'], 'crm');
     }
 }

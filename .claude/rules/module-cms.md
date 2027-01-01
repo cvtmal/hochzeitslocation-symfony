@@ -28,7 +28,7 @@ Back-office screens for venues, photos, rooms, documents, text blocks, landing p
 
 #### Routes and access
 
-- Every screen is `ROLE_EDITOR` and `LocalizedRoutes::UNLOCALIZED`; deleting a venue is `ROLE_ADMIN` and only while unpublished. Every staff role has `ROLE_EDITOR`, so tests check the anonymous redirect, not a 403.
+- Every screen is `ROLE_EDITOR` and `LocalizedRoutes::UNLOCALIZED`; a venue is deleted only while unpublished. Every staff role has `ROLE_EDITOR`, so tests check the anonymous redirect, not a 403.
 - `{number}` uses `VenueNumber::REQUIREMENT`, never `\d+` (INTEGER range). `{id}` is `Requirement::UUID`, so `…/neu` never collides. A move is two routes (up, down), never `{direction}`.
 - Venue route names start with `admin_locations`: the sidebar marks its item by route prefix.
 - HTML POSTs without a Symfony form check their CSRF token in the controller and flash `flash.action_failed`. Never use `#[IsCsrfTokenValid]` on an HTML route: it sends a logged-in editor to the login page. JSON endpoints use it with the `X-CSRF-Token` header.

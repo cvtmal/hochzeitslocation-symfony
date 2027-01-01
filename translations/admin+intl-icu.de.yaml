@@ -18,7 +18,7 @@ nav:
         settings: Einstellungen
 role:
     admin: Admin
-    editor: Redaktion
+    editor: Mitarbeiter
 login:
     title: Anmelden
     tagline: Locations pflegen, Kunden betreuen.

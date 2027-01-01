@@ -18,12 +18,13 @@ use App\Tests\Support\Admin\AdminSession;
 use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * A deal's record page (D27, N3, N8): its fields, cards, forms and the delete, which is an admin's.
+ * A deal's record page (D27, N3, N8): its fields, cards, forms and the delete.
  */
 final class DealRecordTest extends WebTestCase
 {
@@ -129,29 +130,11 @@ final class DealRecordTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#kontakte .btn'));
     }
 
-    public function test_an_editor_sees_no_delete(): void
+    #[TestWith([AdminRole::Admin])]
+    #[TestWith([AdminRole::Editor])]
+    public function test_staff_delete_the_deal(AdminRole $role): void
     {
-        $this->logInAs(AdminRole::Editor);
-
-        $crawler = $this->client->request('GET', $this->url(DealFactory::createOne()));
-
-        self::assertCount(0, $crawler->filter('[commandfor="deal-delete"]'));
-        self::assertCount(0, $crawler->filter('dialog#deal-delete'));
-    }
-
-    public function test_an_editor_may_not_delete(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-        $deal = DealFactory::createOne();
-
-        $this->client->request('POST', $this->url($deal).'/loeschen');
-
-        self::assertResponseStatusCodeSame(403);
-    }
-
-    public function test_an_admin_deletes_the_deal(): void
-    {
-        $this->logInAs(AdminRole::Admin);
+        $this->logInAs($role);
         $deal = DealFactory::createOne(['name' => 'Premium 2027']);
         $id = $deal->id();
         TaskFactory::createOne(['deal' => $deal]);

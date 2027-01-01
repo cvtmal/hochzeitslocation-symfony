@@ -8,7 +8,7 @@ use App\Shared\Messenger\AuditableCommand;
 use App\Shared\Messenger\AuditSubject;
 
 /**
- * Deletes a company (CRM-1, `admin` only, decided by the controller). Its contacts stay without a
+ * Deletes a company (CRM-1). Its contacts stay without a
  * company, its Eintrag is freed, its tasks and timeline links go, and entries left on no timeline are
  * deleted (D16).
  */

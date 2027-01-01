@@ -11,6 +11,7 @@ use App\Portal\Entity\PortalUser;
 use App\Portal\ReadModel\PortalAccountListQuery;
 use App\Tests\Support\Admin\AdminSession;
 use App\Tests\Support\Portal\PortalSession;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,12 +30,14 @@ final class PortalAccountsTest extends WebTestCase
 
     private const string UNKNOWN_ID = '0199f0d0-0000-7000-8000-000000000001';
 
-    public function test_the_list_shows_the_newest_account_first_with_its_state(): void
+    #[TestWith([AdminRole::Admin])]
+    #[TestWith([AdminRole::Editor])]
+    public function test_the_list_shows_the_newest_account_first_with_its_state(AdminRole $role): void
     {
         $this->account('Nora', 'Keller', 'nora@example.test', '2026-10-03 10:00:00+02', ['phone' => '+41 44 123 45 67']);
         $this->account('Beat', 'Meier', 'beat@example.test', '2026-10-02 10:00:00+02', ['email_verified_at' => null]);
         $this->account('Sara', 'Frei', 'sara@example.test', '2026-10-01 10:00:00+02', ['is_active' => 'false']);
-        $this->logInAs();
+        $this->logInAs($role);
 
         $crawler = $this->client->request('GET', '/admin/konten');
 
@@ -87,26 +90,15 @@ final class PortalAccountsTest extends WebTestCase
         self::assertSame(1, $crawler->filter('.form-error')->count());
     }
 
-    public function test_an_editor_is_refused(): void
-    {
-        $manager = $this->createManager();
-        $this->logInAs(AdminRole::Editor);
-
-        $this->client->request('GET', '/admin/konten');
-        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
-
-        $this->post('/admin/konten/'.$manager->id().'/deaktivieren', 'deactivate');
-        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
-        self::assertTrue($this->isActive($manager));
-    }
-
-    public function test_deactivating_is_audited_and_ends_the_running_session(): void
+    #[TestWith([AdminRole::Admin])]
+    #[TestWith([AdminRole::Editor])]
+    public function test_deactivating_is_audited_and_ends_the_running_session(AdminRole $role): void
     {
         $manager = $this->logInAsManager();
         $this->client->request('GET', '/konto/profil');
         self::assertResponseIsSuccessful();
 
-        $staff = $this->logInAs();
+        $staff = $this->logInAs($role);
         $this->client->request('GET', '/admin/konten', ['q' => $manager->email()]);
         $this->client->submitForm('Deaktivieren');
 
@@ -130,14 +122,16 @@ final class PortalAccountsTest extends WebTestCase
         self::assertResponseRedirects('/konto/anmelden');
     }
 
-    public function test_reactivating_lets_the_manager_log_in_again(): void
+    #[TestWith([AdminRole::Admin])]
+    #[TestWith([AdminRole::Editor])]
+    public function test_reactivating_lets_the_manager_log_in_again(AdminRole $role): void
     {
         $manager = $this->createManager(active: false);
         $this->submitManagerLogin($manager->email());
         $this->client->request('GET', '/konto');
         self::assertResponseRedirects('/konto/anmelden');
 
-        $this->logInAs();
+        $this->logInAs($role);
         $this->client->request('GET', '/admin/konten', ['q' => $manager->email()]);
         $this->client->submitForm('Reaktivieren');
         self::assertResponseRedirects('/admin/konten');

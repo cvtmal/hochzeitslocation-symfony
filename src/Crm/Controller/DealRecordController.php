@@ -68,12 +68,11 @@ final class DealRecordController extends AbstractController
                 'action' => $this->generateUrl('admin_crm_deals_stage', ['id' => $id]),
                 'stages' => $stages->codes(),
             ])->createView(),
-            'delete_form' => $this->isGranted('ROLE_ADMIN') ? $this->deleteForm($id)->createView() : null,
+            'delete_form' => $this->deleteForm($id)->createView(),
             'package_offer' => $offers->forDeal($id),
         ]);
     }
 
-    #[IsGranted('ROLE_ADMIN')]
     #[Route('/loeschen', name: 'admin_crm_deals_delete', methods: ['POST'])]
     public function delete(string $id, Request $request): Response
     {

@@ -46,7 +46,7 @@ final class CompaniesNavigationItem implements NavigationItem
     }
 
     /**
-     * Locations in the CRM section, first (D20): above #28's Deals (300), #29's Anfragen (200) and #27b's Aufgaben (100), with Kontakte (400) between.
+     * Locations in the CRM section, first (D20): above #28's Deals (300), #29's Anfragen (200) and #27b's Aufgaben (100), with Portal's Konten (400) between.
      */
     public function priority(): int
     {

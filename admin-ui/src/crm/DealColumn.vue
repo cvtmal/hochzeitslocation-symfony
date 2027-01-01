@@ -47,7 +47,10 @@ function onDrop() {
       <h2>{{ column.label }}</h2>
       <UiPill :label="groupDigits(column.count)" />
     </div>
-    <span class="deal-column__sum">{{ labels.sum.replace('%sum', formatChf(column.sumRappen)) }}</span>
+    <span
+      v-if="column.sumRappen !== null"
+      class="deal-column__sum"
+    >{{ labels.sum.replace('%sum', formatChf(column.sumRappen)) }}</span>
     <DealCard
       v-for="card in column.cards"
       :key="card.id"
