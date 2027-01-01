@@ -119,7 +119,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 110 | `bexio-invoicing` | W6 | R-109 | — | — | G22 | Research | L | ✅ Done |
 | 111 | `mitarbeiter-role` | W6 | R-110 | — | — | — | Research | M | ✅ Done |
 | 112 | `bexio-settings` | W7 | R-111 | 110, 111 | creates `billing_settings` | — | Research | M | ✅ Done |
-| 113 | `invoices` | W8 | R-112 | 110, 111, 112 | creates `billing_invoices`, `billing_invoice_lines`, `billing_customers` | — | Research | L | In progress |
+| 113 | `invoices` | W8 | R-112 | 110, 111, 112 | creates `billing_invoices`, `billing_invoice_lines`, `billing_customers` | — | Research | L | ✅ Done |
 | 114 | `finance-overview` | W9 | R-113 | 113 | — | — | Research | M | In progress |
 
 R-108 (answering the issues) belongs to every cycle and to the CTO: S26.
