@@ -38,10 +38,10 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #115 `deal-phases` | research | `c115-research` | A | 2027-01-01 12:38 | critical path |
-| #116 `deal-page-phases` | research | `c116-research` | B | 2027-01-01 12:40 | |
-| #117 `deal-start` | research | `c117-research` | C | 2027-01-01 12:40 | |
-| #118 `admin-notifications` | research | `c118-research` | D | 2027-01-01 12:40 | |
+| #115 `deal-phases` | implement | `c115-impl` | A | 2027-01-01 12:48 | critical path |
+| #116 `deal-page-phases` | review | `c116-review` | B | 2027-01-01 12:58 | `lost_reason` left to #115 (D-077) |
+| #117 `deal-start` | implement | `c117-impl` | C | 2027-01-01 12:48 | owns `open` of `_modal` (S36) |
+| #118 `admin-notifications` | implement | `c118-impl` | D | 2027-01-01 12:47 | |
 
 ## Next actions
 
