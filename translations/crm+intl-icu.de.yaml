@@ -256,6 +256,20 @@ deal:
         no_need: Kein Bedarf
         no_response: Keine Rückmeldung
         other: Anderer Grund
+    widget:
+        shown: '{shown} von {total}'
+        tasks:
+            title: Heute an deinen Deals
+            empty: Heute ist an deinen Deals nichts fällig. Gut so.
+        without_step:
+            title: Deals ohne nächsten Schritt
+            empty: Kein Deal wartet auf einen nächsten Schritt.
+        mine:
+            title: Meine Deals
+            won: 'Diesen Monat gewonnen: {count}'
+            longest: Am längsten in ihrer Phase
+            days: '{days, plural, =0 {seit heute} one {seit # Tag} other {seit # Tagen}}'
+            empty: Du hast gerade keine offenen Deals. Zeit für den nächsten.
     board:
         open: 'Offen: CHF {sum} · {count, plural, one {# Deal} other {{n} Deals}}'
         open_count: 'Offen: {count, plural, one {# Deal} other {{n} Deals}}'
