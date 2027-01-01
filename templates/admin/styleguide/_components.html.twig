@@ -270,6 +270,23 @@
     </div>
 </section>
 
+{{ sg.section_open('notifications', 'notifications') }}
+    <div class="card__body">
+        <button class="btn btn--ghost btn--icon notifications__trigger" type="button" popovertarget="sg-notifications">
+            {{ admin_icon('bell') }}
+            <span class="visually-hidden">{{ 'shell.notifications.label'|trans({}, 'admin') }}</span>
+            <span class="notifications__badge">2 <span class="visually-hidden">{{ 'shell.notifications.unread'|trans({}, 'admin') }}</span></span>
+        </button>
+        <div class="dropdown notifications__panel" id="sg-notifications" popover>
+            <ul class="dropdown__list">
+                <li><a class="dropdown__item notifications__item" href="{{ path('admin_styleguide') }}">{{ 'ui.styleguide.sample.notification_one'|trans({}, 'admin') }}</a></li>
+                <li><a class="dropdown__item notifications__item" href="{{ path('admin_styleguide') }}">{{ 'ui.styleguide.sample.notification_two'|trans({}, 'admin') }}</a></li>
+            </ul>
+            <button class="dropdown__item" type="button">{{ 'shell.notifications.read_all'|trans({}, 'admin') }}</button>
+        </div>
+    </div>
+</section>
+
 {{ sg.section_open('toast', 'toast') }}
     <div class="card__body styleguide__row">
         <div class="toast toast--success">

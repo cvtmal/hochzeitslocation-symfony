@@ -5,4 +5,5 @@
     {% if actions|trim is not empty %}
         <div class="topbar__actions">{{ actions }}</div>
     {% endif %}
+    {{ bell|default('') }}
 </header>
