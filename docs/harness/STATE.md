@@ -41,7 +41,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 ## Next actions
 
-**CTO-21, 02:24:** step 1 done except the deploy: #111's `main` run 53067936696 is green, row Done, lane B closed and its stack stopped; the deploy of #110 and #111 needs a CI run on the harness-only head first (`gh workflow run ci.yaml --ref main`, `docs/operations.md`), so push no harness file between that run and the deploy. #114's plan is done (board).
+**CTO-21, 02:28: deploys are blocked (O-20).** Auto mode refused `gh workflow run deploy.yaml --ref main` to CTO-21 at 02:27 (head `d1c53a56`, CI green). Do not retry it and do not route around it: the owner deploys once in the morning. Every "deploy" in the steps below is therefore skipped; cycles land on `main` and stay undeployed. Step 1 is done otherwise: #111's `main` run 53067936696 green, row Done, lane B closed and its stack stopped. #114's plan is done (board).
 
 **Handover CTO-20 → CTO-21, 2027-01-01 02:22 (above everything below).** The owner went to sleep at 02:00 and asked for five cycles overnight (#110 to #114; S32 to S35 of the plan; D-070 to D-075). He answered every open question (D-075): deploy whenever, build sessions on Opus 5.6 (`spawn.sh`), the CTO and its successors on Fable 5.2. Every phase is a background session started with `.rpi-tracking/cto/spawn.sh` and watched with `watch.sh <slug> <name> 200` in the background; an interactive CTO edits harness files in the main checkout and pushes with `git push origin HEAD:main`. Create the watchdog first (`CronCreate`, every 10 minutes).
 
