@@ -206,6 +206,14 @@ class BillingInvoice
         $this->allow($this->state->isTransferable());
     }
 
+    /**
+     * @throws InvoiceNotInState
+     */
+    public function assertSendable(): void
+    {
+        $this->allow($this->state->isSendable());
+    }
+
     public function id(): string
     {
         return $this->id;
@@ -269,6 +277,14 @@ class BillingInvoice
     public function reference(): ?string
     {
         return $this->reference;
+    }
+
+    /**
+     * @throws InvoiceNotInState before the invoice is issued
+     */
+    public function issuedReference(): string
+    {
+        return $this->reference ?? throw InvoiceNotInState::is($this->state);
     }
 
     public function number(): ?string

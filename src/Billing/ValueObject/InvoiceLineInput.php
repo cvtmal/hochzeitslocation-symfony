@@ -9,6 +9,8 @@ namespace App\Billing\ValueObject;
  */
 final readonly class InvoiceLineInput
 {
+    public const int MAX_PER_INVOICE = 20;
+
     /**
      * @param int $unitPriceRappen without VAT
      * @param int $vatBasisPoints  810 is 8.1 %
