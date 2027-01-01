@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Crm\Repository;
 
 use App\Crm\Entity\Task;
+use App\Crm\ValueObject\TaskKind;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
@@ -34,5 +35,13 @@ class TaskRepository extends ServiceEntityRepository
     public function renewalOf(string $dealId): ?Task
     {
         return $this->findOneBy(['deal' => $dealId, 'isRenewal' => true]);
+    }
+
+    /**
+     * The one invoice task of a deal, done or not (`uk_crm_tasks_invoice`).
+     */
+    public function invoiceOf(string $dealId): ?Task
+    {
+        return $this->findOneBy(['deal' => $dealId, 'kind' => TaskKind::Invoice]);
     }
 }

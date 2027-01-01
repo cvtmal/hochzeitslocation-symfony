@@ -18,7 +18,7 @@ final class NoTaskAssignee extends DomainException
 
     public static function forDeal(string $dealId): self
     {
-        return new self(\sprintf('Nobody active can take the renewal task of deal "%s".', $dealId));
+        return new self(\sprintf('Nobody active can take the task of deal "%s".', $dealId));
     }
 
     public static function forCompany(string $companyId): self

@@ -331,10 +331,11 @@ final class CrmContactsSwitchMigrationTest extends KernelTestCase
         }
 
         // The constraint names of the three original migrations (Version20261031102722, Version20261031232837,
-        // Version20261101115604); contype 'n' are Postgres 18's NOT NULL entries.
+        // Version20261101115604), and chk_crm_tasks_kind of #120, whose down() does not run here; contype 'n' are
+        // Postgres 18's NOT NULL entries.
         $expected = [
             'crm_contacts' => ['chk_crm_contacts_email_lower', 'chk_crm_contacts_kind', 'chk_crm_contacts_last_name', 'fk_crm_contacts_company_id', 'fk_crm_contacts_owner_id', 'pk_crm_contacts', 'uk_crm_contacts_email'],
-            'crm_tasks' => ['chk_crm_tasks_one_object', 'chk_crm_tasks_renewal', 'chk_crm_tasks_title', 'fk_crm_tasks_assignee_id', 'fk_crm_tasks_company_id', 'fk_crm_tasks_contact_id', 'fk_crm_tasks_created_by_id', 'fk_crm_tasks_deal_id', 'pk_crm_tasks'],
+            'crm_tasks' => ['chk_crm_tasks_kind', 'chk_crm_tasks_one_object', 'chk_crm_tasks_renewal', 'chk_crm_tasks_title', 'fk_crm_tasks_assignee_id', 'fk_crm_tasks_company_id', 'fk_crm_tasks_contact_id', 'fk_crm_tasks_created_by_id', 'fk_crm_tasks_deal_id', 'pk_crm_tasks'],
             'crm_inquiry_links' => ['chk_crm_inquiry_links_status', 'fk_crm_inquiry_links_activity_id', 'fk_crm_inquiry_links_contact_id', 'fk_crm_inquiry_links_inquiry_id', 'pk_crm_inquiry_links'],
             'crm_activity_contacts' => ['fk_crm_activity_contacts_activity_id', 'fk_crm_activity_contacts_contact_id', 'pk_crm_activity_contacts'],
             'crm_deal_contacts' => ['fk_crm_deal_contacts_contact_id', 'fk_crm_deal_contacts_deal_id', 'pk_crm_deal_contacts'],
