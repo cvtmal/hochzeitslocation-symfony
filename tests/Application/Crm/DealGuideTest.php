@@ -46,7 +46,7 @@ final class DealGuideTest extends WebTestCase
      * @param list<string> $sections
      */
     #[TestWith([self::GERMAN, 'de', 'Anleitung für den Verkauf', ['Dein Teil', 'Nach dem Ja', 'Ein Jahr später', 'Dein Tag'], self::HUNGARIAN, 'hu', 'Magyar'])]
-    #[TestWith([self::HUNGARIAN, 'hu', 'Útmutató az értékesítéshez', ['A te részed', 'Az igen után', 'Egy évvel később', 'A napod'], self::GERMAN, 'de', 'Deutsch'])]
+    #[TestWith([self::HUNGARIAN, 'hu', 'Útmutató az értékesítéshez', ['A te feladatod', 'Az igen után', 'Egy évvel később', 'A napod'], self::GERMAN, 'de', 'Deutsch'])]
     public function test_an_editor_reads_the_guide_and_changes_its_language(string $url, string $language, string $title, array $sections, string $otherUrl, string $otherLanguage, string $otherLabel): void
     {
         $this->logInAs(AdminRole::Editor);

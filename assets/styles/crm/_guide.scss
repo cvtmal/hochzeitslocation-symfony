@@ -5,6 +5,11 @@
     gap: var(--a-space-5);
     max-width: 48rem;
 
+    // The site's Figtree has the Latin subset only: ő and ű would fall back to another font in the middle of a word.
+    &:lang(hu) {
+        font-family: system-ui, sans-serif;
+    }
+
     .card__body > * + *,
     li + li,
     li > ul {
