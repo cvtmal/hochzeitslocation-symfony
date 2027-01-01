@@ -15,6 +15,7 @@ final readonly class EmailTemplateRow
         public string $subject,
         public string $bodyMarkdown,
         public \DateTimeImmutable $updatedAt,
+        public ?string $code = null,
     ) {
     }
 }

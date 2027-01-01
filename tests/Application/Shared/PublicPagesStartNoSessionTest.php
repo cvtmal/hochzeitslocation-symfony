@@ -47,7 +47,7 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
     private const COOKIE_ROUTES = ['merkliste', 'merkliste_toggle', 'merkliste_sync'];
 
     /** The routes outside the shared cache. Every other 2xx/3xx GET is `public` with an `s-maxage`. */
-    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'inquiry_batch_submit', 'portal_offer_request', 'portal_backlink_submit', 'health', '_stats_collect', 'invitation', 'invitation_step', 'invitation_file', 'invitation_video', 'invitation_video_piece', 'invitation_thanks', 'invitation_fallback'];
+    private const PRIVATE_ROUTES = [...self::COOKIE_ROUTES, 'venue_phone', 'inquiry_submit', 'legacy_inquiry_submit', 'inquiry_batch_submit', 'portal_offer_request', 'portal_backlink_submit', 'health', '_stats_collect', 'invitation', 'invitation_step', 'invitation_file', 'invitation_video', 'invitation_video_piece', 'invitation_thanks', 'invitation_fallback', 'crm_offer', 'crm_offer_fallback'];
 
     public function test_no_public_page_starts_a_session_or_sets_a_cookie(): void
     {
@@ -77,6 +77,8 @@ final class PublicPagesStartNoSessionTest extends WebTestCase
             'invitation_video_piece' => [['token' => $data['invitation'], 'file' => $data['video']]],
             'invitation_thanks' => [['token' => $data['invitation']]],
             'invitation_fallback' => [['token' => $data['invitation'], 'rest' => 'x']],
+            'crm_offer' => [['token' => $data['offer']]],
+            'crm_offer_fallback' => [['token' => $data['offer'], 'rest' => 'x']],
             // #66: v1's landing paths: a canton, a kind without a page, a town of the dataset.
             'legacy_listing_landing' => [['slug' => 'zuerich'], ['slug' => 'besondere']],
             'legacy_listing_town' => [['canton' => 'zuerich', 'town' => 'zuerich']],

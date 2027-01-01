@@ -428,9 +428,9 @@ final class DealRecordTest extends WebTestCase
         TaskFactory::createOne(['deal' => $deal]);
 
         // The deal with its company, venue and contacts, the owners with the sidebar's badge, the stages, the timeline's
-        // activities, the Aufgaben card, the package offer, the access-request badge, the invoices panel (admins only); with
-        // the user's refresh 9 in production (N14's ceiling 9).
-        self::assertSame(8, $this->queriesOf($this->url($deal)));
+        // activities, the Aufgaben card, the package offer, the access-request badge, the invoices panel (admins only), the
+        // offer panel's two (#119); with the user's refresh 11 in production, past N14's ceiling of 9 on purpose.
+        self::assertSame(10, $this->queriesOf($this->url($deal)));
     }
 
     private function url(Deal $deal): string

@@ -63,4 +63,13 @@ final class EmailTemplateQueryTest extends KernelTestCase
     {
         return new EmailTemplateQuery($this->connection);
     }
+
+    public function test_the_composer_is_not_offered_the_template_of_the_offer(): void
+    {
+        $template = $this->template('Erstkontakt');
+
+        self::assertContains('offer', array_column($this->query()->all(), 'code'));
+        self::assertContains($template->id(), array_column($this->query()->options(), 'id'));
+        self::assertNotContains('Angebot mit Link', array_column($this->query()->options(), 'name'));
+    }
 }

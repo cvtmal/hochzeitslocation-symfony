@@ -26,9 +26,10 @@ final class EmailTemplatesScreenTest extends WebTestCase
 
     private const string LIST = '/admin/crm/vorlagen';
 
-    public function test_the_list_starts_empty(): void
+    public function test_the_list_without_a_template_is_empty(): void
     {
         $this->logInAs();
+        $this->connection->executeStatement('DELETE FROM crm_email_templates');
 
         $crawler = $this->client->request('GET', self::LIST);
 
@@ -41,6 +42,7 @@ final class EmailTemplatesScreenTest extends WebTestCase
     public function test_the_list_shows_each_template_with_a_link_to_it(): void
     {
         $this->logInAs();
+        $this->connection->executeStatement('DELETE FROM crm_email_templates');
         $id = $this->template('Erstkontakt', 'Ihre Location');
 
         $crawler = $this->client->request('GET', self::LIST);
@@ -66,7 +68,7 @@ final class EmailTemplatesScreenTest extends WebTestCase
         self::assertResponseRedirects(self::LIST, 303);
         $crawler = $this->client->followRedirect();
         self::assertSame('Vorlage gespeichert.', trim($crawler->filter('.toast')->text()));
-        self::assertSame(['Erstkontakt', 'Ihre Location', "Hallo {contact.first_name}\n\nGruss"], array_values((array) $this->connection->fetchAssociative('SELECT name, subject, body_markdown FROM crm_email_templates')));
+        self::assertSame(['Erstkontakt', 'Ihre Location', "Hallo {contact.first_name}\n\nGruss"], array_values((array) $this->connection->fetchAssociative('SELECT name, subject, body_markdown FROM crm_email_templates WHERE code IS NULL')));
         self::assertSame(1, $this->auditRows());
     }
 
@@ -101,7 +103,7 @@ final class EmailTemplatesScreenTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('#email_template_name_error', 'Es gibt bereits eine Vorlage mit diesem Namen.');
-        self::assertSame(1, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_email_templates'));
+        self::assertSame(1, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_email_templates WHERE code IS NULL'));
         self::assertSame(0, $this->auditRows());
     }
 
@@ -112,7 +114,7 @@ final class EmailTemplatesScreenTest extends WebTestCase
         $this->post(self::LIST.'/neu', ['name' => 'Erstkontakt', 'subject' => "Betreff\nBcc: jemand@example.ch", 'bodyMarkdown' => 'Hallo']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSame(0, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_email_templates'));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_email_templates WHERE code IS NULL'));
     }
 
     public function test_a_refused_form_renders_again_with_what_was_typed(): void
@@ -157,7 +159,7 @@ final class EmailTemplatesScreenTest extends WebTestCase
         self::assertResponseRedirects(self::LIST, 303);
         $crawler = $this->client->followRedirect();
         self::assertSame('Vorlage gelöscht.', trim($crawler->filter('.toast')->text()));
-        self::assertSame(0, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_email_templates'));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_email_templates WHERE code IS NULL'));
         self::assertSame(1, $this->auditRows());
     }
 
@@ -185,7 +187,7 @@ final class EmailTemplatesScreenTest extends WebTestCase
             $this->client->request($method, $url);
             self::assertResponseStatusCodeSame(403, $method.' '.$url);
         }
-        self::assertSame(1, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_email_templates'));
+        self::assertSame(1, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_email_templates WHERE code IS NULL'));
     }
 
     /**
@@ -201,7 +203,7 @@ final class EmailTemplatesScreenTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('CSRF', (string) $this->client->getResponse()->getContent());
-        self::assertSame(0, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_email_templates'));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_email_templates WHERE code IS NULL'));
     }
 
     /**
@@ -217,7 +219,7 @@ final class EmailTemplatesScreenTest extends WebTestCase
         $this->client->request('POST', self::LIST.'/'.$id.'/loeschen', ['delete_email_template' => $token], server: $server);
 
         self::assertResponseRedirects(self::LIST.'/'.$id, 303);
-        self::assertSame(1, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_email_templates'));
+        self::assertSame(1, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_email_templates WHERE code IS NULL'));
     }
 
     public function test_the_help_shows_the_merge_fields_literally(): void
@@ -230,6 +232,40 @@ final class EmailTemplatesScreenTest extends WebTestCase
         foreach (MergeFields::TOKENS as $token) {
             self::assertStringContainsString($token, $help);
         }
+    }
+
+    public function test_the_template_of_the_offer_names_its_fields_and_has_no_delete_button(): void
+    {
+        $this->logInAs();
+
+        $crawler = $this->client->request('GET', self::LIST.'/'.$this->offerTemplate());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('#email-template-delete');
+        self::assertSelectorNotExists('.page-header__actions button');
+        self::assertSelectorTextContains('.page-header__actions', 'Sie lässt sich nicht löschen.');
+        $help = $crawler->filter('#email_template_bodyMarkdown_help')->text();
+        foreach ([...MergeFields::TOKENS, ...MergeFields::OFFER_TOKENS] as $token) {
+            self::assertStringContainsString($token, $help);
+        }
+    }
+
+    public function test_the_template_of_the_offer_is_not_deleted(): void
+    {
+        $this->logInAs();
+        $id = $this->offerTemplate();
+
+        $this->client->request('POST', self::LIST.'/'.$id.'/loeschen', ['delete_email_template' => ['_token' => 'csrf-token']], server: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+
+        self::assertResponseRedirects(self::LIST.'/'.$id, 303);
+        $crawler = $this->client->followRedirect();
+        self::assertSame('Diese Vorlage lässt sich nicht löschen.', trim($crawler->filter('.toast')->text()));
+        self::assertSame(0, $this->auditRows());
+    }
+
+    private function offerTemplate(): string
+    {
+        return (string) $this->connection->fetchOne("SELECT id FROM crm_email_templates WHERE code = 'offer'");
     }
 
     private function template(string $name, string $subject = 'Betreff', string $body = 'Text'): string

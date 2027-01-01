@@ -699,10 +699,12 @@ email_template:
         subject: Betreff
         body: Nachricht
         fields_help: 'Platzhalter: {fields}. Sie werden beim Auswählen der Vorlage ausgefüllt.'
+        fields_help_offer: 'Platzhalter: {fields}. Sie werden im Formular «Angebot senden» ausgefüllt, der Link erst beim Senden.'
         save: Speichern
         cancel: Abbrechen
     delete:
         action: Löschen
+        protected: «Angebot senden» braucht diese Vorlage. Sie lässt sich nicht löschen.
         title: Vorlage löschen
         text: '«{name}» wird endgültig gelöscht. Bereits gesendete E-Mails bleiben im Verlauf bestehen.'
         confirm: Löschen
@@ -711,6 +713,64 @@ email_template:
     flash:
         saved: Vorlage gespeichert.
         deleted: Vorlage gelöscht.
+        protected: Diese Vorlage lässt sich nicht löschen.
+offer:
+    term: 12 Monate ab der Aktivierung. Danach verlängert sich das Paket jeweils um weitere 12 Monate, kündbar bis 30 Tage vor Ablauf.
+    panel:
+        title: Angebot
+        send: Angebot senden
+        send_again: Erneut senden
+        empty: Noch kein Angebot gesendet.
+        gaps: 'Für ein Angebot fehlt noch: {gaps}.'
+        lost: Der Deal ist verloren. Es kann kein Angebot gesendet werden.
+        sent: 'Gesendet am {date} von {name}'
+        valid_until: 'Link gültig bis {date}'
+    gap:
+        package: Paket
+        price: Preis
+        contact: Kontakt mit E-Mail-Adresse
+    state:
+        confirmed: bestätigt
+        replaced: ersetzt
+        expired: abgelaufen
+        open: offen
+    flash:
+        sent: Das Angebot ist gesendet.
+        stale: Paket oder Preis haben sich inzwischen geändert. Das Angebot wurde nicht gesendet, die Seite zeigt jetzt den neuen Stand.
+        lost: Der Deal ist verloren. Das Angebot wurde nicht gesendet.
+        incomplete: Für das Angebot fehlen Angaben. Es wurde nicht gesendet.
+        contact_gone: Der Empfänger ist nicht mehr verfügbar. Das Angebot wurde nicht gesendet.
+    error:
+        link_missing: "Im Text fehlt der Platzhalter für den Link: '{offer.link}'."
+        not_sent: Die E-Mail konnte nicht gesendet werden. Bitte noch einmal versuchen.
+    public:
+        title: Dein Angebot
+        package: Paket
+        price: Preis
+        price_net: '{price} zzgl. MwSt.'
+        term: Laufzeit
+        valid_until: 'Dieses Angebot ist gültig bis {date}.'
+        accept: Passt alles? Antworte einfach auf unsere E-Mail, dann ist das Angebot angenommen.
+    unavailable:
+        title: Dieser Link ist nicht mehr gültig
+        text: 'Das Angebot ist abgelaufen oder wurde ersetzt. Schreib uns an {email}, dann schicken wir dir ein neues.'
+    form:
+        title: Angebot senden
+        close: Schliessen
+        cancel: Abbrechen
+        submit: Angebot senden
+        contact: Empfänger
+        contact_choose: Bitte wählen
+        subject: Betreff
+        body: Nachricht
+        fields_help: 'Beim Senden ausgefüllt: {fields}.'
+    field:
+        invoice_company: Firma
+        invoice_street: Strasse und Nummer
+        invoice_postcode: PLZ
+        invoice_town: Ort
+        invoice_email: E-Mail für die Rechnung
+        remark: Bemerkung
 lookup:
     venue_number: 'Nr. {number}'
     venue_company: 'bei {company}'

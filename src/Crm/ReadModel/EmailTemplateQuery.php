@@ -12,7 +12,7 @@ use Symfony\Component\Uid\Uuid;
  */
 final class EmailTemplateQuery
 {
-    private const string COLUMNS = 'id, name, subject, body_markdown, updated_at';
+    private const string COLUMNS = 'id, name, subject, body_markdown, updated_at, code';
 
     public function __construct(
         private readonly Connection $connection,
@@ -43,11 +43,13 @@ final class EmailTemplateQuery
     }
 
     /**
+     * For the composer, so without the templates a flow uses: their own fields would stay unfilled there.
+     *
      * @return list<array{id: string, name: string}>
      */
     public function options(): array
     {
-        $rows = $this->connection->fetchAllAssociative('SELECT id, name FROM crm_email_templates ORDER BY lower(name), id');
+        $rows = $this->connection->fetchAllAssociative('SELECT id, name FROM crm_email_templates WHERE code IS NULL ORDER BY lower(name), id');
 
         return array_map(static fn (array $row): array => ['id' => (string) $row['id'], 'name' => (string) $row['name']], $rows);
     }
@@ -63,6 +65,7 @@ final class EmailTemplateQuery
             (string) $row['subject'],
             (string) $row['body_markdown'],
             new \DateTimeImmutable((string) $row['updated_at']),
+            null === $row['code'] ? null : (string) $row['code'],
         );
     }
 }

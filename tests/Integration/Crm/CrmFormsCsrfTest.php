@@ -7,6 +7,7 @@ namespace App\Tests\Integration\Crm;
 use App\Admin\Form\ConfirmActionType;
 use App\Crm\Form\CompanyType;
 use App\Crm\Form\ContactType;
+use App\Crm\Form\DealOfferType;
 use App\Crm\Form\DealWinType;
 use App\Crm\Form\EmailTemplateType;
 use App\Crm\Form\LinkVenueType;
@@ -37,6 +38,7 @@ final class CrmFormsCsrfTest extends KernelTestCase
         yield 'task' => [TaskType::class, ['owners' => []]];
         yield 'win a deal' => [DealWinType::class, []];
         yield 'email template' => [EmailTemplateType::class, []];
+        yield 'deal offer' => [DealOfferType::class, ['contacts' => [], 'filled_at_sending' => []]];
         yield 'confirmation' => [ConfirmActionType::class, []];
     }
 
