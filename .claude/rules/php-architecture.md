@@ -13,7 +13,7 @@ paths:
 
 ## Modules and layers
 
-Code lives in `src/<Module>/<Layer>/`. Modules: `Geo`, `Media`, `Venues`, `Search`, `Favorites`, `Inquiries`, `Seo`, `Stats`, the back office's `Admin`, `Cms`, `Crm`, the location managers' `Portal`, `Contributions`, and `Shared` for cross-cutting building blocks.
+Code lives in `src/<Module>/<Layer>/`. Modules: `Geo`, `Media`, `Venues`, `Search`, `Favorites`, `Inquiries`, `Seo`, `Stats`, the back office's `Admin`, `Cms`, `Crm`, the location managers' `Portal`, `Contributions`, `Billing`, and `Shared` for cross-cutting building blocks.
 
 | Layer | Holds |
 |---|---|
@@ -34,6 +34,8 @@ Code lives in `src/<Module>/<Layer>/`. Modules: `Geo`, `Media`, `Venues`, `Searc
 | `Extension` | Back-office extension points and their implementations |
 | `Security` | Security user, provider, checkers, authenticators |
 | `Messenger` | Bus middleware and message contracts |
+| `Port` | Interface to an external system |
+| `Adapter` | Implementations of a port, one folder per system |
 
 Do not invent new layer names without updating `tests/Architecture/` — the rules match these folder names.
 
@@ -57,6 +59,8 @@ Do not invent new layer names without updating `tests/Architecture/` — the rul
 | Extension | yes (interfaces and enums excepted) | — | |
 | Security | yes | — | |
 | Messenger | yes (interfaces excepted) | — | |
+| Port | — | — | interface |
+| Adapter | yes | — | |
 
 Anything else (services, value objects, form types) is `final` by default.
 
@@ -93,6 +97,7 @@ Anything else (services, value objects, form types) is `final` by default.
 | Crm | Admin, Venues, Geo, Inquiries, Portal, Shared |
 | Portal | Admin, Cms, Venues, Geo, Media, Stats, Shared |
 | Contributions | Admin, Cms, Venues, Media, Shared |
+| Billing | Shared |
 
 If a feature seems to need a forbidden direction, put an interface in the lower module (or `Shared`) and implement it in the higher one. Changing the matrix is a deliberate decision: update the table here, in `CLAUDE.md` and in the test together.
 

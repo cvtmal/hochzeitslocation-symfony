@@ -16,7 +16,7 @@ use PHPat\Selector\Selector;
  */
 abstract class ArchitectureRules
 {
-    protected const MODULES = 'Shared|Geo|Media|Venues|Search|Favorites|Inquiries|Seo|Stats|Admin|Cms|Crm|Portal|Contributions';
+    protected const MODULES = 'Shared|Geo|Media|Venues|Search|Favorites|Inquiries|Seo|Stats|Admin|Cms|Crm|Portal|Contributions|Billing';
 
     /**
      * Every class in the given layer of any module, e.g. layer('Controller').

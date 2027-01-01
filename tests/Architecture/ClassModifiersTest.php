@@ -180,6 +180,22 @@ final class ClassModifiersTest extends ArchitectureRules
             ->because('Middleware and message helpers are composed not inherited.');
     }
 
+    public function test_ports_are_interfaces(): Rule
+    {
+        return PHPat::rule()
+            ->classes(self::layer('Port'))
+            ->should()->beInterface()
+            ->because('A port is the contract with an external system; its adapters implement it.');
+    }
+
+    public function test_adapters_are_final(): Rule
+    {
+        return PHPat::rule()
+            ->classes(self::layer('Adapter'))
+            ->should()->beFinal()
+            ->because('Adapters are services, composed not inherited.');
+    }
+
     public function test_command_handler_marker_is_an_interface(): Rule
     {
         return PHPat::rule()

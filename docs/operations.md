@@ -290,6 +290,8 @@ nothing while the file fails `app:prod:check-env`. The command prints variable n
 | `GOOGLE_MAPS_JS_KEY` | Optional. The near-me map (#52) and the Google rating on venue pages (#53). A separate key, restricted to **Maps JavaScript API and Places UI Kit** and the referrers `https://hochzeitslocation.ch/*` and `https://www.hochzeitslocation.ch/*`. Empty: no map on the near-me page (the list only), and venue pages show only the link to the venue's reviews on Google Maps; neither makes a request to Google. Map loads are billed after 10,000 a month with no cap (owner, 2026-11-05); the rating's cap is optional, see §Google rating (#53). After a change, run `sh bin/prod-import purge`. |
 | `GOOGLE_MAPS_MAP_ID` | Required when `GOOGLE_MAPS_JS_KEY` is set: the raster JavaScript Map ID. `app:prod:check-env` refuses `DEMO_MAP_ID` then. After a change, purge as above. |
 | `FLIPNOTE_BOARD_ID`, `FLIPNOTE_TOKEN` | Optional. The sales board on flipnote.laravel.cloud: board ID and publish-only token. It loops through an overview, detail screens for listings, clicks, inquiries and deal money, and three jokes. Nothing updates it by itself for now: the nightly step is switched off in `bin/cron-daily` (2026-12-15, the comment there says how to switch it back on). `bin/console app:stats:sales-board` publishes it, `--dry-run` only prints. Anyone with the board link can read it. Empty: nothing is published. |
+| `BEXIO_API_TOKEN` | Optional. The personal access token for Bexio, renewed by hand every 60 days, see [Bexio](#bexio). Empty: no request goes to Bexio. |
+| `BEXIO_USER_ID`, `BEXIO_LANGUAGE_ID`, `BEXIO_BANK_ACCOUNT_ID`, `BEXIO_CURRENCY_ID`, `BEXIO_PAYMENT_TYPE_ID`, `BEXIO_ACCOUNT_ID`, `BEXIO_TAX_ID` | Optional. Ids from your Bexio account, digits only. `app:billing:check` prints the choices for each, see [Bexio](#bexio). |
 | `SENTRY_DSN` | Optional. Empty: no error reports. |
 | `SYMFONY_TRUSTED_PROXIES` | Only if the probe shows a proxy in front of PHP. The exact address, never `REMOTE_ADDR`. |
 
@@ -2301,6 +2303,32 @@ sendmail line in the template. It is a one-line change and answers faster, but i
 a failed delivery is no longer a 503 that the guest sees and can retry. The mail is accepted
 locally, and a failure later comes back as a **bounce to `hallo@hochzeitslocation.ch`**, so someone
 has to read that mailbox.
+
+## Bexio
+
+Built in #110. The site can create customers and invoices in Bexio, but no screen uses it yet. Without
+a token the site runs as before and sends nothing to Bexio. Only the command below uses the
+connection, and it only reads.
+
+**Set up.** In Bexio, automatic invoice numbers must be on. Then, with no deploy:
+
+1. Make a token at `https://developer.bexio.com/pat`. It has the full access of the person who makes
+   it, so that person needs the rights for contacts and invoices. Put it into `.env.local` as
+   `BEXIO_API_TOKEN`, and into no other file.
+2. In the app directory, run `/usr/local/php85/bin/php bin/console app:billing:check`. It prints the
+   company, the user and the choices for each of the seven ids. Copy the ids into `.env.local`.
+3. Run it again until it ends with success.
+
+**Every 60 days** the token expires. Make a new one, replace the old one, run the command.
+
+| Message | What to do |
+|---|---|
+| `Billing is not configured, set …`, `… refused the token …` or `… lacks a right …` | Set what it names, make a new token, or give its owner the right in Bexio |
+| `The billing system is not available: …` | Wait and run it again. If it says that the *answer* is not readable or lacks something, and that stays, it is a fault in the site: pass the message on |
+| `The billing system refused the request: …` or `This record is not in the billing system any more.` | Repeating does not help: it is a fault in the site, so pass the message on |
+
+**The first real run is yours, never a session's.** All of this follows Bexio's specification; nothing
+has been tried against the real Bexio. A test invoice to your own address comes with the first screen.
 
 ## Restore
 

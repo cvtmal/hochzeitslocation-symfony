@@ -1,0 +1,199 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Support\Billing;
+
+use App\Billing\Adapter\Bexio\BexioBillingSystem;
+use App\Billing\Adapter\Bexio\BexioClient;
+use App\Billing\Adapter\Bexio\BexioConfig;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+
+/**
+ * Bexio with a memory, for `new MockHttpClient(new FakeBexio(), FakeBexio::URL)`. Written by hand from the
+ * specification: it proves our side of the conversation, not Bexio's.
+ */
+final class FakeBexio
+{
+    public const string URL = 'https://bexio.test';
+    public const array IDS = [
+        'userId' => '3',
+        'languageId' => '1',
+        'bankAccountId' => '1',
+        'currencyId' => '1',
+        'paymentTypeId' => '4',
+        'accountId' => '101',
+        'taxId' => '17',
+    ];
+
+    /** @var array<int, array<string, mixed>> */
+    private array $contacts = [];
+
+    /** @var array<int, array<string, mixed>> */
+    private array $invoices = [];
+
+    /**
+     * @param array<string, string> $ids overrides of IDS
+     */
+    public static function adapter(HttpClientInterface $http, string $token = 'test-token', array $ids = [], ClockInterface $clock = new MockClock()): BexioBillingSystem
+    {
+        $config = new BexioConfig($token, ...[...self::IDS, ...$ids]);
+
+        return new BexioBillingSystem(new BexioClient($http, $config, $clock), $config);
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    public function __invoke(string $method, string $url, array $options): MockResponse
+    {
+        $request = $method.' '.substr($url, \strlen(self::URL));
+        $body = \is_string($options['body'] ?? null) && '' !== $options['body'] ? json_decode($options['body'], true, flags: \JSON_THROW_ON_ERROR) : [];
+        \assert(\is_array($body));
+
+        $lookup = self::lookups()[$request] ?? null;
+        if (null !== $lookup) {
+            return self::json($lookup);
+        }
+
+        if (1 === preg_match('~^(GET|POST) /2\.0/(contact|kb_invoice)/(\d+)(/issue|/send)?$~', $request, $match)) {
+            return $this->record($match[1], $match[2], (int) $match[3], $match[4] ?? '', $body);
+        }
+
+        return match ($request) {
+            'POST /2.0/contact/search' => self::json(self::search($this->contacts, $body)),
+            'POST /2.0/contact' => $this->storeContact(\count($this->contacts) + 1, $body, 201),
+            'POST /2.0/kb_invoice/search?order_by=id_asc' => self::json(self::search($this->invoices, $body)),
+            'POST /2.0/kb_invoice' => $this->createInvoice($body),
+            default => throw new \LogicException('FakeBexio does not know '.$request),
+        };
+    }
+
+    /**
+     * @return array<string, array<array-key, mixed>>
+     */
+    private static function lookups(): array
+    {
+        return [
+            'GET /3.0/users/me' => ['id' => 3, 'firstname' => 'Eva', 'lastname' => 'Beispiel', 'email' => 'eva@firma.test'],
+            'GET /2.0/company_profile' => [['id' => 1, 'name' => 'Firma Test GmbH']],
+            'GET /3.0/taxes?scope=active&types=sales_tax' => [['id' => 17, 'name' => 'lib.model.tax.ch', 'display_name' => '8.1% Umsatz', 'value' => 8.1]],
+            'GET /2.0/accounts' => [
+                ['id' => 77, 'account_no' => '1020', 'name' => 'Bank', 'account_type' => 3, 'is_active' => true],
+                ['id' => 100, 'account_no' => '3000', 'name' => 'Alt', 'account_type' => 1, 'is_active' => false],
+                ['id' => 101, 'account_no' => '3400', 'name' => 'Dienstleistungserlöse', 'account_type' => 1, 'is_active' => true],
+            ],
+            'GET /3.0/banking/accounts' => [['id' => 1, 'name' => 'Hauptkonto', 'iban_nr' => 'CH9300762011623852957']],
+            'GET /2.0/payment_type' => [['id' => 4, 'name' => 'Überweisung']],
+            'GET /3.0/currencies' => [['id' => 1, 'name' => 'CHF'], ['id' => 2, 'name' => 'EUR']],
+            'GET /2.0/language' => [['id' => 1, 'name' => 'Deutsch', 'iso_639_1' => 'de']],
+        ];
+    }
+
+    /**
+     * @param array<array-key, mixed> $body
+     */
+    private function record(string $method, string $kind, int $id, string $action, array $body): MockResponse
+    {
+        $record = ('contact' === $kind ? $this->contacts : $this->invoices)[$id] ?? null;
+        if (null === $record) {
+            return self::json(['error_code' => 404, 'message' => 'Not found'], 404);
+        }
+
+        if ('contact' === $kind && 'POST' === $method && '' === $action) {
+            return $this->storeContact($id, $body, 200);
+        }
+
+        if ('kb_invoice' === $kind && 'POST' === $method && '' !== $action) {
+            if ('/issue' === $action) {
+                $this->invoices[$id]['kb_item_status_id'] = 8;
+            }
+
+            return self::json(['success' => true]);
+        }
+
+        return 'GET' === $method && '' === $action ? self::json($record) : throw new \LogicException('FakeBexio does not know this request.');
+    }
+
+    /**
+     * @param array<array-key, mixed> $body
+     */
+    private function storeContact(int $id, array $body, int $status): MockResponse
+    {
+        $street = $body['street_name'] ?? null;
+        \assert(\is_string($street));
+
+        return self::json($this->contacts[$id] = [
+            'id' => $id,
+            'name_1' => $body['name_1'] ?? null,
+            'address' => $street,
+            'street_name' => $street,
+            'house_number' => null,
+            'postcode' => $body['postcode'] ?? null,
+            'city' => $body['city'] ?? null,
+            'mail' => $body['mail'] ?? null,
+            'updated_at' => '2027-01-04 09:12:00',
+        ], $status);
+    }
+
+    /**
+     * @param array<array-key, mixed> $body
+     */
+    private function createInvoice(array $body): MockResponse
+    {
+        if (!isset($this->contacts[$body['contact_id']])) {
+            return self::json(['error_code' => 422, 'message' => 'The contact does not exist'], 422);
+        }
+
+        $net = 0.0;
+        foreach ($body['positions'] as $position) {
+            $net += (float) $position['amount'] * (float) $position['unit_price'];
+        }
+        $total = number_format(round($net * 1.081 * 20) / 20, 6, '.', '');
+        $id = \count($this->invoices) + 871;
+
+        return self::json($this->invoices[$id] = [
+            'id' => $id,
+            'document_nr' => \sprintf('RE-%05d', $id),
+            'total_gross' => number_format($net, 6, '.', ''),
+            'total' => $total,
+            'total_remaining_payments' => $total,
+            'is_valid_from' => $body['is_valid_from'],
+            'is_valid_to' => $body['is_valid_to'],
+            'kb_item_status_id' => 7,
+            'api_reference' => $body['api_reference'],
+        ], 201);
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $records
+     * @param array<array-key, mixed>          $conditions
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function search(array $records, array $conditions): array
+    {
+        return array_values(array_filter($records, static function (array $record) use ($conditions): bool {
+            foreach ($conditions as $condition) {
+                $value = mb_strtolower((string) $record[$condition['field']]);
+                $term = mb_strtolower($condition['value']);
+                if (!('like' === $condition['criteria'] ? str_contains($value, $term) : $value === $term)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }));
+    }
+
+    /**
+     * @param array<array-key, mixed> $body
+     */
+    private static function json(array $body, int $status = 200): MockResponse
+    {
+        return new MockResponse(json_encode($body, \JSON_THROW_ON_ERROR), ['http_code' => $status]);
+    }
+}

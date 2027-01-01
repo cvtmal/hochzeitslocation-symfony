@@ -24,9 +24,10 @@ use PHPat\Test\PHPat;
  *   Crm       → Admin, Venues, Geo, Inquiries, Portal
  *   Portal    → Admin, Cms, Venues, Geo, Media, Stats
  *   Contributions → Admin, Cms, Venues, Media
+ *   Billing   → (nothing)
  *
  * No public module depends on Admin, Cms or Crm. Only Crm depends on Portal. No module depends on
- * Contributions.
+ * Contributions or Billing.
  */
 final class ModuleBoundariesTest extends ArchitectureRules
 {
@@ -49,6 +50,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
                 Selector::inNamespace('App\Contributions'),
+                Selector::inNamespace('App\Billing'),
             )
             ->because('Shared holds building blocks only; every module may use it.');
     }
@@ -71,6 +73,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
                 Selector::inNamespace('App\Contributions'),
+                Selector::inNamespace('App\Billing'),
             )
             ->because('Geo may only use Shared.');
     }
@@ -93,6 +96,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
                 Selector::inNamespace('App\Contributions'),
+                Selector::inNamespace('App\Billing'),
             )
             ->because('Media may only use Shared.');
     }
@@ -113,6 +117,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
                 Selector::inNamespace('App\Contributions'),
+                Selector::inNamespace('App\Billing'),
             )
             ->because('Venues may only use Geo and Media.');
     }
@@ -132,6 +137,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
                 Selector::inNamespace('App\Contributions'),
+                Selector::inNamespace('App\Billing'),
             )
             ->because('Search may only use Venues, Geo and Media.');
     }
@@ -152,6 +158,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
                 Selector::inNamespace('App\Contributions'),
+                Selector::inNamespace('App\Billing'),
             )
             ->because('Favorites may only use Search and Venues.');
     }
@@ -173,6 +180,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
                 Selector::inNamespace('App\Contributions'),
+                Selector::inNamespace('App\Billing'),
             )
             ->because('Inquiries may only use Venues.');
     }
@@ -192,6 +200,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
                 Selector::inNamespace('App\Contributions'),
+                Selector::inNamespace('App\Billing'),
             )
             ->because('Seo may only use Search, Venues and Geo.');
     }
@@ -212,6 +221,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Contributions'),
+                Selector::inNamespace('App\Billing'),
             )
             ->because('Stats may only use Venues and Inquiries.');
     }
@@ -234,6 +244,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
                 Selector::inNamespace('App\Contributions'),
+                Selector::inNamespace('App\Billing'),
             )
             ->because('Admin may only use Shared.');
     }
@@ -251,6 +262,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Contributions'),
+                Selector::inNamespace('App\Billing'),
             )
             ->because('Cms may only use Admin, Venues, Geo, Media and Stats.');
     }
@@ -268,6 +280,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Cms'),
                 Selector::inNamespace('App\Stats'),
                 Selector::inNamespace('App\Contributions'),
+                Selector::inNamespace('App\Billing'),
             )
             ->because('Crm may only use Admin, Venues, Geo, Inquiries and Portal.');
     }
@@ -284,6 +297,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Seo'),
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Contributions'),
+                Selector::inNamespace('App\Billing'),
             )
             ->because('Portal may only use Admin, Cms, Venues, Geo, Media and Stats.');
     }
@@ -302,7 +316,50 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Stats'),
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Portal'),
+                Selector::inNamespace('App\Billing'),
             )
             ->because('Contributions may only use Admin, Cms, Venues and Media.');
+    }
+
+    public function test_billing_depends_only_on_shared(): Rule
+    {
+        return PHPat::rule()
+            ->classes(Selector::inNamespace('App\Billing'))
+            ->shouldNot()->dependOn()
+            ->classes(
+                Selector::inNamespace('App\Geo'),
+                Selector::inNamespace('App\Media'),
+                Selector::inNamespace('App\Venues'),
+                Selector::inNamespace('App\Search'),
+                Selector::inNamespace('App\Favorites'),
+                Selector::inNamespace('App\Inquiries'),
+                Selector::inNamespace('App\Seo'),
+                Selector::inNamespace('App\Admin'),
+                Selector::inNamespace('App\Cms'),
+                Selector::inNamespace('App\Crm'),
+                Selector::inNamespace('App\Portal'),
+                Selector::inNamespace('App\Stats'),
+                Selector::inNamespace('App\Contributions'),
+            )
+            ->because('Billing may only use Shared.');
+    }
+
+    public function test_only_the_bexio_adapter_knows_bexio(): Rule
+    {
+        return PHPat::rule()
+            ->classes(self::modules())
+            ->excluding(Selector::inNamespace('App\Billing\Adapter\Bexio'))
+            ->shouldNot()->dependOn()
+            ->classes(Selector::inNamespace('App\Billing\Adapter\Bexio'))
+            ->because('Everything else uses the port, so the invoicing system can be replaced.');
+    }
+
+    public function test_ports_do_not_depend_on_adapters(): Rule
+    {
+        return PHPat::rule()
+            ->classes(self::layer('Port'))
+            ->shouldNot()->dependOn()
+            ->classes(self::layer('Adapter'))
+            ->because('A port must not know which system implements it.');
     }
 }
