@@ -389,3 +389,131 @@ describe('dialog.js', () => {
         expect(document.activeElement).toBe(document.querySelector('input'));
     });
 });
+
+describe('notifications.js', () => {
+    const TWO = [
+        { text: 'Zweite <b>x</b>', path: '/admin/crm/deals', readUrl: '/read/2' },
+        { text: 'Erste', path: '/admin', readUrl: '/read/1' },
+    ];
+    const json = (notifications) => new Response(JSON.stringify({ notifications }), { headers: { 'Content-Type': 'application/json' } });
+    const $ = (selector) => document.querySelector(selector);
+    const links = () => [...document.querySelectorAll('[data-notifications-list] a')];
+    const status = () => $('[data-notifications-status]');
+    const hidePopover = vi.fn();
+    let fetchMock;
+
+    // The script runs at import, so every page gets a fresh copy of it.
+    const open = async (answer, posted = () => new Response(null, { status: 204 })) => {
+        document.head.innerHTML = '<meta name="csrf-token" content="token">';
+        document.body.innerHTML = `
+            <div data-notifications data-url="/list" data-read-all-url="/read-all" data-empty="Leer" data-error="Fehler" data-read-all-error="Nicht geklappt">
+                <span data-notifications-badge hidden><span data-notifications-count></span></span>
+                <div popover>
+                    <p data-notifications-status>Lädt</p>
+                    <ul data-notifications-list></ul>
+                    <button data-notifications-read-all hidden>Alle gelesen</button>
+                </div>
+                <template><li><a></a></li></template>
+            </div>`;
+        $('[popover]').hidePopover = hidePopover;
+        fetchMock = vi.fn(async (url, options = {}) => (options.method === 'POST' ? posted() : answer()));
+        vi.stubGlobal('fetch', fetchMock);
+        vi.resetModules();
+        await import('../../assets/js/admin/notifications.js');
+        await vi.waitFor(() => expect(status().textContent).not.toBe('Lädt'));
+    };
+
+    // jsdom does not navigate; the listener only keeps it from logging that.
+    const click = (link) => {
+        link.addEventListener('click', (event) => event.preventDefault());
+        link.click();
+    };
+
+    afterEach(() => hidePopover.mockClear());
+
+    it('lists the unread ones as text with their paths, and counts them', async () => {
+        await open(() => json(TWO));
+
+        expect(links().map((link) => [link.textContent, link.getAttribute('href')])).toEqual([['Zweite <b>x</b>', '/admin/crm/deals'], ['Erste', '/admin']]);
+        expect($('[data-notifications-list] b')).toBeNull();
+        expect($('[data-notifications-count]').textContent).toBe('2');
+        expect($('[data-notifications-badge]').hidden).toBe(false);
+        expect($('[data-notifications-read-all]').hidden).toBe(false);
+        expect(status().hidden).toBe(true);
+    });
+
+    it('shows no count and the empty line when there is none', async () => {
+        await open(() => json([]));
+
+        expect($('[data-notifications-badge]').hidden).toBe(true);
+        expect($('[data-notifications-read-all]').hidden).toBe(true);
+        expect(status().hidden).toBe(false);
+        expect(status().textContent).toBe('Leer');
+    });
+
+    it('marks the chosen one read', async () => {
+        await open(() => json(TWO));
+
+        click(links()[0]);
+
+        await vi.waitFor(() => expect($('[data-notifications-count]').textContent).toBe('1'));
+        expect(links()[0].textContent).toBe('Erste');
+        expect(fetchMock).toHaveBeenLastCalledWith('/read/2', expect.objectContaining({ method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': 'token' } }));
+    });
+
+    it('keeps an entry whose POST is refused', async () => {
+        const posted = vi.fn(() => new Response(null, { status: 403 }));
+        await open(() => json(TWO), posted);
+
+        click(links()[0]);
+        await vi.waitFor(() => expect(posted).toHaveBeenCalled());
+        await new Promise((resolve) => { setTimeout(resolve); });
+
+        expect(links()).toHaveLength(2);
+    });
+
+    it('reads all and closes', async () => {
+        await open(() => json(TWO));
+
+        $('[data-notifications-read-all]').click();
+
+        await vi.waitFor(() => expect(hidePopover).toHaveBeenCalled());
+        expect(fetchMock.mock.lastCall[0]).toBe('/read-all');
+        expect(links()).toHaveLength(0);
+        expect($('[data-notifications-badge]').hidden).toBe(true);
+        expect(status().textContent).toBe('Leer');
+    });
+
+    it('keeps the list and says so when reading all is refused', async () => {
+        await open(() => json(TWO), () => new Response(null, { status: 500 }));
+
+        $('[data-notifications-read-all]').click();
+
+        await vi.waitFor(() => expect(status().textContent).toBe('Nicht geklappt'));
+        expect(status().hidden).toBe(false);
+        expect(links()).toHaveLength(2);
+        expect(hidePopover).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['a 500', () => new Response('{}', { status: 500 })],
+        ['an HTML page', () => new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } })],
+        ['no network', () => Promise.reject(new TypeError('offline'))],
+    ])('shows one line after %s', async (_, answer) => {
+        await open(answer);
+
+        expect(status().textContent).toBe('Fehler');
+        expect($('[data-notifications-badge]').hidden).toBe(true);
+    });
+
+    it('asks for nothing on a page without the bell', async () => {
+        fetchMock = vi.fn();
+        vi.stubGlobal('fetch', fetchMock);
+        document.body.replaceChildren();
+        vi.resetModules();
+
+        await import('../../assets/js/admin/notifications.js');
+
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+});

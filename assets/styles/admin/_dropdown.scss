@@ -41,6 +41,10 @@
         background: var(--a-hover);
         color: var(--a-ink);
     }
+
+    &[hidden] {
+        display: none;
+    }
 }
 
 .dropdown__item--danger {

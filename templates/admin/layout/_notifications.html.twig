@@ -1,0 +1,24 @@
+{#-
+    The bell (#118). js/admin/notifications.js fills it after load, so no page asks the database for it (S40).
+    Passed in by admin/base only: /konto shares the top bar. No aria-label on the trigger, it would hide the count.
+-#}
+{% if app.user %}
+    <div class="notifications" data-notifications
+         data-url="{{ path('admin_api_notifications') }}"
+         data-read-all-url="{{ path('admin_api_notifications_read_all') }}"
+         data-empty="{{ 'shell.notifications.empty'|trans({}, 'admin') }}"
+         data-error="{{ 'shell.notifications.error'|trans({}, 'admin') }}"
+         data-read-all-error="{{ 'shell.notifications.read_all_error'|trans({}, 'admin') }}">
+        <button class="btn btn--ghost btn--icon notifications__trigger" type="button" popovertarget="shell-notifications">
+            {{ admin_icon('bell') }}
+            <span class="visually-hidden">{{ 'shell.notifications.label'|trans({}, 'admin') }}</span>
+            <span class="notifications__badge" data-notifications-badge hidden><span data-notifications-count></span> <span class="visually-hidden">{{ 'shell.notifications.unread'|trans({}, 'admin') }}</span></span>
+        </button>
+        <div class="dropdown notifications__panel" id="shell-notifications" popover>
+            <p class="notifications__status" role="status" data-notifications-status>{{ 'shell.notifications.loading'|trans({}, 'admin') }}</p>
+            <ul class="dropdown__list" data-notifications-list></ul>
+            <button class="dropdown__item" type="button" data-notifications-read-all hidden>{{ 'shell.notifications.read_all'|trans({}, 'admin') }}</button>
+        </div>
+        <template><li><a class="dropdown__item notifications__item"></a></li></template>
+    </div>
+{% endif %}

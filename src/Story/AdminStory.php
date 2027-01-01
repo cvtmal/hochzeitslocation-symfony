@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Story;
 
+use App\Admin\Entity\AdminUser;
+use App\Admin\Entity\Notification;
 use App\Admin\Repository\AdminUserRepository;
 use App\Admin\Security\AdminPasswordHasher;
 use App\Admin\Security\TotpSecretCipher;
@@ -32,14 +34,24 @@ final class AdminStory extends Story
 
     public function build(): void
     {
-        $this->staff(self::EMAIL, 'Andrea Admin', AdminRole::Admin);
+        $admin = $this->staff(self::EMAIL, 'Andrea Admin', AdminRole::Admin);
         $this->staff(self::EDITOR_EMAIL, 'Mia Mitarbeiter', AdminRole::Editor);
+
+        if (null !== $admin) {
+            $now = new \DateTimeImmutable();
+            $this->em->persist(new Notification($admin, 'Neue Anfragen sind eingegangen.', '/admin/crm/anfragen', $now));
+            $this->em->persist(new Notification($admin, 'Im Verkauf gibt es offene Deals.', '/admin/crm/deals', $now));
+            $this->em->flush();
+        }
     }
 
-    private function staff(string $email, string $displayName, AdminRole $role): void
+    /**
+     * The new user, or null when the account exists.
+     */
+    private function staff(string $email, string $displayName, AdminRole $role): ?AdminUser
     {
         if (null !== $this->users->findOneByEmail($email)) {
-            return;
+            return null;
         }
 
         $user = AdminUserFactory::createOne([
@@ -50,5 +62,7 @@ final class AdminStory extends Story
         ]);
         $user->enrolTotp($this->cipher->encrypt(self::TOTP_SECRET));
         $this->em->flush();
+
+        return $user;
     }
 }
