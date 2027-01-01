@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #113 `invoices` | implement: segment A done (phases 1 to 5, 03:02, branch at `419ce1d3`, lint green); segment B (phases 6 to 10) running | `c113-impl-3` (background session) | C | 2027-01-01 03:03 | report file `.claude/worktrees/invoices/.rpi-tracking/reports/c113-impl-3.md`; a `-4` goes on if it checkpoints; then `review.sh 113 invoices "invoices: write, transfer and manage invoices in the back office"` with the extra line "Two rare cases are known and not findings by themselves: an unknown outcome at the first transfer then a refusal at createDraft; a contact deleted in Bexio while an invoice is transferring." |
+| #113 `invoices` | landing (review Complete 03:36: 0 critical, 0 major, 10 minor; pull request #84) | `landafter.sh` of CTO-21 in the background | C | 2027-01-01 03:37 | if the CTO changed meanwhile: `gh pr view 84 --json state`; merged: pull the main checkout, `ci.sh <sha8>`, row Done, close lane C, stop its stack. For the morning report: a double click on «Senden» mails an invoice twice; a billing address that cannot be split is replaced by the venue's address without a hint (both minor, not fixed); the first run against the real Bexio is the owner's, eight steps in `docs/operations.md` § Bexio |
 | #114 `finance-overview` | plan done 02:21 (page in `Crm` at `/admin/finanzen`; one implement session, handoff after phase 1 if needed; phase 0 checks #113's names); waits for #113 | — | A | 2027-01-01 02:21 | after #113 is on `main`: `harness lane sync finance-overview`, then `spawn.sh 114 finance-overview implement c114-impl` |
 
 ## Next actions
