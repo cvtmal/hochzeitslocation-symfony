@@ -65,6 +65,19 @@ final class RenewalsWidgetTest extends WebTestCase
         self::assertSame(['Tag 0', 'Tag 60'], $this->companies());
     }
 
+    public function test_an_editor_sees_the_value_of_a_deal_and_no_sum(): void
+    {
+        self::mockTime('2026-11-01 10:00:00 UTC');
+        $this->logInAs(AdminRole::Editor);
+        $this->ending('2026-11-29', ['amountRappen' => 110000]);
+        $this->ending('2026-11-30', ['amountRappen' => 230000]);
+
+        $widget = $this->widget()->text();
+
+        self::assertSame(2, substr_count($widget, 'CHF'));
+        self::assertStringNotContainsString("3'400", $widget);
+    }
+
     public function test_a_renewed_deal_leaves_the_widget(): void
     {
         self::mockTime('2026-11-01 10:00:00 UTC');

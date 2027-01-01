@@ -1653,7 +1653,7 @@ query. No row aborts M2; V8 is the one to look at.
 | V7 venues whose tier is an award | V2 + V3 | They show the award badge after the deploy |
 | V8 venues with tier premium or top_premium, which become Gratis | the owner decides | **The number to look at before deploying.** Above 0: those venues lose their rank and become Gratis, with no badge. List them with the query "V8" below and keep the list. Decide before the deploy which of them get a package, and set it right after the deploy in the CMS card "Paket" (the old code has no package field). A change to Standard or Premium writes the task "Rechnung stellen" (G15), so set a paid package only where it was sold. If that is not acceptable, do not deploy and tell the lead |
 | C1 deals with a tier | C2 + C3 | All deals that name a tier. Informational |
-| C2 deals with tier premium or top_premium, which sell Premium | any | Their deal sells Premium afterwards. Every venue is Gratis right after the deploy, so the record of such a deal with a Location offers to apply Premium to it; applying writes "Rechnung stellen" (G15). Apply only what was sold |
+| C2 deals with tier premium or top_premium, which sell Premium | any | Their deal sells Premium afterwards. Every venue is Gratis right after the deploy, so the record of such a deal with a Location offers to apply Premium to it; applying writes "Rechnung stellen" (G15; until #125, an activation writes none). Apply only what was sold |
 | C3 deals with another tier, left without a package | any | Those deals lose their tier: `basic` and the two awards are no package a deal sells. List them with the query "C3" below; staff set a package on a deal by hand where one was sold |
 | A1 audit rows of a tier change | any | Past tier changes (the command `ChangeVenueTier`, and `ChangeVenueBasics` when it changed the tier). They leave the CRM timeline after the deploy and stay in `admin_audit_log`, where the query "A1" below still reads them. Informational |
 
@@ -1736,7 +1736,7 @@ UNION ALL SELECT 'deals with a package', (SELECT count(*) FROM crm_deals WHERE p
 | M2 applied | 1 | 0: M2 did not run. Read the migration step of the deploy log (step 2) |
 | tier columns left | 0 | Above 0 with M2 applied: tell the lead |
 | venues Gratis | V1 of the deploy log, right after the deploy | Lower later, as staff set packages in the card "Paket" or through a deal |
-| venues Standard | 0 right after the deploy | Above 0 later: set by staff, each with its "Rechnung stellen" task |
+| venues Standard | 0 right after the deploy | Above 0 later: set by staff, each with its "Rechnung stellen" task (until #125; a package activated from a deal writes none, its task came when the deal was won) |
 | venues Premium | 0 right after the deploy | As above |
 | venues with an award | V7 of the deploy log | Different later, as staff give or take awards |
 | deals with a package | C2 of the deploy log | Higher later, as staff set packages on deals |
@@ -3529,25 +3529,31 @@ SQL
   schema. Rename the template as in step 1 and deploy again.
 
 **3. After the deploy.** The query of step 1 shows one row. `/admin/crm/vorlagen` lists «Angebot mit
-Link»; staff can change its text, but not delete it.
+Link»; admins can change its text, but not delete it.
 
 **4. Undo.** Going back to the old code needs no undo: revert and deploy (§Going back), the old code runs
 on the new schema and the offers stay stored, though their links are dead. `down()` takes the schema back
-too, and it **deletes every sent offer**, the template with the changes staff made to it, and the column
-`code`. A new `up` brings none of the offers back. The mails stay on the timeline, and the deals stay in
-their phase. To see what would be lost, run this first, in the `psql` of step 1:
+too, and it **deletes every sent offer** with what the venue confirmed on it (the invoice address and the
+remark), the template with the changes admins made to it, and the column `code`. A new `up` brings none of
+this back. The mails stay on the timeline, and the deals stay in their phase. To see what would be lost, run
+this first, in the `psql` of step 1:
 
 ```sql
 SELECT count(*) AS offers, count(*) FILTER (WHERE replaced_at IS NULL AND expires_at > now()) AS open_offers FROM crm_deal_offers;
 ```
 
-Then, in the app directory, before deploying the revert, because the revert takes the migration's file away:
+#124, #126 and #127 build on the offers, so the revert takes them back too. The `down()` of #127 runs first,
+because it finds its template by the column `code`; what it deletes stands in §Renewal notice (#127) step 4.
+Then, in the app directory, before deploying the revert, because the revert takes the migrations' files away:
 
 ```sh
+/usr/local/php85/bin/php bin/console doctrine:migrations:execute 'DoctrineMigrations\Version20270101150313' --down --no-interaction
 /usr/local/php85/bin/php bin/console doctrine:migrations:execute 'DoctrineMigrations\Version20270101133549' --down --no-interaction
 ```
 
-Until the revert is live, a deal's page and the templates page fail, because the new code needs the table and the column.
+Until the revert is live, these fail, because the new code needs the two tables and the column: a deal's page,
+«Rechnung erstellen» on a deal, «Verlängerungen», the templates page, the page of a Location with an e-mail
+address, and every link to an offer.
 
 ## Activation (#125)
 
@@ -3606,12 +3612,14 @@ days.
 **4. Undo.** Going back to the old code needs no undo: revert and deploy (§Going back). The old code runs
 on the new schema, the notices stay stored, and open tasks «Rechnung für Verlängerung» stay on the task
 list without their link to the invoice form. `down()` takes the schema back too, and it **deletes the
-record of every sent notice**, with the price of the next term, and the template with the changes staff made
-to it. A new `up` brings none of them back. The mails stay on the timeline, and the tasks stay. To see what
-would be lost, run this first, in the `psql` of §Offers (#119) step 1:
+record of every sent notice**, with the price of the next term, every recorded cancellation (#129), and the
+template with the changes admins made to it. A new `up` brings none of them back. The mails stay on the
+timeline, and the tasks stay. To see what would be lost, run this first, in the `psql` of §Offers (#119)
+step 1:
 
 ```sql
-SELECT count(*) AS notices, count(*) FILTER (WHERE contract_end_on >= current_date) AS running FROM crm_renewals WHERE notice_sent_at IS NOT NULL;
+SELECT count(notice_sent_at) AS notices, count(notice_sent_at) FILTER (WHERE contract_end_on >= current_date) AS running,
+  count(cancelled_at) AS cancellations FROM crm_renewals;
 ```
 
 Then, in the app directory, before deploying the revert, because the revert takes the migration's file away:
@@ -3638,7 +3646,9 @@ read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
 docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
 -- won, with an end of today or earlier
 SELECT CASE
-    WHEN EXISTS (SELECT 1 FROM crm_deals n WHERE n.renewed_from_id = d.id) THEN 'renewed by a later deal'
+    WHEN EXISTS (SELECT 1 FROM crm_deals n JOIN crm_deal_stages ns ON ns.code = n.stage_code
+                 WHERE n.renewed_from_id = d.id OR (ns.is_won AND n.venue_id = d.venue_id
+                 AND (n.contract_end_on, n.id) > (d.contract_end_on, d.id))) THEN 'renewed by a later deal'
     WHEN EXISTS (SELECT 1 FROM crm_renewals r WHERE r.deal_id = d.id
                  AND r.contract_end_on = d.contract_end_on AND r.cancelled_at IS NOT NULL) THEN 'cancelled'
     WHEN c.venue_id = d.venue_id AND v.package = d.package THEN 'rolls'
@@ -3655,7 +3665,7 @@ SQL
 | no row | No won deal has an end of today or earlier. The first night changes nothing |
 | `rolls` | These get a new term in the first night. If one of them should have ended, change the package on its Eintrag, or correct its term on the deal («Laufzeit ändern»), before that night |
 | `cancelled` | Left alone. Before this deploy it does not appear, because nothing wrote a cancellation yet |
-| `renewed by a later deal` | Left alone: the later deal is the contract |
+| `renewed by a later deal` | Left alone: a later deal took its place. It names this one as renewed, or it is won, on the same Eintrag, and ends later. If that deal was lost or is still open, no contract runs: look at the deal ids |
 | `no Eintrag with the package` | Left alone: the Eintrag has another package than the deal sold, or the deal has no Eintrag or another one than its Location. If such a contract goes on, set the package on the CMS card «Paket», and the next night rolls it |
 
 Without the database's address there is a second way, after the deploy and before 03:15, in the app directory.

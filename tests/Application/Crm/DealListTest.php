@@ -110,6 +110,18 @@ final class DealListTest extends WebTestCase
         self::assertSame(['Klein', 'Gross', 'Offen'], $this->names($this->client->request('GET', self::LIST.'&sort=amount&dir=asc')));
     }
 
+    public function test_an_editor_sees_the_value_of_a_deal_and_no_sum(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        DealFactory::createOne(['amountRappen' => 110000]);
+        DealFactory::createOne(['amountRappen' => 230000]);
+
+        $page = $this->client->request('GET', self::LIST)->filter('body')->text();
+
+        self::assertSame(2, substr_count($page, 'CHF'));
+        self::assertStringNotContainsString("3'400", $page);
+    }
+
     public function test_it_pages_by_fifty(): void
     {
         $this->logInAs(AdminRole::Editor);

@@ -8,13 +8,10 @@ use App\Admin\Entity\AdminUser;
 use App\Crm\Command\SendCrmEmail;
 use App\Crm\Command\SendDealOffer;
 use App\Crm\DealStageMove;
-use App\Crm\Entity\Contact;
 use App\Crm\Entity\Deal;
 use App\Crm\Entity\DealOffer;
 use App\Crm\Entity\DealStage;
-use App\Crm\Exception\ContactOfAnotherCompany;
 use App\Crm\Exception\DealOfferIncomplete;
-use App\Crm\Exception\NoEmailAddress;
 use App\Crm\Exception\OfferForLostDeal;
 use App\Crm\Exception\OfferLinkMissing;
 use App\Crm\Exception\StaleProperty;
@@ -72,7 +69,7 @@ final class SendDealOfferHandler implements CommandHandlerInterface
             throw OfferForLostDeal::forDeal($deal->id());
         }
         [$package, $amount] = $this->offered($deal);
-        [$contact, $address] = $this->recipient($command->contactId, $companyId);
+        [$contact, $address] = $this->contacts->lockRecipient($command->contactId, $companyId);
         if ($command->expectedPackage !== $package) {
             throw StaleProperty::forField('package');
         }
@@ -138,18 +135,5 @@ final class SendDealOfferHandler implements CommandHandlerInterface
         throw DealOfferIncomplete::forDeal($deal->id(), match (true) {
             null !== $package => [OfferGap::Price], null !== $amount => [OfferGap::Package], default => [OfferGap::Package, OfferGap::Price],
         });
-    }
-
-    /**
-     * @return array{Contact, string}
-     */
-    private function recipient(string $contactId, string $companyId): array
-    {
-        $contact = $this->contacts->lock($contactId);
-        if ($contact->company()->id() !== $companyId) {
-            throw ContactOfAnotherCompany::forContact($contactId);
-        }
-
-        return [$contact, $contact->email() ?? throw NoEmailAddress::forContact($contactId)];
     }
 }
