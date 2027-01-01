@@ -11,6 +11,7 @@ use App\Crm\Entity\ActivityType;
 use App\Crm\Exception\DealNotFound;
 use App\Crm\Exception\PackageNotForSale;
 use App\Crm\Exception\StaleProperty;
+use App\Crm\ValueObject\LostReason;
 use App\Crm\ValueObject\TaskKind;
 use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
@@ -95,6 +96,17 @@ final class WinDealTest extends KernelTestCase
             ]],
             $this->connection->fetchAllAssociative('SELECT kind, title, deal_id, company_id, due_on, assignee_id, created_by_id, done_at, is_renewal FROM crm_tasks'),
         );
+    }
+
+    public function test_a_won_deal_that_is_lost_leaves_no_open_invoice_task(): void
+    {
+        $actor = $this->admin();
+        $deal = DealFactory::createOne();
+        $this->dispatch(new WinDeal($deal->id(), Package::Premium, 120000, 'new', $actor));
+
+        $this->dispatch(new MoveDealStage($deal->id(), 'lost', 'won', $actor, LostReason::Budget));
+
+        self::assertSame(0, $this->rows('SELECT count(*) FROM crm_tasks WHERE deal_id = ?', $deal->id()));
     }
 
     public function test_leaving_won_removes_the_open_task_and_winning_again_writes_a_new_one(): void

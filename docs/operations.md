@@ -3542,7 +3542,7 @@ this first, in the `psql` of step 1:
 SELECT count(*) AS offers, count(*) FILTER (WHERE replaced_at IS NULL AND expires_at > now()) AS open_offers FROM crm_deal_offers;
 ```
 
-#124, #126 and #127 build on the offers, so the revert takes them back too. The `down()` of #127 runs first,
+#124, #126, #127, #129 and #130 build on the offers, so the revert takes them back too. The `down()` of #127 runs first,
 because it finds its template by the column `code`; what it deletes stands in §Renewal notice (#127) step 4.
 Then, in the app directory, before deploying the revert, because the revert takes the migrations' files away:
 
@@ -3553,7 +3553,7 @@ Then, in the app directory, before deploying the revert, because the revert take
 
 Until the revert is live, these fail, because the new code needs the two tables and the column: a deal's page,
 «Rechnung erstellen» on a deal, «Verlängerungen», the templates page, the page of a Location with an e-mail
-address, and every link to an offer.
+address, every link to an offer, and the two nightly steps `crm-renewal-tasks` and `crm-roll-contracts`.
 
 ## Activation (#125)
 
@@ -3628,7 +3628,8 @@ Then, in the app directory, before deploying the revert, because the revert take
 /usr/local/php85/bin/php bin/console doctrine:migrations:execute 'DoctrineMigrations\Version20270101150313' --down --no-interaction
 ```
 
-Until the revert is live, «Verlängerungen» and «Rechnung erstellen» on a deal fail, because the new code reads the table.
+Until the revert is live, «Verlängerungen», «Rechnung erstellen» on a deal and the two nightly steps `crm-renewal-tasks` and
+`crm-roll-contracts` fail, because the new code reads the table.
 
 ## Contracts that roll (#129)
 
@@ -3647,7 +3648,9 @@ docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE
 -- won, with an end of today or earlier
 SELECT CASE
     WHEN EXISTS (SELECT 1 FROM crm_deals n JOIN crm_deal_stages ns ON ns.code = n.stage_code
-                 WHERE n.renewed_from_id = d.id OR (ns.is_won AND n.venue_id = d.venue_id
+                 LEFT JOIN crm_companies nc ON nc.id = n.company_id AND nc.venue_id = n.venue_id
+                 LEFT JOIN venues nv ON nv.id = nc.venue_id AND nv.package = n.package
+                 WHERE n.renewed_from_id = d.id OR (ns.is_won AND nv.id = d.venue_id
                  AND (n.contract_end_on, n.id) > (d.contract_end_on, d.id))) THEN 'renewed by a later deal'
     WHEN EXISTS (SELECT 1 FROM crm_renewals r WHERE r.deal_id = d.id
                  AND r.contract_end_on = d.contract_end_on AND r.cancelled_at IS NOT NULL) THEN 'cancelled'
@@ -3665,7 +3668,7 @@ SQL
 | no row | No won deal has an end of today or earlier. The first night changes nothing |
 | `rolls` | These get a new term in the first night. If one of them should have ended, change the package on its Eintrag, or correct its term on the deal («Laufzeit ändern»), before that night |
 | `cancelled` | Left alone. Before this deploy it does not appear, because nothing wrote a cancellation yet |
-| `renewed by a later deal` | Left alone: a later deal took its place. It names this one as renewed, or it is won, on the same Eintrag, and ends later. If that deal was lost or is still open, no contract runs: look at the deal ids |
+| `renewed by a later deal` | Left alone: a later deal took its place. It names this one as renewed, or it is won, on the same Eintrag, ends later, and the Eintrag has its package. If that deal was lost or is still open, no contract runs: look at the deal ids |
 | `no Eintrag with the package` | Left alone: the Eintrag has another package than the deal sold, or the deal has no Eintrag or another one than its Location. If such a contract goes on, set the package on the CMS card «Paket», and the next night rolls it |
 
 Without the database's address there is a second way, after the deploy and before 03:15, in the app directory.

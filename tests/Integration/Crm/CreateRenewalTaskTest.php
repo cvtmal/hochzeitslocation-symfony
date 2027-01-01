@@ -133,6 +133,22 @@ final class CreateRenewalTaskTest extends KernelTestCase
         }
     }
 
+    public function test_only_a_later_contract_with_the_package_of_the_eintrag_takes_the_reminder(): void
+    {
+        self::mockTime('2026-11-01 10:00:00 UTC');
+        $premium = $this->ending('2026-11-30', ['owner' => $this->staff()]);
+        $sameEintrag = ['company' => $premium->company(), 'venue' => $premium->venue(), 'owner' => $premium->owner()];
+        $this->ending('2026-12-20', ['package' => Package::Standard] + $sameEintrag);
+
+        self::assertTrue($this->dispatch(new CreateRenewalTask(EntityId::generate(), $premium->id())));
+
+        $older = $this->ending('2026-11-30', ['owner' => $premium->owner()]);
+        $newer = $this->ending('2026-12-20', ['company' => $older->company(), 'venue' => $older->venue(), 'owner' => $older->owner()]);
+
+        self::assertFalse($this->dispatch(new CreateRenewalTask(EntityId::generate(), $older->id())));
+        self::assertTrue($this->dispatch(new CreateRenewalTask(EntityId::generate(), $newer->id())));
+    }
+
     public function test_the_database_holds_the_one_task_per_deal(): void
     {
         self::mockTime('2026-11-01 10:00:00 UTC');

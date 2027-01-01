@@ -66,8 +66,8 @@ class DealRepository extends ServiceEntityRepository
     }
 
     /**
-     * Whether a later deal took this one's place: one that names it, or a won one on the same Eintrag that ends later.
-     * `RenewalsQuery::NOT_RENEWED` is the same rule in a list; change both together.
+     * Whether a later deal took this one's place: one that names it, or a won one on the same Eintrag that ends later and
+     * whose package that Eintrag carries. `RenewalsQuery::NOT_RENEWED` is the same rule in a list; change both together.
      */
     public function isRenewed(string $id): bool
     {
@@ -75,9 +75,11 @@ class DealRepository extends ServiceEntityRepository
             <<<'SQL'
                 SELECT EXISTS (
                     SELECT 1 FROM crm_deals d, crm_deals n JOIN crm_deal_stages ns ON ns.code = n.stage_code
+                    LEFT JOIN crm_companies nc ON nc.id = n.company_id AND nc.venue_id = n.venue_id
+                    LEFT JOIN venues nv ON nv.id = nc.venue_id AND nv.package = n.package
                     WHERE d.id = ? AND (
                         n.renewed_from_id = d.id
-                        OR (ns.is_won AND n.venue_id = d.venue_id AND (n.contract_end_on, n.id) > (d.contract_end_on, d.id))
+                        OR (ns.is_won AND nv.id = d.venue_id AND (n.contract_end_on, n.id) > (d.contract_end_on, d.id))
                     )
                 )
                 SQL,

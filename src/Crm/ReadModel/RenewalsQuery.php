@@ -27,13 +27,17 @@ final class RenewalsQuery
         SQL.self::NOT_RENEWED;
 
     /**
-     * No later deal in its place: none that names it, and no won one on the same Eintrag that ends later.
-     * `DealRepository::isRenewed()` is the same rule for one deal; change both together.
+     * No later deal in its place: none that names it, and no won one on the same Eintrag that ends later and whose package
+     * that Eintrag carries (`CarriedPackage`, asked of the other deal). Without the package the other one never rolls, so
+     * it replaces nothing, however late it ends (D-090). `DealRepository::isRenewed()` is the same rule for one deal;
+     * change both together.
      */
     private const string NOT_RENEWED = <<<'SQL'
          AND NOT EXISTS (SELECT 1 FROM crm_deals n WHERE n.renewed_from_id = d.id)
          AND NOT EXISTS (
             SELECT 1 FROM crm_deals n JOIN crm_deal_stages ns ON ns.code = n.stage_code
+            JOIN crm_companies nc ON nc.id = n.company_id AND nc.venue_id = n.venue_id
+            JOIN venues nv ON nv.id = n.venue_id AND nv.package = n.package
             WHERE ns.is_won AND n.venue_id = d.venue_id AND (n.contract_end_on, n.id) > (d.contract_end_on, d.id)
          )
         SQL;

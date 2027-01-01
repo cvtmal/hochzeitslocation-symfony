@@ -82,9 +82,9 @@ Found by comparing the cycles:
 
 - A deal that leaves «Gewonnen» takes its open «Rechnung stellen» with it, so nobody invoices a sale that was taken back. An open «Rechnung für Verlängerung» is closed.
 - «Verlängerungen» no longer offers «Hinweis senden» for a contract that will not renew because its Eintrag has another package. The row stays and says why.
-- A contract that was replaced by a later one on the same Eintrag never comes back to life (F-1, D-090).
+- A contract that was replaced by a later one on the same Eintrag never comes back to life (F-1, D-090). Only a contract whose package the Eintrag has can replace another, so a shorter Premium goes on beside an older Standard.
 - The thank-you page promised a mail «sobald es online ist» that nobody sends. The sentence is gone.
-- One word for the price, one set of texts for «Deal verloren?», the hint on required fields in five more dialogs, and the empty line of a dashboard card that spoke of all deals.
+- One word for the price (the dialogs that start and win a deal keep the short «Preis»), one set of texts for «Deal verloren?», the hint on required fields in five more dialogs, and the empty line of a dashboard card that spoke of all deals.
 - Without a visible effect: one shared rule for who receives a templated mail, unused code removed, wrong comments, the module rules and the runbook corrected, four screens with a test that a Mitarbeiter sees no sum.
 
 ## 6. For people
@@ -134,8 +134,6 @@ Möchten Sie alles so weiterführen, müssen Sie nichts tun. Möchten Sie kündi
 Freundliche Grüsse
 ```
 
-- **The notice period has two wordings.** The public price page says «1 Monat vor Ablauf», twice; the offer says «30 Tage». The contract follows the offer. Recommended: change the price page to «30 Tage».
-
 **Settled by a default; say so if you want it otherwise**
 
 | ID | Question | As built |
@@ -151,15 +149,16 @@ Freundliche Grüsse
 
 - G30, the count before #115: read in the deploy of 1 January 2027, 14:43. One deal in «Verloren», every other phase empty, so no deal moved. The query is in `docs/operations.md` § Deal phases (#115).
 - O-24, the reply address: closed. It stays hallo@hochzeitslocation.ch, because everybody works in that mailbox.
+- O-21, the notice period: closed. The public text «1 Monat vor Ablauf» and the «30 Tage» of offer and notice both stay.
 
 **Three counts, if older deals are ever imported.** They only read. A session runs them, as in `docs/operations.md` § Deal phases (#115), step 1.
 
 ```sql
--- won deals without an Eintrag: not on the waiting list, activate by hand
+-- won deals without an Eintrag: not on the waiting list; link an Eintrag first, then activate
 SELECT count(*) FROM crm_deals WHERE stage_code = 'won' AND venue_id IS NULL AND contract_end_on IS NULL;
 -- open deals without «Zuständig»: on nobody's board, only under «Alle»
 SELECT count(*) FROM crm_deals WHERE stage_code IN ('new', 'contacted', 'offer') AND owner_id IS NULL;
--- two won contracts on one Eintrag: only the one that ends later renews
+-- two won contracts on one Eintrag: of those whose package the Eintrag has, only the one that ends last renews
 SELECT venue_id, count(*) FROM crm_deals
 WHERE stage_code = 'won' AND venue_id IS NOT NULL AND contract_end_on IS NOT NULL
 GROUP BY venue_id HAVING count(*) > 1;
@@ -185,7 +184,6 @@ Known, small, and left as they are. The CTO decides whether one becomes a cycle.
 - An open «Rechnung für Verlängerung» stays as it is when somebody changes the contract's end afterwards.
 - A deal that left «Gewonnen» and is won again gets no second «Rechnung für Verlängerung»; reopen the closed task by hand.
 - S-7: the board's dialog «Gewonnen» shows no «CHF» in front of the price; the one on the deal page does.
-- Two won contracts on one Eintrag with the same end: the newer deal counts. No test holds this.
 - «MwSt.» on the new screens and mails, «MWST» on older ones. Long e-mail addresses break in the middle in the side column. A message at the top right covers the bell until it goes.
 - S-12: `docs/product.md` is out of date in lines 3, 7, 18, 29, 35, 38 and 76. It belongs to the product owner.
 

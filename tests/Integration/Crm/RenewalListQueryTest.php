@@ -119,6 +119,19 @@ final class RenewalListQueryTest extends KernelTestCase
         self::assertSame([$later->id()], $this->renewals()->withoutTask());
     }
 
+    public function test_a_later_contract_whose_package_the_eintrag_does_not_carry_replaces_nothing(): void
+    {
+        self::mockTime('2027-01-01 10:00:00 UTC');
+        $premium = $this->ending('2027-01-20');
+        $standard = $this->ending('2027-02-15', 'won', ['company' => $premium->company(), 'venue' => $premium->venue(), 'package' => Package::Standard]);
+
+        $rows = $this->renewals()->all();
+
+        self::assertSame([$premium->id(), $standard->id()], array_column($rows, 'dealId'));
+        self::assertSame([true, false], array_column($rows, 'renews'));
+        self::assertSame([$premium->id()], $this->renewals()->withoutTask());
+    }
+
     /**
      * @param array<string, mixed> $attributes
      */
