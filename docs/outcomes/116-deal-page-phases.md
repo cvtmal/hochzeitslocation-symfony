@@ -2,7 +2,7 @@
 
 ## Delivered
 
-The deal page has a phase bar above its cards: every open phase is a button, and one click moves the deal there. «Gewonnen» and «Verloren» are two buttons beside the steps. «Verloren» opens a dialog that asks for the reason, which is required. On a won or lost deal the bar says so with the date («Gewonnen am 20.12.2026»), no step is marked, and a click on a step reopens the deal. The phase select, the field «Verlustgrund» and «Phase speichern» are gone, and no page shows the lost reason any more. The Location's contacts on the deal page have their position, e-mail (`mailto:`) and phone (`tel:`); what a contact does not have is left out.
+The deal page has a phase bar above its cards: every open phase is a button, and one click moves the deal there. «Gewonnen» and «Verloren» are two buttons beside the steps. «Verloren» opens a dialog that asks for the reason, which is required. On a won or lost deal the bar says so with the date («Gewonnen am 20.12.2026»), no step is marked, and a click on a step reopens the deal. The phase select, the field «Verlustgrund» and «Phase speichern» are gone, and the deal page shows the lost reason nowhere (the board's card «Verloren: …» and the CSV export still do). The Location's contacts on the deal page have their position, e-mail (`mailto:`) and phone (`tel:`); what a contact does not have is left out.
 
 ## Interfaces
 
@@ -40,7 +40,8 @@ The deal page has a phase bar above its cards: every open phase is a button, and
 ## Carried forward
 
 - #115: `lost_reason` in the timeline entry's payload. Until it lands, a reopened deal's old reason is not kept anywhere.
-- The kept reason is shown on no screen; #122 may show it in the timeline's sentence if sales misses it.
+- The reason kept in the entry's payload is shown on no screen; #122 may show it in the timeline's sentence if sales misses it.
+- Minor review finding, not scheduled: `module-crm.md` § Stage moves says that no page shows a deal's lost reason; it is true of the deal page only. #115 meets this line in its rebase and can correct it there.
 
 ## Verification
 
@@ -50,4 +51,5 @@ The deal page has a phase bar above its cards: every open phase is a button, and
 - `make validate-html … ADMIN=1` for an open, a lost and a won deal: no errors. `make lighthouse … ADMIN=1` on an open deal: accessibility 100, best practices 100.
 - Seen in headless Chromium (the lane's Lighthouse container, because the connected Chrome runs on another computer), as admin and as Mitarbeiter, an open, a won and a lost deal at 390, 1280 and 1440 px: no sideways scroll; at 390 px the bar wraps to two or three lines; the Location page has no bar.
 - Keyboard only: Tab reaches every step and both buttons with a visible focus; Enter moves the deal; the dialog opens, Escape closes it and the focus is back on «Verloren»; an empty reason is refused by the browser; lost, reopened, won and reopened again.
+- Review: `make lint` green; the flow (step, empty reason, lost, won, reopened) repeated in headless Chromium as Mitarbeiter, no sideways scroll at 390, 1280 and 1440 px.
 - Pending for a human: nothing.
