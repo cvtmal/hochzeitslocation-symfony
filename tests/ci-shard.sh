@@ -6,6 +6,10 @@
 # are seconds in CI; a file that is not listed counts as half a second. When one job takes much longer than the
 # others, read its `junit-*` artifact and correct the list. A stale list only costs balance.
 #
+# Inside a shard ParaTest deals the files out to PROCESSES processes, one per core of the runner, in the same
+# order. Each has its own database, app_test<n> (`make db-test-clones`). ParaTest takes one path only, so the
+# files go into a copy of phpunit.dist.xml.
+#
 #   sh tests/ci-shard.sh --list 2/8    prints the files instead
 set -eu
 
@@ -52,5 +56,19 @@ if [ -n "$list" ]; then
     exit 0
 fi
 
-# shellcheck disable=SC2086 # One argument per file.
-exec php -d opcache.enable_cli=1 -d opcache.revalidate_freq=0 vendor/bin/phpunit --log-junit var/junit.xml $files
+# In the project root, because the paths in the file are relative to it.
+config=phpunit.shard.xml
+printf '%s\n' "$files" | awk '
+    NR == FNR { files[++count] = $0; next }
+    /<testsuites>/ {
+        print "    <testsuites>\n        <testsuite name=\"Shard\">"
+        for (i = 1; i <= count; i++) print "            <file>" files[i] "</file>"
+        print "        </testsuite>\n    </testsuites>"
+        skip = 1
+    }
+    !skip { print }
+    /<\/testsuites>/ { skip = 0 }
+' - phpunit.dist.xml > "$config"
+
+exec php vendor/bin/paratest -p"${PROCESSES:-4}" --configuration "$config" --log-junit var/junit.xml \
+    --passthru-php="'-d' 'opcache.enable_cli=1' '-d' 'opcache.revalidate_freq=0'"

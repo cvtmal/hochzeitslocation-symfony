@@ -22,6 +22,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
 
+use function Zenstruck\Foundry\Persistence\flush_after;
 use function Zenstruck\Foundry\Persistence\repository;
 
 /**
@@ -97,18 +98,21 @@ final class NearbyHtmlBudgetTest extends WebTestCase
     {
         $town = $this->town('Bern');
         self::assertGreaterThan(self::PINS, NearbyVenuesQuery::ALL_CAP);
-        for ($i = 0; $i < self::PINS; ++$i) {
+        // One flush per kind of row: a flush per entity checks all earlier ones again, which took over a minute.
+        $venues = flush_after(fn (): array => array_map(fn (int $i): Venue => VenueFactory::createOne([
+            'name' => $this->venueName($i),
+            'town' => $town,
             // 25 × 40 points across the country's box, each its own pin.
-            $venue = VenueFactory::createOne([
-                'name' => $this->venueName($i),
-                'town' => $town,
-                'lat' => 45.9 + intdiv($i, 40) * 0.07,
-                'lng' => 6.0 + ($i % 40) * 0.11,
-            ]);
-            VenueTranslationFactory::createOne(['venue' => $venue]);
-            // #73: every pin's entry carries its cover's URL (`f`).
-            VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
-        }
+            'lat' => 45.9 + intdiv($i, 40) * 0.07,
+            'lng' => 6.0 + ($i % 40) * 0.11,
+        ]), range(0, self::PINS - 1)));
+        flush_after(static function () use ($venues): void {
+            foreach ($venues as $venue) {
+                VenueTranslationFactory::createOne(['venue' => $venue]);
+                // #73: every pin's entry carries its cover's URL (`f`).
+                VenuePhotoFactory::createOne(['venue' => $venue, 'position' => 1]);
+            }
+        });
 
         \assert(null !== $this->client);
         $crawler = $this->client->request('GET', self::URL.'?_profile=0');

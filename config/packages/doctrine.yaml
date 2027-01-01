@@ -85,6 +85,8 @@ doctrine:
 when@test:
     doctrine:
         dbal:
+            # Nothing reads the backtraces in a test, and collecting one per query slows every request down.
+            profiling_collect_backtrace: false
             # "TEST_TOKEN" is typically set by ParaTest
             dbname_suffix: '_test%env(default::TEST_TOKEN)%'
 
