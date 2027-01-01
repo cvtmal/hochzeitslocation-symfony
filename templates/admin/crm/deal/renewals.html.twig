@@ -57,23 +57,25 @@
                         </td>
                     {% endblock %}
                     {% block actions %}
-                        {% if not renewal.cancelledAt and renewal.hasRecipient %}
-                            {{ include('admin/components/_button.html.twig', {
-                                label: (renewal.noticeSentAt ? 'renewal.list.send_again' : 'renewal.list.send')|trans({}, 'crm'),
-                                size: 'sm',
-                                href: path('admin_crm_deals_renewals', {deal: renewal.dealId}),
-                                attributes: {'aria-label': (renewal.noticeSentAt ? 'renewal.list.send_again_for' : 'renewal.list.send_for')|trans({location: renewal.companyName}, 'crm')},
-                            }, with_context = false) }}
-                        {% elseif not renewal.cancelledAt %}
-                            <a href="{{ path('admin_crm_companies_show', {id: renewal.companyId, _fragment: 'kontakte'}) }}">{{ 'renewal.list.no_recipient'|trans({}, 'crm') }}</a>
-                        {% endif %}
                         {% if not renewal.cancelledAt %}
-                            {{ include('admin/components/_button.html.twig', {
-                                label: 'renewal.list.cancel'|trans({}, 'crm'),
-                                size: 'sm',
-                                href: path('admin_crm_deals_renewals', {kuendigung: renewal.dealId}),
-                                attributes: {'aria-label': 'renewal.list.cancel_for'|trans({location: renewal.companyName}, 'crm')},
-                            }, with_context = false) }}
+                            <div class="crm-list__actions">
+                                {% if renewal.hasRecipient %}
+                                    {{ include('admin/components/_button.html.twig', {
+                                        label: (renewal.noticeSentAt ? 'renewal.list.send_again' : 'renewal.list.send')|trans({}, 'crm'),
+                                        size: 'sm',
+                                        href: path('admin_crm_deals_renewals', {deal: renewal.dealId}),
+                                        attributes: {'aria-label': (renewal.noticeSentAt ? 'renewal.list.send_again_for' : 'renewal.list.send_for')|trans({location: renewal.companyName}, 'crm')},
+                                    }, with_context = false) }}
+                                {% else %}
+                                    <a href="{{ path('admin_crm_companies_show', {id: renewal.companyId, _fragment: 'kontakte'}) }}">{{ 'renewal.list.no_recipient'|trans({}, 'crm') }}</a>
+                                {% endif %}
+                                {{ include('admin/components/_button.html.twig', {
+                                    label: 'renewal.list.cancel'|trans({}, 'crm'),
+                                    size: 'sm',
+                                    href: path('admin_crm_deals_renewals', {kuendigung: renewal.dealId}),
+                                    attributes: {'aria-label': 'renewal.list.cancel_for'|trans({location: renewal.companyName}, 'crm')},
+                                }, with_context = false) }}
+                            </div>
                         {% endif %}
                     {% endblock %}
                 {% endembed %}

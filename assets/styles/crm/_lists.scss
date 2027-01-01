@@ -29,3 +29,11 @@
     font-size: 13px;
     overflow-wrap: anywhere;
 }
+
+// Two actions under each other: side by side they are cut off at 1280 px.
+.crm-list__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
