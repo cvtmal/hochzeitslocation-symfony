@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #112 `bexio-settings` | implement (plan 02:08; lane synced onto #110 and #111) | `c112-impl` (background session) | D | 2027-01-01 02:18 | report file `.claude/worktrees/bexio-settings/.rpi-tracking/reports/c112-impl.md` |
+| #112 `bexio-settings` | landing (review Complete 02:38: 0 critical, 0 major, 2 minor; pull request #83) | `landafter.sh` of CTO-21 in the background | D | 2027-01-01 02:39 | if the CTO changed meanwhile: `gh pr view 83 --json state`; merged: pull the main checkout, `ci.sh <sha8>`, row Done, close lane D, stop its stack |
 | #113 `invoices` | plan done 02:12 (10 phases, handoff after phase 5, segment B may need a second checkpoint after phase 7); waits for #111 and #112 | — | C | 2027-01-01 02:12 | when #112 has landed: `harness lane sync invoices` (the lane is at `1e2566da`, before #110), then `spawn.sh 113 invoices implement c113-impl` for segment A, `c113-impl-2` for segment B; the plan names "what #112 left" for the mapping and the settings row |
 | #114 `finance-overview` | plan done 02:21 (page in `Crm` at `/admin/finanzen`; one implement session, handoff after phase 1 if needed; phase 0 checks #113's names); waits for #113 | — | A | 2027-01-01 02:21 | after #113 is on `main`: `harness lane sync finance-overview`, then `spawn.sh 114 finance-overview implement c114-impl` |
 
