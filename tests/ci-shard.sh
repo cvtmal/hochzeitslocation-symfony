@@ -3,7 +3,7 @@
 # belongs to exactly one shard. The file sets are those of phpunit.dist.xml.
 #
 # The slowest files come first and each file goes to the shard with the least work so far. The weights
-# are seconds in CI; a file that is not listed counts as half a second. When one job takes much longer than the
+# are seconds in CI; a file that is not listed counts as one second. When one job takes much longer than the
 # others, read its `junit-*` artifact and correct the list. A stale list only costs balance.
 #
 # Inside a shard ParaTest deals the files out to PROCESSES processes, one per core of the runner, in the same
@@ -24,23 +24,40 @@ files="$({
     find tests/Architecture -name '*ProbeTest.php'
 } | awk '
     BEGIN {
-        weight["tests/Application/Admin/AdminRoutesAreProtectedTest.php"] = 65
-        weight["tests/Application/Cms/VenueEditorTest.php"] = 32
-        weight["tests/Integration/Venues/RegionsStoryTest.php"] = 32
-        weight["tests/Integration/Search/ListingQueryPerformanceTest.php"] = 30
-        weight["tests/Application/Cms/VenueCardsValidationTest.php"] = 23
-        weight["tests/Integration/Venues/DemoStoryTest.php"] = 21
-        weight["tests/Integration/Search/FilterSetDemoTest.php"] = 21
-        weight["tests/Application/Shared/PublicCacheHeadersTest.php"] = 17
-        weight["tests/Application/Search/NearbyHtmlBudgetTest.php"] = 17
-        weight["tests/Integration/Cms/VenueCardFormsTest.php"] = 13
-        weight["tests/Application/Portal/LocationCardsTest.php"] = 8
-        weight["tests/Application/Inquiries/SubmitInquiryControllerTest.php"] = 7
-        weight["tests/Integration/Shared/RateLimiterLockTest.php"] = 7
+        weight["tests/Application/Cms/VenueCardsValidationTest.php"] = 64
+        weight["tests/Application/Cms/VenueEditorTest.php"] = 53
+        weight["tests/Application/Shared/PublicCacheHeadersTest.php"] = 32
+        weight["tests/Application/Admin/AdminRoutesAreProtectedTest.php"] = 27
+        weight["tests/Integration/Cms/VenueCardFormsTest.php"] = 20
+        weight["tests/Application/Portal/LocationCardsTest.php"] = 16
+        weight["tests/Integration/Search/FilterSetDemoTest.php"] = 15
+        weight["tests/Integration/Search/ListingQueryPerformanceTest.php"] = 15
+        weight["tests/Integration/Venues/DemoStoryTest.php"] = 15
+        weight["tests/Integration/Venues/RegionsStoryTest.php"] = 15
+        weight["tests/Application/Inquiries/SubmitInquiryControllerTest.php"] = 14
+        weight["tests/Application/Billing/InvoiceFormTest.php"] = 12
+        weight["tests/Application/Crm/InquiryInboxTest.php"] = 11
+        weight["tests/Integration/Shared/RateLimiterLockTest.php"] = 11
+        weight["tests/Application/Admin/ExtensionPointsTest.php"] = 10
+        weight["tests/Application/Portal/EntryVenueFlowTest.php"] = 10
+        weight["tests/Integration/Media/ImageVariantGeneratorTest.php"] = 10
+        weight["tests/Application/Search/LandingHtmlBudgetTest.php"] = 9
+        weight["tests/Integration/Crm/DownloadListingPhotosCommandTest.php"] = 9
+        weight["tests/Integration/Search/ListingQueryTest.php"] = 9
+        weight["tests/Application/Search/HomePageTest.php"] = 8
+        weight["tests/Integration/Portal/EntrySaverTest.php"] = 8
+        weight["tests/Application/Admin/ComponentStyleguideTest.php"] = 7
+        weight["tests/Application/Billing/InvoicesAreAdminOnlyTest.php"] = 7
+        weight["tests/Application/Cms/VenueStatusActionsTest.php"] = 7
+        weight["tests/Application/Search/LandingPageTest.php"] = 7
+        weight["tests/Application/Search/LegacyListingPathTest.php"] = 7
+        weight["tests/Application/Search/NearbyHtmlBudgetTest.php"] = 7
         weight["tests/Integration/Venues/VenueSchemaMigrationTest.php"] = 7
-        weight["tests/Application/Crm/InquiryInboxTest.php"] = 6
+        weight["tests/Application/Cms/HostsPhotoTest.php"] = 6
+        weight["tests/Application/Cms/PhotoApiTest.php"] = 6
+        weight["tests/Application/Crm/TimelineApiTest.php"] = 6
     }
-    { print ($0 in weight ? weight[$0] : 0.5), $0 }
+    { print ($0 in weight ? weight[$0] : 1), $0 }
 ' | LC_ALL=C sort -k1,1nr -k2 | awk -v shard="$shard" -v total="$total" '
     {
         least = 1
