@@ -13,7 +13,7 @@ The sales flow of #115 to #129 was walked in the browser from the first contact 
 
 ## How to use it
 
-- Who renews: `CarriedPackage::SQL` (the Eintrag has the package) and the condition for a later contract, both in `src/Crm/ReadModel/RenewalsQuery.php`; the write side asks `DealRepository::isRenewed()`. Change the two together
+- Who renews: `CarriedPackage::SQL` (the Eintrag has the package) and the condition for a later contract, both used by `src/Crm/ReadModel/RenewalsQuery.php`; the write side asks `DealRepository::isRenewed()`. Change the two together
 - A new templated mail takes its recipient from `ContactRepository::lockRecipient()`
 - A dialog on a deal or Location page that comes back with 422 needs nothing of its own: the record script turns every later reload into a GET
 
