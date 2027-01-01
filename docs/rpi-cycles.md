@@ -62,7 +62,7 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
    | File | Owner | Others may |
    |---|---|---|
    | `composer.json`, `composer.lock`, `admin-ui/package*.json`, `Makefile`, `compose.yaml`, `docker/*`, `.github/workflows/*`, `public/.user.ini` | nobody: no new package and no new limit in this plan (S1); one exception: `fix-parallel-tests` adds ParaTest and changes the `Makefile` test targets (D-053) | add a dependency only with a one-line reason in the outcome file; on a lock conflict take `main`'s file and run the add command again |
-   | `tests/Architecture/ArchitectureRules.php` (`MODULES`), `tests/Architecture/ModuleBoundariesTest.php`, `config/packages/doctrine.yaml`, the module tables of `CLAUDE.md` | #95 (the module `Contributions`); after the plan #110 (the module `Billing`) | nothing |
+   | `tests/Architecture/ArchitectureRules.php` (`MODULES`), `tests/Architecture/ModuleBoundariesTest.php`, `config/packages/doctrine.yaml`, the module tables of `CLAUDE.md` | #95 (the module `Contributions`); after the plan #110 (the module `Billing`), then #112 (`Billing` may depend on `Admin`) | nothing |
    | `config/packages/security.yaml` | nobody: no new firewall; after the plan #111 may change the role hierarchy and the access rules of `/admin` | nothing; a need for one goes to the CTO |
    | `config/packages/rate_limiter.yaml`, `config/services.yaml` (parameters) | — | append their own limiter or parameter |
    | `templates/base.html.twig`, `templates/layout/*` | nobody | nothing |
@@ -118,6 +118,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 109 | `acceptance` | W5 | all | all | — | G21 | Research | L | ✅ Done |
 | 110 | `bexio-invoicing` | W6 | R-109 | — | — | G22 | Research | L | In progress |
 | 111 | `mitarbeiter-role` | W6 | R-110 | — | — | — | Research | M | In progress |
+| 112 | `bexio-settings` | W7 | R-111 | 110, 111 | creates `billing_settings` | — | Research | M | Waiting for #110 and #111 |
 
 R-108 (answering the issues) belongs to every cycle and to the CTO: S26.
 
@@ -132,6 +133,7 @@ W3  #106 expert-draft  ‖  #104 entry-finish  ‖  #105 video-upload
 W4  #108 guide-draft  ‖  #107 contribution-retention
 W5  #109 acceptance
 W6  #110 bexio-invoicing  ‖  #111 mitarbeiter-role   (added 2027-01-01, after the plan)
+W7  #112 bexio-settings   (research and plan may start on the branches of #110 and #111)
 ```
 
 A wave may hold more cycles than lanes. The CTO starts them in the order written and fills a lane as soon as it is free. A cycle may start as soon as every cycle in its "Depends on" column has landed, whatever its wave.
@@ -162,7 +164,7 @@ Every gate has a default, so no cycle is blocked as a whole. The CTO records ans
 | G19 | How much disk may uploads use at Hostpoint? | Q-4's limits: 30 photos, 10 videos of at most 2 GB, 12 GB per invitation. Files lie under `var/contributions`, outside `var/media`. The runbook of #102 says how to read the free disk before inviting many people. | #102, #105 |
 | G20 | Q-5: is there a HEIC converter at Hostpoint? | No conversion. HEIC is stored as sent; staff download it; the preview is a placeholder. | #102 |
 | G21 | May the CTO comment on and close the issues? | Yes (R-108, owner 2026-12-31), as `cvtmal`. It needs `Bash(gh issue *)` in the allow rules of `.claude/settings.json`, which only the owner adds. Without it, or if a call is refused, the comment files stay where they are and the Owner inbox lists the issues to answer. | CTO, #109 |
-| G22 | The Bexio personal access token and the ids of the owner's Bexio account (user, tax, booking account, bank account and the like). | None exists yet. #110 is built and tested without them: no session, test or CI job ever calls `api.bexio.com`. The application starts without a token, and the port answers "not configured". The owner enters the token later by the runbook section of #110 and checks it with the console command. Found by the research of #110: a personal access token has full access, ends after 60 days and is renewed by hand; signing in with OAuth would be a later cycle. | #110 |
+| G22 | The Bexio personal access token and the ids of the owner's Bexio account (user, tax, booking account, bank account and the like). | None exists yet. #110 is built and tested without them: no session, test or CI job ever calls `api.bexio.com`. The application starts without a token, and the port answers "not configured". The owner enters the token later by the runbook section of #110 and checks it with the console command. Found by the research of #110: a personal access token has full access, ends after 60 days and is renewed by hand; signing in with OAuth would be a later cycle. After #112 the token is entered in the back office («Einstellungen» → «Bexio», S34), not on the server. | #110, #112 |
 
 ## Settled decisions
 
@@ -379,6 +381,17 @@ The owner's words: the role «Redaktion» is renamed to «Mitarbeiter». Mitarbe
 - **Billing and finance later.** Every back-office screen of `Billing`, of invoices or of financial figures is admin only. #111 writes that rule into `.claude/rules/module-admin.md`, so that the cycles that build those screens find it.
 - Everything else a Mitarbeiter could do as «Redaktion» stays. An admin loses nothing.
 
+### S34. Bexio settings in the back office (owner, 2027-01-01)
+
+The owner's words: "add a place where Junus later can add and store the bexio PAT. store it in clear text in database just in case so i can see it as well. we're business partners thats how we want it." And: the role «Mitarbeiter» has no access to that place. #112 builds it, after #110 and #111.
+
+- **Screen.** «Einstellungen» → «Bexio» in the back office, admin only by the rule of S33 (no link for a Mitarbeiter, 403 on every address of it). It plugs in through the extension points (S12).
+- **Clear text, on the owner's word.** The token is stored as it was typed, in a database column without encryption, and the screen shows it in full to an admin. Nobody adds encryption, masking, a "reveal" step or a warning text: it is decided (D-073). Two things follow from ordinary care and are not machinery: the audit log records who changed the settings and when, never the token; and the token appears in no log line, exception message, test fixture or file of the repository.
+- **One source of configuration.** The same screen holds the account ids that #110 found Bexio needs (user, language, bank account, currency, payment type, revenue account, tax). After #112 the Bexio adapter reads token and ids from the database only; the `BEXIO_*` env variables of #110 go away, except the base URL parameter. `BexioConfig` of #110 stays the one class the adapter asks.
+- **«Verbindung prüfen».** A button on the screen runs the check of #110 with the stored token and shows what Bexio answers and the ids to choose from, so that Junus can finish the set-up without a shell. `app:billing:check` reads the same stored settings.
+- **Module.** `Billing` may depend on `Admin` from #112 on, as `Cms` and `Crm` do; it joins the back-office modules that no public module may use. The table is `billing_settings`, one row.
+- **Not in #112:** a second system beside Bexio, OAuth, a reminder before the token's 60 days end (the screen may show the date the token was stored, nothing more), any invoice screen.
+
 ## Requirements
 
 IDs point into `docs/scope.md`, which holds the wording.
@@ -443,6 +456,7 @@ IDs point into `docs/scope.md`, which holds the wording.
 | R-108 | Answering the issues | A German comment per landed piece; close what is finished | all | every cycle (S26), CTO |
 | R-109 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S32 | Invoices through a port; Bexio adapter with the endpoints we need; built without a token | — | 110 |
 | R-110 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S33 | «Redaktion» becomes «Mitarbeiter»: no «Einstellungen», no money totals, nothing of billing; manages «Konten»; deletes unpublished venues, Locations and deals | — | 111 |
+| R-111 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S34 | An admin-only place in the back office for the Bexio token, stored in clear text | — | 112 |
 
 ## Reference material
 
@@ -686,6 +700,19 @@ The gates (`make lint`, `make test`) and the CI workflow exist and have the shap
 - Do not edit `docs/release-report.md` (the CTO adds the lines after both cycles of this wave have landed). The outcome file holds a table "what a Mitarbeiter may and may not do" and the list of hidden figures, written for the owner.
 - UI: the navigation and a few buttons change; compare the back office's shell as admin and as Mitarbeiter (`make validate-html … ADMIN=1` for a changed page; the seed needs a Mitarbeiter login for the second look, add one if there is none).
 - **Done when:** an application test logs in as Mitarbeiter and gets 403 on every address of «Einstellungen» and on every address of a money total, 200 on `/admin/konten` and its actions, and can delete an unpublished venue, a Location and a deal; the same tests as admin still pass; the navigation of a Mitarbeiter shows no «Einstellungen» and shows «Konten»; no page, mail or document says «Redaktion» for the role any more; a single deal shows its amount to a Mitarbeiter; `make lint` is green.
+
+## W7 Bexio settings (added after the plan)
+
+### 112. `bexio-settings`
+
+- The owner's request of 2027-01-01 (R-111). Read S12, S24, S25, S31, S32, S33 and S34; S34 holds the rules of this cycle. Outcome files: `docs/outcomes/110-bexio-invoicing.md` and `111-mitarbeiter-role.md`. Before those cycles have landed, read their code with `git show bexio-invoicing:<path>` and `git show mitarbeiter-role:<path>`; implement only after both have landed and the lane is synced.
+- **Research:** how a neighbouring settings screen is built («E-Mail-Vorlagen»: controller, form, command, handler, audit, navigation entry, tests), how #111 made «Einstellungen» admin only, and how `BexioConfig` and the wiring of #110 get their values.
+- `billing_settings` (migration with `down()`, entity or DBAL as the neighbours do), the command that saves the settings (auditable, the token never in the audit entry), the screen with the token in full and the ids, «Verbindung prüfen».
+- `BexioConfig` built from the stored row; the env variables of #110 removed from `.env`, the wiring, the tests and the documents; `app:billing:check` on the stored settings. With no row or an empty token the adapter answers "not configured" as before, and the application starts.
+- The module tables of `CLAUDE.md` and the phpat rules: `Billing` may depend on `Admin`, no public module on `Billing` (probe). `.claude/rules/module-billing.md` and `docs/operations.md` § Bexio corrected: the set-up is now the screen.
+- Do not edit `docs/release-report.md` (the CTO does). The outcome file says in a few plain lines, for Junus and the owner, how to enter the token and check it.
+- UI: one back-office page; `make validate-html URL=<its path> ADMIN=1`, and a look at it beside «E-Mail-Vorlagen».
+- **Done when:** an application test as admin saves a token and ids, reads the token back in full on the screen, and the row holds it unchanged; the same addresses answer 403 for a Mitarbeiter; the audit log has the change without the token; «Verbindung prüfen» is tested against `MockHttpClient` for a good token, a refused one and none; the Bexio adapter taken from the container sends the stored token; `make release-check` in CI starts the application with an empty table; no request left the machine for `api.bexio.com`; `make lint` is green.
 
 ## Out of scope / proposals (not scheduled)
 
