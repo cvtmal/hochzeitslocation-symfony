@@ -606,10 +606,11 @@ cron_daily() {
     run sh "$APP/bin/cron-daily"
     expect_exit "cron-daily exits 0 on a good night" 0
     expect_no_output "a good night prints nothing"
-    expect_calls "cron-daily runs its ten commands in order" "app app:inquiries:purge
+    expect_calls "cron-daily runs its eleven commands in order" "app app:inquiries:purge
 app app:contributions:purge
 app app:crm:refresh-stages
 app app:crm:renewal-tasks
+app app:crm:roll-contracts
 app app:crm:backfill-inquiries
 app app:inquiries:report-stuck
 app app:stats:ingest
@@ -642,6 +643,7 @@ app cache:pool:prune"
 app app:contributions:purge
 app app:crm:refresh-stages
 app app:crm:renewal-tasks
+app app:crm:roll-contracts
 app app:crm:backfill-inquiries
 app app:inquiries:report-stuck
 app app:stats:ingest

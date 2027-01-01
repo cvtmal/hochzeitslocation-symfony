@@ -16,7 +16,8 @@ use Doctrine\ORM\Mapping as ORM;
  * A sale to a company (S13, CRM-7): a stage in the pipeline, a venue, a package, an amount in Rappen and a contract's
  * days. The company never changes, because activities, the venue and the stage sync hang on it: delete and
  * recreate instead. `company` is RESTRICT, so deleting a company never erases contract history; `venue` is SET NULL,
- * because Venues may not know the CRM. `renewedFrom` is unique, so a deal is renewed once.
+ * because Venues may not know the CRM. `renewedFrom` names the deal an older renewal replaced (unique).
+ * Nothing writes it any more: a contract rolls instead (#129).
  *
  * idx_crm_deals_search_key (GIN trigram on geo_search_key(name)) is an expression index and unmapped, like
  * idx_venues_search_key.

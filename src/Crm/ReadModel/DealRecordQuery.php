@@ -34,11 +34,8 @@ final class DealRecordQuery
                    FROM crm_companies lc
                    JOIN venues lv ON lv.id = lc.venue_id
                    WHERE lc.id = d.company_id
-               ), '[]') AS company_venues,
-               s.is_won AND d.contract_end_on IS NOT NULL
-                   AND NOT EXISTS (SELECT 1 FROM crm_deals r WHERE r.renewed_from_id = d.id) AS renewable
+               ), '[]') AS company_venues
         FROM crm_deals d
-        JOIN crm_deal_stages s ON s.code = d.stage_code
         JOIN crm_companies c ON c.id = d.company_id
         LEFT JOIN admin_users u ON u.id = d.owner_id
         LEFT JOIN venues v ON v.id = d.venue_id
@@ -91,7 +88,6 @@ final class DealRecordQuery
                 self::text($contact['phone']),
             ), self::list($row['contacts'])),
             self::options($row['company_venues']),
-            (bool) $row['renewable'],
         );
     }
 

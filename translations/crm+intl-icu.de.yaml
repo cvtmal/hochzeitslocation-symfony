@@ -349,17 +349,6 @@ deal:
                 sold: Verkauft
                 current: Auf dem Eintrag
                 won_on: Gewonnen am
-    renew:
-        action: Verlängern
-        title: Deal verlängern
-        text: Ein neuer Deal für die nächste Vertragsperiode entsteht in der Phase «Neu». Location, Eintrag, Paket, Wert und Zuständige werden übernommen.
-        confirm: Verlängern
-        cancel: Abbrechen
-        close: Schliessen
-        name: 'Verlängerung {year}'
-        flash:
-            created: Verlängerung angelegt.
-            refused: Dieser Deal lässt sich nicht verlängern. Er ist schon verlängert oder hat keinen laufenden Vertrag.
     invoice:
         title: 'Paket {package}'
         line: 'Paket {package}{period, select, both {, Laufzeit {start} bis {end}} start {, Laufzeit ab {start}} end {, Laufzeit bis {end}} other {}}'
