@@ -12,10 +12,12 @@ use App\Contributions\Command\SetTopicState;
 use App\Contributions\Event\InvitationStateChanged;
 use App\Contributions\Exception\TopicHasInvitations;
 use App\Contributions\Exception\TopicNotFound;
+use App\Contributions\ReadModel\PieceProgress;
 use App\Contributions\ReadModel\TopicQuery;
 use App\Contributions\ReadModel\TopicRow;
 use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\InvitationState;
+use App\Contributions\ValueObject\PieceStage;
 use App\Contributions\ValueObject\TopicState;
 use App\Factory\InvitationFactory;
 use App\Factory\TopicFactory;
@@ -41,14 +43,14 @@ final class TopicCommandsTest extends KernelTestCase
         $this->dispatch(new CreateTopic($id, 'Hochzeitsauto', 'oldtimer mieten', 90, 'Vermieter', 'Das Auto', ['Zweite?', 'Erste?', 'Dritte?']));
 
         self::assertEquals(
-            new TopicRow($id, 'Hochzeitsauto', 'oldtimer mieten', 90, 'Vermieter', 'Das Auto', ['Zweite?', 'Erste?', 'Dritte?'], TopicState::Open),
+            new TopicRow($id, 'Hochzeitsauto', 'oldtimer mieten', 90, 'Vermieter', 'Das Auto', ['Zweite?', 'Erste?', 'Dritte?'], TopicState::Open, 0, new PieceProgress(InvitationKind::Guide, PieceStage::Open, topicId: $id)),
             $this->topic($id),
         );
 
         $this->dispatch(new EditTopic($id, 'Kutsche', null, 0, 'Kutscherin', 'Die Kutsche', ['Dritte?', 'Zweite?']));
 
         self::assertEquals(
-            new TopicRow($id, 'Kutsche', null, 0, 'Kutscherin', 'Die Kutsche', ['Dritte?', 'Zweite?'], TopicState::Open),
+            new TopicRow($id, 'Kutsche', null, 0, 'Kutscherin', 'Die Kutsche', ['Dritte?', 'Zweite?'], TopicState::Open, 0, new PieceProgress(InvitationKind::Guide, PieceStage::Open, topicId: $id)),
             $this->topic($id),
         );
         self::assertSame([CreateTopic::class, EditTopic::class], array_column($this->audit($id), 'command'));

@@ -1,0 +1,83 @@
+{#
+    Hochzeitstipps (#92): every topic, the most searched first, then the guides without one. Context from
+    `GuideOverviewController`: topics (list of TopicRow), guides (list of GuideWithoutTopicRow).
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ 'guides.list.title'|trans({}, 'cms') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'guides.list.title'|trans({}, 'cms') }}</li>
+{% endblock %}
+
+{% block page_actions %}
+    {{ include('admin/components/_button.html.twig', {label: 'authors.list.title'|trans({}, 'cms'), icon: 'users', href: path('admin_authors')}, with_context = false) }}
+    {{ include('admin/components/_button.html.twig', {label: 'article_images.title'|trans({}, 'cms'), href: path('admin_guides_images')}, with_context = false) }}
+    {{ include('admin/components/_button.html.twig', {label: 'guides.without'|trans({}, 'contributions'), href: path('admin_guides_new')}, with_context = false) }}
+    {{ include('admin/components/_button.html.twig', {label: 'topic.action.new'|trans({}, 'contributions'), variant: 'primary', icon: 'plus', href: path('admin_topics_new')}, with_context = false) }}
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'guides.list.title'|trans({}, 'cms') }} <span class="muted">{{ (topics|length + guides|length)|swiss_number }}</span></h1>
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    <p class="visually-hidden" role="status" data-copy-status></p>
+    {% embed 'admin/components/_table.html.twig' with {
+        label: 'guides.list.title'|trans({}, 'cms'),
+        id: 'guide-list',
+        columns: [
+            {label: 'topic.column.topic'|trans({}, 'contributions')},
+            {label: 'topic.column.searches'|trans({}, 'contributions')},
+            {label: 'topic.column.profession'|trans({}, 'contributions')},
+            {label: 'stage.column'|trans({}, 'contributions')},
+            {label: 'next_step.column'|trans({}, 'contributions')},
+        ],
+        topics: topics,
+        guides: guides,
+    } only %}
+        {% block rows %}
+            {% for row in topics %}
+                {% embed 'admin/components/_table_row.html.twig' with {row: row} only %}
+                    {% block cells %}
+                        <td class="table__text">
+                            <a href="{{ path('admin_topics_edit', {id: row.id}) }}">{{ row.topic }}</a>
+                            <div class="muted">{{ row.workingTitle }}</div>
+                            {% if row.invitations > 1 %}<div class="muted">{{ 'topic.invitations.count'|trans({count: row.invitations}, 'contributions') }}</div>{% endif %}
+                        </td>
+                        <td>{{ row.searchesPerMonth|swiss_number }}</td>
+                        <td class="table__text">{{ row.wantedProfession }}</td>
+                        <td>{{ include('admin/contributions/_stage.html.twig', {progress: row.progress}, with_context = false) }}</td>
+                        <td>{{ include('admin/contributions/_next_step.html.twig', {progress: row.progress, name: row.topic, size: 'sm'}, with_context = false) }}</td>
+                    {% endblock %}
+                {% endembed %}
+            {% endfor %}
+            {% for row in guides %}
+                {% embed 'admin/components/_table_row.html.twig' with {row: row} only %}
+                    {% block cells %}
+                        <td class="table__text">
+                            <a href="{{ path('admin_guides_edit', {id: row.id}) }}">{{ row.h1 }}</a>
+                            <div class="muted">{{ 'guides.by'|trans({name: row.authorName}, 'contributions') }}</div>
+                        </td>
+                        <td>–</td>
+                        <td>–</td>
+                        <td>{{ include('admin/contributions/_stage.html.twig', {progress: row.progress}, with_context = false) }}</td>
+                        <td>{{ include('admin/contributions/_next_step.html.twig', {progress: row.progress, name: row.h1, size: 'sm'}, with_context = false) }}</td>
+                    {% endblock %}
+                {% endembed %}
+            {% endfor %}
+        {% endblock %}
+        {% block empty %}
+            {{ include('admin/components/_empty.html.twig', {
+                icon: 'file-text',
+                title: 'topic.empty.title'|trans({}, 'contributions'),
+                text: 'topic.empty.text'|trans({}, 'contributions'),
+            }, with_context = false) }}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

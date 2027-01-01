@@ -79,10 +79,10 @@ final class GuideEditorTest extends WebTestCase
         $list = $this->client->request('GET', '/admin/ratgeber');
         self::assertResponseIsSuccessful();
         self::assertSame(
-            [['Freie Trauung in der Schweiz', 'freie-trauung', 'Anna Muster', (new \DateTimeImmutable(self::today()))->format('d.m.Y'), 'Live']],
-            $list->filter('#guide-list tbody tr')->each(static fn (Crawler $tr): array => $tr->filter('td')->each(static fn (Crawler $cell): string => $cell->text())),
+            ['Freie Trauung in der Schweiz von Anna Muster', '–', '–', 'Online '.(new \DateTimeImmutable(self::today()))->format('d.m.Y'), 'Ansehen'],
+            $list->filter('#guide-list tbody tr')->last()->filter('td')->each(static fn (Crawler $cell): string => $cell->text()),
         );
-        self::assertSame('/admin/ratgeber/'.$id, $list->filter('#guide-list a')->attr('href'));
+        self::assertSame('/admin/ratgeber/'.$id, $list->filter('#guide-list tbody tr')->last()->filter('a')->attr('href'));
         self::assertSame('/admin/ratgeber/autoren', $list->filter('a.btn[href="/admin/ratgeber/autoren"]')->attr('href'));
         self::assertSame('Hochzeitstipps', $list->filter('.sidebar__item[aria-current="page"] .sidebar__label')->text());
     }

@@ -12,9 +12,10 @@ use App\Contributions\ValueObject\TopicState;
 final readonly class TopicRow
 {
     /**
-     * @param list<string> $questions
-     * @param string|null  $liveGuideId the guide made from this topic that is public today; the state is then
-     *                                  Published, whatever is stored
+     * @param list<string>  $questions
+     * @param TopicState    $state       as stored; what people see is the stage of `progress`
+     * @param int           $invitations how many people were invited to write about it
+     * @param PieceProgress $progress    with the guide that is furthest, when several were made from this topic
      */
     public function __construct(
         public string $id,
@@ -25,7 +26,8 @@ final readonly class TopicRow
         public string $workingTitle,
         public array $questions,
         public TopicState $state,
-        public ?string $liveGuideId = null,
+        public int $invitations,
+        public PieceProgress $progress,
     ) {
     }
 }

@@ -6,6 +6,8 @@ namespace App\Tests\Application\Contributions;
 
 use App\Admin\ValueObject\AdminRole;
 use App\Contributions\Command\TakeOverGuide;
+use App\Contributions\Entity\Invitation;
+use App\Contributions\Entity\Topic;
 use App\Contributions\ValueObject\InvitationKind;
 use App\Contributions\ValueObject\TopicState;
 use App\Factory\InvitationFactory;
@@ -20,8 +22,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * /admin/themen (#99, R-103 to R-105): the list, the form with its questions, the state by hand, the deletion and the
- * invitation from a topic.
+ * /admin/themen (#99, R-103 to R-105, #92): the form with its questions, the invitations and the guide of a topic, the
+ * state by hand, the deletion and the invitation from a topic. `OverviewsTest` has the list.
  */
 final class TopicsScreenTest extends WebTestCase
 {
@@ -32,29 +34,10 @@ final class TopicsScreenTest extends WebTestCase
 
     public function test_an_anonymous_visitor_is_sent_to_the_login(): void
     {
-        foreach (['GET' => self::URL, 'POST' => self::URL.'/'.EntityId::generate().'/loeschen'] as $method => $url) {
+        foreach (['GET' => self::URL.'/neu', 'POST' => self::URL.'/'.EntityId::generate().'/loeschen'] as $method => $url) {
             $this->client->request($method, $url);
             self::assertResponseRedirects('/admin/login');
         }
-    }
-
-    public function test_the_list_shows_the_seeded_topics_by_searches(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-
-        $crawler = $this->client->request('GET', self::URL);
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('h1', 'Themen 43');
-        self::assertSame('Themen', $crawler->filter('.sidebar__item--active')->text());
-        $names = $crawler->filter('#topic-list tbody tr td:first-child a')->each(static fn (Crawler $link): string => $link->text());
-        self::assertCount(43, $names);
-        self::assertSame('Hochzeitstorte', $names[0]);
-        self::assertSame('Trauungsarten im Vergleich', $names[42]);
-
-        $this->client->click($crawler->selectLink('Hochzeitstorte')->link());
-        self::assertResponseIsSuccessful();
-        self::assertSame('Themen', $this->client->getCrawler()->filter('.sidebar__item--active')->text());
     }
 
     public function test_create_needs_no_search_term_and_no_question(): void
@@ -165,33 +148,63 @@ final class TopicsScreenTest extends WebTestCase
         self::assertCount(1, $this->client->followRedirect()->filter('.toast'));
     }
 
-    public function test_a_live_guide_sets_the_state_and_hides_its_form(): void
+    public function test_the_guide_decides_the_stage_and_hides_the_state_form(): void
     {
         $this->logInAs(AdminRole::Editor);
         $topic = TopicFactory::new()->inState(TopicState::Submitted)->create();
-        $invitation = InvitationFactory::new()->submitted()->create(['kind' => InvitationKind::Guide, 'topic' => $topic]);
-        QuestionnaireSubmissionFactory::new()
-            ->answers(['full_name' => 'Anna Muster', 'profession' => 'dj_music', 'portrait' => 'Ich lege auf.'], 4)
-            ->submitted()
-            ->create(['invitation' => $invitation]);
-        $bus = self::getContainer()->get(MessageBusInterface::class);
-        self::assertInstanceOf(MessageBusInterface::class, $bus);
-        $bus->dispatch(new TakeOverGuide($invitation->id()));
+        $invitation = $this->sentInvitation($topic, 'Anna Muster');
         $url = self::URL.'/'.$topic->id();
-        self::assertCount(1, $this->client->request('GET', $url)->filter('form[name="topic_state"]'), 'The guide is a draft.');
+        $crawler = $this->client->request('GET', $url);
+        self::assertCount(1, $crawler->filter('form[name="topic_state"]'));
+        self::assertSame('/admin/einladungen/'.$invitation->id().'#submission-card', $crawler->filter('.record-header')->selectLink('Antworten ansehen')->attr('href'));
+
+        $guide = $this->takeOver($invitation);
+
+        $crawler = $this->client->request('GET', $url);
+        self::assertCount(0, $crawler->filter('form[name="topic_state"]'));
+        self::assertSame(['Entwurf'], self::pills($crawler->filter('.record-header')));
+        self::assertSame('/admin/ratgeber/'.$guide, $crawler->filter('.record-header')->selectLink('Text bearbeiten')->attr('href'));
+        self::assertStringContainsString('noch nicht online', $crawler->filter('[aria-labelledby="topic-guide"]')->text());
 
         $this->connection->executeStatement("UPDATE guides SET published_on = (now() AT TIME ZONE 'Europe/Zurich')::date");
 
         $crawler = $this->client->request('GET', $url);
-        self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('form[name="topic_state"]'));
-        self::assertStringContainsString('Veröffentlicht', $crawler->filter('.record-header')->text());
-        $guide = $this->connection->fetchOne('SELECT id FROM guides');
-        self::assertIsString($guide);
-        self::assertStringContainsString($guide, $crawler->filter('[aria-labelledby="topic-state"] a')->link()->getUri());
-        $row = $this->client->request('GET', self::URL)->filter('#topic-list tbody tr')
-            ->reduce(static fn (Crawler $row): bool => $row->filter('a[href="'.$url.'"]')->count() > 0);
-        self::assertStringContainsString('Veröffentlicht', $row->text());
+        self::assertSame(['Online'], self::pills($crawler->filter('.record-header')));
+        $slug = $this->connection->fetchOne('SELECT slug FROM guides');
+        self::assertIsString($slug);
+        foreach (['.record-header', '[aria-labelledby="topic-guide"]'] as $place) {
+            self::assertSame('/ratgeber/'.$slug, $crawler->filter($place)->selectLink('Ansehen')->attr('href'), $place);
+        }
+        self::assertSame('/admin/ratgeber/'.$guide, $crawler->filter('[aria-labelledby="topic-guide"]')->selectLink('Text bearbeiten')->attr('href'));
+    }
+
+    public function test_the_page_shows_every_invitation_with_its_next_step(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $topic = TopicFactory::new()->inState(TopicState::Submitted)->create();
+        $drafted = $this->sentInvitation($topic, 'Anna Muster');
+        $guide = $this->takeOver($drafted);
+        $sent = $this->sentInvitation($topic, 'Beat Beispiel');
+        $open = InvitationFactory::createOne(['kind' => InvitationKind::Guide, 'topic' => $topic, 'name' => 'Carla Muster']);
+        $locked = InvitationFactory::new()->locked()->create(['kind' => InvitationKind::Guide, 'topic' => $topic, 'name' => 'Dario Beispiel']);
+        InvitationFactory::createOne(['kind' => InvitationKind::Guide, 'topic' => TopicFactory::createOne(), 'name' => 'Anderes Thema']);
+
+        $crawler = $this->client->request('GET', self::URL.'/'.$topic->id());
+
+        $rows = [];
+        foreach ($crawler->filter('#invitation-list tbody tr') as $node) {
+            $row = new Crawler($node, 'http://localhost/');
+            $step = $row->filter('td')->last()->filter('a, button');
+            $rows[$row->filter('a')->first()->text()] = [self::pills($row), $step->text(), $step->attr('href') ?? $step->attr('data-copy-text')];
+        }
+        ksort($rows);
+        self::assertSame([
+            'Anna Muster' => [['Entwurf'], 'Text bearbeiten', '/admin/ratgeber/'.$guide],
+            'Beat Beispiel' => [['Eingereicht'], 'Antworten ansehen', '/admin/einladungen/'.$sent->id().'#submission-card'],
+            'Carla Muster' => [['Angefragt'], 'Link kopieren', 'http://localhost/einladung/'.$open->token()],
+            'Dario Beispiel' => [['Angefragt', 'Gesperrt'], 'Einladung öffnen', '/admin/einladungen/'.$locked->id()],
+        ], $rows);
+        self::assertSame(1, $crawler->filter('[data-copy-status]')->count());
     }
 
     public function test_only_a_topic_without_invitations_is_deleted(): void
@@ -211,7 +224,7 @@ final class TopicsScreenTest extends WebTestCase
 
         $this->connection->executeStatement('DELETE FROM contribution_invitations WHERE id = ?', [$invitation->id()]);
         $this->client->submit($this->deleteForm($url));
-        self::assertResponseRedirects(self::URL);
+        self::assertResponseRedirects('/admin/ratgeber');
         self::assertFalse($this->state($topic->id()));
     }
 
@@ -240,11 +253,19 @@ final class TopicsScreenTest extends WebTestCase
 
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextSame('.record-header__subtitle', 'Hochzeitstipp · Kutsche');
+        self::assertSame(['CMS', 'Hochzeitstipps', 'Kutsche', 'Hans Muster'], $crawler->filter('.breadcrumbs__item')->each(static fn (Crawler $item): string => $item->text()));
+        self::assertSame('Hochzeitstipps', $crawler->filter('.sidebar__item--active')->text());
         $labels = $crawler->filter('.property__label')->each(static fn (Crawler $label): string => $label->text());
         self::assertContains('Thema', $labels);
         self::assertNotContains('Location', $labels);
         self::assertCount(1, $crawler->filter('.property__value a[href="'.self::URL.'/'.$id.'"]'));
-        self::assertSame('Hochzeitstipp Kutsche', $this->client->request('GET', '/admin/einladungen')->filter('#invitation-list tbody tr')->first()->filter('td')->eq(1)->text());
+        $delete = $crawler->filter('form[action$="/loeschen"]')->form();
+        $crawler = $this->client->request('GET', self::URL.'/'.$id);
+        self::assertSame('Hochzeitstipps', $crawler->filter('.sidebar__item--active')->text());
+        self::assertCount(2, $crawler->filter('#invitation-list tbody tr'));
+
+        $this->client->submit($delete);
+        self::assertResponseRedirects(self::URL.'/'.$id);
     }
 
     public function test_an_unknown_topic_is_not_found(): void
@@ -284,6 +305,36 @@ final class TopicsScreenTest extends WebTestCase
     private static function fields(array $input): array
     {
         return array_combine(array_map(static fn (string $field): string => 'topic['.$field.']', array_keys($input)), $input);
+    }
+
+    private function sentInvitation(Topic $topic, string $name): Invitation
+    {
+        $invitation = InvitationFactory::new()->submitted()->create(['kind' => InvitationKind::Guide, 'topic' => $topic, 'name' => $name]);
+        QuestionnaireSubmissionFactory::new()
+            ->answers(['full_name' => $name, 'profession' => 'dj_music', 'portrait' => 'Ich lege auf.'], 4)
+            ->submitted()
+            ->create(['invitation' => $invitation]);
+
+        return $invitation;
+    }
+
+    private function takeOver(Invitation $invitation): string
+    {
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        self::assertInstanceOf(MessageBusInterface::class, $bus);
+        $bus->dispatch(new TakeOverGuide($invitation->id()));
+        $guide = $this->connection->fetchOne('SELECT guide_id FROM contribution_submissions WHERE invitation_id = ?', [$invitation->id()]);
+        self::assertIsString($guide);
+
+        return $guide;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function pills(Crawler $part): array
+    {
+        return $part->filter('.pill')->each(static fn (Crawler $pill): string => $pill->text());
     }
 
     private function stateForm(string $id): \Symfony\Component\DomCrawler\Form

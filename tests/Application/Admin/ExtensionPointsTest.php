@@ -50,7 +50,7 @@ final class ExtensionPointsTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin');
 
         self::assertSame(
-            ['Übersicht', 'Statistik', 'Einträge', 'Prüfung', 'Landingpages', 'Partner', 'Hochzeitstipps', 'Themen', 'Location-Empfehlungen', 'Einladungen', 'Regionen', 'Die schönsten', 'Textbausteine', 'Fake Zweiter', 'Fake Erster', 'Locations', 'Konten', 'Deals', 'Rechnungen', 'Finanzen', 'Anfragen', 'Aufgaben', 'Fake Nur Admin', 'Benutzer', 'Audit-Log', 'E-Mail-Vorlagen', 'Bexio'],
+            ['Übersicht', 'Statistik', 'Einträge', 'Prüfung', 'Landingpages', 'Partner', 'Hochzeitstipps', 'Location-Empfehlungen', 'Regionen', 'Die schönsten', 'Textbausteine', 'Fake Zweiter', 'Fake Erster', 'Locations', 'Konten', 'Deals', 'Rechnungen', 'Finanzen', 'Anfragen', 'Aufgaben', 'Fake Nur Admin', 'Benutzer', 'Audit-Log', 'E-Mail-Vorlagen', 'Bexio'],
             $crawler->filter('.sidebar__label')->each(static fn (Crawler $label): string => $label->text()),
         );
         self::assertSame(['CMS', 'CRM', 'Einstellungen'], $crawler->filter('.sidebar__heading')->each(static fn (Crawler $heading): string => $heading->text()));
@@ -63,7 +63,7 @@ final class ExtensionPointsTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin');
 
-        self::assertSame(['Übersicht', 'Statistik', 'Einträge', 'Prüfung', 'Landingpages', 'Partner', 'Hochzeitstipps', 'Themen', 'Location-Empfehlungen', 'Einladungen', 'Regionen', 'Die schönsten', 'Textbausteine', 'Fake Zweiter', 'Fake Erster', 'Locations', 'Konten', 'Deals', 'Anfragen', 'Aufgaben'], $crawler->filter('.sidebar__label')->each(static fn (Crawler $label): string => $label->text()));
+        self::assertSame(['Übersicht', 'Statistik', 'Einträge', 'Prüfung', 'Landingpages', 'Partner', 'Hochzeitstipps', 'Location-Empfehlungen', 'Regionen', 'Die schönsten', 'Textbausteine', 'Fake Zweiter', 'Fake Erster', 'Locations', 'Konten', 'Deals', 'Anfragen', 'Aufgaben'], $crawler->filter('.sidebar__label')->each(static fn (Crawler $label): string => $label->text()));
     }
 
     public function test_a_widget_renders_in_its_card(): void

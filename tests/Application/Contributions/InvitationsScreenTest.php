@@ -26,7 +26,7 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * /admin/einladungen (#95, R-87, R-89, R-90, R-99): the list, the form, the screen and its actions.
+ * /admin/einladungen (#95, R-87, R-89, R-90, R-99, #92): the form, the screen and its actions. `OverviewsTest` has the list.
  */
 final class InvitationsScreenTest extends WebTestCase
 {
@@ -37,24 +37,10 @@ final class InvitationsScreenTest extends WebTestCase
 
     public function test_an_anonymous_visitor_is_sent_to_the_login(): void
     {
-        $this->client->request('GET', self::URL);
+        $this->client->request('GET', self::URL.'/neu');
         self::assertResponseRedirects('/admin/login');
         $this->client->request('POST', self::URL.'/'.EntityId::generate().'/loeschen');
         self::assertResponseRedirects('/admin/login');
-    }
-
-    public function test_the_empty_list_leads_to_the_form(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-
-        $crawler = $this->client->request('GET', self::URL);
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('.empty__title', 'Noch keine Einladungen');
-        self::assertSame('Einladungen', $crawler->filter('.sidebar__item--active')->text());
-        $this->client->click($crawler->selectLink('Einladung erstellen')->link());
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('h1', 'Einladung erstellen');
     }
 
     public function test_only_the_name_is_required(): void
@@ -97,6 +83,8 @@ final class InvitationsScreenTest extends WebTestCase
         self::assertSame('Schloss Laufen', self::property($crawler, 'Location')->text());
         self::assertSame("Erste Zeile<br>\n&lt;b&gt;Zweite&lt;/b&gt;", self::property($crawler, 'Interne Notiz')->html());
         self::assertSame(['offen'], self::pills($crawler->filter('.record-header')));
+        self::assertSame(['CMS', 'Location-Empfehlungen', 'Anna Muster'], $crawler->filter('.breadcrumbs__item')->each(static fn (Crawler $item): string => $item->text()));
+        self::assertSame('Location-Empfehlungen', $crawler->filter('.sidebar__item--active')->text());
     }
 
     /**
@@ -142,42 +130,6 @@ final class InvitationsScreenTest extends WebTestCase
         self::assertStringContainsString('Schloss Laufen', (string) $this->client->getResponse()->getContent());
     }
 
-    public function test_the_list_shows_piece_state_and_last_activity_with_the_actions(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-        $open = InvitationFactory::createOne(['name' => 'Anna Muster', 'venue' => self::venue('Schloss Laufen')]);
-        InvitationFactory::new()->locked()->create(['name' => 'Elena Muster']);
-        InvitationFactory::new()->expired()->create(['name' => 'Fabio Beispiel']);
-
-        $crawler = $this->client->request('GET', self::URL);
-
-        self::assertSelectorTextSame('h1', 'Einladungen 3');
-        $row = self::row($crawler, 'Anna Muster');
-        self::assertSame('Location-Empfehlung Schloss Laufen', $row->filter('td')->eq(1)->text());
-        self::assertSame(['offen'], self::pills($row));
-        self::assertSame('–', $row->filter('td')->eq(3)->text());
-        self::assertSame('http://localhost/einladung/'.$open->token(), $row->filter('[aria-label="Link kopieren: Anna Muster"]')->attr('data-copy-text'));
-        self::assertSame('invitation-lock-'.$open->id(), $row->filter('[aria-label="Sperren: Anna Muster"]')->attr('commandfor'));
-        self::assertSame('invitation-delete-'.$open->id(), $row->filter('[aria-label="Löschen: Anna Muster"]')->attr('commandfor'));
-        self::assertSame(['offen', 'Gesperrt'], self::pills(self::row($crawler, 'Elena Muster')));
-        self::assertSame(0, self::row($crawler, 'Elena Muster')->filter('[aria-label^="Sperren"]')->count());
-        self::assertSame(['offen', 'Abgelaufen'], self::pills(self::row($crawler, 'Fabio Beispiel')));
-        self::assertSame(1, $crawler->filter('[data-copy-status]')->count());
-    }
-
-    public function test_a_visit_of_the_link_shows_as_opened(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-        $invitation = InvitationFactory::createOne(['name' => 'Anna Muster']);
-
-        $this->client->request('GET', '/einladung/'.$invitation->token());
-        self::assertResponseIsSuccessful();
-
-        $row = self::row($this->client->request('GET', self::URL), 'Anna Muster');
-        self::assertSame(['geöffnet'], self::pills($row));
-        self::assertMatchesRegularExpression('/\d{4}, \d{2}:\d{2}$/', $row->filter('td')->eq(3)->text());
-    }
-
     public function test_extending_an_expired_invitation_makes_the_link_work_again(): void
     {
         $this->logInAs(AdminRole::Editor);
@@ -206,7 +158,7 @@ final class InvitationsScreenTest extends WebTestCase
         $this->client->submit($lock->filter('form[method="post"]')->form());
 
         self::assertResponseStatusCodeSame(303);
-        self::assertResponseRedirects(self::URL);
+        self::assertResponseRedirects('/admin/profi-empfehlungen');
         self::assertSame('Einladung für Anna Muster gesperrt.', $this->client->followRedirect()->filter('.toast')->text());
         $this->client->request('GET', '/einladung/'.$invitation->token());
         self::assertResponseStatusCodeSame(404);
@@ -229,12 +181,12 @@ final class InvitationsScreenTest extends WebTestCase
     {
         $this->logInAs(AdminRole::Editor);
         $invitation = InvitationFactory::createOne(['name' => 'Anna Muster']);
-        $crawler = $this->client->request('GET', self::URL);
+        $crawler = $this->screen($invitation);
 
         $this->client->submit($crawler->filter('#invitation-delete-'.$invitation->id().' form[method="post"]')->form());
 
         self::assertResponseStatusCodeSame(303);
-        self::assertResponseRedirects(self::URL);
+        self::assertResponseRedirects('/admin/profi-empfehlungen');
         self::assertSame('Einladung für Anna Muster gelöscht.', $this->client->followRedirect()->filter('.toast')->text());
         self::assertSame(0, $this->invitationCount());
     }
@@ -440,11 +392,6 @@ final class InvitationsScreenTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         return $crawler;
-    }
-
-    private static function row(Crawler $crawler, string $name): Crawler
-    {
-        return $crawler->filter('#invitation-list tbody tr')->reduce(static fn (Crawler $row): bool => $row->filter('td a')->text() === $name);
     }
 
     private static function property(Crawler $crawler, string $label): Crawler

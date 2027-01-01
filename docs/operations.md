@@ -3398,11 +3398,11 @@ Each of the 13 kind tiles of the home page can show a venue photo instead of its
 People with an invitation upload photos, videos and an author photo in their questionnaire.
 
 - **Where the files lie.** `var/contributions/<invitation id>/` in the app directory, never below `public/`. The names are ids: `<file id>.<ext>` is the file as it was sent, `<file id>.preview.jpg` a small preview. The original name is in the table `contribution_files`. A deploy leaves `var/` alone, so the files stay. The website serves them only below the person's link and in the back office.
-- **To view or download them** open the invitation in `/admin/einladungen`, panel «Dateien». A HEIC photo has no preview there; download it. A video plays in the panel; the browser may not know the format of a MOV file, then download it.
+- **To view or download them** open the invitation in the back office (under «Location-Empfehlungen», or on the page of its topic under «Hochzeitstipps»), panel «Dateien». A HEIC photo has no preview there; download it. A video plays in the panel; the browser may not know the format of a MOV file, then download it.
 - **«unvollständig»** at a video means that its upload has stopped or is still running. The person opens the same link, chooses the same file again, and the upload goes on where it stopped. This works only before the questionnaire is sent and within 7 days of the last piece; after that the night deletes the upload and the person starts again. Nobody can open such a video before it is complete.
 - **How much space.** At most 30 photos of 10 MB, one author photo of 10 MB and 10 videos of 2 GB, but never more than 12 GB for one invitation, plus the small previews. An unfinished video counts with its full size.
 - **Before you invite many people**, read the free disk: run `sh bin/deploy check` in the app directory. It prints the free space of the server's volume, **not the quota of the hosting account**. The quota and what is used of it are in the Hostpoint control panel.
-- **To free space**, wait for the nightly job (see «What is deleted by itself»), or delete single files or whole invitations by hand. «Löschen» at a file in the panel «Dateien» is there once the questionnaire is sent: the file goes, its row stays with «gelöscht am», and a draft already made keeps its pictures. Deleting an invitation in `/admin/einladungen` deletes its answers and all its files. Both happen at once and cannot be undone. Download first what a report still needs.
+- **To free space**, wait for the nightly job (see «What is deleted by itself»), or delete single files or whole invitations by hand. «Löschen» at a file in the panel «Dateien» is there once the questionnaire is sent: the file goes, its row stays with «gelöscht am», and a draft already made keeps its pictures. Deleting an invitation on its screen deletes its answers and all its files. Both happen at once and cannot be undone. Download first what a report still needs.
 - **To find unfinished videos**, run this query. It only reads. `updated_at` is the time of the last piece.
 
   ```sql
@@ -3418,7 +3418,7 @@ The step `contributions-purge` of `bin/cron-daily` (03:15) runs `app:contributio
 
 | What | When | What stays |
 |---|---|---|
-| An invitation that was never sent, with its answers and files | 30 days after its link expired, also when it is locked | Nothing. Extend the link in `/admin/einladungen` to keep it. |
+| An invitation that was never sent, with its answers and files | 30 days after its link expired, also when it is locked | Nothing. Extend the link on the invitation's screen to keep it. |
 | The videos of a sent questionnaire | In the night of the 90th day after the day it was sent (Zurich time); the panel «Dateien» shows the date at each video | The row in the panel «Dateien», with «gelöscht am» and the date |
 | An upload that was never finished | 7 days after its last piece, also when the questionnaire was sent | Nothing |
 

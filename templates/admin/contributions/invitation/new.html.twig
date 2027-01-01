@@ -13,10 +13,10 @@
 {% block breadcrumbs %}
     <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
     {% if topic %}
-        <li class="breadcrumbs__item"><a href="{{ path('admin_topics') }}">{{ 'topic.list.title'|trans({}, 'contributions') }}</a></li>
+        <li class="breadcrumbs__item"><a href="{{ path('admin_guides') }}">{{ 'guides.list.title'|trans({}, 'cms') }}</a></li>
         <li class="breadcrumbs__item"><a href="{{ path('admin_topics_edit', {id: topic.id}) }}">{{ topic.topic }}</a></li>
     {% else %}
-        <li class="breadcrumbs__item"><a href="{{ path('admin_invitations') }}">{{ 'invitation.list.title'|trans({}, 'contributions') }}</a></li>
+        <li class="breadcrumbs__item"><a href="{{ path('admin_expert_reports') }}">{{ 'expert_reports.list.title'|trans({}, 'cms') }}</a></li>
     {% endif %}
     <li class="breadcrumbs__item" aria-current="page">{{ 'invitation.new.title'|trans({}, 'contributions') }}</li>
 {% endblock %}
@@ -43,7 +43,7 @@
                 {{ form_row(new_form.note) }}
             {% endblock %}
             {% block foot %}
-                {{ include('admin/components/_button.html.twig', {label: 'invitation.new.cancel'|trans({}, 'contributions'), variant: 'ghost', href: topic ? path('admin_topics_edit', {id: topic.id}) : path('admin_invitations')}, with_context = false) }}
+                {{ include('admin/components/_button.html.twig', {label: 'invitation.new.cancel'|trans({}, 'contributions'), variant: 'ghost', href: topic ? path('admin_topics_edit', {id: topic.id}) : path('admin_expert_reports')}, with_context = false) }}
                 {{ include('admin/components/_button.html.twig', {label: 'invitation.action.new'|trans({}, 'contributions'), variant: 'primary', type: 'submit'}, with_context = false) }}
             {% endblock %}
         {% endembed %}

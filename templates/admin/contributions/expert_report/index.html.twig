@@ -1,0 +1,78 @@
+{#
+    Location-Empfehlungen (#92): the invitations to one and the Erfahrungsberichte, the last activity first. Context from
+    `ExpertReportOverviewController`: list (InvitationPage).
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ 'expert_reports.list.title'|trans({}, 'cms') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'cms') }}</li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'expert_reports.list.title'|trans({}, 'cms') }}</li>
+{% endblock %}
+
+{% block page_actions %}
+    {{ include('admin/components/_button.html.twig', {label: 'authors.list.title'|trans({}, 'cms'), icon: 'users', href: path('admin_authors')}, with_context = false) }}
+    {{ include('admin/components/_button.html.twig', {label: 'article_images.title'|trans({}, 'cms'), href: path('admin_guides_images')}, with_context = false) }}
+    {{ include('admin/components/_button.html.twig', {label: 'expert_reports.without'|trans({}, 'contributions'), href: path('admin_expert_reports_new')}, with_context = false) }}
+    {{ include('admin/components/_button.html.twig', {label: 'invitation.action.new'|trans({}, 'contributions'), variant: 'primary', icon: 'plus', href: path('admin_invitations_new')}, with_context = false) }}
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'expert_reports.list.title'|trans({}, 'cms') }} <span class="muted">{{ list.total|swiss_number }}</span></h1>
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    <p class="visually-hidden" role="status" data-copy-status></p>
+    {% embed 'admin/components/_table.html.twig' with {
+        label: 'expert_reports.list.title'|trans({}, 'cms'),
+        id: 'expert-report-list',
+        columns: [
+            {label: 'invitation.column.name'|trans({}, 'contributions')},
+            {label: 'invitation.field.venue'|trans({}, 'contributions')},
+            {label: 'stage.column'|trans({}, 'contributions')},
+            {label: 'invitation.column.last_activity'|trans({}, 'contributions')},
+            {label: 'next_step.column'|trans({}, 'contributions')},
+        ],
+        list: list,
+    } only %}
+        {% block rows %}
+            {% for row in list.rows %}
+                {% embed 'admin/components/_table_row.html.twig' with {row: row} only %}
+                    {% block cells %}
+                        <td class="table__text">
+                            <a href="{{ row.id ? path('admin_invitations_show', {id: row.id}) : path('admin_expert_reports_edit', {id: row.progress.postId}) }}">{{ row.name }}</a>
+                            {% if row.postTitle %}<div class="muted">{{ row.postTitle }}</div>{% endif %}
+                        </td>
+                        <td class="table__text">{{ row.venueName ?? '–' }}</td>
+                        <td>{{ include('admin/contributions/_stage.html.twig', {progress: row.progress, locked: row.locked, expired: row.expired}, with_context = false) }}</td>
+                        <td class="muted">{{ row.lastActivityAt ? row.lastActivityAt|swiss_date ~ ', ' ~ row.lastActivityAt|date('H:i') : '–' }}</td>
+                        <td>{{ include('admin/contributions/_next_step.html.twig', {progress: row.progress, name: row.name, size: 'sm'}, with_context = false) }}</td>
+                    {% endblock %}
+                {% endembed %}
+            {% endfor %}
+        {% endblock %}
+        {% block empty %}
+            {{ include('admin/components/_empty.html.twig', {
+                icon: 'mail',
+                title: 'invitation.empty.title'|trans({}, 'contributions'),
+                text: 'invitation.empty.text'|trans({}, 'contributions'),
+            }, with_context = false) }}
+        {% endblock %}
+        {% block foot %}
+            {{ include('admin/components/_pagination.html.twig', {
+                page: list.page,
+                last_page: list.lastPage,
+                total: list.total,
+                per_page: list.perPage,
+                label: 'invitation.pagination.label'|trans({}, 'contributions'),
+                previous_label: 'invitation.pagination.previous'|trans({}, 'contributions'),
+                next_label: 'invitation.pagination.next'|trans({}, 'contributions'),
+            }, with_context = false) }}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

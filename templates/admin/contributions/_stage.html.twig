@@ -1,0 +1,12 @@
+{#
+    The stage of a Hochzeitstipp or a Location-Empfehlung (#92), with the date of a scheduled or public post. Include
+    with `with_context = false`: progress (PieceProgress), locked, expired (bool, optional: of its one invitation).
+    An expired link matters only while the person has not sent anything.
+#}
+{{ include('admin/components/_pill.html.twig', {label: progress.stage|trans, tone: progress.stage.tone}, with_context = false) }}
+{% if locked|default(false) %}
+    {{ include('admin/components/_pill.html.twig', {label: 'invitation.locked'|trans({}, 'contributions'), tone: 'red'}, with_context = false) }}
+{% elseif expired|default(false) and progress.stage.waitsForAnswers %}
+    {{ include('admin/components/_pill.html.twig', {label: 'invitation.expired'|trans({}, 'contributions'), tone: 'amber'}, with_context = false) }}
+{% endif %}
+{% if progress.publishedOn %}<span class="muted">{{ progress.publishedOn|swiss_date }}</span>{% endif %}

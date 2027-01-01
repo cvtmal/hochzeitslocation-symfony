@@ -75,8 +75,8 @@ final class ExpertReportEditorTest extends WebTestCase
 
         $list = $this->client->request('GET', self::LIST);
         self::assertSame(
-            [['Heiraten in der Moschti', 'Moschti Stäfa', 'DJ Junus', (new \DateTimeImmutable(self::today()))->format('d.m.Y'), 'Live']],
-            $list->filter('#expert-report-list tbody tr')->each(static fn (Crawler $tr): array => $tr->filter('td')->each(static fn (Crawler $cell): string => $cell->text())),
+            [['DJ Junus Heiraten in der Moschti', 'Moschti Stäfa', 'Online '.(new \DateTimeImmutable(self::today()))->format('d.m.Y'), 'Ansehen']],
+            $list->filter('#expert-report-list tbody tr')->each(static fn (Crawler $tr): array => array_map(static fn (int $cell): string => $tr->filter('td')->eq($cell)->text(), [0, 1, 2, 4])),
         );
         self::assertSame(self::LIST.'/'.$id, $list->filter('#expert-report-list a')->attr('href'));
         self::assertSame('Location-Empfehlungen', $list->filter('.sidebar__item[aria-current="page"] .sidebar__label')->text());
