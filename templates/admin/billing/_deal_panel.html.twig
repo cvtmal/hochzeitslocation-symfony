@@ -1,0 +1,29 @@
+{#
+    The invoices of a deal (S35), in the shape of `crm/deal/_card.html.twig`. Context from `DealInvoicesPanel`:
+    deal_invoices (list<InvoiceListRow>).
+#}
+<section class="card crm-side" id="rechnungen" aria-labelledby="deal-invoices-title">
+    <div class="card__head">
+        <h2 id="deal-invoices-title">{{ 'invoice.panel.title'|trans({}, 'billing') }} <span class="crm-side__count">({{ deal_invoices|length }})</span></h2>
+    </div>
+    <div class="card__body">
+        {% if deal_invoices is empty %}
+            <p class="crm-side__empty">{{ 'invoice.panel.empty'|trans({}, 'billing') }}</p>
+        {% else %}
+            <ul class="crm-side__list">
+                {% for invoice in deal_invoices %}
+                    <li class="crm-side__item">
+                        <span class="crm-side__text">
+                            <a class="crm-side__link" href="{{ path('admin_billing_invoices_show', {id: invoice.id}) }}">{{ invoice.number ?? invoice.title }}</a>
+                            <span class="crm-side__detail">{{ invoice.issuedOn|swiss_date }}</span>
+                        </span>
+                        <span class="deal-side__facts">
+                            <span>{{ include('admin/billing/invoice/_status.html.twig', {status: invoice.status, overdue: invoice.overdue}, with_context = false) }}</span>
+                            <span class="deal-side__amount">{{ invoice.totalRappen|chf }}</span>
+                        </span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+</section>

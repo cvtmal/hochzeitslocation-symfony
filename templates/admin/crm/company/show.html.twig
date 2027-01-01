@@ -15,6 +15,9 @@
 {% block record_properties %}{{ include('admin/crm/company/_properties.html.twig', {company: company, owners: owners}, with_context = false) }}{% endblock %}
 
 {% block record_actions %}
+    {%- if is_granted('ROLE_ADMIN') -%}
+        <li><a class="dropdown__item" href="{{ path('admin_billing_invoices_new', {company: company.id}) }}">{{ 'record.invoice'|trans({}, 'crm') }}</a></li>
+    {%- endif -%}
     <li><button class="dropdown__item dropdown__item--danger" type="button" commandfor="company-delete" command="show-modal">{{ 'record.delete.action'|trans({}, 'crm') }}</button></li>
 {% endblock %}
 
