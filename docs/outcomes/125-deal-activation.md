@@ -40,6 +40,7 @@ Winning a deal changes no Eintrag. A won deal waits until a back-office user act
 ## Carried forward
 
 - On a deal that is neither won nor has a date the panel is absent, and an inline edit cannot bring it in before the next page load. Not scheduled.
+- Minor review findings, not scheduled: `ActivateDealPackageTest::test_it_writes_no_task` has no admin, so only the two application tests prove that no task is written; no PHP test holds the `data-term-*` attributes and the panel's `data-crm-refresh`; no test shows the panel of a won deal without a package or without an Eintrag; the list's POST has no test of its own for a changed package or a wrong token.
 
 ## Verification
 
@@ -50,4 +51,5 @@ Winning a deal changes no Eintrag. A won deal waits until a back-office user act
 - Looked at in headless Chrome after `make seed`, as admin and as Mitarbeiter, at 1280, 1440 and 390 px: the panel (waiting, with a term, not won but with a date, won without an Eintrag, won without a term), both dialogs, a refusal in each, the list empty, filled and with `?deal=`, the button «Noch nicht aktiviert» on the deals page. No page scrolls sideways, no script error. Nothing had to be fixed.
 - By hand: 13 months from 01.01.2027 end on 01.02.2028, from the deal (as Mitarbeiter) and from the list (as admin), shown before saving and the same in the database; activating makes a granted Premium a bought one; the panel follows an inline edit of «Paket» both ways and its dialog still computes the end; the dialogs of the deal and of the list by keyboard only (Tab, Enter, Escape; on the deal the focus returns to the button).
 - `make validate-html`: no errors on the list, a waiting deal and a deal with a term. `make lighthouse` on the list: accessibility 100, best practices 100, performance 86 (dev mode).
+- Review, after the rebase onto #119, #123 and #126: `make lint` green; `_scripts.html.twig` and `module-crm.md` hold the lines of all four cycles. The page checks above were made before that rebase and not repeated.
 - Pending for a human: nothing.
