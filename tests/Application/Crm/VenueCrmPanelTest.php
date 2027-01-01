@@ -86,7 +86,7 @@ final class VenueCrmPanelTest extends WebTestCase
         $venue = DetailVenues::withoutPlace();
         $company = CompanyFactory::new()->withVenue($venue)->create();
         DealFactory::new()->inStage('offer')->create(['name' => 'Später', 'company' => $company, 'venue' => $venue, 'expectedCloseOn' => new \DateTimeImmutable('2027-06-01')]);
-        $soonest = DealFactory::new()->inStage('negotiation')->create(['name' => 'Verlängerung 2027', 'company' => $company, 'venue' => $venue, 'amountRappen' => 480000, 'expectedCloseOn' => new \DateTimeImmutable('2027-01-15')]);
+        $soonest = DealFactory::new()->inStage('contacted')->create(['name' => 'Verlängerung 2027', 'company' => $company, 'venue' => $venue, 'amountRappen' => 480000, 'expectedCloseOn' => new \DateTimeImmutable('2027-01-15')]);
         DealFactory::new()->inStage('won')->create(['name' => 'Gewonnen', 'company' => $company, 'venue' => $venue, 'expectedCloseOn' => new \DateTimeImmutable('2026-01-01')]);
         DealFactory::createOne(['name' => 'Ohne Location', 'company' => $company, 'expectedCloseOn' => new \DateTimeImmutable('2026-01-01')]);
 
@@ -96,7 +96,7 @@ final class VenueCrmPanelTest extends WebTestCase
         self::assertSame(['Kontakt', 'Offener Deal', 'Phase', 'Wert'], $panel->filter('dt')->each(static fn (Crawler $term): string => $term->text()));
         self::assertSame('Verlängerung 2027', $panel->filter('dd a')->text());
         self::assertSame('/admin/crm/deals/'.$soonest->id(), $panel->filter('dd a')->attr('href'));
-        self::assertSame('Verhandlung', $panel->filter('dd .pill')->text());
+        self::assertSame('Kontaktiert', $panel->filter('dd .pill')->text());
         self::assertSame("CHF 4'800", $panel->filter('dd.crm-panel__amount')->text());
     }
 

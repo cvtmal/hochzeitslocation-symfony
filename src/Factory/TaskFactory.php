@@ -34,7 +34,7 @@ final class TaskFactory extends PersistentObjectFactory
     {
         return [
             'id' => EntityId::generate(),
-            'title' => self::faker()->randomElement(['Offerte nachfassen', 'Vertrag senden', 'Besichtigung planen', 'Fotos anfragen', 'Rückruf']),
+            'title' => self::faker()->randomElement(['Offerte nachfassen', 'Vertrag senden', 'Besichtigung planen', 'Fotos anfragen', 'Antwort abwarten']),
             'dueOn' => new \DateTimeImmutable('today +7 days'),
             'assignee' => lazy(static fn () => AdminUserFactory::createOne()),
             'createdBy' => null,

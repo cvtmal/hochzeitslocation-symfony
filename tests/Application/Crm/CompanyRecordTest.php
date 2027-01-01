@@ -586,7 +586,7 @@ final class CompanyRecordTest extends WebTestCase
         $first = $card->filter('.crm-side__item')->first();
         self::assertSame('Verlängerung 2027', $first->filter('.crm-side__link')->text());
         self::assertSame('Premium · bis 31.12.2027', $first->filter('.crm-side__detail')->text());
-        self::assertSame('Angebot', $first->filter('.pill')->text());
+        self::assertSame('Angebot gesendet', $first->filter('.pill')->text());
         self::assertSame("CHF 4'800", $first->filter('.deal-side__amount')->text());
         self::assertSame('/admin/crm/locations/'.$company->id().'/deals', $card->filter('.deal-side__all a')->attr('href'));
     }

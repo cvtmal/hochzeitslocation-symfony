@@ -6,7 +6,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 - **CTO generation:** 22
 - **Phase of the project:** fourth plan, the sales and invoicing flow: #115 to #130, R-114 to R-138, plan `docs/rpi-cycles.md`, scope `docs/scope-sales-flow.md`, on `main` as `b312ed19`, started 2027-01-01 12:35.
-- **Wave in progress:** W0 (#115, #116, #117, #118). Landed: none.
+- **Wave in progress:** W0 (#115, #116, #117, #118). Landed: #116 (`7dbb3262`, pull request #88, `main` green, lane B closed; not deployed: no migration).
 - **Smallest version** (the nine V cycles of the overview): not yet complete.
 - **Before this plan (history):** finished 2027-01-01 04:10: #110 to #114 (R-109 to R-113, asked by the owner in the night of 2027-01-01) are on `main` and live since 04:18. Before them: third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) in progress since 2026-12-31 13:03. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
 - **Third plan (history, finished 2027-01-01 00:17).** Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). #88 (`ea7f441b`, pull request #68; GH-20 and GH-22 closed). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64), #101 (`3855d950`, pull request #66), #102 (`4662913a`, pull request #67). Of W1: #96 (`c99d37f7`, pull request #63; its red `main` run repaired by `fix-venue-edit-args`, `414e72b3`, pull request #65, green; GH-43 closed), #99 (`8f328a5a`, pull request #69). Of W3: #104 (`0cf900d3`, pull request #70; GH-49 closed), #106 (`306d4332`, pull request #71). #105 (`9e46fc31`, pull request #73). Of W2: #103 (`9ac0b47c`, pull request #72). Of W4: #107 (`dfc8db4b`, pull request #75; GH-38 closed), #108 (`0ccfd64e`, pull request #76; GH-45 closed). Of W5: #109 (`b3fbcad7`, pull request #77), and the fix lane `fix-guide-topics` (`261a8623`, pull request #78; GH-45 closed). All 22 cycles landed; nothing in flight. Of W0: #92 (`212915e8`, pull request #74; GH-24 closed). `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
@@ -38,14 +38,21 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #115 `deal-phases` | implement | `c115-impl` | A | 2027-01-01 12:48 | critical path |
-| #116 `deal-page-phases` | review | `c116-review` | B | 2027-01-01 12:58 | `lost_reason` left to #115 (D-077) |
-| #117 `deal-start` | implement | `c117-impl` | C | 2027-01-01 12:48 | owns `open` of `_modal` (S36) |
-| #118 `admin-notifications` | implement | `c118-impl` | D | 2027-01-01 12:47 | |
+| #115 `deal-phases` | landing | – | A | 2027-01-01 13:14 | review Complete; pull request #91; counts at the deploy (G30) |
+| #117 `deal-start` | rework | `c117-impl-2` | C | 2027-01-01 13:14 | CI: public JS budget, 60 bytes over through `dialog.js`; then merges #115 into the lane; pull request #90 |
+| #118 `admin-notifications` | landing | – | D | 2027-01-01 13:14 | after #115; pull request #89; F-M1 fixed, no second review (D-062) |
 
 ## Next actions
 
 Fourth plan, CTO-22. Every phase is a background session; the helpers are in the main checkout under `.rpi-tracking/cto/` (git-ignored, each explains itself in its first lines). An interactive CTO edits harness files in the main checkout and pushes with `git push origin HEAD:main`.
+
+**Handover CTO-22 → CTO-23, 2027-01-01 13:15.** Two landers of CTO-22 keep running in its session after the handover: `landafter.sh deal-phases 91`, then `landafter.sh admin-notifications 89 … 91`. Do not start a second one for them while `pgrep -fl landafter.sh` shows them; read the state with `gh pr view <n> --json state,mergeCommit` and wait with a background loop.
+
+- a. #115: after the merge, `ci.sh <sha8>` of `main`; row to `✅ Done`, close lane A and its stack. Then deploy it (L-13, G30): `docs/operations.md` § Deal phases (#115), write the `#115 pre:` counts here. #116 goes live with it.
+- b. Lane B is free: #119 `offer-email` starts (research) when #115 is on `main` and green. #120 `deal-win` takes the next free lane. Tell both: `Crm\DealStageMove::move()` moves a deal and writes the entry; #124 must make its actor nullable. Tell #119: the reopening of dialogs is #117's (S36), wait for it before implement.
+- c. #117: arm `watch.sh deal-start c117-impl-2 195`. After its DONE: `stop.sh`, `landafter.sh deal-start 90 "deal-start: start a deal from one dialog with Location, package and price"` after #118, no second review (D-062).
+- d. #118: after its merge, as #115 (one additive migration: read it before the deploy).
+- e. If a lander ended red: `gh run view <id> --log-failed > <file>`, `fails.sh <file>`, a short `-impl-<n>` session. «zooms between 8 and 19» in `PinMapIsland.test.js` is a flaky Vitest case: rerun it.
 
 1. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 195` in the background for each session on the board; a report that exists is printed at once. After "OVER LIMIT": `hard.sh <slug> <name>`.
 2. A new lane: `harness lane open <slug> --no-install`, then `initlane.sh <slug>` in the background.
@@ -192,6 +199,13 @@ For the owner to enter in «Mentor» (O-3). The `T-n` of a requirement are in `d
 
 - CTO-18: a CI run that crosses midnight in Zurich can turn `SitemapTest::test_published_guides_…` red (it dates a guide «tomorrow» from the real clock); seen on pull request #78 at 2027-01-01 00:00, not a fault of the branch: `gh run rerun <id> --failed`. A test with a frozen clock would end it; not scheduled.
 
+- CTO-22 (owner, 2027-01-01 13:10): the main checkout's stack (8080) was stopped with `make down` at 12:54. A CTO that needs it runs `make up` there itself; the lanes do not need it.
+
+- CTO-22: `compose.yaml` in the main checkout has an uncommitted change of the owner (Symfony cache in a volume, php-fpm as root). Never commit or revert it; stage harness files by name.
+- CTO-22: `assets/js/*` files that the public venue page loads have no byte left in the 15 KB budget. Back-office behaviour goes into a script of its own. Say so to #119, #120, #122, #123, #125 and #127.
+- CTO-22: `gh pr create` in `review.sh` can fail on a GitHub error without stopping the script: check for the `pull/<n>` line and create it by hand.
+- CTO-22: `.claude/rules/module-crm.md` conflicts between nearly all CRM cycles: preview with `git merge-tree` in bash (zsh passes a pair in a variable as one word), and let the last session of the later cycle do the merge.
+
 ## CTO log
 
 One line per CTO, in exactly this form, because a predecessor waits for the first three words of its successor's line:
@@ -219,4 +233,4 @@ CTO-18 active since 2026-12-31 22:28 · model Opus 5.6 (checked) · finished the
 CTO-19 active since 2027-01-01 00:33 · model Opus 5.6 (checked) · adopted `fix-video-cleanup-impl` and `fix-tile-pictures-impl` (background sessions) · landed `fix-video-cleanup` (`026d8e2d`) and `region-tiles` (`f284e226`), closed `tile-pictures` without a change; both deployed; nothing in flight at 2027-01-01 01:12
 CTO-20 active since 2027-01-01 01:28 · model Fable 5.2 (set by the owner with /model in this session, after a /clear of CTO-19's session, whose row name `CTO-19` it keeps; teammates stay on Opus 5.6 by L-6) · added #110 `bexio-invoicing` on the owner's word · handed over 02:22 at 222k · landed #110 `bexio-invoicing` (`3b650948`); #111 merged (`1ec727e0`, `main` run pending) (in flight, as background sessions: #112 implement, #114 plan; #113 planned)
 CTO-21 active since 2027-01-01 02:20 · model Fable 5.2 (checked; D-075) · adopted `c112-impl` and `c114-plan` (background sessions) · finished #110 to #114 at 04:10 at 168.5k · landed #112 `bexio-settings` (`73758d2f`), #113 `invoices` (`7cbb5cf2`), #114 `finance-overview` (`a229f48a`), closed #111; deployed all of #110 to #114 at 04:18 (run 53080520940)
-CTO-22 active since 2027-01-01 12:35 · model Opus 5.6 (checked) · fourth plan, #115 to #130
+CTO-22 active since 2027-01-01 12:35 · model Opus 5.6 (checked) · fourth plan, #115 to #130 · handed over 13:15 at about 240k · landed #116 `deal-page-phases` (`7dbb3262`) (in flight: #115 and #118 landing, #117 rework as a background session)

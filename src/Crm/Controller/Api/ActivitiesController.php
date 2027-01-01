@@ -10,8 +10,11 @@ use App\Crm\Command\DeleteActivity;
 use App\Crm\Command\EditActivity;
 use App\Crm\Command\LogActivity;
 use App\Crm\CrmApi;
+use App\Crm\Form\NewActivity;
+use App\Crm\ReadModel\DealStageQuery;
 use App\Crm\ReadModel\TimelineQuery;
 use App\Crm\TimelineApi;
+use App\Crm\ValueObject\RecordKind;
 use App\Shared\Translation\LocalizedRoutes;
 use App\Shared\Uid\EntityId;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -27,7 +30,7 @@ use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The timeline's writes (CRM-4, D14): a new entry answers 201 `{"entry"}`, an edit 200 `{"entry"}`, a delete 204.
+ * The timeline's writes (CRM-4, D14): a new entry answers 201 `{"entry", "stageChanged"}`, an edit 200 `{"entry"}`, a delete 204.
  * An edit that changes nothing answers without a dispatch, so it leaves no audit row (P1). A foreign or read-only
  * entry is 403, for `admin` too: the handlers decide it, so the no-op check asks `canBeEditedBy()` first and a
  * foreign edit with the same text is refused like any other.
@@ -40,6 +43,7 @@ final class ActivitiesController extends AbstractController
         private readonly CrmApi $api,
         private readonly TimelineApi $timeline,
         private readonly TimelineQuery $entries,
+        private readonly DealStageQuery $stages,
         private readonly TimelineActivityTypeRegistry $types,
         private readonly MessageBusInterface $commandBus,
     ) {
@@ -54,13 +58,14 @@ final class ActivitiesController extends AbstractController
         }
 
         $id = EntityId::generate();
+        $before = $this->phaseOf($input);
         try {
             $this->commandBus->dispatch(new LogActivity($id, $input->kind, $input->recordId, $input->type, $input->body, $input->occurredAt, $user->id()));
         } catch (HandlerFailedException $failure) {
             return $this->api->failure($failure);
         }
 
-        return $this->timeline->stored($id, $user->id(), Response::HTTP_CREATED);
+        return $this->timeline->logged($id, $user->id(), $before !== $this->phaseOf($input));
     }
 
     #[Route('/admin/api/crm/activities/{id}', name: 'admin_api_crm_activity_edit', requirements: ['id' => Requirement::UUID], methods: ['PATCH'], options: [LocalizedRoutes::UNLOCALIZED => true])]
@@ -98,5 +103,10 @@ final class ActivitiesController extends AbstractController
         }
 
         return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
+    private function phaseOf(NewActivity $input): ?string
+    {
+        return RecordKind::Deal === $input->kind ? $this->stages->stateOf($input->recordId)?->stage : null;
     }
 }

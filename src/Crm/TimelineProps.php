@@ -34,7 +34,10 @@ final readonly class TimelineProps
      *
      * @var list<string>
      */
-    public const array DEAL_STAGES = ['new', 'contacted', 'offer', 'negotiation', 'won', 'lost'];
+    public const array DEAL_STAGES = ['new', 'contacted', 'offer', 'won', 'lost'];
+
+    /** Gone from the pipeline (#115), still named by old entries. */
+    private const array FORMER_DEAL_STAGES = ['negotiation'];
 
     /** Island prop => key in `crm`. */
     private const array LABELS = [
@@ -185,7 +188,7 @@ final readonly class TimelineProps
         }
 
         $stages = [];
-        foreach (self::DEAL_STAGES as $code) {
+        foreach ([...self::DEAL_STAGES, ...self::FORMER_DEAL_STAGES] as $code) {
             $stages[$code] = $this->crm('deal.stage.'.$code);
         }
 

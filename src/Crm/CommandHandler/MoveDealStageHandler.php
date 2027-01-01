@@ -4,15 +4,9 @@ declare(strict_types=1);
 
 namespace App\Crm\CommandHandler;
 
-use App\Admin\Entity\AdminUser;
 use App\Crm\Command\MoveDealStage;
 use App\Crm\CompanyStageSync;
-use App\Crm\Entity\Activity;
-use App\Crm\Entity\ActivityCompany;
-use App\Crm\Entity\ActivityDeal;
-use App\Crm\Entity\ActivityType;
-use App\Crm\Entity\Deal;
-use App\Crm\Entity\DealStage;
+use App\Crm\DealStageMove;
 use App\Crm\Exception\LostReasonRequired;
 use App\Crm\Exception\StaleProperty;
 use App\Crm\Repository\CompanyRepository;
@@ -20,16 +14,14 @@ use App\Crm\Repository\DealRepository;
 use App\Crm\Repository\DealStageRepository;
 use App\Crm\Repository\TaskRepository;
 use App\Shared\Messenger\CommandHandlerInterface;
-use App\Shared\Uid\EntityId;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
 /**
  * Under the locks, company then deal (D11): the same target is a no-op, another stage than the expected one is stale
- * (D17-b), lost needs a reason (N9). Going back from won or lost clears `closedAt` and the reason. The stage change
- * goes on the deal's and the company's timeline (D28).
- * Its title and payload are a snapshot: the company's timeline outlives a deleted deal (D17-d). A deal that leaves won
- * has no contract to renew, so its open renewal task is done with it.
+ * (D17-b), lost needs a reason (N9); from any phase to any other (S37). Going back from won or lost clears `closedAt`
+ * and the reason. `DealStageMove` writes the move and its timeline entry. A deal that leaves won has no contract to
+ * renew, so its open renewal task is done with it.
  */
 final class MoveDealStageHandler implements CommandHandlerInterface
 {
@@ -38,6 +30,7 @@ final class MoveDealStageHandler implements CommandHandlerInterface
         private readonly DealRepository $deals,
         private readonly DealStageRepository $stages,
         private readonly TaskRepository $tasks,
+        private readonly DealStageMove $stageMove,
         private readonly CompanyStageSync $stageSync,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
@@ -47,7 +40,7 @@ final class MoveDealStageHandler implements CommandHandlerInterface
     public function __invoke(MoveDealStage $command): void
     {
         $companyId = $this->deals->companyIdOf($command->dealId);
-        $company = $this->companies->lock($companyId);
+        $this->companies->lock($companyId);
         $deal = $this->deals->lock($command->dealId);
         $from = $deal->stage();
 
@@ -63,12 +56,7 @@ final class MoveDealStageHandler implements CommandHandlerInterface
         }
 
         $now = $this->clock->now();
-        $deal->moveTo($target, $command->lostReason, $now);
-
-        $activity = $this->stageChange($deal, $from, $target, $command->actingUserId, $now);
-        $this->em->persist($activity);
-        $this->em->persist(new ActivityDeal($activity, $deal));
-        $this->em->persist(new ActivityCompany($activity, $company));
+        $this->stageMove->move($deal, $target, $command->lostReason, $command->actingUserId, $now);
 
         $task = $from->isWon() ? $this->tasks->renewalOf($deal->id()) : null;
         if (null !== $task && !$task->isDone()) {
@@ -77,18 +65,5 @@ final class MoveDealStageHandler implements CommandHandlerInterface
 
         $this->em->flush();
         $this->stageSync->afterDealChange($companyId, $from->isWon());
-    }
-
-    private function stageChange(Deal $deal, DealStage $from, DealStage $to, string $actingUserId, \DateTimeImmutable $at): Activity
-    {
-        return new Activity(
-            EntityId::generate(),
-            $this->em->find(ActivityType::class, ActivityType::DEAL_STAGE_CHANGED) ?? throw new \LogicException('The migration seeds this type.'),
-            $at,
-            $this->em->getReference(AdminUser::class, $actingUserId),
-            $deal->name(),
-            null,
-            ['deal_name' => $deal->name(), 'from' => $from->code(), 'to' => $to->code()],
-        );
     }
 }

@@ -79,6 +79,10 @@ class Deal
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $closedAt = null;
 
+    /** When the deal entered its present phase (S37). */
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
+    private \DateTimeImmutable $stageEnteredAt;
+
     #[ORM\ManyToOne(targetEntity: self::class)]
     #[ORM\JoinColumn(name: 'renewed_from_id', nullable: true, onDelete: 'SET NULL')]
     private ?self $renewedFrom;
@@ -116,6 +120,7 @@ class Deal
         $this->owner = $owner;
         $this->renewedFrom = $renewedFrom;
         $this->createdAt = new \DateTimeImmutable();
+        $this->stageEnteredAt = $this->createdAt;
         $this->updatedAt = $this->createdAt;
     }
 
@@ -168,7 +173,7 @@ class Deal
     }
 
     /**
-     * A closed stage stamps `closedAt`, a lost one also keeps the reason; moving back to an open stage clears both,
+     * Every move stamps `stageEnteredAt`. A closed stage stamps `closedAt`, a lost one also keeps the reason; moving back to an open stage clears both,
      * and leaving lost for won drops the reason. The handler requires the reason for a lost stage.
      */
     public function moveTo(DealStage $stage, ?LostReason $reason, \DateTimeImmutable $at): void
@@ -176,6 +181,7 @@ class Deal
         $this->stage = $stage;
         $this->lostReason = $stage->isLost() ? $reason : null;
         $this->closedAt = $stage->isClosed() ? $at : null;
+        $this->stageEnteredAt = $at;
         $this->updatedAt = $at;
     }
 
@@ -242,6 +248,11 @@ class Deal
     public function closedAt(): ?\DateTimeImmutable
     {
         return $this->closedAt;
+    }
+
+    public function stageEnteredAt(): \DateTimeImmutable
+    {
+        return $this->stageEnteredAt;
     }
 
     public function renewedFrom(): ?self

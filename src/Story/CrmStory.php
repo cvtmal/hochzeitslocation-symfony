@@ -48,8 +48,8 @@ final class CrmStory extends Story
     private const MANUAL_COMPANIES = ['Hochzeitswerk GmbH', 'Seeland Events AG', 'Alpenblick Hotels', 'Gastro Kollektiv'];
     /** A stage, and for a won deal its contract's end in days from today: one ended, one renewal due within 60 days, one running. */
     private const DEALS = [
-        ['new', null], ['contacted', null], ['offer', null], ['negotiation', null], ['won', -30], ['lost', null], ['new', null],
-        ['offer', null], ['won', 45], ['negotiation', null], ['contacted', null], ['won', 240], ['lost', null], ['offer', null],
+        ['new', null], ['contacted', null], ['offer', null], ['offer', null], ['won', -30], ['lost', null], ['new', null],
+        ['offer', null], ['won', 45], ['contacted', null], ['contacted', null], ['won', 240], ['lost', null], ['offer', null],
     ];
     /** The venue mail's outcome and the age in days, newest first. The last two end up `seen` and `done`, the others stay `new`. */
     private const INQUIRIES = [

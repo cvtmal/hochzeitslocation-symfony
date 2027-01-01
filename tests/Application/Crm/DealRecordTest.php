@@ -73,7 +73,7 @@ final class DealRecordTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('Premium 2027', $crawler->filter('h1')->text());
-        self::assertSame('Angebot', $crawler->filter('.crm-record__identity .pill')->text());
+        self::assertSame('Angebot gesendet', $crawler->filter('.crm-record__identity .pill')->text());
         self::assertSame('/admin/crm/locations/'.$company->id(), $crawler->filter('.crm-record__identity a')->attr('href'));
         self::assertSame('Seeblick Events', $crawler->filter('section[aria-labelledby="deal-company-title"] a')->text());
         // The Location's contacts, read-only (#55): what one has is a link to write or to call, and no button.
@@ -181,8 +181,8 @@ final class DealRecordTest extends WebTestCase
         self::assertSame(1, $this->auditRows(MoveDealStage::class));
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.toast', 'Phase gespeichert.');
-        self::assertSame('Angebot', $crawler->filter('.crm-record__identity .pill')->text());
-        self::assertStringStartsWith('Andrea Keller hat den Deal «'.$deal->name().'» auf Angebot verschoben · ', $crawler->filter('.timeline-item--system')->text());
+        self::assertSame('Angebot gesendet', $crawler->filter('.crm-record__identity .pill')->text());
+        self::assertStringStartsWith('Andrea Keller hat den Deal «'.$deal->name().'» auf Angebot gesendet verschoben · ', $crawler->filter('.timeline-item--system')->text());
     }
 
     public function test_every_open_phase_is_one_click_on_the_deal_page(): void

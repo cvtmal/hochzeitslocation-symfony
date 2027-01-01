@@ -245,7 +245,8 @@ deal:
     stage:
         new: Neu
         contacted: Kontaktiert
-        offer: Angebot
+        offer: Angebot gesendet
+        # Gone since #115; old timeline entries still name it.
         negotiation: Verhandlung
         won: Gewonnen
         lost: Verloren

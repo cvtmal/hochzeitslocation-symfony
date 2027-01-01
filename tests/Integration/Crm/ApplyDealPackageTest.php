@@ -143,7 +143,7 @@ final class ApplyDealPackageTest extends KernelTestCase
 
     public function test_a_deal_that_is_not_won_applies_nothing(): void
     {
-        ['deal' => $deal, 'venue' => $venue] = $this->wonDeal('negotiation');
+        ['deal' => $deal, 'venue' => $venue] = $this->wonDeal('offer');
 
         $this->failure(new ApplyDealPackage($deal->id(), Package::Free), DealPackageNotApplicable::class);
 
