@@ -4,7 +4,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 23
+- **CTO generation:** 24
 - **Phase of the project:** fourth plan, the sales and invoicing flow: #115 to #130, R-114 to R-138, plan `docs/rpi-cycles.md`, scope `docs/scope-sales-flow.md`, on `main` as `b312ed19`, started 2027-01-01 12:35.
 - **Wave in progress:** W1 (#119, #120, #121, #122; #123 takes the next free lane). W0 landed: #115 (`83d9af47`, pull request #91), #116 (`7dbb3262`, #88), #117 (`7df1e6b9`, #90), #118 (`c1181d8a`, #89); every `main` run green; not deployed yet.
 - **Smallest version** (the nine V cycles of the overview): not yet complete.
@@ -243,3 +243,4 @@ CTO-20 active since 2027-01-01 01:28 · model Fable 5.2 (set by the owner with /
 CTO-21 active since 2027-01-01 02:20 · model Fable 5.2 (checked; D-075) · adopted `c112-impl` and `c114-plan` (background sessions) · finished #110 to #114 at 04:10 at 168.5k · landed #112 `bexio-settings` (`73758d2f`), #113 `invoices` (`7cbb5cf2`), #114 `finance-overview` (`a229f48a`), closed #111; deployed all of #110 to #114 at 04:18 (run 53080520940)
 CTO-22 active since 2027-01-01 12:35 · model Opus 5.6 (checked) · fourth plan, #115 to #130 · handed over 13:15 at about 240k · landed #116 `deal-page-phases` (`7dbb3262`) (in flight: #115 and #118 landing, #117 rework as a background session)
 CTO-23 active since 2027-01-01 13:15 · model Opus 5.6 (checked) · adopted `c117-impl-2` (background session) and the two landers of CTO-22 · handed over 13:58 at about 220k · landed #115 `deal-phases` (`83d9af47`), #118 `admin-notifications` (`c1181d8a`), #117 `deal-start` (`7df1e6b9`), all green, not deployed (O-22) (in flight, as background sessions: #119 implement 3, #120 implement 2, #121 review, #122 implement 1)
+CTO-24 active since 2027-01-01 13:56 · model Opus 5.6 (checked) · adopted `c119-impl-3`, `c120-impl-2`, `c121-review`, `c122-impl` (background sessions)
