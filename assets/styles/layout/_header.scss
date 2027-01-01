@@ -564,8 +564,138 @@
     white-space: nowrap;
 }
 
-.home-search__pick[open] {
-    background: var(--c-surface-alt);
+// —— The search in use (a field has the keyboard, or a panel is open): the pill turns into a track, a white slider
+// stands behind the part in use and moves to the next one, and the rest of the page dims. CSS only: the slider is the
+// form's ::before, anchored to the part in use; without anchor positioning that part is simply white.
+$search-in-use: '.home-search__part :focus-visible, .home-search__pick[open], .suggestions:not([hidden])';
+$search-part-in-use: ':has(:focus-visible, .suggestions:not([hidden])), [open]';
+
+body::after {
+    @include bp.up(md) {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: 28; // below the header (29) and the home page's dock (30)
+        background: color-mix(in srgb, var(--c-ink-strong) 35%, transparent);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .4s var(--ease-in-out);
+    }
+}
+
+body:has(.home-search :is(#{$search-in-use}))::after {
+    opacity: 1;
+    pointer-events: auto; // a click on the dimmed page only ends the search, it opens nothing below
+}
+
+.home-search {
+    position: relative;
+    transition: background-color .3s var(--ease-in-out);
+
+    &:has(#{$search-in-use}) {
+        background: var(--c-surface-alt);
+
+        .home-search__part {
+            &:hover {
+                background: color-mix(in srgb, var(--c-ink) 8%, transparent);
+            }
+
+            &::before {
+                content: none;
+            }
+
+            &:is(#{$search-part-in-use}) {
+                background: var(--c-surface);
+                box-shadow: var(--shadow-float);
+            }
+        }
+
+        // The white slider and the caret show where the keyboard is; the ring stays for "Art", which has no caret.
+        .home-search__where {
+            outline: none;
+        }
+    }
+}
+
+// Both moving pieces hang on the form and follow an anchor: the slider the part in use, the panel's ground the panel
+// that shows. Changing the anchor moves them across, so one panel seems to slide and resize where two would close
+// and open. They leave at once: without an anchor there is no place to ease to.
+$search-panel-open: '.suggestions:not([hidden]), .home-search__pick[open]';
+
+@supports (left: anchor(left)) {
+    .home-search {
+        anchor-scope: --search-part, --search-panel;
+
+        &::before,
+        &::after {
+            content: '';
+            position: absolute;
+            background: var(--c-surface);
+            box-shadow: var(--shadow-float);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        &::before {
+            top: var(--space-4);
+            right: anchor(--search-part right);
+            bottom: var(--space-4);
+            left: anchor(--search-part left);
+            border-radius: var(--radius-pill);
+        }
+
+        &::after {
+            z-index: 39; // right below the panel's rows
+            top: anchor(--search-panel top);
+            right: anchor(--search-panel right);
+            bottom: anchor(--search-panel bottom);
+            left: anchor(--search-panel left);
+            border-radius: var(--radius-image);
+            background: var(--c-surface-raised);
+        }
+
+        &:has(#{$search-in-use})::before,
+        &:has(#{$search-panel-open})::after {
+            opacity: 1;
+            transition: inset .4s var(--ease-in-out), opacity .3s var(--ease-in-out);
+        }
+
+        &:has(#{$search-in-use}) .home-search__part:is(#{$search-part-in-use}) {
+            background: none;
+            box-shadow: none;
+            anchor-name: --search-part;
+        }
+
+        // The rows stand on the moving ground and only fade in. The anchor gives the panel's drawn box, so the ground
+        // fits the home page's panels too, which are scaled.
+        .search-panel {
+            background: none;
+            box-shadow: none;
+            // Only once the ground has arrived (its .4s), easing in.
+            animation: search-panel-fade .3s ease-in .35s backwards;
+        }
+
+        // A closed <details> only skips its content, which keeps the finished fade: from the second opening on, the rows
+        // would stand there before the ground. Not displayed, as the closed "Wo" list, the panel fades in every time.
+        .home-search__pick::details-content {
+            content-visibility: visible;
+        }
+
+        .home-search__pick:not([open]) > .search-panel {
+            display: none;
+        }
+
+        .suggestions:not([hidden]),
+        .home-search__pick[open] > .search-panel {
+            anchor-name: --search-panel;
+        }
+    }
+}
+
+@keyframes search-panel-fade {
+    from {
+        opacity: 0;
+    }
 }
 
 .btn.site-header__menu {

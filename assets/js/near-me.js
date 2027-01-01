@@ -115,12 +115,17 @@
         const token = (name) => tokens.getPropertyValue(name).trim();
         const accent = token('--c-accent-strong');
         const onAccent = token('--c-on-accent');
-        // Gratis grey, Standard as before, Premium in the brand pink, larger and on top (G7).
+        // Gratis grey, Standard as before, Premium in the brand pink, larger and on top (G7). All small: at 1 the
+        // pins of 900 venues hide the country.
         const styles = {
-            free: { colour: token('--c-ink-muted'), scale: 1, z: 1 },
-            standard: { colour: accent, scale: 1, z: 2 },
-            premium: { colour: token('--c-accent'), scale: 1.25, z: 3 },
+            free: { colour: token('--c-ink-muted'), scale: 0.6, z: 1 },
+            standard: { colour: accent, scale: 0.6, z: 2 },
+            premium: { colour: token('--c-accent'), scale: 0.75, z: 3 },
         };
+        // The whole country zoomed out shows only Premium; the other pins join from this zoom on (about a canton). A
+        // search around a place always shows them all: its 30 km circle opens below this zoom.
+        const ALL_FROM = 10;
+        const rest = [];
         const map = new Map(canvas, {
             mapId: data.mapId,
             center: centre ?? { lat: 46.8, lng: 8.23 },
@@ -152,7 +157,24 @@
                 info.setContent(list(pin.v));
                 info.open({ map, anchor: marker });
             });
+            if (pin.t !== 'premium') {
+                rest.push(marker);
+            }
         });
+        let all = true;
+        const sift = () => {
+            const show = map.getZoom() >= ALL_FROM;
+            if (show !== all) {
+                all = show;
+                rest.forEach((marker) => {
+                    marker.map = show ? map : null;
+                });
+            }
+        };
+        if (!centre) {
+            map.addListener('zoom_changed', sift);
+            sift();
+        }
 
         if (centre) {
             const dot = document.createElement('div');
