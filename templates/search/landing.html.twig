@@ -2,8 +2,9 @@
 
 {#-
     A landing page of `landing_pages` (#66, S21, R-17): breadcrumb, h1, introduction, count line, "Filter anpassen",
-    every card (the lean card of P7, no pagination), sections, FAQ, "Verwandte Seiten". No filter bar, no overlay and
-    no script of its own: one photo per card needs no carousel.js, and merkliste.js comes with base.html.twig.
+    every card (the lean card of P7, no pagination), sections, FAQ, "Verwandte Seiten". No filter bar, no overlay: one
+    photo per card needs no carousel.js, and merkliste.js comes with base.html.twig. `map` (a region's page with a Google
+    key and a venue, GH-98; else null: key, id, pins_url) puts a map beside the list and loads the page's only scripts.
     Staff texts are Markdown (`staff_markdown`); without them the fallbacks of R-24 and P10 show.
 -#}
 {% set count = listing.total %}
@@ -60,14 +61,31 @@
 {% block main %}
     <div class="listing landing container">
         {%- if count > 0 %}
-        <ol class="listing__results" aria-label="{{ 'listing.results_label'|trans({}, 'search') }}">
+        {%- if map %}
+        <div class="region-map" data-region-map>
+            {{ include('search/landing/_map_toggle.html.twig', with_context = false) }}
+        {%- endif %}
+        {#- Beside the map two cards share 60 % of the container, about 320 px each (_landing.scss). -#}
+        {%- set sizes = map ? '(min-width: 1200px) 320px, (min-width: 1024px) 27vw, (min-width: 768px) 31vw, calc(50vw - 30px)' : null %}
+        <ol class="listing__results" aria-label="{{ 'listing.results_label'|trans({}, 'search') }}"{% if map %} data-near-me-list{% endif %}>
             {%- for card in listing.cards %}
-            <li class="listing__item">{{ include('search/landing/_card.html.twig', {card: card, index: loop.index0}, with_context = false) }}</li>
+            <li class="listing__item">{{ include('search/landing/_card.html.twig', {card: card, index: loop.index0, sizes: sizes}, with_context = false) }}</li>
             {%- endfor %}
         </ol>
+        {%- if map %}
+            {{ include('search/landing/_map.html.twig', {map: map, name: page.name}, with_context = false) }}
+        </div>
+        {%- endif %}
         {%- endif %}
         {{ include('search/landing/_sections.html.twig', {sections: page.sections}, with_context = false) }}
         {{ include('search/landing/_faq.html.twig', {faq: page.faq}, with_context = false) }}
         {{ include('search/landing/_related.html.twig', {related: related}, with_context = false) }}
     </div>
+{% endblock %}
+
+{% block scripts %}
+    {%- if map %}
+    <script type="module" src="{{ asset('js/near-me.js') }}"></script>
+    <script type="module" src="{{ asset('js/region-map.js') }}"></script>
+    {%- endif %}
 {% endblock %}

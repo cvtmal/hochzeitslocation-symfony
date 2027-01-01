@@ -4,6 +4,8 @@
 // `loading=async` the script's own load event comes before `google.maps.importLibrary` exists
 // (developers.google.com/maps/documentation/javascript/load-maps-js-api). Names reach the DOM through textContent,
 // venue and photo URLs through properties only. A pin's style follows the venue's package (#73): presentation only.
+// A region page's map (GH-98) has `data-near-me-src` instead of pins: it waits for the page's load and for its box to be
+// in view (below lg the box is hidden until region-map.js opens it), and each start is one paid map load.
 (() => {
     const geo = document.querySelector('form[data-near-me-geo]');
     if (geo && navigator.geolocation) {
@@ -55,13 +57,9 @@
     };
 
     let pins;
-    try {
-        pins = JSON.parse(data.nearMePins);
-    } catch {
-        fallback();
-
-        return;
-    }
+    const source = data.nearMeSrc;
+    // Below lg a region's map fills the screen, and a tapped pin shows its venues under it.
+    const narrow = source && window.matchMedia('(max-width: 1023.98px)');
 
     const centre = data.centreLat ? { lat: Number(data.centreLat), lng: Number(data.centreLng) } : null;
 
@@ -130,30 +128,57 @@
             mapId: data.mapId,
             center: centre ?? { lat: 46.8, lng: 8.23 },
             zoom: centre ? 10 : 7,
-            gestureHandling: 'cooperative',
+            gestureHandling: narrow?.matches ? 'greedy' : 'cooperative',
             streetViewControl: false,
             mapTypeControl: false,
         });
         const info = new InfoWindow();
 
+        // The pin of the card under the pointer or with the focus, or the tapped one below lg.
+        const byUrl = {};
+        let lit;
+        const light = (url) => {
+            const next = byUrl[url];
+            if (next === lit) {
+                return;
+            }
+            [lit, next].forEach((pin) => {
+                if (pin) {
+                    pin.content.classList.toggle('nearby-map__pin--lit', pin === next);
+                    pin.marker.zIndex = pin === next ? 4 : pin.z;
+                }
+            });
+            lit = next;
+        };
+
         pins.forEach((pin) => {
             const count = pin.v.length;
             const style = styles[pin.t] ?? styles.standard;
+            const content = new PinElement({
+                background: style.colour,
+                borderColor: style.colour,
+                glyphColor: onAccent,
+                glyphText: count > 1 ? String(count) : undefined,
+                scale: style.scale,
+            });
             const marker = new AdvancedMarkerElement({
                 map,
                 position: { lat: pin.a, lng: pin.o },
                 title: count > 1 ? data.labelGroup.replace('__count__', String(count)) : pin.v[0].n,
                 gmpClickable: true,
                 zIndex: style.z,
-                content: new PinElement({
-                    background: style.colour,
-                    borderColor: style.colour,
-                    glyphColor: onAccent,
-                    glyphText: count > 1 ? String(count) : undefined,
-                    scale: style.scale,
-                }),
+                content,
+            });
+            pin.v.forEach((venue) => {
+                byUrl[venue.u] = { marker, content, z: style.z };
             });
             marker.addEventListener('gmp-click', () => {
+                if (narrow?.matches) {
+                    light(pin.v[0].u);
+                    document.querySelector('[data-near-me-picked]').replaceChildren(list(pin.v));
+
+                    return;
+                }
                 info.setContent(list(pin.v));
                 info.open({ map, anchor: marker });
             });
@@ -171,7 +196,8 @@
                 });
             }
         };
-        if (!centre) {
+        // A region is near enough for all of them.
+        if (!centre && !source) {
             map.addListener('zoom_changed', sift);
             sift();
         }
@@ -192,28 +218,81 @@
                 fillOpacity: 0.12,
             });
             map.fitBounds(circle.getBounds());
+        } else if (source && pins.length === 1) {
+            // The bounds of one point are the closest zoom there is.
+            map.setCenter({ lat: pins[0].a, lng: pins[0].o });
+            map.setZoom(13);
         } else if (pins.length > 0) {
             const bounds = new LatLngBounds();
             pins.forEach((pin) => bounds.extend({ lat: pin.a, lng: pin.o }));
             map.fitBounds(bounds);
         }
+
+        const cards = source && document.querySelector('[data-near-me-list]');
+        if (cards) {
+            const follow = ({ target }) => light(target.closest('.card')?.querySelector('.card__link').getAttribute('href'));
+            const leave = () => light();
+            cards.addEventListener('pointerover', follow);
+            cards.addEventListener('focusin', follow);
+            cards.addEventListener('pointerleave', leave);
+            cards.addEventListener('focusout', leave);
+        }
     };
 
-    window.gm_authFailure = fallback;
-    window.nearMeMapReady = () => {
-        delete window.nearMeMapReady;
-        build().catch(fallback);
+    const load = () => {
+        window.gm_authFailure = fallback;
+        window.nearMeMapReady = () => {
+            delete window.nearMeMapReady;
+            build().catch(fallback);
+        };
+        const script = document.createElement('script');
+        script.src = `https://maps.googleapis.com/maps/api/js?${new URLSearchParams({
+            key: data.mapsKey,
+            v: 'weekly',
+            loading: 'async',
+            language: 'de',
+            region: 'CH',
+            callback: 'nearMeMapReady',
+        })}`;
+        script.async = true;
+        script.addEventListener('error', fallback);
+        document.head.append(script);
     };
-    const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?${new URLSearchParams({
-        key: data.mapsKey,
-        v: 'weekly',
-        loading: 'async',
-        language: 'de',
-        region: 'CH',
-        callback: 'nearMeMapReady',
-    })}`;
-    script.async = true;
-    script.addEventListener('error', fallback);
-    document.head.append(script);
+
+    if (!source) {
+        try {
+            pins = JSON.parse(data.nearMePins);
+        } catch {
+            fallback();
+
+            return;
+        }
+        load();
+
+        return;
+    }
+
+    // The pins first: without any, Google is not asked.
+    const fetchPins = async () => {
+        const response = await fetch(source);
+        pins = response.ok ? await response.json() : [];
+        if (pins.length === 0) {
+            throw new Error('no pins');
+        }
+        load();
+    };
+    const watch = () => {
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                observer.disconnect();
+                fetchPins().catch(fallback);
+            }
+        });
+        observer.observe(element);
+    };
+    if (document.readyState === 'complete') {
+        watch();
+    } else {
+        window.addEventListener('load', watch, { once: true });
+    }
 })();

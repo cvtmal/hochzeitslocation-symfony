@@ -287,7 +287,7 @@ nothing while the file fails `app:prod:check-env`. The command prints variable n
 | `MEDIA_ROOT` | `/home/djweddin/www/hochzeitslocation.ch/var/media`, absolute, inside `var/` so it survives a deploy |
 | `MEDIA_MAX_PIXELS`, `MEDIA_MAX_PORTRAIT_RATIO` | `20000000` and `2` for a CMS photo. Raise the pixels only together with `memory_limit` in `public/.user.ini`. |
 | `GOOGLE_MAPS_EMBED_KEY` | Optional. Restrict the key to the Maps Embed API and the referrer `https://hochzeitslocation.ch/*`. Empty: only the link to Google Maps. After a change, run `sh bin/prod-import purge`, or cached pages keep the old map for up to a day. |
-| `GOOGLE_MAPS_JS_KEY` | Optional. The near-me map (#52) and the Google rating on venue pages (#53). A separate key, restricted to **Maps JavaScript API and Places UI Kit** and the referrers `https://hochzeitslocation.ch/*` and `https://www.hochzeitslocation.ch/*`. Empty: no map on the near-me page (the list only), and venue pages show only the link to the venue's reviews on Google Maps; neither makes a request to Google. Map loads are billed after 10,000 a month with no cap (owner, 2026-11-05); the rating's cap is optional, see §Google rating (#53). After a change, run `sh bin/prod-import purge`. |
+| `GOOGLE_MAPS_JS_KEY` | Optional. The near-me map (#52), the map on region pages (GH-98) and the Google rating on venue pages (#53). A separate key, restricted to **Maps JavaScript API and Places UI Kit** and the referrers `https://hochzeitslocation.ch/*` and `https://www.hochzeitslocation.ch/*`. Empty: no map on the near-me page and the region pages (the list only), and venue pages show only the link to the venue's reviews on Google Maps; neither makes a request to Google. Map loads are billed after 10,000 a month with no cap (owner, 2026-11-05); the rating's cap is optional, see §Google rating (#53). After a change, run `sh bin/prod-import purge`. |
 | `GOOGLE_MAPS_MAP_ID` | Required when `GOOGLE_MAPS_JS_KEY` is set: the raster JavaScript Map ID. `app:prod:check-env` refuses `DEMO_MAP_ID` then. After a change, purge as above. |
 | `FLIPNOTE_BOARD_ID`, `FLIPNOTE_TOKEN` | Optional. The sales board on flipnote.laravel.cloud: board ID and publish-only token. It loops through an overview, detail screens for listings, clicks, inquiries and deal money, and three jokes. Nothing updates it by itself for now: the nightly step is switched off in `bin/cron-daily` (2026-12-15, the comment there says how to switch it back on). `bin/console app:stats:sales-board` publishes it, `--dry-run` only prints. Anyone with the board link can read it. Empty: nothing is published. |
 | `SENTRY_DSN` | Optional. Empty: no error reports. |
@@ -353,8 +353,10 @@ JavaScript API key and a Map ID, both the owner's to create:
 9. On the server, set `GOOGLE_MAPS_JS_KEY` and `GOOGLE_MAPS_MAP_ID` in `.env.local`, run
    `sh bin/deploy check`, then `sh bin/prod-import purge` so cached pages pick up the map.
 
-There is no quota cap (owner, 2026-11-05): each view of the page with a key is one map load, free up
-to 10,000 a month and billed above that without a limit.
+There is no quota cap (owner, 2026-11-05, kept on 2027-01-01 for the region pages): each view of the
+near-me page with a key is one map load, free up to 10,000 a month and billed above that without a
+limit. A region page (`/zuerich`, GH-98) uses the same key and Map ID. Its map is one load once it is in
+view on a computer, and after a tap on «Karte» on a phone or tablet.
 
 ### Google rating (#53)
 

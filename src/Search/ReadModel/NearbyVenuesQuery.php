@@ -20,8 +20,9 @@ use Doctrine\DBAL\Connection;
  * - `within()`: those within RADIUS_KM of a point, nearest first (owner Q4 and D-016: distance only, no
  *   package order), `v.number` breaking ties between venues on one town-centre point.
  * - `all()`: every one in number order, for the whole-Switzerland map before a location (Q3).
+ * - `matching()`: those a listing with these criteria shows, in number order, for a region page's map (GH-98).
  *
- * Both are capped (refuse extreme input). ALL_CAP is above the about 950 venues the site holds since the
+ * All are capped (refuse extreme input). ALL_CAP is above the about 950 venues the site holds since the
  * eventlokale listings; the HTML budget test covers 1,000 pins.
  *
  * `$premiumOnly` keeps the Premium venues only, before the cap (#91).
@@ -96,7 +97,15 @@ final class NearbyVenuesQuery
      */
     public function all(string $locale, bool $premiumOnly = false): array
     {
-        $published = new ListingSql(SearchCriteria::none(), $this->enabledLocale->default());
+        return $this->matching(SearchCriteria::none(), $locale, $premiumOnly);
+    }
+
+    /**
+     * @return list<NearbyVenue>
+     */
+    public function matching(SearchCriteria $criteria, string $locale, bool $premiumOnly = false): array
+    {
+        $filter = new ListingSql($criteria, $this->enabledLocale->default());
         $translation = $this->translationJoin->localized('venue_translations', 'venue_id', 'v.id', 't');
         $columns = self::COLUMNS;
         $cover = self::COVER;
@@ -105,18 +114,19 @@ final class NearbyVenuesQuery
 
         $rows = $this->connection->fetchAllAssociative(
             <<<SQL
+                {$filter->with}
                 SELECT {$columns}, NULL AS distance_m
-                FROM venues v
+                FROM {$filter->from}
                 LEFT JOIN towns tw ON tw.id = v.town_id
                 {$translation}
                 {$cover}
-                WHERE {$published->where} AND v.lat IS NOT NULL
+                WHERE {$filter->where} AND v.lat IS NOT NULL
                   {$package}
                 ORDER BY v.number
                 LIMIT {$limit}
                 SQL,
-            $published->params + $this->translationJoin->parameters($locale),
-            $published->types,
+            $filter->params + $this->translationJoin->parameters($locale),
+            $filter->types,
         );
 
         return array_map(self::venue(...), $rows);

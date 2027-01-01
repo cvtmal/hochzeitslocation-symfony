@@ -43,6 +43,8 @@ final class LandingPageTest extends WebTestCase
 
     private KernelBrowser $client;
     private Connection $connection;
+    /** @var array{mixed, mixed}|null */
+    private ?array $savedKey = null;
 
     protected function setUp(): void
     {
@@ -60,6 +62,9 @@ final class LandingPageTest extends WebTestCase
         $this->connection->rollBack();
         $this->resetContentBlocks();
         parent::tearDown();
+        if (null !== $this->savedKey) {
+            [$_SERVER['GOOGLE_MAPS_JS_KEY'], $_ENV['GOOGLE_MAPS_JS_KEY']] = $this->savedKey;
+        }
     }
 
     public function test_a_region_page_renders_its_parts_in_r17_order(): void
@@ -139,6 +144,48 @@ final class LandingPageTest extends WebTestCase
             self::assertCount(0, $other->filter('.landing-hero__picture'), $path);
             self::assertCount(1, $other->filter('.landing-hero__adjust > a.btn'), $path);
         }
+    }
+
+    public function test_a_region_page_with_a_key_has_a_map_beside_the_list(): void
+    {
+        $this->setMapsKey();
+        $this->inRegions($this->inCanton(Canton::ZH, 3));
+
+        $crawler = $this->get('/zuerich');
+
+        $map = $crawler->filter('.region-map > .region-map__panel > [data-near-me-map][role="region"]');
+        self::assertCount(1, $map);
+        self::assertSame('/_search/pins?region=zuerich', $map->attr('data-near-me-src'));
+        self::assertNull($map->attr('data-near-me-pins'));
+        self::assertSame('test-key', $map->attr('data-maps-key'));
+        self::assertStringStartsWith('Karte der Locations: ', (string) $map->attr('aria-label'));
+        self::assertCount(3, $crawler->filter('.region-map > ol[data-near-me-list] > .listing__item'));
+        // Hidden until region-map.js runs: without JS there is no map to open.
+        self::assertSame('', $crawler->filter('.region-map > button[data-region-map-toggle]')->attr('hidden'));
+        self::assertCount(1, $crawler->filter('script[src*="/js/near-me-"]'));
+        self::assertCount(1, $crawler->filter('script[src*="/js/region-map-"]'));
+        self::assertStringNotContainsString('googleapis', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function test_other_pages_and_an_empty_region_have_no_map(): void
+    {
+        $this->setMapsKey();
+        $this->venue(Canton::ZH, VenueKind::Castle, 200);
+
+        // A kind, a combination, and a region without a venue.
+        foreach (['/schloss', '/zuerich/hochzeitssaal', '/tessin'] as $path) {
+            $this->assertNoMap($this->get($path), $path);
+        }
+    }
+
+    public function test_without_a_key_a_region_page_has_no_map(): void
+    {
+        $this->inRegions($this->inCanton(Canton::ZH, 3));
+
+        $crawler = $this->get('/zuerich');
+
+        $this->assertNoMap($crawler, '/zuerich');
+        self::assertCount(1, $crawler->filter('.landing > ol.listing__results'));
     }
 
     public function test_a_region_page_with_several_kinds_has_no_kind_chips(): void
@@ -394,6 +441,19 @@ final class LandingPageTest extends WebTestCase
         VenueTranslationFactory::createOne(['venue' => $venue]);
 
         return $this->inRegions([$venue])[0];
+    }
+
+    /** Before the first request: the controller reads the key when the container builds it. */
+    private function setMapsKey(): void
+    {
+        $this->savedKey = [$_SERVER['GOOGLE_MAPS_JS_KEY'] ?? null, $_ENV['GOOGLE_MAPS_JS_KEY'] ?? null];
+        $_SERVER['GOOGLE_MAPS_JS_KEY'] = $_ENV['GOOGLE_MAPS_JS_KEY'] = 'test-key';
+    }
+
+    private function assertNoMap(Crawler $crawler, string $path): void
+    {
+        self::assertCount(0, $crawler->filter('.region-map, [data-near-me-map], [data-region-map-toggle]'), $path);
+        self::assertCount(0, $crawler->filter('script[src*="/js/near-me-"], script[src*="/js/region-map-"]'), $path);
     }
 
     private function get(string $uri): Crawler

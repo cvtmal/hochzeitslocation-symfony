@@ -1,0 +1,13 @@
+{#
+    The map beside a region page's list (GH-98), only with a GOOGLE_MAPS_JS_KEY. Include with `only`: map (key, id,
+    pins_url), name (the region's). near-me.js draws it with the near-me map's hooks; `data-near-me-src` instead of
+    embedded pins makes it wait until the box is in view and fetch the pins then. Below lg the panel is hidden until
+    region-map.js opens it, so nothing loads before the tap, and a tapped pin fills `data-near-me-picked`.
+#}
+<div class="region-map__panel">
+    <div class="nearby-map" role="region" aria-label="{{ 'landing.map.label'|trans({name: name}, 'search') }}" data-near-me-map data-maps-key="{{ map.key }}" data-map-id="{{ map.id }}" data-near-me-src="{{ map.pins_url }}" data-label-group="{{ 'nearby.map.group'|trans({count: 2, formatted: '__count__'}, 'search') }}">
+        <div class="nearby-map__canvas" data-near-me-canvas hidden></div>
+        <p class="nearby-map__error" data-near-me-error>{{ 'nearby.map.error'|trans({}, 'search') }}</p>
+    </div>
+    <div class="region-map__picked" aria-live="polite" data-near-me-picked></div>
+</div>

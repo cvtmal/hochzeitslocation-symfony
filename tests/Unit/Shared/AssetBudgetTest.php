@@ -25,6 +25,7 @@ final class AssetBudgetTest extends TestCase
     private const array PAGES = [
         'search/home.html.twig',
         'search/listing.html.twig',
+        'search/landing.html.twig',
         'venues/detail/show.html.twig',
         'favorites/merkliste.html.twig',
         'search/nearby.html.twig',

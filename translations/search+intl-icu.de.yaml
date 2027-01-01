@@ -127,6 +127,11 @@ landing:
     placeholder_empty_link: Alle Hochzeitslocations ansehen
     count: '{count, plural, =0 {Keine Locations} one {# Location} other {{formatted} Locations}}'
     adjust: Filter anpassen
+    # GH-98: the map of a region page. The privacy page quotes `show` (LegalPagesTest).
+    map:
+        label: 'Karte der Locations: {name}'
+        show: Karte
+        back: Liste
     faq_title: Häufige Fragen
     related_title: Verwandte Seiten
 # #36: the home page, in "du". The category tiles' labels are HomeCategory's, keyed by its case value,

@@ -93,6 +93,7 @@ final class SecurityHeadersTest extends WebTestCase
             [$detail.'/telefon', 200, true, null],
             [$detail.'/telefon', 200, false, 'application/json'],
             ['/_search/count', 200, false, null],
+            ['/_search/pins?region=zuerich', 200, false, null],
             ['/_search/places?q=zu', 200, false, null],
             ['/_search/wo?q=zu', 200, false, null],
             ['/_search/suche?wo=zu', 302, true, null],
@@ -177,6 +178,30 @@ final class SecurityHeadersTest extends WebTestCase
             self::assertSame(ContentSecurityPolicy::GOOGLE_PLACES_POLICY, $response->headers->get('Content-Security-Policy'));
             $this->assertPlainHeaders($response, 'detail with a Google place');
             self::assertStringNotContainsString('nonce=', (string) $response->getContent());
+        } finally {
+            [$_SERVER['GOOGLE_MAPS_JS_KEY'], $_ENV['GOOGLE_MAPS_JS_KEY']] = $saved;
+        }
+    }
+
+    public function test_a_region_page_with_a_map_carries_the_maps_policy_without_geolocation(): void
+    {
+        // GH-98: set per response by LandingPageController; the landing route serves the other pages too.
+        $saved = [$_SERVER['GOOGLE_MAPS_JS_KEY'] ?? null, $_ENV['GOOGLE_MAPS_JS_KEY'] ?? null];
+        $_SERVER['GOOGLE_MAPS_JS_KEY'] = $_ENV['GOOGLE_MAPS_JS_KEY'] = 'test-key';
+        try {
+            $venue = DetailVenues::full($this->em);
+            $this->em->flush();
+            $this->connection->executeStatement("INSERT INTO venue_regions (venue_id, region_id, source, is_primary) SELECT ?, id, 'rule', FALSE FROM regions WHERE slug = 'tessin' ON CONFLICT DO NOTHING", [$venue->id()]);
+
+            foreach (['/tessin' => self::MAPS_POLICY, '/schloss' => self::POLICY, '/zuerich/hochzeitssaal' => self::POLICY] as $url => $policy) {
+                $this->client->request('GET', $url);
+                $response = $this->client->getResponse();
+
+                self::assertSame(200, $response->getStatusCode(), $url);
+                self::assertSame($policy, $response->headers->get('Content-Security-Policy'), $url);
+                // geolocation stays closed on all of them.
+                $this->assertPlainHeaders($response, $url);
+            }
         } finally {
             [$_SERVER['GOOGLE_MAPS_JS_KEY'], $_ENV['GOOGLE_MAPS_JS_KEY']] = $saved;
         }

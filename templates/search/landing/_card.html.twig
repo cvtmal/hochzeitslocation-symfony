@@ -4,7 +4,8 @@
     0 = the LCP image, 1 = eager, default 99 = lazy), heading (the title's element, h1 to h6, default h2; the title
     prints `h` and the level apart, as in `search/_card`). The photo link
     is aria-hidden (the title link is the card's one link), so the image is decorative and does not repeat the name. The
-    badges are `search/_card`'s (#65, #22).
+    badges are `search/_card`'s (#65, #22). sizes: the photo's `sizes` where the grid is not the listing's (a region page
+    with a map).
 #}
 {%- set index = index|default(99) -%}
 {%- set level = heading|default('h2')|slice(1) -%}
@@ -14,7 +15,7 @@
 <article class="card" data-stats-venue="{{ card.number }}">
     <div class="card__media">
         <a class="card__photo-link card__placeholder" href="{{ href }}" tabindex="-1" aria-hidden="true">
-            {%- if picture %}{{ venue_picture(picture, sizes='(min-width: 1024px) 270px, (min-width: 768px) 31vw, calc(50vw - 30px)', loading=(index == 1 ? 'eager' : 'lazy'), priority=(index == 0), widths=[360, 640, 960], class='card__picture', decorative=true) }}{% endif -%}
+            {%- if picture %}{{ venue_picture(picture, sizes=sizes|default('(min-width: 1024px) 270px, (min-width: 768px) 31vw, calc(50vw - 30px)'), loading=(index == 1 ? 'eager' : 'lazy'), priority=(index == 0), widths=[360, 640, 960], class='card__picture', decorative=true) }}{% endif -%}
         </a>
     </div>
     <div class="card__body">

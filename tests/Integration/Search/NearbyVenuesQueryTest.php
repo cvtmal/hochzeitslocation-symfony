@@ -8,8 +8,10 @@ use App\Factory\RoomFactory;
 use App\Factory\VenueFactory;
 use App\Factory\VenuePhotoFactory;
 use App\Factory\VenueTranslationFactory;
+use App\Search\ReadModel\KnownTermsQuery;
 use App\Search\ReadModel\NearbyVenue;
 use App\Search\ReadModel\NearbyVenuesQuery;
+use App\Search\ReadModel\SearchCriteria;
 use App\Search\ValueObject\NearbyPoint;
 use App\Shared\Translation\TranslationJoin;
 use App\Tests\Integration\Geo\ImportsTownDataset;
@@ -19,6 +21,7 @@ use App\Venues\ValueObject\VenueStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\HttpFoundation\InputBag;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -120,6 +123,30 @@ final class NearbyVenuesQueryTest extends KernelTestCase
         }
     }
 
+    public function test_matching_lists_the_regions_published_venues_with_a_pin(): void
+    {
+        $inside = $this->venue('In der Region', self::LAT);
+        $second = $this->venue('Auch in der Region', self::LAT + 0.1);
+        $draft = $this->venue('Entwurf', self::LAT, attributes: ['status' => VenueStatus::Unpublished]);
+        $unplaced = VenueFactory::new()->withoutLocation()->create(['name' => 'Ohne Koordinaten']);
+        VenueTranslationFactory::createOne(['venue' => $unplaced]);
+        $this->venue('Ausserhalb', self::LAT);
+        foreach ([$inside, $second, $draft, $unplaced] as $venue) {
+            $this->connection->executeStatement(
+                "INSERT INTO venue_regions (venue_id, region_id, source, is_primary) SELECT ?, id, 'rule', TRUE FROM regions WHERE slug = 'luzern'",
+                [$venue->id()],
+            );
+        }
+        /** @var InputBag<string> $query */
+        $query = new InputBag(['region' => 'luzern']);
+        $criteria = SearchCriteria::fromQuery($query, $this->knownTerms()->all());
+
+        $venues = $this->query()->matching($criteria, 'de');
+
+        self::assertSame(self::sorted([$inside->number(), $second->number()]), self::numbers($venues));
+        self::assertNull($venues[0]->distanceKm);
+    }
+
     public function test_each_venue_carries_its_package_and_its_cover_photo(): void
     {
         $venue = VenueFactory::new()->package(Package::Premium)->create(['name' => 'Mit Titelbild', 'lat' => self::LAT, 'lng' => self::LNG]);
@@ -210,6 +237,14 @@ final class NearbyVenuesQueryTest extends KernelTestCase
         sort($numbers);
 
         return $numbers;
+    }
+
+    private function knownTerms(): KnownTermsQuery
+    {
+        $query = self::getContainer()->get(KnownTermsQuery::class);
+        self::assertInstanceOf(KnownTermsQuery::class, $query);
+
+        return $query;
     }
 
     private function query(): NearbyVenuesQuery
