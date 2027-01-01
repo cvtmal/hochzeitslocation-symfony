@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #113 `invoices` | implement segment A (phases 1 to 5; lane synced onto #112 at `73758d2f`) | `c113-impl` (background session) | C | 2027-01-01 02:44 | report file `.claude/worktrees/invoices/.rpi-tracking/reports/c113-impl.md`; then `c113-impl-2` for segment B (phases 6 to 10, may need a `-3` after phase 7), then `review.sh 113 invoices "invoices: write, transfer and manage invoices in the back office"` |
+| #113 `invoices` | implement: segment A done (phases 1 to 5, 03:02, branch at `419ce1d3`, lint green); segment B (phases 6 to 10) running | `c113-impl-3` (background session) | C | 2027-01-01 03:03 | report file `.claude/worktrees/invoices/.rpi-tracking/reports/c113-impl-3.md`; a `-4` goes on if it checkpoints; then `review.sh 113 invoices "invoices: write, transfer and manage invoices in the back office"` with the extra line "Two rare cases are known and not findings by themselves: an unknown outcome at the first transfer then a refusal at createDraft; a contact deleted in Bexio while an invoice is transferring." |
 | #114 `finance-overview` | plan done 02:21 (page in `Crm` at `/admin/finanzen`; one implement session, handoff after phase 1 if needed; phase 0 checks #113's names); waits for #113 | — | A | 2027-01-01 02:21 | after #113 is on `main`: `harness lane sync finance-overview`, then `spawn.sh 114 finance-overview implement c114-impl` |
 
 ## Next actions
