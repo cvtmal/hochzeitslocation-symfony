@@ -41,6 +41,8 @@
 }
 
 .palette {
+    // The closed menu around it is hidden (#123).
+    visibility: visible;
     margin-top: 12vh;
     max-height: 76dvh;
 }

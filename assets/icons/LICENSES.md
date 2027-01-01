@@ -14,7 +14,7 @@
 - **Highlights** (rating category → icon): `architektur` → `landmark`, `stil_atmosphare` → `sparkles`, `ausstattung` → `sofa`, `lage_aussicht` → `binoculars`, `erreichbarkeit` → `route`, `kulinarik` → `utensils`, `programm` → `music`, `freundlichkeit` → `smile`, `preis_leistung` → `coins`.
 - **Home categories** (#36, tile → icon): Burg & Schloss → `castle`, Eventhalle & Saal → `warehouse`, Restaurant & Gasthof → `beer`, Weingut → `grape`, Hotel → `hotel`.
 
-- **Back office (`admin-sprite.svg`, used through `admin_icon()`):** arrow-down, arrow-up, bell, building-2, calendar, check, chevron-down, chevron-left, chevron-right, chevrons-up-down, download, ellipsis, external-link, eye, file-text, grip-vertical, history, inbox, landmark, layout-dashboard, log-out, mail, phone, plus, search, shield, square-check-big, square-kanban, sticky-note, type, upload, users, x.
+- **Back office (`admin-sprite.svg`, used through `admin_icon()`):** arrow-down, arrow-up, bell, building-2, calendar, check, chevron-down, chevron-left, chevron-right, chevrons-up-down, download, ellipsis, external-link, eye, file-text, grip-vertical, history, inbox, landmark, layout-dashboard, log-out, mail, menu, phone, plus, search, shield, square-check-big, square-kanban, sticky-note, type, upload, users, x.
 
 A new icon is a `<symbol>` added to `sprite.svg` (sorted by id, no presentation attributes) plus its name in the list above.
 

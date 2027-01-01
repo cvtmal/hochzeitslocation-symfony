@@ -518,3 +518,73 @@ describe('notifications.js', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 });
+
+describe('menu-drawer.js', () => {
+    const $ = (selector) => document.querySelector(selector);
+    const hidePopover = vi.fn();
+    let media;
+
+    // The script runs at import, so every page gets a fresh copy of it.
+    const load = async (html) => {
+        document.body.innerHTML = html;
+        media = new EventTarget();
+        vi.stubGlobal('matchMedia', vi.fn(() => media));
+        vi.resetModules();
+        if ($('#shell-menu')) {
+            $('#shell-menu').hidePopover = hidePopover;
+        }
+        await import('../../assets/js/admin/menu-drawer.js');
+    };
+    const page = () => load(`
+        <div id="shell-menu" popover><button type="button">Suche</button><a href="#deals"><span>Deals</span></a></div>
+        <button class="topbar__menu" type="button">Menü</button>
+        <main id="main" tabindex="-1"><input></main>`);
+    const close = () => $('#shell-menu').dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed' }));
+
+    afterEach(() => hidePopover.mockClear());
+
+    it('closes when an entry is chosen, not on a button', async () => {
+        await page();
+
+        $('#shell-menu button').click();
+        expect(hidePopover).not.toHaveBeenCalled();
+
+        $('#shell-menu span').click();
+        expect(hidePopover).toHaveBeenCalledOnce();
+    });
+
+    it('closes when the window passes the width of the column', async () => {
+        await page();
+
+        media.dispatchEvent(new Event('change'));
+
+        expect(matchMedia).toHaveBeenCalledWith('(width >= 808px)');
+        expect(hidePopover).toHaveBeenCalledOnce();
+    });
+
+    it.each(['body', '#main'])('gives the focus back to the menu button from %s', async (selector) => {
+        await page();
+        document.activeElement.blur();
+        $(selector).focus();
+        expect(document.activeElement).toBe($(selector));
+
+        close();
+
+        expect(document.activeElement).toBe($('.topbar__menu'));
+    });
+
+    it('leaves the focus on a field that was clicked', async () => {
+        await page();
+        $('input').focus();
+
+        close();
+
+        expect(document.activeElement).toBe($('input'));
+    });
+
+    it('does nothing on a page without the menu', async () => {
+        await load('<div class="shell__sidebar"></div>');
+
+        expect(matchMedia).not.toHaveBeenCalled();
+    });
+});

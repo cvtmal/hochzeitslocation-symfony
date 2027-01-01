@@ -63,6 +63,22 @@ final class ShellTest extends WebTestCase
         self::assertSelectorExists('script[type="module"][src*="js/admin/toast"]');
     }
 
+    public function test_the_menu_is_a_popover_opened_from_the_top_bar(): void
+    {
+        $this->logInAs();
+
+        $crawler = $this->client->request('GET', '/admin');
+
+        $open = $crawler->filter('.topbar button[popovertarget="shell-menu"]');
+        self::assertCount(1, $open);
+        self::assertSame('Menü', $open->attr('aria-label'));
+        $menu = $crawler->filter('#shell-menu[popover]');
+        self::assertCount(1, $menu->filter('nav.sidebar'));
+        $close = $menu->filter('button[popovertarget="shell-menu"][popovertargetaction="hide"][autofocus]');
+        self::assertCount(1, $close);
+        self::assertSame('Menü schliessen', $close->attr('aria-label'));
+    }
+
     public function test_a_flash_is_a_toast(): void
     {
         $this->logInAs();
