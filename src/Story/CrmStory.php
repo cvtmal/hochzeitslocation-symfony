@@ -38,7 +38,7 @@ use function Zenstruck\Foundry\faker;
  * Fictional CRM data for the dev back office (#27): 12 companies, 8 of them made from the first
  * demo venues (so the bootstrap button still has venues to work on), their contact rows (the first
  * venue company's first one a Location-Manager, #55), timeline entries and tasks of the dev admin, due today, overdue and later, 14 deals over every stage of
- * the pipeline, six inquiries on the linked venues for the inbox (#29), and two mail templates
+ * the pipeline (two of them, and a task due today on one, belong to the dev Mitarbeiter, #121), six inquiries on the linked venues for the inbox (#29), and two mail templates
  * (#30). Seeded, so every `make seed` on an empty CRM writes the same data; it skips when a
  * company exists, because `make seed` appends.
  */
@@ -50,6 +50,11 @@ final class CrmStory extends Story
     private const DEALS = [
         ['new', null], ['contacted', null], ['offer', null], ['offer', null], ['won', -30], ['lost', null], ['new', null],
         ['offer', null], ['won', 45], ['contacted', null], ['contacted', null], ['won', 240], ['lost', null], ['offer', null],
+    ];
+    /** By index in DEALS: an open task of the deal's owner and its due day, one overdue and one due today. */
+    private const DEAL_TASKS = [
+        1 => ['Offerte nachfassen', '-1 day'],
+        3 => ['Antwort abwarten', 'today'],
     ];
     /** The venue mail's outcome and the age in days, newest first. The last two end up `seen` and `done`, the others stay `new`. */
     private const INQUIRIES = [
@@ -168,6 +173,7 @@ final class CrmStory extends Story
     {
         $faker = faker();
         $admin = $this->users->findOneByEmail(AdminStory::EMAIL);
+        $editor = $this->users->findOneByEmail(AdminStory::EDITOR_EMAIL);
 
         foreach (self::DEALS as $index => [$stage, $contractEnd]) {
             $company = $index % \count($companies);
@@ -179,7 +185,11 @@ final class CrmStory extends Story
                 'venue' => $venues[$company] ?? null,
                 'package' => $package,
                 'amountRappen' => $faker->numberBetween(1, 40) * 50000,
-                'owner' => 0 === $index % 3 ? null : $admin,
+                'owner' => match (true) {
+                    \in_array($index, [3, 9], true) => $editor,
+                    0 === $index % 3 => null,
+                    default => $admin,
+                },
                 'expectedCloseOn' => $today->modify(\sprintf('%+d days', 7 * ($index + 1))),
             ];
             if (null !== $contractEnd) {
@@ -188,7 +198,11 @@ final class CrmStory extends Story
                 $attributes['contractStartOn'] = $end->modify('-1 year +1 day');
             }
 
-            DealFactory::new()->inStage($stage, $today->modify(\sprintf('-%d days', $index + 1))->setTime(10, 0))->create($attributes);
+            $deal = DealFactory::new()->inStage($stage, $today->modify(\sprintf('-%d days', $index + 1))->setTime(10, 0))->create($attributes);
+            if (isset(self::DEAL_TASKS[$index])) {
+                [$title, $due] = self::DEAL_TASKS[$index];
+                TaskFactory::createOne(['title' => $title, 'deal' => $deal, 'assignee' => $attributes['owner'], 'createdBy' => $attributes['owner'], 'dueOn' => $today->modify($due)]);
+            }
         }
     }
 

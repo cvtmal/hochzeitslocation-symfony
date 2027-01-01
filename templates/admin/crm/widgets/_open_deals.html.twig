@@ -1,0 +1,22 @@
+{#
+    Open deals on the dashboard (S42): `Crm\Extension\DealsWithoutStepWidget` and `Crm\Extension\MyDealsWidget`.
+    rows: list<OpenDealRow>; head, intro: a translatable or null; empty: the text without deals.
+#}
+{% if head %}<p class="widget__head-link renewal-widget__window muted">{{ head|trans }}</p>{% endif %}
+{% if rows is empty %}
+    <p class="card__body muted">{{ empty|trans }}</p>
+{% else %}
+    {# The row's class gives the intro the list's side padding. #}
+    {% if intro %}<p class="task-widget__row muted">{{ intro|trans }}</p>{% endif %}
+    <ul class="task-widget">
+        {% for deal in rows %}
+            <li class="task-widget__row renewal-widget__row">
+                <span class="crm-task__text">
+                    <a class="renewal-widget__company" href="{{ path('admin_crm_deals_show', {id: deal.dealId}) }}">{{ deal.companyName }}</a>
+                    <span class="crm-list__detail">{{ deal.dealName }} · {{ ('deal.stage.' ~ deal.stage)|trans({}, 'crm') }}</span>
+                </span>
+                {% if deal.daysInStage is not null %}<span class="muted">{{ 'deal.widget.mine.days'|trans({days: deal.daysInStage}, 'crm') }}</span>{% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

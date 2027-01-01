@@ -1,0 +1,21 @@
+{#
+    The dashboard widget "Heute an deinen Deals" (`Crm\Extension\DealTasksWidget`, S42). preview: DealTaskPreview.
+#}
+{% if preview.total > preview.rows|length %}
+    <p class="widget__head-link renewal-widget__window muted">{{ 'deal.widget.shown'|trans({shown: preview.rows|length, total: preview.total|swiss_number}, 'crm') }}</p>
+{% endif %}
+{% if preview.rows is empty %}
+    <p class="card__body muted">{{ 'deal.widget.tasks.empty'|trans({}, 'crm') }}</p>
+{% else %}
+    <ul class="task-widget">
+        {% for task in preview.rows %}
+            <li class="task-widget__row renewal-widget__row">
+                <span class="crm-task__text">
+                    <a class="renewal-widget__company" href="{{ path('admin_crm_deals_show', {id: task.dealId}) }}">{{ task.companyName }}</a>
+                    <span class="crm-list__detail">{{ task.title }} · {{ task.dealName }}</span>
+                </span>
+                {{ include('admin/crm/task/_due.html.twig', {due: crm_task_due(task.dueOn)}, with_context = false) }}
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}
