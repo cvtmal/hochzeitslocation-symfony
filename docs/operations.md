@@ -3545,3 +3545,36 @@ Then, in the app directory, before deploying the revert, because the revert take
 ```
 
 Until the revert is live, a deal's page and the templates page fail, because the new code needs the table and the column.
+
+## Activation (#125)
+
+From #125 on a won deal waits until somebody activates it: «Paket aktivieren» on the deal's page or on
+«Gewonnen, noch nicht aktiviert» (a link on «Deals») gives the Eintrag the sold package and writes the
+term. It replaces «Paket anwenden». No migration, no data moves, every deal keeps the term it has. To go
+back, deploy the old code; there is nothing else to undo.
+
+**1. Two counts (read-only), before or after the deploy.** In the main checkout, with `make up` running,
+as in §Deal phases (#115) step 1. The queries write nothing.
+
+```sh
+read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+-- 1: a term, and an Eintrag with another package
+SELECT count(*) AS other_package FROM crm_deals d JOIN crm_deal_stages s ON s.code = d.stage_code
+  JOIN crm_companies c ON c.id = d.company_id AND c.venue_id = d.venue_id JOIN venues v ON v.id = d.venue_id
+  WHERE s.is_won AND d.package IS NOT NULL AND d.contract_end_on IS NOT NULL AND v.package <> d.package;
+-- 2: waits, and has no invoice task
+SELECT count(*) AS no_invoice_task FROM crm_deals d JOIN crm_deal_stages s ON s.code = d.stage_code
+  JOIN crm_companies c ON c.id = d.company_id AND c.venue_id = d.venue_id JOIN venues v ON v.id = d.venue_id
+  WHERE s.is_won AND d.package IS NOT NULL AND d.contract_end_on IS NULL
+    AND (v.package <> d.package OR v.package_granted)
+    AND NOT EXISTS (SELECT 1 FROM crm_tasks t WHERE t.deal_id = d.id AND t.kind = 'invoice');
+SQL
+```
+
+| Outcome | Meaning |
+|---|---|
+| `other_package` at 0 | Nothing to do |
+| `other_package` above 0 | These deals have a term, so they are not on the list. Where the Eintrag should have the sold package, set it on the CMS card «Paket»; that writes its own task «Rechnung stellen» |
+| `no_invoice_task` at 0 | Every deal that waits has its invoice task |
+| `no_invoice_task` above 0 | These deals were won before #120. Activating writes no task, so an admin writes their invoice from the deal («Aktionen», «Rechnung erstellen») |

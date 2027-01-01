@@ -15,7 +15,8 @@ use App\Venues\VenueEditing;
  * The answer says whether an invoice is due (G15): the package or its granted flag changed and the venue now has a
  * bought package, so Gratis → Standard, Standard ↔ Premium and a granted package that becomes a bought one count;
  * a return to Gratis, an award on its own and a package that is granted (issue #23) do not. The caller then fires
- * PaidPackageSet through VenueEvents, after the commit, because a handler cannot run code after its own.
+ * PaidPackageSet through VenueEvents, after the commit, because a handler cannot run code after its own. Only the
+ * activation of a won deal does not: the win has written its invoice task.
  */
 final class ChangeVenuePackageHandler implements CommandHandlerInterface
 {

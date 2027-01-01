@@ -19,9 +19,15 @@ async function refresh(selector) {
             return;
         }
         const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-        const fresh = page.querySelector(selector);
-        if (fresh && !controller.signal.aborted) {
-            document.querySelector(selector)?.replaceWith(fresh);
+        if (controller.signal.aborted) {
+            return;
+        }
+        // Several panels can hold one field, and the copy can lack one of them, so a panel is found by its id.
+        for (const stale of document.querySelectorAll(selector)) {
+            const fresh = stale.id ? page.getElementById(stale.id) : page.querySelector(selector);
+            if (fresh) {
+                stale.replaceWith(fresh);
+            }
         }
     } catch {
         // A newer save took over, or the copy failed: see above.

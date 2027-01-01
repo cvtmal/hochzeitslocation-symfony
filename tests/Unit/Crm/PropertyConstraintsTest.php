@@ -62,9 +62,9 @@ final class PropertyConstraintsTest extends TestCase
         yield 'amount' => [DealProperty::Amount, "1'250.50", '12.345'];
         yield 'no amount' => [DealProperty::Amount, null, 'viel'];
         yield 'top amount' => [DealProperty::Amount, "99'999'999.99", '100000000'];
-        yield 'contract_start' => [DealProperty::ContractStart, '2027-01-01', '2027-02-30'];
-        yield 'contract_end' => [DealProperty::ContractEnd, null, '1.3.2027'];
         yield 'expected_close' => [DealProperty::ExpectedClose, '2027-03-01', '20270301'];
+        yield 'no such day' => [DealProperty::ExpectedClose, '2027-01-01', '2027-02-30'];
+        yield 'no expected_close' => [DealProperty::ExpectedClose, null, '1.3.2027'];
         yield 'owner' => [DealProperty::Owner, null, 'andrea'];
     }
 
@@ -94,7 +94,7 @@ final class PropertyConstraintsTest extends TestCase
         $fields = [
             ...array_map(static fn (CompanyProperty $p): array => PropertyConstraints::company($p), [CompanyProperty::Name, CompanyProperty::LegalName, CompanyProperty::Website, CompanyProperty::Phone, CompanyProperty::Email, CompanyProperty::Address, CompanyProperty::Notes]),
             ...array_map(static fn (ContactProperty $p): array => PropertyConstraints::contact($p), [ContactProperty::FirstName, ContactProperty::LastName, ContactProperty::Email, ContactProperty::Phone, ContactProperty::Position]),
-            ...array_map(static fn (DealProperty $p): array => PropertyConstraints::deal($p), [DealProperty::Name, DealProperty::Amount, DealProperty::ContractStart]),
+            ...array_map(static fn (DealProperty $p): array => PropertyConstraints::deal($p), [DealProperty::Name, DealProperty::Amount, DealProperty::ExpectedClose]),
             PropertyConstraints::emailSubject(),
             PropertyConstraints::emailCc(),
             PropertyConstraints::emailTemplateName(),

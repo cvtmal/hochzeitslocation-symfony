@@ -108,16 +108,17 @@ final class DealRecordTest extends WebTestCase
             'amountRappen' => 125050,
             'package' => Package::Premium,
             'contractStartOn' => new \DateTimeImmutable('2027-01-01'),
+            'expectedCloseOn' => new \DateTimeImmutable('2026-12-24'),
         ]);
 
         $crawler = $this->client->request('GET', $this->url($deal));
 
         $fields = array_column($this->propertyProps($crawler)['fields'], null, 'name');
-        self::assertSame(['name', 'amount', 'package', 'venue', 'contract_start', 'contract_end', 'expected_close', 'owner'], array_keys($fields));
+        self::assertSame(['name', 'amount', 'package', 'venue', 'expected_close', 'owner'], array_keys($fields));
         self::assertSame(['amount', '125050', "CHF 1'250.50", "1'250.50"], [$fields['amount']['type'], $fields['amount']['value'], $fields['amount']['display'], $fields['amount']['draft']]);
-        self::assertSame(['date', '2027-01-01', '01.01.2027'], [$fields['contract_start']['type'], $fields['contract_start']['value'], $fields['contract_start']['display']]);
+        self::assertSame(['date', '2026-12-24', '24.12.2026'], [$fields['expected_close']['type'], $fields['expected_close']['value'], $fields['expected_close']['display']]);
         self::assertSame(['select', 'premium', 'Premium'], [$fields['package']['type'], $fields['package']['value'], $fields['package']['display']]);
-        self::assertNull($fields['contract_end']['value']);
+        self::assertNull($fields['venue']['value']);
         self::assertSame("CHF 1'250.50", $crawler->filter('.record-properties .property__value')->eq(1)->text());
     }
 
@@ -428,7 +429,7 @@ final class DealRecordTest extends WebTestCase
         TaskFactory::createOne(['deal' => $deal]);
 
         // The deal with its company, venue and contacts, the owners with the sidebar's badge, the stages, the timeline's
-        // activities, the Aufgaben card, the package offer, the access-request badge, the invoices panel (admins only), the
+        // activities, the Aufgaben card, the activation panel, the access-request badge, the invoices panel (admins only), the
         // offer panel's two (#119); with the user's refresh 11 in production, past N14's ceiling of 9 on purpose.
         self::assertSame(10, $this->queriesOf($this->url($deal)));
     }

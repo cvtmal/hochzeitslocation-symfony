@@ -288,6 +288,7 @@ crm:
     deal:
         company: Bitte eine Location aus der Liste wählen.
         package: Bitte ein Paket wählen.
+        months: Bitte eine ganze Zahl von 1 bis 60 eingeben.
         stage: Bitte eine Phase aus der Liste wählen.
         lost_reason: Bitte einen Grund aus der Liste wählen.
     link_venue:

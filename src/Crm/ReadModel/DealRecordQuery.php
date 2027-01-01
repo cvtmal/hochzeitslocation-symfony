@@ -17,7 +17,7 @@ use Symfony\Component\Uid\Uuid;
 final class DealRecordQuery
 {
     private const string SQL = <<<'SQL'
-        SELECT d.id, d.name, d.company_id, d.package, d.amount_rappen, d.contract_start_on, d.contract_end_on,
+        SELECT d.id, d.name, d.company_id, d.package, d.amount_rappen,
                d.expected_close_on, d.stage_code, d.owner_id, d.closed_at, d.created_at,
                c.name AS company_name, u.display_name AS owner_name,
                d.venue_id, v.number AS venue_number, v.name AS venue_name, v.package AS venue_package, v.award AS venue_award,
@@ -76,8 +76,6 @@ final class DealRecordQuery
             ),
             null === $row['package'] ? null : Package::from((string) $row['package']),
             null === $row['amount_rappen'] ? null : (int) $row['amount_rappen'],
-            self::text($row['contract_start_on']),
-            self::text($row['contract_end_on']),
             self::text($row['expected_close_on']),
             (string) $row['stage_code'],
             self::text($row['owner_id']),

@@ -50,6 +50,29 @@ describe('crm-record.js', () => {
         expect(document.querySelector('[data-crm-refresh]').textContent).toBe('Neuer Text');
     });
 
+    describe('two panels that hold the saved field', () => {
+        const offer = (text) => `<section id="offer" data-crm-refresh="package amount">${text}</section>`;
+        const activation = (text) => `<section id="activation" data-crm-refresh="package venue">${text}</section>`;
+        const texts = () => ['offer', 'activation'].map((id) => document.getElementById(id).textContent);
+
+        it.each([
+            ['replaces both from one copy', offer('Neu A') + activation('Neu B'), ['Neu A', 'Neu B']],
+            ['keeps the first when the copy lacks it', activation('Neu B'), ['Alt A', 'Neu B']],
+            ['keeps the second when the copy lacks it', offer('Neu A'), ['Neu A', 'Alt B']],
+        ])('%s', async (name, copy, expected) => {
+            document.body.innerHTML = offer('Alt A') + activation('Alt B');
+            const fetch = vi.fn(async () => page(copy));
+            vi.stubGlobal('fetch', fetch);
+
+            saved('package');
+            await settled();
+
+            expect(fetch).toHaveBeenCalledOnce();
+            expect(texts()).toEqual(expected);
+            expect(document.querySelectorAll('[data-crm-refresh]')).toHaveLength(2);
+        });
+    });
+
     it('keeps the fields of a dialog in step with an inline edit', () => {
         document.body.innerHTML = `
             <select data-crm-follow="package"><option value="">Wählen</option><option value="standard">Standard</option><option value="premium">Premium</option></select>

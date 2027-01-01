@@ -12,8 +12,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The inline-editable fields of a deal record (CRM-7): the allow-list of the `field` a PATCH may name. `venue` and
- * `owner` take ids, `package` a paid Package value, `amount` francs as typed, the three dates `Y-m-d`. The company never
- * changes (delete and recreate) and `stage` moves only through `MoveDealStage`, so neither is here.
+ * `owner` take ids, `package` a paid Package value, `amount` francs as typed, `expected_close` a `Y-m-d`. The company
+ * never changes (delete and recreate), `stage` moves only through `MoveDealStage` and `WinDeal`, and the contract's days
+ * only through `ActivateDealPackage` and `ChangeContractTerm` (S39), so none of them is here.
  */
 enum DealProperty: string implements TranslatableInterface
 {
@@ -21,8 +22,6 @@ enum DealProperty: string implements TranslatableInterface
     case Venue = 'venue';
     case Package = 'package';
     case Amount = 'amount';
-    case ContractStart = 'contract_start';
-    case ContractEnd = 'contract_end';
     case ExpectedClose = 'expected_close';
     case Owner = 'owner';
 
@@ -45,7 +44,7 @@ enum DealProperty: string implements TranslatableInterface
     /** Whether it holds a calendar day. */
     public function isDate(): bool
     {
-        return \in_array($this, [self::ContractStart, self::ContractEnd, self::ExpectedClose], true);
+        return self::ExpectedClose === $this;
     }
 
     /**

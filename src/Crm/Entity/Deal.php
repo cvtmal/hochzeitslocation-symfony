@@ -148,15 +148,14 @@ class Deal
         $this->touch();
     }
 
-    public function changeContractStart(?\DateTimeImmutable $on): void
+    /**
+     * The contract's days, always both. `ContractTermWriter` is the caller, because a won deal's term moves more than
+     * the deal.
+     */
+    public function changeTerm(?\DateTimeImmutable $startOn, ?\DateTimeImmutable $endOn): void
     {
-        $this->contractStartOn = $on;
-        $this->touch();
-    }
-
-    public function changeContractEnd(?\DateTimeImmutable $on): void
-    {
-        $this->contractEndOn = $on;
+        $this->contractStartOn = $startOn;
+        $this->contractEndOn = $endOn;
         $this->touch();
     }
 
