@@ -48,6 +48,7 @@
                                     {% if row.hasObject %}
                                         <span class="crm-list__detail">{{ include('admin/crm/task/_object.html.twig', {task: row}, with_context = false) }}</span>
                                     {% endif %}
+                                    {{ include('admin/crm/task/_invoice_link.html.twig', {task: row}, with_context = false) }}
                                 </span>
                             </div>
                         </td>

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Crm\ReadModel;
 
+use App\Crm\ValueObject\TaskKind;
+
 /**
  * A task on the task list or a record's Aufgaben card. `dueOn` is `YYYY-MM-DD`; `crm_task_due()` turns it into its pill.
  */
@@ -19,11 +21,20 @@ final readonly class TaskRow
         public ?string $companyName,
         public ?string $dealId,
         public ?string $dealCompanyName,
+        public ?TaskKind $kind,
     ) {
     }
 
     public function hasObject(): bool
     {
         return null !== $this->companyId || null !== $this->dealId;
+    }
+
+    /**
+     * Whether the task waits for an invoice of its deal (S39). A task with a kind always has a deal (chk_crm_tasks_kind).
+     */
+    public function asksForInvoice(): bool
+    {
+        return !$this->done && TaskKind::Invoice === $this->kind;
     }
 }

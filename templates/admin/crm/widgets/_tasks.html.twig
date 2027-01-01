@@ -33,6 +33,7 @@
                             {%- endif -%}
                         </span>
                     {% endif %}
+                    {{ include('admin/crm/task/_invoice_link.html.twig', {task: task}, with_context = false) }}
                 </span>
                 {{ include('admin/crm/task/_due.html.twig', {due: crm_task_due(task.dueOn)}, with_context = false) }}
             </li>

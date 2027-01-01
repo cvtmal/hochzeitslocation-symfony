@@ -17,6 +17,7 @@
                         <span class="crm-task__text">
                             <span class="crm-task__title">{{ task.title }}</span>
                             <span class="crm-task__due">{{ include('admin/crm/task/_due.html.twig', {due: crm_task_due(task.dueOn)}, with_context = false) }}</span>
+                            {{ include('admin/crm/task/_invoice_link.html.twig', {task: task}, with_context = false) }}
                         </span>
                     </li>
                 {% endfor %}
