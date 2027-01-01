@@ -4,9 +4,9 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 24
+- **CTO generation:** 25
 - **Phase of the project:** fourth plan, the sales and invoicing flow: #115 to #130, R-114 to R-138, plan `docs/rpi-cycles.md`, scope `docs/scope-sales-flow.md`, on `main` as `b312ed19`, started 2027-01-01 12:35.
-- **Wave in progress:** W1 and W2. W0 landed and live (run 53146003242, with #120, #121, #122). W1: #119 (`9ccf7b5c`, #96), #120 (`25548093`, #95), #121 (`98fc97aa`, #93), #122 (`bde48c5a`, #94) landed; #123 landing (#97). W2 running: #124, #125; #126 next.
+- **Wave in progress:** W1 and W2. W0 landed and live (run 53146003242, with #120, #121, #122). W1: #119 (`9ccf7b5c`, #96), #120 (`25548093`, #95), #121 (`98fc97aa`, #93), #122 (`bde48c5a`, #94), #123 (`4e6a755b`, #97) landed. W2 running: #124, #125, #126; then #127, #128.
 - **Smallest version** (the nine V cycles of the overview): not yet complete.
 - **Before this plan (history):** finished 2027-01-01 04:10: #110 to #114 (R-109 to R-113, asked by the owner in the night of 2027-01-01) are on `main` and live since 04:18. Before them: third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) in progress since 2026-12-31 13:03. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
 - **Third plan (history, finished 2027-01-01 00:17).** Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). #88 (`ea7f441b`, pull request #68; GH-20 and GH-22 closed). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64), #101 (`3855d950`, pull request #66), #102 (`4662913a`, pull request #67). Of W1: #96 (`c99d37f7`, pull request #63; its red `main` run repaired by `fix-venue-edit-args`, `414e72b3`, pull request #65, green; GH-43 closed), #99 (`8f328a5a`, pull request #69). Of W3: #104 (`0cf900d3`, pull request #70; GH-49 closed), #106 (`306d4332`, pull request #71). #105 (`9e46fc31`, pull request #73). Of W2: #103 (`9ac0b47c`, pull request #72). Of W4: #107 (`dfc8db4b`, pull request #75; GH-38 closed), #108 (`0ccfd64e`, pull request #76; GH-45 closed). Of W5: #109 (`b3fbcad7`, pull request #77), and the fix lane `fix-guide-topics` (`261a8623`, pull request #78; GH-45 closed). All 22 cycles landed; nothing in flight. Of W0: #92 (`212915e8`, pull request #74; GH-24 closed). `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
@@ -39,10 +39,11 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | deploy of #115 to #118, #120 to #122 | live | – | – | 2027-01-01 14:43 | run 53146003242 at `a3f42012`, green, `/health` ok. Counts of #115 (G30): `lost` 1, every other phase 0, so no deal moved. Next deploy: #119 (D-084) and #123 |
-| #124 `offer-confirmation` | implement 1 (phases 0 to 2) | `c124-impl` | A | 2027-01-01 14:44 | lane synced with #119; then `c124-impl-2` for phases 3 to 6; D-085 |
-| #123 `admin-drawer` | landing after #119 | – | D | 2027-01-01 14:36 | pull request #97 at `9d611c39`, `landafter.sh` in the background; D-082 |
+| #124 `offer-confirmation` | implement 2 (phases 3 to 6) | `c124-impl-2` | A | 2027-01-01 14:52 | segment A done (`e8270e09`); D-085 |
+| #127 `renewal-notice` | plan | `c127-plan` | D | 2027-01-01 14:54 | research accepted; D-086. Implement needs #125 (its command) and #126 (the invoice link) on `main`: sync the lane first. Tell #129: the roll leaves `contract_end_on` of the `crm_renewals` row as it is |
+| deploy of #119 and #123 | live | – | – | 2027-01-01 14:57 | run 53147494706 at `4e6a755b`, green. Live host is `https://hochzeitslocation.ch` (`www` answers 301). Next deploy: after #125, #124 or #126 |
 | #125 `deal-activation` | implement 2 (phases 3 to 6) | `c125-impl-2` | C | 2027-01-01 14:42 | lane synced with #119; segment 1 done (`10951575`), never land before segment 2; D-083 |
-| – | free | – | B | 2027-01-01 14:42 | #119 landed (`9ccf7b5c`, pull request #96), lane closed; when its `main` run is green: #126 `invoice-prefill` (V, starts at Plan) |
+| #126 `invoice-prefill` | implement | `c126-impl` | B | 2027-01-01 14:49 | plan accepted, no change in `Billing`; D-085. For #127: decide whether a `renewal_invoice` task gets «Rechnung erstellen» and how the next term's price reaches the form |
 
 ## Next actions
 
@@ -247,3 +248,4 @@ CTO-21 active since 2027-01-01 02:20 · model Fable 5.2 (checked; D-075) · adop
 CTO-22 active since 2027-01-01 12:35 · model Opus 5.6 (checked) · fourth plan, #115 to #130 · handed over 13:15 at about 240k · landed #116 `deal-page-phases` (`7dbb3262`) (in flight: #115 and #118 landing, #117 rework as a background session)
 CTO-23 active since 2027-01-01 13:15 · model Opus 5.6 (checked) · adopted `c117-impl-2` (background session) and the two landers of CTO-22 · handed over 13:58 at about 220k · landed #115 `deal-phases` (`83d9af47`), #118 `admin-notifications` (`c1181d8a`), #117 `deal-start` (`7df1e6b9`), all green, not deployed (O-22) (in flight, as background sessions: #119 implement 3, #120 implement 2, #121 review, #122 implement 1)
 CTO-24 active since 2027-01-01 13:56 · model Opus 5.6 (checked) · adopted `c119-impl-3`, `c120-impl-2`, `c121-review`, `c122-impl` (background sessions) · handed over 14:44 at about 243k · landed #121 `sales-dashboard` (`98fc97aa`), #122 `deal-timeline` (`bde48c5a`), #120 `deal-win` (`25548093`), #119 `offer-email` (`9ccf7b5c`); deployed W0 with #120 to #122 (run 53146003242) (in flight: #123 landing, #124 implement 1, #125 implement 2)
+CTO-25 active since 2027-01-01 14:44 · model Opus 5.6 (checked) · adopted `c124-impl`, `c125-impl-2` (background sessions)
