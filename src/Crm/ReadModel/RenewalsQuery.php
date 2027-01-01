@@ -12,16 +12,30 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The renewals due (CRM-8, D22): won deals, not renewed yet, whose contract ends inside `RenewalWindow`. An open or lost
- * deal has no running contract, and an ended one leaves the widget. One statement each.
+ * deal has no running contract, and an ended one leaves the widget and the page «Verlängerungen». One statement each.
  */
 final class RenewalsQuery
 {
-    private const string SCOPE = <<<'SQL'
-        FROM crm_deals d
-        JOIN crm_deal_stages s ON s.code = d.stage_code
+    private const string FROM = ' FROM crm_deals d JOIN crm_deal_stages s ON s.code = d.stage_code ';
+
+    private const string WHERE = <<<'SQL'
         WHERE s.is_won
           AND d.contract_end_on BETWEEN :first AND :last
-          AND NOT EXISTS (SELECT 1 FROM crm_deals r WHERE r.renewed_from_id = d.id)
+          AND NOT EXISTS (SELECT 1 FROM crm_deals n WHERE n.renewed_from_id = d.id)
+        SQL;
+
+    private const string SCOPE = self::FROM.self::WHERE;
+
+    /** The join on the end is why a corrected or rolled term has no notice yet. */
+    private const string LIST_COLUMNS = <<<'SQL'
+        SELECT d.id, d.name, d.package, d.contract_end_on, c.id AS company_id, c.name AS company_name,
+               r.notice_sent_at, r.notice_recipient_name,
+               EXISTS (SELECT 1 FROM crm_contacts p WHERE p.company_id = d.company_id AND p.email IS NOT NULL) AS has_recipient
+        SQL;
+
+    private const string LIST_JOINS = <<<'SQL'
+        JOIN crm_companies c ON c.id = d.company_id
+        LEFT JOIN crm_renewals r ON r.deal_id = d.id AND r.contract_end_on = d.contract_end_on
         SQL;
 
     public function __construct(
@@ -48,6 +62,19 @@ final class RenewalsQuery
     }
 
     /**
+     * Every contract of the window, the soonest end first, each with the notice of its running term.
+     *
+     * @return list<RenewalListRow>
+     */
+    public function all(): array
+    {
+        return array_map(self::listRow(...), $this->connection->fetchAllAssociative(
+            self::LIST_COLUMNS.self::FROM.self::LIST_JOINS.' '.self::WHERE.' ORDER BY d.contract_end_on, d.id',
+            $this->window(),
+        ));
+    }
+
+    /**
      * The deals `app:crm:renewal-tasks` still has to write a task for. The done task of a deal counts: it is not created
      * again.
      *
@@ -71,6 +98,27 @@ final class RenewalsQuery
         $window = RenewalWindow::at($this->clock->now());
 
         return ['first' => $window->first, 'last' => $window->last];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private static function listRow(array $row): RenewalListRow
+    {
+        $end = new \DateTimeImmutable((string) $row['contract_end_on']);
+
+        return new RenewalListRow(
+            (string) $row['id'],
+            (string) $row['name'],
+            (string) $row['company_id'],
+            (string) $row['company_name'],
+            null === $row['package'] ? null : Package::from((string) $row['package']),
+            $end,
+            RenewalWindow::cancelUntil($end),
+            null === $row['notice_sent_at'] ? null : new \DateTimeImmutable((string) $row['notice_sent_at']),
+            null === $row['notice_recipient_name'] ? null : (string) $row['notice_recipient_name'],
+            (bool) $row['has_recipient'],
+        );
     }
 
     /**

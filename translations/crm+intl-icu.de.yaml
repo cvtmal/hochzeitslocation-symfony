@@ -572,6 +572,7 @@ task:
     renewal_title: 'Verlängerung: {name}'
     invoice_title: Rechnung stellen
     offer_confirmed_title: Angebot bestätigt
+    renewal_invoice_title: 'Rechnung für Verlängerung: {price} zzgl. MwSt.'
     package_request_title: 'Paketanfrage beantworten: {location}'
     object:
         company: Location
@@ -687,6 +688,32 @@ renewal:
         window_count: '{shown} von {total}, nächste 60 Tage'
         ends: 'endet {date}'
         empty: In den nächsten 60 Tagen endet kein Vertrag.
+    next_term: '{months, plural, one {# Monat} other {# Monate}}, vom {start} bis {end}'
+    list:
+        title: Verlängerungen
+        table_label: Verträge, die in den nächsten 60 Tagen enden
+        actions: Aktion
+        send: Hinweis senden
+        send_for: 'Hinweis senden für {location}'
+        send_again: Erneut senden
+        send_again_for: 'Erneut senden für {location}'
+        notice: '{date} an {name}'
+        notice_none: Noch nicht gesendet
+        no_recipient: Kontakt mit E-Mail-Adresse fehlt
+        column:
+            location: Location
+            package: Paket
+            ends_on: Endet am
+            cancel_until: Kündbar bis
+            notice: Hinweis
+    form:
+        price: Preis der neuen Laufzeit ohne MWST
+    flash:
+        sent: Der Hinweis ist gesendet.
+        stale: Die Laufzeit wurde inzwischen geändert. Der Hinweis wurde nicht gesendet, die Liste zeigt jetzt den neuen Stand.
+        gone: Dieser Vertrag steht nicht mehr in der Liste. Der Hinweis wurde nicht gesendet.
+        contact_gone: Der Empfänger ist nicht mehr verfügbar. Der Hinweis wurde nicht gesendet.
+        no_admin: Es gibt keinen aktiven Admin, der die Rechnung stellen kann. Der Hinweis wurde nicht gesendet.
 finance:
     title: Finanzen
     month: '{month, date, ::yMMMM}'
@@ -740,11 +767,12 @@ email_template:
         body: Nachricht
         fields_help: 'Platzhalter: {fields}. Sie werden beim Auswählen der Vorlage ausgefüllt.'
         fields_help_offer: 'Platzhalter: {fields}. Sie werden im Formular «Angebot senden» ausgefüllt, der Link erst beim Senden.'
+        fields_help_renewal_notice: 'Platzhalter: {fields}. Sie werden im Formular «Hinweis senden» ausgefüllt, der Preis erst beim Senden.'
         save: Speichern
         cancel: Abbrechen
     delete:
         action: Löschen
-        protected: «Angebot senden» braucht diese Vorlage. Sie lässt sich nicht löschen.
+        protected: '{code, select, offer {«Angebot senden» braucht diese Vorlage.} renewal_notice {«Hinweis senden» braucht diese Vorlage.} other {Das Backoffice braucht diese Vorlage.}} Sie lässt sich nicht löschen.'
         title: Vorlage löschen
         text: '«{name}» wird endgültig gelöscht. Bereits gesendete E-Mails bleiben im Verlauf bestehen.'
         confirm: Löschen

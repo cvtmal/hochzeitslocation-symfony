@@ -28,13 +28,19 @@ final readonly class RenewalWindow
     }
 
     /**
+     * The last day to cancel (S41): 30 days before the contract ends, also when that day has passed.
+     */
+    public static function cancelUntil(\DateTimeImmutable $end): \DateTimeImmutable
+    {
+        return $end->modify(\sprintf('-%d days', self::TASK_LEAD_DAYS));
+    }
+
+    /**
      * 30 days before the contract ends, a default, or today when that has passed.
      */
     public static function taskDueOn(\DateTimeImmutable $end, \DateTimeImmutable $now): \DateTimeImmutable
     {
-        $lead = $end->modify(\sprintf('-%d days', self::TASK_LEAD_DAYS));
-
-        return new \DateTimeImmutable(max($lead->format(self::FORMAT), TaskDueDate::today($now)));
+        return new \DateTimeImmutable(max(self::cancelUntil($end)->format(self::FORMAT), TaskDueDate::today($now)));
     }
 
     public function contains(\DateTimeImmutable $day): bool

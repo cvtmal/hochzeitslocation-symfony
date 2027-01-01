@@ -6,6 +6,7 @@ namespace App\Tests\Application\Crm;
 
 use App\Admin\ValueObject\AdminRole;
 use App\Crm\Entity\EmailTemplate;
+use App\Crm\ValueObject\EmailTemplateCode;
 use App\Crm\ValueObject\MergeFields;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\AdminSession;
@@ -234,18 +235,29 @@ final class EmailTemplatesScreenTest extends WebTestCase
         }
     }
 
-    public function test_the_template_of_the_offer_names_its_fields_and_has_no_delete_button(): void
+    /**
+     * @return iterable<string, array{EmailTemplateCode, string}>
+     */
+    public static function codedTemplates(): iterable
+    {
+        yield 'offer' => [EmailTemplateCode::Offer, '«Angebot senden»'];
+        yield 'renewal notice' => [EmailTemplateCode::RenewalNotice, '«Hinweis senden»'];
+    }
+
+    #[DataProvider('codedTemplates')]
+    public function test_the_template_of_a_flow_names_its_fields_and_has_no_delete_button(EmailTemplateCode $code, string $flow): void
     {
         $this->logInAs();
 
-        $crawler = $this->client->request('GET', self::LIST.'/'.$this->offerTemplate());
+        $crawler = $this->client->request('GET', self::LIST.'/'.$this->codedTemplate($code));
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('#email-template-delete');
         self::assertSelectorNotExists('.page-header__actions button');
-        self::assertSelectorTextContains('.page-header__actions', 'Sie lässt sich nicht löschen.');
+        self::assertSelectorTextContains('.page-header__actions', $flow.' braucht diese Vorlage. Sie lässt sich nicht löschen.');
         $help = $crawler->filter('#email_template_bodyMarkdown_help')->text();
-        foreach ([...MergeFields::TOKENS, ...MergeFields::OFFER_TOKENS] as $token) {
+        self::assertStringContainsString($flow, $help);
+        foreach ($code->tokens() as $token) {
             self::assertStringContainsString($token, $help);
         }
     }
@@ -253,7 +265,7 @@ final class EmailTemplatesScreenTest extends WebTestCase
     public function test_the_template_of_the_offer_is_not_deleted(): void
     {
         $this->logInAs();
-        $id = $this->offerTemplate();
+        $id = $this->codedTemplate(EmailTemplateCode::Offer);
 
         $this->client->request('POST', self::LIST.'/'.$id.'/loeschen', ['delete_email_template' => ['_token' => 'csrf-token']], server: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
 
@@ -263,9 +275,9 @@ final class EmailTemplatesScreenTest extends WebTestCase
         self::assertSame(0, $this->auditRows());
     }
 
-    private function offerTemplate(): string
+    private function codedTemplate(EmailTemplateCode $code): string
     {
-        return (string) $this->connection->fetchOne("SELECT id FROM crm_email_templates WHERE code = 'offer'");
+        return (string) $this->connection->fetchOne('SELECT id FROM crm_email_templates WHERE code = ?', [$code->value]);
     }
 
     private function template(string $name, string $subject = 'Betreff', string $body = 'Text'): string

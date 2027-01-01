@@ -18,7 +18,7 @@
             {% if email_template.code is null %}
                 {{ include('admin/components/_button.html.twig', {label: 'email_template.delete.action'|trans({}, 'crm'), variant: 'danger', attributes: {commandfor: 'email-template-delete', command: 'show-modal'}}, with_context = false) }}
             {% else %}
-                <p class="form-hint">{{ 'email_template.delete.protected'|trans({}, 'crm') }}</p>
+                <p class="form-hint">{{ 'email_template.delete.protected'|trans({code: email_template.code}, 'crm') }}</p>
             {% endif %}
         </div>
     </div>

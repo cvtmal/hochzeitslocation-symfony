@@ -38,6 +38,14 @@ final class RenewalWindowTest extends TestCase
         self::assertSame('2026-11-02', RenewalWindow::taskDueOn(new \DateTimeImmutable('2026-12-02'), $now)->format('Y-m-d'));
     }
 
+    public function test_the_cancel_deadline_is_30_days_before_the_end_also_when_it_has_passed(): void
+    {
+        $end = new \DateTimeImmutable('2027-02-15');
+
+        self::assertSame('2027-01-16', RenewalWindow::cancelUntil($end)->format('Y-m-d'));
+        self::assertSame('2027-02-01', RenewalWindow::taskDueOn($end, new \DateTimeImmutable('2027-02-01 10:00:00 UTC'))->format('Y-m-d'));
+    }
+
     public function test_a_renewal_task_is_not_due_before_today_in_zurich(): void
     {
         $end = new \DateTimeImmutable('2026-11-20');

@@ -1,0 +1,26 @@
+{#
+    The dialog «Hinweis senden» (S41) of the page «Verlängerungen», open when it is there. Include with
+    `with_context = false`: form (`RenewalNoticeForm`).
+#}
+{% form_theme form 'admin/form/theme.html.twig' %}
+{% embed 'admin/components/_modal.html.twig' with {
+    id: 'renewal-notice',
+    title: 'renewal.list.send'|trans({}, 'crm'),
+    close_label: 'offer.form.close'|trans({}, 'crm'),
+    open: true,
+    notice_form: form,
+} only %}
+    {% block body %}
+        {{ form_start(notice_form, {attr: {id: 'renewal-notice-form', class: 'form', novalidate: 'novalidate'}}) }}
+            {{ form_errors(notice_form) }}
+            {{ form_row(notice_form.contact) }}
+            {{ form_row(notice_form.price) }}
+            {{ form_row(notice_form.subject) }}
+            {{ form_row(notice_form.body) }}
+        {{ form_end(notice_form) }}
+    {% endblock %}
+    {% block footer %}
+        <form method="dialog"><button class="btn">{{ 'offer.form.cancel'|trans({}, 'crm') }}</button></form>
+        {{ include('admin/components/_button.html.twig', {label: 'renewal.list.send'|trans({}, 'crm'), variant: 'primary', type: 'submit', attributes: {form: 'renewal-notice-form'}}, with_context = false) }}
+    {% endblock %}
+{% endembed %}

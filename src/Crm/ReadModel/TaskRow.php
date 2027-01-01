@@ -31,10 +31,11 @@ final readonly class TaskRow
     }
 
     /**
-     * Whether the task waits for an invoice of its deal (S39). A task with a kind always has a deal (chk_crm_tasks_kind).
+     * Whether the task waits for an invoice of its deal, the first one (S39) or the one of a renewal (S41). A task with a
+     * kind always has a deal (chk_crm_tasks_kind).
      */
     public function asksForInvoice(): bool
     {
-        return !$this->done && TaskKind::Invoice === $this->kind;
+        return !$this->done && \in_array($this->kind, [TaskKind::Invoice, TaskKind::RenewalInvoice], true);
     }
 }

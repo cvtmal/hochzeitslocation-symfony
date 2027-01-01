@@ -11,10 +11,13 @@ use App\Crm\Entity\Deal;
 use App\Crm\Extension\InvoiceCustomerDirectory;
 use App\Crm\ReadModel\InvoicePrefillQuery;
 use App\Crm\ValueObject\OfferConfirmationField;
+use App\Crm\ValueObject\TaskKind;
 use App\Factory\CompanyFactory;
 use App\Factory\ContactFactory;
 use App\Factory\DealFactory;
 use App\Factory\DealOfferFactory;
+use App\Factory\RenewalFactory;
+use App\Factory\TaskFactory;
 use App\Factory\VenueFactory;
 use App\Geo\Entity\Town;
 use App\Shared\Twig\SwissFormatExtension;
@@ -253,6 +256,48 @@ final class InvoiceCustomerDirectoryTest extends KernelTestCase
         DealOfferFactory::new()->confirmed([OfferConfirmationField::InvoiceCompany->value => 'Muster Events AG'])->create(['deal' => $deal]);
 
         self::assertEquals($before, $this->ofCompany($deal->company()));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, array<string, int>, ?bool, int, string}>
+     */
+    public static function renewals(): iterable
+    {
+        // The deal's term, the notices (term end => next price), whether the renewal task is done (null = none), then the price and the term in the line.
+        yield 'open task: the next term at its price' => ['2026-02-15', '2027-02-15', ['2027-02-15' => 150_000], false, 150_000, '15.02.2027 bis 15.02.2028'];
+        yield 'rolled: the deal has the billed term' => ['2027-02-15', '2028-02-15', ['2027-02-15' => 150_000], false, 150_000, '15.02.2027 bis 15.02.2028'];
+        yield 'rolled: the newest notice counts' => ['2027-02-15', '2028-02-15', ['2026-02-15' => 130_000, '2027-02-15' => 150_000], false, 150_000, '15.02.2027 bis 15.02.2028'];
+        yield 'term corrected after the notice' => ['2026-02-15', '2027-03-15', ['2027-02-15' => 150_000], false, 150_000, '15.03.2027 bis 15.04.2028'];
+        yield 'a notice after the end does not count' => ['2026-02-15', '2027-02-15', ['2027-03-15' => 150_000], false, 90_000, '15.02.2026 bis 15.02.2027'];
+        yield 'task done' => ['2026-02-15', '2027-02-15', ['2027-02-15' => 150_000], true, 90_000, '15.02.2026 bis 15.02.2027'];
+        yield 'no task' => ['2026-02-15', '2027-02-15', ['2027-02-15' => 150_000], null, 90_000, '15.02.2026 bis 15.02.2027'];
+        yield 'no notice' => ['2026-02-15', '2027-02-15', [], false, 90_000, '15.02.2026 bis 15.02.2027'];
+    }
+
+    /**
+     * @param array<string, int> $notices
+     */
+    #[DataProvider('renewals')]
+    public function test_an_open_renewal_task_bills_the_term_of_the_notice(string $start, string $end, array $notices, ?bool $done, int $price, string $term): void
+    {
+        $deal = DealFactory::createOne([
+            'package' => Package::Standard,
+            'amountRappen' => 90_000,
+            'contractStartOn' => new \DateTimeImmutable($start),
+            'contractEndOn' => new \DateTimeImmutable($end),
+        ]);
+        foreach ($notices as $noticedEnd => $nextPrice) {
+            RenewalFactory::new()->noticed($nextPrice)->create(['deal' => $deal, 'contractEndOn' => new \DateTimeImmutable($noticedEnd)]);
+        }
+        if (null !== $done) {
+            $task = TaskFactory::new(['deal' => $deal, 'kind' => TaskKind::RenewalInvoice]);
+            ($done ? $task->done(new \DateTimeImmutable()) : $task)->create();
+        }
+
+        $prefill = $this->directory()->forDeal($deal->id());
+
+        self::assertNotNull($prefill);
+        self::assertSame([$price, 'Paket Standard, Laufzeit '.$term], [$prefill->unitPriceRappen, $prefill->lineText]);
     }
 
     public function test_an_unknown_or_malformed_id_gives_nothing(): void

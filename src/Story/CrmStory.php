@@ -65,6 +65,8 @@ final class CrmStory extends Story
     ];
     /** By index in DEALS: the deal with the offers, in the stage `offer`. */
     private const DEAL_WITH_OFFERS = 2;
+    /** By index in DEALS: the won deal whose contract ends within 60 days. Its Location gets a contact a notice can go to (#127). */
+    private const DEAL_TO_RENEW = 8;
     /** The venue mail's outcome and the age in days, newest first. The last two end up `seen` and `done`, the others stay `new`. */
     private const INQUIRIES = [
         [MailStatus::Pending, 1], [MailStatus::Failed, 2], [MailStatus::Sent, 3], [MailStatus::Failed, 6], [MailStatus::Sent, 10], [MailStatus::Sent, 17],
@@ -171,6 +173,13 @@ final class CrmStory extends Story
         foreach (self::EMAIL_TEMPLATES as [$name, $subject, $body]) {
             EmailTemplateFactory::createOne(['name' => $name, 'subject' => $subject, 'bodyMarkdown' => $body]);
         }
+        // Last, so that it moves no faker value of the rows above.
+        ContactFactory::createOne([
+            'company' => $companies[self::DEAL_TO_RENEW % \count($companies)],
+            'firstName' => 'Nina',
+            'lastName' => 'Keller',
+            'email' => 'nina.keller@hochzeitswerk.example',
+        ]);
         $this->stageSync->syncAll();
     }
 

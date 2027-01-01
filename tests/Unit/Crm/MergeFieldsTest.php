@@ -90,4 +90,14 @@ final class MergeFieldsTest extends TestCase
             MergeFields::atSending('{contact.first_name}: [Ansehen]({offer.link}) {offer.price}', 'Mia', 'https://example.test/a_b'),
         );
     }
+
+    public function test_the_price_of_a_renewal_stays_a_placeholder_until_the_notice_goes(): void
+    {
+        $fields = new MergeFields('Mia', null, null, ['{contract.end}' => '15.02.2027', MergeFields::CONTRACT_PRICE => MergeFields::CONTRACT_PRICE]);
+
+        $text = $fields->apply('{contact.first_name}: {contract.end}, {contract.price}');
+
+        self::assertSame('Mia: 15.02.2027, {contract.price}', $text);
+        self::assertSame('Mia: 15.02.2027, CHF 1’500.00', MergeFields::renewalAtSending($text, 'Mia', 'CHF 1’500.00'));
+    }
 }

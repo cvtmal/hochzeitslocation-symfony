@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Crm\ReadModel;
+
+use App\Venues\ValueObject\Package;
+
+/**
+ * One contract of the page «Verlängerungen» (#127, S41). `noticeSentAt` and its recipient are those of the running term,
+ * null while none went. `hasRecipient`: the Location has a contact with an address. It names no price.
+ */
+final readonly class RenewalListRow
+{
+    public function __construct(
+        public string $dealId,
+        public string $dealName,
+        public string $companyId,
+        public string $companyName,
+        public ?Package $package,
+        public \DateTimeImmutable $contractEndOn,
+        public \DateTimeImmutable $cancelUntil,
+        public ?\DateTimeImmutable $noticeSentAt,
+        public ?string $noticeRecipientName,
+        public bool $hasRecipient,
+    ) {
+    }
+}

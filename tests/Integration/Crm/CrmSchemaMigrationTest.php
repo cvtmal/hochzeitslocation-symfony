@@ -24,6 +24,7 @@ final class CrmSchemaMigrationTest extends KernelTestCase
         'crm_companies', 'crm_contacts', 'crm_activity_types', 'crm_activities',
         'crm_activity_companies', 'crm_tasks', 'crm_deal_stages', 'crm_deals', 'crm_activity_deals',
         'crm_inquiry_links', 'crm_email_templates', 'crm_deal_offers',
+        'crm_renewals',
     ];
 
     private const IDS = [
@@ -187,6 +188,15 @@ final class CrmSchemaMigrationTest extends KernelTestCase
         yield 'offer for the free package' => ['chk_crm_deal_offers_package', [self::offer(package: 'free')]];
         yield 'offer with a negative amount' => ['chk_crm_deal_offers_amount', [self::offer(amount: -1)]];
         yield 'offer confirmation not an object' => ['chk_crm_deal_offers_confirmation', [self::offer(), "UPDATE crm_deal_offers SET confirmation = '[]'"]];
+
+        // crm_renewals, inserted per case for the same reason
+        yield 'a second row for a term of a deal' => ['uk_crm_renewals_deal_end', [self::renewal(), self::renewal()]];
+        yield 'term of an unknown deal' => ['fk_crm_renewals_deal_id', [self::renewal(deal: '{missing}')]];
+        yield 'notice sent by nobody known' => ['fk_crm_renewals_notice_sent_by_id', [self::renewal(sender: '{missing}')]];
+        yield 'notice with a negative amount' => ['chk_crm_renewals_amount', [self::renewal(amount: -1)]];
+        yield 'notice without a recipient' => ['chk_crm_renewals_notice', [self::renewal(), 'UPDATE crm_renewals SET notice_recipient_email = NULL']];
+        yield 'cancelled by nobody known' => ['fk_crm_renewals_cancelled_by_id', [self::renewal(), "UPDATE crm_renewals SET cancelled_at = CURRENT_TIMESTAMP, cancelled_by_id = '{missing}'"]];
+        yield 'cancelled without a name' => ['chk_crm_renewals_cancelled', [self::renewal(), 'UPDATE crm_renewals SET cancelled_at = CURRENT_TIMESTAMP']];
     }
 
     /**
@@ -249,6 +259,10 @@ final class CrmSchemaMigrationTest extends KernelTestCase
             "INSERT INTO crm_contacts (id, last_name, company_id) VALUES (gen_random_uuid(), 'Eins', '{company}')",
             "INSERT INTO crm_contacts (id, last_name, company_id) VALUES (gen_random_uuid(), 'Zwei', '{company}')",
         ]];
+        yield 'two terms of a deal, one cancelled without a notice' => [[
+            self::renewal(),
+            "INSERT INTO crm_renewals (id, deal_id, contract_end_on, cancelled_at, cancelled_by_id) VALUES (gen_random_uuid(), '{deal}', '2028-02-15', CURRENT_TIMESTAMP, '{admin}')",
+        ]];
         yield 'contact without first name' => [["UPDATE crm_contacts SET first_name = NULL WHERE id = '{contact}'"]];
         yield 'same e-mail on two Locations' => [["INSERT INTO crm_contacts (id, last_name, email, company_id) VALUES (gen_random_uuid(), 'Kopie', 'anna@example.test', '{company2}')"]];
         yield 'entry with a title only' => [["UPDATE crm_activities SET body = NULL, title = 'Anfrage' WHERE id = '{activity}'"]];
@@ -297,7 +311,7 @@ final class CrmSchemaMigrationTest extends KernelTestCase
         );
         $tested = array_values(array_unique(array_map(static fn (array $case): string => $case[0], iterator_to_array(self::rejections()))));
 
-        self::assertCount(12, $primaryKeys);
+        self::assertCount(13, $primaryKeys);
         foreach ($names as $name) {
             self::assertContains($name, $tested, $name.' has no rejection case');
         }
@@ -350,6 +364,11 @@ final class CrmSchemaMigrationTest extends KernelTestCase
     private static function offer(string $deal = '{deal}', string $token = 'a', string $package = 'premium', int $amount = 120000, string $sender = '{admin}'): string
     {
         return \sprintf("INSERT INTO crm_deal_offers (id, deal_id, token, package, amount_rappen, recipient_name, recipient_email, sent_at, sent_by_id, expires_at) VALUES (gen_random_uuid(), '%s', '%s', '%s', %d, 'Anna Muster', 'anna@example.test', CURRENT_TIMESTAMP, '%s', CURRENT_TIMESTAMP)", $deal, $token, $package, $amount, $sender);
+    }
+
+    private static function renewal(string $deal = '{deal}', int $amount = 120000, string $sender = '{admin}'): string
+    {
+        return \sprintf("INSERT INTO crm_renewals (id, deal_id, contract_end_on, notice_sent_at, notice_sent_by_id, notice_recipient_name, notice_recipient_email, next_amount_rappen) VALUES (gen_random_uuid(), '%s', '2027-02-15', CURRENT_TIMESTAMP, '%s', 'Anna Muster', 'anna@example.test', %d)", $deal, $sender, $amount);
     }
 
     private function sql(string $sql): int

@@ -18,23 +18,28 @@ final readonly class MergeFields
     /** An offer's own fields (S38), listed only in the help of the template `offer`; anywhere else they stay visible. */
     public const array OFFER_TOKENS = ['{offer.package}', '{offer.price}', '{offer.term}', self::OFFER_LINK];
 
+    /** A renewal notice's own fields (S41), listed only in the help of the template `renewal_notice`. */
+    public const array RENEWAL_TOKENS = ['{contract.end}', '{contract.cancel_until}', '{contract.next_term}', self::CONTRACT_PRICE];
+
     public const string FIRST_NAME = '{contact.first_name}';
 
     public const string OFFER_LINK = '{offer.link}';
+
+    public const string CONTRACT_PRICE = '{contract.price}';
 
     /** Templates stored before #54 renamed the token keep merging. */
     private const string LEGACY_COMPANY_TOKEN = '{company.name}';
 
     /**
-     * A value may be its own token: the placeholder then stays for `atSending()`.
+     * A value may be its own token: the placeholder then stays for `atSending()` or `renewalAtSending()`.
      *
-     * @param array<string, string> $offer value by token
+     * @param array<string, string> $flow value by token, of the flow that sends the mail (`OFFER_TOKENS`, `RENEWAL_TOKENS`)
      */
     public function __construct(
         private ?string $contactFirstName,
         private ?string $companyName,
         private ?string $venueName,
-        private array $offer = [],
+        private array $flow = [],
     ) {
     }
 
@@ -47,7 +52,7 @@ final readonly class MergeFields
         ]);
         $map[self::LEGACY_COMPANY_TOKEN] = (string) $this->companyName;
 
-        return strtr($text, [...$map, ...$this->offer]);
+        return strtr($text, [...$map, ...$this->flow]);
     }
 
     /**
@@ -57,5 +62,13 @@ final readonly class MergeFields
     public static function atSending(string $text, ?string $firstName, string $link): string
     {
         return strtr($text, [self::FIRST_NAME => (string) $firstName, self::OFFER_LINK => '<'.$link.'>']);
+    }
+
+    /**
+     * Fills what a renewal notice leaves open until it goes: the form's price can change after the text was filled.
+     */
+    public static function renewalAtSending(string $text, ?string $firstName, string $price): string
+    {
+        return strtr($text, [self::FIRST_NAME => (string) $firstName, self::CONTRACT_PRICE => $price]);
     }
 }

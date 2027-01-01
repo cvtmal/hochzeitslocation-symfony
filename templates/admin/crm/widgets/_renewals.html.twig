@@ -2,7 +2,7 @@
     The dashboard widget "Verlängerungen" (`Crm\Extension\RenewalsWidget`, `Main.dc.html`). preview: RenewalPreview.
 #}
 <p class="widget__head-link renewal-widget__window muted">
-    {{- preview.total > preview.rows|length ? 'renewal.widget.window_count'|trans({shown: preview.rows|length, total: preview.total|swiss_number}, 'crm') : 'renewal.widget.window'|trans({}, 'crm') -}}
+    <a href="{{ path('admin_crm_deals_renewals') }}">{{- preview.total > preview.rows|length ? 'renewal.widget.window_count'|trans({shown: preview.rows|length, total: preview.total|swiss_number}, 'crm') : 'renewal.widget.window'|trans({}, 'crm') -}}</a>
 </p>
 {% if preview.rows is empty %}
     <p class="card__body muted">{{ 'renewal.widget.empty'|trans({}, 'crm') }}</p>

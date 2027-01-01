@@ -11,6 +11,7 @@ use App\Factory\CompanyFactory;
 use App\Factory\ContactFactory;
 use App\Factory\DealFactory;
 use App\Factory\DealOfferFactory;
+use App\Factory\RenewalFactory;
 use App\Factory\TaskFactory;
 use App\Factory\VenueFactory;
 use App\Tests\Support\Admin\RollsBackDatabase;
@@ -52,12 +53,14 @@ final class DealDeleteRulesTest extends KernelTestCase
         $task = TaskFactory::createOne(['deal' => $deal]);
         $note = ActivityFactory::new()->onDeal($deal)->create();
         DealOfferFactory::createOne(['deal' => $deal]);
+        RenewalFactory::new()->noticed()->create(['deal' => $deal]);
         $this->em->clear();
 
         $this->dispatch(new DeleteDeal($deal->id()));
 
         self::assertSame(0, $this->rows('SELECT count(*) FROM crm_deals WHERE id = ?', $deal->id()));
         self::assertSame(0, $this->rows('SELECT count(*) FROM crm_deal_offers WHERE deal_id = ?', $deal->id()));
+        self::assertSame(0, $this->rows('SELECT count(*) FROM crm_renewals WHERE deal_id = ?', $deal->id()));
         self::assertSame(0, $this->rows('SELECT count(*) FROM crm_activity_deals WHERE deal_id = ?', $deal->id()));
         self::assertSame(0, $this->rows('SELECT count(*) FROM crm_tasks WHERE id = ?', $task->id()));
         self::assertSame(0, $this->rows('SELECT count(*) FROM crm_activities WHERE id = ?', $note->id()));
