@@ -41,6 +41,7 @@ One dialog «Deal starten» with Location, package (Standard or Premium) and pri
 ## Carried forward
 
 - After a refusal on «Deals» the focus is on the page's body until the first Tab, which goes to the field Location inside the dialog: the combobox mounts after `showModal()`. Not scheduled.
+- Minor review finding, not scheduled: `PropertyConstraints::dealName()` is public although only its own class calls it since the form lost the name.
 - `admin-ui/tests/PinMapIsland.test.js` («zooms between 8 and 19») failed once in the full Vitest run and passed alone; this cycle does not touch it. Not scheduled.
 
 ## Verification
@@ -49,5 +50,6 @@ One dialog «Deal starten» with Location, package (Standard or Premium) and pri
 - `DealStartTest` and `DealCommandsTest`: 51 tests, 50 green in the parallel run; the one failure was a wrong selector in the test, corrected and green alone.
 - Left to the CI, changed here and not run locally: `CompanyRecordTest`, `LookupApiTest`, `DealListQueryTest`. Also left to the CI: `DealBoardTest`, `DealRecordTest`, `LegacyCompanyPathTest`, `CompanyListQueryTest`, `CrmTranslationKeysTest`, `ComponentMarkupFixturesTest`, `ExtensionPointsTest`, `AdminAssetBudgetTest` and the rest of the suite.
 - Pages as Mitarbeiter at 1280, 1440 and 390 px: overview, tab «Deals», board, list. The dialog opens with the focus on its first field, closes by Esc and backdrop, nothing overflows; a refusal reopens it with the error and the Location's name; Cancel leaves the list. At 1280 px: a saved deal, a Location without an Eintrag, the old address, a contact dialog, and the board as admin.
+- Review: `make lint` and Vitest (554 of 554) green; the dialog looked at again as Mitarbeiter at the three widths, with a refusal, a saved deal, a Location without an Eintrag and the old address.
 - `make validate-html` on the board and the tab «Deals»: no errors. Lighthouse (mobile, dev mode) on a Location's overview: accessibility 100, best practices 100, performance 79 (not compared with the state before the cycle).
 - Pending for a human: nothing.
