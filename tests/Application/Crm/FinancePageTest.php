@@ -64,7 +64,10 @@ final class FinancePageTest extends WebTestCase
         $invoices = $this->entityManager()->getRepository(BillingInvoice::class)->findAll();
         $deals = $this->entityManager()->getRepository(Deal::class)->findAll();
         self::assertCount(12, $invoices, 'BillingStory skips when the CRM lacks the deals or Locations it needs.');
-        $today = new \DateTimeImmutable('today', self::zurich());
+        // The page and the hand count share one day, also over midnight.
+        $now = new \DateTimeImmutable();
+        self::mockTime($now);
+        $today = $now->setTimezone(self::zurich())->setTime(0, 0);
 
         $tiles = self::countOutstanding($invoices, $today);
         $months = self::countMonths($invoices, $today);
@@ -95,8 +98,8 @@ final class FinancePageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame([
-            ['Offen', Chf::display($tiles[0]), self::invoices($tiles[1]), self::OPEN_INVOICES],
-            ['Überfällig', Chf::display($tiles[2]), self::invoices($tiles[3]), self::OPEN_INVOICES],
+            ['Offen (inkl. MWST)', Chf::display($tiles[0]), self::invoices($tiles[1]), self::OPEN_INVOICES],
+            ['Überfällig (inkl. MWST)', Chf::display($tiles[2]), self::invoices($tiles[3]), self::OPEN_INVOICES],
         ], self::tiles($crawler));
         self::assertSame([
             self::invoiceRow('Dieser Monat', $month),
@@ -163,8 +166,8 @@ final class FinancePageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame([
-            ['Offen', 'CHF 0', '0 Rechnungen', self::OPEN_INVOICES],
-            ['Überfällig', 'CHF 0', '0 Rechnungen', self::OPEN_INVOICES],
+            ['Offen (inkl. MWST)', 'CHF 0', '0 Rechnungen', self::OPEN_INVOICES],
+            ['Überfällig (inkl. MWST)', 'CHF 0', '0 Rechnungen', self::OPEN_INVOICES],
         ], self::tiles($crawler));
         self::assertSame([
             ['Dieser Monat', 'CHF 0', 'CHF 0', 'CHF 0', 'CHF 0'],

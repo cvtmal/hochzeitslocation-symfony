@@ -616,8 +616,8 @@ finance:
     invoices: '{count, plural, one {# Rechnung} other {# Rechnungen}}'
     deals_count: '{count, plural, one {# Deal} other {# Deals}}'
     outstanding:
-        open: Offen
-        overdue: Überfällig
+        open: Offen (inkl. MWST)
+        overdue: Überfällig (inkl. MWST)
     summary:
         title: Rechnungen (inkl. MWST)
         this_month: Dieser Monat

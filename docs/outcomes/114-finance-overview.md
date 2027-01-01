@@ -11,7 +11,7 @@
 | Gewonnen | the amounts of won deals | day the deal was won |
 | Offene Pipeline | the full amounts of all deals neither won nor lost, not weighted by their chance | today |
 
-**Invoices and deals do not match, on purpose.** Invoice figures include VAT, because customers pay it; deal amounts are the price without VAT. Each heading says which.
+**Invoices and deals do not match, on purpose.** Invoice figures include VAT, because customers pay it; deal amounts are the price without VAT. The two tiles and every heading of a table or chart say which.
 
 **Two limits.** Two part payments in two months both count in the later month, because only the date of the last payment is stored (known from #113). And payments are as fresh as the last nightly run, or the last «Stand abrufen» under «Rechnungen».
 
@@ -49,7 +49,7 @@ One page with two tiles, a table for this month and this year, a chart and a tab
 ## Carried forward
 
 - `docs/product.md` does not know the page yet (product owner).
-- The test over the demo data uses the real date and can fail if it runs exactly over midnight in Zurich. Not scheduled.
+- The test over the demo data freezes the page's clock after seeding; it can still fail if the seed itself runs over the last midnight of a month. Not scheduled.
 
 ## Verification
 
