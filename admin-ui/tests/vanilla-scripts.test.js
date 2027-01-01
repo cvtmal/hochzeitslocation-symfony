@@ -347,6 +347,17 @@ describe('unsaved-cards.js', () => {
     });
 });
 
+describe('dialog-open.js', () => {
+    it('opens the dialog of a refused form and leaves the others closed', async () => {
+        document.body.innerHTML = '<dialog id="other" data-dialog></dialog><dialog id="refused" data-dialog data-dialog-open></dialog>';
+
+        await import('../../assets/js/admin/dialog-open.js');
+
+        expect(document.getElementById('refused').open).toBe(true);
+        expect(document.getElementById('other').open).toBe(false);
+    });
+});
+
 describe('dialog.js', () => {
     it('returns focus to the popover trigger when the opener sits in a closed popover', () => {
         document.body.innerHTML = `

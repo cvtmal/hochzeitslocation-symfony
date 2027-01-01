@@ -15,9 +15,19 @@
 
 {% block record_properties %}{{ include('admin/crm/company/_properties.html.twig', {company: company, owners: owners}, with_context = false) }}{% endblock %}
 
+{% block record_dialogs %}
+    {% if company.venue is not null %}
+        {{ include('admin/crm/deal/_start_dialog.html.twig', {form: start_form}, with_context = false) }}
+    {% endif %}
+{% endblock %}
+
 {% block record_center %}
     <div class="deal-tab__head">
-        {{ include('admin/components/_button.html.twig', {label: 'deal.card.add'|trans({}, 'crm'), icon: 'plus', variant: 'secondary', size: 'sm', href: path('admin_crm_deals_new', {company: company.id})}, with_context = false) }}
+        {% if company.venue is not null %}
+            {{ include('admin/components/_button.html.twig', {label: 'deal.card.add'|trans({}, 'crm'), icon: 'plus', variant: 'secondary', size: 'sm', attributes: {commandfor: 'deal-start', command: 'show-modal'}}, with_context = false) }}
+        {% else %}
+            <p class="muted">{{ 'deal.start.needs_venue'|trans({}, 'crm') }}</p>
+        {% endif %}
     </div>
     {% embed 'admin/components/_table.html.twig' with {
         label: 'record.tab.deals'|trans({}, 'crm'),

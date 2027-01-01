@@ -150,17 +150,6 @@ create:
         title: Location erfassen
         card: Neue Location
         intro: Name genügt. Alles Weitere lässt sich danach auf der Seite der Location ergänzen.
-    deal:
-        title: Deal erfassen
-        card: Neuer Deal
-        company_card: Location wählen
-        intro: Ein Deal gehört zu einer Location. Wähle sie zuerst; ihr Eintrag wird übernommen.
-        company: Location
-        company_of: 'Location: {name}'
-        next: Weiter
-        package_none: Kein Paket
-        venue_none: Kein Eintrag
-        name_help: Zum Beispiel «Premium 2027».
     submit: Erfassen
     cancel: Abbrechen
     owner_none: Niemand
@@ -168,7 +157,6 @@ create:
         website: Mit «https://», zum Beispiel https://www.example.ch
     flash:
         company: 'Location «{name}» erfasst.'
-        deal: 'Deal «{name}» erfasst.'
 
 record:
     actions: Aktionen
@@ -363,6 +351,17 @@ deal:
             cancel: Abbrechen
             close: Schliessen
             flash: 'Deal «{name}» gelöscht.'
+    start:
+        title: Deal starten
+        close: Schliessen
+        cancel: Abbrechen
+        submit: Deal starten
+        company: Location
+        package_choose: Bitte wählen
+        amount: Preis ohne MWST
+        name: '{package} {year}'
+        needs_venue: Ein Deal braucht einen Eintrag. Diese Location hat noch keinen.
+        flash: Deal gestartet.
     card:
         title: Deals
         add: Deal

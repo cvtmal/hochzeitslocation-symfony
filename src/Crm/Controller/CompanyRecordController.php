@@ -9,6 +9,7 @@ use App\Admin\Security\AdminIdentity;
 use App\Crm\Command\DeleteCompany;
 use App\Crm\Command\LinkVenue;
 use App\Crm\Command\UnlinkVenue;
+use App\Crm\DealStart;
 use App\Crm\Exception\CompanyHasDeals;
 use App\Crm\Exception\CompanyHasVenue;
 use App\Crm\Exception\CompanyNotFound;
@@ -64,7 +65,7 @@ final class CompanyRecordController extends AbstractController
     }
 
     #[Route('', name: 'admin_crm_companies_show', methods: ['GET'])]
-    public function show(string $id, OwnerOptionsQuery $owners, TimelineProps $timeline, TaskListQuery $tasks, DealCardQuery $deals, #[CurrentUser] AdminIdentity $user): Response
+    public function show(string $id, OwnerOptionsQuery $owners, TimelineProps $timeline, TaskListQuery $tasks, DealCardQuery $deals, DealStart $start, #[CurrentUser] AdminIdentity $user): Response
     {
         $company = $this->companies->find($id) ?? throw $this->createNotFoundException();
         $staff = $owners->all();
@@ -75,6 +76,7 @@ final class CompanyRecordController extends AbstractController
             'timeline' => $timeline->of(RecordKind::Company, $id, $user->id(), OwnerOptionsQuery::selectable($staff), EmailRecipient::ofCompany($company)),
             'tasks' => $tasks->openOf(RecordKind::Company, $id),
             'deals' => $deals->forCompany($id),
+            'start_form' => $start->view($start->form($this->generateUrl('admin_crm_companies_deals', ['id' => $id]), $id)),
             'link_form' => $this->linkForm($id)->createView(),
             'contact_new_form' => CompanyContactsController::contactForm($this->forms, $this->generateUrl('admin_crm_companies_contacts_create', ['id' => $id]))->createView(),
             'contact_forms' => $this->contactForms($id, $company->contacts),

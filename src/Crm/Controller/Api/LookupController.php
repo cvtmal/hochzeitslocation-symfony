@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Crm\Controller\Api;
 
+use App\Crm\ReadModel\CompanyListFilter;
 use App\Crm\ReadModel\CompanyListQuery;
 use App\Crm\ReadModel\VenueLookupQuery;
 use App\Shared\Translation\LocalizedRoutes;
@@ -17,7 +18,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The CRM comboboxes' sources, in `ComboboxType`'s answer shape `{"options": [{"value", "label", "detail"}]}`:
- * companies (the deal form's Location picker) and venues ("Eintrag zuordnen"). Reads only; the CSRF attribute is the
+ * companies (the search of "Deal starten" asks with `eintrag=1` for Locations with an Eintrag only; the invoice form
+ * keeps every Location) and venues ("Eintrag zuordnen"). Reads only; the CSRF attribute is the
  * `/admin/api/` convention (`ExtensionPointsTest`) and leaves a GET unchecked.
  */
 #[IsGranted('ROLE_EDITOR')]
@@ -36,8 +38,9 @@ final class LookupController extends AbstractController
     public function companies(Request $request, CompanyListQuery $companies): JsonResponse
     {
         $q = $this->query($request);
+        $venues = '1' === ($request->query->all()['eintrag'] ?? null) ? CompanyListFilter::VENUES_WITH : null;
         $options = [];
-        foreach (null === $q ? [] : $companies->quickSearch($q, self::LIMIT) as $company) {
+        foreach (null === $q ? [] : $companies->quickSearch($q, self::LIMIT, $venues) as $company) {
             $options[] = ['value' => $company->id, 'label' => $company->name, 'detail' => $company->stage->trans($this->translator)];
         }
 

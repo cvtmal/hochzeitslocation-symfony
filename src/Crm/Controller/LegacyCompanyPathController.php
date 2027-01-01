@@ -19,6 +19,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * the query kept; the browser keeps the fragment (RFC 9110 §10.2.2). POST paths are not redirected:
  * forms post back by route name. The `/admin` response is `no-store`, so no browser caches the 301
  * and a later move stays possible. Another moved CRM page gets one GET action here in this shape.
+ * The page "Deal erfassen" became a dialog (#117): its address leads to the board, without the query, because `?company=`
+ * means nothing there.
  */
 #[IsGranted('ROLE_EDITOR')]
 final class LegacyCompanyPathController extends AbstractController
@@ -52,6 +54,12 @@ final class LegacyCompanyPathController extends AbstractController
     public function deals(string $id, Request $request): RedirectResponse
     {
         return $this->moved('admin_crm_companies_deals', ['id' => $id], $request);
+    }
+
+    #[Route('/admin/crm/deals/neu', name: 'admin_crm_deals_redirect_new', methods: ['GET'], options: [LocalizedRoutes::UNLOCALIZED => true])]
+    public function newDeal(): RedirectResponse
+    {
+        return $this->redirectToRoute('admin_crm_deals', status: Response::HTTP_MOVED_PERMANENTLY);
     }
 
     /**

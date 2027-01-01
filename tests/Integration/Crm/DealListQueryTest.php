@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Crm;
 
 use App\Crm\ReadModel\DealFilter;
-use App\Crm\ReadModel\DealFormQuery;
 use App\Crm\ReadModel\DealListQuery;
 use App\Crm\ReadModel\DealSort;
 use App\Crm\ReadModel\SortDirection;
@@ -14,7 +13,6 @@ use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
 use App\Factory\VenueFactory;
-use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Venues\ValueObject\Package;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -81,38 +79,10 @@ final class DealListQueryTest extends KernelTestCase
         self::assertSame('2027-12-31', $rows[0]->contractEndOn?->format('Y-m-d'));
     }
 
-    public function test_the_form_carries_the_locations_eintrag(): void
-    {
-        $venue = VenueFactory::new()->withoutLocation(null)->create(['name' => 'Alpenhof']);
-        $company = CompanyFactory::new()->withVenue($venue)->create(['name' => 'Seeblick Events']);
-        CompanyFactory::new()->withVenue(VenueFactory::new()->withoutLocation(null)->create())->create();
-
-        $form = $this->forms()->company($company->id());
-
-        self::assertNotNull($form);
-        self::assertSame('Seeblick Events', $form->name);
-        self::assertSame([$venue->id(), 'Alpenhof'], [$form->venue?->id, $form->venue?->label]);
-        self::assertNull($this->forms()->company(CompanyFactory::createOne()->id())?->venue);
-    }
-
-    public function test_an_unknown_or_malformed_company_is_no_form(): void
-    {
-        self::assertNull($this->forms()->company(EntityId::generate()));
-        self::assertNull($this->forms()->company('not-a-uuid'));
-    }
-
     private function query(): DealListQuery
     {
         $query = self::getContainer()->get(DealListQuery::class);
         self::assertInstanceOf(DealListQuery::class, $query);
-
-        return $query;
-    }
-
-    private function forms(): DealFormQuery
-    {
-        $query = self::getContainer()->get(DealFormQuery::class);
-        self::assertInstanceOf(DealFormQuery::class, $query);
 
         return $query;
     }

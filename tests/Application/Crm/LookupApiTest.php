@@ -33,6 +33,16 @@ final class LookupApiTest extends WebTestCase
         self::assertSame(['options' => []], $this->get('/admin/api/crm/companies?q=%00ab'));
     }
 
+    public function test_companies_with_an_eintrag_only_on_request(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $with = CompanyFactory::new()->withVenue(VenueFactory::new()->withoutLocation(null)->create())->create(['name' => 'Seeblick Nord']);
+        $without = CompanyFactory::createOne(['name' => 'Seeblick Süd']);
+
+        self::assertSame([$with->id()], array_column($this->get('/admin/api/crm/companies?eintrag=1&q=seeblick')['options'], 'value'));
+        self::assertSame([$with->id(), $without->id()], array_column($this->get('/admin/api/crm/companies?q=seeblick')['options'], 'value'));
+    }
+
     public function test_venues_are_found_by_name_or_number_with_their_company(): void
     {
         $this->logInAs(AdminRole::Editor);

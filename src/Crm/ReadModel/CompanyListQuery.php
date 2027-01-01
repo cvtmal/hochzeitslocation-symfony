@@ -56,16 +56,17 @@ final class CompanyListQuery
     }
 
     /**
-     * Companies whose name matches, by name: the company combobox and the global search (A6).
+     * Companies whose name matches, by name: the company combobox and the global search (A6). `venues` narrows as the
+     * list's filter of that name.
      *
      * @return list<CompanyListRow>
      */
-    public function quickSearch(string $q, int $limit): array
+    public function quickSearch(string $q, int $limit, ?string $venues = null): array
     {
         if ('' === trim($q)) {
             return [];
         }
-        [$conditions, $parameters] = self::conditions(new CompanyListFilter(q: $q));
+        [$conditions, $parameters] = self::conditions(new CompanyListFilter(q: $q, venues: $venues));
 
         return $this->rows($conditions, $parameters, 'lower(c.name) ASC, c.id ASC', $limit);
     }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Crm\ReadModel;
 
 /**
- * A venue or contact the deal form offers.
+ * A venue or contact the deal page offers.
  */
 final readonly class DealFormOption
 {
