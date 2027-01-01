@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #110 `bexio-invoicing` | research | `c110-research` (background session) | A | 2027-01-01 01:45 | owner's request of 2027-01-01 (S32, G22, D-070); reference copy of `bexio-cli` in the lane under `.rpi-tracking/bexio-cli/` |
+| #110 `bexio-invoicing` | plan (research done 01:39: port `Billing\Port\BillingSystem` with 8 methods, 3 exceptions, 7 account ids as env) | `c110-plan` (background session) | A | 2027-01-01 01:41 | owner's request of 2027-01-01 (S32, G22, D-070); reference copy of `bexio-cli` in the lane under `.rpi-tracking/bexio-cli/` |
 
 ## Next actions
 
