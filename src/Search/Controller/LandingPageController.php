@@ -11,7 +11,6 @@ use App\Search\ReadModel\ListingCard;
 use App\Search\ReadModel\ListingQuery;
 use App\Search\ReadModel\SearchCriteria;
 use App\Shared\Http\PublicCache;
-use App\Venues\ValueObject\VenueKind;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -74,7 +73,6 @@ final class LandingPageController extends AbstractController
             'listing' => $listing,
             'related' => $this->pages->related($page),
             'capacity' => self::capacity($listing->cards),
-            'kinds' => self::kinds($listing->cards),
             'has_query' => $request->query->count() > 0,
         ]);
 
@@ -110,22 +108,5 @@ final class LandingPageController extends AbstractController
             'min' => min(array_map(static fn (ListingCard $card): int => $card->capacityMin ?? $card->capacityMax, $cards)),
             'max' => max(array_map(static fn (ListingCard $card): int => $card->capacityMax, $cards)),
         ];
-    }
-
-    /**
-     * The Haupt-Arten of the cards, for the kind chips: the most frequent first, a tie in vocabulary order.
-     * Read from the cards the page shows, so a chip never leads to an empty list.
-     *
-     * @param list<ListingCard> $cards
-     *
-     * @return list<string> VenueKind values
-     */
-    private static function kinds(array $cards): array
-    {
-        $venues = array_count_values(array_filter(array_map(static fn (ListingCard $card): ?string => $card->mainKind, $cards)));
-        $kinds = array_values(array_filter(array_column(VenueKind::cases(), 'value'), static fn (string $kind): bool => isset($venues[$kind])));
-        usort($kinds, static fn (string $a, string $b): int => $venues[$b] <=> $venues[$a]);
-
-        return $kinds;
     }
 }

@@ -46,32 +46,9 @@
             </div>
             <div class="landing-hero__meta">
                 <p class="listing-hero__count">{{ 'landing.count'|trans({count: count, formatted: count|swiss_number}, 'search') }}</p>
-                <p class="landing-hero__adjust">{% include 'components/_button.html.twig' with {label: 'landing.adjust'|trans({}, 'search'), href: path('listing', page.selection), variant: 'outline', icon: 'sliders-horizontal'} only %}</p>
+                {#- Opens the full list with the page's selection and its filter dialog at once (overlay-form.js reads the fragment), as the phone's search button does. -#}
+                <p class="landing-hero__adjust">{% include 'components/_button.html.twig' with {label: 'landing.adjust'|trans({}, 'search'), href: path('listing', page.selection) ~ '#filter-more', variant: 'outline', icon: 'sliders-horizontal'} only %}</p>
             </div>
-            {#- The page's own areas, then the area it belongs to and its neighbours, as chips: the way to narrow or widen
-                the place without leaving the landing pages. The kind pages and the combinations (a region's child too) stay in
-                "Verwandte Seiten": they are no areas. -#}
-            {%- set areas = related.children|merge(related.parent ? [related.parent] : [])|merge(related.siblings)|filter(area => area.type.value == 'region') %}
-            {%- if page.type.value == 'region' and areas is not empty %}
-            <nav class="landing-hero__areas" aria-label="{{ 'landing.areas_label'|trans({}, 'search') }}">
-                <ul class="filter-bar__list">
-                    {%- for area in areas|slice(0, 8) %}
-                    <li class="filter-bar__item"><a class="quick-filter" href="{{ landing_page_path(area.slug) }}">{{ area.name }}</a></li>
-                    {%- endfor %}
-                </ul>
-            </nav>
-            {%- endif %}
-            {#- The kinds of the region's own cards, the most frequent first: each opens the full list with the region and
-                the kind set. One kind alone would only repeat the page. -#}
-            {%- if page.type.value == 'region' and kinds|length > 1 %}
-            <nav class="landing-hero__kinds" aria-label="{{ 'landing.kinds_label'|trans({}, 'search') }}">
-                <ul class="filter-bar__list">
-                    {%- for kind in kinds|slice(0, 8) %}
-                    <li class="filter-bar__item"><a class="quick-filter" href="{{ path('listing', page.selection|merge({kind: [kind]})) }}">{{ ('term.kind.' ~ kind)|trans({}, 'venues') }}</a></li>
-                    {%- endfor %}
-                </ul>
-            </nav>
-            {%- endif %}
             </div>
             {%- if illustration %}
             <img class="landing-hero__picture" src="{{ asset('images/regions/' ~ illustration ~ '.webp') }}" srcset="{{ asset('images/regions/' ~ illustration ~ '-400.webp') }} 400w, {{ asset('images/regions/' ~ illustration ~ '.webp') }} 800w" sizes="(min-width: 768px) min(34vw, 21rem), 5rem" alt="" width="800" height="800" decoding="async">
