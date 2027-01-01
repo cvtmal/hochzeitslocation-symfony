@@ -28,8 +28,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * Premium venues only, on the map and in the list; any other value shows all.
  *
  * Without `GOOGLE_MAPS_JS_KEY` the page is the controls and the list only: no map element, no
- * pin query and no request to Google. The pins are embedded in the page, there is no endpoint.
- * The route's `_csp` default selects the maps policy and `geolocation=(self)` for it alone. The
+ * pin query and no request to Google. The pins are embedded in the page; `/_search/pins` serves the
+ * region pages. The route's `_csp` default selects the maps policy with `geolocation=(self)`, for it alone. The
  * key and the Map ID are in the cached HTML, so a change to either needs a purge
  * (`docs/operations.md`).
  */

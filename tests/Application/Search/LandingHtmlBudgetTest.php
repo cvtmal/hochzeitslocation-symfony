@@ -30,6 +30,7 @@ use function Zenstruck\Foundry\Persistence\repository;
  * 1,500 characters, three sections of 2,500, ten FAQ entries with 800-character answers. The page is requested
  * without a query string, so it is the indexable shape with canonical, hreflang and the 250-item ItemList.
  * (The test environment renders no toolbar, so `?_profile=0` is not needed and would make the page `noindex`.)
+ * A Google key is set, so the page carries its map's box and button (GH-98).
  * SEARCH_PERF_REPORT=1 prints the size.
  */
 #[Group('budget')]
@@ -52,6 +53,8 @@ final class LandingHtmlBudgetTest extends WebTestCase
 
     public function test_the_largest_landing_page_holds_60_kb_gzip(): void
     {
+        $saved = [$_SERVER['GOOGLE_MAPS_JS_KEY'] ?? null, $_ENV['GOOGLE_MAPS_JS_KEY'] ?? null];
+        $_SERVER['GOOGLE_MAPS_JS_KEY'] = $_ENV['GOOGLE_MAPS_JS_KEY'] = str_repeat('k3y', 13);
         $client = self::createClient();
         $client->disableReboot();
         $connection = self::getContainer()->get(Connection::class);
@@ -84,6 +87,7 @@ final class LandingHtmlBudgetTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertCount(self::CARDS, $crawler->filter('.listing__results > .listing__item > .card'));
             self::assertCount(self::CARDS, $crawler->filter('.card__badges .badge--award'));
+            self::assertCount(1, $crawler->filter('[data-near-me-map]'));
             self::assertCount(3, $crawler->filter('.landing__section'));
             self::assertCount(10, $crawler->filter('.landing__faq details'));
             self::assertCount(1, $crawler->filter('link[rel="canonical"]'), 'The indexable shape.');
@@ -96,6 +100,7 @@ final class LandingHtmlBudgetTest extends WebTestCase
             self::assertLessThanOrEqual(self::BUDGET_BYTES, $gzip);
         } finally {
             $connection->rollBack();
+            [$_SERVER['GOOGLE_MAPS_JS_KEY'], $_ENV['GOOGLE_MAPS_JS_KEY']] = $saved;
         }
     }
 

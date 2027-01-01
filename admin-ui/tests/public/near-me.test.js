@@ -49,6 +49,8 @@ function fakeGoogle({ reject = false } = {}) {
             this.element = element;
             this.options = options;
             this.fitBounds = vi.fn();
+            this.setCenter = vi.fn();
+            this.setZoom = vi.fn();
             this.zoom = options.zoom;
             this.listeners = {};
             made.maps.push(this);
@@ -71,6 +73,7 @@ function fakeGoogle({ reject = false } = {}) {
         constructor(options) {
             this.options = options;
             this.map = options.map;
+            this.zIndex = options.zIndex;
             this.listeners = {};
             made.markers.push(this);
         }
@@ -83,6 +86,7 @@ function fakeGoogle({ reject = false } = {}) {
     class PinElement {
         constructor(options) {
             this.options = options;
+            this.classList = document.createElement('i').classList;
         }
     }
     class Circle {
@@ -441,5 +445,137 @@ describe('near-me map pins and popup (#73)', () => {
         expect(content.querySelectorAll('img')).toHaveLength(1);
         expect(content.querySelector('img').hasAttribute('onerror')).toBe(false);
         expect(content.querySelector('.nearby-map__name').textContent).toBe('<img src=x onerror=alert(1)>');
+    });
+});
+
+describe('region page map (GH-98)', () => {
+    const REGION_PINS = [
+        { a: 47.3, o: 8.7, t: 'premium', v: [{ n: 'A', u: '/location/a', p: 'Uster' }] },
+        { a: 47.4, o: 8.5, t: 'free', v: [{ n: 'B', u: '/location/b', p: 'Zürich' }, { n: 'C', u: '/location/c', p: 'Zürich' }] },
+    ];
+    const card = (slug) => `<li><article class="card"><a class="card__link" href="/location/${slug}">${slug}</a></article></li>`;
+    const REGION = `
+        <ol data-near-me-list>${card('a')}${card('b')}${card('c')}${card('ohne-pin')}</ol>
+        <div data-near-me-map data-maps-key="test-key" data-map-id="DEMO_MAP_ID" data-near-me-src="/_search/pins?region=zuerich" data-label-group="__count__ Locations">
+            <div data-near-me-canvas hidden></div>
+            <p data-near-me-error>Die Karte kann gerade nicht angezeigt werden.</p>
+        </div>
+        <div data-near-me-picked></div>`;
+
+    let seen;
+    let narrow;
+
+    beforeEach(() => {
+        narrow = false;
+        vi.stubGlobal('IntersectionObserver', class {
+            constructor(callback) {
+                seen = (isIntersecting) => callback([{ isIntersecting }]);
+                this.observe = vi.fn();
+                this.disconnect = vi.fn();
+            }
+        });
+        vi.stubGlobal('matchMedia', () => ({ matches: narrow }));
+        vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(REGION_PINS) })));
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    const open = async () => {
+        mount(REGION);
+        seen(true);
+        await flush();
+
+        return loadGoogle();
+    };
+    const lit = (made) => made.markers.map((marker) => marker.options.content.classList.contains('nearby-map__pin--lit'));
+    const over = (slug) => document.querySelector(`a[href="/location/${slug}"]`).dispatchEvent(new Event('pointerover', { bubbles: true }));
+
+    it('asks neither for the pins nor Google before the box is in view', async () => {
+        mount(REGION);
+        seen(false);
+        await flush();
+
+        expect(fetch).not.toHaveBeenCalled();
+        expect(googleScripts()).toHaveLength(0);
+
+        seen(true);
+        await flush();
+
+        expect(fetch).toHaveBeenCalledExactlyOnceWith('/_search/pins?region=zuerich');
+        expect(googleScripts()).toHaveLength(1);
+    });
+
+    it.each([
+        ['an error', () => Promise.resolve({ ok: false })],
+        ['no connection', () => Promise.reject(new TypeError('network'))],
+        ['no pins', () => Promise.resolve({ ok: true, json: () => Promise.resolve([]) })],
+    ])('falls back without a Google request on %s', async (name, answer) => {
+        fetch.mockImplementation(answer);
+        mount(REGION);
+        seen(true);
+        await flush();
+
+        expect(canvas().hidden).toBe(true);
+        expect(error().hidden).toBe(false);
+        expect(googleScripts()).toHaveLength(0);
+    });
+
+    it('shows every package at once and fits the region', async () => {
+        const made = await open();
+
+        expect(made.markers.every((marker) => marker.map === made.maps[0])).toBe(true);
+        expect(made.maps[0].fitBounds).toHaveBeenCalledTimes(1);
+        expect(made.maps[0].options.gestureHandling).toBe('cooperative');
+    });
+
+    it('opens a region with one pin at a fixed zoom', async () => {
+        fetch.mockImplementation(() => Promise.resolve({ ok: true, json: () => Promise.resolve([REGION_PINS[0]]) }));
+        const made = await open();
+
+        expect(made.maps[0].fitBounds).not.toHaveBeenCalled();
+        expect(made.maps[0].setCenter).toHaveBeenCalledWith({ lat: 47.3, lng: 8.7 });
+        expect(made.maps[0].setZoom).toHaveBeenCalledWith(13);
+    });
+
+    it('raises the pin of the card under the pointer or with the focus', async () => {
+        const made = await open();
+        const cards = document.querySelector('[data-near-me-list]');
+
+        over('a');
+        expect(lit(made)).toEqual([true, false]);
+        expect(made.markers[0].zIndex).toBe(4);
+        over('b');
+        expect(lit(made)).toEqual([false, true]);
+        expect(made.markers[0].zIndex).toBe(3);
+        over('c');
+        expect(lit(made)).toEqual([false, true]);
+        over('ohne-pin');
+        expect(lit(made)).toEqual([false, false]);
+
+        cards.querySelector('a').dispatchEvent(new Event('focusin', { bubbles: true }));
+        expect(lit(made)).toEqual([true, false]);
+        cards.dispatchEvent(new Event('pointerleave'));
+        expect(lit(made)).toEqual([false, false]);
+    });
+
+    it('opens the info window from lg', async () => {
+        const made = await open();
+        made.markers[1].listeners['gmp-click']();
+
+        expect(made.infos[0].open).toHaveBeenCalledTimes(1);
+        expect(document.querySelector('[data-near-me-picked]').childElementCount).toBe(0);
+    });
+
+    it('shows the tapped pin\'s venues under the map below lg', async () => {
+        narrow = true;
+        const made = await open();
+        made.markers[0].listeners['gmp-click']();
+        made.markers[1].listeners['gmp-click']();
+
+        const links = [...document.querySelectorAll('[data-near-me-picked] a')];
+        expect(links.map((link) => link.getAttribute('href'))).toEqual(['/location/b', '/location/c']);
+        expect(made.infos[0].open).not.toHaveBeenCalled();
+        expect(lit(made)).toEqual([false, true]);
+        expect(made.maps[0].options.gestureHandling).toBe('greedy');
     });
 });

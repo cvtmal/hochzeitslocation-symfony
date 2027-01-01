@@ -17,7 +17,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * debug branch here, and a page re-rendered at 422 keeps its CSP.
  *
  * One route (`nearby`, #52) opts in through its `_csp` default; the detail page's rating (#53) sets
- * `google_places` per response; the venue editors (#85) opt into `pinmap`, which is `POLICY` with the
+ * `google_places` and a region page with a map (GH-98) `region_map` per response; the venue editors (#85) opt into `pinmap`, which is `POLICY` with the
  * swisstopo tile host in `img-src` and keeps the nonce; the invitation screen (#105) opts into
  * `uploaded_videos`, which is `POLICY` with `media-src 'self'`; everything else keeps `POLICY`.
  */
@@ -52,7 +52,7 @@ final class SecurityHeadersListener
         if (str_starts_with((string) $headers->get('Content-Type'), 'text/html')) {
             // Neither Google policy takes a nonce: one would disable its style 'unsafe-inline'.
             $headers->set('Content-Security-Policy', match (true) {
-                $maps => ContentSecurityPolicy::GOOGLE_MAPS_POLICY,
+                $maps, ContentSecurityPolicy::REGION_MAP === $csp => ContentSecurityPolicy::GOOGLE_MAPS_POLICY,
                 ContentSecurityPolicy::GOOGLE_PLACES === $csp => ContentSecurityPolicy::GOOGLE_PLACES_POLICY,
                 default => $this->policy($csp),
             });

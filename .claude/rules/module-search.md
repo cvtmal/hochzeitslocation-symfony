@@ -4,6 +4,8 @@ paths:
   - "templates/search/**"
   - "assets/styles/search/**"
   - "assets/js/region-filter.js"
+  - "assets/js/near-me.js"
+  - "assets/js/region-map.js"
   - "assets/js/live-count.js"
   - "assets/js/overlay.js"
   - "assets/js/overlay-form.js"
@@ -110,13 +112,21 @@ Home page, listing `/locations`, filters, landing pages, near-me page, guides, P
 
 #### Near-me page
 
-- Without `GOOGLE_MAPS_JS_KEY` the page has no map element, no pins and no Google string. `nearby` is the only Search route with the `_csp` Google Maps policy; the legacy 301 has none.
+- Without `GOOGLE_MAPS_JS_KEY` the page has no map element, no pins and no Google string. `nearby` is the only route with the `_csp` default `google_maps`; the legacy 301 has none, and a region page sets `region_map` per response (below).
 - Key and Map ID are in the cached HTML: changing either needs a cache purge (`docs/operations.md`).
 - A visitor's position is rounded to 2 decimals in `NearbyPoint::fromQuery()` and refused outside Switzerland plus 30 km; a typed town's centre is not rounded. States with a parameter (`lat`, `lng`, `ort`, `package`, whatever its value) are `noindex, follow` with the bare canonical.
 - `?package=premium` (only that value) keeps the Premium venues, as pins and in the list: the filter is in `NearbyVenuesQuery`, before the cap. Both forms carry it as a hidden input, so `near-me.js` knows nothing of it. A new message with a venue count there takes `package`, as the headings do.
 - `near-me.js` builds the map from the `callback`, never from the script's `load` event, which fires before `google.maps.importLibrary` exists. Names go in through `textContent`; no `innerHTML`, no `style`.
-- Every pin of the whole-Switzerland map is in the page's `data-near-me-pins` attribute, up to `NearbyVenuesQuery::ALL_CAP` (1500). `NearbyHtmlBudgetTest` holds 1,000 pins at about 55 KB of the 60 KB budget; the site has about 900 venues since the eventlokale listings. When the test fails, load the pins from a cached JSON route instead of raising the budget.
+- Every pin of the whole-Switzerland map is in the page's `data-near-me-pins` attribute, up to `NearbyVenuesQuery::ALL_CAP` (1500). `NearbyHtmlBudgetTest` holds 1,000 pins at about 55 KB of the 60 KB budget; the site has about 900 venues since the eventlokale listings. When the test fails, load the pins from `/_search/pins` (the region pages' route) instead of raising the budget.
 - Pins group by point and package, so each pin has one package style. The map box is visible at a fixed height from the first paint, so nothing shifts.
+
+#### Map of a region page (GH-98)
+
+- Only a page of type `region` has it, with a `GOOGLE_MAPS_JS_KEY` and at least one venue; otherwise the page is the four-column list without a script. `LandingPageController` decides and sets the CSP (`region_map`: the maps policy, geolocation closed); never make it a route default, the landing route serves every landing page.
+- The pins come from `/_search/pins?<listing query>` (`PinsController`, `NearbyVenuesQuery::matching()` on `ListingSql`), so list and map cannot disagree. Another page type needs only the condition in the controller.
+- `near-me.js` draws both maps. `data-near-me-src` switches it to the region's rules: start after the page's load and once the box is in view, pins before Google, all packages at every zoom, the pin of the hovered or focused card raised. Every start is a paid map load, so never start it earlier.
+- Below lg the panel is `display: none` until `region-map.js` sets `data-open`; a hidden box is never in view, which is what keeps the phone from loading the map before the tap. What the open map covers is `inert`.
+- `sizes` of the cards beside the map is set in `landing.html.twig` and follows the grid in `_landing.scss`.
 
 #### Guides, curated list, text blocks
 

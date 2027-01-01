@@ -1,0 +1,8 @@
+{#
+    The floating button of a region page below lg (GH-98): «Karte» opens the map, «Liste» goes back. Hidden until
+    region-map.js runs. Both labels are in the markup; CSS shows the one that applies, so it is the accessible name too.
+#}
+<button type="button" class="btn btn--primary region-map__toggle" data-region-map-toggle hidden>
+    <span class="region-map__show">{{ icon('map-pin') }}{{ 'landing.map.show'|trans({}, 'search') }}</span>
+    <span class="region-map__back">{{ icon('list') }}{{ 'landing.map.back'|trans({}, 'search') }}</span>
+</button>

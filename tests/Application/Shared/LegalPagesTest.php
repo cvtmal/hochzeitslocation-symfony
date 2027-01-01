@@ -246,6 +246,16 @@ final class LegalPagesTest extends WebTestCase
         self::assertStringContainsString('Server-Protokollen', $text);
     }
 
+    public function test_the_region_pages_map_is_named_in_the_google_maps_section(): void
+    {
+        $text = $this->page('/datenschutz')->filter('main')->text();
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+        self::assertInstanceOf(TranslatorInterface::class, $translator);
+
+        self::assertStringContainsString('die Seiten der Regionen', $text);
+        self::assertStringContainsString('wenn du auf «'.$translator->trans('landing.map.show', [], 'search', 'de').'» tippst', $text);
+    }
+
     public function test_the_google_rating_is_explained_and_the_map_clause_names_only_the_map(): void
     {
         $text = $this->page('/datenschutz')->filter('main')->text();

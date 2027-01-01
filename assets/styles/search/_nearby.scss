@@ -155,6 +155,12 @@
     box-shadow: var(--shadow-float);
 }
 
+// The pin of the card under the pointer, or the tapped one (GH-98). Its point stays where it is.
+.nearby-map__pin--lit {
+    transform: scale(1.7);
+    transform-origin: 50% 100%;
+}
+
 // Google's info window: the venues of one pin, each one link with its cover photo, name and town (#73).
 .nearby-map__info {
     width: min(15rem, 70vw);

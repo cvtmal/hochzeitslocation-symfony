@@ -10,7 +10,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The near-me map's pins as JSON for one `data-near-me-pins` attribute (#52), which Twig escapes:
+ * The pins of a map as JSON, for the near-me page's `data-near-me-pins` attribute (#52), which Twig escapes, and for
+ * `/_search/pins` (GH-98):
  * `[{"a": lat, "o": lng, "t": package, "v": [{"n": name, "u": url, "p": place, "k": "4 km", "f": photo}]}]`.
  * Venues of one package on one point (rounded to 4 dp, about 11 m: several share a town centre)
  * are one pin, in the order given; venues of different packages on one point are separate pins,

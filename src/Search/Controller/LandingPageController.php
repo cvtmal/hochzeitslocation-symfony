@@ -11,8 +11,11 @@ use App\Search\ReadModel\ListingCard;
 use App\Search\ReadModel\ListingQuery;
 use App\Search\ReadModel\SearchCriteria;
 use App\Shared\Http\PublicCache;
+use App\Shared\Security\ContentSecurityPolicy;
+use App\Shared\ValueObject\LandingPageType;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -27,6 +30,10 @@ use Symfony\Component\Routing\Attribute\Route;
  * An unknown slug is a 404 with the kernel's `no-cache, private` (no `#[Cache]`, D2); a 200 is
  * cached until the next Zurich midnight, the day's order seed (`$now` taken before the query).
  * A former slug of a page (`landing_page_slug_history`, #76) is a 301 to its current address.
+ *
+ * A region's page shows a Google map of its venues beside the list (GH-98), when `GOOGLE_MAPS_JS_KEY` is set and the
+ * region has a venue. The pins come from `/_search/pins`, because the page's HTML budget has no room for them. Key and
+ * Map ID are in the cached HTML, so a change to either needs a purge (`docs/operations.md`).
  */
 final class LandingPageController extends AbstractController
 {
@@ -38,6 +45,10 @@ final class LandingPageController extends AbstractController
         private readonly ListingQuery $listing,
         private readonly KnownTermsQuery $knownTerms,
         private readonly ClockInterface $clock,
+        #[Autowire('%env(default::GOOGLE_MAPS_JS_KEY)%')]
+        private readonly ?string $mapsKey,
+        #[Autowire('%env(default::GOOGLE_MAPS_MAP_ID)%')]
+        private readonly ?string $mapId,
     ) {
     }
 
@@ -68,12 +79,19 @@ final class LandingPageController extends AbstractController
         $now = $this->clock->now();
         $listing = $this->listing->all($criteria, $request->getLocale());
 
+        $map = null;
+        if (LandingPageType::Region === $page->type && '' !== (string) $this->mapsKey && $listing->total > 0) {
+            $map = ['key' => (string) $this->mapsKey, 'id' => (string) $this->mapId, 'pins_url' => $this->generateUrl('_search_pins', $page->selection())];
+            $request->attributes->set(ContentSecurityPolicy::ROUTE_ATTRIBUTE, ContentSecurityPolicy::REGION_MAP);
+        }
+
         $response = $this->render('search/landing.html.twig', [
             'page' => $page,
             'listing' => $listing,
             'related' => $this->pages->related($page),
             'capacity' => self::capacity($listing->cards),
             'has_query' => $request->query->count() > 0,
+            'map' => $map,
         ]);
 
         return $response->setCache(PublicCache::listing($now));
