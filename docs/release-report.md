@@ -1,4 +1,4 @@
-# Release report: the third plan (#88 to #110)
+# Release report: the third plan (#88 to #114)
 
 31 December 2026, for the owner. Numbers with # are cycles, R- are requirements, G and O are open points of the plan and the owner inbox.
 
@@ -102,6 +102,10 @@
 | R-107 | Hochzeitstipp as a draft | 108 | Done |
 | R-108 | A German comment per landed piece; close what is finished | every cycle (S26), CTO | Done for #88 to #108; the comments for this cycle follow after it lands |
 | R-109 | Invoices through a port, with Bexio behind it | 110 | Done without a token; not tried against the real Bexio (G22), see part 8 |
+| R-110 | «Redaktion» becomes «Mitarbeiter»: «Konten» and three deletes, no «Einstellungen», no money totals | 111 | Done, see part 9 |
+| R-111 | The Bexio token and the account ids in the back office | 112 | Done; no real token was ever entered (G22), see part 9 |
+| R-112 | Write, transfer and manage invoices in the back office | 113 | Done without a token; not tried against the real Bexio (G22), see part 9 |
+| R-113 | The page «Finanzen» for admins | 114 | Done, see part 9 |
 
 ## 5. Fixed in the acceptance
 
@@ -128,7 +132,8 @@ The changed pages were looked at in headless Chrome at 390 and 1440 px (some at 
 - **G19, you:** how much disk uploads may use at Hostpoint. Until then: 30 photos, 10 videos of at most 2 GB each, 12 GB per invitation. Look at the free space and at the quota in the Hostpoint panel before you invite many people.
 - **G20, you:** whether Hostpoint can convert HEIC photos. Until then they are stored as sent, staff download them, and the preview is a placeholder.
 - **G21:** answered. The issues were commented on and closed on your word. Reopen one if you see it differently.
-- **G22, you:** the connection to Bexio needs a token and seven ids from your account. «Bexio» in `docs/operations.md` says how to get them. The token expires after 60 days, so you renew it by hand each time. Until then the site runs as before and sends nothing to Bexio.
+- **G22 / O-19, you and Junus:** the connection to Bexio needs a token and seven values from your account. Create the token on developer.bexio.com/pat. In the back office open «Einstellungen» → «Bexio», paste it, press «Speichern», then «Verbindung prüfen». The page then offers the entries of your Bexio account: choose the seven values, save, and check again until it says «Alles ist eingerichtet.» The token ends after 60 days; then paste a new one. Before the first invoice to a customer, do the eight steps of «Bexio» in `docs/operations.md`. Until a token is stored the site sends nothing to Bexio.
+- **The Flipnote sales board, you:** `app:stats:sales-board` publishes turnover to a page that anyone with its link can read, outside the back office. Do not give a Mitarbeiter that link.
 
 ### The deploy
 
@@ -202,4 +207,16 @@ You asked for this on 1 January 2027, after the plan was finished.
 
 - **What exists:** the site can find, create and change a customer in Bexio, and create, issue, read and e-mail an invoice. The command `app:billing:check` tests the connection and lists the ids to choose from.
 - **Nobody has tried it against the real Bexio.** It is built from Bexio's specification. The first real run is yours (G22).
-- **No screen uses it yet.** A later cycle adds the first one. Until then the command is the only thing that talks to Bexio, and it only reads.
+- **The screens came the same night:** part 9.
+
+## 9. Added afterwards: Mitarbeiter, Bexio settings, invoices, «Finanzen» (#111 to #114)
+
+You asked for these four in the night of 1 January 2027. All four are on `main`; part 6 says what you and Junus do with the token.
+
+- **«Mitarbeiter» (#111, R-110).** The role «Redaktion» is now called «Mitarbeiter»; nobody's stored role changed. A Mitarbeiter works in «CMS» and «CRM», manages «Konten» (moved out of «Einstellungen»), and may delete an unpublished venue, a Location without deals and a deal. Closed to a Mitarbeiter: «Einstellungen», the CSV exports, the sums on the deal board, and everything about invoices. Single deal amounts and package prices stay visible, so somebody can add them up by hand. A deal can always be deleted, so a Mitarbeiter can delete a Location's deals and then the Location; both are in the audit log.
+- **«Einstellungen» → «Bexio» (#112, R-111).** An admin enters the token and the seven account values there and tests the connection with «Verbindung prüfen». The token is stored in clear text and shown in full to admins, as you decided; the audit log names what changed, never the value. The `BEXIO_*` env variables of #110 are gone.
+- **«Rechnungen» (#113, R-112).** Admins write an invoice with up to 20 lines, from the list or with «Rechnung erstellen» on a deal or a Location. «Übertragen» makes Bexio issue it and give it its number, then «Senden» mails it. Payments are recorded in Bexio; the site takes them over every night, or at once with «Stand abrufen». The invoices are kept in our own database, so the screens work before a token exists; a transfer then says that billing is not set up. Prices are net, with 8.1 % VAT added.
+- **«Finanzen» (#114, R-113).** One page for admins, below «Rechnungen»: two tiles for what is open and overdue today, what was invoiced and paid by month and year, and from the CRM the won deals and the open pipeline. Invoice figures include VAT, deal amounts do not, and every tile and heading says which. The page reads our own tables and never calls Bexio, so payments are as fresh as the last nightly run or the last «Stand abrufen».
+- **Nobody has tried any of it against the real Bexio.** It is built from Bexio's specification and tested against a stand-in. Your first real run must settle: which fields Bexio accepts (a customer without a country, `&` and line breaks in a line, a private person as customer), the PDF and the mail, a part payment, cancelling with and without a payment, and that a refused transfer leaves no draft in Bexio.
+- **Known and not fixed (minor):** a double click on «Senden» mails the invoice twice, and a double click on «Speichern» makes two drafts; a billing address that cannot be split into street and town is replaced by the venue's address without a hint, so read the address in the form before you transfer; an issued invoice must be cancelled in Bexio, never deleted there, or it stays open here; two part payments in two months both count in the later month on «Finanzen»; without JavaScript the customer picker of «Neue Rechnung» does not work.
+- **The calls the CTO made, which you can reverse:** one port for everything (D-070); the account values on the settings screen instead of env variables (D-073); invoices kept in our database and transferred, not read live from Bexio, and each invoice remembers its deal (D-074); prices net with 8.1 % VAT.
