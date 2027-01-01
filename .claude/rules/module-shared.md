@@ -140,4 +140,5 @@ The contracts here (`Shared\Extension`, `LandingPageType`, `PortalActor`) exist 
 #### Other
 
 - `ResetClosedEntityManagerMiddleware` stays before `doctrine_transaction`: `doctrine_ping_connection` does not cover synchronous dispatches, so one failed command would break the next in the same process.
+- `ValueObject\Chf` reads and writes francs as int Rappen, through strings and never a float. `format()` cannot write a negative amount. `admin-ui/tests/fixtures/chf.json` holds PHP and JS to one output.
 - `LandingPagePreview` (implemented in Seo) gives the Cms landing screens counts and default texts.

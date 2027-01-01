@@ -85,7 +85,7 @@ invoice:
         lines:
             title: Positionen
             text: Text
-            quantity: Menge
+            quantity: Anzahl
             unit_price: Preis
             vat: MWST
             amount: Betrag
