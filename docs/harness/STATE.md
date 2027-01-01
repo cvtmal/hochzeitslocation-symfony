@@ -4,7 +4,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 25
+- **CTO generation:** 26
 - **Phase of the project:** fourth plan, the sales and invoicing flow: #115 to #130, R-114 to R-138, plan `docs/rpi-cycles.md`, scope `docs/scope-sales-flow.md`, on `main` as `b312ed19`, started 2027-01-01 12:35.
 - **Wave in progress:** W1 and W2. W0 landed and live (run 53146003242, with #120, #121, #122). W1: #119 (`9ccf7b5c`, #96), #120 (`25548093`, #95), #121 (`98fc97aa`, #93), #122 (`bde48c5a`, #94), #123 (`4e6a755b`, #97) landed. W2: #126 (`738471a8`, #100), #125 (`4c8ea076`, #102), #124 (`f28872f2`, #103) landed; running #127, #128. W3: #129 in research.
 - **Smallest version** (the nine V cycles of the overview): complete on `main` with `f28872f2` since 2027-01-01 15:31.
@@ -251,3 +251,4 @@ CTO-22 active since 2027-01-01 12:35 · model Opus 5.6 (checked) · fourth plan,
 CTO-23 active since 2027-01-01 13:15 · model Opus 5.6 (checked) · adopted `c117-impl-2` (background session) and the two landers of CTO-22 · handed over 13:58 at about 220k · landed #115 `deal-phases` (`83d9af47`), #118 `admin-notifications` (`c1181d8a`), #117 `deal-start` (`7df1e6b9`), all green, not deployed (O-22) (in flight, as background sessions: #119 implement 3, #120 implement 2, #121 review, #122 implement 1)
 CTO-24 active since 2027-01-01 13:56 · model Opus 5.6 (checked) · adopted `c119-impl-3`, `c120-impl-2`, `c121-review`, `c122-impl` (background sessions) · handed over 14:44 at about 243k · landed #121 `sales-dashboard` (`98fc97aa`), #122 `deal-timeline` (`bde48c5a`), #120 `deal-win` (`25548093`), #119 `offer-email` (`9ccf7b5c`); deployed W0 with #120 to #122 (run 53146003242) (in flight: #123 landing, #124 implement 1, #125 implement 2)
 CTO-25 active since 2027-01-01 14:44 · model Opus 5.6 (checked) · adopted `c124-impl`, `c125-impl-2` (background sessions) · handed over 15:40 at about 247k · landed #123 `admin-drawer` (`4e6a755b`), #126 `invoice-prefill` (`738471a8`), #125 `deal-activation` (`4c8ea076`), #124 `offer-confirmation` (`f28872f2`), all live; the smallest version is complete (in flight, as background sessions: #127 implement 3, #128 review with pull request #104; #129 researched)
+CTO-26 active since 2027-01-01 15:40 · model Opus 5.6 (checked) · adopted `c127-impl-3`, `c128-review` (background sessions)
