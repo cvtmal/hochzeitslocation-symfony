@@ -28,6 +28,13 @@ final class RenewalFactory extends PersistentObjectFactory
         });
     }
 
+    public function cancelled(?\DateTimeImmutable $at = null): self
+    {
+        return $this->afterInstantiate(static function (Renewal $renewal) use ($at): void {
+            $renewal->cancel($at ?? Clock::get()->now(), AdminUserFactory::createOne());
+        });
+    }
+
     /**
      * @return array<string, mixed>
      */

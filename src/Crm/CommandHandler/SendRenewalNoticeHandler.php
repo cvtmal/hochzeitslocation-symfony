@@ -8,14 +8,13 @@ use App\Admin\Entity\AdminUser;
 use App\Crm\Command\SendCrmEmail;
 use App\Crm\Command\SendRenewalNotice;
 use App\Crm\Entity\Contact;
-use App\Crm\Entity\Deal;
 use App\Crm\Entity\Renewal;
 use App\Crm\Entity\Task;
+use App\Crm\EndingContract;
 use App\Crm\Exception\ContactOfAnotherCompany;
 use App\Crm\Exception\DealNotRenewable;
 use App\Crm\Exception\NoEmailAddress;
 use App\Crm\Exception\NoTaskAssignee;
-use App\Crm\Exception\StaleProperty;
 use App\Crm\Repository\CompanyRepository;
 use App\Crm\Repository\ContactRepository;
 use App\Crm\Repository\DealRepository;
@@ -54,6 +53,7 @@ final class SendRenewalNoticeHandler implements CommandHandlerInterface
         private readonly RenewalRepository $renewals,
         private readonly TaskRepository $tasks,
         private readonly TaskAssignee $assignees,
+        private readonly EndingContract $contracts,
         private readonly MessageBusInterface $commandBus,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
@@ -69,13 +69,13 @@ final class SendRenewalNoticeHandler implements CommandHandlerInterface
         $deal = $this->deals->lock($command->dealId);
         $now = $this->clock->now();
 
-        $end = $this->endingSoon($deal, $now);
-        if ($command->expectedEndOn?->format('Y-m-d') !== $end->format('Y-m-d')) {
-            throw StaleProperty::forField('contract_term');
-        }
+        $end = $this->contracts->endOf($deal, $command->expectedEndOn, $now);
         [$contact, $address] = $this->recipient($command->contactId, $companyId);
 
         $renewal = $this->renewals->of($deal->id(), $end);
+        if (null !== $renewal?->cancelledAt()) {
+            throw DealNotRenewable::cancelled($deal->id());
+        }
         $task = $this->tasks->openRenewalInvoiceOf($deal->id());
         $assignee = null === $task && null === $renewal?->noticeSentAt()
             ? $this->assignees->among() ?? throw NoTaskAssignee::forDeal($deal->id()) : null;
@@ -117,22 +117,6 @@ final class SendRenewalNoticeHandler implements CommandHandlerInterface
         }
 
         return $status;
-    }
-
-    private function endingSoon(Deal $deal, \DateTimeImmutable $now): \DateTimeImmutable
-    {
-        $end = $deal->contractEndOn();
-        if (!$deal->stage()->isWon() || null === $end) {
-            throw DealNotRenewable::noRunningContract($deal->id());
-        }
-        if (!RenewalWindow::at($now)->contains($end)) {
-            throw DealNotRenewable::outsideWindow($deal->id());
-        }
-        if ($this->deals->isRenewed($deal->id())) {
-            throw DealNotRenewable::alreadyRenewed($deal->id());
-        }
-
-        return $end;
     }
 
     /**

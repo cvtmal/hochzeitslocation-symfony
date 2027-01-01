@@ -52,4 +52,12 @@ class TaskRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['deal' => $dealId, 'kind' => TaskKind::RenewalInvoice, 'doneAt' => null]);
     }
+
+    /**
+     * The open task to downgrade a cancelled deal's Eintrag; `uk_crm_tasks_open_kind` allows one.
+     */
+    public function openDowngradeOf(string $dealId): ?Task
+    {
+        return $this->findOneBy(['deal' => $dealId, 'kind' => TaskKind::Downgrade, 'doneAt' => null]);
+    }
 }
