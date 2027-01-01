@@ -320,6 +320,9 @@ deal:
         flash:
             created: Verlängerung angelegt.
             refused: Dieser Deal lässt sich nicht verlängern. Er ist schon verlängert oder hat keinen laufenden Vertrag.
+    invoice:
+        title: 'Paket {package}'
+        line: 'Paket {package}{period, select, both {, Laufzeit {start} bis {end}} start {, Laufzeit ab {start}} end {, Laufzeit bis {end}} other {}}'
     export:
         company: Location
         stage: Phase
