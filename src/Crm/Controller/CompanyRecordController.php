@@ -78,7 +78,7 @@ final class CompanyRecordController extends AbstractController
             'link_form' => $this->linkForm($id)->createView(),
             'contact_new_form' => CompanyContactsController::contactForm($this->forms, $this->generateUrl('admin_crm_companies_contacts_create', ['id' => $id]))->createView(),
             'contact_forms' => $this->contactForms($id, $company->contacts),
-            'delete_form' => $this->isGranted('ROLE_ADMIN') ? $this->deleteForm($id)->createView() : null,
+            'delete_form' => $this->deleteForm($id)->createView(),
             'unlink_token' => self::UNLINK_TOKEN,
             'remove_token' => CompanyContactsController::REMOVE_TOKEN,
         ]);
@@ -125,7 +125,6 @@ final class CompanyRecordController extends AbstractController
         return $this->redirectToRoute('admin_crm_companies_show', ['id' => $id, '_fragment' => 'locations'], status: Response::HTTP_SEE_OTHER);
     }
 
-    #[IsGranted('ROLE_ADMIN')]
     #[Route('/loeschen', name: 'admin_crm_companies_delete', methods: ['POST'])]
     public function delete(string $id, Request $request): Response
     {

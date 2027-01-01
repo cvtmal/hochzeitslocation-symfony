@@ -47,7 +47,7 @@ final class UsersScreenTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(['Andrea Keller', 'Zoe Zweit'], $crawler->filter('tbody tr td:first-child')->each(static fn (Crawler $cell): string => $cell->text()));
         $zoe = $crawler->filter('tbody tr')->eq(1)->text();
-        self::assertStringContainsString('Redaktion', $zoe);
+        self::assertStringContainsString('Mitarbeiter', $zoe);
         self::assertStringContainsString('Aktiv', $zoe);
         self::assertStringContainsString('Noch nie', $zoe);
     }

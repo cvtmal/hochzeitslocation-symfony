@@ -40,9 +40,7 @@
     {%- if deal.renewable -%}
         <li><button class="dropdown__item" type="button" commandfor="deal-renew" command="show-modal">{{ 'deal.renew.action'|trans({}, 'crm') }}</button></li>
     {%- endif -%}
-    {%- if delete_form -%}
-        <li><button class="dropdown__item dropdown__item--danger" type="button" commandfor="deal-delete" command="show-modal">{{ 'deal.record.delete.action'|trans({}, 'crm') }}</button></li>
-    {%- endif -%}
+    <li><button class="dropdown__item dropdown__item--danger" type="button" commandfor="deal-delete" command="show-modal">{{ 'deal.record.delete.action'|trans({}, 'crm') }}</button></li>
 {% endblock %}
 
 {% block record_dialogs %}
@@ -87,24 +85,22 @@
             {% endblock %}
         {% endembed %}
     {% endif %}
-    {% if delete_form %}
-        {% embed 'admin/components/_modal.html.twig' with {
-            id: 'deal-delete',
-            title: 'deal.record.delete.title'|trans({}, 'crm'),
-            close_label: 'deal.record.delete.close'|trans({}, 'crm'),
-            danger: true,
-            deal: deal,
-            delete_form: delete_form,
-        } only %}
-            {% block body %}<p>{{ 'deal.record.delete.text'|trans({name: deal.name}, 'crm') }}</p>{% endblock %}
-            {% block footer %}
-                <form method="dialog"><button class="btn" autofocus>{{ 'deal.record.delete.cancel'|trans({}, 'crm') }}</button></form>
-                {{ form_start(delete_form) }}
-                    {{ include('admin/components/_button.html.twig', {label: 'deal.record.delete.confirm'|trans({}, 'crm'), variant: 'danger', type: 'submit'}, with_context = false) }}
-                {{ form_end(delete_form) }}
-            {% endblock %}
-        {% endembed %}
-    {% endif %}
+    {% embed 'admin/components/_modal.html.twig' with {
+        id: 'deal-delete',
+        title: 'deal.record.delete.title'|trans({}, 'crm'),
+        close_label: 'deal.record.delete.close'|trans({}, 'crm'),
+        danger: true,
+        deal: deal,
+        delete_form: delete_form,
+    } only %}
+        {% block body %}<p>{{ 'deal.record.delete.text'|trans({name: deal.name}, 'crm') }}</p>{% endblock %}
+        {% block footer %}
+            <form method="dialog"><button class="btn" autofocus>{{ 'deal.record.delete.cancel'|trans({}, 'crm') }}</button></form>
+            {{ form_start(delete_form) }}
+                {{ include('admin/components/_button.html.twig', {label: 'deal.record.delete.confirm'|trans({}, 'crm'), variant: 'danger', type: 'submit'}, with_context = false) }}
+            {{ form_end(delete_form) }}
+        {% endblock %}
+    {% endembed %}
 {% endblock %}
 
 {% block record_center %}{{ include('admin/crm/_timeline.html.twig', {props: timeline}, with_context = false) }}{% endblock %}

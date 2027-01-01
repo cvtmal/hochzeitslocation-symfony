@@ -8,7 +8,7 @@ use App\Shared\Messenger\AuditableCommand;
 use App\Shared\Messenger\AuditSubject;
 
 /**
- * Deletes a deal (`admin` only, decided by the controller). Its contact links, timeline links and tasks go, and
+ * Deletes a deal. Its contact links, timeline links and tasks go, and
  * entries left on no timeline are deleted. A stage change stays on the company's timeline, with its snapshot.
  */
 final readonly class DeleteDeal implements AuditableCommand

@@ -46,7 +46,7 @@ final class DealsNavigationItem implements NavigationItem
     }
 
     /**
-     * Deals, below Kontakte (400) and above #29's Anfragen (200) (D27).
+     * Deals, below Portal's Konten (400) and above #29's Anfragen (200) (D27).
      */
     public function priority(): int
     {

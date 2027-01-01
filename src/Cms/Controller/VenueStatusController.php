@@ -76,7 +76,6 @@ final class VenueStatusController extends AbstractController
         return $this->redirectToRoute('admin_locations_edit', ['number' => $number]);
     }
 
-    #[IsGranted('ROLE_ADMIN')]
     #[Route('/loeschen', name: 'admin_locations_delete', methods: ['POST'])]
     public function delete(int $number, Request $request): Response
     {
