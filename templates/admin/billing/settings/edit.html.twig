@@ -38,9 +38,9 @@
             {{ form_errors(form) }}
             {{ form_row(form.apiToken) }}
             {% if token_stored_at %}<p class="form-hint">{{ 'settings.token_stored'|trans({date: token_stored_at|swiss_date}, 'billing') }}</p>{% endif %}
-            <p class="form-hint">{{ 'settings.ids_hint'|trans({}, 'billing') }}</p>
+            {% if result is null or result.error is defined %}<p class="form-hint">{{ 'settings.ids_hint'|trans({}, 'billing') }}</p>{% endif %}
             {{ form_rest(form) }}
-            <div>
+            <div class="card__actions">
                 {{ include('admin/components/_button.html.twig', {label: 'settings.save'|trans({}, 'billing'), variant: 'primary', type: 'submit'}, with_context = false) }}
                 {{ include('admin/components/_button.html.twig', {label: 'settings.check.action'|trans({}, 'billing'), href: path('admin_billing_settings_check')}, with_context = false) }}
             </div>
