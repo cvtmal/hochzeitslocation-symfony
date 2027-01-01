@@ -25,6 +25,7 @@ use App\Venues\ValueObject\Award;
 use App\Venues\ValueObject\Package;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -32,7 +33,7 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * A company record (CRM-1, CRM-3, D20): the properties card with its island and read-only fallback, the
- * Locations card (link, unlink) and the Kontakte card (its dialogs: `ContactCardTest`), and deletion for admins only.
+ * Locations card (link, unlink) and the Kontakte card (its dialogs: `ContactCardTest`), and deletion.
  */
 final class CompanyRecordTest extends WebTestCase
 {
@@ -305,9 +306,11 @@ final class CompanyRecordTest extends WebTestCase
         self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM crm_companies WHERE venue_id IS NOT NULL'));
     }
 
-    public function test_an_admin_deletes_a_company_and_its_contacts_go_with_it(): void
+    #[TestWith([AdminRole::Admin])]
+    #[TestWith([AdminRole::Editor])]
+    public function test_staff_delete_a_company_and_its_contacts_go_with_it(AdminRole $role): void
     {
-        $this->logInAs(AdminRole::Admin);
+        $this->logInAs($role);
         $company = CompanyFactory::createOne(['name' => 'Seeblick Events GmbH']);
         ContactFactory::createOne(['company' => $company]);
         $crawler = $this->client->request('GET', '/admin/crm/locations/'.$company->id());
@@ -341,9 +344,11 @@ final class CompanyRecordTest extends WebTestCase
         self::assertSelectorExists('.toast--error');
     }
 
-    public function test_a_company_with_a_deal_stays_with_a_flash(): void
+    #[TestWith([AdminRole::Admin])]
+    #[TestWith([AdminRole::Editor])]
+    public function test_a_company_with_a_deal_stays_with_a_flash(AdminRole $role): void
     {
-        $this->logInAs(AdminRole::Admin);
+        $this->logInAs($role);
         $company = CompanyFactory::createOne();
         DealFactory::createOne(['company' => $company]);
         $crawler = $this->client->request('GET', '/admin/crm/locations/'.$company->id());
@@ -385,17 +390,6 @@ final class CompanyRecordTest extends WebTestCase
         $stage = array_values(array_filter($props['fields'], static fn (array $field): bool => 'stage' === $field['name']))[0];
         self::assertArrayNotHasKey('readonly', $stage);
         self::assertSame('Kunde', $stage['display']);
-    }
-
-    public function test_an_editor_may_not_delete(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-        $company = CompanyFactory::createOne();
-
-        $this->client->request('POST', '/admin/crm/locations/'.$company->id().'/loeschen');
-
-        self::assertResponseStatusCodeSame(403);
-        self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM crm_companies'));
     }
 
     public function test_the_page_mounts_the_timeline_with_its_first_page(): void

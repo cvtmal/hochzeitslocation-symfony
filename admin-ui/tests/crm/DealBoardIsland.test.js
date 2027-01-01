@@ -424,6 +424,38 @@ describe('DealBoardIsland', () => {
         expect(document.querySelector('[data-deal-open]').textContent).toBe('Offen: CHF 0 · 1 Deal');
     });
 
+    it('shows no sum when the server sends none, also after a move and a rollback', async () => {
+        document.body.innerHTML = '<span data-deal-open>Offen: 2 Deals</span>';
+        let answer = json({ stage: 'won', closedOn: '2026-11-01' });
+        stubFetch(async () => answer);
+        const withoutSum = { sumRappen: null };
+        const wrapper = mount(DealBoardIsland, {
+            props: {
+                columns: board({ new: withoutSum, offer: withoutSum, won: withoutSum, lost: withoutSum }),
+                lostReasons,
+                labels: { ...labels, openOne: 'Offen: 1 Deal', openOther: 'Offen: %n Deals' },
+            },
+            attachTo: document.body,
+        });
+
+        expect(wrapper.find('.deal-column__sum').exists()).toBe(false);
+        expect(cardOf(wrapper, 'a').text()).toContain("CHF 1'000");
+
+        await cardOf(wrapper, 'a').get('[data-deal-target="won"]').trigger('click');
+        await flushPromises();
+
+        expect(columnOf(wrapper, 'new').get('.pill').text()).toBe('1');
+        expect(wrapper.find('.deal-column__sum').exists()).toBe(false);
+        expect(document.querySelector('[data-deal-open]').textContent).toBe('Offen: 1 Deal');
+
+        answer = new Response('', { status: 500 });
+        await next(wrapper, 'b').trigger('click');
+        await flushPromises();
+
+        expect(cardsIn(wrapper, 'new')).toEqual(['b']);
+        expect(wrapper.find('.deal-column__sum').exists()).toBe(false);
+    });
+
     it('announces a move', async () => {
         stubFetch(async () => json({ stage: 'offer', closedOn: null }));
         const wrapper = island();

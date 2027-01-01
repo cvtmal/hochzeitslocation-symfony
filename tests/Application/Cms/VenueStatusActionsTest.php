@@ -14,6 +14,7 @@ use App\Tests\Support\Venues\DetailVenues;
 use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\VenueKind;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -160,9 +161,11 @@ final class VenueStatusActionsTest extends WebTestCase
         self::assertSame(0, $this->auditRows($venue->number()));
     }
 
-    public function test_an_admin_deletes_an_unpublished_venue(): void
+    #[TestWith([AdminRole::Admin])]
+    #[TestWith([AdminRole::Editor])]
+    public function test_staff_delete_an_unpublished_venue(AdminRole $role): void
     {
-        $this->logInAs();
+        $this->logInAs($role);
         $venue = DetailVenues::minimal();
         $number = $venue->number();
         $this->connection->executeStatement("UPDATE venues SET status = 'unpublished' WHERE id = ?", [$venue->id()]);
@@ -178,9 +181,11 @@ final class VenueStatusActionsTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function test_a_published_venue_is_not_deleted(): void
+    #[TestWith([AdminRole::Admin])]
+    #[TestWith([AdminRole::Editor])]
+    public function test_a_published_venue_is_not_deleted(AdminRole $role): void
     {
-        $this->logInAs();
+        $this->logInAs($role);
         $venue = DetailVenues::minimal();
         $this->connection->executeStatement("UPDATE venues SET status = 'unpublished' WHERE id = ?", [$venue->id()]);
         $crawler = $this->client->request('GET', $this->url($venue));
@@ -193,21 +198,6 @@ final class VenueStatusActionsTest extends WebTestCase
         self::assertSame('Ein veröffentlichter Eintrag kann nicht gelöscht werden. Bitte zuerst offline nehmen.', $this->client->followRedirect()->filter('.toast')->text());
         self::assertSame('published', $this->venueStatus($venue->number()));
         self::assertSame(0, $this->auditRows($venue->number()));
-    }
-
-    public function test_an_editor_cannot_delete(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-        $venue = DetailVenues::minimal();
-        $this->connection->executeStatement("UPDATE venues SET status = 'unpublished' WHERE id = ?", [$venue->id()]);
-
-        $this->client->request('GET', $this->url($venue));
-        self::assertSelectorNotExists('#venue-delete');
-        self::assertSelectorNotExists('form[name="delete"]');
-
-        $this->client->request('POST', $this->url($venue).'/loeschen');
-        self::assertResponseStatusCodeSame(403);
-        self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM venues WHERE id = ?', [$venue->id()]));
     }
 
     public function test_anonymous_and_unknown_numbers(): void
