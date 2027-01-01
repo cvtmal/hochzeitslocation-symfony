@@ -90,7 +90,7 @@ final class LandingPageTest extends WebTestCase
         self::assertSelectorTextSame('h1', 'Hochzeitslocations Zürich');
         self::assertSame('/locations', $crawler->filter('.listing-hero__intro a')->attr('href'));
         self::assertSelectorTextSame('.listing-hero__count', '3 Locations');
-        self::assertSame('/locations?region=zuerich', $crawler->filter('.landing-hero__adjust a')->attr('href'));
+        self::assertSame('/locations?region=zuerich#filter-more', $crawler->filter('.landing-hero__adjust a')->attr('href'));
         self::assertSelectorTextSame('.landing__section h2', 'Heiraten in Zürich');
         self::assertSame('Abschnitt', $crawler->filter('.landing__section strong')->text());
         self::assertSelectorTextSame('.landing__faq details summary', 'Wie viele Gäste?');
@@ -104,7 +104,7 @@ final class LandingPageTest extends WebTestCase
         $this->assertPublicAndCookieFree();
     }
 
-    public function test_a_region_page_shows_its_illustration_and_its_areas_as_chips(): void
+    public function test_a_region_page_shows_its_illustration_and_no_chips_in_the_head(): void
     {
         $this->inRegions($this->inCanton(Canton::ZH, 3));
 
@@ -118,18 +118,14 @@ final class LandingPageTest extends WebTestCase
         self::assertMatchesRegularExpression('#/images/regions/zuerich-400-[^/ ]*\.webp 400w, \S+ 800w$#', (string) $picture->attr('srcset'));
         self::assertSame('(min-width: 768px) min(34vw, 21rem), 5rem', $picture->attr('sizes'));
         self::assertNull($picture->attr('loading'));
-        // "Filter anpassen" is a button beside the count; the areas of "Verwandte Seiten" stand as chips under it.
+        // "Filter anpassen" is a button beside the count. The head has no chips: the areas stand in "Verwandte Seiten".
         self::assertCount(1, $crawler->filter('.landing-hero__meta > .listing-hero__count + .landing-hero__adjust > a.btn'));
-        $areas = $crawler->filter('.landing-hero__areas a.quick-filter')->each(static fn (Crawler $link): string => (string) $link->attr('href'));
-        self::assertNotEmpty($areas);
-        self::assertContains('/zuerichsee', $areas);
-        self::assertNotContains('/schloss', $areas, 'The kind pages cover the whole country and stay in "Verwandte Seiten".');
+        self::assertCount(0, $crawler->filter('.landing-hero .quick-filter'));
+        self::assertCount(1, $crawler->filter('.landing__related a[href="/zuerichsee"]'));
 
-        // The combination is a child of /zuerich and a sibling of /winterthur, but no area: only "Verwandte Seiten" links it.
+        // The combination is a child of /zuerich and a sibling of /winterthur: "Verwandte Seiten" links it.
         foreach (['/zuerich', '/winterthur'] as $path) {
-            $region = $this->get($path);
-            self::assertCount(1, $region->filter('.landing__related a[href="/zuerich/hochzeitssaal"]'), $path);
-            self::assertCount(0, $region->filter('.landing-hero__areas a[href="/zuerich/hochzeitssaal"]'), $path);
+            self::assertCount(1, $this->get($path)->filter('.landing__related a[href="/zuerich/hochzeitssaal"]'), $path);
         }
 
         // Zentralschweiz has no picture of its own yet and borrows the lake's.
@@ -140,38 +136,19 @@ final class LandingPageTest extends WebTestCase
         // A kind's page and a region's combination with a kind have neither.
         foreach (['/schloss', '/zuerich/hochzeitssaal'] as $path) {
             $other = $this->get($path);
-            self::assertCount(0, $other->filter('.landing-hero__picture, .landing-hero__areas'), $path);
+            self::assertCount(0, $other->filter('.landing-hero__picture'), $path);
             self::assertCount(1, $other->filter('.landing-hero__adjust > a.btn'), $path);
         }
     }
 
-    public function test_a_region_page_shows_the_kinds_of_its_cards_as_chips(): void
+    public function test_a_region_page_with_several_kinds_has_no_kind_chips(): void
     {
         $this->venue(Canton::ZH, VenueKind::Restaurant, 100);
         $this->venue(Canton::ZH, VenueKind::Castle, 100);
-        $this->venue(Canton::ZH, VenueKind::Castle, 100);
         $this->venue(Canton::ZH, VenueKind::Hall, 100);
-        $this->venue(Canton::BE, VenueKind::Ship, 100);
-        $this->inRegions($this->inCanton(Canton::ZH, 1)); // without a Haupt-Art: no chip, no error
 
-        $chips = $this->get('/zuerich')->filter('.landing-hero__kinds a.quick-filter');
-
-        // The most frequent first, a tie in vocabulary order; Bern's ship is not Zürich's.
-        self::assertSame(['Schloss & Burg', 'Hochzeitssaal & Eventlokal', 'Restaurant & Gasthof'], $chips->each(static fn (Crawler $link): string => $link->text()));
-        $href = (string) $chips->eq(0)->attr('href');
-        self::assertSame('/locations?region=zuerich&kind[0]=castle', urldecode($href));
-        self::assertCount(2, $this->get($href)->filter('article.card'));
-    }
-
-    public function test_a_region_page_with_one_kind_and_a_combination_have_no_kind_chips(): void
-    {
-        $this->venue(Canton::BE, VenueKind::Castle, 100);
-        $this->venue(Canton::ZH, VenueKind::Hall, 100);
-        $this->venue(Canton::ZH, VenueKind::Castle, 100);
-
-        foreach (['/bern', '/zuerich/hochzeitssaal', '/schloss'] as $path) {
-            self::assertCount(0, $this->get($path)->filter('.landing-hero__kinds'), $path);
-        }
+        // The kinds are a filter: "Filter anpassen" opens the dialog that holds them.
+        self::assertCount(0, $this->get('/zuerich')->filter('.landing-hero .quick-filter'));
     }
 
     public function test_the_phones_search_button_opens_the_filter_dialog_with_the_pages_selection(): void

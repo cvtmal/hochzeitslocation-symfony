@@ -85,31 +85,6 @@
     }
 }
 
-// The areas, then the region's kinds, as chips under the count, in the quiet look of the home page's settings.
-.landing-hero__areas,
-.landing-hero__kinds {
-    min-width: 0;
-    margin-top: var(--space-4);
-
-    // A phone swipes the row; from md the chips wrap: the scrollbar is hidden, so a mouse user would miss the rest.
-    .filter-bar__list {
-        @include bp.up(md) {
-            flex-wrap: wrap;
-        }
-    }
-
-    .quick-filter {
-        min-height: 2.25rem;
-        padding-inline: var(--space-12);
-        box-shadow: inset 0 0 0 1px var(--c-line-soft);
-
-        &:hover {
-            box-shadow: inset 0 0 0 1px var(--c-ink);
-            background: none;
-        }
-    }
-}
-
 // The lean card's one photo fills the frame in place of the carousel; its corners are the frame's.
 .landing .card__photo-link {
     overflow: hidden;
