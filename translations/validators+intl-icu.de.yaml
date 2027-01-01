@@ -12,6 +12,8 @@ billing:
     settings:
         token: Der Token enthält ein Leerzeichen oder ein Zeichen, das nicht dazugehört. Kopiere ihn noch einmal.
         token_too_long: Der Token darf höchstens {limit} Zeichen haben.
+        client: Das enthält ein Leerzeichen oder ein Zeichen, das nicht dazugehört. Kopiere es noch einmal.
+        client_too_long: Bitte höchstens {limit} Zeichen eingeben.
         id: Bitte eine ganze Zahl ab 1 eingeben.
     invoice:
         required: Bitte einen Wert eingeben.

@@ -19,6 +19,14 @@ final class BillingSettingsData
     #[Assert\Regex('/\A[\x21-\x7E]+\z/', message: 'billing.settings.token')]
     public ?string $apiToken = null;
 
+    #[Assert\Length(max: 255, maxMessage: 'billing.settings.client_too_long')]
+    #[Assert\Regex('/\A[\x21-\x7E]+\z/', message: 'billing.settings.client')]
+    public ?string $clientId = null;
+
+    #[Assert\Length(max: 4096, maxMessage: 'billing.settings.client_too_long')]
+    #[Assert\Regex('/\A[\x21-\x7E]+\z/', message: 'billing.settings.client')]
+    public ?string $clientSecret = null;
+
     /** @var array<string, ?int> by setting name */
     public array $ids = [];
 
@@ -26,6 +34,8 @@ final class BillingSettingsData
     {
         $data = new self();
         $data->apiToken = $row->apiToken;
+        $data->clientId = $row->clientId;
+        $data->clientSecret = $row->clientSecret;
         $data->ids = $row->ids->toArray();
 
         return $data;
@@ -36,7 +46,11 @@ final class BillingSettingsData
      */
     public function changedFields(BillingSettingsRow $stored): array
     {
-        $changed = $this->token() === $stored->apiToken ? [] : ['api_token'];
+        $changed = array_keys(array_filter([
+            'api_token' => self::filled($this->apiToken) !== $stored->apiToken,
+            'client_id' => self::filled($this->clientId) !== $stored->clientId,
+            'client_secret' => self::filled($this->clientSecret) !== $stored->clientSecret,
+        ]));
         $ids = AccountIds::fromArray($this->ids)->toArray();
 
         foreach ($stored->ids->toArray() as $name => $id) {
@@ -53,11 +67,17 @@ final class BillingSettingsData
      */
     public function toCommand(array $changed): SaveBillingSettings
     {
-        return new SaveBillingSettings($this->token(), AccountIds::fromArray($this->ids), $changed);
+        return new SaveBillingSettings(
+            self::filled($this->apiToken),
+            AccountIds::fromArray($this->ids),
+            $changed,
+            self::filled($this->clientId),
+            self::filled($this->clientSecret),
+        );
     }
 
-    private function token(): ?string
+    private static function filled(#[\SensitiveParameter] ?string $value): ?string
     {
-        return '' === $this->apiToken ? null : $this->apiToken;
+        return '' === $value ? null : $value;
     }
 }

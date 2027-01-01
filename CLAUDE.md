@@ -134,7 +134,7 @@ Each module's notes live in `.claude/rules/module-<name>.md`, which load by them
 | Crm | `.claude/rules/module-crm.md` | Companies, contacts, deals, tasks, activities |  |
 | Portal | `.claude/rules/module-portal.md` | Manager accounts, `/konto` firewall and session cookie, signed links, venue access, staff account list | any `/konto` route or `security.yaml` edit |
 | Contributions | `.claude/rules/module-contributions.md` | Invitations, their links, mails and back-office screens | any `/einladung` route |
-| Billing | `.claude/rules/module-billing.md` | Invoices («Rechnungen»), their transfer, the port with the Bexio and the in-memory adapter, the Bexio settings, `app:billing:check`, `app:billing:refresh-invoices` | any figure or page that reads invoices |
+| Billing | `.claude/rules/module-billing.md` | Invoices («Rechnungen»), their transfer, the port with the Bexio and the in-memory adapter, the Bexio settings, `app:billing:check`, `app:billing:refresh-invoices`, `app:billing:keep-connection` | any figure or page that reads invoices |
 
 ## Exception conventions
 

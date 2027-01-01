@@ -47,6 +47,8 @@ parameters:
     stats.dir: '%kernel.project_dir%/var/stats'
     # #110: the scoped client bexio.client (framework.yaml).
     billing.bexio_base_uri: 'https://api.bexio.com'
+    # Bexio's login server: the scoped client bexio_auth.client, and where the admin's browser goes to connect.
+    billing.bexio_auth_base_uri: 'https://auth.bexio.com'
     # #102: the files invited people upload (Contributions\FileStore), one directory per invitation.
     app.contributions_root: '%kernel.project_dir%/var/contributions'
 
@@ -89,8 +91,9 @@ services:
             $boardId: '%env(FLIPNOTE_BOARD_ID)%'
             $token: '%env(FLIPNOTE_TOKEN)%'
 
-    # Invoices (#110). Without a stored token (Einstellungen → Bexio) every call says "not configured" and sends nothing.
+    # Invoices (#110). Without a connection or a stored token (Einstellungen → Bexio) every call says "not configured" and sends nothing.
     App\Billing\Port\BillingSystem: '@App\Billing\Adapter\Bexio\BexioBillingSystem'
+    App\Billing\Port\BillingAuthorization: '@App\Billing\Adapter\Bexio\BexioAuthorization'
 
     # The nightly partner link check (#84): any host, so no scoped client; private and reserved
     # addresses are refused on every hop, redirects included (App\Portal\PartnerLinkChecker).

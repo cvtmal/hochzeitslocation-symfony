@@ -9,12 +9,13 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Range;
 
 /**
- * The token and the seven ids. An id is a number field, and a select once `choices` holds what the billing system
+ * The client of the connection, the token and the seven ids. An id is a number field, and a select once `choices` holds what the billing system
  * offers for it.
  */
 final class BillingSettingsType extends AbstractType
@@ -23,6 +24,14 @@ final class BillingSettingsType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        foreach (['clientId' => 'client_id', 'clientSecret' => 'client_secret'] as $field => $name) {
+            $builder->add($field, TextType::class, [
+                'label' => 'settings.field.'.$name,
+                'required' => false,
+                'attr' => ['autocomplete' => 'off', 'spellcheck' => 'false'],
+            ]);
+        }
+
         $builder->add('apiToken', TextareaType::class, [
             'label' => 'settings.field.api_token',
             'help' => 'settings.field.api_token_help',

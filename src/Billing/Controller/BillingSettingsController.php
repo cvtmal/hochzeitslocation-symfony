@@ -11,12 +11,15 @@ use App\Billing\Form\BillingSettingsData;
 use App\Billing\Form\BillingSettingsType;
 use App\Billing\Port\BillingSystem;
 use App\Billing\ReadModel\BillingSettingsQuery;
+use App\Billing\ReadModel\BillingSettingsRow;
 use App\Shared\Translation\LocalizedRoutes;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 
@@ -56,7 +59,7 @@ final class BillingSettingsController extends AbstractController
             return $this->redirectToRoute('admin_billing_settings', status: Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render(self::TEMPLATE, ['form' => $form, 'token_stored_at' => $stored->apiTokenStoredAt, 'result' => null]);
+        return $this->page($form, $stored, null);
     }
 
     /**
@@ -91,6 +94,22 @@ final class BillingSettingsController extends AbstractController
             'choices' => $choices,
         ]);
 
-        return $this->render(self::TEMPLATE, ['form' => $form, 'token_stored_at' => $stored->apiTokenStoredAt, 'result' => $result]);
+        return $this->page($form, $stored, $result);
+    }
+
+    /**
+     * @param FormInterface<mixed>      $form
+     * @param array<string, mixed>|null $result
+     */
+    private function page(FormInterface $form, BillingSettingsRow $stored, ?array $result): Response
+    {
+        return $this->render(self::TEMPLATE, [
+            'form' => $form,
+            'token_stored_at' => $stored->apiTokenStoredAt,
+            'connected_at' => $stored->connectedAt,
+            'can_connect' => $stored->canConnect(),
+            'return_url' => $this->generateUrl('billing_connection_return', referenceType: UrlGeneratorInterface::ABSOLUTE_URL),
+            'result' => $result,
+        ]);
     }
 }

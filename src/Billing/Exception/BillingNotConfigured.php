@@ -32,6 +32,16 @@ final class BillingNotConfigured extends DomainException
         return new self('The billing system refused the token: it is wrong or has expired.', 'settings.check.token_refused');
     }
 
+    public static function connectionLost(): self
+    {
+        return new self('The connection to the billing system has ended. An admin connects it again in the back office, under «Einstellungen».', 'settings.check.connection_lost');
+    }
+
+    public static function clientRefused(): self
+    {
+        return new self('The billing system refused the client id or the client secret.', 'settings.check.client_refused');
+    }
+
     public static function rightMissing(): self
     {
         return new self('The token of the billing system lacks a right that this call needs.', 'settings.check.right_missing');

@@ -1,0 +1,20 @@
+{#
+    The step between the billing system and the back office (BillingConnectionReturnController). It does not extend the
+    base layout: nothing of the public site belongs here, and its statistics would see the address with the code.
+#}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex, nofollow">
+        <meta http-equiv="refresh" content="0; url={{ next }}">
+        <title>{{ 'settings.connection.return.title'|trans({}, 'billing') }}</title>
+    </head>
+    <body>
+        <main>
+            <h1>{{ 'settings.connection.return.title'|trans({}, 'billing') }}</h1>
+            <p><a href="{{ next }}">{{ 'settings.connection.return.next'|trans({}, 'billing') }}</a></p>
+        </main>
+    </body>
+</html>

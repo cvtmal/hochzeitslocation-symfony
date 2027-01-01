@@ -33,9 +33,39 @@
             {% endblock %}
         {% endembed %}
     {% endif %}
+    {% embed 'admin/components/_card.html.twig' with {title: 'settings.connection.title'|trans({}, 'billing'), id: 'billing-connection', connected_at: connected_at, can_connect: can_connect, return_url: return_url} only %}
+        {% block body %}
+            {% if connected_at %}
+                <p>{{ 'settings.connection.since'|trans({date: connected_at|swiss_date}, 'billing') }}</p>
+            {% else %}
+                <p>{{ 'settings.connection.none'|trans({}, 'billing') }}</p>
+                <p>{{ 'settings.connection.return_url'|trans({}, 'billing') }}<br><code>{{ return_url }}</code></p>
+            {% endif %}
+            {% if not can_connect %}
+                <p class="form-hint">{{ 'settings.connection.client_hint'|trans({}, 'billing') }}</p>
+            {% endif %}
+        {% endblock %}
+        {% block foot %}
+            {% if can_connect or connected_at %}
+                <form method="post" action="{{ path('admin_billing_connection_end') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                    <div class="card__actions">
+                        {% if can_connect %}
+                            {{ include('admin/components/_button.html.twig', {label: (connected_at ? 'settings.connection.again' : 'settings.connection.start')|trans({}, 'billing'), variant: connected_at ? 'secondary' : 'primary', href: path('admin_billing_connection_start')}, with_context = false) }}
+                        {% endif %}
+                        {% if connected_at %}
+                            {{ include('admin/components/_button.html.twig', {label: 'settings.connection.end'|trans({}, 'billing'), variant: 'ghost', type: 'submit'}, with_context = false) }}
+                        {% endif %}
+                    </div>
+                </form>
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
     <div class="card card__body">
         {{ form_start(form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
             {{ form_errors(form) }}
+            {{ form_row(form.clientId) }}
+            {{ form_row(form.clientSecret) }}
             {{ form_row(form.apiToken) }}
             {% if token_stored_at %}<p class="form-hint">{{ 'settings.token_stored'|trans({date: token_stored_at|swiss_date}, 'billing') }}</p>{% endif %}
             {% if result is null or result.error is defined %}<p class="form-hint">{{ 'settings.ids_hint'|trans({}, 'billing') }}</p>{% endif %}
