@@ -13,7 +13,7 @@ use Doctrine\ORM\Mapping as ORM;
  * What happened before one term of a won deal ended (#127, S41): one row per deal and term end
  * (uk_crm_renewals_deal_end). It holds the notice that went out, with the price it named for the next term, and the
  * cancellation. Each of the two is there whole or not at all (chk_crm_renewals_notice, chk_crm_renewals_cancelled), so a
- * term can be cancelled without a notice. `cancel()` has no caller before #129.
+ * term can be cancelled without a notice.
  */
 #[ORM\Entity(repositoryClass: RenewalRepository::class)]
 #[ORM\Table(name: 'crm_renewals')]

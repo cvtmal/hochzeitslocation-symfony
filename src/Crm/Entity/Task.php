@@ -14,8 +14,9 @@ use Doctrine\ORM\Mapping as ORM;
  * A to-do of a staff member (S13, CRM-5): a due date, an assignee, done or not, and at most one
  * object, a company or a deal (chk_crm_tasks_one_object; none when created from the task list). A
  * task goes with its company or deal (CASCADE). `isRenewal` marks the one task `app:crm:renewal-tasks` writes
- * for a deal (uk_crm_tasks_renewal, which survives completion, so a done task is not created again);
- * while open it follows the end of the deal's term and its leaving won. `kind` names the other automatic tasks of a
+ * for a deal's running term (uk_crm_tasks_renewal, which survives completion, so a done task is not created again);
+ * while open it follows the end of the deal's term and its leaving won. When the contract rolls, a done one loses the
+ * mark (`endRenewal()`), so the next term gets its own. `kind` names the other automatic tasks of a
  * deal (S39): one invoice task ever, done or not (uk_crm_tasks_invoice), and one open task of each kind
  * (uk_crm_tasks_open_kind).
  */
@@ -124,6 +125,15 @@ class Task
     public function moveDueTo(\DateTimeImmutable $dueOn, \DateTimeImmutable $at): void
     {
         $this->dueOn = $dueOn;
+        $this->updatedAt = $at;
+    }
+
+    /**
+     * The term this done reminder was about is over (#129): it stays in the list of done tasks as an ordinary one.
+     */
+    public function endRenewal(\DateTimeImmutable $at): void
+    {
+        $this->isRenewal = false;
         $this->updatedAt = $at;
     }
 

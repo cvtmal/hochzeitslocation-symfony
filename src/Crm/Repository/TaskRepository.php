@@ -30,7 +30,8 @@ class TaskRepository extends ServiceEntityRepository
     }
 
     /**
-     * The one renewal task of a deal, done or not (`uk_crm_tasks_renewal`).
+     * The one renewal task of a deal's running term, done or not (`uk_crm_tasks_renewal`). The roll takes the mark off a
+     * done one.
      */
     public function renewalOf(string $dealId): ?Task
     {
@@ -51,5 +52,13 @@ class TaskRepository extends ServiceEntityRepository
     public function openRenewalInvoiceOf(string $dealId): ?Task
     {
         return $this->findOneBy(['deal' => $dealId, 'kind' => TaskKind::RenewalInvoice, 'doneAt' => null]);
+    }
+
+    /**
+     * The open task to downgrade a cancelled deal's Eintrag; `uk_crm_tasks_open_kind` allows one.
+     */
+    public function openDowngradeOf(string $dealId): ?Task
+    {
+        return $this->findOneBy(['deal' => $dealId, 'kind' => TaskKind::Downgrade, 'doneAt' => null]);
     }
 }

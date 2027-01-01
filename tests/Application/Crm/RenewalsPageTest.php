@@ -51,10 +51,10 @@ final class RenewalsPageTest extends WebTestCase
         self::assertSame('Verlängerungen 1', $page->filter('h1')->text());
         self::assertSame(['Seeblick Events Premium 2026', 'Premium', '15.02.2027', '16.01.2027', 'Noch nicht gesendet'], $this->row($page));
         self::assertStringNotContainsString('CHF', $page->filter('main')->html());
-        self::assertSame(['Hinweis senden für Seeblick Events'], $page->filter('#renewals tbody a.btn')->extract(['aria-label']));
+        self::assertSame(['Hinweis senden für Seeblick Events'], $page->filter('#renewals tbody a[href*="?deal="]')->extract(['aria-label']));
         self::assertCount(0, $page->filter('dialog#renewal-notice'));
 
-        $page = $this->client->click($page->filter('#renewals tbody a.btn')->link());
+        $page = $this->client->click($page->filter('#renewals tbody a[href*="?deal="]')->link());
         self::assertCount(1, $page->filter('dialog#renewal-notice[data-dialog-open]'));
         $form = $page->filter('#renewal-notice-form')->form();
         self::assertSame("1'200", $form->getValues()['renewal_notice[price]']);
@@ -78,7 +78,7 @@ final class RenewalsPageTest extends WebTestCase
         $page = $this->client->followRedirect();
         self::assertSelectorTextContains('.toast', 'Der Hinweis ist gesendet.');
         self::assertSame('01.01.2027 an Nina Keller', $this->row($page)[4]);
-        self::assertSame(['Erneut senden'], $page->filter('#renewals tbody a.btn')->extract(['_text']));
+        self::assertSame(['Erneut senden'], $page->filter('#renewals tbody a[href*="?deal="]')->extract(['_text']));
 
         $form = $this->page($this->url($deal))->filter('#renewal-notice-form')->form();
         self::assertSame("1'500", $form->getValues()['renewal_notice[price]'], 'Sent again, it offers what was sent.');
@@ -126,7 +126,7 @@ final class RenewalsPageTest extends WebTestCase
 
         $page = $this->page($this->url($deal));
 
-        self::assertCount(0, $page->filter('#renewals tbody a.btn, dialog#renewal-notice'));
+        self::assertCount(0, $page->filter('#renewals tbody a[href*="?deal="], dialog#renewal-notice'));
         $link = $page->selectLink('Kontakt mit E-Mail-Adresse fehlt');
         self::assertSame('/admin/crm/locations/'.$deal->company()->id().'#kontakte', $link->attr('href'));
     }
@@ -147,7 +147,7 @@ final class RenewalsPageTest extends WebTestCase
         $this->connection->executeStatement("UPDATE crm_deals SET contract_end_on = '2028-02-20' WHERE id = ?", [$deal->id()]);
         $this->client->submit($form);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.toast', 'Dieser Vertrag steht nicht mehr in der Liste.');
+        self::assertSelectorTextContains('.toast', 'Dieser Vertrag steht nicht mehr in der Liste oder ist gekündigt.');
         self::assertSame([], $this->tasks($deal));
     }
 

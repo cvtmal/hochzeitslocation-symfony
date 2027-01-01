@@ -2227,7 +2227,7 @@ Enter the three lines of `deploy/crontab.txt` in the panel's Cronjob Manager. Al
 |---|---|---|
 | `5 0 * * *` | `bin/cron-midnight` | Empties the HTTP cache after listings expire at midnight |
 | `2-59/5 * * * *` | `bin/cron-cache-guard` | Empties it only when it is over its size or file limit |
-| `15 3 * * *` | `bin/cron-daily` | Inquiry purge, questionnaire purge and video reminders, CRM stage refresh and renewal tasks, inquiry backfill, stuck-inquiry report, statistics ingest, partner link check, state and payments of open invoices from Bexio, cache pool prune, staging, session and limiter-lock sweeps |
+| `15 3 * * *` | `bin/cron-daily` | Inquiry purge, questionnaire purge and video reminders, CRM stage refresh and renewal tasks, contracts that roll on, inquiry backfill, stuck-inquiry report, statistics ingest, partner link check, state and payments of open invoices from Bexio, cache pool prune, staging, session and limiter-lock sweeps |
 
 The two cache jobs share a lock, `var/cache-clear.lock`. The midnight clear waits up to 60 s for it,
 and the guard skips a tick when it is held.
@@ -2243,6 +2243,7 @@ prints nothing, so every mail is worth reading.
 | `cron-daily: inquiries-purge failed`, or `pool-prune` | The retention promise in the privacy text is at risk. Often Neon was unreachable. | Run `sh bin/cron-daily` in the app directory. If it fails again, read the error in the mail. |
 | `cron-daily: contributions-purge failed` | Old questionnaires, videos or unfinished uploads were not deleted, or the reminders about videos were not sent. Often Neon was unreachable. | Nothing at first: the next night does it. If it fails again, read the error in the mail. See [Questionnaire files](#questionnaire-files-102-105-107). |
 | `cron-daily: staging-sweep failed`, `sessions-sweep`, or `lock-sweep` | The sweep could not delete. `bin/cron-daily` creates its directories itself, so a missing directory is not the cause. | Read the step's own output in the mail, fix that, and run `sh bin/cron-daily` in the app directory |
+| `cron-daily: crm-roll-contracts failed`, with lines `<id>: <reason>` | The contract of that deal was not moved into its next term; the others were. | Nothing at first: the next night does it. If the same id comes back, read the reason and open `/admin/crm/deals/<id>`. See [Contracts that roll](#contracts-that-roll-129). |
 | `cron-daily: crm-backfill failed`, with lines `<id>: <class>` | One inquiry could not be ingested. The line names the class only. | Nothing at first: the next night retries it. If the same id comes back, read the class and check that row. A `crm-backfill` line with a count only (`1 inquiries ingested, 0 failed.`) and no "failed" line is a repaired inquiry, not an error. |
 | `cron-daily: stats-ingest failed` | The day files were not loaded. Often Neon was unreachable. Nothing is lost: the files stay in `var/stats/spool`. | Nothing at first: the next night or the Statistik button loads them. If it fails again, see [Statistik](#statistik). |
 | `cron-daily: billing-refresh failed` | The open invoices were not, or not all, brought up to date from Bexio. The line below it says why, for example that the token has expired. | See [Bexio](#bexio), "The mail of the night". |
@@ -3618,3 +3619,49 @@ Then, in the app directory, before deploying the revert, because the revert take
 ```
 
 Until the revert is live, «Verlängerungen» and «Rechnung erstellen» on a deal fail, because the new code reads the table.
+
+## Contracts that roll (#129)
+
+From #129 on a contract that nobody cancelled goes on by itself: the step `crm-roll-contracts` of
+`bin/cron-daily` (03:15) moves the term of a won deal on by its length on the day it ends, and as many times
+as it takes for the end to be after today. Price and package stay, no mail and no invoice goes out. A back-office
+user records a cancellation with «Kündigung erfassen» on «Verlängerungen»; such a contract never rolls. The
+action «Verlängern» of a deal is gone. No migration.
+
+**1. Before the deploy: one count (read-only).** It says what the first night will do. In the main checkout, with
+`make up` running, as in §Deal phases (#115) step 1. The query writes nothing.
+
+```sh
+read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+-- won, with an end of today or earlier
+SELECT CASE
+    WHEN EXISTS (SELECT 1 FROM crm_deals n WHERE n.renewed_from_id = d.id) THEN 'renewed by a later deal'
+    WHEN EXISTS (SELECT 1 FROM crm_renewals r WHERE r.deal_id = d.id
+                 AND r.contract_end_on = d.contract_end_on AND r.cancelled_at IS NOT NULL) THEN 'cancelled'
+    WHEN c.venue_id = d.venue_id AND v.package = d.package THEN 'rolls'
+    ELSE 'no Eintrag with the package' END AS outcome, count(*), string_agg(d.id::text, ' ') AS deals
+FROM crm_deals d JOIN crm_deal_stages s ON s.code = d.stage_code JOIN crm_companies c ON c.id = d.company_id
+LEFT JOIN venues v ON v.id = d.venue_id
+WHERE s.is_won AND d.contract_end_on <= (now() AT TIME ZONE 'Europe/Zurich')::date
+GROUP BY 1;
+SQL
+```
+
+| Outcome | Meaning |
+|---|---|
+| no row | No won deal has an end of today or earlier. The first night changes nothing |
+| `rolls` | These get a new term in the first night. If one of them should have ended, change the package on its Eintrag, or correct its term on the deal («Laufzeit ändern»), before that night |
+| `cancelled` | Left alone. Before this deploy it does not appear, because nothing wrote a cancellation yet |
+| `renewed by a later deal` | Left alone: the later deal is the contract |
+| `no Eintrag with the package` | Left alone: the Eintrag has another package than the deal sold, or the deal has no Eintrag or another one than its Location. If such a contract goes on, set the package on the CMS card «Paket», and the next night rolls it |
+
+Without the database's address there is a second way, after the deploy and before 03:15, in the app directory.
+It gives the number of `rolls` and writes nothing:
+
+```sh
+/usr/local/php85/bin/php bin/console app:crm:roll-contracts --dry-run
+```
+
+**2. Undo.** Deploy the old code; there is no schema to take back. Terms that have rolled stay, and «Laufzeit
+ändern» on the deal corrects one. Recorded cancellations and the tasks «Paket zurückstufen» stay as well.

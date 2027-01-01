@@ -349,17 +349,6 @@ deal:
                 sold: Verkauft
                 current: Auf dem Eintrag
                 won_on: Gewonnen am
-    renew:
-        action: Verlängern
-        title: Deal verlängern
-        text: Ein neuer Deal für die nächste Vertragsperiode entsteht in der Phase «Neu». Location, Eintrag, Paket, Wert und Zuständige werden übernommen.
-        confirm: Verlängern
-        cancel: Abbrechen
-        close: Schliessen
-        name: 'Verlängerung {year}'
-        flash:
-            created: Verlängerung angelegt.
-            refused: Dieser Deal lässt sich nicht verlängern. Er ist schon verlängert oder hat keinen laufenden Vertrag.
     invoice:
         title: 'Paket {package}'
         line: 'Paket {package}{period, select, both {, Laufzeit {start} bis {end}} start {, Laufzeit ab {start}} end {, Laufzeit bis {end}} other {}}'
@@ -573,6 +562,7 @@ task:
     invoice_title: Rechnung stellen
     offer_confirmed_title: Angebot bestätigt
     renewal_invoice_title: 'Rechnung für Verlängerung: {price} zzgl. MwSt.'
+    downgrade_title: Paket zurückstufen
     package_request_title: 'Paketanfrage beantworten: {location}'
     object:
         company: Location
@@ -700,6 +690,10 @@ renewal:
         notice: '{date} an {name}'
         notice_none: Noch nicht gesendet
         no_recipient: Kontakt mit E-Mail-Adresse fehlt
+        cancel: Kündigung erfassen
+        cancel_for: 'Kündigung erfassen für {location}'
+        cancelled: 'Gekündigt am {date}'
+        cancel_text: '{location} hat auf den {date} gekündigt. Der Vertrag verlängert sich dann nicht, und die Aufgabe «Paket zurückstufen» wird auf diesen Tag erfasst. Das lässt sich nicht rückgängig machen.'
         column:
             location: Location
             package: Paket
@@ -711,7 +705,9 @@ renewal:
     flash:
         sent: Der Hinweis ist gesendet.
         stale: Die Laufzeit wurde inzwischen geändert. Der Hinweis wurde nicht gesendet, die Liste zeigt jetzt den neuen Stand.
-        gone: Dieser Vertrag steht nicht mehr in der Liste. Der Hinweis wurde nicht gesendet.
+        gone: Dieser Vertrag steht nicht mehr in der Liste oder ist gekündigt. Der Hinweis wurde nicht gesendet.
+        cancelled: Die Kündigung ist erfasst. «Paket zurückstufen» steht bei den Aufgaben.
+        cancel_refused: Dieser Vertrag steht nicht mehr in der Liste, oder seine Laufzeit wurde geändert. Die Kündigung wurde nicht erfasst.
         contact_gone: Der Empfänger ist nicht mehr verfügbar. Der Hinweis wurde nicht gesendet.
         no_admin: Es gibt keinen aktiven Admin, der die Rechnung stellen kann. Der Hinweis wurde nicht gesendet.
 finance:

@@ -57,6 +57,7 @@ final class RenewalListQueryTest extends KernelTestCase
             new \DateTimeImmutable('2027-01-01 10:00:00 UTC'),
             'Nina Keller',
             true,
+            null,
         )], $this->renewals()->all());
     }
 
@@ -74,6 +75,20 @@ final class RenewalListQueryTest extends KernelTestCase
         self::assertNull($rows[0]->noticeSentAt);
         self::assertNull($rows[0]->noticeRecipientName);
         self::assertFalse($rows[0]->hasRecipient);
+    }
+
+    public function test_a_cancelled_term_stays_listed_with_its_day_and_an_earlier_one_does_not_count(): void
+    {
+        self::mockTime('2027-01-01 10:00:00 UTC');
+        $cancelled = $this->ending('2027-02-15');
+        RenewalFactory::new()->cancelled()->create(['deal' => $cancelled, 'contractEndOn' => $cancelled->contractEndOn()]);
+        $running = $this->ending('2027-02-16');
+        RenewalFactory::new()->cancelled()->create(['deal' => $running, 'contractEndOn' => new \DateTimeImmutable('2026-02-16')]);
+
+        $rows = $this->renewals()->all();
+
+        self::assertSame([$cancelled->id(), $running->id()], array_column($rows, 'dealId'));
+        self::assertEquals([new \DateTimeImmutable('2027-01-01 10:00:00 UTC'), null], array_column($rows, 'cancelledAt'));
     }
 
     /**

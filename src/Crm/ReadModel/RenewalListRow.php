@@ -8,7 +8,8 @@ use App\Venues\ValueObject\Package;
 
 /**
  * One contract of the page «Verlängerungen» (#127, S41). `noticeSentAt` and its recipient are those of the running term,
- * null while none went. `hasRecipient`: the Location has a contact with an address. It names no price.
+ * null while none went; `cancelledAt` is the day its cancellation was recorded. `hasRecipient`: the Location has a
+ * contact with an address. It names no price.
  */
 final readonly class RenewalListRow
 {
@@ -23,6 +24,7 @@ final readonly class RenewalListRow
         public ?\DateTimeImmutable $noticeSentAt,
         public ?string $noticeRecipientName,
         public bool $hasRecipient,
+        public ?\DateTimeImmutable $cancelledAt,
     ) {
     }
 }

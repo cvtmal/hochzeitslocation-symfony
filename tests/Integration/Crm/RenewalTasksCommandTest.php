@@ -7,6 +7,7 @@ namespace App\Tests\Integration\Crm;
 use App\Crm\Entity\Deal;
 use App\Factory\AdminUserFactory;
 use App\Factory\DealFactory;
+use App\Factory\RenewalFactory;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -48,6 +49,18 @@ final class RenewalTasksCommandTest extends KernelTestCase
 
         self::assertSame('0 renewal tasks created, 0 skipped, 0 failed.', trim($this->renewalTasks()[1]));
         self::assertSame(2, (int) $this->connection->fetchOne('SELECT count(*) FROM crm_tasks WHERE is_renewal'));
+    }
+
+    public function test_only_a_cancelled_running_term_is_left_out(): void
+    {
+        $cancelled = $this->ending('2026-12-31');
+        RenewalFactory::new()->cancelled()->create(['deal' => $cancelled, 'contractEndOn' => $cancelled->contractEndOn()]);
+        $earlier = $this->ending('2026-12-31');
+        RenewalFactory::new()->cancelled()->create(['deal' => $earlier, 'contractEndOn' => new \DateTimeImmutable('2025-12-31')]);
+
+        self::assertSame('1 renewal tasks created, 0 skipped, 0 failed.', trim($this->renewalTasks()[1]));
+
+        self::assertSame([$earlier->id()], $this->connection->fetchFirstColumn('SELECT deal_id FROM crm_tasks'));
     }
 
     public function test_a_done_task_stays_done(): void

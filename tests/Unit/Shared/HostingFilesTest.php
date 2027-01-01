@@ -129,7 +129,7 @@ final class HostingFilesTest extends TestCase
     {
         $cron = self::file('bin/cron-daily');
 
-        foreach (['app:inquiries:purge', 'app:contributions:purge', 'app:crm:refresh-stages', 'app:crm:renewal-tasks', 'app:inquiries:report-stuck', 'app:stats:ingest', 'app:portal:check-partner-links', 'app:billing:refresh-invoices', 'cache:pool:prune'] as $command) {
+        foreach (['app:inquiries:purge', 'app:contributions:purge', 'app:crm:refresh-stages', 'app:crm:renewal-tasks', 'app:crm:roll-contracts', 'app:inquiries:report-stuck', 'app:stats:ingest', 'app:portal:check-partner-links', 'app:billing:refresh-invoices', 'cache:pool:prune'] as $command) {
             self::assertStringContainsString($command, $cron);
         }
     }

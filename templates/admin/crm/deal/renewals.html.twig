@@ -1,6 +1,7 @@
 {#
-    «Verlängerungen» (S41). renewals (list<RenewalListRow>) and notice_form (the form of the row whose dialog is open, or
-    null). No price in the list: a Mitarbeiter sees this page.
+    «Verlängerungen» (S41). renewals (list<RenewalListRow>), notice_form (the form of the row whose dialog «Hinweis
+    senden» is open, or null) and cancelling (the row whose dialog «Kündigung erfassen» is open, or null). A cancelled row
+    has no action. No price in the list: a Mitarbeiter sees this page.
 #}
 {% extends 'admin/base.html.twig' %}
 
@@ -46,7 +47,7 @@
                         </td>
                         <td>{{ renewal.package ? renewal.package|trans }}</td>
                         <td>{{ renewal.contractEndOn|swiss_date }}</td>
-                        <td>{{ renewal.cancelUntil|swiss_date }}</td>
+                        <td>{{ renewal.cancelledAt ? 'renewal.list.cancelled'|trans({date: renewal.cancelledAt|swiss_date}, 'crm') : renewal.cancelUntil|swiss_date }}</td>
                         <td>
                             {%- if renewal.noticeSentAt -%}
                                 {{ 'renewal.list.notice'|trans({date: renewal.noticeSentAt|swiss_date, name: renewal.noticeRecipientName}, 'crm') }}
@@ -56,15 +57,25 @@
                         </td>
                     {% endblock %}
                     {% block actions %}
-                        {% if renewal.hasRecipient %}
-                            {{ include('admin/components/_button.html.twig', {
-                                label: (renewal.noticeSentAt ? 'renewal.list.send_again' : 'renewal.list.send')|trans({}, 'crm'),
-                                size: 'sm',
-                                href: path('admin_crm_deals_renewals', {deal: renewal.dealId}),
-                                attributes: {'aria-label': (renewal.noticeSentAt ? 'renewal.list.send_again_for' : 'renewal.list.send_for')|trans({location: renewal.companyName}, 'crm')},
-                            }, with_context = false) }}
-                        {% else %}
-                            <a href="{{ path('admin_crm_companies_show', {id: renewal.companyId, _fragment: 'kontakte'}) }}">{{ 'renewal.list.no_recipient'|trans({}, 'crm') }}</a>
+                        {% if not renewal.cancelledAt %}
+                            <div class="crm-list__actions">
+                                {% if renewal.hasRecipient %}
+                                    {{ include('admin/components/_button.html.twig', {
+                                        label: (renewal.noticeSentAt ? 'renewal.list.send_again' : 'renewal.list.send')|trans({}, 'crm'),
+                                        size: 'sm',
+                                        href: path('admin_crm_deals_renewals', {deal: renewal.dealId}),
+                                        attributes: {'aria-label': (renewal.noticeSentAt ? 'renewal.list.send_again_for' : 'renewal.list.send_for')|trans({location: renewal.companyName}, 'crm')},
+                                    }, with_context = false) }}
+                                {% else %}
+                                    <a href="{{ path('admin_crm_companies_show', {id: renewal.companyId, _fragment: 'kontakte'}) }}">{{ 'renewal.list.no_recipient'|trans({}, 'crm') }}</a>
+                                {% endif %}
+                                {{ include('admin/components/_button.html.twig', {
+                                    label: 'renewal.list.cancel'|trans({}, 'crm'),
+                                    size: 'sm',
+                                    href: path('admin_crm_deals_renewals', {kuendigung: renewal.dealId}),
+                                    attributes: {'aria-label': 'renewal.list.cancel_for'|trans({location: renewal.companyName}, 'crm')},
+                                }, with_context = false) }}
+                            </div>
                         {% endif %}
                     {% endblock %}
                 {% endembed %}
@@ -76,5 +87,8 @@
     {% endembed %}
     {% if notice_form %}
         {{ include('admin/crm/deal/_renewal_notice_dialog.html.twig', {form: notice_form}, with_context = false) }}
+    {% endif %}
+    {% if cancelling %}
+        {{ include('admin/crm/deal/_cancellation_dialog.html.twig', {renewal: cancelling}, with_context = false) }}
     {% endif %}
 {% endblock %}

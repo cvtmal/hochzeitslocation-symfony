@@ -7,8 +7,8 @@ namespace App\Crm\Exception;
 use App\Shared\Exception\DomainException;
 
 /**
- * Only a won deal with a contract end can be renewed, and only once (D21); `uk_crm_deals_renewed_from_id` is the
- * backstop. Its renewal notice goes only while the end is inside `RenewalWindow` (S41).
+ * The notice and the cancellation (S41) are for a won deal whose end is inside `RenewalWindow` and that no later deal
+ * replaced; a cancelled term gets no notice.
  */
 final class DealNotRenewable extends DomainException
 {
@@ -30,5 +30,10 @@ final class DealNotRenewable extends DomainException
     public static function alreadyRenewed(string $dealId): self
     {
         return new self(\sprintf('Deal "%s" was renewed already.', $dealId));
+    }
+
+    public static function cancelled(string $dealId): self
+    {
+        return new self(\sprintf('Deal "%s" is cancelled for the end of its term.', $dealId));
     }
 }

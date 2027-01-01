@@ -7,14 +7,10 @@ namespace App\Crm\ValueObject;
 use App\Crm\Exception\InvalidContractLength;
 
 /**
- * The three ways to a contract's days.
+ * The two ways to a contract's days.
  *
  * `ofMonths()` is the activation's (S39): the end is the start's day again, months later, and a day that the last month
  * does not have becomes its last one. 2027-01-01 and 13 months end on 2028-02-01.
- *
- * `after()` is the next period of a renewal (N12), where the end is the last day of the contract. It starts the day after the old end and runs as long as the old one, as
- * a calendar length, so whole years and months survive a leap year: `2026-03-01…2027-02-28` becomes
- * `2027-03-01…2028-02-29`. Without a start the old period counts as one year.
  *
  * `next()` is the term a contract rolls into (S41): it starts on the day the old one ends and runs as many months, of
  * any number. Activated terms and older ones, whose end is the last day before the same date, give the same length.
@@ -38,14 +34,6 @@ final readonly class ContractPeriod
         }
 
         return new self($start, self::plusMonths($start, $months));
-    }
-
-    public static function after(?\DateTimeImmutable $start, \DateTimeImmutable $end): self
-    {
-        $next = $end->modify('+1 day');
-        $length = null === $start ? new \DateInterval('P1Y') : $start->diff($next);
-
-        return new self($next, $next->add($length)->modify('-1 day'));
     }
 
     public static function next(?\DateTimeImmutable $start, \DateTimeImmutable $end): self

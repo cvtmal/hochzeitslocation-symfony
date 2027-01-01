@@ -9,8 +9,10 @@ use App\Crm\Entity\Deal;
 use App\Crm\Exception\ContractEndsBeforeStart;
 use App\Crm\Exception\StaleProperty;
 use App\Crm\ValueObject\CompanyStage;
+use App\Crm\ValueObject\TaskKind;
 use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
+use App\Factory\RenewalFactory;
 use App\Factory\TaskFactory;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -19,7 +21,8 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * «Laufzeit ändern» (S39): both dates at once, each can be emptied, stale when one of the two moved. How the renewal
- * task and the company's stage follow is in CreateRenewalTaskTest and CompanyStageSyncTest.
+ * task and the company's stage follow is in CreateRenewalTaskTest and CompanyStageSyncTest. A cancelled term stays
+ * cancelled (#129).
  */
 final class ChangeContractTermTest extends KernelTestCase
 {
@@ -117,6 +120,55 @@ final class ChangeContractTermTest extends KernelTestCase
         self::assertSame('offer', $this->connection->fetchOne('SELECT stage_code FROM crm_deals WHERE id = ?', [$deal->id()]));
         self::assertSame('customer', $this->connection->fetchOne('SELECT stage FROM crm_companies WHERE id = ?', [$company->id()]));
         self::assertSame(1, $this->rows("SELECT count(*) FROM crm_tasks WHERE id = ? AND due_on = '2027-12-01' AND done_at IS NULL", $task->id()));
+    }
+
+    public function test_a_corrected_end_keeps_the_cancellation_and_moves_the_downgrade(): void
+    {
+        $deal = self::deal('won', self::TERM);
+        $record = RenewalFactory::new()->cancelled(new \DateTimeImmutable('2027-11-20 09:00:00 UTC'))->create(['deal' => $deal, 'contractEndOn' => $deal->contractEndOn()]);
+        $task = TaskFactory::createOne(['deal' => $deal, 'kind' => TaskKind::Downgrade, 'dueOn' => $deal->contractEndOn()]);
+
+        $this->dispatch(self::change($deal, ['2027-01-01', '2028-01-31'], self::TERM));
+
+        $by = $record->cancelledBy()?->id();
+        self::assertSame([['2027-12-31', '2027-11-20 09:00', $by, false], ['2028-01-31', '2027-11-20 09:00', $by, false]], $this->records($deal));
+        self::assertSame(1, $this->rows("SELECT count(*) FROM crm_tasks WHERE id = ? AND due_on = '2028-01-31' AND done_at IS NULL", $task->id()));
+    }
+
+    public function test_the_notice_of_the_corrected_end_stays(): void
+    {
+        $deal = self::deal('won', self::TERM);
+        $record = RenewalFactory::new()->cancelled(new \DateTimeImmutable('2027-11-20 09:00:00 UTC'))->create(['deal' => $deal, 'contractEndOn' => $deal->contractEndOn()]);
+        RenewalFactory::new()->noticed()->create(['deal' => $deal, 'contractEndOn' => new \DateTimeImmutable('2028-01-31')]);
+
+        $this->dispatch(self::change($deal, ['2027-01-01', '2028-01-31'], self::TERM));
+
+        self::assertSame(['2028-01-31', '2027-11-20 09:00', $record->cancelledBy()?->id(), true], $this->records($deal)[1]);
+    }
+
+    public function test_an_emptied_end_and_a_term_nobody_cancelled_carry_nothing(): void
+    {
+        $emptied = self::deal('won', self::TERM);
+        RenewalFactory::new()->cancelled()->create(['deal' => $emptied, 'contractEndOn' => $emptied->contractEndOn()]);
+        $running = self::deal('won', self::TERM);
+        RenewalFactory::new()->noticed()->create(['deal' => $running, 'contractEndOn' => $running->contractEndOn()]);
+
+        $this->dispatch(self::change($emptied, ['2027-01-01', null], self::TERM));
+        $this->dispatch(self::change($running, ['2027-01-01', '2028-01-31'], self::TERM));
+
+        self::assertSame(['2027-12-31'], array_column($this->records($emptied), 0));
+        self::assertSame([['2027-12-31', null, null, true]], $this->records($running));
+    }
+
+    /**
+     * @return list<list<mixed>> end, cancelled at, by whom, whether a notice went
+     */
+    private function records(Deal $deal): array
+    {
+        return $this->connection->fetchAllNumeric(
+            "SELECT contract_end_on, to_char(cancelled_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI'), cancelled_by_id, notice_sent_at IS NOT NULL FROM crm_renewals WHERE deal_id = ? ORDER BY contract_end_on",
+            [$deal->id()],
+        );
     }
 
     /**

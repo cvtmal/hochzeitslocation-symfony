@@ -12,7 +12,7 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * "Verlängerungen" (CRM-8, `Main.dc.html`): the contracts ending soonest. A row links to its deal, which the design
- * leaves out, because "Verlängern" is there.
+ * leaves out.
  */
 final readonly class RenewalsWidget implements DashboardWidget
 {
