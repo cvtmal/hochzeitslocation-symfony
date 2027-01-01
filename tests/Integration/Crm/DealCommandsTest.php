@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Crm;
 
-use App\Crm\Command\ChangeDealLostReason;
 use App\Crm\Command\ChangeDealProperty;
 use App\Crm\Command\CreateDeal;
 use App\Crm\Command\DeleteCompany;
@@ -292,30 +291,6 @@ final class DealCommandsTest extends KernelTestCase
         self::assertIsArray($row);
         self::assertSame(['lost', 'budget'], [$row['stage_code'], $row['lost_reason']]);
         self::assertNotNull($row['closed_at']);
-    }
-
-    public function test_a_lost_deal_can_change_its_reason_without_a_stage_entry(): void
-    {
-        $deal = DealFactory::new()->inStage('lost', reason: LostReason::Other)->create();
-
-        $this->dispatch(new ChangeDealLostReason($deal->id(), LostReason::NoNeed));
-
-        self::assertSame(['lost', 'no_need'], array_values((array) $this->connection->fetchAssociative('SELECT stage_code, lost_reason FROM crm_deals WHERE id = ?', [$deal->id()])));
-        self::assertSame(0, $this->rows('SELECT count(*) FROM crm_activities'));
-    }
-
-    public function test_a_lost_deal_cannot_drop_its_reason(): void
-    {
-        $deal = DealFactory::new()->inStage('lost', reason: LostReason::Other)->create();
-
-        $this->failure(new ChangeDealLostReason($deal->id(), null), LostReasonRequired::class);
-    }
-
-    public function test_a_deal_that_left_lost_refuses_a_reason_as_stale(): void
-    {
-        $deal = DealFactory::new()->inStage('offer')->create();
-
-        self::assertSame('lost_reason', $this->failure(new ChangeDealLostReason($deal->id(), LostReason::Budget), StaleProperty::class)->field);
     }
 
     public function test_reopening_clears_the_close_and_the_reason(): void

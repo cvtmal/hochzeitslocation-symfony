@@ -1,7 +1,5 @@
 {% extends 'admin/crm/_record_layout.html.twig' %}
 
-{% form_theme stage_form 'admin/form/theme.html.twig' %}
-
 {% set record_type = 'deal' %}
 {% set record_id = deal.id %}
 {% set record_title = deal.name %}
@@ -16,12 +14,9 @@
     {{ include('admin/components/_pill.html.twig', {label: ('deal.stage.' ~ deal.stage)|trans({}, 'crm'), tone: crm_deal_tone(deal.stage)}, with_context = false) }}
 {% endblock %}
 
+{% block record_bar %}{{ include('admin/crm/deal/_phase_bar.html.twig', {deal: deal, phases: phases, stage_form: stage_form}, with_context = false) }}{% endblock %}
+
 {% block record_properties %}
-    {{ form_start(stage_form, {attr: {class: 'form deal-stage-form', novalidate: 'novalidate'}}) }}
-        {{ form_row(stage_form.stage) }}
-        {{ form_row(stage_form.lostReason) }}
-        {{ include('admin/components/_button.html.twig', {label: 'deal.record.stage_submit'|trans({}, 'crm'), variant: 'secondary', size: 'sm', type: 'submit'}, with_context = false) }}
-    {{ form_end(stage_form) }}
     {{ include('admin/crm/_properties.html.twig', {
         fields: crm_deal_fields(deal, owners),
         url: path('admin_api_crm_deal_property', {id: deal.id}),
@@ -47,6 +42,10 @@
 {% endblock %}
 
 {% block record_dialogs %}
+    {% set lost = phases|filter(phase => phase.isLost)|first %}
+    {% if lost.code != deal.stage %}
+        {{ include('admin/crm/deal/_lost_dialog.html.twig', {stage_form: stage_form, lost: lost.code}, with_context = false) }}
+    {% endif %}
     {% if package_offer %}
         {% embed 'admin/components/_modal.html.twig' with {
             id: 'deal-package',
@@ -136,6 +135,8 @@
                             <span class="crm-side__text">
                                 <span class="crm-side__name">{{ contact.fullName }}</span>
                                 {% if contact.position %}<span class="crm-side__detail">{{ contact.position }}</span>{% endif %}
+                                {% if contact.email %}<a class="crm-side__detail crm-side__reach" href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% endif %}
+                                {% if contact.phone %}<a class="crm-side__detail crm-side__reach" href="tel:{{ contact.phone|replace({' ': ''}) }}">{{ contact.phone }}</a>{% endif %}
                             </span>
                         </li>
                     {% endfor %}

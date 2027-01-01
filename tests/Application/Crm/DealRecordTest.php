@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Application\Crm;
 
 use App\Admin\ValueObject\AdminRole;
-use App\Crm\Command\ChangeDealLostReason;
 use App\Crm\Command\MoveDealStage;
+use App\Crm\Entity\Contact;
 use App\Crm\Entity\Deal;
 use App\Crm\ValueObject\LostReason;
 use App\Factory\CompanyFactory;
@@ -53,8 +53,11 @@ final class DealRecordTest extends WebTestCase
         ['user' => $owner] = $this->logInAs(AdminRole::Editor);
         $venue = VenueFactory::new()->withoutLocation(null)->package(Package::Standard)->award(Award::Empfehlung)->create(['name' => 'Schloss Seeblick']);
         $company = CompanyFactory::new()->withVenue($venue)->create(['name' => 'Seeblick Events']);
-        ContactFactory::createOne(['firstName' => 'Laura', 'lastName' => 'Meier', 'company' => $company]);
-        ContactFactory::createOne(['firstName' => 'Marc', 'lastName' => 'Widmer', 'company' => $company]);
+        ContactFactory::new()->afterInstantiate(static function (Contact $contact): void {
+            $contact->changePhone('079 555 12 12');
+            $contact->changePosition('Inhaberin');
+        })->create(['firstName' => 'Laura', 'lastName' => 'Meier', 'email' => 'laura@seeblick.example', 'company' => $company]);
+        ContactFactory::createOne(['firstName' => 'Marc', 'lastName' => 'Widmer', 'email' => null, 'company' => $company]);
         ContactFactory::createOne(['firstName' => 'Pia', 'lastName' => 'Anderswo']);
         $deal = DealFactory::new()->inStage('offer')->create([
             'name' => 'Premium 2027',
@@ -73,9 +76,14 @@ final class DealRecordTest extends WebTestCase
         self::assertSame('Angebot', $crawler->filter('.crm-record__identity .pill')->text());
         self::assertSame('/admin/crm/locations/'.$company->id(), $crawler->filter('.crm-record__identity a')->attr('href'));
         self::assertSame('Seeblick Events', $crawler->filter('section[aria-labelledby="deal-company-title"] a')->text());
-        // The Location's contacts, read-only (#55): no link, no button.
+        // The Location's contacts, read-only (#55): what one has is a link to write or to call, and no button.
         self::assertSame(['Laura Meier', 'Marc Widmer'], $crawler->filter('#kontakte .crm-side__name')->each(static fn (Crawler $name): string => $name->text()));
-        self::assertCount(0, $crawler->filter('#kontakte a, #kontakte button, #kontakte form'));
+        self::assertSame(
+            [['laura@seeblick.example', 'mailto:laura@seeblick.example'], ['079 555 12 12', 'tel:0795551212']],
+            $crawler->filter('#kontakte a')->each(static fn (Crawler $link): array => [$link->text(), $link->attr('href')]),
+        );
+        self::assertSame(['Inhaberin'], $crawler->filter('#kontakte span.crm-side__detail')->each(static fn (Crawler $position): string => $position->text()));
+        self::assertCount(0, $crawler->filter('#kontakte button, #kontakte form'));
         self::assertSame('Schloss Seeblick', $crawler->filter('#location .crm-side__link')->text());
         self::assertSame('/admin/locations/'.$venue->number(), $crawler->filter('#location .crm-side__link')->attr('href'));
         // The Eintrag's package and award (#65), not the package the deal sells.
@@ -166,7 +174,7 @@ final class DealRecordTest extends WebTestCase
         $this->logInAs(AdminRole::Editor);
         $deal = DealFactory::createOne();
 
-        $this->submitStage($deal, 'offer');
+        $this->clickPhase($deal, 'offer');
 
         self::assertResponseRedirects('/admin/crm/deals/'.$deal->id(), 303);
         self::assertSame('offer', $this->connection()->fetchOne('SELECT stage_code FROM crm_deals WHERE id = ?', [$deal->id()]));
@@ -177,16 +185,68 @@ final class DealRecordTest extends WebTestCase
         self::assertStringStartsWith('Andrea Keller hat den Deal «'.$deal->name().'» auf Angebot verschoben · ', $crawler->filter('.timeline-item--system')->text());
     }
 
-    public function test_the_form_shows_the_current_stage_and_its_lost_reason(): void
+    public function test_every_open_phase_is_one_click_on_the_deal_page(): void
     {
         $this->logInAs(AdminRole::Editor);
-        $deal = DealFactory::new()->inStage('lost', reason: LostReason::Budget)->create();
+        $open = $this->connection()->fetchFirstColumn('SELECT code FROM crm_deal_stages WHERE NOT is_won AND NOT is_lost ORDER BY position');
+        $deal = DealFactory::new()->inStage($open[0])->create();
+
+        $crawler = $this->client->request('GET', $this->url($deal));
+        self::assertSame($open, $crawler->filter('.deal-phases__steps button')->each(static fn (Crawler $step): ?string => $step->attr('value')));
+
+        foreach ([...\array_slice($open, 1), $open[0]] as $code) {
+            $this->clickPhase($deal, $code);
+            self::assertSame($code, $this->stageOf($deal));
+        }
+        self::assertSame(\count($open), $this->auditRows(MoveDealStage::class));
+    }
+
+    public function test_the_bar_marks_the_present_phase(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+
+        $crawler = $this->client->request('GET', $this->url(DealFactory::new()->inStage('offer')->create()));
+
+        self::assertSame(['offer'], $crawler->filter('[aria-current="step"]')->each(static fn (Crawler $step): ?string => $step->attr('value')));
+        self::assertCount(0, $crawler->filter('.deal-phases select, #deal_stage_stage'));
+        self::assertStringNotContainsString('Verlustgrund', $crawler->filter('body')->text());
+        self::assertNotNull($crawler->filter('#deal_stage_lostReason')->attr('required'));
+        self::assertCount(0, $crawler->filter('#deal_stage_lostReason option[selected]:not([value=""])'));
+    }
+
+    public function test_a_click_on_gewonnen_wins_the_deal(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $deal = DealFactory::createOne();
+
+        $this->clickPhase($deal, 'won');
+
+        self::assertSame('won', $this->stageOf($deal));
+    }
+
+    #[TestWith(['won', 'Gewonnen am 01.10.2026', 'Verloren'])]
+    #[TestWith(['lost', 'Verloren am 01.10.2026', 'Gewonnen'])]
+    public function test_a_closed_deal_says_so_and_a_step_reopens_it(string $code, string $sentence, string $other): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $deal = DealFactory::new()->inStage($code, new \DateTimeImmutable('2026-10-01 12:00:00'), 'lost' === $code ? LostReason::Competitor : null)->create();
 
         $crawler = $this->client->request('GET', $this->url($deal));
 
-        self::assertSame('lost', $crawler->filter('#deal_stage_stage option[selected]')->attr('value'));
-        self::assertSame('budget', $crawler->filter('#deal_stage_lostReason option[selected]')->attr('value'));
-        self::assertSame('lost', $crawler->filter('#deal_stage_expected')->attr('value'));
+        self::assertSame($sentence, $crawler->filter('.deal-phases__state')->text());
+        self::assertCount(0, $crawler->filter('[aria-current="step"]'));
+        self::assertSame([$other], $crawler->filter('.deal-phases__close button')->each(static fn (Crawler $button): string => $button->text()));
+        self::assertCount('won' === $code ? 1 : 0, $crawler->filter('dialog#deal-lost'));
+        if ('lost' === $code) {
+            self::assertStringNotContainsString('Mitbewerber', $crawler->filter('main')->text());
+        }
+
+        $this->clickPhase($deal, 'contacted');
+
+        self::assertSame(
+            ['stage_code' => 'contacted', 'closed_at' => null, 'lost_reason' => null],
+            $this->connection()->fetchAssociative('SELECT stage_code, closed_at, lost_reason FROM crm_deals WHERE id = ?', [$deal->id()]),
+        );
     }
 
     public function test_lost_needs_a_reason(): void
@@ -194,7 +254,7 @@ final class DealRecordTest extends WebTestCase
         $this->logInAs(AdminRole::Editor);
         $deal = DealFactory::createOne();
 
-        $this->submitStage($deal, 'lost');
+        $this->lose($deal);
 
         self::assertResponseRedirects('/admin/crm/deals/'.$deal->id(), 303);
         self::assertSame('new', $this->connection()->fetchOne('SELECT stage_code FROM crm_deals WHERE id = ?', [$deal->id()]));
@@ -207,7 +267,7 @@ final class DealRecordTest extends WebTestCase
         $this->logInAs(AdminRole::Editor);
         $deal = DealFactory::createOne();
 
-        $this->submitStage($deal, 'lost', 'competitor');
+        $this->lose($deal, 'competitor');
 
         self::assertSame(['stage_code' => 'lost', 'lost_reason' => 'competitor'], $this->connection()->fetchAssociative('SELECT stage_code, lost_reason FROM crm_deals WHERE id = ?', [$deal->id()]));
     }
@@ -218,7 +278,7 @@ final class DealRecordTest extends WebTestCase
         $deal = DealFactory::createOne();
 
         $crawler = $this->client->request('GET', $this->url($deal));
-        $form = $crawler->filter('form.deal-stage-form')->form(['deal_stage[stage]' => 'offer']);
+        $form = $crawler->filter('.deal-phases button[value="offer"]')->form();
         $this->connection()->executeStatement("UPDATE crm_deals SET stage_code = 'contacted' WHERE id = ?", [$deal->id()]);
         $this->client->submit($form);
 
@@ -233,59 +293,9 @@ final class DealRecordTest extends WebTestCase
         $this->logInAs(AdminRole::Editor);
         $deal = DealFactory::createOne();
 
-        $this->submitStage($deal, 'new');
+        $this->clickPhase($deal, 'new');
 
         self::assertSame(0, $this->auditRows(MoveDealStage::class));
-    }
-
-    public function test_changing_only_the_lost_reason_saves_it_and_stays_lost(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-        $deal = DealFactory::new()->inStage('lost', new \DateTimeImmutable('2026-10-01 12:00:00'), LostReason::Other)->create();
-
-        $this->submitStage($deal, 'lost', 'no_need');
-
-        self::assertResponseRedirects('/admin/crm/deals/'.$deal->id(), 303);
-        $row = $this->connection()->fetchAssociative("SELECT stage_code, lost_reason, to_char(closed_at, 'YYYY-MM-DD') AS closed_on FROM crm_deals WHERE id = ?", [$deal->id()]);
-        self::assertSame(['stage_code' => 'lost', 'lost_reason' => 'no_need', 'closed_on' => '2026-10-01'], $row);
-        self::assertSame(1, $this->auditRows(ChangeDealLostReason::class));
-        self::assertSame(0, $this->auditRows(MoveDealStage::class));
-        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT count(*) FROM crm_activity_deals WHERE deal_id = ?', [$deal->id()]));
-        $this->client->followRedirect();
-        self::assertSelectorTextContains('.toast', 'Verlustgrund gespeichert.');
-    }
-
-    public function test_the_same_lost_reason_sends_no_command(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-        $deal = DealFactory::new()->inStage('lost', reason: LostReason::Budget)->create();
-
-        $this->submitStage($deal, 'lost', 'budget');
-
-        self::assertSame(0, $this->auditRows(ChangeDealLostReason::class));
-    }
-
-    public function test_a_lost_deal_keeps_its_reason_when_the_form_empties_it(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-        $deal = DealFactory::new()->inStage('lost', reason: LostReason::Budget)->create();
-
-        $this->submitStage($deal, 'lost');
-
-        self::assertSame('budget', $this->connection()->fetchOne('SELECT lost_reason FROM crm_deals WHERE id = ?', [$deal->id()]));
-        $this->client->followRedirect();
-        self::assertSelectorTextContains('.toast', 'Für «Verloren» bitte einen Grund wählen.');
-    }
-
-    public function test_an_open_deal_ignores_a_reason_on_the_same_stage(): void
-    {
-        $this->logInAs(AdminRole::Editor);
-        $deal = DealFactory::createOne();
-
-        $this->submitStage($deal, 'new', 'budget');
-
-        self::assertNull($this->connection()->fetchOne('SELECT lost_reason FROM crm_deals WHERE id = ?', [$deal->id()]));
-        self::assertSame(0, $this->auditRows(ChangeDealLostReason::class));
     }
 
     public function test_a_form_from_before_the_deal_was_lost_leaves_the_reason_alone(): void
@@ -294,12 +304,12 @@ final class DealRecordTest extends WebTestCase
         $deal = DealFactory::createOne();
 
         $crawler = $this->client->request('GET', $this->url($deal));
-        $form = $crawler->filter('form.deal-stage-form')->form(['deal_stage[stage]' => 'lost', 'deal_stage[lostReason]' => 'competitor']);
+        $form = $crawler->filter('form#deal-lost-form')->form(['deal_stage[lostReason]' => 'competitor']);
         $this->connection()->executeStatement("UPDATE crm_deals SET stage_code = 'lost', lost_reason = 'budget' WHERE id = ?", [$deal->id()]);
         $this->client->submit($form);
 
         self::assertSame('budget', $this->connection()->fetchOne('SELECT lost_reason FROM crm_deals WHERE id = ?', [$deal->id()]));
-        self::assertSame(0, $this->auditRows(ChangeDealLostReason::class));
+        self::assertSame(0, $this->auditRows(MoveDealStage::class));
     }
 
     public function test_a_stage_the_rows_do_not_have_moves_nothing(): void
@@ -308,7 +318,7 @@ final class DealRecordTest extends WebTestCase
         $deal = DealFactory::createOne();
 
         $crawler = $this->client->request('GET', $this->url($deal));
-        $form = $crawler->filter('form.deal-stage-form')->form();
+        $form = $crawler->filter('.deal-phases__steps button')->first()->form();
         $form->disableValidation()->setValues(['deal_stage[stage]' => 'archived']);
         $this->client->submit($form);
 
@@ -336,10 +346,21 @@ final class DealRecordTest extends WebTestCase
         return '/admin/crm/deals/'.$deal->id();
     }
 
-    private function submitStage(Deal $deal, string $stage, ?string $reason = null): void
+    private function clickPhase(Deal $deal, string $code): void
     {
         $crawler = $this->client->request('GET', $this->url($deal));
-        $this->client->submit($crawler->filter('form.deal-stage-form')->form(['deal_stage[stage]' => $stage, 'deal_stage[lostReason]' => $reason ?? '']));
+        $this->client->submit($crawler->filter('.deal-phases button[value="'.$code.'"]')->form());
+    }
+
+    private function lose(Deal $deal, string $reason = ''): void
+    {
+        $crawler = $this->client->request('GET', $this->url($deal));
+        $this->client->submit($crawler->filter('form#deal-lost-form')->form(['deal_stage[lostReason]' => $reason]));
+    }
+
+    private function stageOf(Deal $deal): string
+    {
+        return (string) $this->connection()->fetchOne('SELECT stage_code FROM crm_deals WHERE id = ?', [$deal->id()]);
     }
 
     private function auditRows(string $command): int

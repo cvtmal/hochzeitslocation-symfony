@@ -332,13 +332,18 @@ deal:
     record:
         invoice: Rechnung erstellen
         stage: Phase
-        stage_submit: Phase speichern
-        lost_reason: Verlustgrund
-        lost_reason_help: Nur für «Verloren» nötig.
+        won_on: Gewonnen am {date}
+        lost_on: Verloren am {date}
         closed_on: Abgeschlossen
+        lost:
+            title: Deal verloren?
+            text: Schade. Woran lag es? Der Grund hilft uns beim nächsten Mal.
+            reason: Grund
+            confirm: Als verloren speichern
+            cancel: Abbrechen
+            close: Schliessen
         stage_flash:
             moved: Phase gespeichert.
-            reason: Verlustgrund gespeichert.
             stale: Dieser Deal wurde inzwischen verschoben. Die Seite zeigt den aktuellen Stand.
             lost_reason: Für «Verloren» bitte einen Grund wählen.
         company:

@@ -48,7 +48,7 @@ final class DealStageQuery
         }
 
         $row = $this->connection->fetchAssociative(
-            'SELECT d.stage_code, d.closed_at, d.lost_reason, s.is_lost FROM crm_deals d JOIN crm_deal_stages s ON s.code = d.stage_code WHERE d.id = :id',
+            'SELECT stage_code, closed_at FROM crm_deals WHERE id = :id',
             ['id' => $dealId],
         );
         if (false === $row) {
@@ -58,8 +58,6 @@ final class DealStageQuery
         return new DealStageState(
             (string) $row['stage_code'],
             null === $row['closed_at'] ? null : new \DateTimeImmutable((string) $row['closed_at'])->setTimezone(new \DateTimeZone(self::ZONE))->format('Y-m-d'),
-            (bool) $row['is_lost'],
-            null === $row['lost_reason'] ? null : (string) $row['lost_reason'],
         );
     }
 }

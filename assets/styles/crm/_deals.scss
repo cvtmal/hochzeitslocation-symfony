@@ -110,18 +110,28 @@
     }
 }
 
-// The record's stage form sits above the inline properties, in the same left card.
-.deal-stage-form {
-    display: grid;
-    gap: var(--a-space-2);
-    justify-items: start;
-    padding-bottom: var(--a-space-3);
-    margin-bottom: var(--a-space-3);
-    border-bottom: 1px solid var(--a-line-soft);
+// The phase bar above the record's cards (#116): the open phases as a `.seg`, the two ways to close beside them.
+.deal-phases {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--a-space-2) var(--a-space-4);
+}
 
-    .field {
-        width: 100%;
-    }
+.deal-phases__state {
+    margin: 0;
+    font-weight: 600;
+}
+
+.deal-phases__steps {
+    align-self: center;
+    margin: 0;
+    list-style: none;
+}
+
+.deal-phases__close {
+    display: flex;
+    gap: var(--a-space-2);
 }
 
 // A row of the Deals card (Company.dc.html): the pill and the value at its right edge.
