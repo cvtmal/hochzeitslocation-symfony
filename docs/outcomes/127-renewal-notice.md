@@ -59,11 +59,12 @@ Freundliche Grüsse
 
 - «Kündigung erfassen», the roll, the task `downgrade`, the removal of «Verlängern» with `ContractPeriod::after()`: #129
 - On a phone the table scrolls inside its frame, so the button «Hinweis senden» is to the right of the first view, as on the other lists of the back office. Not scheduled
+- Minor review findings, not scheduled: at 1280 px the fifth item wraps the head of «Deals» into two rows (86 px, not 36; the board of #128 still shows all five phases); a term corrected after the notice leaves the open task on its old due day until the notice is sent again; «Verlängern» after a notice leaves the task open (goes with #129); no single-column index on `deal_id`; untested: a second notice after a corrected end, a row without a notice (#129 relies on it), an unknown deal or contact, `email_sent` on the Location
 
 ## Verification
 
 - `make lint` green in its four parts. Green locally: SendRenewalNoticeTest, ContractPeriodTest, RenewalsPageTest, RenewalNoticeDeliveryFailureTest, CrmSchemaMigrationTest, RenewalListQueryTest, RenewalNoticeDraftQueryTest, RenewalWindowTest, MergeFieldsTest, SchemaInSyncTest, EmailTemplatesScreenTest, DealDeleteRulesTest, InvoiceCustomerDirectoryTest, InvoiceTaskLinkTest. The rest is the CI's
-- Headless Chrome after `make seed`, as admin and as Mitarbeiter, at 1280, 1440 and 390 px: the list (with and without a recipient, deadline passed), the dialog, its refusal (422, dialog open, text kept, focus on the first wrong field), the template page (admins only, 403 for a Mitarbeiter), board and list of «Deals» with five items in the head (it wraps at 390 px), the dashboard. No page scrolls sideways, no script error
+- Headless Chrome after `make seed`, as admin and as Mitarbeiter, at 1280, 1440 and 390 px: the list (with and without a recipient, deadline passed), the dialog, its refusal (422, dialog open, text kept, focus on the first wrong field), the template page (admins only, 403 for a Mitarbeiter), board and list of «Deals» with five items in the head (it wraps at 390 and at 1280 px), the dashboard. No page scrolls sideways, no script error
 - By keyboard: Enter opens the dialog with the focus on the first field, Tab reaches every field and button, Escape closes it
 - Sent as Mitarbeiter with CHF 19'000, then 19'500, for a term of 31.08.2026 to 28.02.2027: both mails name their price and «6 Monate, vom 28.02.2027 bis 28.08.2027», one task with the newer price, no invoice link for the Mitarbeiter; as admin the task's link opens the form with 19'500 and that term
 - `make validate-html`: no errors on the list and with the dialog open. `make lighthouse` on the list: accessibility 100, best practices 100, performance 100
