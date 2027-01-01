@@ -51,6 +51,11 @@ final class CrmStory extends Story
         ['new', null], ['contacted', null], ['offer', null], ['offer', null], ['won', -30], ['lost', null], ['new', null],
         ['offer', null], ['won', 45], ['contacted', null], ['contacted', null], ['won', 240], ['lost', null], ['offer', null],
     ];
+    /** By index in DEALS: an open task of the deal's owner and its due day, one overdue and one due today. */
+    private const DEAL_TASKS = [
+        1 => ['Offerte nachfassen', '-1 day'],
+        3 => ['Antwort abwarten', 'today'],
+    ];
     /** The venue mail's outcome and the age in days, newest first. The last two end up `seen` and `done`, the others stay `new`. */
     private const INQUIRIES = [
         [MailStatus::Pending, 1], [MailStatus::Failed, 2], [MailStatus::Sent, 3], [MailStatus::Failed, 6], [MailStatus::Sent, 10], [MailStatus::Sent, 17],
@@ -169,7 +174,6 @@ final class CrmStory extends Story
         $faker = faker();
         $admin = $this->users->findOneByEmail(AdminStory::EMAIL);
         $editor = $this->users->findOneByEmail(AdminStory::EDITOR_EMAIL);
-        $deals = [];
 
         foreach (self::DEALS as $index => [$stage, $contractEnd]) {
             $company = $index % \count($companies);
@@ -194,11 +198,12 @@ final class CrmStory extends Story
                 $attributes['contractStartOn'] = $end->modify('-1 year +1 day');
             }
 
-            $deals[$index] = DealFactory::new()->inStage($stage, $today->modify(\sprintf('-%d days', $index + 1))->setTime(10, 0))->create($attributes);
+            $deal = DealFactory::new()->inStage($stage, $today->modify(\sprintf('-%d days', $index + 1))->setTime(10, 0))->create($attributes);
+            if (isset(self::DEAL_TASKS[$index])) {
+                [$title, $due] = self::DEAL_TASKS[$index];
+                TaskFactory::createOne(['title' => $title, 'deal' => $deal, 'assignee' => $attributes['owner'], 'createdBy' => $attributes['owner'], 'dueOn' => $today->modify($due)]);
+            }
         }
-
-        TaskFactory::createOne(['title' => 'Offerte nachfassen', 'deal' => $deals[1], 'assignee' => $admin, 'createdBy' => $admin, 'dueOn' => $today->modify('-1 day')]);
-        TaskFactory::createOne(['title' => 'Antwort abwarten', 'deal' => $deals[3], 'assignee' => $editor, 'createdBy' => $editor, 'dueOn' => $today]);
     }
 
     /**
