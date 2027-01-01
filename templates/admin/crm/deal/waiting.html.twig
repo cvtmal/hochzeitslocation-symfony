@@ -1,0 +1,69 @@
+{#
+    «Gewonnen, noch nicht aktiviert» (S39). deals (list<DealActivation>), picked (the row whose dialog is open, or null)
+    and activate_form (its form). No price: a Mitarbeiter sees this page.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ 'deal.activation.list.title'|trans({}, 'crm') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'crm') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_crm_deals') }}">{{ 'list.deals.title'|trans({}, 'crm') }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'deal.activation.list.title'|trans({}, 'crm') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1>{{ 'deal.activation.list.title'|trans({}, 'crm') }} <span class="muted">{{ deals|length|swiss_number }}</span></h1>
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    {% embed 'admin/components/_table.html.twig' with {
+        label: 'deal.activation.list.table_label'|trans({}, 'crm'),
+        id: 'waiting-deals',
+        columns: [
+            {label: 'deal.activation.list.column.location'|trans({}, 'crm')},
+            {label: 'deal.activation.list.column.sold'|trans({}, 'crm')},
+            {label: 'deal.activation.list.column.current'|trans({}, 'crm')},
+            {label: 'deal.activation.list.column.won_on'|trans({}, 'crm')},
+        ],
+        actions_label: 'deal.activation.list.actions'|trans({}, 'crm'),
+        deals: deals,
+    } only %}
+        {% block rows %}
+            {% for deal in deals %}
+                {% embed 'admin/components/_table_row.html.twig' with {deal: deal, actions_column: true} only %}
+                    {% block cells %}
+                        <td>
+                            <span class="crm-list__text">
+                                <a class="crm-list__link" href="{{ path('admin_crm_deals_show', {id: deal.dealId}) }}">{{ deal.companyName }}</a>
+                                <span class="crm-list__detail">{{ deal.dealName }}</span>
+                            </span>
+                        </td>
+                        <td>{{ deal.sold|trans }}</td>
+                        <td>{{ deal.current|trans }}{% if deal.granted %} <span class="muted">({{ 'deal.activation.list.granted'|trans({}, 'crm') }})</span>{% endif %}</td>
+                        <td>{{ deal.closedAt ? deal.closedAt|swiss_date }}</td>
+                    {% endblock %}
+                    {% block actions %}
+                        {{ include('admin/components/_button.html.twig', {
+                            label: 'deal.activation.activate.title'|trans({}, 'crm'),
+                            size: 'sm',
+                            href: path('admin_crm_deals_waiting', {deal: deal.dealId}),
+                            attributes: {'aria-label': 'deal.activation.list.action_for'|trans({location: deal.companyName}, 'crm')},
+                        }, with_context = false) }}
+                    {% endblock %}
+                {% endembed %}
+            {% endfor %}
+        {% endblock %}
+        {% block empty %}
+            {{ include('admin/components/_empty.html.twig', {icon: 'square-check-big', title: 'deal.activation.list.empty'|trans({}, 'crm')}, with_context = false) }}
+        {% endblock %}
+    {% endembed %}
+
+    {% if picked %}
+        {{ include('admin/crm/deal/_activate_dialog.html.twig', {deal: picked, form: activate_form, open: true}, with_context = false) }}
+    {% endif %}
+{% endblock %}
