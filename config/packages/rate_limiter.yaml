@@ -20,6 +20,8 @@
 # per client IP, consumed only after the form is valid. Its own budget, like #67's.
 # `contribution_upload` (#105) guards POST /einladung/{token}/videos and /videos/{file}: 3000 per hour per invitation id,
 # a UUID, so it needs no ClientIpKey. 12 GB are about 1,430 pieces, and every interruption announces the video again.
+# `offer_view` (#119) guards every address below /angebot/: 60 per 10 minutes per client IP, consumed before the token is
+# looked up, so it also slows guessing.
 framework:
     rate_limiter:
         phone_reveal:
@@ -67,6 +69,11 @@ framework:
             limit: 3000
             interval: '1 hour'
             cache_pool: cache.contribution_upload
+        offer_view:
+            policy: sliding_window
+            limit: 60
+            interval: '10 minutes'
+            cache_pool: cache.offer_view
     cache:
         pools:
             cache.phone_reveal:
@@ -86,6 +93,8 @@ framework:
             cache.contribution_save:
                 adapter: cache.app
             cache.contribution_upload:
+                adapter: cache.app
+            cache.offer_view:
                 adapter: cache.app
 
 # Tests clear the pools in setUp(): an array adapter would not work there, because the test client
