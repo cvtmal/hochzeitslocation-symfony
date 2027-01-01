@@ -12,15 +12,20 @@ use Doctrine\ORM\Mapping as ORM;
  * A mail template of the settings screen (CRM-10): plain text with single-brace merge fields, never Twig. A sent mail
  * keeps its own copy of the text, so nothing references a template. Names are unique, case-sensitive
  * (uk_crm_email_templates_name), and nothing here is blank (chk_crm_email_templates_content).
+ * `code` names the template a flow of the back office uses (`EmailTemplateCode`); migrations alone set it.
  */
 #[ORM\Entity(repositoryClass: EmailTemplateRepository::class)]
 #[ORM\Table(name: 'crm_email_templates')]
 #[ORM\UniqueConstraint(name: 'uk_crm_email_templates_name', columns: ['name'])]
+#[ORM\UniqueConstraint(name: 'uk_crm_email_templates_code', columns: ['code'])]
 class EmailTemplate
 {
     #[ORM\Id]
     #[ORM\Column(type: Types::GUID)]
     private string $id;
+
+    #[ORM\Column(type: Types::STRING, length: 40, nullable: true)]
+    private ?string $code = null;
 
     #[ORM\Column(type: Types::STRING, length: 100)]
     private string $name;
@@ -58,6 +63,11 @@ class EmailTemplate
     public function id(): string
     {
         return $this->id;
+    }
+
+    public function code(): ?string
+    {
+        return $this->code;
     }
 
     public function name(): string

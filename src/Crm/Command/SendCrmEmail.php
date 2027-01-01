@@ -9,8 +9,8 @@ use App\Shared\Messenger\AuditableCommand;
 use App\Shared\Messenger\AuditSubject;
 
 /**
- * A staff member's mail from a record (CRM-10). `contactId` picks the recipient on a company, null for the company's
- * own address. The id comes from EntityId::generate() before dispatch, so the caller can read the entry back.
+ * A staff member's mail from a record (CRM-10). `contactId` picks the recipient, a contact of the Location; on a
+ * company null means its own address, a deal needs one (#119). The handler returns the `EmailStatus`. The id comes from EntityId::generate() before dispatch, so the caller can read the entry back.
  * A failed send is audited too, because the attempt happened. The summary holds the type only, never the subject or
  * the text, because an erasure cannot reach the audit log (D16).
  */

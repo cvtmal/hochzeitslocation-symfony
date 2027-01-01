@@ -9,10 +9,12 @@ use App\Crm\Command\DeleteEmailTemplate;
 use App\Crm\Command\SaveEmailTemplate;
 use App\Crm\Exception\EmailTemplateNameTaken;
 use App\Crm\Exception\EmailTemplateNotFound;
+use App\Crm\Exception\EmailTemplateProtected;
 use App\Crm\Form\EmailTemplateData;
 use App\Crm\Form\EmailTemplateType;
 use App\Crm\ReadModel\EmailTemplateQuery;
 use App\Crm\ValueObject\CrmFlash;
+use App\Crm\ValueObject\EmailTemplateCode;
 use App\Shared\Translation\LocalizedRoutes;
 use App\Shared\Uid\EntityId;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -72,7 +74,7 @@ final class EmailTemplatesController extends AbstractController
     {
         $template = $this->templates->find($id) ?? throw $this->createNotFoundException();
         $data = EmailTemplateData::fromRow($template);
-        $form = $this->createForm(EmailTemplateType::class, $data);
+        $form = $this->createForm(EmailTemplateType::class, $data, ['code' => EmailTemplateCode::tryFrom((string) $template->code)]);
         $form->handleRequest($request);
 
         // An unchanged save dispatches nothing, so it leaves no audit row (P1).
@@ -101,6 +103,11 @@ final class EmailTemplatesController extends AbstractController
         try {
             $this->commandBus->dispatch(new DeleteEmailTemplate($id));
         } catch (HandlerFailedException $failure) {
+            if ([] !== $failure->getWrappedExceptions(EmailTemplateProtected::class)) {
+                $this->addFlash('error', CrmFlash::message('email_template.flash.protected'));
+
+                return $this->redirectToRoute('admin_crm_email_templates_edit', ['id' => $id], status: Response::HTTP_SEE_OTHER);
+            }
             throw [] !== $failure->getWrappedExceptions(EmailTemplateNotFound::class) ? $this->createNotFoundException() : $failure;
         }
         $this->addFlash('success', CrmFlash::message('email_template.flash.deleted'));

@@ -2,8 +2,8 @@
 // `record-properties` island): an element `[data-crm-follow="<field>"]` takes the saved display text, a
 // link also the value as its address, a pill also the tone of `data-crm-tones` ({code: tone}). An emptied
 // field hides it. A form field takes `draft`, the text to edit, so a dialog prefilled from the record does not
-// save the values of the page load over an inline edit. Without JS the page shows the saved values on the next load. `[data-crm-refresh="<field>"]`
-// marks what the event cannot rebuild, such as the Firma card's initials and stage: that element is replaced
+// save the values of the page load over an inline edit. Without JS the page shows the saved values on the next load. `[data-crm-refresh="<fields>"]`,
+// one or more field names, marks what the event cannot rebuild, such as the Firma card's initials and stage: that element is replaced
 // from a fresh copy of the page, never by a reload, which would lose what is typed in other rows. If the
 // copy fails the element stays as it was until the next load; the saved row itself is right.
 let pendingRefresh = null;
@@ -33,7 +33,7 @@ document.addEventListener('crm:property-saved', (event) => {
     if (typeof name !== 'string') {
         return;
     }
-    const refreshed = `[data-crm-refresh="${CSS.escape(name)}"]`;
+    const refreshed = `[data-crm-refresh~="${CSS.escape(name)}"]`;
     if (document.querySelector(refreshed)) {
         refresh(refreshed);
     }

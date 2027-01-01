@@ -3493,3 +3493,55 @@ back and drops the column. It does not bring back which deals stood in «Verhand
 ```sql
 SELECT id, name FROM crm_deals WHERE stage_code = 'negotiation';
 ```
+
+## Offers (#119)
+
+#119 adds «Angebot senden» to a deal: an e-mail with a personal link, and the page behind it. One
+migration, `Version20270101133549`, in one transaction: it stops when a template is already named
+«Angebot mit Link», creates `crm_deal_offers`, adds `crm_email_templates.code` and writes the template
+«Angebot mit Link» with the code `offer`. No existing row is changed or deleted.
+
+**1. Before the deploy (read-only).** In the main checkout, with `make up` running, as in §Deal phases
+(#115) step 1. The query writes nothing. Template names are unique, so it looks for the name the
+migration needs.
+
+```sh
+read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+SELECT id, name FROM crm_email_templates WHERE name = 'Angebot mit Link';
+SQL
+```
+
+| Outcome | Meaning |
+|---|---|
+| No row | The expected state: deploy |
+| One row, before the deploy | Staff have a template with this name, and the migration would stop. Rename it first, as an admin under `/admin/crm/vorlagen`, then deploy |
+| One row, after the deploy | The migration has run, and this is its template |
+
+**2. What the deploy prints.**
+
+- **All is well:** nothing of its own, and the deploy goes on.
+- **The name is taken:** `#119 precondition failed: a template is already named "Angebot mit Link". Nothing was changed. See docs/operations.md "Offers (#119)".`,
+  then `bin/deploy` says `the migration failed, the app is unchanged`. The old code serves on the old
+  schema. Rename the template as in step 1 and deploy again.
+
+**3. After the deploy.** The query of step 1 shows one row. `/admin/crm/vorlagen` lists «Angebot mit
+Link»; staff can change its text, but not delete it.
+
+**4. Undo.** Going back to the old code needs no undo: revert and deploy (§Going back), the old code runs
+on the new schema and the offers stay stored, though their links are dead. `down()` takes the schema back
+too, and it **deletes every sent offer**, the template with the changes staff made to it, and the column
+`code`. A new `up` brings none of the offers back. The mails stay on the timeline, and the deals stay in
+their phase. To see what would be lost, run this first, in the `psql` of step 1:
+
+```sql
+SELECT count(*) AS offers, count(*) FILTER (WHERE replaced_at IS NULL AND expires_at > now()) AS open_offers FROM crm_deal_offers;
+```
+
+Then, in the app directory, before deploying the revert, because the revert takes the migration's file away:
+
+```sh
+/usr/local/php85/bin/php bin/console doctrine:migrations:execute 'DoctrineMigrations\Version20270101133549' --down --no-interaction
+```
+
+Until the revert is live, a deal's page and the templates page fail, because the new code needs the table and the column.

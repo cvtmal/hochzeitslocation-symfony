@@ -1,0 +1,34 @@
+{#
+    The page of a personal offer link (S38). Variable: offer (PublicOffer). The hreflang block stays empty: it would print
+    the token.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'offer.public.title'|trans({}, 'crm') }} | {{ 'layout.site_name'|trans }}{% endblock %}
+
+{% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block canonical %}{% endblock %}
+
+{% block hreflang %}{% endblock %}
+
+{% block jsonld %}{% endblock %}
+
+{% block main %}
+    <div class="container">
+        <section class="offer-page">
+            <h1 class="offer-page__title">{{ 'offer.public.title'|trans({}, 'crm') }}</h1>
+            <p class="offer-page__venue">{{ offer.venueName }}</p>
+            <dl class="offer-page__facts">
+                <dt>{{ 'offer.public.package'|trans({}, 'crm') }}</dt>
+                <dd>{{ offer.package|trans }}</dd>
+                <dt>{{ 'offer.public.price'|trans({}, 'crm') }}</dt>
+                <dd>{{ 'offer.public.price_net'|trans({price: offer.amountRappen|chf}, 'crm') }}</dd>
+                <dt>{{ 'offer.public.term'|trans({}, 'crm') }}</dt>
+                <dd>{{ 'offer.term'|trans({}, 'crm') }}</dd>
+            </dl>
+            <p class="offer-page__until">{{ 'offer.public.valid_until'|trans({date: offer.expiresAt|swiss_date}, 'crm') }}</p>
+            <p class="offer-page__accept">{{ 'offer.public.accept'|trans({}, 'crm') }}</p>
+        </section>
+    </div>
+{% endblock %}

@@ -72,4 +72,22 @@ final class MergeFieldsTest extends TestCase
 
         self::assertSame('Mia und Mia', $fields->apply('{contact.first_name} und {contact.first_name}'));
     }
+
+    public function test_offer_values_are_filled_and_a_field_mapped_to_itself_stays(): void
+    {
+        $fields = new MergeFields('{contact.first_name}', null, 'Schloss Seeblick', ['{offer.package}' => 'Premium', '{offer.link}' => '{offer.link}']);
+
+        self::assertSame(
+            '{contact.first_name}: Premium für Schloss Seeblick, {offer.link}, {offer.price}',
+            $fields->apply('{contact.first_name}: {offer.package} für {venue.name}, {offer.link}, {offer.price}'),
+        );
+    }
+
+    public function test_sending_fills_the_first_name_and_the_link_only(): void
+    {
+        self::assertSame(
+            'Mia: [Ansehen](<https://example.test/a_b>) {offer.price}',
+            MergeFields::atSending('{contact.first_name}: [Ansehen]({offer.link}) {offer.price}', 'Mia', 'https://example.test/a_b'),
+        );
+    }
 }

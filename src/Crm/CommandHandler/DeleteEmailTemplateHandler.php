@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Crm\CommandHandler;
 
 use App\Crm\Command\DeleteEmailTemplate;
+use App\Crm\Exception\EmailTemplateProtected;
 use App\Crm\Repository\EmailTemplateRepository;
 use App\Shared\Messenger\CommandHandlerInterface;
 use Doctrine\ORM\EntityManagerInterface;
@@ -19,6 +20,11 @@ final class DeleteEmailTemplateHandler implements CommandHandlerInterface
 
     public function __invoke(DeleteEmailTemplate $command): void
     {
-        $this->em->remove($this->templates->get($command->id));
+        $template = $this->templates->get($command->id);
+        if (null !== $template->code()) {
+            throw EmailTemplateProtected::forCode($template->code());
+        }
+
+        $this->em->remove($template);
     }
 }

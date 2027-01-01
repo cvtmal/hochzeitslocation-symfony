@@ -8,13 +8,16 @@ use App\Admin\Entity\AdminUser;
 use App\Crm\Command\SendCrmEmail;
 use App\Crm\Entity\Activity;
 use App\Crm\Entity\ActivityCompany;
+use App\Crm\Entity\ActivityDeal;
 use App\Crm\Entity\ActivityType;
 use App\Crm\Entity\Company;
+use App\Crm\Entity\Deal;
 use App\Crm\Exception\ContactOfAnotherCompany;
 use App\Crm\Exception\NoEmailAddress;
 use App\Crm\Mailer\CrmMailer;
 use App\Crm\Repository\CompanyRepository;
 use App\Crm\Repository\ContactRepository;
+use App\Crm\Repository\DealRepository;
 use App\Crm\ValueObject\EmailStatus;
 use App\Crm\ValueObject\RecordKind;
 use App\Shared\Messenger\CommandHandlerInterface;
@@ -35,13 +38,15 @@ use Symfony\Component\Mime\Exception\RfcComplianceException;
  * some values at build time. Any other error bubbles, and nothing is stored.
  *
  * The Location is locked as in `LogActivityHandler`, then the chosen contact row, which must sit on that Location. The
- * entry goes on the Location (#55: a contact has no timeline of its own). `to` stays the real address under the
+ * entry goes on the Location (#55: a contact has no timeline of its own); a deal's mail (#119) goes on the deal as well,
+ * which is locked between the two. The outcome is returned, so that a command that sends through this one can act on it. `to` stays the real address under the
  * override, so the entry says what staff asked for. Log text carries the entry and where the cause was raised, never its message, which can quote an address.
  */
 final class SendCrmEmailHandler implements CommandHandlerInterface
 {
     public function __construct(
         private readonly CompanyRepository $companies,
+        private readonly DealRepository $deals,
         private readonly ContactRepository $contacts,
         private readonly CrmMailer $mailer,
         private readonly EntityManagerInterface $em,
@@ -50,11 +55,11 @@ final class SendCrmEmailHandler implements CommandHandlerInterface
     ) {
     }
 
-    public function __invoke(SendCrmEmail $command): void
+    public function __invoke(SendCrmEmail $command): EmailStatus
     {
-        [$address, $company] = match ($command->kind) {
+        [$address, $company, $deal] = match ($command->kind) {
             RecordKind::Company => $this->companyTarget($command->recordId, $command->contactId),
-            RecordKind::Deal => throw new \LogicException('A deal has no mail step, the API refuses it.'),
+            RecordKind::Deal => $this->dealTarget($command->recordId, $command->contactId),
         };
         $type = $this->em->find(ActivityType::class, ActivityType::EMAIL_SENT) ?? throw new \LogicException('The migration seeds this type.');
         $actor = $this->em->find(AdminUser::class, $command->actingUserId) ?? throw new \LogicException('Only a logged-in staff member sends.');
@@ -73,24 +78,45 @@ final class SendCrmEmailHandler implements CommandHandlerInterface
 
         $this->em->persist($activity);
         $this->em->persist(new ActivityCompany($activity, $company));
+        if (null !== $deal) {
+            $this->em->persist(new ActivityDeal($activity, $deal));
+        }
+
+        return $status;
     }
 
     /**
-     * @return array{string, Company}
+     * @return array{string, Company, null}
      */
     private function companyTarget(string $companyId, ?string $contactId): array
     {
         $company = $this->companies->lock($companyId);
         if (null === $contactId) {
-            return [$company->email() ?? throw NoEmailAddress::forCompany($companyId), $company];
+            return [$company->email() ?? throw NoEmailAddress::forCompany($companyId), $company, null];
         }
 
+        return [$this->contactAddress($contactId, $company), $company, null];
+    }
+
+    /**
+     * @return array{string, Company, Deal}
+     */
+    private function dealTarget(string $dealId, ?string $contactId): array
+    {
+        $company = $this->companies->lock($this->deals->companyIdOf($dealId));
+        $deal = $this->deals->lock($dealId);
+
+        return [$this->contactAddress($contactId ?? throw new \LogicException('A mail from a deal names its contact.'), $company), $company, $deal];
+    }
+
+    private function contactAddress(string $contactId, Company $company): string
+    {
         $contact = $this->contacts->lock($contactId);
         if ($contact->company()->id() !== $company->id()) {
             throw ContactOfAnotherCompany::forContact($contactId);
         }
 
-        return [$contact->email() ?? throw NoEmailAddress::forContact($contactId), $company];
+        return $contact->email() ?? throw NoEmailAddress::forContact($contactId);
     }
 
     private function send(SendCrmEmail $command, string $address, AdminUser $actor): EmailStatus

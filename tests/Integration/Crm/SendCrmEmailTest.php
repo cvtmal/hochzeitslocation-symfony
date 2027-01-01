@@ -7,13 +7,17 @@ namespace App\Tests\Integration\Crm;
 use App\Crm\Command\SendCrmEmail;
 use App\Crm\CommandHandler\SendCrmEmailHandler;
 use App\Crm\Exception\ActivityReadOnly;
+use App\Crm\Exception\ContactOfAnotherCompany;
 use App\Crm\Mailer\CrmMailer;
 use App\Crm\OwnActivity;
 use App\Crm\Repository\CompanyRepository;
 use App\Crm\Repository\ContactRepository;
+use App\Crm\Repository\DealRepository;
+use App\Crm\ValueObject\EmailStatus;
 use App\Crm\ValueObject\RecordKind;
 use App\Factory\AdminUserFactory;
 use App\Factory\ContactFactory;
+use App\Factory\DealFactory;
 use App\Shared\Markdown\MarkdownRenderer;
 use App\Shared\Translation\EnabledLocale;
 use App\Shared\Uid\EntityId;
@@ -246,13 +250,60 @@ final class SendCrmEmailTest extends KernelTestCase
         $contacts = self::getContainer()->get(ContactRepository::class);
         self::assertInstanceOf(ContactRepository::class, $contacts);
 
+        $deals = self::getContainer()->get(DealRepository::class);
+        self::assertInstanceOf(DealRepository::class, $deals);
+
         return new SendCrmEmailHandler(
             $companies,
+            $deals,
             $contacts,
             new CrmMailer($mailer, new MarkdownRenderer(), new EnabledLocale(['de'], 'de'), 'hallo@hochzeitslocation.ch', 'Hochzeitslocation <hallo@hochzeitslocation.ch>', $override),
             $this->em,
             new MockClock('2026-11-01 10:00:00 UTC'),
             $logger,
         );
+    }
+
+    public function test_a_mail_from_a_deal_lands_on_the_deal_and_its_location(): void
+    {
+        $contact = ContactFactory::createOne(['email' => self::ADDRESS]);
+        $deal = DealFactory::createOne(['company' => $contact->company()]);
+        $id = EntityId::generate();
+
+        $status = ($this->handler(new RecordingMailer()))($this->dealCommand($id, $deal->id(), $contact->id()));
+        $this->em->flush();
+
+        self::assertSame(EmailStatus::Sent, $status);
+        self::assertSame($deal->id(), $this->connection->fetchOne('SELECT deal_id FROM crm_activity_deals WHERE activity_id = ?', [$id]));
+        self::assertSame($contact->company()->id(), $this->connection->fetchOne('SELECT company_id FROM crm_activity_companies WHERE activity_id = ?', [$id]));
+    }
+
+    public function test_a_mail_from_a_deal_that_fails_returns_that(): void
+    {
+        $contact = ContactFactory::createOne(['email' => self::ADDRESS]);
+        $deal = DealFactory::createOne(['company' => $contact->company()]);
+
+        $status = ($this->handler(new RecordingMailer(new TransportException('no'))))($this->dealCommand(EntityId::generate(), $deal->id(), $contact->id()));
+
+        self::assertSame(EmailStatus::Failed, $status);
+    }
+
+    public function test_a_mail_from_a_deal_refuses_a_contact_of_another_location(): void
+    {
+        $recording = new RecordingMailer();
+        $contact = ContactFactory::createOne(['email' => self::ADDRESS]);
+        $deal = DealFactory::createOne();
+
+        $this->expectException(ContactOfAnotherCompany::class);
+        try {
+            ($this->handler($recording))($this->dealCommand(EntityId::generate(), $deal->id(), $contact->id()));
+        } finally {
+            self::assertSame([], $recording->messages);
+        }
+    }
+
+    private function dealCommand(string $id, string $dealId, string $contactId): SendCrmEmail
+    {
+        return new SendCrmEmail($id, RecordKind::Deal, $dealId, $contactId, null, self::SUBJECT, self::BODY, AdminUserFactory::createOne()->id());
     }
 }
