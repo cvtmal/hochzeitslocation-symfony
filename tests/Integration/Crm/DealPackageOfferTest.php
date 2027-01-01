@@ -80,7 +80,7 @@ final class DealPackageOfferTest extends KernelTestCase
 
     public function test_a_deal_not_won_offers_nothing(): void
     {
-        foreach (['new', 'negotiation', 'lost'] as $stage) {
+        foreach (['new', 'offer', 'lost'] as $stage) {
             self::assertNull($this->offers()->forDeal($this->deal(Package::Premium, Package::Free, $stage)), $stage);
         }
     }

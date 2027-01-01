@@ -55,6 +55,7 @@ final class TimelineApiTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(201);
         self::assertResponseHeaderSame('Content-Type', 'application/json');
+        self::assertFalse($this->answer()['stageChanged']);
         $entry = $this->entry();
         self::assertIsString($entry['id']);
         unset($entry['id']);
@@ -89,9 +90,29 @@ final class TimelineApiTest extends WebTestCase
         $this->send('POST', self::ACTIVITIES, ['kind' => 'deal', 'recordId' => $deal->id(), 'type' => ActivityType::NOTE, 'body' => 'Offerte folgt', 'occurredAt' => '2026-10-31T14:05']);
 
         self::assertResponseStatusCodeSame(201);
+        self::assertFalse($this->answer()['stageChanged']);
         $id = $this->entry()['id'];
         self::assertSame([$id], $this->timelineIds('deals', $deal->id()));
         self::assertSame([$id], $this->timelineIds('companies', $deal->company()->id()));
+    }
+
+    public function test_a_logged_contact_says_whether_the_phase_changed(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $deal = DealFactory::createOne();
+        $call = ['kind' => 'deal', 'recordId' => $deal->id(), 'type' => ActivityType::CALL, 'body' => 'Interesse an Premium', 'occurredAt' => '2026-10-31T14:05'];
+
+        $this->send('POST', self::ACTIVITIES, $call);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertTrue($this->answer()['stageChanged']);
+        self::assertSame(ActivityType::CALL, $this->entry()['type']);
+        self::assertSame('contacted', $this->connection->fetchOne('SELECT stage_code FROM crm_deals WHERE id = ?', [$deal->id()]));
+
+        $this->send('POST', self::ACTIVITIES, $call);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertFalse($this->answer()['stageChanged']);
     }
 
     public function test_a_stage_change_reads_as_a_system_line_on_deal_and_company(): void
@@ -100,7 +121,7 @@ final class TimelineApiTest extends WebTestCase
         $deal = DealFactory::createOne(['name' => 'Verlängerung 2027']);
         $commandBus = self::getContainer()->get('command.bus');
         self::assertInstanceOf(MessageBusInterface::class, $commandBus);
-        $commandBus->dispatch(new MoveDealStage($deal->id(), 'negotiation', 'new', $me->id()));
+        $commandBus->dispatch(new MoveDealStage($deal->id(), 'offer', 'new', $me->id()));
 
         foreach ([$this->timelineUrl('deals', $deal->id()), $this->timelineUrl('companies', $deal->company()->id())] as $url) {
             $this->send('GET', $url);
@@ -109,7 +130,7 @@ final class TimelineApiTest extends WebTestCase
             self::assertIsArray($entries);
             self::assertCount(1, $entries);
             self::assertIsArray($entries[0]);
-            self::assertSame(['system', 'deal_stage_changed', 'Andrea Keller', 'Verlängerung 2027', null, 'negotiation', false], [
+            self::assertSame(['system', 'deal_stage_changed', 'Andrea Keller', 'Verlängerung 2027', null, 'offer', false], [
                 $entries[0]['kind'], $entries[0]['type'], $entries[0]['actorName'], $entries[0]['title'], $entries[0]['body'], $entries[0]['stage'], $entries[0]['canEdit'],
             ]);
         }

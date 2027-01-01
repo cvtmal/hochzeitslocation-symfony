@@ -294,14 +294,13 @@ final class CrmSchemaMigrationTest extends KernelTestCase
     {
         self::assertSame(
             [
-                ['code' => 'new', 'probability' => 10, 'is_won' => false, 'is_lost' => false],
-                ['code' => 'contacted', 'probability' => 25, 'is_won' => false, 'is_lost' => false],
-                ['code' => 'offer', 'probability' => 50, 'is_won' => false, 'is_lost' => false],
-                ['code' => 'negotiation', 'probability' => 75, 'is_won' => false, 'is_lost' => false],
-                ['code' => 'won', 'probability' => 100, 'is_won' => true, 'is_lost' => false],
-                ['code' => 'lost', 'probability' => 0, 'is_won' => false, 'is_lost' => true],
+                ['code' => 'new', 'position' => 1, 'probability' => 10, 'is_won' => false, 'is_lost' => false],
+                ['code' => 'contacted', 'position' => 2, 'probability' => 25, 'is_won' => false, 'is_lost' => false],
+                ['code' => 'offer', 'position' => 3, 'probability' => 50, 'is_won' => false, 'is_lost' => false],
+                ['code' => 'won', 'position' => 4, 'probability' => 100, 'is_won' => true, 'is_lost' => false],
+                ['code' => 'lost', 'position' => 5, 'probability' => 0, 'is_won' => false, 'is_lost' => true],
             ],
-            $this->connection->fetchAllAssociative('SELECT code, probability, is_won, is_lost FROM crm_deal_stages ORDER BY position'),
+            $this->connection->fetchAllAssociative('SELECT code, position, probability, is_won, is_lost FROM crm_deal_stages ORDER BY position'),
         );
     }
 

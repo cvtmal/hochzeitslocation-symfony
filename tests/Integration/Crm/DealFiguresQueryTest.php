@@ -73,12 +73,11 @@ final class DealFiguresQueryTest extends KernelTestCase
         $this->deal(Package::Premium, 1_000, 'new', '2026-12-10 10:00');
         $this->deal(Package::Premium, 20_000, 'contacted', '2026-12-10 10:00');
         $this->deal(Package::Premium, 300_000, 'offer', '2025-06-01 10:00');
-        $this->deal(Package::Premium, 4_000_000, 'negotiation', '2026-12-10 10:00');
         $this->deal(Package::Premium, 50_000_000, 'lost', '2026-12-10 10:00');
         $this->deal(Package::Standard, 50_000_000, 'lost', '2026-12-10 10:00');
 
         self::assertSame([
-            ['premium', 0, 0, 0, 0, 4_321_000, 4],
+            ['premium', 0, 0, 0, 0, 321_000, 3],
             ['standard', 0, 0, 0, 0, 0, 0],
             [null, 0, 0, 0, 0, 0, 0],
         ], $this->rows());

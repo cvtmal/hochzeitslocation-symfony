@@ -9,6 +9,7 @@ use App\Crm\Command\DeleteActivity;
 use App\Crm\Command\EditActivity;
 use App\Crm\Command\IngestInquiry;
 use App\Crm\Command\LogActivity;
+use App\Crm\Command\MoveDealStage;
 use App\Crm\Entity\Activity;
 use App\Crm\Entity\ActivityType;
 use App\Crm\Exception\ActivityNotFound;
@@ -21,11 +22,14 @@ use App\Crm\ValueObject\RecordKind;
 use App\Factory\ActivityFactory;
 use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
+use App\Factory\DealFactory;
 use App\Factory\InquiryFactory;
 use App\Factory\VenueFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\RollsBackDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -34,6 +38,7 @@ use Zenstruck\Foundry\Test\Factories;
  */
 final class ActivityCommandsTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use DispatchesCrmCommands;
     use Factories;
     use RollsBackDatabase;
@@ -59,6 +64,86 @@ final class ActivityCommandsTest extends KernelTestCase
         self::assertSame($author->id(), $activity->actor()?->id());
         self::assertSame((new \DateTimeImmutable(self::WHEN))->getTimestamp(), $activity->occurredAt()->getTimestamp());
         self::assertSame(1, $this->rows('SELECT count(*) FROM crm_activity_companies WHERE activity_id = ? AND company_id = ?', $id, $company->id()));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function contacts(): iterable
+    {
+        foreach (ActivityType::CONTACTS as $type) {
+            yield $type => [$type];
+        }
+    }
+
+    /** R-116: a contact of any kind; the move carries the time of saving, the contact its own. */
+    #[DataProvider('contacts')]
+    public function test_a_first_contact_moves_a_new_deal_to_contacted(string $type): void
+    {
+        $author = AdminUserFactory::createOne();
+        $deal = DealFactory::createOne(['name' => 'Premium 2027']);
+        self::mockTime('2026-12-01 09:30:00 UTC');
+
+        $this->logOn($deal->id(), $type, $author->id());
+
+        self::assertSame(['contacted', '2026-12-01 09:30'], $this->phaseOf($deal->id()));
+        $entries = $this->connection->fetchAllAssociative(<<<'SQL'
+            SELECT a.type_code, to_char(a.occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') AS at, a.actor_id
+            FROM crm_activities a
+            JOIN crm_activity_deals d ON d.activity_id = a.id AND d.deal_id = ?
+            JOIN crm_activity_companies c ON c.activity_id = a.id AND c.company_id = ?
+            ORDER BY a.occurred_at
+            SQL, [$deal->id(), $deal->company()->id()]);
+        self::assertSame([
+            ['type_code' => $type, 'at' => '2026-10-20 10:00', 'actor_id' => $author->id()],
+            ['type_code' => ActivityType::DEAL_STAGE_CHANGED, 'at' => '2026-12-01 09:30', 'actor_id' => $author->id()],
+        ], $entries);
+        self::assertEquals(
+            ['deal_name' => 'Premium 2027', 'from' => 'new', 'to' => 'contacted'],
+            json_decode((string) $this->connection->fetchOne('SELECT payload FROM crm_activities WHERE type_code = ?', [ActivityType::DEAL_STAGE_CHANGED]), true, flags: \JSON_THROW_ON_ERROR),
+        );
+        self::assertSame(0, $this->rows('SELECT count(*) FROM admin_audit_log WHERE command = ?', MoveDealStage::class));
+    }
+
+    public function test_a_note_moves_no_deal(): void
+    {
+        $deal = DealFactory::createOne();
+
+        $this->logOn($deal->id(), ActivityType::NOTE, AdminUserFactory::createOne()->id());
+
+        self::assertSame('new', $this->phaseOf($deal->id())[0]);
+        self::assertSame(1, $this->rows('SELECT count(*) FROM crm_activities'));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function laterPhases(): iterable
+    {
+        foreach (['contacted', 'offer', 'won', 'lost'] as $phase) {
+            yield $phase => [$phase];
+        }
+    }
+
+    #[DataProvider('laterPhases')]
+    public function test_a_contact_moves_only_a_new_deal(string $phase): void
+    {
+        $deal = DealFactory::new()->inStage($phase, new \DateTimeImmutable('2026-05-01 08:00:00 UTC'))->create();
+
+        $this->logOn($deal->id(), ActivityType::CALL, AdminUserFactory::createOne()->id());
+
+        self::assertSame([$phase, '2026-05-01 08:00'], $this->phaseOf($deal->id()));
+        self::assertSame(1, $this->rows('SELECT count(*) FROM crm_activities'));
+    }
+
+    public function test_a_contact_on_the_location_moves_no_deal(): void
+    {
+        $deal = DealFactory::createOne();
+
+        $this->dispatch(new LogActivity(EntityId::generate(), RecordKind::Company, $deal->company()->id(), ActivityType::CALL, 'Text', new \DateTimeImmutable(self::WHEN), AdminUserFactory::createOne()->id()));
+
+        self::assertSame('new', $this->phaseOf($deal->id())[0]);
+        self::assertSame(1, $this->rows('SELECT count(*) FROM crm_activities'));
     }
 
     public function test_the_audit_row_names_the_type_and_never_the_text(): void
@@ -258,6 +343,19 @@ final class ActivityCommandsTest extends KernelTestCase
             self::assertSame($expected, $this->accepted(new EditActivity($activity->id(), 'Geändert', new \DateTimeImmutable(self::WHEN), $author->id())), $shape);
             self::assertSame($expected, $this->accepted(new DeleteActivity($activity->id(), $author->id())), $shape);
         }
+    }
+
+    private function logOn(string $dealId, string $type, string $authorId): void
+    {
+        $this->dispatch(new LogActivity(EntityId::generate(), RecordKind::Deal, $dealId, $type, 'Text', new \DateTimeImmutable(self::WHEN), $authorId));
+    }
+
+    /**
+     * @return list<mixed> the deal's phase and since when, UTC to the minute
+     */
+    private function phaseOf(string $dealId): array
+    {
+        return array_values((array) $this->connection->fetchAssociative("SELECT stage_code, to_char(stage_entered_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') AS at FROM crm_deals WHERE id = ?", [$dealId]));
     }
 
     private function accepted(object $command): bool

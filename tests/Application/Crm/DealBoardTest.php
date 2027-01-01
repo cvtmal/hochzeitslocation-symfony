@@ -66,10 +66,10 @@ final class DealBoardTest extends WebTestCase
         $props = $this->props($this->client->request('GET', self::BOARD));
 
         self::assertIsArray($props['columns']);
-        self::assertCount(6, $props['columns']);
+        self::assertCount(5, $props['columns']);
         $column = $props['columns'][2];
-        self::assertSame(['offer', 'Angebot', false, false, 1, 240000], [$column['code'], $column['label'], $column['isWon'], $column['isLost'], $column['count'], $column['sumRappen']]);
-        self::assertSame([true, false], [$props['columns'][4]['isWon'], $props['columns'][4]['isLost']]);
+        self::assertSame(['offer', 'Angebot gesendet', false, false, 1, 240000], [$column['code'], $column['label'], $column['isWon'], $column['isLost'], $column['count'], $column['sumRappen']]);
+        self::assertSame([true, false], [$props['columns'][3]['isWon'], $props['columns'][3]['isLost']]);
         self::assertSame('/admin/crm/deals?ansicht=liste&stage=offer', $column['moreHref']);
         self::assertSame([
             'id' => $deal->id(),
@@ -92,6 +92,26 @@ final class DealBoardTest extends WebTestCase
         foreach ($props['labels'] as $name => $label) {
             self::assertStringStartsNotWith('deal.board.', $label, $name.' is translated.');
         }
+    }
+
+    /** «Verhandlung» went with #115: nobody can pick it, and an old timeline entry still reads it. */
+    public function test_no_screen_offers_the_former_phase(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $deal = DealFactory::createOne();
+
+        $board = $this->client->request('GET', self::BOARD);
+        self::assertSame(['new', 'contacted', 'offer', 'won', 'lost'], array_column($this->props($board)['columns'], 'code'));
+        self::assertCount(0, $board->filter('option[value="negotiation"]'));
+
+        $list = $this->client->request('GET', self::BOARD.'?ansicht=liste');
+        self::assertCount(1, $list->filter('option[value="offer"]'));
+        self::assertCount(0, $list->filter('option[value="negotiation"]'));
+
+        $record = $this->client->request('GET', self::BOARD.'/'.$deal->id());
+        self::assertGreaterThan(0, $record->filter('option[value="offer"]')->count());
+        self::assertCount(0, $record->filter('option[value="negotiation"]'));
+        self::assertSame('Verhandlung', $this->props($record, 'timeline')['labels']['stages']['negotiation']);
     }
 
     public function test_filters_are_get_parameters_for_the_cards_and_the_totals(): void
@@ -183,10 +203,10 @@ final class DealBoardTest extends WebTestCase
     /**
      * @return array<string, mixed>
      */
-    private function props(Crawler $crawler): array
+    private function props(Crawler $crawler, string $island = 'deal-board'): array
     {
         /** @var array<string, mixed> $props */
-        $props = json_decode((string) $crawler->filter('[data-island="deal-board"]')->attr('data-props'), true, flags: \JSON_THROW_ON_ERROR);
+        $props = json_decode((string) $crawler->filter('[data-island="'.$island.'"]')->attr('data-props'), true, flags: \JSON_THROW_ON_ERROR);
 
         return $props;
     }

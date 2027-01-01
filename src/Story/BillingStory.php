@@ -69,12 +69,12 @@ final class BillingStory extends Story
         }
 
         $won = $this->deals->findBy(['stage' => 'won'], ['contractEndOn' => 'DESC', 'id' => 'ASC'], 2);
-        $negotiated = $this->deals->findOneBy(['stage' => 'negotiation'], ['expectedCloseOn' => 'ASC', 'id' => 'ASC']);
-        if (2 !== \count($won) || null === $negotiated) {
+        $offered = $this->deals->findOneBy(['stage' => 'offer'], ['expectedCloseOn' => 'ASC', 'id' => 'ASC']);
+        if (2 !== \count($won) || null === $offered) {
             return;
         }
         [$running, $earlier] = $won;
-        $taken = [$running->company(), $earlier->company(), $negotiated->company()];
+        $taken = [$running->company(), $earlier->company(), $offered->company()];
         $others = array_values(array_filter(
             $this->companies->findBy([], ['name' => 'ASC', 'id' => 'ASC']),
             static fn (Company $company): bool => !\in_array($company, $taken, true),
@@ -105,7 +105,7 @@ final class BillingStory extends Story
         $this->paid($this->of('Paket Premium', $premium), $others[4], -19, 0);
         $this->issued($this->of('Paket Standard mit Blogbeiträgen', $standard, $blogPosts), $others[1], 0)->create();
 
-        $this->written($this->ofDeal($negotiated), $negotiated->company(), -3)->create();
+        $this->written($this->ofDeal($offered), $offered->company(), -3)->create();
         $this->written($this->of('Paket Premium', $premium), $others[5], -1)->create();
     }
 

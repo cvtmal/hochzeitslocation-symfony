@@ -71,7 +71,7 @@ final class CompanyStageSyncTest extends KernelTestCase
         yield 'no deal, prospect' => [CompanyStage::Prospect, null];
         yield 'no deal, set by hand to customer' => [CompanyStage::Customer, null];
         yield 'no deal, set by hand to former customer' => [CompanyStage::FormerCustomer, null];
-        yield 'an open upsell keeps a hand-set customer' => [CompanyStage::Customer, 'negotiation'];
+        yield 'an open upsell keeps a hand-set customer' => [CompanyStage::Customer, 'contacted'];
         yield 'an open deal keeps a prospect' => [CompanyStage::Prospect, 'offer'];
         yield 'a lost deal keeps a hand-set customer' => [CompanyStage::Customer, 'lost'];
     }
