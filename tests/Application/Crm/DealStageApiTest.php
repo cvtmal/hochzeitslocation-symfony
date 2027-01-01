@@ -39,9 +39,9 @@ final class DealStageApiTest extends WebTestCase
     public function test_a_won_move_answers_its_day(): void
     {
         $this->logInAs(AdminRole::Editor);
-        $deal = DealFactory::new()->inStage('negotiation')->create();
+        $deal = DealFactory::new()->inStage('offer')->create();
 
-        $this->move($deal->id(), ['stage' => 'won', 'expected' => 'negotiation']);
+        $this->move($deal->id(), ['stage' => 'won', 'expected' => 'offer']);
 
         self::assertResponseIsSuccessful();
         $answer = $this->answer();
@@ -56,9 +56,9 @@ final class DealStageApiTest extends WebTestCase
         $this->logInAs(AdminRole::Editor);
         $venue = VenueFactory::new()->withoutLocation(null)->create(['name' => 'Schloss Seeblick']);
         $company = CompanyFactory::new()->withVenue($venue)->create();
-        $deal = DealFactory::new()->inStage('negotiation')->create(['company' => $company, 'venue' => $venue, 'package' => Package::Premium]);
+        $deal = DealFactory::new()->inStage('offer')->create(['company' => $company, 'venue' => $venue, 'package' => Package::Premium]);
 
-        $this->move($deal->id(), ['stage' => 'won', 'expected' => 'negotiation']);
+        $this->move($deal->id(), ['stage' => 'won', 'expected' => 'offer']);
 
         self::assertResponseIsSuccessful();
         self::assertSame([
@@ -91,7 +91,7 @@ final class DealStageApiTest extends WebTestCase
         $this->logInAs(AdminRole::Editor);
         $deal = DealFactory::new()->inStage('offer')->create();
 
-        $this->move($deal->id(), ['stage' => 'negotiation', 'expected' => 'new']);
+        $this->move($deal->id(), ['stage' => 'contacted', 'expected' => 'new']);
 
         self::assertResponseStatusCodeSame(409);
         self::assertResponseHeaderSame('Content-Type', 'application/json');

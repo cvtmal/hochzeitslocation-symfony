@@ -19,7 +19,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * The timeline's answers, one body per kind of record: `{"entries": [...], "next": token|null}` for a page and
- * `{"entry": {...}}` after a write, in `TimelineEntry::toArray()`'s shape. A cursor that does not parse is the
+ * `{"entry": {...}}` after a write, in `TimelineEntry::toArray()`'s shape; a new entry also says `stageChanged`. A cursor that does not parse is the
  * first page, a type no module registers a 422 on `type`.
  */
 final class TimelineApi
@@ -59,6 +59,22 @@ final class TimelineApi
         return new JsonResponse(
             $this->timeline->page($kind, $id, $type, TimelineCursor::parse(\is_string($before) ? $before : null))
                 ->toArray($viewerId, $this->types->composableCodes()),
+        );
+    }
+
+    /**
+     * The answer to a new entry: `stageChanged` says whether it moved its deal to another phase, so the page reloads.
+     */
+    public function logged(string $id, string $viewerId, bool $stageChanged): JsonResponse
+    {
+        $entry = $this->timeline->entry($id);
+        if (null === $entry) {
+            return $this->api->notFound();
+        }
+
+        return new JsonResponse(
+            ['entry' => $entry->toArray($viewerId, $this->types->composableCodes()), 'stageChanged' => $stageChanged],
+            Response::HTTP_CREATED,
         );
     }
 

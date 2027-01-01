@@ -27,7 +27,7 @@ final class DealBoardQueryTest extends KernelTestCase
 
     public function test_every_stage_is_a_column_in_order(): void
     {
-        self::assertSame(['new', 'contacted', 'offer', 'negotiation', 'won', 'lost'], array_map(static fn (DealColumn $column): string => $column->stage->code, $this->board()->columns));
+        self::assertSame(['new', 'contacted', 'offer', 'won', 'lost'], array_map(static fn (DealColumn $column): string => $column->stage->code, $this->board()->columns));
     }
 
     public function test_a_card_holds_what_the_board_shows(): void

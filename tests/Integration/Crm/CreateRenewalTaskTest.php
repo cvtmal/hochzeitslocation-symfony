@@ -150,7 +150,7 @@ final class CreateRenewalTaskTest extends KernelTestCase
      */
     public static function stagesAfterWon(): iterable
     {
-        yield 'back in the pipeline' => ['negotiation', null];
+        yield 'back in the pipeline' => ['offer', null];
         yield 'lost' => ['lost', LostReason::Budget];
     }
 

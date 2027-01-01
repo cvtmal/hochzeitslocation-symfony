@@ -104,6 +104,13 @@ async function logActivity() {
         },
     });
 
+    if (answer.stageChanged) {
+        // The page shows the deal's new phase. `saving` stays set until the reload, as in createTask().
+        window.location.reload();
+
+        return true;
+    }
+
     reset();
     justSaved.value = true;
     emit('logged', answer.entry);

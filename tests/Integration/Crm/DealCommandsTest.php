@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Crm;
 
-use App\Crm\Command\ChangeDealLostReason;
 use App\Crm\Command\ChangeDealProperty;
 use App\Crm\Command\CreateDeal;
 use App\Crm\Command\DeleteCompany;
@@ -37,6 +36,7 @@ use App\Venues\ValueObject\Package;
 use Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -45,6 +45,7 @@ use Zenstruck\Foundry\Test\Factories;
  */
 final class DealCommandsTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use DispatchesCrmCommands;
     use Factories;
     use RollsBackDatabase;
@@ -86,6 +87,7 @@ final class DealCommandsTest extends KernelTestCase
             ],
             $this->connection->fetchAssociative('SELECT name, company_id, venue_id, package, amount_rappen, contract_start_on, contract_end_on, expected_close_on, stage_code, owner_id, lost_reason, closed_at FROM crm_deals WHERE id = ?', [$id]),
         );
+        self::assertSame(1, $this->rows('SELECT count(*) FROM crm_deals WHERE id = ? AND stage_entered_at = created_at', $id));
         self::assertSame(
             [['command' => CreateDeal::class, 'changes' => ['fields' => ['name', 'venue', 'package', 'amount', 'contract_start', 'contract_end', 'expected_close', 'owner']]]],
             $this->auditRows('deal', $id),
@@ -253,6 +255,56 @@ final class DealCommandsTest extends KernelTestCase
         self::assertSame(1, $this->rows('SELECT count(*) FROM crm_activity_companies WHERE activity_id = ? AND company_id = ?', $activity['id'], $company->id()));
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function moves(): iterable
+    {
+        $phases = ['new', 'contacted', 'offer', 'won', 'lost'];
+        foreach ($phases as $from) {
+            foreach ($phases as $to) {
+                if ($from !== $to) {
+                    yield \sprintf('%s to %s', $from, $to) => [$from, $to];
+                }
+            }
+        }
+    }
+
+    /** R-115: every phase can be set by hand, from every other. */
+    #[DataProvider('moves')]
+    public function test_a_deal_moves_from_every_phase_to_every_other(string $from, string $to): void
+    {
+        $deal = DealFactory::new()->inStage($from, new \DateTimeImmutable('2026-05-01 08:00:00 UTC'))->create();
+        self::mockTime('2026-12-01 09:30:00 UTC');
+
+        $this->dispatch(new MoveDealStage($deal->id(), $to, $from, AdminUserFactory::createOne()->id(), 'lost' === $to ? LostReason::Budget : null));
+
+        $at = '2026-12-01 09:30';
+        self::assertSame(
+            [
+                'stage_code' => $to,
+                'closed_at' => \in_array($to, ['won', 'lost'], true) ? $at : null,
+                'lost_reason' => 'lost' === $to ? 'budget' : null,
+                'stage_entered_at' => $at,
+            ],
+            $this->connection->fetchAssociative("SELECT stage_code, to_char(closed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') AS closed_at, lost_reason, to_char(stage_entered_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') AS stage_entered_at FROM crm_deals WHERE id = ?", [$deal->id()]),
+        );
+        self::assertSame(1, $this->rows('SELECT count(*) FROM crm_activities a JOIN crm_activity_deals l ON l.activity_id = a.id WHERE l.deal_id = ? AND a.type_code = ?', $deal->id(), ActivityType::DEAL_STAGE_CHANGED));
+    }
+
+    /** The timeline does not show the reason; a move that loses nothing has no such key. */
+    public function test_a_lost_deal_keeps_its_reason_in_the_entry(): void
+    {
+        $deal = DealFactory::createOne(['name' => 'Premium 2027']);
+
+        $this->dispatch(new MoveDealStage($deal->id(), 'lost', 'new', AdminUserFactory::createOne()->id(), LostReason::Budget));
+
+        self::assertEquals(
+            ['deal_name' => 'Premium 2027', 'from' => 'new', 'to' => 'lost', 'lost_reason' => 'budget'],
+            json_decode((string) $this->connection->fetchOne('SELECT payload FROM crm_activities'), true, flags: \JSON_THROW_ON_ERROR),
+        );
+    }
+
     public function test_a_second_identical_move_adds_nothing(): void
     {
         $deal = DealFactory::createOne();
@@ -294,38 +346,14 @@ final class DealCommandsTest extends KernelTestCase
         self::assertNotNull($row['closed_at']);
     }
 
-    public function test_a_lost_deal_can_change_its_reason_without_a_stage_entry(): void
-    {
-        $deal = DealFactory::new()->inStage('lost', reason: LostReason::Other)->create();
-
-        $this->dispatch(new ChangeDealLostReason($deal->id(), LostReason::NoNeed));
-
-        self::assertSame(['lost', 'no_need'], array_values((array) $this->connection->fetchAssociative('SELECT stage_code, lost_reason FROM crm_deals WHERE id = ?', [$deal->id()])));
-        self::assertSame(0, $this->rows('SELECT count(*) FROM crm_activities'));
-    }
-
-    public function test_a_lost_deal_cannot_drop_its_reason(): void
-    {
-        $deal = DealFactory::new()->inStage('lost', reason: LostReason::Other)->create();
-
-        $this->failure(new ChangeDealLostReason($deal->id(), null), LostReasonRequired::class);
-    }
-
-    public function test_a_deal_that_left_lost_refuses_a_reason_as_stale(): void
-    {
-        $deal = DealFactory::new()->inStage('offer')->create();
-
-        self::assertSame('lost_reason', $this->failure(new ChangeDealLostReason($deal->id(), LostReason::Budget), StaleProperty::class)->field);
-    }
-
     public function test_reopening_clears_the_close_and_the_reason(): void
     {
         $deal = DealFactory::new()->inStage('lost', reason: LostReason::Competitor)->create();
 
-        $this->dispatch(new MoveDealStage($deal->id(), 'negotiation', 'lost', AdminUserFactory::createOne()->id()));
+        $this->dispatch(new MoveDealStage($deal->id(), 'offer', 'lost', AdminUserFactory::createOne()->id()));
 
         self::assertSame(
-            ['stage_code' => 'negotiation', 'lost_reason' => null, 'closed_at' => null],
+            ['stage_code' => 'offer', 'lost_reason' => null, 'closed_at' => null],
             $this->connection->fetchAssociative('SELECT stage_code, lost_reason, closed_at FROM crm_deals WHERE id = ?', [$deal->id()]),
         );
     }

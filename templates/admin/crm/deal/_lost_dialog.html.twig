@@ -1,0 +1,27 @@
+{#
+    The dialog «Verloren» (#116): `stage_form` (the view of DealStageType), `lost` (the code of the lost phase).
+    `stage` is written as a hidden input and set as rendered, so that `form_end` adds no select. The form has no
+    `novalidate`: the browser refuses an empty reason.
+#}
+{% form_theme stage_form 'admin/form/theme.html.twig' %}
+{% embed 'admin/components/_modal.html.twig' with {
+    id: 'deal-lost',
+    title: 'deal.record.lost.title'|trans({}, 'crm'),
+    close_label: 'deal.record.lost.close'|trans({}, 'crm'),
+    stage_form: stage_form,
+    lost: lost,
+} only %}
+    {% block body %}
+        {% do stage_form.stage.setRendered() %}
+        {{ form_start(stage_form, {attr: {id: 'deal-lost-form', class: 'form'}}) }}
+            <input type="hidden" name="{{ stage_form.stage.vars.full_name }}" value="{{ lost }}">
+            <p>{{ 'deal.record.lost.text'|trans({}, 'crm') }}</p>
+            {{ include('admin/components/_required_hint.html.twig', with_context = false) }}
+            {{ form_row(stage_form.lostReason) }}
+        {{ form_end(stage_form) }}
+    {% endblock %}
+    {% block footer %}
+        <form method="dialog"><button class="btn">{{ 'deal.record.lost.cancel'|trans({}, 'crm') }}</button></form>
+        {{ include('admin/components/_button.html.twig', {label: 'deal.record.lost.confirm'|trans({}, 'crm'), variant: 'primary', type: 'submit', attributes: {form: 'deal-lost-form'}}, with_context = false) }}
+    {% endblock %}
+{% endembed %}

@@ -1,0 +1,29 @@
+{#
+    The phase bar of a deal (#116): `deal` (DealRecord), `phases` (list of DealStageView), `stage_form` (the view of
+    DealStageType). One form, one click, one move; a click on the present phase changes nothing. The hidden inputs are
+    written by hand, without ids, because `_lost_dialog` renders the same form view.
+#}
+{% set current = phases|filter(phase => phase.code == deal.stage)|first %}
+{% set name = stage_form.stage.vars.full_name %}
+<form class="deal-phases" method="post" action="{{ stage_form.vars.action }}" aria-label="{{ 'deal.record.stage'|trans({}, 'crm') }}">
+    <input type="hidden" name="{{ stage_form._token.vars.full_name }}" value="{{ stage_form._token.vars.value }}">
+    <input type="hidden" name="{{ stage_form.expected.vars.full_name }}" value="{{ deal.stage }}">
+    {% if deal.closedAt %}
+        <p class="deal-phases__state">{{ (current.isWon ? 'deal.record.won_on' : 'deal.record.lost_on')|trans({date: deal.closedAt|swiss_date}, 'crm') }}</p>
+    {% endif %}
+    <ol class="seg deal-phases__steps">
+        {% for phase in phases|filter(phase => not phase.isClosed) %}
+            <li><button class="seg__item" type="submit" name="{{ name }}" value="{{ phase.code }}"{% if phase.code == deal.stage %} aria-current="step"{% endif %}>{{ ('deal.stage.' ~ phase.code)|trans({}, 'crm') }}</button></li>
+        {% endfor %}
+    </ol>
+    <div class="deal-phases__close">
+        {% for phase in phases|filter(phase => phase.isClosed and phase.code != deal.stage) %}
+            {{ include('admin/components/_button.html.twig', {
+                label: ('deal.stage.' ~ phase.code)|trans({}, 'crm'),
+                size: 'sm',
+                type: phase.isLost ? 'button' : 'submit',
+                attributes: phase.isLost ? {commandfor: 'deal-lost', command: 'show-modal'} : {name: name, value: phase.code},
+            }, with_context = false) }}
+        {% endfor %}
+    </div>
+</form>

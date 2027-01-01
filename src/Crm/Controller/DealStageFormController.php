@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Crm\Controller;
 
 use App\Admin\Security\AdminIdentity;
-use App\Crm\Command\ChangeDealLostReason;
 use App\Crm\Command\MoveDealStage;
 use App\Crm\Exception\DealNotFound;
 use App\Crm\Exception\LostReasonRequired;
@@ -14,7 +13,6 @@ use App\Crm\Form\DealStageData;
 use App\Crm\Form\DealStageType;
 use App\Crm\ReadModel\DealStageQuery;
 use App\Crm\ValueObject\CrmFlash;
-use App\Shared\Messenger\AuditableCommand;
 use App\Shared\Translation\LocalizedRoutes;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -28,9 +26,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The record's stage form (N8), PRG: the path of a move without JS or drag, and where the board's fallback leads, and
- * the one place a lost deal's reason changes: same stage, another reason, on a form that showed the deal as lost. Any
- * other same stage sends no command (P1). A refusal is a flash.
+ * The record's moves (N8), PRG: the phase bar and the dialog «Verloren» post here. The present phase sends no command
+ * (P1). A refusal is a flash.
  */
 #[IsGranted('ROLE_EDITOR')]
 final class DealStageFormController extends AbstractController
@@ -48,9 +45,7 @@ final class DealStageFormController extends AbstractController
             $this->addFlash('error', CrmFlash::message('flash.action_failed'));
         } elseif ($state->stage !== $data->stage) {
             $move = new MoveDealStage($id, (string) $data->stage, (string) $data->expected, $user->id(), $data->lostReason);
-            $this->addFlash(...$this->send($move, 'deal.record.stage_flash.moved', $commandBus));
-        } elseif ($state->isLost && $data->expected === $state->stage && $data->lostReason?->value !== $state->lostReason) {
-            $this->addFlash(...$this->send(new ChangeDealLostReason($id, $data->lostReason), 'deal.record.stage_flash.reason', $commandBus));
+            $this->addFlash(...$this->move($move, $commandBus));
         } else {
             $this->addFlash('success', CrmFlash::message('deal.record.stage_flash.moved'));
         }
@@ -61,12 +56,12 @@ final class DealStageFormController extends AbstractController
     /**
      * @return array{string, mixed} a flash's type and message
      */
-    private function send(AuditableCommand $command, string $done, MessageBusInterface $commandBus): array
+    private function move(MoveDealStage $move, MessageBusInterface $commandBus): array
     {
         try {
-            $commandBus->dispatch($command);
+            $commandBus->dispatch($move);
 
-            return ['success', CrmFlash::message($done)];
+            return ['success', CrmFlash::message('deal.record.stage_flash.moved')];
         } catch (HandlerFailedException $failure) {
             return ['error', CrmFlash::message(match (true) {
                 [] !== $failure->getWrappedExceptions(StaleProperty::class) => 'deal.record.stage_flash.stale',

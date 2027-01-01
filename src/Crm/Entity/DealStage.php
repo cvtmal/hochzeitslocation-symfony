@@ -23,6 +23,8 @@ class DealStage
 {
     /** Where every new deal starts (N5). */
     public const NEW = 'new';
+    /** Where the first contact moves a new deal (S37). */
+    public const CONTACTED = 'contacted';
 
     #[ORM\Id]
     #[ORM\Column(type: Types::STRING, length: 30)]
