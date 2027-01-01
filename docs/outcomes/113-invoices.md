@@ -59,6 +59,7 @@ Admins manage all invoice work in the back office: a list by state, writing and 
 - Without JavaScript the choice of a Location on «Neue Rechnung» ends in a 404; the button on the Location works.
 - In the customer search nothing marks a private person, and a linked customer is not named on the transfer page.
 - The privacy page does not name Bexio, which gets the customer's name, address and e-mail with the first transfer.
+- Minor review findings, not scheduled: a double click on «Senden» mails the invoice twice, one on «Speichern» makes two drafts (no plain form of the back office guards against it); an unknown `?company=` is a 404 where the deal's picker asks again (this is the case without JavaScript above); a billing address that cannot be split, such as one ending in «Schweiz», is replaced by the venue's address without a hint (`InvoiceCustomerDirectory::address()`; `module-crm.md` says otherwise); two English sentences of the Bexio adapter can reach the page; two comments are out of date (`FrancsType`, `DealInvoicesPanel`); `module-billing.md` leaves `InMemoryBillingSystem::VAT_FACTOR` out of the steps for a new VAT rate; a changed line text that is an equal number (`1.0` to `1.00`) is not stored; two data sets of `InvoiceTotalsTest` have wrong names; cancel and refresh of an unknown invoice have no test.
 - In `dev` the real adapter is wired: with a token stored there, a transfer writes into the real Bexio.
 
 ## Verification
@@ -68,5 +69,5 @@ Admins manage all invoice work in the back office: a list by state, writing and 
 - `make cs-fix` and `make lint`: green.
 - Pages on the lane's stack (headless Chrome at 1440 and 390 px; the browser extension was not connected): list, form, record, transfer, send, cancel dialog, the picker with the keyboard, the deal's page. No sideways scrolling, no script error. An invoice was written from a demo deal, edited and deleted; a transfer without a token showed its message and the invoice stayed a draft. As Mitarbeiter: 403 on the four addresses tried, no trace of invoices on the deal.
 - `make validate-html` on nine pages: no error, one warning (the UI kit's card without a title). `make lighthouse` on five: accessibility and best practices 100, performance 98 to 100.
-- Left to the CI of the pull request: the rest of the suite, `make deploy-test`, `make release-check`, the byte budgets.
+- CI of pull request 84 on `df4e83e2`: all 11 checks green (the whole suite, `lint`, `ops-lint`, `release`). `make lint` was green again in the review.
 - Pending for a human: everything against the real Bexio. No session sent a request to it.
