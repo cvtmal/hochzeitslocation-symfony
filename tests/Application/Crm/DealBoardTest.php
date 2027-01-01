@@ -149,8 +149,8 @@ final class DealBoardTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('Offen: 2 Deals', $crawler->filter('[data-deal-open]')->text());
         $props = $this->props($crawler);
-        self::assertSame(array_fill(0, 6, null), array_column($props['columns'], 'sumRappen'));
-        self::assertSame([2, 0, 0, 0, 2, 0], array_column($props['columns'], 'count'));
+        self::assertSame(array_fill(0, 5, null), array_column($props['columns'], 'sumRappen'));
+        self::assertSame([2, 0, 0, 2, 0], array_column($props['columns'], 'count'));
         $amounts = array_column($props['columns'][0]['cards'], 'amountRappen');
         sort($amounts);
         self::assertSame([120000, 340000], $amounts);
