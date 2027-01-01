@@ -27,6 +27,7 @@
     }
 
     &[aria-current='page'],
+    &[aria-current='step'],
     &[aria-selected='true'] {
         background: var(--a-surface);
         box-shadow: var(--a-sh-seg);

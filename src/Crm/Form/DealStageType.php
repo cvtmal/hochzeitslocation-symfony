@@ -13,7 +13,8 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * The stage form on a deal record (N8). `stages` lists the codes, from the rows.
+ * A move on a deal record (N8): the phase bar posts `stage` and `expected`, the dialog «Verloren» the reason too. `stages`
+ * lists the codes, from the rows. That a lost stage needs a reason is the handler's rule.
  */
 final class DealStageType extends AbstractType
 {
@@ -26,15 +27,12 @@ final class DealStageType extends AbstractType
 
         $builder
             ->add('stage', ChoiceType::class, [
-                'label' => 'deal.record.stage',
                 'choices' => array_combine($stages, $stages),
-                'choice_label' => static fn (string $code): string => 'deal.stage.'.$code,
             ])
             ->add('lostReason', EnumType::class, [
                 'class' => LostReason::class,
-                'label' => 'deal.record.lost_reason',
-                'help' => 'deal.record.lost_reason_help',
-                'required' => false,
+                'label' => 'deal.record.lost.reason',
+                'required' => true,
                 'placeholder' => 'deal.board.lost.choose',
             ])
             ->add('expected', HiddenType::class);

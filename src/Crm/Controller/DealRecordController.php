@@ -53,20 +53,21 @@ final class DealRecordController extends AbstractController
     {
         $deal = $this->deals->find($id) ?? throw $this->createNotFoundException();
         $staff = $owners->all();
+        $phases = $stages->all();
 
         $stageData = new DealStageData();
         $stageData->stage = $deal->stage;
         $stageData->expected = $deal->stage;
-        $stageData->lostReason = $deal->lostReason;
 
         return $this->render('admin/crm/deal/show.html.twig', [
             'deal' => $deal,
+            'phases' => $phases,
             'owners' => OwnerOptionsQuery::selectable($staff, $deal->ownerId),
             'timeline' => $timeline->of(RecordKind::Deal, $id, $user->id(), OwnerOptionsQuery::selectable($staff)),
             'tasks' => $tasks->openOf(RecordKind::Deal, $id),
             'stage_form' => $this->forms->createNamed(DealStageType::NAME, DealStageType::class, $stageData, [
                 'action' => $this->generateUrl('admin_crm_deals_stage', ['id' => $id]),
-                'stages' => $stages->codes(),
+                'stages' => array_column($phases, 'code'),
             ])->createView(),
             'delete_form' => $this->deleteForm($id)->createView(),
             'package_offer' => $offers->forDeal($id),
