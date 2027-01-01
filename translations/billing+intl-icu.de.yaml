@@ -70,6 +70,91 @@ invoice:
             label: Seiten
             previous: Zurück
             next: Weiter
+    record:
+        edit: Bearbeiten
+        transfer: Übertragen
+        transfer_again: Erneut übertragen
+        send: Senden
+        send_again: Erneut senden
+        pdf: PDF
+        refresh: Stand abrufen
+        back: Abbrechen
+        close: Schliessen
+        unknown_outcome: Ergebnis der Übertragung unbekannt. Bitte erneut übertragen; es entsteht keine zweite Rechnung.
+        customer: Kunde
+        lines:
+            title: Positionen
+            text: Text
+            quantity: Menge
+            unit_price: Preis
+            vat: MWST
+            amount: Betrag
+        totals:
+            title: Total
+            net: Netto
+            vat: MWST
+            rounding: Rundung
+            total: Total
+        facts:
+            title: Angaben
+            issued_on: Datum
+            due_on: Fällig am
+            paid: Bezahlt
+            open: Offen
+            last_paid_on: Letzte Zahlung
+            sent: Gesendet
+            sent_value: '{date} an {to}'
+            refreshed_at: Stand vom
+        delete:
+            action: Löschen
+            title: Entwurf löschen?
+            text: '«{title}» ist danach weg. In Bexio gibt es diese Rechnung noch nicht.'
+            confirm: Löschen
+        cancel:
+            action: Stornieren
+            title: Rechnung stornieren?
+            text: 'Die Rechnung {number} wird auch in Bexio storniert. Das kannst du nicht rückgängig machen.'
+            confirm: Stornieren
+        flash:
+            deleted: '«{title}» ist gelöscht.'
+            cancelled: Die Rechnung ist storniert.
+            refreshed: Die Rechnung ist auf dem neusten Stand.
+    transfer:
+        title: Rechnung übertragen
+        intro: Die Rechnung wird in Bexio ausgestellt. Danach kannst du sie nicht mehr bearbeiten. Gesendet wird dabei noch nichts.
+        customer_title: Kunde in Bexio
+        linked: Der Kunde ist verknüpft. Die Rechnung geht an den Kunden, der in Bexio zu dieser Location gehört.
+        choose_other: Anderen Kunden wählen
+        customer: An wen geht die Rechnung?
+        new_customer: Neuen Kunden anlegen
+        overwrites: Name und Adresse des Kunden werden in Bexio auf die Angaben dieser Rechnung gesetzt. Bei einer Privatperson bleibt der Name, wie er dort ist.
+        submit: Übertragen
+        back: Abbrechen
+        search:
+            label: Kunden suchen
+            help: Privatpersonen findest du mit dem Nachnamen.
+            submit: Suchen
+        flash:
+            done: Die Rechnung ist ausgestellt. Jetzt kannst du sie senden.
+            refused: 'Die Rechnung ist wieder ein Entwurf. Prüfe ihre Angaben und übertrage sie noch einmal. {reason}'
+            customer_refused: 'Die Rechnung bleibt ein Entwurf. Prüfe Name und Adresse, oder wähle beim Übertragen einen anderen Kunden. {reason}'
+            customer_unknown: Bexio antwortet gerade nicht. Vielleicht ist der neue Kunde schon angelegt. Schau in der Liste nach, bevor du noch einmal überträgst.
+    send:
+        title: 'Rechnung {number} senden'
+        already_sent: 'Schon gesendet am {date} an {to}.'
+        submit: Senden
+        back: Abbrechen
+        field:
+            to: Empfänger
+            subject: Betreff
+            text: Text
+            text_help: Bexio hängt das PDF an und setzt unter den Text einen Link zur Rechnung.
+        default:
+            subject: 'Deine Rechnung {number}'
+            text: "Hallo\n\nIm Anhang findest du deine Rechnung {number} über {total}. Sie ist zahlbar bis am {due_on}.\n\nHast du Fragen dazu? Melde dich gern bei uns.\n\nHerzliche Grüsse\nHochzeitslocation"
+        flash:
+            sent: 'Die Rechnung ist an {to} gesendet.'
+            unknown: Bexio antwortet gerade nicht. Vielleicht ist die Mail schon draussen; schau in Bexio nach, bevor du sie noch einmal sendest.
     flash:
         refreshed_all: Alle offenen Rechnungen sind auf dem neusten Stand.
         refreshed_except: 'In Bexio nicht gefunden: {numbers}. Alle anderen offenen Rechnungen sind auf dem neusten Stand.'
@@ -86,3 +171,37 @@ invoice:
         not_in_state: Das geht mit dem jetzigen Status der Rechnung nicht.
         total_differs: Bexio kommt auf ein anderes Total. Prüfe den MWST-Satz unter Einstellungen → Bexio. Die Rechnung bleibt ein Entwurf.
         stale: Jemand hat diese Rechnung inzwischen geändert. Lade die Seite neu und trage deine Änderungen noch einmal ein.
+    form:
+        card:
+            customer: Kunde
+            invoice: Rechnung
+            lines: Positionen
+        customer_name: Name
+        customer_street: Strasse und Nummer
+        customer_postcode: PLZ
+        customer_city: Ort
+        customer_email: E-Mail
+        title: Titel
+        issued_on: Datum
+        due_on: Fällig am
+        vat_hint: Preise ohne MWST; 8.1 % kommen dazu.
+        rows_hint: Leere Positionen fallen beim Speichern weg. Brauchst du mehr, speichere und bearbeite die Rechnung noch einmal. Höchstens 20 gehen auf eine Rechnung.
+        line:
+            legend: 'Position {number}'
+            text: Text
+            quantity: Anzahl
+            unit_price: Preis pro Stück
+        save: Speichern
+        cancel: Abbrechen
+        saved: Die Rechnung ist gespeichert.
+    new:
+        title: Neue Rechnung
+        company_card: Location
+        intro: Für welche Location ist die Rechnung? Name und Adresse kannst du danach noch ändern.
+        company: Location
+        next: Weiter
+        existing: 'Für diesen Deal gibt es schon {count, plural, one {eine Rechnung} other {# Rechnungen}}:'
+    edit:
+        title: Rechnung bearbeiten
+        no_draft: Diese Rechnung ist kein Entwurf. Darum kannst du sie nicht bearbeiten.
+        reload: Gespeicherte Rechnung neu laden

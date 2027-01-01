@@ -1,0 +1,34 @@
+{#
+    A new invoice for a Location or a deal. Context from `InvoiceEditController`: form, existing (list<InvoiceListRow>,
+    the deal's invoices that are not cancelled: a notice, never a refusal).
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ 'invoice.new.title'|trans({}, 'billing') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section.crm'|trans({}, 'admin') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_billing_invoices') }}">{{ 'invoice.list.title'|trans({}, 'billing') }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'invoice.new.title'|trans({}, 'billing') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header"><h1>{{ 'invoice.new.title'|trans({}, 'billing') }}</h1></div>
+{% endblock %}
+
+{% block main %}
+    {% if existing is not empty %}
+        {% embed 'admin/components/_card.html.twig' with {existing: existing} only %}
+            {% block body %}
+                <p id="invoice-existing">
+                    {{ 'invoice.new.existing'|trans({count: existing|length}, 'billing') }}
+                    {% for invoice in existing %}
+                        <a href="{{ path('admin_billing_invoices_show', {id: invoice.id}) }}">{{ invoice.number ?? invoice.title }}</a>
+                        {{ include('admin/billing/invoice/_status.html.twig', {status: invoice.status, overdue: invoice.overdue}, with_context = false) }}
+                    {% endfor %}
+                </p>
+            {% endblock %}
+        {% endembed %}
+    {% endif %}
+    {{ include('admin/billing/invoice/_form.html.twig', {form: form, cancel_href: path('admin_billing_invoices')}, with_context = false) }}
+{% endblock %}

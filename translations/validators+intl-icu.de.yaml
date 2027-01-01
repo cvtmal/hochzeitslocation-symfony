@@ -1,10 +1,30 @@
 # Constraint messages of the application's forms (the validator translates them in this domain).
 # Keys: <form>.<field>.<rule>.
 billing:
+    transfer:
+        customer: Bitte wähle den Kunden oder «Neuen Kunden anlegen».
+    send:
+        to: Bitte eine gültige E-Mail-Adresse eingeben.
+        subject: Bitte einen Betreff eingeben.
+        subject_line: Der Betreff darf nur eine Zeile haben.
+        text: Bitte einen Text eingeben.
+        too_long: Bitte höchstens {limit} Zeichen eingeben.
     settings:
         token: Der Token enthält ein Leerzeichen oder ein Zeichen, das nicht dazugehört. Kopiere ihn noch einmal.
         token_too_long: Der Token darf höchstens {limit} Zeichen haben.
         id: Bitte eine ganze Zahl ab 1 eingeben.
+    invoice:
+        required: Bitte einen Wert eingeben.
+        too_long: Bitte höchstens {limit} Zeichen eingeben.
+        email: Bitte eine gültige E-Mail-Adresse eingeben.
+        day: Bitte ein Datum zwischen 2020 und 2099 eingeben.
+        due_before_issued: Die Rechnung kann nicht vor ihrem Datum fällig sein.
+        no_line: Bitte mindestens eine Position ausfüllen.
+        line_text: Bitte einen Text eingeben.
+        quantity: Bitte eine ganze Zahl von 1 bis 999 eingeben.
+        unit_price: Bitte einen Betrag von 0 bis 99'999.99 eingeben.
+        loaded_at: Das Formular ist veraltet. Bitte die Seite neu laden.
+        company: Bitte eine Location aus der Liste wählen.
 
 cms:
     venue:
