@@ -1,6 +1,6 @@
 # Hochzeitslocation: RPI cycles
 
-_Last updated: 2026-12-31 · Source of scope: `docs/scope.md` · Who runs it: the CTO playbook (skill `dark-factory:cto-playbook`)_
+_Last updated: 2027-01-01 · Source of scope: `docs/scope.md` · Who runs it: the CTO playbook (skill `dark-factory:cto-playbook`)_
 
 We are working off eight GitHub issues on hochzeitslocation.ch, a Swiss wedding-venue listing site that is online with over 900 venues: a one-question-per-screen flow for managers who enter a location, new venue fields, a built meta description, four leftovers of the redesign, and questionnaires with a personal link through which professionals deliver a Location-Empfehlung or a Hochzeitstipp. The scope document is the scope. This file turns it into `/rpi` cycles and sets the order.
 
@@ -62,7 +62,7 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
    | File | Owner | Others may |
    |---|---|---|
    | `composer.json`, `composer.lock`, `admin-ui/package*.json`, `Makefile`, `compose.yaml`, `docker/*`, `.github/workflows/*`, `public/.user.ini` | nobody: no new package and no new limit in this plan (S1); one exception: `fix-parallel-tests` adds ParaTest and changes the `Makefile` test targets (D-053) | add a dependency only with a one-line reason in the outcome file; on a lock conflict take `main`'s file and run the add command again |
-   | `tests/Architecture/ArchitectureRules.php` (`MODULES`), `tests/Architecture/ModuleBoundariesTest.php`, `config/packages/doctrine.yaml`, the module tables of `CLAUDE.md` | #95 (the module `Contributions`) | nothing |
+   | `tests/Architecture/ArchitectureRules.php` (`MODULES`), `tests/Architecture/ModuleBoundariesTest.php`, `config/packages/doctrine.yaml`, the module tables of `CLAUDE.md` | #95 (the module `Contributions`); after the plan #110 (the module `Billing`) | nothing |
    | `config/packages/security.yaml` | nobody: no new firewall | nothing; a need for one goes to the CTO |
    | `config/packages/rate_limiter.yaml`, `config/services.yaml` (parameters) | — | append their own limiter or parameter |
    | `templates/base.html.twig`, `templates/layout/*` | nobody | nothing |
@@ -82,7 +82,7 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
    | `translations/*` | — | add keys for their own feature in their module's file; change the wording of an existing line only where their section says so. On a rebase conflict keep both sides' lines |
    | `assets/styles/app.scss`, `assets/styles/admin.scss`, `admin-ui/src/islands.js` | — | append one line for their own partial or island |
    | `docs/operations.md` | — | append their own runbook section |
-   | `CLAUDE.md`, `.claude/rules/*` | #95 for the new module's rows and `module-contributions.md` | edit their own module's rule file in place; correct a line there that their cycle made false |
+   | `CLAUDE.md`, `.claude/rules/*` | #95 for the new module's rows and `module-contributions.md`; #110 for `Billing`'s rows and `module-billing.md` | edit their own module's rule file in place; correct a line there that their cycle made false |
    | `docs/product.md` | the product owner | nothing; what should change goes into the outcome file |
    | `docs/rpi-cycles*.md`, `docs/harness/*`, `docs/scope*.md`, `docs/reference/*` | CTO | nothing |
 
@@ -116,6 +116,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 107 | `contribution-retention` | W4 | R-97 | 105 | — | — | Plan | S | ✅ Done |
 | 108 | `guide-draft` | W4 | R-105, R-107 | 99, 103, 106 | `contribution_submissions` (guide made) | — | Research | M | ✅ Done |
 | 109 | `acceptance` | W5 | all | all | — | G21 | Research | L | ✅ Done |
+| 110 | `bexio-invoicing` | W6 | R-109 | — | — | G22 | Research | L | In progress |
 
 R-108 (answering the issues) belongs to every cycle and to the CTO: S26.
 
@@ -129,6 +130,7 @@ W2  #102 questionnaire-photos  ‖  #100 entry-content  ‖  #101 entry-photos  
 W3  #106 expert-draft  ‖  #104 entry-finish  ‖  #105 video-upload
 W4  #108 guide-draft  ‖  #107 contribution-retention
 W5  #109 acceptance
+W6  #110 bexio-invoicing   (added 2027-01-01, after the plan; alone)
 ```
 
 A wave may hold more cycles than lanes. The CTO starts them in the order written and fills a lane as soon as it is free. A cycle may start as soon as every cycle in its "Depends on" column has landed, whatever its wave.
@@ -159,6 +161,7 @@ Every gate has a default, so no cycle is blocked as a whole. The CTO records ans
 | G19 | How much disk may uploads use at Hostpoint? | Q-4's limits: 30 photos, 10 videos of at most 2 GB, 12 GB per invitation. Files lie under `var/contributions`, outside `var/media`. The runbook of #102 says how to read the free disk before inviting many people. | #102, #105 |
 | G20 | Q-5: is there a HEIC converter at Hostpoint? | No conversion. HEIC is stored as sent; staff download it; the preview is a placeholder. | #102 |
 | G21 | May the CTO comment on and close the issues? | Yes (R-108, owner 2026-12-31), as `cvtmal`. It needs `Bash(gh issue *)` in the allow rules of `.claude/settings.json`, which only the owner adds. Without it, or if a call is refused, the comment files stay where they are and the Owner inbox lists the issues to answer. | CTO, #109 |
+| G22 | The Bexio personal access token and the ids of the owner's Bexio account (user, tax, booking account, bank account and the like). | None exists yet. #110 is built and tested without them: no session, test or CI job ever calls `api.bexio.com`. The application starts without a token, and the port answers "not configured". The owner enters the token later by the runbook section of #110 and checks it with the console command. | #110 |
 
 ## Settled decisions
 
@@ -172,7 +175,7 @@ Symfony 7.4 on PHP 8.5, PostgreSQL 18 (`pg_trgm`, `unaccent`, `cube`, `earthdist
 
 ### S2. Architecture
 
-Module-first monolith, `src/<Module>/<Layer>/`. Modules, layers and allowed dependencies are the tables in `CLAUDE.md` § Architecture; phpat enforces them in `make phpstan`. Public reads go controller → `ReadModel` (DBAL, `final readonly` view objects); writes go command → `command.bus` → handler; no query bus. **Changed:** one new module, `Contributions` (S30), created by #95. No other new module and no new firewall. A public page that a back-office module must know about is published as an event or through a `Shared\Extension` interface, never by a dependency of a public module on `Admin`, `Cms`, `Crm`, `Portal` or `Contributions`.
+Module-first monolith, `src/<Module>/<Layer>/`. Modules, layers and allowed dependencies are the tables in `CLAUDE.md` § Architecture; phpat enforces them in `make phpstan`. Public reads go controller → `ReadModel` (DBAL, `final readonly` view objects); writes go command → `command.bus` → handler; no query bus. **Changed:** one new module, `Contributions` (S30), created by #95. No other new module and no new firewall. **Changed 2027-01-01:** a second new module, `Billing` (S32), created by #110. A public page that a back-office module must know about is published as an event or through a `Shared\Extension` interface, never by a dependency of a public module on `Admin`, `Cms`, `Crm`, `Portal` or `Contributions`.
 
 ### S3. Frontend
 
@@ -349,6 +352,20 @@ Every field is written by a `Venues` command, maintained in the back office and 
 
 A cycle that needs one of these does not build it: it writes the need under "Carried forward" in its outcome file.
 
+### S32. Billing and Bexio (owner, 2027-01-01)
+
+The owner wants everything about invoices to go through a port with an adapter to a third-party system, Bexio first, built now and without a token (G22). #110 builds it.
+
+- **Module.** `Billing`, a new module that depends on no other module. No module depends on it yet: the first cycle that issues an invoice from the back office adds that arrow (expected from `Crm`). A public module never depends on it.
+- **Port.** One interface, or a few small ones, in `Billing\Port`, with `final readonly` value objects. It speaks in the site's terms (customer, invoice, line, amount in Rappen, state, due date) and names nothing of Bexio; the reference to a record in the other system is an opaque string. A caller can swap the system behind it without a change.
+- **Adapters** in `Billing\Adapter\<Name>`: `Bexio` (REST, JSON, Bearer token, over the installed `symfony/http-client` with a scoped client; no SDK and no new package), `InMemory` (tests and dev), and the answer without a token: the container starts, and the first use throws a domain exception that says billing is not configured. Only `Billing\Adapter\Bexio` knows a Bexio path, field or id. phpat: `Port` uses no adapter, nothing outside `Billing\Adapter\Bexio` uses it, and a probe test proves the rule fires. The new layers are added to the layer rules; no existing rule is loosened.
+- **Errors.** A caller never sees an HttpClient exception: the adapter turns Bexio's answers (401, 403, 404, 422, 429, 5xx, timeout, unreadable body) into the module's own exceptions, the simplest set that lets a caller tell "try again later" from "this request is wrong" from "not configured". At most one repeat, and only after a 429 that names a short wait.
+- **Configuration.** `BEXIO_API_TOKEN` (empty in `.env`) and the base URL as a parameter. The ids of the owner's Bexio account that an invoice needs are env variables or parameters, never values in the repository (it is public). Research says which ones Bexio requires.
+- **Never the real API.** No lane, test or CI job calls `api.bexio.com`. Tests run the Bexio adapter against `MockHttpClient` with answers in the shape of Bexio's OpenAPI specification and assert method, path, headers and body of every request.
+- **Reference.** A copy of the tracked files of the owner's `bexio-cli` lies in the lane under `.rpi-tracking/bexio-cli/` (git-ignored; Bexio's specification is not ours to publish, so nothing of it is committed, and test fixtures are written by hand in its shape). Worth reading there: `docs/reference/bexio-openapi.json` (large: query it with `jq` or python, never read it whole), `docs/reference/README.md`, `docs/research/findings.md`, `docs/permissions.md`, `.claude/rules/client.md`, `docs/outcomes/02-client.md` and `10-skill-invoices.md`, `internal/client`.
+- **Not in #110:** a table or migration, a back-office screen, a mail, a webhook, automatic invoicing, online payment, bookkeeping (journal, accounts, VAT reports), a write to the CRM, a second real adapter. Calling Bexio is not "an API" in the sense of S31, which means offering one.
+- **S25 and this cycle.** The port, the Bexio adapter and the in-memory adapter are the requirement, so "no abstraction with one caller" does not count against them. It counts against the rest: no port method without a use case that research names, and no Bexio endpoint "for completeness".
+
 ## Requirements
 
 IDs point into `docs/scope.md`, which holds the wording.
@@ -411,6 +428,7 @@ IDs point into `docs/scope.md`, which holds the wording.
 | R-106 | Topic list and questionnaire for Hochzeitstipps (GH-45) | Four steps, two ways to write | GH-45 | 103 |
 | R-107 | Topic list and questionnaire for Hochzeitstipps (GH-45) | Hochzeitstipp as a draft | GH-45 | 108 |
 | R-108 | Answering the issues | A German comment per landed piece; close what is finished | all | every cycle (S26), CTO |
+| R-109 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S32 | Invoices through a port; Bexio adapter with the endpoints we need; built without a token | — | 110 |
 
 ## Reference material
 
@@ -629,6 +647,21 @@ The gates (`make lint`, `make test`) and the CI workflow exist and have the shap
 - Writes the release report `docs/release-report.md`: each requirement R-53 to R-108 with its state, what is pending for a human (G17 to G21, the runbook queries, the deploy), what is not scheduled.
 - A cycle that the CTO adds after this one has a bullet in its section: bring the release report up to date.
 - **Done when:** every flow and every "Done means" line passes or is in the report; the gates are green; the report exists.
+
+## W6 Invoicing (added after the plan)
+
+### 110. `bexio-invoicing`
+
+- The owner's request of 2027-01-01 (R-109). Read S2, S12, S13, S19, S25, S31 and S32; S32 holds the rules of this cycle.
+- **Research answers two questions.** (1) How does the back office track packages, deals, prices and invoices today (`Crm`, `Cms`, `Venues\ValueObject\Package`, `/fuer-locations`)? Is anything called an invoice, a payment or "paid" stored anywhere? From that: the use cases the port needs, each with who would call it. (2) Which Bexio endpoints, fields and account ids do those use cases need (reference copy of S32), and what has the owner's CLI learned about the API that the specification does not say (findings, client rules)?
+- **Upper bound of the port**, narrowed by research to what the use cases need: check the connection; customer: find by reference, search by name or e-mail, create, update; invoice: create as a draft for a customer with lines (text, quantity, unit price, VAT), title and due date; read one (number, state, totals, open amount, dates); list those of a customer; issue; send by e-mail through the other system or mark as sent; the PDF; cancel or delete; read its payments. Recording a payment and everything of bookkeeping stay in Bexio.
+- The module `Billing` (S32): `MODULES`, the layer and boundary rules with the probe test, the module rows of `CLAUDE.md`, `.claude/rules/module-billing.md` (current rules only, short).
+- The Bexio adapter with every endpoint the port needs, the in-memory adapter, the not-configured answer, and the wiring that chooses between them (token set: Bexio; test environment: in memory).
+- Console command `app:billing:check`: without a token it says what is missing and ends with a non-zero code; with one it asks the other system who we are and prints the ids the configuration needs (whichever S32 "Configuration" turns out to require), so that the owner can fill them in. Tested against `MockHttpClient`.
+- `docs/operations.md`: a section "Bexio" that says where the token and the ids go in production, which rights the token needs, how to check, and what happens while none is set. The outcome file holds a table "port method → Bexio request", the list of env variables, what the owner has to do (G22), and under "Carried forward" the hook for the cycle that will issue the first invoice from the back office: which screen, which command, where the reference would be stored.
+- Bring `docs/release-report.md` up to date: one short section for #110 and R-109, and G22 under "For people".
+- No UI, so the checks of S11 do not apply. No issue belongs to this cycle, so S26 asks for no comment file.
+- **Done when:** every port method has a test through the Bexio adapter (request and mapped answer) and the error mapping of S32 has one per case; the same behaviour tests pass against the in-memory adapter where they make sense; the container starts in `prod` without a token (`make release-check` in CI); `app:billing:check` works in both states; `make phpstan` fails when a class outside `Billing\Adapter\Bexio` uses one inside it (probe); `make lint` is green; no request left the machine for `api.bexio.com`.
 
 ## Out of scope / proposals (not scheduled)
 
