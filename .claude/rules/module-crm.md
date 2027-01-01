@@ -166,6 +166,6 @@ Back-office companies (Locations) with their contact card, deals, tasks, activit
 
 **Built in #117 `deal-start`.** No migration, no package. Outcome: `docs/outcomes/117-deal-start.md`.
 
-- A dialog whose form can be refused: the page that shows it takes the POST, answers 422 and passes `open: form.vars.submitted` to `_modal`, which prints `data-dialog-open`; `assets/js/dialog.js` opens that dialog when the page arrives. A saved form is a 303. The contact dialogs still flash and redirect.
+- A dialog whose form can be refused: the page that shows it takes the POST, answers 422 and passes `open: form.vars.submitted` to `_modal`, which prints `data-dialog-open`; `assets/js/admin/dialog-open.js` opens that dialog when the page arrives. A saved form is a 303. The contact dialogs still flash and redirect.
 - `CreateDealHandler` generates the name from `deal.start.name` («Premium 2027»: Zurich's year, passed as text). The creating user is the owner.
 - `admin_api_crm_companies?eintrag=1` offers only Locations with an Eintrag; without the flag every Location (the invoice form).

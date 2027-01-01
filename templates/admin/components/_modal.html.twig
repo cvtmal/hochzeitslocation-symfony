@@ -3,7 +3,7 @@
       id, title, close_label (translated), danger (bool), open (bool). Blocks: body, footer.
     Open it with `<button type="button" commandfor="{{ id }}" command="show-modal">`; js/dialog.js is the fallback and closes on a backdrop click.
     A destructive confirm gives Cancel `autofocus`.
-    A refused form reopens with its errors: answer the POST with 422 and the page, and pass `open: form.vars.submitted`.
+    A refused form reopens with its errors: answer the POST with 422 and the page, and pass `open: form.vars.submitted`; js/admin/dialog-open.js opens it.
 #}
 {%- set footer_markup %}{% block footer %}{% endblock %}{% endset -%}
 <dialog class="modal{{ danger|default(false) ? ' modal--danger' }}" id="{{ id }}" aria-labelledby="{{ id }}-title" data-dialog{{ open|default(false) ? ' data-dialog-open' }}>

@@ -45,7 +45,4 @@
         const trigger = popover?.id ? [...document.querySelectorAll('[popovertarget]')].find((el) => el.getAttribute('popovertarget') === popover.id) : null;
         (trigger ?? opener)?.focus();
     }, true);
-
-    // A refused form (422): the server marks the dialog that has to be open when the page arrives.
-    document.querySelector('dialog[data-dialog-open]')?.showModal();
 })();

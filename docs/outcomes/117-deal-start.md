@@ -20,7 +20,7 @@ One dialog «Deal starten» with Location, package (Standard or Premium) and pri
 
 1. The page that shows the dialog takes the POST itself. On a refusal it renders itself with 422; on success it answers 303.
 2. Pass `open: form.vars.submitted` to the embed of `templates/admin/components/_modal.html.twig`. Only a true value prints `data-dialog-open` on the `<dialog>`.
-3. `assets/js/dialog.js`, loaded on every back-office page, calls `showModal()` on that dialog when the page arrives. Mark one dialog per page at most: only the first is opened.
+3. `assets/js/admin/dialog-open.js`, loaded on every back-office page, calls `showModal()` on that dialog when the page arrives. Mark one dialog per page at most: only the first is opened.
 4. A refusal by the handler goes onto the form as a `FormError` before `createView()`; `src/Crm/DealStart.php` shows the shape. Render `form_errors(form)` in the dialog for errors without a field.
 5. The submit button sits in the footer and points to the form with `attributes: {form: '<form id>'}`.
 
@@ -52,4 +52,5 @@ One dialog «Deal starten» with Location, package (Standard or Premium) and pri
 - Pages as Mitarbeiter at 1280, 1440 and 390 px: overview, tab «Deals», board, list. The dialog opens with the focus on its first field, closes by Esc and backdrop, nothing overflows; a refusal reopens it with the error and the Location's name; Cancel leaves the list. At 1280 px: a saved deal, a Location without an Eintrag, the old address, a contact dialog, and the board as admin.
 - Review: `make lint` and Vitest (554 of 554) green; the dialog looked at again as Mitarbeiter at the three widths, with a refusal, a saved deal, a Location without an Eintrag and the old address.
 - `make validate-html` on the board and the tab «Deals»: no errors. Lighthouse (mobile, dev mode) on a Location's overview: accessibility 100, best practices 100, performance 79 (not compared with the state before the cycle).
+- After the CI's first run: `AssetBudgetTest` refused 60 bytes too many on the venue page, so the reopening moved out of `assets/js/dialog.js` (again as before the cycle) into `assets/js/admin/dialog-open.js`. `AssetBudgetTest`, `AdminAssetBudgetTest`, `DealStartTest` and the two Vitest files of the dialogs: green. In headless Chrome at 1280 and 390 px, board and overview: a refused form answers 422, the dialog is open as a modal with its errors, and Esc closes it.
 - Pending for a human: nothing.
