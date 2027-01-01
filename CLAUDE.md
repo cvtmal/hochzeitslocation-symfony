@@ -65,8 +65,8 @@ App: http://localhost:8080 (`/health` returns `{"status":"ok"}`). Mail UI: http:
 
 Module-first modular monolith: `src/<Module>/<Layer>/`, namespace `App\<Module>\<Layer>`.
 
-- Modules: `Geo`, `Media`, `Venues`, `Search`, `Favorites`, `Inquiries`, `Seo`, `Stats`, the back office's `Admin`, `Cms`, `Crm`, the location managers' `Portal`, `Contributions` (invitations to people from the trade), plus `Shared` for building blocks.
-- Layers inside a module: `Controller`, `Command` (command DTOs), `CommandHandler`, `Entity`, `Repository`, `ReadModel` (DBAL queries returning `final readonly` view objects), `ValueObject`, `Exception`, `Form`, `Console` (console commands), `Twig` (Twig filters and functions), `Mailer` (a module's emails), `EventListener`, `Event` (a module's published events), `Extension` (back-office extension points and their implementations), `Security` (security user, provider, authenticators), `Messenger` (bus middleware).
+- Modules: `Geo`, `Media`, `Venues`, `Search`, `Favorites`, `Inquiries`, `Seo`, `Stats`, the back office's `Admin`, `Cms`, `Crm`, the location managers' `Portal`, `Contributions` (invitations to people from the trade), `Billing` (invoices through an external system), plus `Shared` for building blocks.
+- Layers inside a module: `Controller`, `Command` (command DTOs), `CommandHandler`, `Entity`, `Repository`, `ReadModel` (DBAL queries returning `final readonly` view objects), `ValueObject`, `Exception`, `Form`, `Console` (console commands), `Twig` (Twig filters and functions), `Mailer` (a module's emails), `EventListener`, `Event` (a module's published events), `Extension` (back-office extension points and their implementations), `Security` (security user, provider, authenticators), `Messenger` (bus middleware), `Port` (interface to an external system), `Adapter` (its implementations, one folder per system).
 - Allowed module dependencies (everything may use `Shared`; `Shared` uses no module):
 
   | Module | May depend on |
@@ -84,8 +84,9 @@ Module-first modular monolith: `src/<Module>/<Layer>/`, namespace `App\<Module>\
   | Crm | Admin, Venues, Geo, Inquiries, Portal |
   | Portal | Admin, Cms, Venues, Geo, Media, Stats |
   | Contributions | Admin, Cms, Venues, Media |
+  | Billing | — |
 
-  No public module depends on `Admin`, `Cms`, `Crm`, `Portal` or `Contributions`.
+  No public module depends on `Admin`, `Cms`, `Crm`, `Portal`, `Contributions` or `Billing`.
 
 - Reads: public pages go controller → `ReadModel` (DBAL, `final readonly` view objects), never entities. Writes: controller or console command → command → `command.bus` → handler. There is no query bus.
 - phpat enforces layers, modifiers and module boundaries during `make phpstan` (rules in `tests/Architecture/`). Details: `.claude/rules/php-architecture.md`, `.claude/rules/cqrs.md`, `.claude/rules/read-model.md`.
@@ -133,6 +134,7 @@ Each module's notes live in `.claude/rules/module-<name>.md`, which load by them
 | Crm | `.claude/rules/module-crm.md` | Companies, contacts, deals, tasks, activities |  |
 | Portal | `.claude/rules/module-portal.md` | Manager accounts, `/konto` firewall and session cookie, signed links, venue access, staff account list | any `/konto` route or `security.yaml` edit |
 | Contributions | `.claude/rules/module-contributions.md` | Invitations, their links, mails and back-office screens | any `/einladung` route |
+| Billing | `.claude/rules/module-billing.md` | Port for customers and invoices, Bexio and in-memory adapter, `app:billing:check` | any work on invoices |
 
 ## Exception conventions
 
