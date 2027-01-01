@@ -96,8 +96,9 @@ test-parallel: sass db-test-clones admin-build ## PHPUnit in parallel; ARGS="tes
 	$(PARATEST) $(ARGS)
 
 .PHONY: test-shard
-test-shard: sass db-test admin-build ## One part of PHPUnit, as in CI: make test-shard SHARD=2/8
-	$(TEST_EXEC) sh tests/ci-shard.sh $(SHARD)
+test-shard: PROCESSES = 4
+test-shard: sass db-test-clones admin-build ## One part of PHPUnit, as in CI: make test-shard SHARD=2/8
+	$(TEST_EXEC) env PROCESSES=$(PROCESSES) sh tests/ci-shard.sh $(SHARD)
 
 test-short: override ARGS += --stop-on-defect
 test-short: test-parallel ## Run PHPUnit in parallel, stop at the first failure
