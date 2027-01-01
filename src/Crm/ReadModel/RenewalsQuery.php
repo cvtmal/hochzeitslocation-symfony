@@ -26,6 +26,14 @@ final class RenewalsQuery
 
     private const string SCOPE = self::FROM.self::WHERE;
 
+    /** The running term only: a cancellation of an earlier end says nothing about this one. */
+    private const string NOT_CANCELLED = <<<'SQL'
+         AND NOT EXISTS (
+            SELECT 1 FROM crm_renewals r
+            WHERE r.deal_id = d.id AND r.contract_end_on = d.contract_end_on AND r.cancelled_at IS NOT NULL
+         )
+        SQL;
+
     /** The join on the end is why a corrected or rolled term has no notice yet. */
     private const string LIST_COLUMNS = <<<'SQL'
         SELECT d.id, d.name, d.package, d.contract_end_on, c.id AS company_id, c.name AS company_name,
@@ -76,7 +84,7 @@ final class RenewalsQuery
 
     /**
      * The deals `app:crm:renewal-tasks` still has to write a task for. The done task of a deal counts: it is not created
-     * again.
+     * again. A cancelled term needs no reminder. `CreateRenewalTaskHandler` asks the same of the locked row.
      *
      * @return list<string>
      */
@@ -85,6 +93,7 @@ final class RenewalsQuery
         return array_map(strval(...), $this->connection->fetchFirstColumn(
             'SELECT d.id '.self::SCOPE
             .' AND NOT EXISTS (SELECT 1 FROM crm_tasks t WHERE t.deal_id = d.id AND t.is_renewal)'
+            .self::NOT_CANCELLED
             .' ORDER BY d.contract_end_on, d.id',
             $this->window(),
         ));

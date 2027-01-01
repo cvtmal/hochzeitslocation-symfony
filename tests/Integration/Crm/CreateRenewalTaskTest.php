@@ -16,6 +16,7 @@ use App\Crm\ValueObject\LostReason;
 use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
+use App\Factory\RenewalFactory;
 use App\Factory\TaskFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\RollsBackDatabase;
@@ -117,6 +118,8 @@ final class CreateRenewalTaskTest extends KernelTestCase
         $owner = $this->staff();
         $renewed = $this->ending('2026-12-31', ['owner' => $owner]);
         DealFactory::createOne(['renewedFrom' => $renewed, 'company' => $renewed->company()]);
+        $cancelled = $this->ending('2026-12-31', ['owner' => $owner]);
+        RenewalFactory::new()->cancelled()->create(['deal' => $cancelled, 'contractEndOn' => $cancelled->contractEndOn()]);
 
         foreach ([
             'open' => DealFactory::new()->inStage('offer')->create(['owner' => $owner, 'contractEndOn' => new \DateTimeImmutable('2026-12-31')]),
@@ -124,6 +127,7 @@ final class CreateRenewalTaskTest extends KernelTestCase
             'ended' => $this->ending('2026-10-31', ['owner' => $owner]),
             'too far' => $this->ending('2027-01-01', ['owner' => $owner]),
             'renewed' => $renewed,
+            'cancelled' => $cancelled,
         ] as $case => $deal) {
             self::assertFalse($this->dispatch(new CreateRenewalTask(EntityId::generate(), $deal->id())), $case);
             self::assertSame(0, $this->rows('SELECT count(*) FROM crm_tasks WHERE deal_id = ?', $deal->id()), $case);

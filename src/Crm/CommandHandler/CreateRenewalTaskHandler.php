@@ -8,6 +8,7 @@ use App\Crm\Command\CreateRenewalTask;
 use App\Crm\Entity\Task;
 use App\Crm\Exception\NoTaskAssignee;
 use App\Crm\Repository\DealRepository;
+use App\Crm\Repository\RenewalRepository;
 use App\Crm\Repository\TaskRepository;
 use App\Crm\TaskAssignee;
 use App\Crm\ValueObject\RenewalWindow;
@@ -18,7 +19,8 @@ use Psr\Clock\ClockInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Under the deal's lock the scope holds or the deal is skipped: `app:crm:renewal-tasks` read its ids without one.
+ * Under the deal's lock the scope holds or the deal is skipped: `app:crm:renewal-tasks` read its ids without one
+ * (`RenewalsQuery::withoutTask()` is the same rule in SQL). A cancelled term is skipped as well.
  * `uk_crm_tasks_renewal` is the backstop. A done task counts, so it is not written again (D24). The assignee is the
  * deal's owner, else the company's, else the oldest admin (`TaskAssignee`). `RenewalWindow::taskDueOn` sets the due
  * date. Nobody wrote it, so it has no `createdBy`. The answer says whether a task was written.
@@ -27,6 +29,7 @@ final class CreateRenewalTaskHandler implements CommandHandlerInterface
 {
     public function __construct(
         private readonly DealRepository $deals,
+        private readonly RenewalRepository $renewals,
         private readonly TaskRepository $tasks,
         private readonly TaskAssignee $assignees,
         private readonly EntityManagerInterface $em,
@@ -45,6 +48,9 @@ final class CreateRenewalTaskHandler implements CommandHandlerInterface
             return false;
         }
         if ($this->deals->isRenewed($deal->id()) || null !== $this->tasks->renewalOf($deal->id())) {
+            return false;
+        }
+        if (null !== $this->renewals->of($deal->id(), $end)?->cancelledAt()) {
             return false;
         }
 

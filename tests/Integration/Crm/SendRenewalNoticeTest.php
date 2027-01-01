@@ -151,6 +151,31 @@ final class SendRenewalNoticeTest extends KernelTestCase
         }
     }
 
+    public function test_a_cancelled_term_gets_no_notice(): void
+    {
+        $this->admin();
+        $deal = $this->deal();
+        RenewalFactory::new()->cancelled()->create(['deal' => $deal, 'contractEndOn' => $deal->contractEndOn()]);
+
+        $this->failure($this->command($deal, $this->contact($deal)), DealNotRenewable::class);
+
+        self::assertSame(0, $this->rows('SELECT count(*) FROM crm_renewals WHERE deal_id = ? AND notice_sent_at IS NOT NULL', $deal->id()));
+        self::assertSame(0, $this->rows('SELECT count(*) FROM crm_tasks WHERE deal_id = ?', $deal->id()));
+        self::assertEmailCount(0);
+    }
+
+    public function test_the_first_notice_of_a_row_without_one_writes_the_task(): void
+    {
+        $this->admin();
+        $deal = $this->deal();
+        RenewalFactory::createOne(['deal' => $deal, 'contractEndOn' => $deal->contractEndOn()]);
+
+        $this->dispatch($this->command($deal, $this->contact($deal), 150000));
+
+        self::assertSame([150000], $this->connection->fetchFirstColumn('SELECT next_amount_rappen FROM crm_renewals WHERE deal_id = ?', [$deal->id()]));
+        self::assertSame(1, $this->rows("SELECT count(*) FROM crm_tasks WHERE deal_id = ? AND kind = 'renewal_invoice'", $deal->id()));
+    }
+
     public function test_a_text_filled_for_another_end_is_stale(): void
     {
         $this->admin();
