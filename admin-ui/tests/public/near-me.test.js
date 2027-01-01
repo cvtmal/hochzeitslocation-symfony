@@ -49,12 +49,28 @@ function fakeGoogle({ reject = false } = {}) {
             this.element = element;
             this.options = options;
             this.fitBounds = vi.fn();
+            this.zoom = options.zoom;
+            this.listeners = {};
             made.maps.push(this);
+        }
+
+        getZoom() {
+            return this.zoom;
+        }
+
+        addListener(name, listener) {
+            this.listeners[name] = listener;
+        }
+
+        zoomTo(zoom) {
+            this.zoom = zoom;
+            this.listeners.zoom_changed?.();
         }
     }
     class AdvancedMarkerElement {
         constructor(options) {
             this.options = options;
+            this.map = options.map;
             this.listeners = {};
             made.markers.push(this);
         }
@@ -346,10 +362,35 @@ describe('near-me map pins and popup (#73)', () => {
             z: marker.options.zIndex,
         }));
         expect(looks).toEqual([
-            { colour: '#6b6b66', border: '#6b6b66', glyph: '#ffffff', scale: 1, z: 1 },
-            { colour: '#c8007a', border: '#c8007a', glyph: '#ffffff', scale: 1, z: 2 },
-            { colour: '#ff0096', border: '#ff0096', glyph: '#ffffff', scale: 1.25, z: 3 },
+            { colour: '#6b6b66', border: '#6b6b66', glyph: '#ffffff', scale: 0.6, z: 1 },
+            { colour: '#c8007a', border: '#c8007a', glyph: '#ffffff', scale: 0.6, z: 2 },
+            { colour: '#ff0096', border: '#ff0096', glyph: '#ffffff', scale: 0.75, z: 3 },
         ]);
+    });
+
+    const PACKAGES = ['free', 'standard', 'premium'];
+    const shown = (made) => PACKAGES.filter((name, index) => made.markers[index].map === made.maps[0]);
+
+    it('shows only Premium while the whole country is zoomed out, and the rest from zoom 10', async () => {
+        mount(mapElement({ pins: PACKAGES.map((name) => pin(name, [venue(name)])) }));
+        const made = await loadGoogle();
+        const [map] = made.maps;
+
+        expect(shown(made)).toEqual(['premium']);
+        map.zoomTo(10);
+        expect(shown(made)).toEqual(PACKAGES);
+        map.zoomTo(9.9);
+        expect(shown(made)).toEqual(['premium']);
+    });
+
+    it('shows every pin around a place at any zoom', async () => {
+        mount(mapElement({ centre: true, pins: PACKAGES.map((name) => pin(name, [venue(name)])) }));
+        const made = await loadGoogle();
+
+        // The 30 km circle opens the map at about this zoom.
+        made.maps[0].zoomTo(8.9);
+
+        expect(shown(made)).toEqual(PACKAGES);
     });
 
     it('draws a pin without a known package as Standard', async () => {
@@ -359,7 +400,7 @@ describe('near-me map pins and popup (#73)', () => {
 
         made.markers.forEach((marker) => {
             expect(marker.options.zIndex).toBe(2);
-            expect(marker.options.content.options.scale).toBe(1);
+            expect(marker.options.content.options.scale).toBe(0.6);
             expect(marker.options.content.options.background).toBe('#c8007a');
         });
     });

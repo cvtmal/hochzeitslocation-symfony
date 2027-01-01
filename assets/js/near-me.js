@@ -122,8 +122,8 @@
             standard: { colour: accent, scale: 0.6, z: 2 },
             premium: { colour: token('--c-accent'), scale: 0.75, z: 3 },
         };
-        // Zoomed out, only Premium shows; the other pins join from this zoom on (about a canton). A search around
-        // a place starts closer than that, so it shows them all.
+        // The whole country zoomed out shows only Premium; the other pins join from this zoom on (about a canton). A
+        // search around a place always shows them all: its 30 km circle opens below this zoom.
         const ALL_FROM = 10;
         const rest = [];
         const map = new Map(canvas, {
@@ -171,8 +171,10 @@
                 });
             }
         };
-        map.addListener('zoom_changed', sift);
-        sift();
+        if (!centre) {
+            map.addListener('zoom_changed', sift);
+            sift();
+        }
 
         if (centre) {
             const dot = document.createElement('div');

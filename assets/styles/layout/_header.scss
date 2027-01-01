@@ -585,6 +585,7 @@ body::after {
 
 body:has(.home-search :is(#{$search-in-use}))::after {
     opacity: 1;
+    pointer-events: auto; // a click on the dimmed page only ends the search, it opens nothing below
 }
 
 .home-search {

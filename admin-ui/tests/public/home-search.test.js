@@ -202,3 +202,62 @@ describe('home search "Wo?" combobox (#72)', () => {
         expect(list().hidden).toBe(true);
     });
 });
+
+describe('home search "Art" panel', () => {
+    const mountPick = () => {
+        document.body.innerHTML = `
+            <form>
+                <details class="home-search__pick">
+                    <summary><span data-pick-value>Alle</span></summary>
+                    <label><input type="radio" name="kind" value="castle"><span data-pick-label>Schloss</span></label>
+                </details>
+            </form>`;
+        new Function(SCRIPT)();
+
+        return document.querySelector('details');
+    };
+    const press = (pick, pointerType, button = 0) => {
+        const event = new MouseEvent('pointerdown', { bubbles: true, button });
+        Object.defineProperty(event, 'pointerType', { value: pointerType });
+        pick.querySelector('summary').dispatchEvent(event);
+    };
+    // Whether the browser's own toggle of the <details> would run.
+    const click = (pick) => pick.querySelector('summary').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
+    it('opens on a mouse press, and the click that follows does not shut it', () => {
+        const pick = mountPick();
+
+        press(pick, 'mouse');
+        expect(pick.open).toBe(true);
+        expect(click(pick)).toBe(false);
+        expect(pick.open).toBe(true);
+    });
+
+    it('leaves the second mouse click to the browser, which shuts it', () => {
+        const pick = mountPick();
+        press(pick, 'mouse');
+        click(pick);
+
+        press(pick, 'mouse');
+
+        expect(pick.open).toBe(true);
+        expect(click(pick)).toBe(true);
+    });
+
+    it('does not open on a finger press, which may start a scroll: the tap\'s click opens it', () => {
+        const pick = mountPick();
+
+        press(pick, 'touch');
+
+        expect(pick.open).toBe(false);
+        expect(click(pick)).toBe(true);
+    });
+
+    it('does not open on the right mouse button', () => {
+        const pick = mountPick();
+
+        press(pick, 'mouse', 2);
+
+        expect(pick.open).toBe(false);
+    });
+});

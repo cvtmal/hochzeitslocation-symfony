@@ -30,7 +30,7 @@ document.querySelectorAll('[data-suggest-url]').forEach((input) => {
             shown[active].scrollIntoView?.({ block: 'nearest' });
         }
     };
-    // Closing cancels the pending lookup, so a late answer never reopens a list the visitor has left.
+    // Cancels the pending lookup too: a late answer must not reopen the list.
     const close = () => {
         clearTimeout(timer);
         request?.abort();
@@ -81,7 +81,7 @@ document.querySelectorAll('[data-suggest-url]').forEach((input) => {
         mark(0);
     };
 
-    // The suggested rows, while there is nothing typed: none is marked, so Enter still submits the form.
+    // The suggested rows, while nothing is typed: none is marked, so Enter submits the form.
     const suggest = () => {
         if (!defaults.length || input.value.trim()) {
             return;
@@ -144,7 +144,7 @@ document.querySelectorAll('[data-suggest-url]').forEach((input) => {
                 const { suggestions } = await response.json();
                 show(suggestions ?? []);
             } catch {
-                // Aborted means a newer keystroke may have set a timer that close() would cancel.
+                // Aborted: a newer keystroke may have set a timer that close() would cancel.
                 if (!signal.aborted) {
                     close();
                 }
@@ -160,11 +160,12 @@ const shut = (but) => picks.forEach((pick) => {
     }
 });
 picks.forEach((pick) => {
-    // Opens on the press, before "Wo" blurs, so the CSS slides across; the click must not shut it.
+    // A mouse press opens it before "Wo" blurs, so the CSS slides across; its click must not shut it. A finger's
+    // press may be a scroll.
     const summary = pick.firstElementChild;
     let pressed;
-    summary.addEventListener('pointerdown', ({ button }) => {
-        pressed = !button && !pick.open;
+    summary.addEventListener('pointerdown', ({ button, pointerType }) => {
+        pressed = pointerType === 'mouse' && !button && !pick.open;
         pick.open ||= pressed;
     });
     summary.addEventListener('click', (event) => {
