@@ -25,6 +25,8 @@ class DealStage
     public const NEW = 'new';
     /** Where the first contact moves a new deal (S37). */
     public const CONTACTED = 'contacted';
+    /** Where `WinDeal`, and nothing else, moves a deal (S39). */
+    public const WON = 'won';
 
     #[ORM\Id]
     #[ORM\Column(type: Types::STRING, length: 30)]

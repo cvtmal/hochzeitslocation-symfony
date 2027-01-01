@@ -6,6 +6,7 @@ namespace App\Crm\Entity;
 
 use App\Admin\Entity\AdminUser;
 use App\Crm\Repository\TaskRepository;
+use App\Crm\ValueObject\TaskKind;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -14,7 +15,9 @@ use Doctrine\ORM\Mapping as ORM;
  * object, a company or a deal (chk_crm_tasks_one_object; none when created from the task list). A
  * task goes with its company or deal (CASCADE). `isRenewal` marks the one task `app:crm:renewal-tasks` writes
  * for a deal (uk_crm_tasks_renewal, which survives completion, so a done task is not created again);
- * while open it follows the deal's `contract_end` and its leaving won.
+ * while open it follows the deal's `contract_end` and its leaving won. `kind` names the other automatic tasks of a
+ * deal (S39): one invoice task ever, done or not (uk_crm_tasks_invoice), and one open task of each kind
+ * (uk_crm_tasks_open_kind).
  */
 #[ORM\Entity(repositoryClass: TaskRepository::class)]
 #[ORM\Table(name: 'crm_tasks')]
@@ -24,6 +27,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_crm_tasks_deal_id', columns: ['deal_id'])]
 #[ORM\Index(name: 'idx_crm_tasks_due_on', columns: ['due_on'])]
 #[ORM\UniqueConstraint(name: 'uk_crm_tasks_renewal', columns: ['deal_id'], options: ['where' => 'is_renewal'])]
+#[ORM\UniqueConstraint(name: 'uk_crm_tasks_invoice', columns: ['deal_id'], options: ['where' => "((kind)::text = 'invoice'::text)"])]
+#[ORM\UniqueConstraint(name: 'uk_crm_tasks_open_kind', columns: ['deal_id', 'kind'], options: ['where' => '((done_at IS NULL) AND (kind IS NOT NULL))'])]
 class Task
 {
     #[ORM\Id]
@@ -58,6 +63,9 @@ class Task
     #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
     private bool $isRenewal;
 
+    #[ORM\Column(type: Types::STRING, length: 20, nullable: true, enumType: TaskKind::class)]
+    private ?TaskKind $kind;
+
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTimeImmutable $createdAt;
 
@@ -65,7 +73,7 @@ class Task
     private \DateTimeImmutable $updatedAt;
 
     /**
-     * @throws \LogicException when more than one object is given or a renewal has no deal (the handler decides first)
+     * @throws \LogicException when more than one object is given or a renewal or a kind has no deal (the handler decides first)
      */
     public function __construct(
         string $id,
@@ -76,12 +84,16 @@ class Task
         ?Company $company = null,
         ?Deal $deal = null,
         bool $isRenewal = false,
+        ?TaskKind $kind = null,
     ) {
         if (\count(array_filter([$company, $deal])) > 1) {
             throw new \LogicException('A task is linked to one object at most.');
         }
         if ($isRenewal && null === $deal) {
             throw new \LogicException('A renewal task is linked to its deal.');
+        }
+        if (null !== $kind && null === $deal) {
+            throw new \LogicException('A task of a kind is linked to its deal.');
         }
 
         $this->id = $id;
@@ -92,6 +104,7 @@ class Task
         $this->company = $company;
         $this->deal = $deal;
         $this->isRenewal = $isRenewal;
+        $this->kind = $kind;
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = $this->createdAt;
     }
@@ -162,6 +175,11 @@ class Task
     public function isRenewal(): bool
     {
         return $this->isRenewal;
+    }
+
+    public function kind(): ?TaskKind
+    {
+        return $this->kind;
     }
 
     public function updatedAt(): \DateTimeImmutable

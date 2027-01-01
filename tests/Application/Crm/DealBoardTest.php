@@ -77,6 +77,7 @@ final class DealBoardTest extends WebTestCase
             'company' => 'Seeblick Events',
             'href' => '/admin/crm/deals/'.$deal->id(),
             'stageUrl' => '/admin/api/crm/deals/'.$deal->id().'/stage',
+            'winUrl' => '/admin/api/crm/deals/'.$deal->id().'/win',
             'package' => ['code' => 'premium', 'label' => 'Premium'],
             'amountRappen' => 240000,
             'expectedCloseOn' => '2026-11-15',
@@ -86,11 +87,12 @@ final class DealBoardTest extends WebTestCase
             'ownerInitials' => 'AK',
         ], $column['cards'][0]);
         self::assertSame('budget', $props['lostReasons'][0]['value']);
+        self::assertSame([['value' => 'standard', 'label' => 'Standard'], ['value' => 'premium', 'label' => 'Premium']], $props['packages']);
         self::assertSame('Offen: CHF %sum · %n Deals', $props['labels']['openOther']);
         self::assertSame('Offen: CHF %sum · 1 Deal', $props['labels']['openOne']);
         self::assertSame('Weiter: %deal nach %stage verschieben', $props['labels']['nextTo']);
         foreach ($props['labels'] as $name => $label) {
-            self::assertStringStartsNotWith('deal.board.', $label, $name.' is translated.');
+            self::assertStringStartsNotWith('deal.', $label, $name.' is translated.');
         }
     }
 

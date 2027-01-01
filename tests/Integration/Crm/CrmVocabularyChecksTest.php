@@ -8,6 +8,7 @@ use App\Crm\ValueObject\CompanyOrigin;
 use App\Crm\ValueObject\CompanyStage;
 use App\Crm\ValueObject\InquiryStatus;
 use App\Crm\ValueObject\LostReason;
+use App\Crm\ValueObject\TaskKind;
 use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -28,6 +29,7 @@ final class CrmVocabularyChecksTest extends KernelTestCase
         yield 'company origin' => ['chk_crm_companies_origin', CompanyOrigin::class];
         yield 'lost reason' => ['chk_crm_deals_lost_reason', LostReason::class];
         yield 'inquiry status' => ['chk_crm_inquiry_links_status', InquiryStatus::class];
+        yield 'task kind' => ['chk_crm_tasks_kind', TaskKind::class];
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Crm\Controller;
 
 use App\Admin\Security\AdminIdentity;
 use App\Crm\Command\MoveDealStage;
+use App\Crm\Exception\DealNeedsWinning;
 use App\Crm\Exception\DealNotFound;
 use App\Crm\Exception\LostReasonRequired;
 use App\Crm\Exception\StaleProperty;
@@ -66,6 +67,7 @@ final class DealStageFormController extends AbstractController
             return ['error', CrmFlash::message(match (true) {
                 [] !== $failure->getWrappedExceptions(StaleProperty::class) => 'deal.record.stage_flash.stale',
                 [] !== $failure->getWrappedExceptions(LostReasonRequired::class) => 'deal.record.stage_flash.lost_reason',
+                [] !== $failure->getWrappedExceptions(DealNeedsWinning::class) => 'flash.action_failed',
                 [] !== $failure->getWrappedExceptions(DealNotFound::class) => throw $this->createNotFoundException(),
                 default => throw $failure,
             })];

@@ -8,9 +8,11 @@ use App\Crm\ReadModel\DealBoard;
 use App\Crm\ReadModel\DealBoardCard;
 use App\Crm\ReadModel\DealColumn;
 use App\Crm\ReadModel\DealFilter;
+use App\Crm\ValueObject\DealProperty;
 use App\Crm\ValueObject\LostReason;
 use App\Shared\Twig\SwissFormatExtension;
 use App\Shared\ValueObject\Chf;
+use App\Venues\ValueObject\Package;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -42,10 +44,14 @@ final readonly class DealBoardProps
         'lostConfirm' => ['deal.board.lost.confirm', []],
         'lostCancel' => ['deal.board.lost.cancel', []],
         'lostClose' => ['deal.board.lost.close', []],
-        'packageTitle' => ['deal.package.title', []],
-        'packageConfirm' => ['deal.package.confirm', []],
-        'packageCancel' => ['deal.package.cancel', []],
-        'packageClose' => ['deal.package.close', []],
+        'winTitle' => ['deal.win.title', []],
+        'winText' => ['deal.win.text', []],
+        'winPackage' => ['deal.property.package', []],
+        'winChoose' => ['deal.win.package_choose', []],
+        'winAmount' => ['deal.start.amount', []],
+        'winConfirm' => ['deal.win.confirm', []],
+        'winCancel' => ['deal.win.cancel', []],
+        'winClose' => ['deal.win.close', []],
         'stale' => ['deal.board.stale', []],
         'notFound' => ['deal.board.not_found', []],
         'reload' => ['deal.board.reload', []],
@@ -69,6 +75,7 @@ final readonly class DealBoardProps
         return [
             'columns' => array_map(fn (DealColumn $column): array => $this->column($column, $filter, $withSums), $board->columns),
             'lostReasons' => array_map(fn (LostReason $reason): array => ['value' => $reason->value, 'label' => $reason->trans($this->translator)], LostReason::cases()),
+            'packages' => array_map(fn (Package $package): array => ['value' => $package->value, 'label' => $package->trans($this->translator)], DealProperty::packages()),
             'labels' => $this->labels($withSums),
         ];
     }
@@ -122,6 +129,7 @@ final readonly class DealBoardProps
             'company' => $card->companyName,
             'href' => $this->urls->generate('admin_crm_deals_show', ['id' => $card->id]),
             'stageUrl' => $this->urls->generate('admin_api_crm_deal_stage', ['id' => $card->id]),
+            'winUrl' => $this->urls->generate('admin_api_crm_deal_win', ['id' => $card->id]),
             'package' => null === $card->package ? null : ['code' => $card->package->value, 'label' => $card->package->trans($this->translator)],
             'amountRappen' => $card->amountRappen,
             'expectedCloseOn' => $card->expectedCloseOn,

@@ -134,6 +134,8 @@ final class CrmSchemaMigrationTest extends KernelTestCase
         yield 'task of unknown deal' => ['fk_crm_tasks_deal_id', ["UPDATE crm_tasks SET company_id = NULL, deal_id = '{missing}' WHERE id = '{task}'"]];
         yield 'task on a company and a deal' => ['chk_crm_tasks_one_object', ["UPDATE crm_tasks SET deal_id = '{deal}' WHERE id = '{task}'"]];
         yield 'renewal task without a deal' => ['chk_crm_tasks_renewal', ["UPDATE crm_tasks SET is_renewal = TRUE WHERE id = '{task}'"]];
+        yield 'task kind unknown' => ['chk_crm_tasks_kind', ["UPDATE crm_tasks SET company_id = NULL, deal_id = '{deal}', kind = 'extra' WHERE id = '{task}'"]];
+        yield 'task kind without a deal' => ['chk_crm_tasks_kind', ["UPDATE crm_tasks SET kind = 'invoice' WHERE id = '{task}'"]];
 
         // crm_deal_stages
         yield 'stage position taken' => ['uk_crm_deal_stages_position', ["INSERT INTO crm_deal_stages (code, position, probability) VALUES ('extra', 1, 10)"]];
@@ -199,6 +201,14 @@ final class CrmSchemaMigrationTest extends KernelTestCase
             "INSERT INTO crm_tasks (id, title, due_on, assignee_id, deal_id, is_renewal) VALUES (gen_random_uuid(), 'Verlängern', '2026-11-02', '{admin}', '{deal}', TRUE)",
             "INSERT INTO crm_tasks (id, title, due_on, assignee_id, deal_id, is_renewal) VALUES (gen_random_uuid(), 'Nochmals', '2026-11-02', '{admin}', '{deal}', TRUE)",
         ]];
+        yield 'a second invoice task on a deal' => ['uk_crm_tasks_invoice', [
+            "INSERT INTO crm_tasks (id, title, due_on, assignee_id, deal_id, kind, done_at) VALUES (gen_random_uuid(), 'Rechnung', '2026-11-02', '{admin}', '{deal}', 'invoice', CURRENT_TIMESTAMP)",
+            "INSERT INTO crm_tasks (id, title, due_on, assignee_id, deal_id, kind, done_at) VALUES (gen_random_uuid(), 'Nochmals', '2026-11-02', '{admin}', '{deal}', 'invoice', NULL)",
+        ]];
+        yield 'a second open task of a kind' => ['uk_crm_tasks_open_kind', [
+            "INSERT INTO crm_tasks (id, title, due_on, assignee_id, deal_id, kind, done_at) VALUES (gen_random_uuid(), 'Zurückstufen', '2026-11-02', '{admin}', '{deal}', 'downgrade', NULL)",
+            "INSERT INTO crm_tasks (id, title, due_on, assignee_id, deal_id, kind, done_at) VALUES (gen_random_uuid(), 'Nochmals', '2026-11-02', '{admin}', '{deal}', 'downgrade', NULL)",
+        ]];
     }
 
     /**
@@ -251,6 +261,10 @@ final class CrmSchemaMigrationTest extends KernelTestCase
         yield 'a done renewal task beside an ordinary one on the deal' => [[
             "INSERT INTO crm_tasks (id, title, due_on, assignee_id, deal_id) VALUES (gen_random_uuid(), 'Ordentlich', '2026-11-02', '{admin}', '{deal}')",
             "INSERT INTO crm_tasks (id, title, due_on, assignee_id, deal_id, is_renewal, done_at) VALUES (gen_random_uuid(), 'Verlängern', '2026-11-02', '{admin}', '{deal}', TRUE, CURRENT_TIMESTAMP)",
+        ]];
+        yield 'a done task of a kind beside an open one' => [[
+            "INSERT INTO crm_tasks (id, title, due_on, assignee_id, deal_id, kind, done_at) VALUES (gen_random_uuid(), 'Zurückstufen', '2026-11-02', '{admin}', '{deal}', 'downgrade', CURRENT_TIMESTAMP)",
+            "INSERT INTO crm_tasks (id, title, due_on, assignee_id, deal_id, kind, done_at) VALUES (gen_random_uuid(), 'Nochmals', '2026-11-02', '{admin}', '{deal}', 'downgrade', NULL)",
         ]];
         yield 'open-ended contract' => [["UPDATE crm_deals SET contract_start_on = '2027-01-01', contract_end_on = NULL WHERE id = '{deal}'"]];
         yield 'one-day contract' => [["UPDATE crm_deals SET contract_start_on = '2027-01-01', contract_end_on = '2027-01-01' WHERE id = '{deal}'"]];

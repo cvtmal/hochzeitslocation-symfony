@@ -275,7 +275,7 @@ deal:
     board:
         open: 'Offen: CHF {sum} · {count, plural, one {# Deal} other {{n} Deals}}'
         open_count: 'Offen: {count, plural, one {# Deal} other {{n} Deals}}'
-        hint: Karten ziehen oder «Weiter →» bzw. das Menü «Verschieben nach» benutzen. Bei «Gewonnen» fragt das CRM, ob das Paket auf den Eintrag angewendet werden soll.
+        hint: Karten ziehen oder «Weiter →» bzw. das Menü «Verschieben nach» benutzen. Bei «Gewonnen» fragt das CRM nach Paket und Preis.
         to_list: Deals als Liste anzeigen
         filter: Filtern
         column_sum: CHF {sum}
@@ -378,6 +378,13 @@ deal:
         name: '{package} {year}'
         needs_venue: Ein Deal braucht einen Eintrag. Diese Location hat noch keinen.
         flash: Deal gestartet.
+    win:
+        title: Deal gewonnen
+        text: Schön! Stimmen Paket und Preis? Danach bekommt ein Admin die Aufgabe «Rechnung stellen».
+        package_choose: Bitte wählen
+        confirm: Als gewonnen speichern
+        cancel: Abbrechen
+        close: Schliessen
     card:
         title: Deals
         add: Deal

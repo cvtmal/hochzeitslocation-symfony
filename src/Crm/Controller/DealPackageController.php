@@ -25,8 +25,8 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * "Paket auf Eintrag anwenden" (CRM-8, D20), one plain form with PRG: the record's menu posts it, and so does the
- * board's won prompt. `expected` is the venue's package the prompt showed, `return_to` goes through `ReturnPath` (P11).
+ * "Paket auf Eintrag anwenden" (CRM-8, D20), one plain form with PRG: the deal record
+ * posts it. `expected` is the venue's package the dialog showed, `return_to` goes through `ReturnPath` (P11).
  * A refused command rolled back, so it leaves no audit row.
  *
  * The venue gets the deal's package (#65, D6, G15): when the handler answers true, `PaidPackageSet` goes out here,
@@ -36,7 +36,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_EDITOR')]
 final class DealPackageController extends AbstractController
 {
-    /** The token id of the form, a plain one because the board builds it from the stage answer. */
+    /** The token id of the form, a plain one because the page writes the form by hand. */
     public const string TOKEN = 'submit';
 
     #[Route('/admin/crm/deals/{id}/paket', name: 'admin_crm_deals_apply_package', requirements: ['id' => Requirement::UUID], methods: ['POST'], options: [LocalizedRoutes::UNLOCALIZED => true])]

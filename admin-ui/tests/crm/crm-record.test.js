@@ -12,6 +12,8 @@ function page(body, status = 200) {
 
 const settled = () => new Promise((resolve) => { setTimeout(resolve); });
 
+const announce = (detail) => document.dispatchEvent(new CustomEvent('crm:property-saved', { detail }));
+
 describe('crm-record.js', () => {
     beforeAll(async () => {
         await import('../../../assets/js/admin/crm-record.js');
@@ -46,6 +48,26 @@ describe('crm-record.js', () => {
         await settled();
 
         expect(document.querySelector('[data-crm-refresh]').textContent).toBe('Neuer Text');
+    });
+
+    it('keeps the fields of a dialog in step with an inline edit', () => {
+        document.body.innerHTML = `
+            <select data-crm-follow="package"><option value="">Wählen</option><option value="standard">Standard</option><option value="premium">Premium</option></select>
+            <input data-crm-follow="amount" value="7'000">`;
+        const select = document.querySelector('select');
+        const input = document.querySelector('input');
+        select.value = 'standard';
+
+        announce({ name: 'amount', value: '240000', display: "CHF 2'400", draft: "2'400" });
+        announce({ name: 'package', value: 'premium', display: 'Premium', draft: 'premium' });
+
+        expect([select.value, input.value]).toEqual(['premium', "2'400"]);
+
+        announce({ name: 'amount', value: null, display: '', draft: null });
+        announce({ name: 'package', value: null, display: '', draft: null });
+
+        expect([select.value, input.value]).toEqual(['', '']);
+        expect([select.hidden, input.hidden]).toEqual([false, false]);
     });
 
     it('asks for nothing on a field without a card', async () => {
