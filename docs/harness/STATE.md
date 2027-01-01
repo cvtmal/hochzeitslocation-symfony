@@ -35,7 +35,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #114 `finance-overview` | implement (lane synced onto #113 at `7cbb5cf2`) | `c114-impl` (background session) | A | 2027-01-01 03:42 | report file `.claude/worktrees/finance-overview/.rpi-tracking/reports/c114-impl.md`; then `review.sh 114 finance-overview "finance-overview: the page «Finanzen» for admins"`, land, then Next actions 5 and 6 |
+| #114 `finance-overview` | landing (rework done 03:57 at `1675e207`: both findings fixed, lint and FinancePageTest green; no second review, D-062; pull request #85) | `landafter.sh` of CTO-21 in the background | A | 2027-01-01 03:58 | if the CTO changed meanwhile: `gh pr view 85 --json state`; merged: pull the main checkout, `ci.sh <sha8>`, row Done, close lane A, stop its stack, then Next actions 5 and 6 |
 
 ## Next actions
 
