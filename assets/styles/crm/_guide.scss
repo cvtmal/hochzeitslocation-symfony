@@ -244,7 +244,8 @@
     border-radius: 4px;
 }
 
-.guide-tile__lead {
+.deal-guide .guide-tile__lead,
+.deal-guide .guide-undo strong {
     font-size: 20px;
 }
 
@@ -287,6 +288,7 @@
 
 .guide-undo {
     display: flex;
+    text-align: center;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
