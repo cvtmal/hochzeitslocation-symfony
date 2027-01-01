@@ -37,7 +37,7 @@ final class RenewalsQuery
     /** The join on the end is why a corrected or rolled term has no notice yet. */
     private const string LIST_COLUMNS = <<<'SQL'
         SELECT d.id, d.name, d.package, d.contract_end_on, c.id AS company_id, c.name AS company_name,
-               r.notice_sent_at, r.notice_recipient_name,
+               r.notice_sent_at, r.notice_recipient_name, r.cancelled_at,
                EXISTS (SELECT 1 FROM crm_contacts p WHERE p.company_id = d.company_id AND p.email IS NOT NULL) AS has_recipient
         SQL;
 
@@ -70,7 +70,7 @@ final class RenewalsQuery
     }
 
     /**
-     * Every contract of the window, the soonest end first, each with the notice of its running term.
+     * Every contract of the window, the soonest end first, each with the notice and the cancellation of its running term.
      *
      * @return list<RenewalListRow>
      */
@@ -127,6 +127,7 @@ final class RenewalsQuery
             null === $row['notice_sent_at'] ? null : new \DateTimeImmutable((string) $row['notice_sent_at']),
             null === $row['notice_recipient_name'] ? null : (string) $row['notice_recipient_name'],
             (bool) $row['has_recipient'],
+            null === $row['cancelled_at'] ? null : new \DateTimeImmutable((string) $row['cancelled_at']),
         );
     }
 

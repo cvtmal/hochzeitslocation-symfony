@@ -1,0 +1,23 @@
+{#
+    The dialog «Kündigung erfassen» (S41) of the page «Verlängerungen», open when it is there. Include with
+    `with_context = false`: renewal (`RenewalListRow`). `end` is the end the person sees; another one by then is refused.
+#}
+{% embed 'admin/components/_modal.html.twig' with {
+    id: 'renewal-cancel',
+    title: 'renewal.list.cancel'|trans({}, 'crm'),
+    close_label: 'offer.form.close'|trans({}, 'crm'),
+    open: true,
+    renewal: renewal,
+} only %}
+    {% block body %}
+        <form id="renewal-cancel-form" method="post" action="{{ path('admin_crm_deals_cancel', {id: renewal.dealId}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+            <input type="hidden" name="end" value="{{ renewal.contractEndOn|date('Y-m-d') }}">
+            <p>{{ 'renewal.list.cancel_text'|trans({location: renewal.companyName, date: renewal.contractEndOn|swiss_date}, 'crm') }}</p>
+        </form>
+    {% endblock %}
+    {% block footer %}
+        <form method="dialog"><button class="btn">{{ 'offer.form.cancel'|trans({}, 'crm') }}</button></form>
+        {{ include('admin/components/_button.html.twig', {label: 'renewal.list.cancel'|trans({}, 'crm'), variant: 'primary', type: 'submit', attributes: {form: 'renewal-cancel-form'}}, with_context = false) }}
+    {% endblock %}
+{% endembed %}

@@ -20,7 +20,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * «Verlängerungen» (S41): the contracts that end within `RenewalWindow`, for every back-office user. `?deal=` names the
- * row whose dialog «Hinweis senden» is open, and the dialog posts to the same address. One statement, two with a dialog.
+ * row whose dialog «Hinweis senden» is open, and the dialog posts to the same address; `?kuendigung=` names the one whose
+ * dialog «Kündigung erfassen» is open, which posts to `ContractCancellationController`. A cancelled row opens neither.
+ * One statement, two with the notice's dialog.
  */
 #[IsGranted('ROLE_EDITOR')]
 final class RenewalsController extends AbstractController
@@ -29,8 +31,8 @@ final class RenewalsController extends AbstractController
     public function __invoke(Request $request, RenewalsQuery $renewals, RenewalNoticeDraftQuery $drafts, RenewalNoticeForm $forms, #[CurrentUser] AdminIdentity $user): Response
     {
         $rows = $renewals->all();
-        $id = $request->query->all()['deal'] ?? null;
-        $picked = array_find($rows, static fn (RenewalListRow $row): bool => $row->dealId === $id);
+        $query = $request->query->all();
+        $picked = self::running($rows, $query['deal'] ?? null);
         $draft = null !== $picked && $picked->hasRecipient ? $drafts->forDeal($picked->dealId) : null;
         $form = null === $draft ? null : $forms->form($draft, $this->generateUrl('admin_crm_deals_renewals', ['deal' => $draft->dealId]));
 
@@ -50,6 +52,15 @@ final class RenewalsController extends AbstractController
         return $this->render('admin/crm/deal/renewals.html.twig', [
             'renewals' => $rows,
             'notice_form' => $form?->createView(),
+            'cancelling' => $request->isMethod('GET') ? self::running($rows, $query['kuendigung'] ?? null) : null,
         ], new Response(status: $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * @param list<RenewalListRow> $rows
+     */
+    private static function running(array $rows, mixed $dealId): ?RenewalListRow
+    {
+        return array_find($rows, static fn (RenewalListRow $row): bool => $row->dealId === $dealId && null === $row->cancelledAt);
     }
 }

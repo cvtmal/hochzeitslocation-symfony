@@ -79,6 +79,8 @@ final class CrmTranslationKeysTest extends KernelTestCase
             // RenewalNoticeForm and SendRenewalNoticeHandler.
             'renewal.flash.sent', 'renewal.flash.stale', 'renewal.flash.gone', 'renewal.flash.contact_gone', 'renewal.flash.no_admin',
             'renewal.next_term', 'task.renewal_invoice_title',
+            // ContractCancellationController and RecordContractCancellationHandler.
+            'renewal.flash.cancelled', 'renewal.flash.cancel_refused', 'task.downgrade_title',
             // ImportCustomerHandler: the logged mail's body and the note's heading.
             'customer_import.mail_body', 'customer_import.note.heading',
         ];
