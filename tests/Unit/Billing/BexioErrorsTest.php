@@ -113,12 +113,12 @@ final class BexioErrorsTest extends TestCase
         $caught = self::failure(static fn () => FakeBexio::adapter($http, '')->invoice('871'));
 
         self::assertInstanceOf(BillingNotConfigured::class, $caught);
-        self::assertStringContainsString('BEXIO_API_TOKEN', $caught->getMessage());
+        self::assertStringContainsString('api_token', $caught->getMessage());
         self::assertSame(0, $http->getRequestsCount());
     }
 
     /**
-     * @param array<string, string> $ids
+     * @param array<string, ?int> $ids
      */
     #[DataProvider('incompleteConfigurations')]
     public function test_a_draft_names_every_missing_variable_and_sends_nothing(string $token, array $ids, string $missing): void
@@ -134,13 +134,12 @@ final class BexioErrorsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, array<string, string>, string}>
+     * @return iterable<string, array{string, array<string, ?int>, string}>
      */
     public static function incompleteConfigurations(): iterable
     {
-        yield 'two ids' => [self::TOKEN, ['currencyId' => '', 'taxId' => ''], 'BEXIO_CURRENCY_ID, BEXIO_TAX_ID'];
-        yield 'not a number' => [self::TOKEN, ['accountId' => '3400 Erlöse'], 'BEXIO_ACCOUNT_ID'];
-        yield 'token and id' => ['', ['userId' => ''], 'BEXIO_API_TOKEN, BEXIO_USER_ID'];
+        yield 'two ids' => [self::TOKEN, ['currency_id' => null, 'tax_id' => null], 'currency_id, tax_id'];
+        yield 'token and id' => ['', ['user_id' => null], 'api_token, user_id'];
     }
 
     /**

@@ -24,7 +24,7 @@ use PHPat\Test\PHPat;
  *   Crm       → Admin, Venues, Geo, Inquiries, Portal
  *   Portal    → Admin, Cms, Venues, Geo, Media, Stats
  *   Contributions → Admin, Cms, Venues, Media
- *   Billing   → (nothing)
+ *   Billing   → Admin
  *
  * No public module depends on Admin, Cms or Crm. Only Crm depends on Portal. No module depends on
  * Contributions or Billing.
@@ -321,7 +321,7 @@ final class ModuleBoundariesTest extends ArchitectureRules
             ->because('Contributions may only use Admin, Cms, Venues and Media.');
     }
 
-    public function test_billing_depends_only_on_shared(): Rule
+    public function test_billing_depends_only_on_admin(): Rule
     {
         return PHPat::rule()
             ->classes(Selector::inNamespace('App\Billing'))
@@ -334,14 +334,13 @@ final class ModuleBoundariesTest extends ArchitectureRules
                 Selector::inNamespace('App\Favorites'),
                 Selector::inNamespace('App\Inquiries'),
                 Selector::inNamespace('App\Seo'),
-                Selector::inNamespace('App\Admin'),
                 Selector::inNamespace('App\Cms'),
                 Selector::inNamespace('App\Crm'),
                 Selector::inNamespace('App\Portal'),
                 Selector::inNamespace('App\Stats'),
                 Selector::inNamespace('App\Contributions'),
             )
-            ->because('Billing may only use Shared.');
+            ->because('Billing may only use Admin.');
     }
 
     public function test_only_the_bexio_adapter_knows_bexio(): Rule

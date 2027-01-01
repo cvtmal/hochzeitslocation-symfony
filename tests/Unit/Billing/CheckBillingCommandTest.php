@@ -19,7 +19,7 @@ final class CheckBillingCommandTest extends TestCase
         $tester = new CommandTester(new CheckBillingCommand(FakeBexio::adapter($http, '')));
 
         self::assertSame(1, $tester->execute([]));
-        self::assertStringContainsString('BEXIO_API_TOKEN', $tester->getDisplay());
+        self::assertStringContainsString('api_token', $tester->getDisplay());
         self::assertSame(0, $http->getRequestsCount());
     }
 
@@ -29,18 +29,18 @@ final class CheckBillingCommandTest extends TestCase
 
         self::assertSame(0, $tester->execute([]));
         self::assertStringContainsString('Connected to Firma Test GmbH as Eva Beispiel.', $tester->getDisplay());
-        self::assertStringContainsString('BEXIO_ACCOUNT_ID = 101', $tester->getDisplay());
+        self::assertStringContainsString('account_id = 101', $tester->getDisplay());
         self::assertStringContainsString('101  3400 Dienstleistungserlöse', $tester->getDisplay());
     }
 
     public function test_an_empty_id_and_one_that_is_not_a_choice_fail(): void
     {
-        $billing = FakeBexio::adapter(new MockHttpClient(new FakeBexio(), FakeBexio::URL), ids: ['currencyId' => '', 'taxId' => '99']);
+        $billing = FakeBexio::adapter(new MockHttpClient(new FakeBexio(), FakeBexio::URL), ids: ['currency_id' => null, 'tax_id' => 99]);
         $tester = new CommandTester(new CheckBillingCommand($billing));
 
         self::assertSame(1, $tester->execute([]));
-        self::assertStringContainsString('BEXIO_CURRENCY_ID = (empty)', $tester->getDisplay());
-        self::assertStringContainsString('from their list: BEXIO_CURRENCY_ID, BEXIO_TAX_ID', $tester->getDisplay());
+        self::assertStringContainsString('currency_id = (empty)', $tester->getDisplay());
+        self::assertStringContainsString('from their list: currency_id, tax_id', $tester->getDisplay());
     }
 
     public function test_an_unavailable_system_gives_a_message(): void

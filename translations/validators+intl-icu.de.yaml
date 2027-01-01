@@ -1,5 +1,11 @@
 # Constraint messages of the application's forms (the validator translates them in this domain).
 # Keys: <form>.<field>.<rule>.
+billing:
+    settings:
+        token: Der Token enthält ein Leerzeichen oder ein Zeichen, das nicht dazugehört. Kopiere ihn noch einmal.
+        token_too_long: Der Token darf höchstens {limit} Zeichen haben.
+        id: Bitte eine ganze Zahl ab 1 eingeben.
+
 cms:
     venue:
         loaded_at:

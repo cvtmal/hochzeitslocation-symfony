@@ -37,12 +37,12 @@ final class CheckBillingCommand
 
         $wrong = [];
         foreach ($check->settings as $setting) {
-            $io->section(\sprintf('%s = %s', $setting->variable, '' === $setting->value ? '(empty)' : OutputFormatter::escape($setting->value)));
+            $io->section(\sprintf('%s = %s', $setting->name, '' === $setting->value ? '(empty)' : OutputFormatter::escape($setting->value)));
             foreach ($setting->choices as $id => $label) {
                 $io->writeln(\sprintf('  %s  %s', $id, OutputFormatter::escape($label)));
             }
-            if (!isset($setting->choices[$setting->value])) {
-                $wrong[] = $setting->variable;
+            if (!$setting->isChosen()) {
+                $wrong[] = $setting->name;
             }
         }
 

@@ -97,7 +97,7 @@ Anything else (services, value objects, form types) is `final` by default.
 | Crm | Admin, Venues, Geo, Inquiries, Portal, Shared |
 | Portal | Admin, Cms, Venues, Geo, Media, Stats, Shared |
 | Contributions | Admin, Cms, Venues, Media, Shared |
-| Billing | Shared |
+| Billing | Admin, Shared |
 
 If a feature seems to need a forbidden direction, put an interface in the lower module (or `Shared`) and implement it in the higher one. Changing the matrix is a deliberate decision: update the table here, in `CLAUDE.md` and in the test together.
 
