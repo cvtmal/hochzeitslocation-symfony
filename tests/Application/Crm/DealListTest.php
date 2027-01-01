@@ -116,10 +116,10 @@ final class DealListTest extends WebTestCase
         DealFactory::createOne(['amountRappen' => 110000]);
         DealFactory::createOne(['amountRappen' => 230000]);
 
-        $page = $this->client->request('GET', self::LIST)->filter('body')->text();
+        $page = $this->client->request('GET', self::LIST);
 
-        self::assertSame(2, substr_count($page, 'CHF'));
-        self::assertStringNotContainsString("3'400", $page);
+        self::assertSame(2, substr_count($page->filter('.table')->text(), 'CHF'));
+        self::assertStringNotContainsString("3'400", $page->filter('body')->text());
     }
 
     public function test_it_pages_by_fifty(): void

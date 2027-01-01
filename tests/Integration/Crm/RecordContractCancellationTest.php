@@ -12,11 +12,9 @@ use App\Crm\Exception\DealNotRenewable;
 use App\Crm\Exception\StaleProperty;
 use App\Crm\ValueObject\TaskKind;
 use App\Factory\AdminUserFactory;
-use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
 use App\Factory\RenewalFactory;
 use App\Factory\TaskFactory;
-use App\Factory\VenueFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Venues\ValueObject\Package;
@@ -31,6 +29,7 @@ use Zenstruck\Foundry\Test\Factories;
  */
 final class RecordContractCancellationTest extends KernelTestCase
 {
+    use BuildsContracts;
     use ClockSensitiveTrait;
     use DispatchesCrmCommands;
     use Factories;
@@ -80,7 +79,7 @@ final class RecordContractCancellationTest extends KernelTestCase
     public function test_without_a_notice_the_record_holds_the_cancellation_alone(): void
     {
         $companyOwner = $this->staff();
-        $deal = $this->deal(['owner' => $this->staff(false), 'company' => CompanyFactory::createOne(['owner' => $companyOwner])]);
+        $deal = $this->deal(['owner' => $this->staff(false)], location: ['owner' => $companyOwner]);
         $command = $this->command($deal);
 
         $this->dispatch($command);
@@ -148,13 +147,11 @@ final class RecordContractCancellationTest extends KernelTestCase
 
     public function test_the_eintrag_keeps_its_package(): void
     {
-        $venue = VenueFactory::createOne();
-        $this->connection->executeStatement("UPDATE venues SET package = 'premium' WHERE id = ?", [$venue->id()]);
-        $deal = $this->deal(['venue' => $venue, 'package' => Package::Premium]);
+        $deal = $this->deal();
 
         $this->dispatch($this->command($deal));
 
-        self::assertSame('premium', $this->connection->fetchOne('SELECT package FROM venues WHERE id = ?', [$venue->id()]));
+        self::assertSame('premium', $this->connection->fetchOne('SELECT package FROM venues WHERE id = ?', [$deal->venue()?->id()]));
     }
 
     public function test_an_end_that_changed_meanwhile_is_stale(): void
@@ -185,6 +182,15 @@ final class RecordContractCancellationTest extends KernelTestCase
         }
     }
 
+    public function test_a_contract_whose_eintrag_has_another_package_cannot_be_cancelled(): void
+    {
+        $deal = $this->deal(onVenue: Package::Free);
+
+        $this->failure($this->command($deal), DealNotRenewable::class);
+
+        $this->assertNothingWritten($deal);
+    }
+
     private function staff(bool $active = true): AdminUser
     {
         $user = AdminUserFactory::createOne(['role' => AdminRole::Editor]);
@@ -198,10 +204,11 @@ final class RecordContractCancellationTest extends KernelTestCase
 
     /**
      * @param array<string, mixed> $attributes
+     * @param array<string, mixed> $location
      */
-    private function deal(array $attributes = [], string $stage = 'won'): Deal
+    private function deal(array $attributes = [], string $stage = 'won', Package $onVenue = Package::Premium, array $location = []): Deal
     {
-        return DealFactory::new()->inStage($stage)->create($attributes + ['owner' => $this->staff(), 'contractEndOn' => new \DateTimeImmutable(self::END)]);
+        return $this->contract(null, self::END, $attributes + ['owner' => $this->staff()], $stage, $onVenue, location: $location);
     }
 
     private function command(Deal $deal, ?string $end = self::END): RecordContractCancellation

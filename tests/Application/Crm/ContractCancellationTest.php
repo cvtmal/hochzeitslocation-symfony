@@ -7,12 +7,10 @@ namespace App\Tests\Application\Crm;
 use App\Admin\ValueObject\AdminRole;
 use App\Crm\Entity\Deal;
 use App\Factory\AdminUserFactory;
-use App\Factory\CompanyFactory;
 use App\Factory\ContactFactory;
-use App\Factory\DealFactory;
 use App\Factory\RenewalFactory;
+use App\Tests\Integration\Crm\BuildsContracts;
 use App\Tests\Support\Admin\AdminSession;
-use App\Venues\ValueObject\Package;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -26,6 +24,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class ContractCancellationTest extends WebTestCase
 {
     use AdminSession;
+    use BuildsContracts;
     use ClockSensitiveTrait;
     use Factories;
     use ForgedPosts;
@@ -133,14 +132,7 @@ final class ContractCancellationTest extends WebTestCase
 
     private function deal(): Deal
     {
-        return DealFactory::new()->inStage('won')->create([
-            'name' => 'Premium 2026',
-            'company' => CompanyFactory::createOne(['name' => 'Seeblick Events']),
-            'package' => Package::Premium,
-            'amountRappen' => 120000,
-            'contractStartOn' => new \DateTimeImmutable('2026-02-15'),
-            'contractEndOn' => new \DateTimeImmutable('2027-02-15'),
-        ]);
+        return $this->contract('2026-02-15', '2027-02-15', ['name' => 'Premium 2026', 'amountRappen' => 120000, 'owner' => null], location: ['name' => 'Seeblick Events']);
     }
 
     private function page(string $url = self::LIST): Crawler

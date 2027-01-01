@@ -45,7 +45,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final class SendDealOfferHandler implements CommandHandlerInterface
 {
-
     public function __construct(
         private readonly CompanyRepository $companies,
         private readonly DealRepository $deals,

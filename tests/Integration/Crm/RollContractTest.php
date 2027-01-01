@@ -103,6 +103,12 @@ final class RollContractTest extends KernelTestCase
 
             return $deal;
         }];
+        yield 'a later won contract on the same Eintrag' => [static function (self $test): Deal {
+            $deal = $test->contract('2027-01-01', '2028-01-01');
+            $test->contract('2028-01-01', '2029-01-01', ['company' => $deal->company(), 'venue' => $deal->venue()]);
+
+            return $deal;
+        }];
         yield 'open' => [static fn (self $test): Deal => $test->contract('2027-01-01', '2028-01-01', stage: 'offer')];
         yield 'lost' => [static fn (self $test): Deal => $test->contract('2027-01-01', '2028-01-01', stage: 'lost')];
         yield 'no end' => [static fn (self $test): Deal => $test->contract('2027-01-01', null)];
@@ -121,6 +127,19 @@ final class RollContractTest extends KernelTestCase
         self::assertFalse($this->dispatch(new RollContract($deal->id())));
 
         self::assertSame($term, $this->termOf($deal));
+    }
+
+    public function test_of_two_ended_contracts_on_one_eintrag_only_the_later_one_rolls(): void
+    {
+        $older = $this->contract('2026-01-01', '2027-01-01');
+        $later = $this->contract('2027-01-01', '2028-01-01', ['company' => $older->company(), 'venue' => $older->venue()]);
+
+        self::assertSame([$later->id()], $this->toRoll());
+        self::assertFalse($this->dispatch(new RollContract($older->id())));
+        self::assertTrue($this->dispatch(new RollContract($later->id())));
+
+        self::assertSame(['2026-01-01', '2027-01-01'], $this->termOf($older));
+        self::assertSame(['2028-01-01', '2029-01-01'], $this->termOf($later));
     }
 
     public function test_a_cancellation_of_an_earlier_term_does_not_stop_it(): void

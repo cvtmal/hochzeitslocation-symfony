@@ -14,12 +14,12 @@ use App\Crm\Entity\Task;
 use App\Crm\Exception\NoTaskAssignee;
 use App\Crm\ValueObject\LostReason;
 use App\Factory\AdminUserFactory;
-use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
 use App\Factory\RenewalFactory;
 use App\Factory\TaskFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\RollsBackDatabase;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -32,6 +32,7 @@ use Zenstruck\Foundry\Test\Factories;
  */
 final class CreateRenewalTaskTest extends KernelTestCase
 {
+    use BuildsContracts;
     use ClockSensitiveTrait;
     use DispatchesCrmCommands;
     use Factories;
@@ -68,10 +69,7 @@ final class CreateRenewalTaskTest extends KernelTestCase
     {
         self::mockTime('2026-11-01 10:00:00 UTC');
         $companyOwner = $this->staff();
-        $deal = $this->ending('2026-12-31', [
-            'owner' => $this->staff(active: false),
-            'company' => CompanyFactory::createOne(['owner' => $companyOwner]),
-        ]);
+        $deal = $this->ending('2026-12-31', ['owner' => $this->staff(active: false)], ['owner' => $companyOwner]);
 
         self::assertSame($companyOwner->id(), $this->assigneeOf($deal));
     }
@@ -86,7 +84,7 @@ final class CreateRenewalTaskTest extends KernelTestCase
         $this->staff(AdminRole::Admin, active: false);
         $this->connection->executeStatement("UPDATE admin_users SET created_at = '2020-01-01' WHERE id = ?", [$older->id()]);
 
-        self::assertSame($older->id(), $this->assigneeOf($this->ending('2026-12-31', ['company' => CompanyFactory::createOne(['owner' => $this->staff(active: false)])])));
+        self::assertSame($older->id(), $this->assigneeOf($this->ending('2026-12-31', location: ['owner' => $this->staff(active: false)])));
     }
 
     public function test_with_nobody_active_it_fails_and_writes_nothing(): void
@@ -122,12 +120,13 @@ final class CreateRenewalTaskTest extends KernelTestCase
         RenewalFactory::new()->cancelled()->create(['deal' => $cancelled, 'contractEndOn' => $cancelled->contractEndOn()]);
 
         foreach ([
-            'open' => DealFactory::new()->inStage('offer')->create(['owner' => $owner, 'contractEndOn' => new \DateTimeImmutable('2026-12-31')]),
-            'no end' => DealFactory::new()->inStage('won')->create(['owner' => $owner]),
+            'open' => $this->contract(null, '2026-12-31', ['owner' => $owner], 'offer'),
+            'no end' => $this->contract(null, null, ['owner' => $owner]),
             'ended' => $this->ending('2026-10-31', ['owner' => $owner]),
             'too far' => $this->ending('2027-01-01', ['owner' => $owner]),
             'renewed' => $renewed,
             'cancelled' => $cancelled,
+            'another package on the Eintrag' => $this->contract(null, '2026-12-31', ['owner' => $owner], onVenue: Package::Free),
         ] as $case => $deal) {
             self::assertFalse($this->dispatch(new CreateRenewalTask(EntityId::generate(), $deal->id())), $case);
             self::assertSame(0, $this->rows('SELECT count(*) FROM crm_tasks WHERE deal_id = ?', $deal->id()), $case);
@@ -273,10 +272,11 @@ final class CreateRenewalTaskTest extends KernelTestCase
 
     /**
      * @param array<string, mixed> $attributes
+     * @param array<string, mixed> $location
      */
-    private function ending(string $on, array $attributes = []): Deal
+    private function ending(string $on, array $attributes = [], array $location = []): Deal
     {
-        return DealFactory::new()->inStage('won')->create(['contractEndOn' => new \DateTimeImmutable($on)] + $attributes);
+        return $this->contract(null, $on, $attributes + ['owner' => null], location: $location);
     }
 
     private function renewalTask(Deal $deal): Task
