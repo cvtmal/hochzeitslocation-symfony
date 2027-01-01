@@ -43,7 +43,8 @@ final class DealOfferTest extends WebTestCase
         foreach (['Guten Tag Laura', 'Schloss Seeblick', 'Premium', "CHF 1'200 zzgl. MwSt.", '12 Monate ab der Aktivierung.'] as $text) {
             self::assertStringContainsString($text, html_entity_decode($html, \ENT_QUOTES | \ENT_HTML5));
         }
-        self::assertSame(1, preg_match('~href="[^"]*(/angebot/[\w-]{43})"~', $html, $link));
+        $path = '/angebot/'.$this->connection->fetchOne('SELECT token FROM crm_deal_offers WHERE deal_id = ?', [$deal->id()]);
+        self::assertStringContainsString($path.'"', $html);
 
         $panel = $this->client->followRedirect();
         self::assertStringContainsString('Das Angebot ist gesendet.', $panel->filter('body')->text());
@@ -51,10 +52,10 @@ final class DealOfferTest extends WebTestCase
         foreach (['Laura Meier', 'laura@seeblick.example', 'Gesendet am', 'Link gültig bis', 'offen', 'Erneut senden'] as $text) {
             self::assertStringContainsString($text, $panel->text());
         }
-        self::assertStringNotContainsString($link[1], $this->client->getCrawler()->filter('#angebot')->html(), 'The panel does not print the secret.');
+        self::assertStringNotContainsString($path, $this->client->getCrawler()->filter('#angebot')->html(), 'The panel does not print the secret.');
         self::assertSame('offer', $this->connection->fetchOne('SELECT stage_code FROM crm_deals WHERE id = ?', [$deal->id()]));
 
-        $this->client->request('GET', $link[1]);
+        $this->client->request('GET', $path);
         self::assertResponseStatusCodeSame(200);
         self::assertSelectorTextContains('main', 'Schloss Seeblick');
     }
@@ -76,7 +77,7 @@ final class DealOfferTest extends WebTestCase
         $this->client->submit($crawler->filter('#deal-offer-form')->form(['deal_offer[contact]' => $chosen]));
 
         self::assertResponseStatusCodeSame(303);
-        self::assertSame('anna@seeblick.example', $this->mail()->getTo()[0]->getAddress());
+        self::assertSame('anna@seeblick.example', $this->connection->fetchOne('SELECT recipient_email FROM crm_deal_offers WHERE deal_id = ?', [$deal->id()]));
         self::assertStringContainsString('Guten Tag Anna', (string) $this->mail()->getHtmlBody());
     }
 

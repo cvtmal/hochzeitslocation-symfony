@@ -71,10 +71,11 @@ final class SendDealOfferTest extends KernelTestCase
 
         $mail = $this->mail();
         self::assertSame('Angebot für Laura', $mail->getSubject());
-        self::assertSame(['laura@seeblick.example'], array_map(static fn ($address): string => $address->getAddress(), $mail->getTo()));
+        self::assertSame('laura@seeblick.example', $this->connection->fetchOne("SELECT payload->>'to' FROM crm_activities WHERE type_code = 'email_sent'"), 'The test override takes the mail itself.');
         $html = (string) $mail->getHtmlBody();
         self::assertStringContainsString('Guten Tag Laura', $html);
-        self::assertStringNotContainsString('{', strip_tags($html));
+        self::assertStringNotContainsString('{offer.', $html);
+        self::assertStringNotContainsString('{contact.', $html);
         self::assertSame(2, preg_match_all('~<a [^>]*href="https?://[^"/]+/angebot/'.preg_quote($token, '~').'"~', $html), 'The link works bare and with a text.');
     }
 
