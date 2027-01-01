@@ -1,0 +1,9 @@
+{#
+    Name, address and e-mail on the invoice. Include with `with_context = false`: customer (CustomerDetails).
+#}
+<p>
+    {{ customer.name }}<br>
+    {{ customer.street }}<br>
+    {{ customer.postcode }} {{ customer.city }}
+    {%- if customer.email %}<br>{{ customer.email }}{% endif %}
+</p>

@@ -1,0 +1,13 @@
+// The hits of the customer search (#113): name, address and e-mail make long labels, so one per row.
+.billing-choices {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.billing-totals {
+    max-width: 480px;
+
+    dd {
+        text-align: right;
+    }
+}

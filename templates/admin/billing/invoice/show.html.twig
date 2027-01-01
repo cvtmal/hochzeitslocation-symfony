@@ -1,0 +1,162 @@
+{#
+    One invoice (S35). Context from `InvoiceRecordController`: invoice (InvoiceRecord), delete_form, cancel_form and
+    refresh_form (form views, null when the state does not allow the action).
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% set heading = invoice.number ?? invoice.title %}
+
+{% block title %}{{ heading }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section.crm'|trans({}, 'admin') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_billing_invoices') }}">{{ 'invoice.list.title'|trans({}, 'billing') }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ heading }}</li>
+{% endblock %}
+
+{% block page_header %}
+    {% embed 'admin/components/_record_header.html.twig' with {
+        title: heading,
+        subtitle: invoice.number ? invoice.title ~ ' · ' ~ invoice.customer.name : invoice.customer.name,
+        invoice: invoice,
+        delete_form: delete_form,
+        cancel_form: cancel_form,
+        refresh_form: refresh_form,
+    } only %}
+        {% block meta %}{{ include('admin/billing/invoice/_status.html.twig', {status: invoice.status, overdue: invoice.overdue}, with_context = false) }}{% endblock %}
+        {% block actions %}
+            {% if delete_form %}
+                {{ include('admin/components/_button.html.twig', {label: 'invoice.record.delete.action'|trans({}, 'billing'), variant: 'danger', attributes: {commandfor: 'invoice-delete', command: 'show-modal'}}, with_context = false) }}
+            {% endif %}
+            {% if cancel_form %}
+                {{ include('admin/components/_button.html.twig', {label: 'invoice.record.cancel.action'|trans({}, 'billing'), variant: 'danger', attributes: {commandfor: 'invoice-cancel', command: 'show-modal'}}, with_context = false) }}
+            {% endif %}
+            {% if refresh_form %}
+                {{ form_start(refresh_form) }}
+                    {{ include('admin/components/_button.html.twig', {label: 'invoice.record.refresh'|trans({}, 'billing'), type: 'submit'}, with_context = false) }}
+                {{ form_end(refresh_form) }}
+                {{ include('admin/components/_button.html.twig', {label: 'invoice.record.pdf'|trans({}, 'billing'), icon: 'download', href: path('admin_billing_invoices_pdf', {id: invoice.id})}, with_context = false) }}
+            {% endif %}
+            {% if invoice.status.isEditable %}
+                {{ include('admin/components/_button.html.twig', {label: 'invoice.record.edit'|trans({}, 'billing'), href: path('admin_billing_invoices_edit', {id: invoice.id})}, with_context = false) }}
+            {% endif %}
+            {% if invoice.status.isTransferable %}
+                {{ include('admin/components/_button.html.twig', {label: (invoice.status.isEditable ? 'invoice.record.transfer' : 'invoice.record.transfer_again')|trans({}, 'billing'), variant: 'primary', href: path('admin_billing_invoices_transfer', {id: invoice.id})}, with_context = false) }}
+            {% endif %}
+            {% if invoice.status.isSendable %}
+                {{ include('admin/components/_button.html.twig', {label: (invoice.sentAt ? 'invoice.record.send_again' : 'invoice.record.send')|trans({}, 'billing'), variant: invoice.sentAt ? 'secondary' : 'primary', icon: 'mail', href: path('admin_billing_invoices_send', {id: invoice.id})}, with_context = false) }}
+            {% endif %}
+        {% endblock %}
+        {# The header has no space below itself, because tabs usually end it. Without them the gap before this is the space. #}
+        {% block tabs %}<div></div>{% endblock %}
+    {% endembed %}
+{% endblock %}
+
+{% block main %}
+    {% if invoice.status.value == 'transferring' %}
+        <p class="card card__body" id="invoice-unknown-outcome"><strong>{{ 'invoice.record.unknown_outcome'|trans({}, 'billing') }}</strong></p>
+    {% endif %}
+
+    {% embed 'admin/components/_table.html.twig' with {
+        label: 'invoice.record.lines.title'|trans({}, 'billing'),
+        id: 'invoice-lines',
+        columns: [
+            {label: 'invoice.record.lines.text'|trans({}, 'billing')},
+            {label: 'invoice.record.lines.quantity'|trans({}, 'billing')},
+            {label: 'invoice.record.lines.unit_price'|trans({}, 'billing')},
+            {label: 'invoice.record.lines.vat'|trans({}, 'billing')},
+            {label: 'invoice.record.lines.amount'|trans({}, 'billing')},
+        ],
+        lines: invoice.lines,
+    } only %}
+        {% block rows %}
+            {% for line in lines %}
+                {% embed 'admin/components/_table_row.html.twig' with {line: line} only %}
+                    {% block cells %}
+                        <td><div class="table__note">{{ line.text|nl2br }}</div></td>
+                        <td>{{ line.quantity|swiss_number }}</td>
+                        <td>{{ line.unitPriceRappen|chf }}</td>
+                        <td>{{ (line.vatBasisPoints / 100)|swiss_number }} %</td>
+                        <td>{{ (line.quantity * line.unitPriceRappen)|chf }}</td>
+                    {% endblock %}
+                {% endembed %}
+            {% endfor %}
+        {% endblock %}
+    {% endembed %}
+
+    {% embed 'admin/components/_card.html.twig' with {title: 'invoice.record.totals.title'|trans({}, 'billing'), id: 'invoice-totals', totals: invoice.totals} only %}
+        {% block body %}{{ include('admin/billing/invoice/_totals.html.twig', {totals: totals}, with_context = false) }}{% endblock %}
+    {% endembed %}
+
+    {% if delete_form %}
+        {% embed 'admin/components/_modal.html.twig' with {
+            id: 'invoice-delete',
+            title: 'invoice.record.delete.title'|trans({}, 'billing'),
+            close_label: 'invoice.record.close'|trans({}, 'billing'),
+            danger: true,
+            invoice: invoice,
+            delete_form: delete_form,
+        } only %}
+            {% block body %}<p>{{ 'invoice.record.delete.text'|trans({title: invoice.title}, 'billing') }}</p>{% endblock %}
+            {% block footer %}
+                <form method="dialog"><button class="btn" autofocus>{{ 'invoice.record.back'|trans({}, 'billing') }}</button></form>
+                {{ form_start(delete_form) }}
+                    {{ include('admin/components/_button.html.twig', {label: 'invoice.record.delete.confirm'|trans({}, 'billing'), variant: 'danger', type: 'submit'}, with_context = false) }}
+                {{ form_end(delete_form) }}
+            {% endblock %}
+        {% endembed %}
+    {% endif %}
+    {% if cancel_form %}
+        {% embed 'admin/components/_modal.html.twig' with {
+            id: 'invoice-cancel',
+            title: 'invoice.record.cancel.title'|trans({}, 'billing'),
+            close_label: 'invoice.record.close'|trans({}, 'billing'),
+            danger: true,
+            invoice: invoice,
+            cancel_form: cancel_form,
+        } only %}
+            {% block body %}<p>{{ 'invoice.record.cancel.text'|trans({number: invoice.number}, 'billing') }}</p>{% endblock %}
+            {% block footer %}
+                <form method="dialog"><button class="btn" autofocus>{{ 'invoice.record.back'|trans({}, 'billing') }}</button></form>
+                {{ form_start(cancel_form) }}
+                    {{ include('admin/components/_button.html.twig', {label: 'invoice.record.cancel.confirm'|trans({}, 'billing'), variant: 'danger', type: 'submit'}, with_context = false) }}
+                {{ form_end(cancel_form) }}
+            {% endblock %}
+        {% endembed %}
+    {% endif %}
+{% endblock %}
+
+{% block aside %}
+    {% embed 'admin/components/_card.html.twig' with {title: 'invoice.record.customer'|trans({}, 'billing'), id: 'invoice-customer', customer: invoice.customer} only %}
+        {% block body %}{{ include('admin/billing/invoice/_customer.html.twig', {customer: customer}, with_context = false) }}{% endblock %}
+    {% endembed %}
+
+    {% embed 'admin/components/_card.html.twig' with {title: 'invoice.record.facts.title'|trans({}, 'billing'), id: 'invoice-facts', invoice: invoice} only %}
+        {% block body %}
+            <dl class="crm-inbox__facts">
+                <dt>{{ 'invoice.record.facts.issued_on'|trans({}, 'billing') }}</dt>
+                <dd>{{ invoice.issuedOn|swiss_date }}</dd>
+                <dt>{{ 'invoice.record.facts.due_on'|trans({}, 'billing') }}</dt>
+                <dd>{{ invoice.dueOn|swiss_date }}</dd>
+                {% if invoice.status.isIssued %}
+                    <dt>{{ 'invoice.record.facts.paid'|trans({}, 'billing') }}</dt>
+                    <dd>{{ include('admin/billing/invoice/_amount.html.twig', {rappen: invoice.paidRappen}, with_context = false) }}</dd>
+                    <dt>{{ 'invoice.record.facts.open'|trans({}, 'billing') }}</dt>
+                    <dd>{{ invoice.openRappen is null ? '—' : include('admin/billing/invoice/_amount.html.twig', {rappen: invoice.openRappen}, with_context = false) }}</dd>
+                {% endif %}
+                {% if invoice.lastPaidOn %}
+                    <dt>{{ 'invoice.record.facts.last_paid_on'|trans({}, 'billing') }}</dt>
+                    <dd>{{ invoice.lastPaidOn|swiss_date }}</dd>
+                {% endif %}
+                {% if invoice.sentAt %}
+                    <dt>{{ 'invoice.record.facts.sent'|trans({}, 'billing') }}</dt>
+                    <dd>{{ 'invoice.record.facts.sent_value'|trans({date: invoice.sentAt|swiss_date, to: invoice.sentTo}, 'billing') }}</dd>
+                {% endif %}
+                {% if invoice.refreshedAt %}
+                    <dt>{{ 'invoice.record.facts.refreshed_at'|trans({}, 'billing') }}</dt>
+                    <dd>{{ invoice.refreshedAt|swiss_date }}, {{ invoice.refreshedAt|date('H:i', 'Europe/Zurich') }}</dd>
+                {% endif %}
+            </dl>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

@@ -155,6 +155,9 @@ invoice:
         flash:
             sent: 'Die Rechnung ist an {to} gesendet.'
             unknown: Bexio antwortet gerade nicht. Vielleicht ist die Mail schon draussen; schau in Bexio nach, bevor du sie noch einmal sendest.
+    panel:
+        title: Rechnungen
+        empty: Noch keine Rechnungen.
     flash:
         refreshed_all: Alle offenen Rechnungen sind auf dem neusten Stand.
         refreshed_except: 'In Bexio nicht gefunden: {numbers}. Alle anderen offenen Rechnungen sind auf dem neusten Stand.'
