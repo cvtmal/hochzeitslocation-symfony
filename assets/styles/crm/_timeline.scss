@@ -1,5 +1,4 @@
-// A record's middle column (CRM-3, Company.dc.html): filter tabs, composer, entries by month, and the left card's
-// quick actions that open the composer.
+// A record's middle column (CRM-3, Company.dc.html): composer, filter, entries by month.
 .crm-timeline {
     display: flex;
     flex-direction: column;
@@ -21,33 +20,6 @@
     padding: 10px var(--a-space-3);
     line-height: 22px;
     resize: vertical;
-}
-
-// The design's 24 px from text to text. Eight tabs scroll on a phone, as the record tabs do; from 1024 px they wrap,
-// because the cut can fall cleanly between two tabs and then nothing shows there are more.
-.crm-timeline__filters {
-    flex-wrap: nowrap;
-    gap: var(--a-space-5);
-    overflow-x: auto;
-
-    @media (min-width: 1024px) {
-        flex-wrap: wrap;
-        row-gap: 0;
-        overflow-x: visible;
-    }
-}
-
-.crm-timeline__filter {
-    border-width: 0 0 2px;
-    border-radius: 0;
-    background: none;
-    font-family: var(--a-font);
-    cursor: pointer;
-
-    // The scrolling row would clip a ring outside the tab.
-    &:focus-visible {
-        outline-offset: -2px;
-    }
 }
 
 .crm-timeline__list {
@@ -111,6 +83,13 @@
     gap: var(--a-space-3);
 }
 
+// Only a script moves the focus here, so it shows no ring.
+.crm-composer__question {
+    margin: 0;
+    font: 700 15px var(--a-font);
+    outline: 0;
+}
+
 .crm-composer__email {
     display: grid;
     grid-template-columns: 70px minmax(0, 1fr);
@@ -157,45 +136,5 @@
         width: auto;
         min-width: 0;
         height: 32px;
-    }
-}
-
-.crm-quick-actions {
-    display: flex;
-    justify-content: center;
-    gap: var(--a-space-1);
-}
-
-.crm-quick-action {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    width: 56px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--a-ink);
-    font: 600 12px var(--a-font);
-    cursor: pointer;
-
-    &:hover .crm-quick-action__icon {
-        background: var(--a-hover);
-    }
-}
-
-.crm-quick-action__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border: 1px solid var(--a-field);
-    border-radius: 50%;
-    background: var(--a-surface);
-
-    .icon {
-        width: 18px;
-        height: 18px;
     }
 }

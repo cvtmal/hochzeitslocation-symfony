@@ -427,8 +427,7 @@ final class CompanyRecordTest extends WebTestCase
         self::assertSame('21.08.2026, 10:00', $fallback->first()->filter('.timeline-item__meta')->text());
         self::assertSame('Eintrag 21', $fallback->first()->filter('.muted')->text());
 
-        self::assertSame(['note', 'email_logged', 'call', 'task'], $crawler->filter('.crm-record__card [data-composer-tab]')->each(static fn (Crawler $button): ?string => $button->attr('data-composer-tab')));
-        self::assertSame(['Notiz', 'E-Mail', 'Anruf', 'Aufgabe'], $crawler->filter('.crm-record__card [data-composer-tab]')->each(static fn (Crawler $button): string => $button->text()));
+        self::assertCount(0, $crawler->filter('[data-composer-tab]'));
     }
 
     public function test_a_body_reaches_the_page_only_as_text(): void
@@ -622,7 +621,6 @@ final class CompanyRecordTest extends WebTestCase
         self::assertSame($url, $crawler->filter('.tabs--record .tab')->first()->attr('href'));
         self::assertSame($company->name(), $crawler->filter('h1')->text());
         self::assertCount(6, $crawler->filter('.table tbody .crm-list__link'));
-        self::assertCount(0, $crawler->filter('[data-composer-tab]'));
         self::assertSame(1, $crawler->filter('a[href="/admin/crm/deals/'.$deals[0]->id().'"]')->count());
     }
 

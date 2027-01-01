@@ -6,17 +6,21 @@ import { useToast } from '../composables/useToast.js';
 import { nowInZurich } from './entries.js';
 import { formFailure } from './failure.js';
 import TimelineEmailFields from './TimelineEmailFields.vue';
+import TimelineNextStep from './TimelineNextStep.vue';
 
 // "Neue Aktivität" (Company.dc.html): one tab per composable type, plus Aufgabe. An entry is added by the island; a
 // task reloads the page, because the Aufgaben card is server-rendered and islands share no store (D20). On a record
 // with an address the E-Mail tab sends (CRM-10) and can still log by hand; without one it only logs. Enter never
 // sends: that tab's buttons are `type="button"` and `submit()` returns (D5). What is typed stays through a tab change.
+// After a logged contact on a deal, «Nächster Schritt?» takes the panel's place until it is answered or skipped.
 const TASK = 'task';
 const EMAIL = 'email_logged';
 const ACTIVITY_INPUTS = ['body', 'occurredAt'];
 const TASK_INPUTS = ['title', 'dueOn', 'assigneeId'];
 // `value` stays out: another company's contact is answered there, and `formFailure` shows it as the form's message.
 const EMAIL_INPUTS = ['contactId', 'cc', 'subject', 'body'];
+// In sessionStorage: the record whose question is asked after the reload that shows the deal's new phase.
+const NEXT_STEP = 'crm-next-step';
 
 const props = defineProps({
     kind: { type: String, required: true },
@@ -27,6 +31,7 @@ const props = defineProps({
     urls: { type: Object, required: true },
     labels: { type: Object, required: true },
     email: { type: Object, default: null },
+    nextStep: { type: Object, default: null },
 });
 
 const emit = defineEmits(['logged']);
@@ -51,7 +56,7 @@ const saving = ref(false);
 const justSaved = ref(false);
 const failure = ref(null);
 const textField = ref(null);
-const root = ref(null);
+const asking = ref(takeNextStep());
 
 const reloadHref = window.location.href.split('#')[0];
 
@@ -61,26 +66,21 @@ const isEmail = computed(() => selected.value === EMAIL && props.email?.recipien
 const noAddress = computed(() => selected.value === EMAIL && props.email !== null && props.email.recipients.length === 0);
 const textError = computed(() => failure.value?.fields[isTask.value ? 'title' : 'body']);
 
+function takeNextStep() {
+    const recordId = sessionStorage.getItem(NEXT_STEP);
+    sessionStorage.removeItem(NEXT_STEP);
+
+    return recordId === props.recordId;
+}
+
 const tabId = (code) => `composer-tab-${code}`;
 
 function select(code) {
     selected.value = code;
     failure.value = null;
     justSaved.value = false;
+    asking.value = false;
 }
-
-async function open(code) {
-    if (!props.tabs.some((tab) => tab.code === code)) {
-        return;
-    }
-
-    select(code);
-    await nextTick();
-    root.value?.scrollIntoView?.({ block: 'nearest' });
-    textField.value?.focus();
-}
-
-defineExpose({ open });
 
 function reset() {
     text.value = '';
@@ -93,18 +93,25 @@ function reset() {
 }
 
 async function logActivity() {
+    // The tab can change while the request runs.
+    const type = selected.value;
+    const asks = props.nextStep?.types.includes(type) ?? false;
     const answer = await adminFetch(props.urls.activities, {
         method: 'POST',
         body: {
             kind: props.kind,
             recordId: props.recordId,
-            type: selected.value,
+            type,
             body: text.value,
             occurredAt: dateChanged.value ? occurredAt.value : nowInZurich(),
         },
     });
 
     if (answer.stageChanged) {
+        if (asks) {
+            sessionStorage.setItem(NEXT_STEP, props.recordId);
+        }
+
         // The page shows the deal's new phase. `saving` stays set until the reload, as in createTask().
         window.location.reload();
 
@@ -112,15 +119,16 @@ async function logActivity() {
     }
 
     reset();
-    justSaved.value = true;
+    asking.value = asks;
+    justSaved.value = !asks;
     emit('logged', answer.entry);
     toast.show(props.labels.saved);
 }
 
-async function createTask() {
+async function createTask(title, day, assignee) {
     await adminFetch(props.urls.tasks, {
         method: 'POST',
-        body: { kind: props.kind, recordId: props.recordId, title: text.value, dueOn: dueOn.value, assigneeId: assigneeId.value },
+        body: { kind: props.kind, recordId: props.recordId, title, dueOn: day, assigneeId: assignee },
     });
 
     window.location.reload();
@@ -128,6 +136,22 @@ async function createTask() {
     // `reload()` returns at once and this page stays live until the new one arrives, so `saving` stays set: a second
     // press in that gap would create the task again.
     return true;
+}
+
+function planNextStep(day) {
+    // No input listed: every refused value becomes the form's message, because the question has no field for it.
+    return run(() => createTask(props.nextStep.title, day, props.viewerId), []);
+}
+
+async function skipNextStep() {
+    if (saving.value) {
+        return;
+    }
+
+    asking.value = false;
+    failure.value = null;
+    await nextTick();
+    textField.value.focus();
 }
 
 async function sendEmail() {
@@ -178,12 +202,13 @@ async function run(action, inputs) {
 }
 
 async function submit() {
-    if (isEmail.value) {
+    // Enter in the question's date field submits the form as well.
+    if (isEmail.value || asking.value) {
         return;
     }
 
     if (isTask.value) {
-        await run(createTask, TASK_INPUTS);
+        await run(() => createTask(text.value, dueOn.value, assigneeId.value), TASK_INPUTS);
 
         return;
     }
@@ -198,7 +223,6 @@ function draftFailed(error) {
 
 <template>
   <form
-    ref="root"
     class="card crm-composer"
     :aria-label="labels.composer"
     novalidate
@@ -224,7 +248,15 @@ function draftFailed(error) {
         {{ tab.label }}
       </button>
     </div>
+    <TimelineNextStep
+      v-if="asking"
+      :labels="labels"
+      :saving="saving"
+      @choose="planNextStep"
+      @skip="skipNextStep"
+    />
     <div
+      v-else
       class="crm-composer__panel"
       role="tabpanel"
       :aria-labelledby="tabId(selected)"
@@ -382,17 +414,17 @@ function draftFailed(error) {
       >
         {{ failure.fields.assigneeId }}
       </p>
-      <p
-        v-if="failure?.message"
-        class="field__error"
-        role="alert"
-      >
-        {{ failure.message }}
-        <a
-          v-if="failure.reload"
-          :href="reloadHref"
-        >{{ labels.reload }}</a>
-      </p>
     </div>
+    <p
+      v-if="failure?.message"
+      class="field__error"
+      role="alert"
+    >
+      {{ failure.message }}
+      <a
+        v-if="failure.reload"
+        :href="reloadHref"
+      >{{ labels.reload }}</a>
+    </p>
   </form>
 </template>
