@@ -41,14 +41,13 @@ final class DealOfferQueryTest extends KernelTestCase
         $at = static fn (string $sent): array => ['deal' => $deal, 'sentBy' => $sender, 'sentAt' => new \DateTimeImmutable($sent)];
         DealOfferFactory::new($at('2026-01-01 10:00:00+00'))->replaced()->create();
         DealOfferFactory::new($at('2026-01-02 10:00:00+00'))->replaced()->confirmed()->create();
-        $open = DealOfferFactory::createOne($at('2026-12-31 10:00:00+00'));
+        DealOfferFactory::createOne($at('2026-12-31 10:00:00+00'));
         DealOfferFactory::createOne(['sentAt' => new \DateTimeImmutable('2026-12-30')]);
 
         $rows = $this->offers()->ofDeal($deal->id(), new \DateTimeImmutable(self::NOW));
 
         self::assertSame([OfferState::Open, OfferState::Confirmed, OfferState::Replaced], array_map(static fn (DealOfferRow $row): OfferState => $row->state, $rows));
         self::assertEquals(new DealOfferRow(
-            $open->id(),
             Package::Premium,
             120000,
             'Laura Meier',

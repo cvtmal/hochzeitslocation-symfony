@@ -15,7 +15,7 @@ use Doctrine\DBAL\Types\Types;
 final class DealOfferQuery
 {
     private const string SQL = <<<'SQL'
-        SELECT o.id, o.package, o.amount_rappen, o.recipient_name, o.recipient_email, o.sent_at, o.expires_at,
+        SELECT o.package, o.amount_rappen, o.recipient_name, o.recipient_email, o.sent_at, o.expires_at,
                u.display_name AS sender_name,
                o.confirmed_at IS NOT NULL AS confirmed, o.replaced_at IS NOT NULL AS replaced, o.expires_at <= :now AS expired
         FROM crm_deal_offers o
@@ -37,7 +37,6 @@ final class DealOfferQuery
         $rows = $this->connection->fetchAllAssociative(self::SQL, ['deal' => $dealId, 'now' => $now], ['now' => Types::DATETIMETZ_IMMUTABLE]);
 
         return array_map(static fn (array $row): DealOfferRow => new DealOfferRow(
-            (string) $row['id'],
             Package::from((string) $row['package']),
             (int) $row['amount_rappen'],
             (string) $row['recipient_name'],

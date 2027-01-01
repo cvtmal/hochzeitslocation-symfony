@@ -13,7 +13,6 @@ use App\Venues\ValueObject\Package;
 final readonly class DealOfferRow
 {
     public function __construct(
-        public string $id,
         public Package $package,
         public int $amountRappen,
         public string $recipientName,

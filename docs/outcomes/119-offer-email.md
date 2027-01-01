@@ -41,7 +41,7 @@ Freundliche Grüsse
 ## How to use it
 
 - **#120 and every command that sends a CRM mail:** `SendCrmEmail` takes a deal as target and returns `EmailStatus` through `HandledStamp`; on `Failed` write nothing of your own.
-- **#124:** the answers are `OfferConfirmationField` (six fields with type, length, label), stored by `DealOffer::confirm()`. Lengths equal the invoice's columns, so #126 can copy them. Nothing calls these two yet, on purpose.
+- **#124:** the answers are `OfferConfirmationField` (six fields with type, length, label), stored by `DealOffer::confirm()`. Lengths equal the invoice's columns, so #126 can copy them. Nothing calls these two yet, on purpose. `DealOfferFactory::confirmed($answers)` makes a confirmed offer for a test.
 - **#125, a form in a panel of the deal page:** on a refusal, `forward()` to `DealRecordController::show()` with the form as a request attribute and status 422 (`DealOfferController::refused()`, `DealOfferPanel::FORM_ATTRIBUTE`).
 - **#127, another fixed template:** a row with a `code`, a case in `EmailTemplateCode` for the tokens its help lists; such a template is out of the composer's list and cannot be deleted. `MergeFields` takes more values as its fourth argument.
 
@@ -63,7 +63,7 @@ Freundliche Grüsse
 
 - The public FAQ of the price page says a notice period of «1 Monat», the offer «30 Tage»: for the CTO.
 - After a refused form the browser's address is the POST route, so an inline edit there does not refresh the panel; sending the old text is then refused as stale. Not scheduled.
-- Not scheduled, minor: on a short phone a refused form hides the message field's error below the fold (`dialog-open.js`, shared by every dialog); a click on the link in the preview leads to a 404, because the address is filled in at sending; «E-Mail» breaks at its hyphen at 390 px on the public page.
+- Not scheduled, minor: on a short phone a refused form hides the message field's error below the fold (`dialog-open.js`, shared by every dialog); `chk_crm_deal_offers_package` is not pinned to the enum in `CrmVocabularyChecksTest`; `OfferState` and `OfferGap` have `labelKey()` instead of `TranslatableInterface`; a comment in `EmailMergeQuery` still says a deal has no mail step; on a lost deal the unreplaced offer keeps the pill «offen»; a click on the link in the preview leads to a 404, because the address is filled in at sending; «E-Mail» breaks at its hyphen at 390 px on the public page.
 - Deploy: read `docs/operations.md` § Offers (#119) first; the migration stops if a template is already named «Angebot mit Link».
 
 ## Verification
@@ -73,4 +73,5 @@ Freundliche Grüsse
 - Lighthouse (performance / accessibility / best practices): public page 100 / 100 / 100, deal page 99 / 100 / 100. vnu: no errors on either page.
 - Not checked: a real phone, a real mail client, a screen reader, that a 429 page in production holds no token.
 - `make lint` (four parts), `make admin-test`: pass. New and touched tests pass through `make test-parallel`.
+- After the review `DealOfferTest` also proves: a Mitarbeiter sees each offer's amount and no sum, the panel names the sender and both dates, and each gap alone is named and refused. `DealOfferTest` and `DealOfferQueryTest` pass (34 tests).
 - Left to the CI: `PublicCopyAddressTest`, `AdminRoutesAreProtectedTest`, `ExtensionPointsTest`, `EmailDraftApiTest`, `EmailApiDeliveryFailureTest`, `CompanyRecordTest`, `ApplyDealPackageTest`, `SitemapTest`, `PublicRoutesAreLocalizedTest`, `AssetBudgetTest`, `AdminAssetBudgetTest` and the rest.

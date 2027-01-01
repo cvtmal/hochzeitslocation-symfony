@@ -12,7 +12,9 @@ use App\Factory\DealOfferFactory;
 use App\Factory\VenueFactory;
 use App\Tests\Support\Admin\AdminSession;
 use App\Venues\ValueObject\Package;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Mime\Email;
 use Zenstruck\Foundry\Test\Factories;
@@ -23,11 +25,13 @@ use Zenstruck\Foundry\Test\Factories;
 final class DealOfferTest extends WebTestCase
 {
     use AdminSession;
+    use ClockSensitiveTrait;
     use Factories;
 
     public function test_an_offer_goes_to_the_one_contact_with_a_working_link(): void
     {
-        $this->logInAs(AdminRole::Editor);
+        self::mockTime('2026-12-31 10:00:00 UTC');
+        $this->logInAs(AdminRole::Editor, 'Nora Frei');
         $deal = $this->deal();
         $this->contact($deal, 'Laura');
 
@@ -49,7 +53,7 @@ final class DealOfferTest extends WebTestCase
         $panel = $this->client->followRedirect();
         self::assertStringContainsString('Das Angebot ist gesendet.', $panel->filter('body')->text());
         $panel = $panel->filter('#angebot');
-        foreach (['Laura Meier', 'laura@seeblick.example', 'Gesendet am', 'Link gültig bis', 'offen', 'Erneut senden'] as $text) {
+        foreach (['Laura Meier', 'laura@seeblick.example', 'Gesendet am 31.12.2026 von Nora Frei', 'Link gültig bis 29.06.2027', 'offen', 'Erneut senden'] as $text) {
             self::assertStringContainsString($text, $panel->text());
         }
         self::assertStringNotContainsString($path, $this->client->getCrawler()->filter('#angebot')->html(), 'The panel does not print the secret.');
@@ -107,6 +111,54 @@ final class DealOfferTest extends WebTestCase
         self::assertCount(0, $panel->filter('button, dialog'));
 
         $this->assertRefused($deal, 'Für das Angebot fehlen Angaben.');
+    }
+
+    #[DataProvider('gaps')]
+    public function test_one_gap_alone_is_named_and_a_post_is_refused(string $gap): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $deal = DealFactory::new()->afterInstantiate(static function (Deal $deal) use ($gap): void {
+            if ('Paket' !== $gap) {
+                $deal->changePackage(Package::Premium);
+            }
+            if ('Preis' !== $gap) {
+                $deal->changeAmount(120000);
+            }
+        })->create();
+        ContactFactory::createOne(['company' => $deal->company(), 'email' => 'Kontakt mit E-Mail-Adresse' === $gap ? null : 'laura@seeblick.example']);
+
+        $panel = $this->page($deal)->filter('#angebot');
+        self::assertSame('Für ein Angebot fehlt noch: '.$gap.'.', $panel->filter('.crm-side__empty')->text());
+        self::assertCount(0, $panel->filter('button, dialog'));
+
+        $this->assertRefused($deal, 'Für das Angebot fehlen Angaben.');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function gaps(): iterable
+    {
+        yield 'no package' => ['Paket'];
+        yield 'no price' => ['Preis'];
+        yield 'a contact without an address' => ['Kontakt mit E-Mail-Adresse'];
+    }
+
+    public function test_a_mitarbeiter_sees_each_amount_but_no_sum(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $deal = $this->deal();
+        $this->contact($deal, 'Laura');
+        DealOfferFactory::new(['deal' => $deal, 'amountRappen' => 99000, 'sentAt' => new \DateTimeImmutable('-1 day')])->replaced()->create();
+        DealOfferFactory::createOne(['deal' => $deal, 'amountRappen' => 120000]);
+
+        $amounts = $this->page($deal)->filter('#angebot .deal-side__amount')->each(static fn (Crawler $amount): string => $amount->text());
+
+        self::assertSame(["CHF 1'200", 'CHF 990'], $amounts);
+        $html = html_entity_decode((string) $this->client->getResponse()->getContent(), \ENT_QUOTES | \ENT_HTML5);
+        preg_match_all("/CHF\s[\d'’.]*\d/u", $html, $matches);
+        self::assertEqualsCanonicalizing(["CHF 1'200", 'CHF 990'], array_values(array_unique($matches[0])), 'Every amount on the page is one offer\'s or the deal\'s own.');
+        self::assertDoesNotMatchRegularExpression("/\b(2['’]?190|219000)\b/u", $html, 'The sum of the offers is nowhere, in the props of an island neither.');
     }
 
     public function test_a_lost_deal_has_no_button_and_a_post_is_refused(): void
