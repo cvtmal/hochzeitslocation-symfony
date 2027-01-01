@@ -365,6 +365,9 @@ async function confirmWin() {
           {{ winFailure.message }}
         </p>
         <p>{{ labels.winText }}</p>
+        <p class="form-hint">
+          {{ labels.winRequired }}
+        </p>
         <div class="field">
           <label for="deal-win-package">{{ labels.winPackage }}<span
             class="field__required"

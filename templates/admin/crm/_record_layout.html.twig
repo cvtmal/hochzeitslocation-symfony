@@ -14,7 +14,8 @@
     Tabs come from `admin_record_tabs(type, id)` and show only when a module registered one.
     A `[data-crm-follow="<field>"]` element follows an inline save of that field (`js/admin/crm-record.js`, loaded by
     `admin/components/_scripts.html.twig` as every kit script is); a `[data-crm-refresh="<field>"]` element holds what the
-    save cannot rebuild, so such a save replaces it with a fresh copy from this page's URL.
+    save cannot rebuild, so such a save replaces it with a fresh copy from this page's URL. After a refused form,
+    which can be posted to another address, the same script puts `data-crm-page`, the page's own one, into the address bar.
 #}
 {% extends 'admin/base.html.twig' %}
 
@@ -51,7 +52,7 @@
 
 {% block main %}
     {%- block record_bar %}{% endblock %}
-    <div class="crm-record">
+    <div class="crm-record" data-crm-page="{{ path(app.request.attributes.get('_route'), {id: record_id}) }}">
         <section class="card crm-record__card" aria-labelledby="record-title">
             <div class="crm-record__identity">{% block record_identity %}{% endblock %}</div>
             <div class="crm-record__properties">{% block record_properties %}{% endblock %}</div>

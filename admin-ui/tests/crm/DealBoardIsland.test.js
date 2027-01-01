@@ -31,6 +31,7 @@ const labels = {
     lostClose: 'Schliessen',
     winTitle: 'Deal gewonnen',
     winText: 'Stimmen Paket und Preis?',
+    winRequired: 'Felder mit * sind Pflichtfelder.',
     winPackage: 'Paket',
     winChoose: 'Bitte wählen',
     winAmount: 'Preis ohne MWST',

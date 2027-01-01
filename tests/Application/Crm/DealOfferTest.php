@@ -237,6 +237,7 @@ final class DealOfferTest extends WebTestCase
         $crawler = $this->client->submit($this->page($deal)->filter('#deal-offer-form')->form(['deal_offer[subject]' => '', 'deal_offer[body]' => 'Mein eigener Text']));
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSame('/admin/crm/deals/'.$deal->id(), $crawler->filter('[data-crm-page]')->attr('data-crm-page'), 'A reload must not send the offer again.');
         self::assertCount(1, $crawler->filter('dialog[data-dialog-open]'), 'Only the offer, not the dialog «Gewonnen».');
         self::assertCount(1, $crawler->filter('dialog#deal-offer[data-dialog-open]'));
         self::assertCount(0, $crawler->filter('.toast'), 'The win form of the same page has not taken the post.');

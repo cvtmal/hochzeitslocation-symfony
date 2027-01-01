@@ -152,7 +152,11 @@ final readonly class DealBoardProps
      */
     private function labels(bool $withSums): array
     {
-        $labels = ['openOne' => $this->openLabel(1, $withSums), 'openOther' => $this->openLabel(2, $withSums)];
+        $labels = [
+            'openOne' => $this->openLabel(1, $withSums),
+            'openOther' => $this->openLabel(2, $withSums),
+            'winRequired' => $this->translator->trans('ui.form.required_hint', [], 'admin'),
+        ];
         foreach (self::LABELS as $prop => [$key, $markers]) {
             $labels[$prop] = $this->translator->trans($key, $markers, 'crm');
         }
