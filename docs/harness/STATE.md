@@ -39,9 +39,10 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #115 to #118 (W0) | deploy waits | – | – | 2027-01-01 13:36 | `7df1e6b9` green; auto mode refused the deploy (O-22); counts of #115 (G30) |
-| #120 `deal-win` | rework (implement) | `c120-impl-4` | A | 2027-01-01 14:16 | pull request #95 (draft); review found 1 critical (a test text), 1 major (the win dialog keeps an old price); `main` is merged in; then a second review, then `landafter.sh`; D-079, D-081 |
-| #123 `admin-drawer` | research | `c123-research` | D | 2027-01-01 14:06 | #121 landed (`98fc97a`, pull request #93, `main` green), lane closed |
-| #119 `offer-email` | review | `c119-review` | B | 2027-01-01 14:16 | rebased on `bde48c5a`; draft pull request by `review.sh`; before its deploy the runbook query § Offers (#119); D-078 |
+| – | free | – | A | 2027-01-01 14:38 | #120 landed (`25548093`, pull request #95), lane closed; when its `main` run is green: research of #124 (V) |
+| #123 `admin-drawer` | implement | `c123-impl` | D | 2027-01-01 14:27 | one session; then `review.sh 123 admin-drawer "admin-drawer: the menu as a drawer on the phone"`; D-082 |
+| #125 `deal-activation` | research | `c125-research` | C | 2027-01-01 14:21 | reads #120 on branch `deal-win`; implements only after #120 has landed and the lane is synced. #122 landed (`bde48c5a`, #94, `main` green) |
+| #119 `offer-email` | landing | – | B | 2027-01-01 14:38 | pull request #96, `main` with #120 merged in, lander in the background; its review's one major (three test cases) fixed, no second review (D-062); before its deploy the runbook query § Offers (#119); D-078 |
 
 ## Next actions
 

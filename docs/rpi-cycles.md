@@ -99,7 +99,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 117 | `deal-start` **V** | W0 | R-117, R-118 | — | — | G24 | Research | M | ✅ Done |
 | 118 | `admin-notifications` **V** | W0 | R-121 | — | creates `admin_notifications` | — | Research | M | ✅ Done |
 | 119 | `offer-email` **V** | W1 | R-119, R-120 | 115 | creates `crm_deal_offers`; `crm_email_templates` (`code`, one row) | G23, G29 | Research | L | Open |
-| 120 | `deal-win` **V** | W1 | R-115, R-122, R-123 | 115, 116 | `crm_tasks` (`kind`) | — | Research | M | Open |
+| 120 | `deal-win` **V** | W1 | R-115, R-122, R-123 | 115, 116 | `crm_tasks` (`kind`) | — | Research | M | ✅ Done |
 | 121 | `sales-dashboard` | W1 | R-123, R-136 | 115 | — | — | Research | M | ✅ Done |
 | 122 | `deal-timeline` | W1 | R-135, R-137 | 115, 116 | — | — | Research | M | ✅ Done |
 | 123 | `admin-drawer` | W1 | R-138 | 118 | — | — | Research | S | Open |
