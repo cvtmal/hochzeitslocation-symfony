@@ -48,13 +48,14 @@ Good to know, for the owner:
 
 ## Carried forward
 
-Nothing.
+No open work. Minor review findings, not scheduled: the rule "every screen of invoices is `ROLE_ADMIN`" in `.claude/rules/module-admin.md` does not say that the venue card «Rechnung» (billing address, no figure) stays open to a Mitarbeiter; the 422 case of `DealBoardTest` does not assert that the sums are missing (checked by hand in the review); `VenueEditorTest` still has a method named `an_admin_sees_delete…`.
 
 ## Verification
 
 - `make cs-fix`, `make lint`: green. `make admin-test`: green.
-- `make test-parallel` with the eight changed PHPUnit classes: 159 of 160 passed; the one failure was the outdated assertion above, and that test passed after the fix. The rest of the suite runs in the pull request's CI.
+- `make test-parallel` with eight of the nine changed PHPUnit classes (`VenueEditorTest` changed only in a comment): 159 of 160 passed; the one failure was the outdated assertion above, and that test passed after the fix. The whole suite is green in the pull request's CI (#82, 11 checks at `719020b8`).
 - `make validate-html`: no error or warning on `/admin/konten`, the board, a deal, a Location and an unpublished venue as admin, and on the board and a deal as Mitarbeiter.
 - Headless Chrome, both roles, 1440 px and 390 px: navigation, «Konten», board, deal and Location pages, no sideways scrolling. As Mitarbeiter also: a card moved and moved back (no sum appears), an account deactivated and reactivated, a deal deleted, a venue taken offline (only then the delete button shows, 1440 px and 390 px), 403 on Benutzer, Audit-Log and the deal CSV.
 - `make seed` twice leaves one user of each role; `make db-fresh`, `make seed` and `/health` are fine.
+- Review, over HTTP on the seeded app: a Mitarbeiter gets 403 on all 11 addresses of «Einstellungen» probed (GET and POST) and on the four CSV exports, and no sum on the board, also with invalid filters (422); an admin still opens every one of those pages and sees the sums.
 - Pending for a human: nothing.
