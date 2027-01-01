@@ -14,7 +14,8 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * «Gewonnen» on the deal page: what was sold and for how much. The board's twin is `DealBoardIsland.vue`.
+ * «Gewonnen» on the deal page: what was sold and for how much. The board's twin is `DealBoardIsland.vue`. Both fields
+ * follow an inline edit of the deal (`crm-record.js`), or the win would store the values of the page load again.
  */
 final class DealWinType extends AbstractType
 {
@@ -29,9 +30,9 @@ final class DealWinType extends AbstractType
                 'label' => 'deal.property.package',
                 'placeholder' => 'deal.win.package_choose',
                 'invalid_message' => 'crm.deal.package',
-                'attr' => ['autofocus' => true],
+                'attr' => ['autofocus' => true, 'data-crm-follow' => 'package'],
             ])
-            ->add('amount', ChfTextType::class, ['label' => 'deal.start.amount'])
+            ->add('amount', ChfTextType::class, ['label' => 'deal.start.amount', 'attr' => ['data-crm-follow' => 'amount']])
             ->add('expected', HiddenType::class);
     }
 

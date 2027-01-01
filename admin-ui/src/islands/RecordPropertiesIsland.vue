@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import PropertyRow from '../crm/PropertyRow.vue';
 
 // The property card of a company or deal record (D10): one row per field, each saving on its own. A save
-// also dispatches `crm:property-saved` ({name, value, display}) from the card, so the page can follow a rename.
+// also dispatches `crm:property-saved` ({name, value, display, draft}) from the card, so the page can follow a rename.
 defineProps({
     url: { type: String, required: true },
     fields: { type: Array, required: true },

@@ -236,6 +236,7 @@ final class DealRecordTest extends WebTestCase
         self::assertSame(['Gewonnen', 'button', 'deal-win'], [$button->text(), $button->attr('type'), $button->attr('commandfor')]);
         self::assertCount(0, $crawler->filter('button[value="won"]'));
         self::assertCount(1, $crawler->filter('dialog#deal-win:not([data-dialog-open])'));
+        self::assertSame(['package', 'amount'], [$crawler->filter('#deal_win_package')->attr('data-crm-follow'), $crawler->filter('#deal_win_amount')->attr('data-crm-follow')], 'The fields follow an inline edit.');
         self::assertSame(['standard', '900'], [$crawler->filter('#deal_win_package option[selected]')->attr('value'), $crawler->filter('#deal_win_amount')->attr('value')]);
 
         $this->submitWin($crawler, 'premium', "2'400");
