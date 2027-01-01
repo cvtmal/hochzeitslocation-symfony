@@ -410,6 +410,9 @@ deal:
 activity:
     location_manager: 'Location-Zugriff bestätigt: {venue}'
     location_submitted: 'Neuer Eintrag eingereicht: {venue}'
+    # #124: the entry of a confirmed offer, above the venue's answers.
+    offer_confirmed:
+        offer: '{package}, {price} zzgl. MwSt.'
     package_request:
         title: 'Anfrage {package, select, standard {Standard} premium {Premium} other {Paket}}'
         name: 'Name: {name}'
@@ -426,6 +429,7 @@ activity:
         inquiry: Anfrage
         email_sent: E-Mail gesendet
         package_request: Paketanfrage
+        offer_confirmed: Angebot bestätigt
     tab:
         note: Notizen
         email_logged: Erfasste E-Mails
@@ -435,6 +439,7 @@ activity:
         inquiry: Anfragen
         email_sent: Gesendete E-Mails
         package_request: Paketanfragen
+        offer_confirmed: Bestätigte Angebote
     compose:
         note:
             placeholder: Notiz schreiben …
@@ -532,6 +537,7 @@ task:
         reopen: '«{title}» wieder öffnen'
     renewal_title: 'Verlängerung: {name}'
     invoice_title: Rechnung stellen
+    offer_confirmed_title: Angebot bestätigt
     package_request_title: 'Paketanfrage beantworten: {location}'
     object:
         company: Location
@@ -771,6 +777,14 @@ offer:
         invoice_town: Ort
         invoice_email: E-Mail für die Rechnung
         remark: Bemerkung
+    # #124: what the deal's sales person gets when the venue confirmed: the bell and the mail (Markdown).
+    notification: '{company} hat das Angebot bestätigt.'
+    mail:
+        subject: '{company} hat das Angebot bestätigt'
+        body: |
+            {company} hat das Angebot bestätigt. Der Deal ist gewonnen. Um die Rechnung kümmert sich die Administration.
+
+            Zum Deal: <{url}>
 lookup:
     venue_number: 'Nr. {number}'
     venue_company: 'bei {company}'

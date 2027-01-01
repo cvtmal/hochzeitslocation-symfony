@@ -11,7 +11,7 @@ use App\Venues\ValueObject\Package;
 /**
  * Wins a deal with the package and the price it was sold for (S39), the only way to `won`. `expected` is the phase the
  * card or the page showed: an already won deal is a no-op whatever it says, any other difference is stale (D17-b).
- * The acting user is the move's author on the timeline and nothing else.
+ * The acting user is the move's author on the timeline and nothing else; null when the venue confirmed its offer.
  */
 final readonly class WinDeal implements AuditableCommand
 {
@@ -20,7 +20,7 @@ final readonly class WinDeal implements AuditableCommand
         public Package $package,
         public int $amountRappen,
         public string $expected,
-        public string $actingUserId,
+        public ?string $actingUserId,
     ) {
     }
 

@@ -9,7 +9,8 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * A timeline entry type (S13, D7): a code-keyed row seeded by migrations (`note`, `email_logged`,
- * `call`, `meeting` in #27, `deal_stage_changed` in #28, `inquiry` in #29, `email_sent` in #30, `package_request` in #67). A later cycle adds a type by inserting a row, never by a CHECK change.
+ * `call`, `meeting` in #27, `deal_stage_changed` in #28, `inquiry` in #29, `email_sent` in #30, `package_request` in #67,
+ * `offer_confirmed` in #124). A later cycle adds a type by inserting a row, never by a CHECK change.
  * Labels are `activity_type.<code>` in the `crm` catalogue. Read-only for the application.
  */
 #[ORM\Entity(readOnly: true)]
@@ -25,6 +26,7 @@ class ActivityType
     public const INQUIRY = 'inquiry';
     public const EMAIL_SENT = 'email_sent';
     public const PACKAGE_REQUEST = 'package_request';
+    public const OFFER_CONFIRMED = 'offer_confirmed';
 
     /**
      * The types that count as a contact with the Location; a note is none (S37, G27).

@@ -6,10 +6,10 @@ namespace App\Crm\ValueObject;
 
 /**
  * What a venue may fill in when it confirms an offer (S38, G23), all optional. The one list: the form, the validation,
- * the stored JSON (keyed by the value), the timeline entry and the panel walk it, so a new field is one case and one
- * label. No length is above the invoice's own column, so an answer can be copied into an invoice as it is.
+ * the stored JSON (keyed by the value), the timeline entry and the panel walk it through `Crm\OfferConfirmationFields`,
+ * so a new field is one case and one label. No length is above the invoice's own column, so an answer can be copied into an invoice as it is.
  */
-enum OfferConfirmationField: string
+enum OfferConfirmationField: string implements ConfirmationField
 {
     case InvoiceCompany = 'invoice_company';
     case InvoiceStreet = 'invoice_street';
@@ -17,6 +17,11 @@ enum OfferConfirmationField: string
     case InvoiceTown = 'invoice_town';
     case InvoiceEmail = 'invoice_email';
     case Remark = 'remark';
+
+    public function key(): string
+    {
+        return $this->value;
+    }
 
     /**
      * @return 'text'|'email'|'textarea'
