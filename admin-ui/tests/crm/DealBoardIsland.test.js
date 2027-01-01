@@ -13,6 +13,11 @@ const labels = {
     moved: '%deal ist jetzt in %stage.',
     movedBack: '%deal bleibt in %stage.',
     closesOn: 'Abschluss %date',
+    closeOverdue: 'Abschluss überfällig',
+    noTask: 'Kein nächster Schritt',
+    taskDue: 'Fällig %date',
+    taskOverdue: 'Überfällig, %date',
+    sinceToday: 'In dieser Phase seit heute',
     wonOn: 'Gewonnen %date',
     lostBecause: 'Verloren: %reason',
     owner: 'Zuständig: %name',
@@ -43,18 +48,20 @@ const labels = {
 function card(id, overrides = {}) {
     return {
         id,
-        name: `Deal ${id}`,
-        company: 'Seeblick Events',
+        company: `Location ${id}`,
         href: `/admin/crm/deals/${id}`,
         stageUrl: `/admin/api/crm/deals/${id}/stage`,
         winUrl: `/admin/api/crm/deals/${id}/win`,
         package: null,
         amountRappen: 100000,
         expectedCloseOn: '2026-11-15',
+        closeOverdue: false,
         closedOn: null,
         lostReason: null,
         ownerName: 'Andrea Keller',
         ownerInitials: 'AK',
+        task: null,
+        since: 'In dieser Phase seit 3 Tagen',
         ...overrides,
     };
 }
@@ -140,11 +147,72 @@ describe('DealBoardIsland', () => {
         expect(columnOf(wrapper, 'new').get('h2').text()).toBe('Neu');
         expect(columnOf(wrapper, 'new').get('.pill').text()).toBe('150');
         expect(columnOf(wrapper, 'new').get('.deal-column__sum').text()).toBe("CHF 1'234.50");
-        expect(cardOf(wrapper, 'a').text()).toContain('Seeblick Events');
+        expect(cardOf(wrapper, 'a').get('.kanban-card__title').text()).toBe('Location a');
         expect(cardOf(wrapper, 'a').text()).toContain("CHF 1'000");
         expect(cardOf(wrapper, 'a').text()).toContain('Abschluss 15.11.2026');
         expect(cardOf(wrapper, 'w').text()).toContain('Gewonnen 21.10.2026');
         expect(cardOf(wrapper, 'l').text()).toContain('Verloren: Budget');
+    });
+
+    it('shows the next task with its due day, and the days in the phase', () => {
+        const wrapper = mount(DealBoardIsland, {
+            props: {
+                columns: [column('new', 'Neu', [
+                    card('a', { task: { title: 'Nachfassen', dueOn: '2027-01-04', overdue: false } }),
+                    card('b', { task: { title: 'Anrufen', dueOn: '2026-12-31', overdue: true }, closeOverdue: true }),
+                    card('c'),
+                ])],
+                lostReasons,
+                packages,
+                labels,
+            },
+        });
+
+        expect(cardOf(wrapper, 'a').get('.deal-card__task').text()).toContain('Nachfassen');
+        expect(cardOf(wrapper, 'a').get('.deal-card__task .pill').text()).toBe('Fällig 04.01.2027');
+        expect(cardOf(wrapper, 'a').find('.pill--amber').exists()).toBe(false);
+        expect(cardOf(wrapper, 'a').text()).toContain('In dieser Phase seit 3 Tagen');
+        expect(cardOf(wrapper, 'b').findAll('.pill--amber').map((pill) => pill.text())).toEqual(['Überfällig, 31.12.2026', 'Abschluss überfällig']);
+        expect(cardOf(wrapper, 'c').text()).toContain('Kein nächster Schritt');
+    });
+
+    it('shows no next step on a closed card', () => {
+        const closed = { task: { title: 'Nachfassen', dueOn: '2026-12-31', overdue: true }, closeOverdue: true };
+        const wrapper = island({ won: { cards: [card('w', closed)] }, lost: { cards: [card('l', closed)] } });
+
+        for (const id of ['w', 'l']) {
+            expect(cardOf(wrapper, id).find('.deal-card__task, .deal-card__note, .deal-card__overdue').exists()).toBe(false);
+        }
+    });
+
+    it('starts the days in the phase again after a move, not after a failed one', async () => {
+        const answers = [json({ stage: 'offer', closedOn: null }), json({}, 500)];
+        stubFetch(async () => answers.shift());
+        const wrapper = island();
+
+        await next(wrapper, 'a').trigger('click');
+        await flushPromises();
+        expect(cardOf(wrapper, 'a').text()).toContain('In dieser Phase seit heute');
+
+        await next(wrapper, 'b').trigger('click');
+        await flushPromises();
+        expect(cardsIn(wrapper, 'new')).toEqual(['b']);
+        expect(cardOf(wrapper, 'b').text()).toContain('In dieser Phase seit 3 Tagen');
+    });
+
+    it('submits the filters of the page head when one changes', () => {
+        document.body.innerHTML = '<form class="deal-header__filters"><select><option>Meine Deals</option></select></form>';
+        const form = document.querySelector('form');
+        form.requestSubmit = vi.fn();
+        const change = () => form.querySelector('select').dispatchEvent(new Event('change', { bubbles: true }));
+        const wrapper = island();
+
+        change();
+        expect(form.requestSubmit).toHaveBeenCalledTimes(1);
+
+        wrapper.unmount();
+        change();
+        expect(form.requestSubmit).toHaveBeenCalledTimes(1);
     });
 
     it('links a capped column to the list', () => {
@@ -194,13 +262,13 @@ describe('DealBoardIsland', () => {
         stubFetch(async () => json({ stage: 'offer', closedOn: null }));
         const wrapper = island();
 
-        expect(next(wrapper, 'a').attributes('aria-label')).toBe('Deal a nach Angebot verschieben');
+        expect(next(wrapper, 'a').attributes('aria-label')).toBe('Location a nach Angebot verschieben');
         await next(wrapper, 'a').trigger('click');
         await flushPromises();
 
         expect(cardsIn(wrapper, 'offer')).toEqual(['a']);
         expect(document.activeElement).toBe(next(wrapper, 'a').element);
-        expect(next(wrapper, 'a').attributes('aria-label')).toBe('Deal a nach Gewonnen verschieben');
+        expect(next(wrapper, 'a').attributes('aria-label')).toBe('Location a nach Gewonnen verschieben');
     });
 
     it('offers Weiter up to won, never to lost and never from won or lost', () => {
@@ -235,7 +303,7 @@ describe('DealBoardIsland', () => {
         expect(cardsIn(wrapper, 'won')).toEqual(['a', 'w']);
         expect(cardOf(wrapper, 'a').text()).toContain('Premium');
         expect(cardOf(wrapper, 'a').text()).toContain("CHF 2'400");
-        expect(status(wrapper)).toBe('Deal a ist jetzt in Gewonnen.');
+        expect(status(wrapper)).toBe('Location a ist jetzt in Gewonnen.');
         expect(cardOf(wrapper, 'a').text()).toContain('Gewonnen 01.11.2026');
         expect(document.activeElement).toBe(cardOf(wrapper, 'a').get('[data-deal-focus]').element);
     });
@@ -248,7 +316,7 @@ describe('DealBoardIsland', () => {
 
         expect(fetch).not.toHaveBeenCalled();
         expect(wrapper.get('dialog').attributes('open')).toBeDefined();
-        expect(wrapper.get('dialog').text()).toContain('Deal a wandert nach Verloren.');
+        expect(wrapper.get('dialog').text()).toContain('Location a wandert nach Verloren.');
         expect(cardsIn(wrapper, 'new')).toEqual(['a', 'b']);
 
         await wrapper.get('#deal-lost-form').trigger('submit');
@@ -364,7 +432,7 @@ describe('DealBoardIsland', () => {
         expect(cardsIn(wrapper, 'offer')).toEqual([]);
         expect(columnOf(wrapper, 'new').get('.pill').text()).toBe('2');
         expect(wrapper.get('[role="alert"]').text()).toBe('Verschieben nicht möglich.');
-        expect(status(wrapper)).toBe('Deal b bleibt in Neu.');
+        expect(status(wrapper)).toBe('Location b bleibt in Neu.');
         expect(document.activeElement).toBe(next(wrapper, 'b').element);
     });
 
@@ -499,7 +567,7 @@ describe('DealBoardIsland', () => {
         await next(wrapper, 'a').trigger('click');
         await flushPromises();
 
-        expect(status(wrapper)).toBe('Deal a ist jetzt in Angebot.');
+        expect(status(wrapper)).toBe('Location a ist jetzt in Angebot.');
     });
 
     it.each([

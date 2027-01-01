@@ -12,12 +12,13 @@ use Symfony\Component\Form\Extension\Core\Type\SearchType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * The filter of the deal board and list: a GET form in the query string (`createNamed('')`), as the company list.
  * `stages` are the codes of `crm_deal_stages`, `months` come from `DealListQuery::months()`. `ansicht`, `sort`, `dir` and
- * `page` are read beside it (`allow_extra_fields`).
+ * `page` are read beside it (`allow_extra_fields`). `viewer` is the board's: the option of that owner reads «Meine Deals».
  */
 final class DealFilterType extends AbstractType
 {
@@ -47,6 +48,9 @@ final class DealFilterType extends AbstractType
         $stages = $options['stages'];
         /** @var list<string> $months */
         $months = $options['months'];
+        /** @var string|null $viewer */
+        $viewer = $options['viewer'];
+        $owner = OwnerChoices::options($options['owners'], withNone: true);
 
         $builder
             ->add('q', SearchType::class, ['label' => 'list.filter.search', 'required' => false])
@@ -61,7 +65,10 @@ final class DealFilterType extends AbstractType
                 'label' => 'list.filter.owner',
                 'required' => false,
                 'placeholder' => 'list.filter.all_owners',
-                ...OwnerChoices::options($options['owners'], withNone: true),
+                'choices' => $owner['choices'],
+                'choice_label' => static fn (string $value): TranslatableInterface => $value === $viewer
+                    ? new TranslatableMessage('deal.board.mine', [], 'crm')
+                    : $owner['choice_label']($value),
             ])
             ->add('abschluss', ChoiceType::class, [
                 'label' => 'list.filter.close',
@@ -81,10 +88,12 @@ final class DealFilterType extends AbstractType
             'method' => 'GET',
             'csrf_protection' => false,
             'allow_extra_fields' => true,
+            'viewer' => null,
         ]);
         $resolver->setRequired(['owners', 'stages', 'months']);
         $resolver->setAllowedTypes('owners', 'array');
         $resolver->setAllowedTypes('stages', 'array');
         $resolver->setAllowedTypes('months', 'array');
+        $resolver->setAllowedTypes('viewer', ['null', 'string']);
     }
 }

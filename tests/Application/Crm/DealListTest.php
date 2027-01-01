@@ -153,6 +153,17 @@ final class DealListTest extends WebTestCase
         self::assertSame('page', $links->eq(1)->attr('aria-current'));
     }
 
+    public function test_the_bare_list_shows_every_owner_and_says_so_to_the_board(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        DealFactory::createOne(['name' => 'Fremd', 'owner' => AdminUserFactory::createOne()]);
+
+        $crawler = $this->client->request('GET', self::LIST);
+
+        self::assertSame(['Fremd'], $this->names($crawler));
+        self::assertSame('/admin/crm/deals?owner=', $crawler->filter('.seg .seg__item')->eq(0)->attr('href'));
+    }
+
     /**
      * @return list<string>
      */

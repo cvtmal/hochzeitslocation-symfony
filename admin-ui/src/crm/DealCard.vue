@@ -28,7 +28,14 @@ const day = (date) => date.split('-').reverse().join('.');
 
 const amount = computed(() => (props.card.amountRappen === null ? '' : props.labels.sum.replace('%sum', formatChf(props.card.amountRappen))));
 const ownerLabel = computed(() => (props.card.ownerName ? props.labels.owner.replace('%name', props.card.ownerName) : undefined));
-const nextLabel = computed(() => (props.next ? props.labels.nextTo.replace('%deal', props.card.name).replace('%stage', props.next.label) : ''));
+const nextLabel = computed(() => (props.next ? props.labels.nextTo.replace('%deal', props.card.company).replace('%stage', props.next.label) : ''));
+
+const isOpen = computed(() => !props.column.isWon && !props.column.isLost);
+const taskDue = computed(() => {
+    const { task } = props.card;
+
+    return task ? props.labels[task.overdue ? 'taskOverdue' : 'taskDue'].replace('%date', day(task.dueOn)) : '';
+});
 
 const dateText = computed(() => {
     const { card, column, labels } = props;
@@ -59,9 +66,8 @@ function moveTo(event, code) {
   <UiKanbanCard
     :class="['deal-card', moving ? 'deal-card--moving' : null]"
     :data-deal="card.id"
-    :title="card.name"
+    :title="card.company"
     :href="card.href"
-    :meta="card.company"
     :owner-initials="card.ownerInitials ?? undefined"
     :owner-label="ownerLabel"
     draggable="true"
@@ -82,6 +88,29 @@ function moveTo(event, code) {
         class="deal-card__amount"
       >{{ amount }}</span>
     </div>
+    <template v-if="isOpen">
+      <div
+        v-if="card.task"
+        class="deal-card__task"
+      >
+        <span>{{ card.task.title }}</span>
+        <UiPill
+          :label="taskDue"
+          :tone="card.task.overdue ? 'amber' : 'grey'"
+        />
+      </div>
+      <span
+        v-else
+        class="deal-card__note"
+      >{{ labels.noTask }}</span>
+      <span class="deal-card__note">{{ card.since }}</span>
+      <UiPill
+        v-if="card.closeOverdue"
+        class="deal-card__overdue"
+        :label="labels.closeOverdue"
+        tone="amber"
+      />
+    </template>
     <div class="deal-card__foot">
       <span class="deal-card__date">{{ dateText }}</span>
       <div class="deal-card__moves">
@@ -95,7 +124,7 @@ function moveTo(event, code) {
           @click="emit('move', next.code)"
         />
         <UiButton
-          :label="labels.moveOf.replace('%deal', card.name)"
+          :label="labels.moveOf.replace('%deal', card.company)"
           variant="ghost"
           size="sm"
           icon="ellipsis"

@@ -36,15 +36,30 @@
     min-width: 0;
 }
 
-// Pipeline.dc.html's 268 px is its content box, so a column is 292 px wide there. The kit's `.kanban-column` counts the
-// padding in, and the card's move menu needs what is left.
-.deal-board .kanban-column {
-    flex-basis: 292px;
+// At 1280 px the board has 968 px: three open columns that grow from 200 px and two narrow closed ones, so every phase is
+// in view (R-131). A column is as tall as the longest one, so a closed one takes a drop from any row.
+.deal-board .kanban {
+    align-items: stretch;
 }
 
-.deal-board__hint {
-    margin: var(--a-space-3) 0 0;
-    font-size: 13px;
+.deal-board .kanban-column {
+    flex: 1 0 200px;
+    min-width: 0;
+    padding: var(--a-space-2);
+}
+
+.deal-board .deal-column--closed {
+    flex: 0 0 148px;
+}
+
+.deal-board .kanban-card {
+    padding: 10px;
+}
+
+.deal-board .kanban-card__title {
+    min-width: 0;
+    hyphens: auto;
+    overflow-wrap: anywhere;
 }
 
 .deal-column--over {
@@ -84,6 +99,24 @@
     margin-left: auto;
     font-size: 14px;
     font-weight: 700;
+}
+
+.deal-card__task {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--a-space-1);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.deal-card__note {
+    color: var(--a-muted);
+    font-size: 12px;
+}
+
+.deal-card__overdue {
+    align-self: flex-start;
 }
 
 .deal-card__foot {

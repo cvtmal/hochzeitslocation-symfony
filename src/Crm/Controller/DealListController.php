@@ -34,7 +34,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * The deals (D12): the board, or with `?ansicht=liste` #24's server list. Filters are GET parameters reloading the page,
  * so a saved view is a bookmark; invalid ones give the unfiltered page at 422 with a notice. Both views share the form's
  * three statements (owners, stages, months); the list adds COUNT and the rows, the board its cards and totals
- * (sums for admins only, S33). A POST is the dialog "Deal starten"; a refusal shows the unfiltered view with it open.
+ * (sums for admins only, S33). A POST is the dialog "Deal starten"; a refusal shows the view with its default filter, on
+ * the board the viewer's deals, and the dialog open.
  */
 #[IsGranted('ROLE_EDITOR')]
 final class DealListController extends AbstractController
@@ -69,11 +70,14 @@ final class DealListController extends AbstractController
             'owners' => $owners->all(),
             'stages' => array_map(static fn (DealStageView $stage): string => $stage->code, $columns),
             'months' => DealFilterType::monthsFor($deals->months(), $request),
+            'viewer' => $isList ? null : $user->id(),
         ]);
-        $form->handleRequest($request);
-        $valid = !$form->isSubmitted() || $form->isValid();
+        // Without an owner in the address the board shows the viewer's deals, `owner=` shows all (S42). The default goes
+        // into the input, because a submit clears a field that is missing.
+        $form->submit($request->query->all() + ($isList ? [] : ['owner' => $user->id()]));
+        $valid = $form->isValid();
         $response = new Response(status: $request->isMethod('POST') || !$valid ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
-        $filters = $form->isSubmitted() && $valid ? $data : new DealFilterData();
+        $filters = $valid ? $data : new DealFilterData();
 
         $startView = $start->view($startForm);
 
@@ -115,12 +119,12 @@ final class DealListController extends AbstractController
     }
 
     /**
-     * What a switch between board and list keeps.
+     * What a switch between board and list keeps. An empty owner is sent, or "all" on the list would be "mine" on the board.
      *
      * @return array<string, string>
      */
     private static function viewQuery(DealFilter $filter): array
     {
-        return array_filter(['owner' => $filter->owner, 'abschluss' => $filter->month], static fn (?string $value): bool => null !== $value);
+        return ['owner' => $filter->owner ?? ''] + (null === $filter->month ? [] : ['abschluss' => $filter->month]);
     }
 }
