@@ -166,7 +166,7 @@ final class TaskListTest extends WebTestCase
      */
     public static function emptyTabs(): iterable
     {
-        yield 'Meine' => ['meine', 'Keine offenen Aufgaben'];
+        yield 'Meine' => ['meine', 'Alles erledigt'];
         yield 'Heute' => ['heute', 'Heute ist nichts fällig'];
         yield 'Überfällig' => ['ueberfaellig', 'Nichts ist überfällig'];
         yield 'Alle' => ['alle', 'Noch keine Aufgaben'];

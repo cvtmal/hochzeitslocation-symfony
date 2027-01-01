@@ -24,6 +24,13 @@ export function monthLabel(month, locale) {
     return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(year, number - 1, 1));
 }
 
+// `day` is `YYYY-MM-DD`. Counted in UTC, so a clock change never costs a day.
+export function addDays(day, count) {
+    const [year, month, date] = day.split('-').map(Number);
+
+    return new Date(Date.UTC(year, month - 1, date + count)).toISOString().slice(0, 10);
+}
+
 // The server's order: newest first, the id breaks a tie.
 export function isNewer(entry, other) {
     return entry.occurredAt === other.occurredAt ? entry.id > other.id : entry.occurredAt > other.occurredAt;

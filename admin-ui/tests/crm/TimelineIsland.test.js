@@ -1,14 +1,14 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { displayDate, fill, isNewer, monthLabel, nowInZurich } from '../../src/crm/entries.js';
+import { addDays, displayDate, fill, isNewer, monthLabel, nowInZurich } from '../../src/crm/entries.js';
 import TimelineIsland from '../../src/islands/TimelineIsland.vue';
 
 const labels = {
     section: 'Aktivitäten',
-    filters: 'Aktivitätstypen',
-    all: 'Aktivitäten',
-    empty: 'Noch keine Aktivitäten.',
-    emptyFiltered: 'Keine Einträge dieser Art.',
+    filters: 'Aktivitäten filtern',
+    all: 'Alle Aktivitäten',
+    empty: 'Hier ist noch nichts passiert. Halte oben den ersten Kontakt oder eine Notiz fest.',
+    emptyFiltered: 'Davon gibt es hier noch nichts.',
     more: 'Mehr laden',
     anonymised: 'Inhalt entfernt',
     composer: 'Neue Aktivität',
@@ -17,13 +17,21 @@ const labels = {
     saved: 'Eintrag gespeichert.',
     dueOn: 'Fällig am',
     assignee: 'Zuständig',
+    nextQuestion: 'Nächster Schritt?',
+    nextHelp: 'Wann möchtest du wieder nachfassen?',
+    nextTomorrow: 'Morgen',
+    nextInThreeDays: 'In 3 Tagen',
+    nextWeek: 'Nächste Woche',
+    nextOwnDate: 'Eigenes Datum',
+    nextCreate: 'Aufgabe anlegen',
+    nextSkip: 'Überspringen',
     edit: 'Bearbeiten',
     editBody: 'Text des Eintrags',
     save: 'Speichern',
     cancel: 'Abbrechen',
     delete: 'Löschen',
     deleteTitle: 'Eintrag löschen?',
-    deleteText: 'Der Eintrag wird endgültig gelöscht.',
+    deleteText: 'Der Eintrag ist danach endgültig weg.',
     deleteConfirm: 'Endgültig löschen',
     deleted: 'Eintrag gelöscht.',
     close: 'Schliessen',
@@ -48,16 +56,16 @@ const labels = {
     emailTitleFailed: 'Nicht gesendete E-Mail',
     emailSendFailed: 'Die E-Mail wurde nicht gesendet.',
     emailHint: 'Geht in deinem Namen raus.',
-    emailNoAddress: 'Für diesen Eintrag ist keine Adresse hinterlegt.',
+    emailNoAddress: 'Hier fehlt noch eine E-Mail-Adresse. Du kannst die E-Mail trotzdem festhalten.',
     by: '__type__ von __actor__',
     system: {
         published: '«__venue__» publiziert',
         unpublished: '«__venue__» unpubliziert',
         package_changed: '«__venue__»: Paket geändert, neu __package__',
-        deal_stage_changed: '__actor__ hat den Deal «__deal__» auf __stage__ verschoben',
+        deal_stage_changed: '__actor__ hat den Deal «__deal__» auf «__stage__» gesetzt',
     },
     packageChangedWithAward: '«__venue__»: Paket geändert, neu __package__ mit Auszeichnung __award__',
-    dealStageChangedAnonymous: 'Deal «__deal__» auf __stage__ verschoben',
+    dealStageChangedAnonymous: 'Der Deal «__deal__» steht jetzt auf «__stage__»',
     stages: { negotiation: 'Verhandlung' },
     packages: { premium: 'Premium', standard: 'Standard' },
     awards: { empfehlung: 'Experten-Tipp' },
@@ -129,7 +137,13 @@ function sentMail(status, overrides = {}) {
     });
 }
 
-function island(page = { entries: [], next: null }, email = null) {
+const onDeal = {
+    kind: 'deal',
+    recordId: 'd1',
+    nextStep: { types: ['call', 'meeting', 'email_logged'], title: 'Bei Seeblick Events nachfassen' },
+};
+
+function island(page = { entries: [], next: null }, email = null, overrides = {}) {
     return mount(TimelineIsland, {
         props: {
             kind: 'company',
@@ -143,13 +157,16 @@ function island(page = { entries: [], next: null }, email = null) {
             labels,
             locale: 'de',
             email,
+            ...overrides,
         },
         attachTo: document.body,
     });
 }
 
 const tab =(wrapper, name) => wrapper.findAll('[role="tab"]').find((button) => button.text() === name);
-const filter = (wrapper, name) => wrapper.findAll('.crm-timeline__filter').find((button) => button.text() === name);
+const filterSelect = (wrapper) => wrapper.get('#timeline-filter');
+const choose = (wrapper, name) => filterSelect(wrapper).findAll('option').find((option) => option.text() === name).setSelected();
+const chosen = (wrapper) => filterSelect(wrapper).element.selectedOptions[0].text.trim();
 const button = (wrapper, name) => wrapper.findAll('button').find((candidate) => candidate.text() === name);
 const titles = (wrapper) => wrapper.findAll('.timeline-item__title').map((title) => title.text());
 const bodies = (wrapper) => wrapper.findAll('.timeline-item__content .muted').map((body) => body.text());
@@ -197,6 +214,7 @@ describe('TimelineIsland', () => {
         wrapper?.unmount();
         vi.useRealTimers();
         vi.unstubAllGlobals();
+        sessionStorage.clear();
         document.body.replaceChildren();
     });
 
@@ -249,8 +267,8 @@ describe('TimelineIsland', () => {
         });
 
         expect(wrapper.findAll('.timeline-item--system').map((item) => item.text())).toEqual([
-            'Andrea Keller hat den Deal «Verlängerung 2027» auf Verhandlung verschoben · 27.10.2026, 10:30',
-            'Deal «Premium» auf Verhandlung verschoben · 26.10.2026, 09:00',
+            'Andrea Keller hat den Deal «Verlängerung 2027» auf «Verhandlung» gesetzt · 27.10.2026, 10:30',
+            'Der Deal «Premium» steht jetzt auf «Verhandlung» · 26.10.2026, 09:00',
         ]);
     });
 
@@ -309,7 +327,7 @@ describe('TimelineIsland', () => {
     it('shows the empty state', () => {
         wrapper = island();
 
-        expect(wrapper.get('.empty__title').text()).toBe('Noch keine Aktivitäten.');
+        expect(wrapper.get('.empty__title').text()).toBe('Hier ist noch nichts passiert. Halte oben den ersten Kontakt oder eine Notiz fest.');
     });
 
     it.each([
@@ -619,38 +637,39 @@ describe('TimelineIsland', () => {
         expect(titles(wrapper)).toHaveLength(1);
     });
 
-    it('filters through the endpoint and marks the tab', async () => {
+    it('filters through the endpoint and shows the choice', async () => {
         wrapper = island({ entries: [entry('e1', '2026-10-29T14:02')], next: 'token' });
+        expect(filterSelect(wrapper).findAll('option').map((option) => option.text())).toEqual(['Alle Aktivitäten', ...types.map((type) => type.tab)]);
+        expect(chosen(wrapper)).toBe('Alle Aktivitäten');
         fetch.mockResolvedValueOnce(json({ entries: [entry('e2', '2026-10-28T14:02', { type: 'call' })], next: null }));
 
-        await filter(wrapper, 'Anrufe').trigger('click');
+        await choose(wrapper, 'Anrufe');
         await flushPromises();
 
         expect(fetch.mock.calls[0][0]).toBe(`${urls.timeline}?type=call`);
-        expect(filter(wrapper, 'Anrufe').attributes('aria-pressed')).toBe('true');
-        expect(filter(wrapper, 'Anrufe').classes()).toContain('tab--active');
+        expect(chosen(wrapper)).toBe('Anrufe');
         expect(titles(wrapper)).toEqual(['Anruf von Andrea Keller']);
         expect(button(wrapper, 'Mehr laden')).toBeUndefined();
 
         fetch.mockResolvedValueOnce(json({ entries: [], next: null }));
-        await filter(wrapper, 'Notizen').trigger('click');
+        await choose(wrapper, 'Notizen');
         await flushPromises();
-        expect(wrapper.get('.empty__title').text()).toBe('Keine Einträge dieser Art.');
+        expect(wrapper.get('.empty__title').text()).toBe('Davon gibt es hier noch nichts.');
 
         fetch.mockResolvedValueOnce(json({ entries: [entry('e1', '2026-10-29T14:02')], next: 'token' }));
-        await filter(wrapper, 'Aktivitäten').trigger('click');
+        await choose(wrapper, 'Alle Aktivitäten');
         await flushPromises();
         expect(fetch.mock.calls[2][0]).toBe(urls.timeline);
     });
 
-    it('keeps the list and the tab when a filter fails', async () => {
+    it('keeps the list and its type in the select when a filter fails', async () => {
         wrapper = island({ entries: [entry('e1', '2026-10-29T14:02')], next: null });
         fetch.mockResolvedValueOnce(new Response(null, { status: 500 }));
 
-        await filter(wrapper, 'Anrufe').trigger('click');
+        await choose(wrapper, 'Anrufe');
         await flushPromises();
 
-        expect(filter(wrapper, 'Aktivitäten').attributes('aria-pressed')).toBe('true');
+        expect(chosen(wrapper)).toBe('Alle Aktivitäten');
         expect(bodies(wrapper)).toEqual(['Text e1']);
         expect(wrapper.get('.crm-timeline > [role="alert"]').text()).toBe('Das hat nicht geklappt.');
     });
@@ -662,12 +681,30 @@ describe('TimelineIsland', () => {
         }));
         fetch.mockResolvedValueOnce(json({ entries: [entry('e2', '2026-10-28T14:02', { type: 'meeting' })], next: null }));
 
-        await filter(wrapper, 'Anrufe').trigger('click');
-        await filter(wrapper, 'Meetings').trigger('click');
+        await choose(wrapper, 'Anrufe');
+        await choose(wrapper, 'Meetings');
         await flushPromises();
 
-        expect(filter(wrapper, 'Meetings').attributes('aria-pressed')).toBe('true');
+        expect(chosen(wrapper)).toBe('Meetings');
         expect(titles(wrapper)).toEqual(['Meeting von Andrea Keller']);
+        expect(wrapper.find('.crm-timeline > [role="alert"]').exists()).toBe(false);
+    });
+
+    it('goes back to the type on screen while another one loads', async () => {
+        wrapper = island({ entries: [entry('e1', '2026-10-29T14:02')], next: null });
+        fetch.mockImplementationOnce((url, init) => new Promise((resolve, reject) => {
+            init.signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+        }));
+        fetch.mockResolvedValueOnce(json({ entries: [entry('e1', '2026-10-29T14:02')], next: null }));
+
+        await choose(wrapper, 'Anrufe');
+        await choose(wrapper, 'Alle Aktivitäten');
+        await flushPromises();
+
+        expect(fetch.mock.calls.map(([url]) => url)).toEqual([`${urls.timeline}?type=call`, urls.timeline]);
+        expect(fetch.mock.calls[0][1].signal.aborted).toBe(true);
+        expect(chosen(wrapper)).toBe('Alle Aktivitäten');
+        expect(bodies(wrapper)).toEqual(['Text e1']);
         expect(wrapper.find('.crm-timeline > [role="alert"]').exists()).toBe(false);
     });
 
@@ -706,7 +743,7 @@ describe('TimelineIsland', () => {
     it('keeps an entry of another type out of a filtered list', async () => {
         wrapper = island();
         fetch.mockResolvedValueOnce(json({ entries: [], next: null }));
-        await filter(wrapper, 'Anrufe').trigger('click');
+        await choose(wrapper, 'Anrufe');
         await flushPromises();
 
         fetch.mockResolvedValueOnce(json({ entry: entry('e1', '2026-10-29T14:02', { type: 'note' }) }, 201));
@@ -717,34 +754,150 @@ describe('TimelineIsland', () => {
         expect(titles(wrapper)).toEqual([]);
     });
 
-    it('opens a composer tab from a quick action outside the island', async () => {
-        wrapper = island();
-        const quick = document.createElement('button');
-        quick.dataset.composerTab = 'task';
-        quick.innerHTML = '<span>Aufgabe</span>';
-        document.body.append(quick);
+    describe('«Nächster Schritt?»', () => {
+        const question = () => wrapper.find('#composer-next-step');
+        const tasks = () => sent(fetch, 'POST').filter(([url]) => url === urls.tasks);
+        let reload;
 
-        quick.firstElementChild.click();
-        await flushPromises();
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ['Date'] });
+            vi.setSystemTime(new Date('2026-10-31T13:05:00Z'));
+            reload = vi.fn();
+            vi.stubGlobal('location', { href: 'http://localhost/admin/crm/deals/d1', reload });
+        });
 
-        expect(tab(wrapper, 'Aufgabe').attributes('aria-selected')).toBe('true');
-        expect(document.activeElement).toBe(wrapper.get('input[type="text"]').element);
+        async function log(name, type, overrides = onDeal, answer = {}) {
+            wrapper = island(undefined, null, overrides);
+            await tab(wrapper, name).trigger('click');
+            await wrapper.get('textarea').setValue('Gesagt');
+            fetch.mockResolvedValueOnce(json({ entry: entry('e1', '2026-10-31T14:05', { type, body: 'Gesagt' }), ...answer }, 201));
+            await wrapper.get('form').trigger('submit');
+            await flushPromises();
+        }
 
-        wrapper.unmount();
-        wrapper = null;
-        expect(() => quick.click()).not.toThrow();
-    });
+        it.each([
+            ['Morgen', '2026-11-01'],
+            ['In 3 Tagen', '2026-11-03'],
+            ['Nächste Woche', '2026-11-07'],
+        ])('creates the task for «%s» after a saved call', async (choice, dueOn) => {
+            await log('Anruf', 'call');
 
-    it('ignores a quick action for a tab it does not have', async () => {
-        wrapper = island();
-        const quick = document.createElement('button');
-        quick.dataset.composerTab = 'unknown';
-        document.body.append(quick);
+            expect(question().text()).toBe('Nächster Schritt?');
+            expect(document.activeElement).toBe(question().element);
+            expect(bodies(wrapper)).toEqual(['Gesagt']);
+            expect(reload).not.toHaveBeenCalled();
 
-        quick.click();
-        await flushPromises();
+            fetch.mockResolvedValueOnce(json({ id: 't1' }, 201));
+            await button(wrapper, choice).trigger('click');
+            await flushPromises();
 
-        expect(tab(wrapper, 'Notiz').attributes('aria-selected')).toBe('true');
+            expect(tasks()).toHaveLength(1);
+            expect(sentBody(fetch, 'POST')).toEqual({ kind: 'deal', recordId: 'd1', title: 'Bei Seeblick Events nachfassen', dueOn, assigneeId: 'u2' });
+            expect(reload).toHaveBeenCalledTimes(1);
+        });
+
+        it('creates the task for an own date', async () => {
+            await log('Anruf', 'call');
+            const date = wrapper.get('#composer-next-date');
+            expect(date.element.value).toBe('2026-11-01');
+
+            await date.setValue('2026-12-24');
+            fetch.mockResolvedValueOnce(json({ id: 't1' }, 201));
+            await button(wrapper, 'Aufgabe anlegen').trigger('click');
+            await flushPromises();
+
+            expect(sentBody(fetch, 'POST').dueOn).toBe('2026-12-24');
+        });
+
+        it('writes nothing when it is skipped', async () => {
+            await log('Anruf', 'call');
+
+            await button(wrapper, 'Überspringen').trigger('click');
+            await flushPromises();
+
+            expect(sent(fetch, 'POST')).toHaveLength(1);
+            expect(reload).not.toHaveBeenCalled();
+            expect(question().exists()).toBe(false);
+            expect(document.activeElement).toBe(wrapper.get('textarea').element);
+        });
+
+        it.each([
+            ['Anruf', 'call', onDeal, true],
+            ['Meeting', 'meeting', onDeal, true],
+            ['E-Mail', 'email_logged', onDeal, true],
+            ['Notiz', 'note', onDeal, false],
+            ['Anruf', 'call', {}, false],
+        ])('after «%s» (%s) with %o asks: %s', async (name, type, overrides, asks) => {
+            await log(name, type, overrides);
+
+            expect(bodies(wrapper)).toEqual(['Gesagt']);
+            expect(question().exists()).toBe(asks);
+        });
+
+        it('asks after the reload that shows the new phase', async () => {
+            await log('Anruf', 'call', onDeal, { stageChanged: true });
+
+            expect(reload).toHaveBeenCalledTimes(1);
+            expect(question().exists()).toBe(false);
+            expect(sessionStorage.getItem('crm-next-step')).toBe('d1');
+
+            wrapper.unmount();
+            wrapper = island(undefined, null, onDeal);
+
+            expect(question().exists()).toBe(true);
+            expect(document.activeElement).toBe(question().element);
+            expect(sessionStorage.getItem('crm-next-step')).toBeNull();
+        });
+
+        it('does not ask on another deal', () => {
+            sessionStorage.setItem('crm-next-step', 'd1');
+            wrapper = island(undefined, null, { ...onDeal, recordId: 'd2' });
+
+            expect(question().exists()).toBe(false);
+        });
+
+        it('shows a refused task and takes another choice', async () => {
+            await log('Anruf', 'call');
+
+            fetch.mockResolvedValueOnce(json({ errors: { title: ['Der Titel ist zu lang.'] } }, 422));
+            await button(wrapper, 'Morgen').trigger('click');
+            await flushPromises();
+
+            expect(wrapper.get('.crm-composer [role="alert"]').text()).toContain('Der Titel ist zu lang.');
+            expect(question().exists()).toBe(true);
+            expect(reload).not.toHaveBeenCalled();
+
+            fetch.mockResolvedValueOnce(json({ id: 't1' }, 201));
+            await button(wrapper, 'In 3 Tagen').trigger('click');
+            await flushPromises();
+
+            expect(tasks()).toHaveLength(2);
+            expect(reload).toHaveBeenCalledTimes(1);
+        });
+
+        it('sends one task for two presses, and none for Enter in the date field', async () => {
+            await log('Anruf', 'call');
+
+            await wrapper.get('form').trigger('submit');
+            expect(sent(fetch, 'POST')).toHaveLength(1);
+
+            fetch.mockResolvedValue(json({ id: 't1' }, 201));
+            button(wrapper, 'Morgen').trigger('click');
+            button(wrapper, 'Morgen').trigger('click');
+            await flushPromises();
+
+            expect(tasks()).toHaveLength(1);
+        });
+
+        it('closes when a composer tab is chosen', async () => {
+            await log('Anruf', 'call');
+
+            await tab(wrapper, 'Notiz').trigger('click');
+
+            expect(question().exists()).toBe(false);
+            expect(wrapper.find('textarea').exists()).toBe(true);
+            expect(sent(fetch, 'POST')).toHaveLength(1);
+        });
     });
 
     it('asks for a reload when the session is gone', async () => {
@@ -797,7 +950,7 @@ describe('TimelineIsland', () => {
 
             expect(wrapper.find('.crm-composer__email').exists()).toBe(false);
             expect(button(wrapper, 'Senden')).toBeUndefined();
-            expect(wrapper.get('.crm-composer').text().includes('Für diesen Eintrag ist keine Adresse hinterlegt.')).toBe(says);
+            expect(wrapper.get('.crm-composer').text().includes('Hier fehlt noch eine E-Mail-Adresse. Du kannst die E-Mail trotzdem festhalten.')).toBe(says);
             expect(wrapper.get('.crm-composer textarea').attributes('rows')).toBe('3');
             expect(button(wrapper, 'E-Mail erfassen').attributes('type')).toBe('submit');
 
@@ -1109,6 +1262,15 @@ describe('entries', () => {
     it('gives now in Zurich, whatever the browser', () => {
         expect(nowInZurich(new Date('2026-07-01T22:30:00Z'))).toBe('2026-07-02T00:30');
         expect(nowInZurich(new Date('2026-01-01T12:00:00Z'))).toBe('2026-01-01T13:00');
+    });
+
+    it.each([
+        ['2026-12-31', '2027-01-01'],
+        ['2027-03-27', '2027-03-28'],
+        ['2026-10-24', '2026-10-25'],
+        ['2028-02-28', '2028-02-29'],
+    ])('counts the day after %s as %s', (day, next) => {
+        expect(addDays(day, 1)).toBe(next);
     });
 
     it('formats a date and a month', () => {

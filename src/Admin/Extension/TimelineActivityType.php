@@ -23,7 +23,7 @@ interface TimelineActivityType
     public function label(): TranslatableInterface;
 
     /**
-     * Higher comes first, in the filter tabs and in the composer.
+     * Higher comes first, in the filter and in the composer.
      */
     public function priority(): int;
 

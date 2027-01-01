@@ -209,7 +209,7 @@ final class RecordTasksTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/crm/locations/'.$company->id());
 
         self::assertSame('Aufgaben (0)', $crawler->filter('#aufgaben h2')->text());
-        self::assertSame('Keine offenen Aufgaben.', $crawler->filter('#aufgaben .crm-side__empty')->text());
+        self::assertSame('Alles erledigt, hier ist nichts offen.', $crawler->filter('#aufgaben .crm-side__empty')->text());
     }
 
     public function test_done_on_the_card_comes_back_to_the_card(): void

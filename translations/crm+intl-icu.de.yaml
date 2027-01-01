@@ -16,7 +16,7 @@ company:
         phone: Telefon
         email: E-Mail
         address: Adresse
-        stage: Phase
+        stage: Status
         owner: Zuständig
         notes: Notizen
 
@@ -37,7 +37,7 @@ api:
     unknown_choice: Bitte einen Eintrag aus der Liste wählen.
     not_yours: Nur der Verfasser kann diesen Eintrag ändern.
     read_only: Dieser Eintrag lässt sich nicht ändern.
-    stage_derived: Die Phase dieser Location ergibt sich aus ihren gewonnenen Deals.
+    stage_derived: Der Status dieser Location ergibt sich aus ihren gewonnenen Deals.
     contract_ends_before_start: Das Vertragsende liegt vor dem Vertragsbeginn.
     venue_not_linked: Dieser Eintrag gehört nicht zu dieser Location.
     contact_of_another_company: Dieser Kontakt gehört zu einer anderen Location.
@@ -88,11 +88,11 @@ list:
             with: Mit Eintrag
             without: Ohne Eintrag
         empty:
-            title: Keine Locations
-            text: Keine Location passt zu diesen Filtern.
+            title: Keine Locations gefunden
+            text: Versuch es mit weniger Filtern.
         column:
             company: Location
-            stage: Phase
+            stage: Status
             owner: Zuständig
             venues: Eintrag
             created: Erstellt
@@ -104,8 +104,8 @@ list:
         view_board: Board
         view_list: Liste
         empty:
-            title: Keine Deals
-            text: Kein Deal passt zu diesen Filtern.
+            title: Keine Deals gefunden
+            text: Versuch es mit weniger Filtern.
         column:
             deal: Deal
             stage: Phase
@@ -122,6 +122,8 @@ list:
         invalid: Diese Filter sind ungültig. Gezeigt wird die ungefilterte Liste.
         stage: Phase
         all_stages: Alle Phasen
+        status: Status
+        all_statuses: Alle Status
         owner: Zuständig
         all_owners: Alle Zuständigen
         owner_none: Ohne Zuständige
@@ -131,6 +133,7 @@ list:
         close: 'Abschluss: {label}'
         search: 'Suche: {q}'
         stage: 'Phase: {label}'
+        status: 'Status: {label}'
         owner: 'Zuständig: {label}'
         remove: '{label} entfernen'
     pagination:
@@ -168,7 +171,6 @@ record:
         deals: Deals
     created: Erstellt
     created_on: "{date} · {origin, select, venue {aus Eintrag} other {manuell erfasst}}"
-    stage_label: 'Phase: {stage}'
     venues:
         title: Eintrag
         link: Zuordnen
@@ -179,7 +181,7 @@ record:
         link_submit: Zuordnen
         cancel: Abbrechen
         close: Schliessen
-        empty: Noch kein Eintrag zugeordnet.
+        empty: Diese Location hat noch keinen Eintrag.
         unlink: Lösen
         unlink_label: '{name} von dieser Location lösen'
         flash:
@@ -195,7 +197,7 @@ record:
         add: Hinzufügen
         add_label: Kontakt hinzufügen
         add_title: Kontakt erfassen
-        empty: Noch keine Kontakte.
+        empty: Hier ist noch kein Kontakt erfasst.
         edit: Bearbeiten
         edit_label: '{name} bearbeiten'
         edit_title: Kontakt bearbeiten
@@ -212,8 +214,8 @@ record:
             email_taken: Diese E-Mail-Adresse steht schon bei einem Kontakt dieser Location.
     delete:
         action: Location löschen
-        title: Location löschen
-        text: '«{name}» wird gelöscht, samt ihren Kontakten. Ihr Eintrag wird frei, ihre Aufgaben werden entfernt.'
+        title: Location löschen?
+        text: '«{name}» ist danach endgültig weg, mit allen Kontakten und Aufgaben. Der Eintrag bleibt und wird wieder frei.'
         confirm: Löschen
         cancel: Abbrechen
         close: Schliessen
@@ -288,12 +290,12 @@ deal:
         lost_because: 'Verloren: {reason}'
         owner: 'Zuständig: {name}'
         lost:
-            title: Deal verloren
-            text: '{deal} wandert nach Verloren. Warum?'
+            title: Deal verloren?
+            text: 'Schade um «{deal}». Woran lag es?'
             reason: Grund
             choose: Bitte wählen
             required: Bitte einen Grund wählen.
-            confirm: Verschieben
+            confirm: Als verloren speichern
             cancel: Abbrechen
             close: Schliessen
         stale: Dieser Deal wurde inzwischen verschoben.
@@ -353,14 +355,14 @@ deal:
             title: Location
         venue:
             title: Eintrag
-            empty: Kein Eintrag gewählt.
+            empty: Dieser Deal hat noch keinen Eintrag.
         contacts:
             title: Kontakte
-            empty: Noch keine Kontakte bei dieser Location.
+            empty: Bei dieser Location ist noch kein Kontakt erfasst.
         delete:
             action: Deal löschen
-            title: Deal löschen
-            text: '«{name}» wird gelöscht, samt Aufgaben und Aktivitäten, die nur auf diesem Deal stehen. Der Verlauf der Location behält die Phasenwechsel.'
+            title: Deal löschen?
+            text: '«{name}» ist danach endgültig weg, mit allen Aufgaben und Aktivitäten, die nur hier stehen. Die Phasenwechsel bleiben bei der Location sichtbar.'
             confirm: Löschen
             cancel: Abbrechen
             close: Schliessen
@@ -379,7 +381,7 @@ deal:
     card:
         title: Deals
         add: Deal
-        empty: Noch keine Deals.
+        empty: Hier gibt es noch keinen Deal.
         all: Alle anzeigen
         until: 'bis {date}'
         table:
@@ -442,10 +444,10 @@ activity:
 
 timeline:
     section: Aktivitäten
-    filters: Aktivitätstypen
-    all: Aktivitäten
-    empty: Noch keine Aktivitäten.
-    empty_filtered: Keine Einträge dieser Art.
+    filters: Aktivitäten filtern
+    all: Alle Aktivitäten
+    empty: Hier ist noch nichts passiert. Halte oben den ersten Kontakt oder eine Notiz fest.
+    empty_filtered: Davon gibt es hier noch nichts.
     more: Mehr laden
     by: '{type} von {actor}'
     anonymised: Inhalt entfernt
@@ -454,8 +456,8 @@ timeline:
         unpublished: '«{venue}» unpubliziert'
         package_changed: '«{venue}»: Paket geändert, neu {package}'
         package_changed_award: '«{venue}»: Paket geändert, neu {package} mit Auszeichnung {award}'
-        deal_stage_changed: '{actor} hat den Deal «{deal}» auf {stage} verschoben'
-        deal_stage_changed_anonymous: 'Deal «{deal}» auf {stage} verschoben'
+        deal_stage_changed: '{actor} hat den Deal «{deal}» auf «{stage}» gesetzt'
+        deal_stage_changed_anonymous: 'Der Deal «{deal}» steht jetzt auf «{stage}»'
     composer:
         title: Neue Aktivität
         tabs: Art
@@ -467,6 +469,16 @@ timeline:
         submit: Aufgabe erstellen
         due_on: Fällig am
         assignee: Zuständig
+    next_step:
+        question: Nächster Schritt?
+        help: Wann möchtest du wieder nachfassen?
+        tomorrow: Morgen
+        in_three_days: In 3 Tagen
+        next_week: Nächste Woche
+        own_date: Eigenes Datum
+        create: Aufgabe anlegen
+        skip: Überspringen
+        title: 'Bei {location} nachfassen'
     entry:
         edit: Bearbeiten
         edit_body: Text des Eintrags
@@ -474,7 +486,7 @@ timeline:
         cancel: Abbrechen
         delete: Löschen
         delete_title: Eintrag löschen?
-        delete_text: Der Eintrag wird endgültig gelöscht.
+        delete_text: Der Eintrag ist danach endgültig weg.
         delete_confirm: Löschen
         deleted: Eintrag gelöscht.
     inquiry:
@@ -494,7 +506,7 @@ timeline:
         title_failed: Nicht gesendete E-Mail
         send_failed: Die E-Mail wurde nicht gesendet. Der Text bleibt erhalten.
         hint: Wird in deinem Namen gesendet, Antworten gehen ins Postfach.
-        no_address: Keine E-Mail-Adresse hinterlegt. Die E-Mail lässt sich nur erfassen.
+        no_address: Hier fehlt noch eine E-Mail-Adresse. Du kannst die E-Mail trotzdem festhalten.
     close: Schliessen
     reload: Seite neu laden
     session_gone: Sitzung abgelaufen. Bitte die Seite neu laden.
@@ -507,7 +519,7 @@ task:
         today: Heute
     card:
         title: Aufgaben
-        empty: Keine offenen Aufgaben.
+        empty: Alles erledigt, hier ist nichts offen.
     toggle:
         done: '«{title}» als erledigt markieren'
         reopen: '«{title}» wieder öffnen'
@@ -532,17 +544,17 @@ task:
             alle: Alle
         empty:
             meine:
-                title: Keine offenen Aufgaben
-                text: Was dir zugewiesen wird, erscheint hier.
+                title: Alles erledigt
+                text: Neue Aufgaben für dich erscheinen hier.
             heute:
                 title: Heute ist nichts fällig
-                text: Offene Aufgaben mit dem heutigen Datum erscheinen hier.
+                text: Was heute ansteht, erscheint hier.
             ueberfaellig:
                 title: Nichts ist überfällig
-                text: Offene Aufgaben mit einem vergangenen Datum erscheinen hier.
+                text: Gut so. Was liegen bleibt, erscheint hier.
             alle:
                 title: Noch keine Aufgaben
-                text: Erfasse hier oder auf einer Location oder einem Deal die erste Aufgabe.
+                text: Leg die erste hier an, oder direkt bei einer Location oder einem Deal.
     form:
         heading: Aufgabe erfassen
         title: Aufgabe
