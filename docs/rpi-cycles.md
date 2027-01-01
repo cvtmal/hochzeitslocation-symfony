@@ -268,7 +268,7 @@ Unchanged, and no cycle of this plan works inside them. Read the full text only 
 - **Money on screens.** S33. A test logs in as Mitarbeiter on every screen a cycle adds or changes and finds no sum.
 - **People.** A deal's sales person is its «Zuständig» (`owner_id`); where a deal has none, `Crm\TaskAssignee::among()` decides as it does today. "An admin" for a task is the oldest active admin, through `TaskAssignee`.
 - **Where things plug in.** Panels on the deal page, widgets on the dashboard and entries of the timeline come through the extension points (S12). The hotspot table says who may edit the deal page, the board, the timeline and the shell.
-- **Screens.** A dialog is the kit's `_modal` with a server form, which reopens with its errors as the contact dialogs do; an island only on the board and in the timeline, which are islands already.
+- **Screens.** A dialog is the kit's `_modal` with a server form. A dialog with fields to fill in reopens with its errors: the POST answers 422 with the page and the dialog open, through the `open` option of `_modal.html.twig` and `assets/js/dialog.js`, which #117 builds and #119, #120, #125 and #127 reuse (the contact dialogs do not do this today: they flash and redirect, and stay so; #116's dialog «Verloren» does the same). An island only on the board and in the timeline, which are islands already.
 
 ### S37. Phases and moves (R-114 to R-118)
 
