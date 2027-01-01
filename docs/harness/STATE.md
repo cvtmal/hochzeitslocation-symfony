@@ -39,9 +39,9 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #115 to #118 (W0) | deploy waits | – | – | 2027-01-01 13:36 | `7df1e6b9` green; auto mode refused the deploy (O-22); counts of #115 (G30) |
-| #122 `deal-timeline` | implement 1 | `c122-impl` | C | 2027-01-01 13:49 | lands after #120 (both edit `DealRecordController`); D-080 |
-| #120 `deal-win` | implement B | `c120-impl-2` | A | 2027-01-01 13:44 | phases 1 and 2 done (`11363622`), now 3 to 6; no pull request before it is done; D-079 |
-| #121 `sales-dashboard` | review | `c121-review` | D | 2027-01-01 13:56 | draft pull request by `review.sh`; then `landafter.sh`, no migration |
+| #122 `deal-timeline` | review | `c122-review` | C | 2027-01-01 14:02 | draft pull request by `review.sh`; lands after #120 (both edit `DealRecordController`); D-080 |
+| #120 `deal-win` | implement C | `c120-impl-3` | A | 2027-01-01 14:00 | code done (`13edd8e3`); browser checks and outcome file open, then `review.sh`; D-079 |
+| #121 `sales-dashboard` | landed | – | D | 2027-01-01 14:00 | `98fc97a`, pull request #93; `main` run pending, then close the lane and open #123 |
 | #119 `offer-email` | implement phases 4 to 6 | `c119-impl-3` | B | 2027-01-01 13:52 | phases 1 to 3 done (`a587f557`); then `review.sh`; D-078 |
 
 ## Next actions
