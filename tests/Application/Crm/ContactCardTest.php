@@ -208,7 +208,7 @@ final class ContactCardTest extends WebTestCase
         self::assertSame([RemoveContact::class => ['contact' => $laura->id()]], $this->audit($company->id()));
         $this->client->followRedirect();
         self::assertSelectorTextContains('.toast', 'Kontakt «Laura Meier» entfernt.');
-        self::assertSelectorTextContains('#kontakte', 'Noch keine Kontakte.');
+        self::assertSelectorTextContains('#kontakte', 'Hier ist noch kein Kontakt erfasst.');
     }
 
     public function test_a_remove_without_its_token_or_of_another_location_changes_nothing(): void

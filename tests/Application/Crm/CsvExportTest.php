@@ -52,7 +52,7 @@ final class CsvExportTest extends WebTestCase
         $content = $this->content();
         self::assertStringStartsWith(CsvStream::BOM, $content);
         self::assertSame([
-            ['Name', 'Firmenname', 'Website', 'Telefon', 'E-Mail', 'Adresse', 'Phase', 'Zuständig', 'Eintrag', 'Herkunft', 'Erstellt'],
+            ['Name', 'Firmenname', 'Website', 'Telefon', 'E-Mail', 'Adresse', 'Status', 'Zuständig', 'Eintrag', 'Herkunft', 'Erstellt'],
             ['Seeblick Events', 'Seeblick Events GmbH, Zürich', 'https://seeblick.example.ch', '', 'info@seeblick.example.ch', "Seestrasse 1\n8706 Meilen", 'Kunde', 'Andrea Keller', 'Schloss Seeblick', 'Manuell erfasst', '01.01.2027'],
         ], $this->records($content));
     }

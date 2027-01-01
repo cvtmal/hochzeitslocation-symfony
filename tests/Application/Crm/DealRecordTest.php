@@ -137,8 +137,8 @@ final class DealRecordTest extends WebTestCase
 
         $crawler = $this->client->request('GET', $this->url(DealFactory::createOne()));
 
-        self::assertSame('Kein Eintrag gewählt.', $crawler->filter('#location .crm-side__empty')->text());
-        self::assertSame('Noch keine Kontakte bei dieser Location.', $crawler->filter('#kontakte .crm-side__empty')->text());
+        self::assertSame('Dieser Deal hat noch keinen Eintrag.', $crawler->filter('#location .crm-side__empty')->text());
+        self::assertSame('Bei dieser Location ist noch kein Kontakt erfasst.', $crawler->filter('#kontakte .crm-side__empty')->text());
         self::assertCount(0, $crawler->filter('#kontakte .btn'));
     }
 
@@ -186,7 +186,7 @@ final class DealRecordTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.toast', 'Phase gespeichert.');
         self::assertSame('Angebot gesendet', $crawler->filter('.crm-record__identity .pill')->text());
-        self::assertStringStartsWith('Andrea Keller hat den Deal «'.$deal->name().'» auf Angebot gesendet verschoben · ', $crawler->filter('.timeline-item--system')->text());
+        self::assertStringStartsWith('Andrea Keller hat den Deal «'.$deal->name().'» auf «Angebot gesendet» gesetzt · ', $crawler->filter('.timeline-item--system')->text());
     }
 
     public function test_every_open_phase_is_one_click_on_the_deal_page(): void

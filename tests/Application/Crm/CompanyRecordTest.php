@@ -252,7 +252,7 @@ final class CompanyRecordTest extends WebTestCase
         self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM crm_companies WHERE venue_id IS NOT NULL'));
         self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM venues WHERE id = ?', [$venue->id()]));
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('#locations', 'Noch kein Eintrag zugeordnet.');
+        self::assertSelectorTextContains('#locations', 'Diese Location hat noch keinen Eintrag.');
         self::assertSame('link-venue', $crawler->filter('#locations button[command="show-modal"]')->attr('commandfor'));
     }
 
@@ -567,7 +567,7 @@ final class CompanyRecordTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/crm/locations/'.$company->id());
 
-        self::assertSame('Noch keine Aktivitäten.', $crawler->filter('[data-island="timeline"] .crm-timeline')->text());
+        self::assertSame('Hier ist noch nichts passiert. Halte oben den ersten Kontakt oder eine Notiz fest.', $crawler->filter('[data-island="timeline"] .crm-timeline')->text());
     }
 
     public function test_the_deals_card_shows_five_with_the_total_and_a_link_to_all(): void
@@ -599,7 +599,7 @@ final class CompanyRecordTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/crm/locations/'.$company->id());
 
-        self::assertSame('Noch keine Deals.', $crawler->filter('#deals .crm-side__empty')->text());
+        self::assertSame('Hier gibt es noch keinen Deal.', $crawler->filter('#deals .crm-side__empty')->text());
         self::assertCount(0, $crawler->filter('.deal-side__all'));
     }
 
@@ -631,7 +631,7 @@ final class CompanyRecordTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/crm/locations/'.$company->id().'/deals');
 
-        self::assertSame('Noch keine Deals.', $crawler->filter('.empty__title')->text());
+        self::assertSame('Hier gibt es noch keinen Deal.', $crawler->filter('.empty__title')->text());
     }
 
     public function test_the_deals_tab_of_an_unknown_company_is_a_404(): void

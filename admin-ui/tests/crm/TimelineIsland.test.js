@@ -7,8 +7,8 @@ const labels = {
     section: 'Aktivitäten',
     filters: 'Aktivitäten filtern',
     all: 'Alle Aktivitäten',
-    empty: 'Noch keine Aktivitäten.',
-    emptyFiltered: 'Keine Einträge dieser Art.',
+    empty: 'Hier ist noch nichts passiert. Halte oben den ersten Kontakt oder eine Notiz fest.',
+    emptyFiltered: 'Davon gibt es hier noch nichts.',
     more: 'Mehr laden',
     anonymised: 'Inhalt entfernt',
     composer: 'Neue Aktivität',
@@ -31,7 +31,7 @@ const labels = {
     cancel: 'Abbrechen',
     delete: 'Löschen',
     deleteTitle: 'Eintrag löschen?',
-    deleteText: 'Der Eintrag wird endgültig gelöscht.',
+    deleteText: 'Der Eintrag ist danach endgültig weg.',
     deleteConfirm: 'Endgültig löschen',
     deleted: 'Eintrag gelöscht.',
     close: 'Schliessen',
@@ -56,16 +56,16 @@ const labels = {
     emailTitleFailed: 'Nicht gesendete E-Mail',
     emailSendFailed: 'Die E-Mail wurde nicht gesendet.',
     emailHint: 'Geht in deinem Namen raus.',
-    emailNoAddress: 'Für diesen Eintrag ist keine Adresse hinterlegt.',
+    emailNoAddress: 'Hier fehlt noch eine E-Mail-Adresse. Du kannst die E-Mail trotzdem festhalten.',
     by: '__type__ von __actor__',
     system: {
         published: '«__venue__» publiziert',
         unpublished: '«__venue__» unpubliziert',
         package_changed: '«__venue__»: Paket geändert, neu __package__',
-        deal_stage_changed: '__actor__ hat den Deal «__deal__» auf __stage__ verschoben',
+        deal_stage_changed: '__actor__ hat den Deal «__deal__» auf «__stage__» gesetzt',
     },
     packageChangedWithAward: '«__venue__»: Paket geändert, neu __package__ mit Auszeichnung __award__',
-    dealStageChangedAnonymous: 'Deal «__deal__» auf __stage__ verschoben',
+    dealStageChangedAnonymous: 'Der Deal «__deal__» steht jetzt auf «__stage__»',
     stages: { negotiation: 'Verhandlung' },
     packages: { premium: 'Premium', standard: 'Standard' },
     awards: { empfehlung: 'Experten-Tipp' },
@@ -267,8 +267,8 @@ describe('TimelineIsland', () => {
         });
 
         expect(wrapper.findAll('.timeline-item--system').map((item) => item.text())).toEqual([
-            'Andrea Keller hat den Deal «Verlängerung 2027» auf Verhandlung verschoben · 27.10.2026, 10:30',
-            'Deal «Premium» auf Verhandlung verschoben · 26.10.2026, 09:00',
+            'Andrea Keller hat den Deal «Verlängerung 2027» auf «Verhandlung» gesetzt · 27.10.2026, 10:30',
+            'Der Deal «Premium» steht jetzt auf «Verhandlung» · 26.10.2026, 09:00',
         ]);
     });
 
@@ -327,7 +327,7 @@ describe('TimelineIsland', () => {
     it('shows the empty state', () => {
         wrapper = island();
 
-        expect(wrapper.get('.empty__title').text()).toBe('Noch keine Aktivitäten.');
+        expect(wrapper.get('.empty__title').text()).toBe('Hier ist noch nichts passiert. Halte oben den ersten Kontakt oder eine Notiz fest.');
     });
 
     it.each([
@@ -654,7 +654,7 @@ describe('TimelineIsland', () => {
         fetch.mockResolvedValueOnce(json({ entries: [], next: null }));
         await choose(wrapper, 'Notizen');
         await flushPromises();
-        expect(wrapper.get('.empty__title').text()).toBe('Keine Einträge dieser Art.');
+        expect(wrapper.get('.empty__title').text()).toBe('Davon gibt es hier noch nichts.');
 
         fetch.mockResolvedValueOnce(json({ entries: [entry('e1', '2026-10-29T14:02')], next: 'token' }));
         await choose(wrapper, 'Alle Aktivitäten');
@@ -950,7 +950,7 @@ describe('TimelineIsland', () => {
 
             expect(wrapper.find('.crm-composer__email').exists()).toBe(false);
             expect(button(wrapper, 'Senden')).toBeUndefined();
-            expect(wrapper.get('.crm-composer').text().includes('Für diesen Eintrag ist keine Adresse hinterlegt.')).toBe(says);
+            expect(wrapper.get('.crm-composer').text().includes('Hier fehlt noch eine E-Mail-Adresse. Du kannst die E-Mail trotzdem festhalten.')).toBe(says);
             expect(wrapper.get('.crm-composer textarea').attributes('rows')).toBe('3');
             expect(button(wrapper, 'E-Mail erfassen').attributes('type')).toBe('submit');
 

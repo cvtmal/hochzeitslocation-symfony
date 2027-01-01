@@ -24,7 +24,7 @@ final class CompanyFilterType extends AbstractType
     {
         $builder
             ->add('q', SearchType::class, ['label' => 'list.filter.search', 'required' => false])
-            ->add('stage', EnumType::class, ['class' => CompanyStage::class, 'label' => 'list.filter.stage', 'required' => false, 'placeholder' => 'list.filter.all_stages'])
+            ->add('stage', EnumType::class, ['class' => CompanyStage::class, 'label' => 'list.filter.status', 'required' => false, 'placeholder' => 'list.filter.all_statuses'])
             ->add('owner', ChoiceType::class, [
                 'label' => 'list.filter.owner',
                 'required' => false,
