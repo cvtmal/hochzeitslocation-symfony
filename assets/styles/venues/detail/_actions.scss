@@ -188,6 +188,11 @@
             order: 0;
         }
 
+        // On the filled button the heart is white like the word; saved, it keeps its own colour.
+        &[aria-pressed='false'] .icon {
+            color: inherit;
+        }
+
         &:hover {
             background: var(--c-accent-strong-hover);
         }
