@@ -8,7 +8,6 @@ use App\Admin\Security\AdminIdentity;
 use App\Crm\Command\RecordContractCancellation;
 use App\Crm\Exception\DealNotFound;
 use App\Crm\Exception\DealNotRenewable;
-use App\Crm\Exception\NoTaskAssignee;
 use App\Crm\Exception\StaleProperty;
 use App\Crm\ValueObject\CrmFlash;
 use App\Crm\ValueObject\TaskDueDate;
@@ -61,9 +60,6 @@ final class ContractCancellationController extends AbstractController
                 if ([] !== $failure->getWrappedExceptions($refusal)) {
                     return ['error', 'renewal.flash.cancel_refused'];
                 }
-            }
-            if ([] !== $failure->getWrappedExceptions(NoTaskAssignee::class)) {
-                return ['error', 'flash.action_failed'];
             }
 
             throw $failure;

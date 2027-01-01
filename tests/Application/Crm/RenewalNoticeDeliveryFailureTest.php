@@ -7,7 +7,7 @@ namespace App\Tests\Application\Crm;
 use App\Admin\ValueObject\AdminRole;
 use App\Factory\AdminUserFactory;
 use App\Factory\ContactFactory;
-use App\Factory\DealFactory;
+use App\Tests\Integration\Crm\BuildsContracts;
 use App\Tests\Support\Admin\AdminSession;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
@@ -21,6 +21,7 @@ final class RenewalNoticeDeliveryFailureTest extends WebTestCase
         setUp as private startSession;
         tearDown as private endSession;
     }
+    use BuildsContracts;
     use Factories;
 
     private mixed $serverDsn;
@@ -45,7 +46,7 @@ final class RenewalNoticeDeliveryFailureTest extends WebTestCase
     {
         $this->logInAs(AdminRole::Editor);
         AdminUserFactory::createOne(['role' => AdminRole::Admin]);
-        $deal = DealFactory::new()->inStage('won')->create(['amountRappen' => 120000, 'contractEndOn' => new \DateTimeImmutable('today +45 days')]);
+        $deal = $this->contract(null, 'today +45 days', ['amountRappen' => 120000, 'owner' => null]);
         ContactFactory::createOne(['company' => $deal->company()]);
 
         $form = $this->client->request('GET', '/admin/crm/deals/verlaengerungen?deal='.$deal->id())->filter('#renewal-notice-form')->form(['renewal_notice[body]' => 'Mein Text {contract.price}']);

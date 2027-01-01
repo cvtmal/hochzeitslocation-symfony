@@ -11,9 +11,12 @@ use App\Crm\Entity\ActivityType;
 use App\Crm\Exception\DealNotFound;
 use App\Crm\Exception\PackageNotForSale;
 use App\Crm\Exception\StaleProperty;
+use App\Crm\ValueObject\LostReason;
+use App\Crm\ValueObject\TaskKind;
 use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
+use App\Factory\TaskFactory;
 use App\Factory\VenueFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\RollsBackDatabase;
@@ -25,7 +28,7 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * R-122 through command.bus: package, price and the move to won in one step, one task «Rechnung stellen» for an admin
- * and never a second one, and an untouched Eintrag.
+ * and never a second one beside it, and an untouched Eintrag.
  */
 final class WinDealTest extends KernelTestCase
 {
@@ -95,15 +98,39 @@ final class WinDealTest extends KernelTestCase
         );
     }
 
-    public function test_a_deal_won_again_keeps_its_one_task(): void
+    public function test_a_won_deal_that_is_lost_leaves_no_open_invoice_task(): void
+    {
+        $actor = $this->admin();
+        $deal = DealFactory::createOne();
+        $this->dispatch(new WinDeal($deal->id(), Package::Premium, 120000, 'new', $actor));
+
+        $this->dispatch(new MoveDealStage($deal->id(), 'lost', 'won', $actor, LostReason::Budget));
+
+        self::assertSame(0, $this->rows('SELECT count(*) FROM crm_tasks WHERE deal_id = ?', $deal->id()));
+    }
+
+    public function test_leaving_won_removes_the_open_task_and_winning_again_writes_a_new_one(): void
     {
         $actor = $this->admin();
         $deal = DealFactory::createOne();
 
         $this->dispatch(new WinDeal($deal->id(), Package::Premium, 120000, 'new', $actor));
+        $first = $this->connection->fetchOne('SELECT id FROM crm_tasks WHERE deal_id = ?', [$deal->id()]);
         $this->dispatch(new MoveDealStage($deal->id(), 'offer', 'won', $actor));
+        self::assertSame(0, $this->rows('SELECT count(*) FROM crm_tasks WHERE deal_id = ?', $deal->id()));
+
         $this->dispatch(new WinDeal($deal->id(), Package::Premium, 130000, 'offer', $actor));
-        self::assertSame(1, $this->rows('SELECT count(*) FROM crm_tasks WHERE deal_id = ? AND done_at IS NULL', $deal->id()));
+        $tasks = $this->connection->fetchAllAssociative('SELECT id, kind, done_at FROM crm_tasks WHERE deal_id = ?', [$deal->id()]);
+        self::assertCount(1, $tasks);
+        self::assertNotSame($first, $tasks[0]['id']);
+        self::assertSame(['invoice', null], [$tasks[0]['kind'], $tasks[0]['done_at']]);
+    }
+
+    public function test_a_done_task_stays_and_winning_again_writes_none(): void
+    {
+        $actor = $this->admin();
+        $deal = DealFactory::createOne();
+        $this->dispatch(new WinDeal($deal->id(), Package::Premium, 120000, 'new', $actor));
 
         $this->connection->executeStatement('UPDATE crm_tasks SET done_at = CURRENT_TIMESTAMP WHERE deal_id = ?', [$deal->id()]);
         $this->em->clear();
@@ -113,6 +140,21 @@ final class WinDealTest extends KernelTestCase
         self::assertSame(1, $this->rows('SELECT count(*) FROM crm_tasks WHERE deal_id = ?', $deal->id()));
         self::assertSame(1, $this->rows('SELECT count(*) FROM crm_tasks WHERE deal_id = ? AND done_at IS NOT NULL', $deal->id()));
         self::assertSame(1, $this->rows("SELECT count(*) FROM crm_deals WHERE id = ? AND stage_code = 'won' AND amount_rappen = 140000", $deal->id()));
+    }
+
+    public function test_leaving_won_completes_an_open_renewal_invoice_and_keeps_an_open_downgrade(): void
+    {
+        $deal = DealFactory::new()->inStage('won')->create();
+        TaskFactory::createOne(['deal' => $deal, 'kind' => TaskKind::RenewalInvoice]);
+        TaskFactory::createOne(['deal' => $deal, 'kind' => TaskKind::Downgrade]);
+
+        self::mockTime('2027-01-15 10:00:00 UTC');
+        $this->dispatch(new MoveDealStage($deal->id(), 'offer', 'won', $this->admin()));
+
+        self::assertSame(
+            ['downgrade' => null, 'renewal_invoice' => '2027-01-15 10:00'],
+            $this->connection->fetchAllKeyValue("SELECT kind, to_char(done_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') FROM crm_tasks WHERE deal_id = ? ORDER BY kind", [$deal->id()]),
+        );
     }
 
     public function test_a_won_deal_is_left_alone(): void

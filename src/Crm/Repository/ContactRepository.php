@@ -6,6 +6,8 @@ namespace App\Crm\Repository;
 
 use App\Crm\Entity\Contact;
 use App\Crm\Exception\ContactNotFound;
+use App\Crm\Exception\ContactOfAnotherCompany;
+use App\Crm\Exception\NoEmailAddress;
 use App\Crm\ValueObject\ContactEmail;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
@@ -32,6 +34,26 @@ class ContactRepository extends ServiceEntityRepository
         $entity = Uuid::isValid($id) ? $this->find($id, LockMode::PESSIMISTIC_WRITE) : null;
 
         return $entity ?? throw ContactNotFound::forId($id);
+    }
+
+    /**
+     * The recipient of a templated mail of a deal (an offer, a renewal notice), locked: a contact of the deal's Location
+     * with an address.
+     *
+     * @return array{Contact, string} the contact and its address
+     *
+     * @throws ContactNotFound
+     * @throws ContactOfAnotherCompany
+     * @throws NoEmailAddress
+     */
+    public function lockRecipient(string $contactId, string $companyId): array
+    {
+        $contact = $this->lock($contactId);
+        if ($contact->company()->id() !== $companyId) {
+            throw ContactOfAnotherCompany::forContact($contactId);
+        }
+
+        return [$contact, $contact->email() ?? throw NoEmailAddress::forContact($contactId)];
     }
 
     /**

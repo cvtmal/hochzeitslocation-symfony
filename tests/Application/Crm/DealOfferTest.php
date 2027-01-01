@@ -107,7 +107,7 @@ final class DealOfferTest extends WebTestCase
         $deal = DealFactory::createOne();
 
         $panel = $this->page($deal)->filter('#angebot');
-        self::assertStringContainsString('Für ein Angebot fehlt noch: Paket, Preis, Kontakt mit E-Mail-Adresse.', $panel->text());
+        self::assertStringContainsString('Für ein Angebot fehlt noch: Paket, Wert, Kontakt mit E-Mail-Adresse.', $panel->text());
         self::assertCount(0, $panel->filter('button, dialog'));
 
         $this->assertRefused($deal, 'Für das Angebot fehlen Angaben.');
@@ -121,7 +121,7 @@ final class DealOfferTest extends WebTestCase
             if ('Paket' !== $gap) {
                 $deal->changePackage(Package::Premium);
             }
-            if ('Preis' !== $gap) {
+            if ('Wert' !== $gap) {
                 $deal->changeAmount(120000);
             }
         })->create();
@@ -140,7 +140,7 @@ final class DealOfferTest extends WebTestCase
     public static function gaps(): iterable
     {
         yield 'no package' => ['Paket'];
-        yield 'no price' => ['Preis'];
+        yield 'no price' => ['Wert'];
         yield 'a contact without an address' => ['Kontakt mit E-Mail-Adresse'];
     }
 
@@ -209,7 +209,7 @@ final class DealOfferTest extends WebTestCase
         self::assertResponseRedirects('/admin/crm/deals/'.$deal->id(), 303);
         self::assertEmailCount(0);
         $page = $this->client->followRedirect();
-        self::assertStringContainsString('Paket oder Preis haben sich inzwischen geändert.', $page->filter('body')->text());
+        self::assertStringContainsString('Paket oder Wert haben sich inzwischen geändert.', $page->filter('body')->text());
         self::assertCount(0, $page->filter('dialog#deal-offer[data-dialog-open]'));
         self::assertStringContainsString('CHF 990', $page->filter('#deal-offer-form textarea')->text());
     }
@@ -237,6 +237,7 @@ final class DealOfferTest extends WebTestCase
         $crawler = $this->client->submit($this->page($deal)->filter('#deal-offer-form')->form(['deal_offer[subject]' => '', 'deal_offer[body]' => 'Mein eigener Text']));
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSame('/admin/crm/deals/'.$deal->id(), $crawler->filter('[data-crm-page]')->attr('data-crm-page'), 'A reload must not send the offer again.');
         self::assertCount(1, $crawler->filter('dialog[data-dialog-open]'), 'Only the offer, not the dialog «Gewonnen».');
         self::assertCount(1, $crawler->filter('dialog#deal-offer[data-dialog-open]'));
         self::assertCount(0, $crawler->filter('.toast'), 'The win form of the same page has not taken the post.');

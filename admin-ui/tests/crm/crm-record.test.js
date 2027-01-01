@@ -137,3 +137,25 @@ describe('crm-record.js', () => {
         expect(document.querySelector('[data-crm-refresh]').textContent).toBe('Alte Firma');
     });
 });
+
+// Last in the file: each of these loads the script again, and its listener on `document` stays.
+describe('crm-record.js after a refused form', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.resetModules();
+        document.body.replaceChildren();
+    });
+
+    it.each([
+        ['takes the address of the record', '<div data-crm-page="/admin/crm/deals/d1"></div><dialog data-dialog-open></dialog>', [[null, '', '/admin/crm/deals/d1']]],
+        ['leaves the address of a page that was opened', '<div data-crm-page="/admin/crm/deals/d1"></div><dialog></dialog>', []],
+    ])('%s', async (_, body, calls) => {
+        const replaceState = vi.spyOn(window.history, 'replaceState').mockImplementation(() => {});
+        document.body.innerHTML = body;
+        vi.resetModules();
+
+        await import('../../../assets/js/admin/crm-record.js');
+
+        expect(replaceState.mock.calls).toEqual(calls);
+    });
+});

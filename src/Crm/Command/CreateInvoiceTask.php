@@ -9,7 +9,7 @@ use App\Shared\Messenger\AuditSubject;
 
 /**
  * The owner's reminder to invoice a location whose package changed to a paid one (G15, #65), on its company and due
- * the same Zurich day. The app holds no invoice: this is a to-do and nothing else. The id comes from
+ * the same Zurich day. This is a to-do and nothing else. The id comes from
  * EntityId::generate() before dispatch.
  */
 final readonly class CreateInvoiceTask implements AuditableCommand

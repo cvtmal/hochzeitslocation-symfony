@@ -41,14 +41,14 @@ final readonly class DealBoardProps
         'wonOn' => ['deal.board.won_on', ['date' => '%date']],
         'lostBecause' => ['deal.board.lost_because', ['reason' => '%reason']],
         'owner' => ['deal.board.owner', ['name' => '%name']],
-        'lostTitle' => ['deal.board.lost.title', []],
+        'lostTitle' => ['deal.record.lost.title', []],
         'lostText' => ['deal.board.lost.text', ['deal' => '%deal']],
-        'lostReason' => ['deal.board.lost.reason', []],
+        'lostReason' => ['deal.record.lost.reason', []],
         'lostChoose' => ['deal.board.lost.choose', []],
         'lostRequired' => ['deal.board.lost.required', []],
-        'lostConfirm' => ['deal.board.lost.confirm', []],
-        'lostCancel' => ['deal.board.lost.cancel', []],
-        'lostClose' => ['deal.board.lost.close', []],
+        'lostConfirm' => ['deal.record.lost.confirm', []],
+        'lostCancel' => ['deal.record.lost.cancel', []],
+        'lostClose' => ['deal.record.lost.close', []],
         'winTitle' => ['deal.win.title', []],
         'winText' => ['deal.win.text', []],
         'winPackage' => ['deal.property.package', []],
@@ -152,7 +152,11 @@ final readonly class DealBoardProps
      */
     private function labels(bool $withSums): array
     {
-        $labels = ['openOne' => $this->openLabel(1, $withSums), 'openOther' => $this->openLabel(2, $withSums)];
+        $labels = [
+            'openOne' => $this->openLabel(1, $withSums),
+            'openOther' => $this->openLabel(2, $withSums),
+            'winRequired' => $this->translator->trans('ui.form.required_hint', [], 'admin'),
+        ];
         foreach (self::LABELS as $prop => [$key, $markers]) {
             $labels[$prop] = $this->translator->trans($key, $markers, 'crm');
         }

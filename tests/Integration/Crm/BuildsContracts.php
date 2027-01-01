@@ -11,6 +11,8 @@ use App\Factory\DealFactory;
 use App\Factory\VenueFactory;
 use App\Venues\ValueObject\Package;
 
+use function Zenstruck\Foundry\lazy;
+
 /**
  * A won Premium deal with a term, on the Eintrag of its Location, which carries the package.
  */
@@ -18,17 +20,18 @@ trait BuildsContracts
 {
     /**
      * @param array<string, mixed> $with
+     * @param array<string, mixed> $location
      */
-    private function contract(?string $start, ?string $end, array $with = [], string $stage = 'won', Package $onVenue = Package::Premium, bool $granted = false): Deal
+    private function contract(?string $start, ?string $end, array $with = [], string $stage = 'won', Package $onVenue = Package::Premium, bool $granted = false, array $location = []): Deal
     {
         $venue = VenueFactory::new()->withoutLocation(null);
         $venue = ($granted ? $venue->grantedPackage($onVenue) : $venue->package($onVenue))->create();
 
         return DealFactory::new()->inStage($stage)->create([
-            'company' => CompanyFactory::new()->withVenue($venue)->create(),
+            'company' => CompanyFactory::new()->withVenue($venue)->create($location),
             'venue' => $venue,
             'package' => Package::Premium,
-            'owner' => AdminUserFactory::createOne(),
+            'owner' => lazy(static fn () => AdminUserFactory::createOne()),
             'contractStartOn' => null === $start ? null : new \DateTimeImmutable($start),
             'contractEndOn' => null === $end ? null : new \DateTimeImmutable($end),
             ...$with,

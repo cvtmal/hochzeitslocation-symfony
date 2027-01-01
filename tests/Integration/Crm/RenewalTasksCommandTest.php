@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Crm;
 
 use App\Crm\Entity\Deal;
-use App\Factory\AdminUserFactory;
-use App\Factory\DealFactory;
 use App\Factory\RenewalFactory;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -23,6 +21,7 @@ use Zenstruck\Foundry\Test\Factories;
  */
 final class RenewalTasksCommandTest extends KernelTestCase
 {
+    use BuildsContracts;
     use ClockSensitiveTrait;
     use Factories;
     use RollsBackDatabase {
@@ -85,7 +84,7 @@ final class RenewalTasksCommandTest extends KernelTestCase
 
     public function test_one_failing_deal_is_named_the_run_goes_on_and_it_exits_1(): void
     {
-        $failing = DealFactory::new()->inStage('won')->create(['contractEndOn' => new \DateTimeImmutable('2026-11-10')]);
+        $failing = $this->contract(null, '2026-11-10', ['owner' => null]);
         $this->connection->executeStatement('UPDATE admin_users SET is_active = false');
         $fine = $this->ending('2026-11-20');
 
@@ -110,7 +109,7 @@ final class RenewalTasksCommandTest extends KernelTestCase
 
     public function test_a_failure_under_quiet_prints_only_its_line(): void
     {
-        $failing = DealFactory::new()->inStage('won')->create(['contractEndOn' => new \DateTimeImmutable('2026-11-10')]);
+        $failing = $this->contract(null, '2026-11-10', ['owner' => null]);
         $this->connection->executeStatement('UPDATE admin_users SET is_active = false');
 
         [$status, $output] = $this->renewalTasks([], OutputInterface::VERBOSITY_QUIET);
@@ -122,7 +121,7 @@ final class RenewalTasksCommandTest extends KernelTestCase
 
     private function ending(string $on): Deal
     {
-        return DealFactory::new()->inStage('won')->create(['contractEndOn' => new \DateTimeImmutable($on), 'owner' => AdminUserFactory::createOne()]);
+        return $this->contract(null, $on);
     }
 
     /**

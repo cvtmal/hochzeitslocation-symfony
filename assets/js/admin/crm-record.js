@@ -8,6 +8,13 @@
 // copy fails the element stays as it was until the next load; the saved row itself is right.
 let pendingRefresh = null;
 
+// A refused dialog answers its POST with this page: a reload (the timeline does one) would send the form again, and an
+// address like `/angebot` takes no GET. Replacing the history entry makes every later load of the page a GET.
+const ownAddress = document.querySelector('[data-crm-page]')?.dataset.crmPage;
+if (ownAddress && document.querySelector('dialog[data-dialog-open]')) {
+    window.history.replaceState(window.history.state, '', ownAddress);
+}
+
 async function refresh(selector) {
     pendingRefresh?.abort();
     const controller = new AbortController();

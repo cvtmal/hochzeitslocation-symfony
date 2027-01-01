@@ -1,43 +1,41 @@
-# Release report: the third plan (#88 to #114)
+# Release report: the sales and invoicing flow (#115 to #130)
 
-31 December 2026, for the owner. Numbers with # are cycles, R- are requirements, G and O are open points of the plan and the owner inbox.
+1 January 2027, for the owner. Numbers with # are cycles, R- are requirements, G and O are open points of the plan and the owner inbox, D- are decisions in `docs/harness/DECISIONS.md`. The third plan's report is `docs/release-report-v3.md`.
 
 ## 1. In short
 
-- The 21 cycles #88 to #108 are on `main`. This last one, #109, lands with the pull request that brings this report. It walked through the whole site, fixed eleven small defects and built nothing new.
-- All seven flows of the scope work with demo data. All 56 requirements are built. Section 4 says where one has a limit.
-- What is left is with people: photos for the home tiles, a few answers, and checks on real devices.
-- `make lint` is green, and the 10 new or changed tests ran green. The full test suite ran in the checks of its pull request (#77): all 11 are green on `05772da4`. After that commit only documents changed.
-- **The deploy follows.** You asked for one deploy when the plan is finished. Nothing of this cycle is deployed. Ten database migrations go with that deploy (nine of the cycles and one of the fix for GH-45), and all of them only add. The one of #93 is live already. No setting on the server changes, and no count on the production database is needed first.
-- The last deploy on record (31 December, 18:28) already held #89, #90, #93, #94 and #95. The other 16 cycles are new with the next one.
+- The 15 cycles #115 to #129 are on `main` and live. This last one, #130, lands with the pull request that brings this report. It walked the whole sale in the browser, fixed what was small and built nothing new.
+- All six flows of the scope work with the demo data, as a Mitarbeiter, as an admin and as the venue. All nine "Done means" lines pass. All 25 requirements are built.
+- The walk found one real fault: after a refused «Angebot senden» or «Gewonnen», the next logged contact sent the refused form a second time. It is fixed.
+- Waiting for you: the phone check of the offer page (you have the steps) and a look at the three texts in section 6.
+- Not tried by anybody: a transfer to the real Bexio from this flow. The walk used the built-in stand-in.
 
 ## 2. The flows
 
+Walked on 1 January 2027 on freshly seeded demo data, in headless Chrome at 1280 and 1440 px, the public offer page also at 390 px.
+
 | Flow | Result |
 |---|---|
-| F-1 A manager enters a location | Works, from the first tile to the published profile, at 390 px and with the keyboard alone. One defect found and fixed: a refused «Veröffentlichen» looked as if nothing had happened. |
-| F-2 A manager stops and comes back | Works. The entry opens on the screen that was left. |
-| F-3 Staff invite a professional | Works. The mail button on a questionnaire already sent is gone. |
-| F-4 The professional answers | Works, also on a second device. A 40 MB video was interrupted twice and went on. The scope speaks of three videos of 400 MB; that size was not tried. |
-| F-5 Staff turn a submission into a draft | Works. The take-over publishes nothing. |
-| F-6 A Hochzeitstipp from the topic list | Works to its end. The questions become subheadings, and the topic shows «Veröffentlicht». |
-| F-7 A couple finds a venue in Google | Works on the site: the description, the profile, and date and guests carried into the inquiry. What Google itself shows can only be seen later. |
+| A The sale | Works. One dialog on the Location makes the deal; a logged call moves it to «Kontaktiert»; «In 3 Tagen» makes one task; «Angebot senden» moves it to «Angebot gesendet». |
+| B The yes by link | Works. The venue confirms without a login. Sales has the task, the notification in the bell and the e-mail; the admin has «Rechnung stellen»; the deal waits for activation; the Eintrag is unchanged. |
+| C The yes by e-mail | Works. Dragging the card to «Gewonnen» opens the dialog, with the same result as in B. Sales gets no mail about a deal it won itself. |
+| D Invoice | Works. The form holds the price and the address from B. Transferred to the stand-in, never to Bexio. |
+| E Activation | Works, done as a Mitarbeiter: 13 months from 1 January 2027 end on 1 February 2028. The public page shows the badge «Premium». |
+| F Renewal | Works. The notice arrives, the admin's task is due on the cancel deadline, «Kündigung erfassen» closes it and writes «Paket zurückstufen». A contract nobody cancelled rolled on once, and a second run changed nothing. |
 
-## 3. "Done means", the eleven lines of the scope
+## 3. "Done means", the nine lines of the scope
 
 | Line | State | Remark |
 |---|---|---|
-| 1 Several regions at once | Pass | GH-20 is closed. |
-| 2 «Profi-Empfehlung», «Experten-Tipp» | Pass | One line at 390 px. |
-| 3 Map switch, `/zentralschweiz`, home tiles, card | Pass, except the tile photos | No photo is chosen yet (G18). With test photos the tiles showed them. The real Google map was not seen. |
-| 4 Built meta description | Pass | The same text in all three places for all 65 demo locations; every built text has 120 to 155 characters. |
-| 5 New fields of a location | Pass | The note to the team was on no public page checked. |
-| 6 F-1 and F-2, old addresses, begun entries | Pass | One defect fixed, see F-1. |
-| 7 F-3 to F-5, interrupted upload, mails, locked and expired link | Pass | Tried with a 40 MB file. |
-| 8 The 21 topics and F-6 | Pass | Junus asked for 22 more topics later; a fix after #109 added them, the list has 43. |
-| 9 Uploaded files are closed | Pass, with one difference | With a wrong token the address answers 404. A staff address without a login leads to the login page (302) instead of 403 or 404. No byte of the file is sent. |
-| 10 `make lint`, tests, page checks | Pass | Lint is green, and all 11 checks of the pull request (#77) are green on `05772da4`. Lighthouse was not run again; each cycle recorded its own. |
-| 11 Comments on the eight issues | Pass, two comments to come | Every cycle up to #108 has its comment. GH-20, 22, 24, 38, 43, 44, 45 and 49 are closed. The final word is yours. |
+| DM 1 A deal in one dialog, no CHF sums for sales | Pass | A Mitarbeiter sees the value of a single deal, which R-123 allows, and no sum, no invoice and no invoice status on any screen walked. |
+| DM 2 Offer mail with package, price, term, link | Pass | |
+| DM 3 The link confirms, everybody is told, the package is unchanged | Pass | The bell was clicked: one click opens the deal and clears the count. |
+| DM 4 A second deal won by hand | Pass | |
+| DM 5 The invoice form is filled in | Pass | |
+| DM 6 13 months | Pass | |
+| DM 7 Notice, task, cancellation | Pass | |
+| DM 8 Every phase at 1280 px, drag to «Gewonnen» | Pass | |
+| DM 9 Every phase with one click | Pass | «Verloren» and «Gewonnen» open their dialog first, because they need a reason or a price. |
 
 ## 4. The requirements
 
@@ -45,178 +43,164 @@
 
 | ID | Requirement | Cycle | State |
 |---|---|---|---|
-| R-53 | Several regions at once: check and close | 88 | Done, it worked already; checked, nothing was built |
-| R-54 | «Profi-Empfehlung» on cards, one line at 390 px | 88 | Done, Junus has not confirmed the new label (G17) |
-| R-55 | Award shown as «Experten-Tipp» | 88 | Done, Junus has not confirmed the new label (G17) |
-| R-56 | Map switch «Nur Premium» / «Alle Locations», link from home | 91 | Done, the real Google map has not been seen: there is no map key on the developer's computer |
-| R-57 | Date and guests in the scroll-along card, handed to the inquiry form | 92 | Done, the two fields show from 1024 px width, not on a phone |
-| R-58 | Landing page `/zentralschweiz` | 93 | Done, the page has no text of its own yet (O-15) |
-| R-59 | Photos on the home category tiles | 94 | Done, no photo chosen yet (G18, O-14): every tile keeps its illustration |
-| R-60 | No "Meta-Beschreibung" under `/konto`; a save keeps the value | 89 | Done |
-| R-61 | Stored text wins, else the built sentence | 89 | Done |
-| R-62 | Pattern of the sentence and its parts | 89 | Done, narrower than written: mountains win over «Am See» unless the lake has a name; the site has no region «Thunersee» yet. Junus has not confirmed the guest clause (G17) |
-| R-63 | 120 to 155 characters; fill up and shorten in order | 89 | Done, a location with few facts and a very short text can stay under 120 |
-| R-64 | Singular names of the 13 kinds | 89 | Done, Junus has not confirmed the names (G17) |
-| R-65 | Same value in `og:description` and JSON-LD | 89 | Done |
-| R-66 | Fixed pattern, no language model | 89 | Done |
-| R-67 | Mindestens, Ideal für, Höchstens | 90 | Done |
-| R-68 | Eight food options, «Alles möglich» | 90 | Done |
-| R-69 | «Eigene Küche» | 90 | Done |
-| R-70 | Partner category «Mobiliar» | 90 | Done |
-| R-71 | «Hinweis ans Team» | 96 | Done |
-| R-72 | Salutation, free-text kind, further languages | 96 | Done |
-| R-73 | Three chapters with intermediate pages and animated pictures | 97 | Done |
-| R-74 | One question per screen | 97, 100 | Done |
-| R-75 | Tiles for Art and Lage; chips for Trauung, Essen, Stil | 97, 100 | Done |
-| R-76 | Fixed bottom bar with progress | 97 | Done |
-| R-77 | «Speichern & beenden», resume at the screen left | 97 | Done |
-| R-78 | Go on without filling in; checking on the Übersicht | 97, 104 | Done |
-| R-79 | Proposed text, character counter | 100 | Done |
-| R-80 | Guest screen and Essen screen | 97, 100 | Done |
-| R-81 | Photo of the hosts | 96, 104 | Done |
-| R-82 | Fotos screen: drop area, «Titelfoto», order by drag and buttons | 101 | Done, dragging by touch waits for a real phone |
-| R-83 | Paket screen; Standard or Premium sends the request | 104 | Done |
-| R-84 | The flow asks only what R-73 names | 100 | Done |
-| R-85 | Old wizard gone; begun entries continue | 104 | Done |
-| R-86 | 390 and 1440 px, keyboard, "du", works without JS | 97, 100, 101, 104 | Done, checked in a desktop browser at both widths; a real phone and a screen reader are open |
-| R-87 | Invitation with a personal link, 60 days, extend, lock, delete | 95 | Done |
-| R-88 | `noindex`, not in the sitemap, no shared cache | 95 | Done |
-| R-89 | «Link kopieren», «Einladung per E-Mail senden» | 95 | Done |
-| R-90 | States and the list of invitations | 95 | Done |
-| R-91 | Steps saved one by one; continue on any device; required fields | 98 | Done |
-| R-92 | Photos, videos in pieces, link fields | 102, 105 | Done, HEIC has no preview (G20); the largest video tried was 40 MB; two rare kinds of video fail, see part 7 |
-| R-93 | Files are not public; staff view and download | 102, 105 | Done, a staff address without a login leads to the login page (302), not to 403 or 404; an HEVC video may not play in every browser, downloading works |
-| R-94 | Thank-you page, confirmation mail, notice to staff | 98 | Done |
-| R-95 | Submission shown with its invitation | 98 | Done |
-| R-96 | «Als Entwurf übernehmen» with a new or existing author | 106 | Done |
-| R-97 | Retention | 107 | Done. A fix after #109 added a reminder mail 14 days before the videos go, their date in the panel «Dateien», and a button that deletes a single file |
-| R-98 | Upload limits per invitation | 102, 105 | Done, with the default limits (G19) |
-| R-99 | Area «Einladungen», what creating one asks | 95 | Done |
-| R-100 | Seven steps | 98 | Done |
-| R-101 | Questions by profession; answers survive a change | 98 | Done |
-| R-102 | Erfahrungsbericht as a draft | 106 | Done |
-| R-103 | Topic list with questions and state | 99 | Done; the measured search terms were filled in by a fix after #109 |
-| R-104 | The 21 topics | 99 | Done; now 43, with the 22 Junus asked for on 31 December (GH-45, a fix after #109) |
-| R-105 | «Einladung erstellen» on a topic; the state follows | 99, 108 | Done, but deleting the invitation of a published guide sets the topic back to its stored state |
-| R-106 | Four steps, two ways to write | 103 | Done |
-| R-107 | Hochzeitstipp as a draft | 108 | Done |
-| R-108 | A German comment per landed piece; close what is finished | every cycle (S26), CTO | Done for #88 to #108; the comments for this cycle follow after it lands |
-| R-109 | Invoices through a port, with Bexio behind it | 110 | Done without a token; not tried against the real Bexio (G22), see part 8 |
-| R-110 | «Redaktion» becomes «Mitarbeiter»: «Konten» and three deletes, no «Einstellungen», no money totals | 111 | Done, see part 9 |
-| R-111 | The Bexio token and the account ids in the back office | 112 | Done; no real token was ever entered (G22), see part 9 |
-| R-112 | Write, transfer and manage invoices in the back office | 113 | Done without a token; not tried against the real Bexio (G22), see part 9 |
-| R-113 | The page «Finanzen» for admins | 114 | Done, see part 9 |
+| R-114 | Five phases, «Verhandlung» goes | 115 | Done |
+| R-115 | Every phase by hand, on the board and on the deal page | 115, 116, 120 | Done |
+| R-116 | Any first contact moves «Neu» to «Kontaktiert» | 115 | Done; a note is no contact and moves nothing (G27) |
+| R-117 | A deal starts in one dialog | 117 | Done |
+| R-118 | The price is typed, before VAT | 117 | Done, no list prices (G24) |
+| R-119 | «Angebot senden» with template, preview and link | 119 | Done |
+| R-120 | Public confirmation page, 180 days | 119, 124 | Done with six optional fields (G23). A confirmed link stays open for good, so the venue finds its confirmation again |
+| R-121 | A confirmation wins the deal and tells sales in three ways | 118, 124 | Done |
+| R-122 | Winning by hand in one dialog | 120 | Done. Replies to an offer go to hallo@hochzeitslocation.ch, not to a mailbox per person: your decision (O-24) |
+| R-123 | A Mitarbeiter sees a deal's value, no sum, no invoice | 120, 121, 128 | Done |
+| R-124 | The invoice form is filled in from the deal | 126 | Done |
+| R-125 | The list «Gewonnen, noch nicht aktiviert» | 125 | Done; an old won deal without an Eintrag is not on it, see section 6 |
+| R-126 | «Paket aktivieren» with start and months | 125 | Done |
+| R-127 | The term belongs to the activation | 125 | Done |
+| R-128 | A term rolls on unless cancelled | 129 | Done. It rolls only while the Eintrag still has the package |
+| R-129 | «Verlängerungen» and «Hinweis senden» | 127 | Done |
+| R-130 | The admin's task, «Kündigung erfassen», «Verlängern» goes | 127, 129 | Done; a cancellation can be recorded from 60 days before the end (D-088) |
+| R-131 | A board that fits 1280 px | 128 | Done |
+| R-132 | Cards say what is next, «Meine Deals», filters at once | 128 | Done; a deal without «Zuständig» shows only under «Alle» |
+| R-133 | Phase bar on the deal page | 116 | Done |
+| R-134 | Contacts with phone and e-mail | 116 | Done |
+| R-135 | «Nächster Schritt?» after a contact | 122 | Done |
+| R-136 | A dashboard for the sales day | 121 | Done |
+| R-137 | One timeline filter, warm texts, «Status» | 122 | Done |
+| R-138 | The menu as a drawer at 390 px | 123 | Done |
 
-## 5. Fixed in the acceptance
+The two rules across all cycles hold. No step of sales starts a step of administration or the other way round (S36). Nothing from the list "Not building" was built (S31).
 
-1. A refused form in the entry flow now says so in a line above the fields. On the Übersicht the line names the missing tick at the bottom.
-2. The screens Fotos and Kontakt say again what the location's package shows and what it does not.
-3. «Höchstens» explains again which guests are meant: at the banquet, seated.
-4. A wish for a package is forgotten once staff accept the location. Before, the old wish came back later, and asking again sent nothing.
-5. The dialog «Einladung löschen?» says that answers, photos and videos go too.
-6. The last step of a questionnaire warns when a video is not fully uploaded. Sending stays possible.
-7. «Einladung per E-Mail senden» is gone once the questionnaire has been sent.
-8. The number of tips and couple questions in a Hochzeitstipp is set in one place instead of three. Nobody sees a difference today.
-9. A location without a street stands on its town's centre. When the town is corrected, the pin now follows. *Older than this plan.*
-10. Profiles say «Flughafen Zürich», no longer «Flughafen Flughafen Zürich». *Older than this plan.*
-11. False lines in the developers' rule files are corrected.
+## 5. Fixed in this cycle
 
-The changed pages were looked at in headless Chrome at 390 and 1440 px (some at 1440 px only), with demo data.
+Found in the browser:
+
+- A refused offer or win could be sent a second time by the page's own reload. Every reload of a deal page now only reads.
+- The board's dialog «Gewonnen» did not explain the mark for required fields.
+
+Found by comparing the cycles:
+
+- A deal that leaves «Gewonnen» takes its open «Rechnung stellen» with it, so nobody invoices a sale that was taken back. An open «Rechnung für Verlängerung» is closed.
+- «Verlängerungen» no longer offers «Hinweis senden» for a contract that will not renew because its Eintrag has another package. The row stays and says why.
+- A contract that was replaced by a later one on the same Eintrag never comes back to life (F-1, D-090). Only a contract whose package the Eintrag has can replace another, so a shorter Premium goes on beside an older Standard.
+- The thank-you page promised a mail «sobald es online ist» that nobody sends. The sentence is gone.
+- One word for the price (the dialogs that start and win a deal keep the short «Preis»), one set of texts for «Deal verloren?», the hint on required fields in five more dialogs, and the empty line of a dashboard card that spoke of all deals.
+- Without a visible effect: one shared rule for who receives a templated mail, unused code removed, wrong comments, the module rules and the runbook corrected, four screens with a test that a Mitarbeiter sees no sum.
 
 ## 6. For people
 
-### Open questions, and what holds until somebody answers
+**To do**
 
-- **G17, Junus:** one wording of the guest clause, which card gets date and guests, the singular names and the new labels. Until Junus answers, the scope's decisions stand. A different answer becomes a small fix.
-- **G18 and O-14, you or Junus:** which photo goes on which of the 13 home tiles. Until then each tile keeps its illustration.
-- **G19, you:** how much disk uploads may use at Hostpoint. Until then: 30 photos, 10 videos of at most 2 GB each, 12 GB per invitation. Look at the free space and at the quota in the Hostpoint panel before you invite many people.
-- **G20, you:** whether Hostpoint can convert HEIC photos. Until then they are stored as sent, staff download them, and the preview is a placeholder.
-- **G21:** answered. The issues were commented on and closed on your word. Reopen one if you see it differently.
-- **G22 / O-19, you and Junus:** the connection to Bexio needs a token and seven values from your account. Create the token on developer.bexio.com/pat. In the back office open «Einstellungen» → «Bexio», paste it, press «Speichern», then «Verbindung prüfen». The page then offers the entries of your Bexio account: choose the seven values, save, and check again until it says «Alles ist eingerichtet.» The token ends after 60 days; then paste a new one. Before the first invoice to a customer, do the eight steps of «Bexio» in `docs/operations.md`. Until a token is stored the site sends nothing to Bexio.
-- **The Flipnote sales board, you:** `app:stats:sales-board` publishes turnover to a page that anyone with its link can read, outside the back office. Do not give a Mitarbeiter that link.
+- **A real phone, pending:** the offer page `/angebot/…`. You have the steps.
+- **G29, the texts.** Please read them once. An admin changes the two mails under «E-Mail-Vorlagen»; the term is one line in the code. The mails say «Sie», as the other CRM mails do; the page behind the link says «du», as the site does.
 
-### The deploy
+Offer, template «Angebot mit Link», subject «Unser Angebot für {venue.name}»:
 
-- The harness's CTO session triggers it once, after this cycle is on `main` and the checks there are green. You need to do nothing.
-- **Invitations (O-16):** send none before this deploy. After it, both kinds have their questionnaire and may go out.
-- **Zentralschweiz (O-15):** where texts of the site link the word «Zentralschweiz» to `/vierwaldstaettersee`, the link should go to `/zentralschweiz`. One was seen in the text workbook (Luzern); production was not checked. Staff change it under `/admin/landingpages`. The new page also waits for a text of its own.
-- **Count after the deploy of #93 (O-15), open:** #93 went live on 31 December at 18:28 with `41edc676`, so its count before the deploy no longer applies. One read-only count is left, step 2 of "Region Zentralschweiz (#93)" in `docs/operations.md`: it shows whether a location now names Zentralschweiz as its main region. No source says that it was run.
+```
+Guten Tag {contact.first_name}
 
-### To check after the deploy
+Gerne senden wir Ihnen unser Angebot für {venue.name}:
 
-On a real iPhone and a real Android phone:
-- [ ] Enter a location through all three chapters.
-- [ ] Drag photos into another order by touch.
-- [ ] In a questionnaire, choose several photos at once. See whether the iPhone sends JPEG or HEIC; both are accepted.
-- [ ] Upload a video, and lock the screen in between. Choose the same video a second time. Play an iPhone video (HEVC) in the back office, in the browser that staff use.
-- [ ] Type a location in step 2 of the Location-Empfehlung: do suggestions appear? If not, the field takes free text and staff pick the location.
-- [ ] Open the questionnaire of a Hochzeitstipp, and the topic list in the back office.
-- [ ] Look at a profile with the ideal guest range and the food options, and at the editor of a location.
-- [ ] Paste an invitation link into WhatsApp without opening it. The invitation must stay «offen».
+- Paket: {offer.package}
+- Preis: {offer.price} zzgl. MwSt.
+- Laufzeit: {offer.term}
 
-On a computer:
-- [ ] With a screen reader, go through chapters 1 and 2 and change the order of the photos.
-- [ ] `/in-meiner-naehe`: the real Google map shows fewer pins after «Nur Premium».
-- [ ] A real photo of the hosts sits well in the round crop on a profile.
-- [ ] Take over a Hochzeitstipp with many photos. Each click copies ten; if that is too slow, the number can be lowered.
+Unter diesem Link sehen Sie das Angebot und können es annehmen:
 
-From the earlier plan, as its notes list them (some may be done already):
-- [ ] Phone: `/anfrage`, `/ratgeber`, `/ueber-uns`, `/die-schoensten-hochzeitslocations`, `/agb`.
-- [ ] Computer: the map with the real key; a look at `/zuerich`, `/hochzeitssaal` and `/bodensee`; Google's Rich Results test for a guide.
-- [ ] Keyboard and screen reader: the location editor in the back office, with its area index and chips.
-- [ ] Keyboard: open the budget list of the inquiry form with Space or the down arrow, and choose with Enter.
+[Angebot ansehen und annehmen]({offer.link})
 
-## 7. Not scheduled
+Haben Sie Fragen? Antworten Sie einfach auf diese E-Mail.
 
-Nobody works on these unless you ask.
+Freundliche Grüsse
+```
 
-**Asked for after the scope was written**
-- **A web address per topic of the Hochzeitstipps.** The 22 topics that Junus asked for on GH-45 are in the list, in the order of the search numbers. Junus also named an address for each of them (`/ratgeber/…`). A topic has no field for it: staff set the «Slug» on the draft of the Hochzeitstipp before it goes live, because an old address does not forward.
+The term, in the mail and on the page: «12 Monate ab der Aktivierung. Danach verlängert sich das Paket jeweils um weitere 12 Monate, kündbar bis 30 Tage vor Ablauf.»
 
-**Two that a person can meet**
-- **A video whose name holds `/` or `\`** uploads, but staff can neither play nor download it. Before sending, the person can remove it, rename the file and upload it again; after sending, ask for a link.
-- **The product description** does not name the new things yet: labels, guest range and food options, home tile photos, the five new facts of a location (note, salutation, free kind, languages, photo of the hosts), and the new entry flow. The product owner updates it.
+The thank-you page: «Dein Angebot ist bestätigt. Die Rechnung schicken wir dir per E-Mail. Wir schalten dein Paket frei.»
 
-**Entering a location**
-- «Ändern» on the Übersicht opens a screen whose «Weiter» goes on through all later screens, not back. It follows Junus's preview, so the CTO left it.
-- «Foto hinzufügen» without a chosen file reloads the page without a word. The refusal on the Übersicht says «Haupt-Art, Kurztext» where the list says «Art, Text».
-- «Ansprechperson» and «Kontaktperson» mean the same person, and the inquiry address has three names. «Ideal für» is also «Ideal von», and «Exklusiv» explains itself twice. The wording is for Junus.
-- A manager cannot delete a draft; an empty one is used again. A page left open in a second tab overwrites its own fields.
-- The Übersicht shows a phone number as stored. The review queue does not show the package asked for; the mail and the CRM do. A ticked chip gets a little wider. Without scripts a hint names «Alles möglich», though the button is hidden.
+Renewal, template «Hinweis zur Verlängerung», subject «Verlängerung Ihres Eintrags {venue.name}»:
 
-**Invitations and questionnaires**
-- A few MP4 files from Sony cameras and editors are refused. More than 20 photos in one go without scripts are cut without a word.
-- A very large photo (above 40 megapixels, PNG 25) is left out of a draft, with advice that does not fit. Answers that make a draft of more than 50,000 characters cannot be taken over.
-- Only the videos of a sent questionnaire are announced before the nightly clean-up deletes them (a fix after #109). Invitations never sent and unfinished uploads go without a word. After a server failure a leftover file can stay on the disk.
-- Two authors with the same name look the same in a list. In the preview of a draft, the author's link leads to an error page until something of theirs is published.
-- A full disk shows two error sentences. An altered link from a robot can put its secret into the error log. This was accepted.
+```
+Guten Tag {contact.first_name}
 
-**Public pages**
-- A new location with few ticks gets a meta description that says the same twice. Changing this changes R-63.
-- The inquiry card is taller, so its button starts below the first screen at 1440 × 900. Its heart is invisible until the location is saved. The page has almost no room left for another script.
-- The Premium map shows pins but no list until a place is given. The 11 region chips on the home page need a second row. Renaming «Zentralschweiz» or «Vierwaldstättersee» can change the main region of some locations.
+Die Laufzeit Ihres Eintrags {venue.name} endet am {contract.end}. Ohne Ihre Kündigung verlängert sie sich:
 
-**Inside the code, invisible to visitors**
-- Two file controllers have nearly the same name, and one line fills in a profession that is never there. The hosts' photo is not part of the command that rebuilds all pictures. Some tests of the old wizard became weaker, and a few new ones are missing.
+- Neue Laufzeit: {contract.next_term}
+- Preis: {contract.price} zzgl. MwSt.
+- Kündbar bis: {contract.cancel_until}
 
-**Ideas for later:** the ideal range in the guest filter, filters for the new food options, several videos per article, a HEIC converter, date and guests in the phone's bottom bar.
+Möchten Sie alles so weiterführen, müssen Sie nichts tun. Möchten Sie kündigen oder haben Sie Fragen? Antworten Sie einfach auf diese E-Mail.
 
-## 8. Added afterwards: invoices through Bexio (#110)
+Freundliche Grüsse
+```
 
-You asked for this on 1 January 2027, after the plan was finished.
+**Settled by a default; say so if you want it otherwise**
 
-- **What exists:** the site can find, create and change a customer in Bexio, and create, issue, read and e-mail an invoice. The command `app:billing:check` tests the connection and lists the ids to choose from.
-- **Nobody has tried it against the real Bexio.** It is built from Bexio's specification. The first real run is yours (G22).
-- **The screens came the same night:** part 9.
+| ID | Question | As built |
+|---|---|---|
+| G23 | The confirmation page in detail | Six optional fields. One more is a small change, without a migration |
+| G24 | List prices | None, sales types the price |
+| G25 | «Verhandlung» | Dropped |
+| G26 | Rolling on | Every night, by the contract's own length; the package stays |
+| G27 | Venues that only get the newsletter | A note on the deal |
+| G28 | The price at renewal | The price of the running term, can be changed before sending |
 
-## 9. Added afterwards: Mitarbeiter, Bexio settings, invoices, «Finanzen» (#111 to #114)
+**Settled**
 
-You asked for these four in the night of 1 January 2027. All four are on `main`; part 6 says what you and Junus do with the token.
+- G30, the count before #115: read in the deploy of 1 January 2027, 14:43. One deal in «Verloren», every other phase empty, so no deal moved. The query is in `docs/operations.md` § Deal phases (#115).
+- O-24, the reply address: closed. It stays hallo@hochzeitslocation.ch, because everybody works in that mailbox.
+- O-21, the notice period: closed. The public text «1 Monat vor Ablauf» and the «30 Tage» of offer and notice both stay.
 
-- **«Mitarbeiter» (#111, R-110).** The role «Redaktion» is now called «Mitarbeiter»; nobody's stored role changed. A Mitarbeiter works in «CMS» and «CRM», manages «Konten» (moved out of «Einstellungen»), and may delete an unpublished venue, a Location without deals and a deal. Closed to a Mitarbeiter: «Einstellungen», the CSV exports, the sums on the deal board, and everything about invoices. Single deal amounts and package prices stay visible, so somebody can add them up by hand. A deal can always be deleted, so a Mitarbeiter can delete a Location's deals and then the Location; both are in the audit log.
-- **«Einstellungen» → «Bexio» (#112, R-111).** An admin enters the token and the seven account values there and tests the connection with «Verbindung prüfen». The token is stored in clear text and shown in full to admins, as you decided; the audit log names what changed, never the value. The `BEXIO_*` env variables of #110 are gone.
-- **«Rechnungen» (#113, R-112).** Admins write an invoice with up to 20 lines, from the list or with «Rechnung erstellen» on a deal or a Location. «Übertragen» makes Bexio issue it and give it its number, then «Senden» mails it. Payments are recorded in Bexio; the site takes them over every night, or at once with «Stand abrufen». The invoices are kept in our own database, so the screens work before a token exists; a transfer then says that billing is not set up. Prices are net, with 8.1 % VAT added.
-- **«Finanzen» (#114, R-113).** One page for admins, below «Rechnungen»: two tiles for what is open and overdue today, what was invoiced and paid by month and year, and from the CRM the won deals and the open pipeline. Invoice figures include VAT, deal amounts do not, and every tile and heading says which. The page reads our own tables and never calls Bexio, so payments are as fresh as the last nightly run or the last «Stand abrufen».
-- **Nobody has tried any of it against the real Bexio.** It is built from Bexio's specification and tested against a stand-in. Your first real run must settle: which fields Bexio accepts (a customer without a country, `&` and line breaks in a line, a private person as customer), the PDF and the mail, a part payment, cancelling with and without a payment, and that a refused transfer leaves no draft in Bexio.
-- **Known and not fixed (minor):** a double click on «Senden» mails the invoice twice, and a double click on «Speichern» makes two drafts; a billing address that cannot be split into street and town is replaced by the venue's address without a hint, so read the address in the form before you transfer; an issued invoice must be cancelled in Bexio, never deleted there, or it stays open here; two part payments in two months both count in the later month on «Finanzen»; without JavaScript the customer picker of «Neue Rechnung» does not work.
-- **The calls the CTO made, which you can reverse:** one port for everything (D-070); the account values on the settings screen instead of env variables (D-073); invoices kept in our database and transferred, not read live from Bexio, and each invoice remembers its deal (D-074); prices net with 8.1 % VAT.
+**Three counts, if older deals are ever imported.** They only read. A session runs them, as in `docs/operations.md` § Deal phases (#115), step 1.
+
+```sql
+-- won deals without an Eintrag: not on the waiting list; link an Eintrag first, then activate
+SELECT count(*) FROM crm_deals WHERE stage_code = 'won' AND venue_id IS NULL AND contract_end_on IS NULL;
+-- open deals without «Zuständig»: on nobody's board, only under «Alle»
+SELECT count(*) FROM crm_deals WHERE stage_code IN ('new', 'contacted', 'offer') AND owner_id IS NULL;
+-- two won contracts on one Eintrag: of those whose package the Eintrag has, only the one that ends last renews
+SELECT venue_id, count(*) FROM crm_deals
+WHERE stage_code = 'won' AND venue_id IS NOT NULL AND contract_end_on IS NOT NULL
+GROUP BY venue_id HAVING count(*) > 1;
+```
+
+## 7. The deploy
+
+From `docs/harness/STATE.md` of 1 January 2027:
+
+- #115 to #129 are live. The last of these deploys ran at 16:39 (run 53159413261 at `cc816835`), green, `/health` ok.
+- The dry run of the nightly roll on production said «0 contracts to roll», so the first night changes nothing.
+- #130 is not live before it lands. It has no migration and no new setting, and needs no count first. The CTO deploys it after the landing.
+
+## 8. Not scheduled
+
+Known, small, and left as they are. The CTO decides whether one becomes a cycle.
+
+**Found by this cycle**
+
+- **Public venue page, from 1024 px:** the heart in the button «Location merken» cannot be seen, because it has the button's own colour. Not part of this plan; one line of CSS (`assets/styles/venues/detail/_actions.scss`, the icon has to take the button's text colour). Worth doing first.
+- The timeline shows a sent mail as it was typed, so the offer's link appears in its raw form, `[Angebot ansehen …](…)`.
+- «Rechnung stellen» from the package card of an Eintrag goes to the Location's owner, who may be a Mitarbeiter without access to invoices. A won deal's task always goes to an admin. R-127 keeps the card as it is (D-089).
+- An open «Rechnung für Verlängerung» stays as it is when somebody changes the contract's end afterwards.
+- A deal that left «Gewonnen» and is won again gets no second «Rechnung für Verlängerung»; reopen the closed task by hand.
+- S-7: the board's dialog «Gewonnen» shows no «CHF» in front of the price; the one on the deal page does.
+- «MwSt.» on the new screens and mails, «MWST» on older ones. Long e-mail addresses break in the middle in the side column. A message at the top right covers the bell until it goes.
+- S-12: `docs/product.md` is out of date in lines 3, 7, 18, 29, 35, 38 and 76. It belongs to the product owner.
+
+**From the cycles' own outcome files** (`docs/outcomes/`)
+
+- #115: nothing open.
+- #116: the reason of a lost deal that was reopened is kept and shown nowhere.
+- #117: after a refusal on «Deals», the focus needs one Tab to reach the dialog.
+- #118: nothing open.
+- #119: in the preview the offer's link leads nowhere, because the address is made at sending; on a lost deal the last offer still says «offen».
+- #120: three cases of the win form have no test; after a cancelled drag the focus is on the page, not on the card.
+- #121: an overdue deal task stands in three dashboard cards.
+- #122: the field for an own date can be just below the fold on a low screen.
+- #123: the manager portal `/konto` keeps its stacked menu on a phone; Tab can leave the open drawer.
+- #124: nothing open.
+- #125: some panel states of a won deal have no test of their own.
+- #126: saving the invoice does not tick off «Rechnung stellen», as planned.
+- #127: on a phone the button «Hinweis senden» is right of the first view; the table scrolls.
+- #128: on Windows an arrow key on a closed filter reloads the page at each step.
+- #129: a cancellation that arrives more than 60 days before the end is kept as a task until the contract is on the list (D-088).

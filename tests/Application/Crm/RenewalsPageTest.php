@@ -8,9 +8,8 @@ use App\Admin\ValueObject\AdminRole;
 use App\Crm\Entity\Contact;
 use App\Crm\Entity\Deal;
 use App\Factory\AdminUserFactory;
-use App\Factory\CompanyFactory;
 use App\Factory\ContactFactory;
-use App\Factory\DealFactory;
+use App\Tests\Integration\Crm\BuildsContracts;
 use App\Tests\Support\Admin\AdminSession;
 use App\Venues\ValueObject\Package;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -27,6 +26,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class RenewalsPageTest extends WebTestCase
 {
     use AdminSession;
+    use BuildsContracts;
     use ClockSensitiveTrait;
     use Factories;
 
@@ -147,8 +147,23 @@ final class RenewalsPageTest extends WebTestCase
         $this->connection->executeStatement("UPDATE crm_deals SET contract_end_on = '2028-02-20' WHERE id = ?", [$deal->id()]);
         $this->client->submit($form);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.toast', 'Dieser Vertrag steht nicht mehr in der Liste oder ist gekündigt.');
+        self::assertSelectorTextContains('.toast', 'Dieser Vertrag verlängert sich nicht oder steht nicht mehr in der Liste.');
         self::assertSame([], $this->tasks($deal));
+    }
+
+    public function test_a_contract_whose_eintrag_has_another_package_says_so_and_has_no_action(): void
+    {
+        $this->start();
+        $deal = $this->deal('Seeblick Events', onVenue: Package::Free);
+        $this->contact($deal, 'Nina');
+
+        foreach ([self::LIST, $this->url($deal), self::LIST.'?kuendigung='.$deal->id()] as $url) {
+            $page = $this->page($url);
+
+            self::assertSame('Verlängert sich nicht: Der Eintrag hat dieses Paket nicht.', $page->filter('#renewals tbody .table__actions')->text(), $url);
+            self::assertCount(0, $page->filter('#renewals tbody .table__actions a, #renewals tbody .table__actions button'), $url);
+            self::assertCount(0, $page->filter('dialog#renewal-notice, dialog#renewal-cancel'), $url);
+        }
     }
 
     public function test_a_contract_that_ends_later_is_not_there(): void
@@ -184,16 +199,9 @@ final class RenewalsPageTest extends WebTestCase
         $this->logInAs(AdminRole::Editor);
     }
 
-    private function deal(string $company, string $end = '2027-02-15'): Deal
+    private function deal(string $company, string $end = '2027-02-15', Package $onVenue = Package::Premium): Deal
     {
-        return DealFactory::new()->inStage('won')->create([
-            'name' => 'Premium 2026',
-            'company' => CompanyFactory::createOne(['name' => $company]),
-            'package' => Package::Premium,
-            'amountRappen' => 120000,
-            'contractStartOn' => new \DateTimeImmutable('2026-02-15'),
-            'contractEndOn' => new \DateTimeImmutable($end),
-        ]);
+        return $this->contract('2026-02-15', $end, ['name' => 'Premium 2026', 'amountRappen' => 120000, 'owner' => null], onVenue: $onVenue, location: ['name' => $company]);
     }
 
     private function contact(Deal $deal, string $firstName): Contact

@@ -9,8 +9,8 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * A column of the pipeline (S13, D5): a code-keyed row seeded by migrations, so a new stage is an insert and no
- * code change. There is no PHP enum on purpose: queries and the island iterate the rows, labels are
+ * A column of the pipeline (S13, D5): a code-keyed row seeded by migrations. All five codes have rules in code, so a
+ * new stage is a migration and code. There is no PHP enum on purpose: queries and the island iterate the rows, labels are
  * `deal.stage.<code>` in the `crm` catalogue. `probability` is stored as S13 says and shown nowhere.
  * Read-only for the application.
  */
@@ -25,6 +25,8 @@ class DealStage
     public const NEW = 'new';
     /** Where the first contact moves a new deal (S37). */
     public const CONTACTED = 'contacted';
+    /** Where a sent offer moves an open deal (S38). */
+    public const OFFER = 'offer';
     /** Where `WinDeal`, and nothing else, moves a deal (S39). */
     public const WON = 'won';
 

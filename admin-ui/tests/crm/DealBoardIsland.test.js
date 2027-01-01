@@ -31,6 +31,7 @@ const labels = {
     lostClose: 'Schliessen',
     winTitle: 'Deal gewonnen',
     winText: 'Stimmen Paket und Preis?',
+    winRequired: 'Felder mit * sind Pflichtfelder.',
     winPackage: 'Paket',
     winChoose: 'Bitte wählen',
     winAmount: 'Preis ohne MWST',
@@ -584,6 +585,7 @@ describe('DealBoardIsland', () => {
 
         expect(winIsOpen(wrapper)).toBe(true);
         expect(winValues(wrapper)).toEqual(['standard', "1'000"]);
+        expect(wrapper.get('#deal-win-form .form-hint').text()).toBe('Felder mit * sind Pflichtfelder.');
         expect(wrapper.findAll('#deal-win-package option').map((option) => option.text())).toEqual(['Bitte wählen', 'Standard', 'Premium']);
         expect(fetch).not.toHaveBeenCalled();
         expect(cardsIn(wrapper, 'offer')).toEqual(['o']);

@@ -28,8 +28,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Under the locks, company then deal (D11): package, price and the move to won, and the task «Rechnung stellen» on the
- * deal, due today. A deal gets that task once, also when it leaves won and is won again. Its assignee is an admin and
- * never the deal's owner, who is sales. The Eintrag stays as it is (S36): activating is a step of its own.
+ * deal, due today. A deal has one such task: leaving won removes an open one, and a done one is not repeated when the
+ * deal is won again. Its assignee is an admin and never the deal's owner, who is sales. The Eintrag stays as it is (S36): activating is a step of its own.
  *
  * It keeps no state and sends nothing, so another handler may dispatch the command inside its own transaction.
  */

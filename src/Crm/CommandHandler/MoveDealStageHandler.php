@@ -20,9 +20,13 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Under the locks, company then deal (D11): the same target is a no-op, another stage than the expected one is stale
- * (D17-b), lost needs a reason (N9); from any phase to any other (S37) but won, which only `WinDeal` reaches (S39). Going back from won or lost clears `closedAt`
- * and the reason. `DealStageMove` writes the move and its timeline entry. A deal that leaves won has no contract to
- * renew, so its open renewal task is done with it.
+ * (D17-b), lost needs a reason (N9); from any phase to any other (S37) but won, which only `WinDeal` reaches (S39).
+ * Going back from won or lost clears `closedAt` and the reason. `DealStageMove` writes the move and its timeline entry.
+ *
+ * A deal that leaves won has nothing to renew and nothing to invoice: its open reminder and its open task to invoice the
+ * next term are done with it. The open task «Rechnung stellen» is removed, because a deal has one ever
+ * (`uk_crm_tasks_invoice`) and needs a new one when it is won again. «Paket zurückstufen» stays: the Eintrag still
+ * carries a package that ends.
  */
 final class MoveDealStageHandler implements CommandHandlerInterface
 {
@@ -62,12 +66,25 @@ final class MoveDealStageHandler implements CommandHandlerInterface
         $now = $this->clock->now();
         $this->stageMove->move($deal, $target, $command->lostReason, $command->actingUserId, $now);
 
-        $task = $from->isWon() ? $this->tasks->renewalOf($deal->id()) : null;
-        if (null !== $task && !$task->isDone()) {
-            $task->complete($now);
+        if ($from->isWon()) {
+            $this->settleTasks($deal->id(), $now);
         }
 
         $this->em->flush();
         $this->stageSync->afterDealChange($companyId, $from->isWon());
+    }
+
+    private function settleTasks(string $dealId, \DateTimeImmutable $now): void
+    {
+        $reminder = $this->tasks->renewalOf($dealId);
+        if (null !== $reminder && !$reminder->isDone()) {
+            $reminder->complete($now);
+        }
+        $this->tasks->openRenewalInvoiceOf($dealId)?->complete($now);
+
+        $invoice = $this->tasks->invoiceOf($dealId);
+        if (null !== $invoice && !$invoice->isDone()) {
+            $this->em->remove($invoice);
+        }
     }
 }

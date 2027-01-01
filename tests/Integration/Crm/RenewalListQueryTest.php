@@ -21,6 +21,7 @@ use Zenstruck\Foundry\Test\Factories;
  */
 final class RenewalListQueryTest extends KernelTestCase
 {
+    use BuildsContracts;
     use ClockSensitiveTrait;
     use Factories;
     use RollsBackDatabase;
@@ -42,7 +43,7 @@ final class RenewalListQueryTest extends KernelTestCase
     public function test_a_row_names_the_deal_its_deadline_and_the_notice(): void
     {
         self::mockTime('2027-01-01 10:00:00 UTC');
-        $deal = $this->ending('2027-02-15', 'won', ['name' => 'Premium 2026', 'package' => Package::Premium]);
+        $deal = $this->ending('2027-02-15', 'won', ['name' => 'Premium 2026']);
         ContactFactory::createOne(['company' => $deal->company()]);
         RenewalFactory::new()->noticed(recipientName: 'Nina Keller')->create(['deal' => $deal, 'contractEndOn' => $deal->contractEndOn()]);
 
@@ -58,6 +59,7 @@ final class RenewalListQueryTest extends KernelTestCase
             'Nina Keller',
             true,
             null,
+            true,
         )], $this->renewals()->all());
     }
 
@@ -91,12 +93,51 @@ final class RenewalListQueryTest extends KernelTestCase
         self::assertEquals([new \DateTimeImmutable('2027-01-01 10:00:00 UTC'), null], array_column($rows, 'cancelledAt'));
     }
 
+    public function test_a_contract_whose_eintrag_has_another_package_is_listed_but_gets_no_task(): void
+    {
+        self::mockTime('2027-01-01 10:00:00 UTC');
+        $ending = $this->contract(null, '2027-02-15', onVenue: Package::Free);
+        $renewing = $this->ending('2027-02-16');
+
+        $rows = $this->renewals()->all();
+
+        self::assertSame([$ending->id(), $renewing->id()], array_column($rows, 'dealId'));
+        self::assertSame([false, true], array_column($rows, 'renews'));
+        self::assertSame([$renewing->id()], $this->renewals()->withoutTask());
+    }
+
+    public function test_the_later_of_two_won_contracts_on_one_eintrag_replaces_the_older(): void
+    {
+        self::mockTime('2027-01-01 10:00:00 UTC');
+        $older = $this->ending('2027-01-20');
+        $sameEintrag = ['company' => $older->company(), 'venue' => $older->venue()];
+        $later = $this->ending('2027-02-15', 'won', $sameEintrag);
+        $this->ending('2028-02-15', 'offer', $sameEintrag);
+        $this->ending('2028-02-15', 'lost', $sameEintrag);
+
+        self::assertSame([$later->id()], array_column($this->renewals()->all(), 'dealId'));
+        self::assertSame([$later->id()], $this->renewals()->withoutTask());
+    }
+
+    public function test_a_later_contract_whose_package_the_eintrag_does_not_carry_replaces_nothing(): void
+    {
+        self::mockTime('2027-01-01 10:00:00 UTC');
+        $premium = $this->ending('2027-01-20');
+        $standard = $this->ending('2027-02-15', 'won', ['company' => $premium->company(), 'venue' => $premium->venue(), 'package' => Package::Standard]);
+
+        $rows = $this->renewals()->all();
+
+        self::assertSame([$premium->id(), $standard->id()], array_column($rows, 'dealId'));
+        self::assertSame([true, false], array_column($rows, 'renews'));
+        self::assertSame([$premium->id()], $this->renewals()->withoutTask());
+    }
+
     /**
      * @param array<string, mixed> $attributes
      */
     private function ending(string $on, string $stage = 'won', array $attributes = []): Deal
     {
-        return DealFactory::new()->inStage($stage)->create(['contractEndOn' => new \DateTimeImmutable($on)] + $attributes);
+        return $this->contract(null, $on, $attributes, $stage);
     }
 
     private function renewals(): RenewalsQuery

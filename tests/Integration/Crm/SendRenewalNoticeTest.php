@@ -20,6 +20,7 @@ use App\Factory\DealFactory;
 use App\Factory\RenewalFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\RollsBackDatabase;
+use App\Venues\ValueObject\Package;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Mime\Email;
@@ -31,6 +32,7 @@ use Zenstruck\Foundry\Test\Factories;
  */
 final class SendRenewalNoticeTest extends KernelTestCase
 {
+    use BuildsContracts;
     use ClockSensitiveTrait;
     use DispatchesCrmCommands;
     use Factories;
@@ -151,6 +153,16 @@ final class SendRenewalNoticeTest extends KernelTestCase
         }
     }
 
+    public function test_a_contract_whose_eintrag_has_another_package_gets_no_notice(): void
+    {
+        $this->admin();
+        $deal = $this->deal(onVenue: Package::Free);
+
+        $this->failure($this->command($deal, $this->contact($deal)), DealNotRenewable::class);
+
+        $this->assertNothingHappened($deal);
+    }
+
     public function test_a_cancelled_term_gets_no_notice(): void
     {
         $this->admin();
@@ -211,12 +223,9 @@ final class SendRenewalNoticeTest extends KernelTestCase
         return AdminUserFactory::createOne(['role' => AdminRole::Admin])->id();
     }
 
-    private function deal(?string $end = self::END, string $stage = 'won'): Deal
+    private function deal(?string $end = self::END, string $stage = 'won', Package $onVenue = Package::Premium): Deal
     {
-        return DealFactory::new()->inStage($stage)->create([
-            'amountRappen' => 120000,
-            'contractEndOn' => null === $end ? null : new \DateTimeImmutable($end),
-        ]);
+        return $this->contract(null, $end, ['amountRappen' => 120000, 'owner' => null], $stage, $onVenue);
     }
 
     private function contact(Deal $deal, ?string $email = 'laura@seeblick.example'): Contact

@@ -55,8 +55,8 @@ final class CrmStory extends Story
     private const MANUAL_COMPANIES = ['Hochzeitswerk GmbH', 'Seeland Events AG', 'Alpenblick Hotels', 'Gastro Kollektiv'];
     /** A stage, and for a won deal its contract's end in days from today: one ended, one renewal due within 60 days, one running. */
     private const DEALS = [
-        ['new', null], ['contacted', null], ['offer', null], ['offer', null], ['won', -30], ['lost', null], ['new', null],
-        ['offer', null], ['won', 45], ['contacted', null], ['contacted', null], ['won', 240], ['lost', null], ['offer', null],
+        ['new', null], ['contacted', null], ['offer', null], ['offer', null], ['lost', null], ['won', 45], ['won', -30],
+        ['offer', null], ['new', null], ['contacted', null], ['contacted', null], ['won', 240], ['lost', null], ['offer', null],
     ];
     /** By index in DEALS: an open task of the deal's owner and its due day, one overdue and one due today. */
     private const DEAL_TASKS = [
@@ -65,8 +65,8 @@ final class CrmStory extends Story
     ];
     /** By index in DEALS: the deal with the offers, in the stage `offer`. */
     private const DEAL_WITH_OFFERS = 2;
-    /** By index in DEALS: the won deal whose contract ends within 60 days. Its Location gets a contact a notice can go to (#127). */
-    private const DEAL_TO_RENEW = 8;
+    /** By index in DEALS: the won deal whose contract ends within 60 days. Its Eintrag has a paid package, so it renews, and gets a contact a notice can go to (#127). */
+    private const DEAL_TO_RENEW = 5;
     /** The venue mail's outcome and the age in days, newest first. The last two end up `seen` and `done`, the others stay `new`. */
     private const INQUIRIES = [
         [MailStatus::Pending, 1], [MailStatus::Failed, 2], [MailStatus::Sent, 3], [MailStatus::Failed, 6], [MailStatus::Sent, 10], [MailStatus::Sent, 17],
@@ -178,7 +178,7 @@ final class CrmStory extends Story
             'company' => $companies[self::DEAL_TO_RENEW % \count($companies)],
             'firstName' => 'Nina',
             'lastName' => 'Keller',
-            'email' => 'nina.keller@hochzeitswerk.example',
+            'email' => 'nina.keller@location.example',
         ]);
         $this->stageSync->syncAll();
     }
@@ -202,6 +202,10 @@ final class CrmStory extends Story
             $package = $faker->randomElement([null, Package::Standard, Package::Premium]);
             if (self::DEAL_WITH_OFFERS === $index) {
                 $package = Package::Premium;
+            }
+            $onVenue = ($venues[$company] ?? null)?->package();
+            if (null !== $contractEnd && true === $onVenue?->isPaid()) {
+                $package = $onVenue;
             }
             $attributes = [
                 'name' => ($package->name ?? 'Angebot').' '.$today->format('Y'),

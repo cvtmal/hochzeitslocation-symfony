@@ -106,7 +106,7 @@ final class DashboardTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin');
 
-        self::assertSame(['Besuche 0 Seitenaufrufe 0 Kontaktklicks 0 Anfragen 0 Noch keine Daten', 'Noch keine Anfragen.', 'Heute ist an deinen Deals nichts fällig. Gut so.', 'Kein Deal wartet auf einen nächsten Schritt.', 'Du hast gerade keine offenen Deals. Zeit für den nächsten.', 'Keine offenen Zugriffsanfragen.', 'Keine offenen Aufgaben.', 'Nichts ist überfällig.', 'In den nächsten 60 Tagen endet kein Vertrag.', 'Alle Einträge sind vollständig.', 'Noch keine Änderungen.', 'Noch nichts im Backoffice bearbeitet.'], $crawler->filter('.widget .card__body')->each(static fn (Crawler $text): string => $text->text()));
+        self::assertSame(['Besuche 0 Seitenaufrufe 0 Kontaktklicks 0 Anfragen 0 Noch keine Daten', 'Noch keine Anfragen.', 'Heute ist an deinen Deals nichts fällig. Gut so.', 'Keiner deiner Deals wartet auf einen nächsten Schritt.', 'Du hast gerade keine offenen Deals. Zeit für den nächsten.', 'Keine offenen Zugriffsanfragen.', 'Keine offenen Aufgaben.', 'Nichts ist überfällig.', 'In den nächsten 60 Tagen endet kein Vertrag.', 'Alle Einträge sind vollständig.', 'Noch keine Änderungen.', 'Noch nichts im Backoffice bearbeitet.'], $crawler->filter('.widget .card__body')->each(static fn (Crawler $text): string => $text->text()));
     }
 
     public function test_a_manager_s_change_shows_and_an_admin_follows_it_to_the_audit_log(): void

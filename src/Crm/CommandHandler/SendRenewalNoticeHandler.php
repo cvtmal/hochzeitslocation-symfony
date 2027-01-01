@@ -8,12 +8,9 @@ use App\Admin\Entity\AdminUser;
 use App\Crm\Command\SendCrmEmail;
 use App\Crm\Command\SendRenewalNotice;
 use App\Crm\EndingContract;
-use App\Crm\Entity\Contact;
 use App\Crm\Entity\Renewal;
 use App\Crm\Entity\Task;
-use App\Crm\Exception\ContactOfAnotherCompany;
 use App\Crm\Exception\DealNotRenewable;
-use App\Crm\Exception\NoEmailAddress;
 use App\Crm\Exception\NoTaskAssignee;
 use App\Crm\Repository\CompanyRepository;
 use App\Crm\Repository\ContactRepository;
@@ -70,7 +67,7 @@ final class SendRenewalNoticeHandler implements CommandHandlerInterface
         $now = $this->clock->now();
 
         $end = $this->contracts->endOf($deal, $command->expectedEndOn, $now);
-        [$contact, $address] = $this->recipient($command->contactId, $companyId);
+        [$contact, $address] = $this->contacts->lockRecipient($command->contactId, $companyId);
 
         $renewal = $this->renewals->of($deal->id(), $end);
         if (null !== $renewal?->cancelledAt()) {
@@ -117,18 +114,5 @@ final class SendRenewalNoticeHandler implements CommandHandlerInterface
         }
 
         return $status;
-    }
-
-    /**
-     * @return array{Contact, string}
-     */
-    private function recipient(string $contactId, string $companyId): array
-    {
-        $contact = $this->contacts->lock($contactId);
-        if ($contact->company()->id() !== $companyId) {
-            throw ContactOfAnotherCompany::forContact($contactId);
-        }
-
-        return [$contact, $contact->email() ?? throw NoEmailAddress::forContact($contactId)];
     }
 }

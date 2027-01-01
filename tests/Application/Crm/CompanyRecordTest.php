@@ -624,6 +624,21 @@ final class CompanyRecordTest extends WebTestCase
         self::assertSame(1, $crawler->filter('a[href="/admin/crm/deals/'.$deals[0]->id().'"]')->count());
     }
 
+    #[TestWith([''])]
+    #[TestWith(['/deals'])]
+    public function test_an_editor_sees_the_value_of_a_deal_and_no_sum(string $tab): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $company = CompanyFactory::createOne();
+        DealFactory::createOne(['company' => $company, 'amountRappen' => 110000]);
+        DealFactory::createOne(['company' => $company, 'amountRappen' => 230000]);
+
+        $page = $this->client->request('GET', '/admin/crm/locations/'.$company->id().$tab)->filter('body')->text();
+
+        self::assertSame(2, substr_count($page, 'CHF'));
+        self::assertStringNotContainsString("3'400", $page);
+    }
+
     public function test_the_deals_tab_of_a_company_without_deals_says_so(): void
     {
         $this->logInAs(AdminRole::Editor);

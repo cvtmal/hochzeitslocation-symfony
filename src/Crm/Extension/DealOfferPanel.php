@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * The offers on a deal's page and the dialog «Angebot senden» (S38). A refused form comes back through the request
- * attribute that `DealOfferController` sets on its forward to the page (D1).
+ * attribute that `DealOfferController` sets on its GET sub-request of the page, never a forward (D1).
  */
 final readonly class DealOfferPanel implements RecordPanel
 {

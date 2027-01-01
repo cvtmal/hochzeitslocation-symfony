@@ -148,11 +148,14 @@ final class TaskListTest extends WebTestCase
         $company = CompanyFactory::createOne(['name' => 'Seeblick Events GmbH']);
         TaskFactory::createOne(['title' => 'A', 'assignee' => $me, 'company' => $company]);
         TaskFactory::createOne(['title' => 'B', 'assignee' => $me]);
-        $deal = DealFactory::createOne(['company' => CompanyFactory::createOne(['name' => 'Seehotel Bellerive'])]);
+        $deal = DealFactory::createOne(['company' => CompanyFactory::createOne(['name' => 'Seehotel Bellerive']), 'amountRappen' => 230000]);
         TaskFactory::createOne(['title' => 'C', 'assignee' => $me, 'deal' => $deal]);
 
-        $details = $this->client->request('GET', self::LIST)->filter('#task-list .crm-list__detail');
+        $page = $this->client->request('GET', self::LIST);
+        $details = $page->filter('#task-list .crm-list__detail');
 
+        self::assertStringNotContainsString('CHF', $page->filter('body')->text());
+        self::assertStringNotContainsString("2'300", $page->filter('body')->text());
         self::assertSame('Location · Seeblick Events GmbH', $details->eq(0)->text());
         self::assertSame('/admin/crm/locations/'.$company->id(), $details->eq(0)->filter('a')->attr('href'));
         // B is on no object: no second line.

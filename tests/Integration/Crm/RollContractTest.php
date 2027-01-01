@@ -11,6 +11,7 @@ use App\Crm\Entity\Task;
 use App\Crm\ReadModel\InvoicePrefillQuery;
 use App\Crm\ReadModel\RenewalsQuery;
 use App\Crm\ValueObject\TaskKind;
+use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
 use App\Factory\RenewalFactory;
 use App\Factory\TaskFactory;
@@ -103,6 +104,12 @@ final class RollContractTest extends KernelTestCase
 
             return $deal;
         }];
+        yield 'a later won contract on the same Eintrag' => [static function (self $test): Deal {
+            $deal = $test->contract('2027-01-01', '2028-01-01');
+            $test->contract('2028-01-01', '2029-01-01', ['company' => $deal->company(), 'venue' => $deal->venue()]);
+
+            return $deal;
+        }];
         yield 'open' => [static fn (self $test): Deal => $test->contract('2027-01-01', '2028-01-01', stage: 'offer')];
         yield 'lost' => [static fn (self $test): Deal => $test->contract('2027-01-01', '2028-01-01', stage: 'lost')];
         yield 'no end' => [static fn (self $test): Deal => $test->contract('2027-01-01', null)];
@@ -121,6 +128,58 @@ final class RollContractTest extends KernelTestCase
         self::assertFalse($this->dispatch(new RollContract($deal->id())));
 
         self::assertSame($term, $this->termOf($deal));
+    }
+
+    public function test_of_two_ended_contracts_on_one_eintrag_only_the_later_one_rolls(): void
+    {
+        $older = $this->contract('2026-01-01', '2027-01-01');
+        $later = $this->contract('2027-01-01', '2028-01-01', ['company' => $older->company(), 'venue' => $older->venue()]);
+
+        self::assertSame([$later->id()], $this->toRoll());
+        self::assertFalse($this->dispatch(new RollContract($older->id())));
+        self::assertTrue($this->dispatch(new RollContract($later->id())));
+
+        self::assertSame(['2026-01-01', '2027-01-01'], $this->termOf($older));
+        self::assertSame(['2028-01-01', '2029-01-01'], $this->termOf($later));
+    }
+
+    public function test_a_shorter_premium_rolls_beside_a_standard_the_eintrag_no_longer_carries(): void
+    {
+        $premium = $this->contract('2027-07-01', '2028-01-01');
+        $standard = $this->contract('2026-12-02', '2028-12-02', ['company' => $premium->company(), 'venue' => $premium->venue(), 'package' => Package::Standard]);
+
+        self::assertSame([$premium->id()], $this->toRoll());
+        self::assertTrue($this->dispatch(new RollContract($premium->id())));
+        self::assertSame(['2028-01-01', '2028-07-01'], $this->termOf($premium));
+
+        self::mockTime('2028-12-02 02:15:00 UTC');
+        self::assertSame([$premium->id()], $this->toRoll());
+        self::assertFalse($this->dispatch(new RollContract($standard->id())));
+        self::assertSame(['2026-12-02', '2028-12-02'], $this->termOf($standard));
+    }
+
+    public function test_of_two_contracts_with_the_same_end_only_the_newer_deal_rolls(): void
+    {
+        $older = $this->contract('2027-01-01', '2028-01-01');
+        $newer = $this->contract('2027-07-01', '2028-01-01', ['company' => $older->company(), 'venue' => $older->venue()]);
+
+        self::assertSame([$newer->id()], $this->toRoll());
+        self::assertFalse($this->dispatch(new RollContract($older->id())));
+        self::assertTrue($this->dispatch(new RollContract($newer->id())));
+    }
+
+    public function test_a_later_deal_that_is_no_running_contract_replaces_nothing(): void
+    {
+        $deal = $this->contract('2027-01-01', '2028-01-01');
+        $sameEintrag = ['company' => $deal->company(), 'venue' => $deal->venue()];
+        $this->contract('2028-01-01', '2029-01-01', $sameEintrag, 'offer');
+        $this->contract('2028-01-01', '2029-01-01', $sameEintrag, 'lost');
+        $this->contract('2028-01-01', null, $sameEintrag);
+        // Won by a Location that has given the Eintrag away since.
+        $this->contract('2028-01-01', '2029-01-01', ['company' => CompanyFactory::createOne(), 'venue' => $deal->venue()]);
+
+        self::assertSame([$deal->id()], $this->toRoll());
+        self::assertTrue($this->dispatch(new RollContract($deal->id())));
     }
 
     public function test_a_cancellation_of_an_earlier_term_does_not_stop_it(): void

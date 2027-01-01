@@ -12,8 +12,9 @@ use App\Crm\ValueObject\RenewalWindow;
 
 /**
  * What both actions of the list «Verlängerungen» ask of a deal first (S41): a won contract that ends inside
- * `RenewalWindow`, no later deal in its place (the scope of `RenewalsQuery`, on the locked row), and the end the person
- * saw. Whether the term is cancelled is the caller's question. The caller holds the deal's lock.
+ * `RenewalWindow`, no later deal in its place (the scope of `RenewalsQuery`, on the locked row), an Eintrag that carries
+ * the package, and the end the person saw. Without the package the contract ends by itself, so there is nothing to
+ * announce and nothing to cancel. Whether the term is cancelled is the caller's question. The caller holds the deal's lock.
  */
 final readonly class EndingContract
 {
@@ -38,6 +39,9 @@ final readonly class EndingContract
         }
         if ($this->deals->isRenewed($deal->id())) {
             throw DealNotRenewable::alreadyRenewed($deal->id());
+        }
+        if (!CarriedPackage::of($deal)) {
+            throw DealNotRenewable::notCarried($deal->id());
         }
         if ($expected?->format('Y-m-d') !== $end->format('Y-m-d')) {
             throw StaleProperty::forField('contract_term');

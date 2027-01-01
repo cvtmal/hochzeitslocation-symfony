@@ -1,7 +1,7 @@
 {#
     «Verlängerungen» (S41). renewals (list<RenewalListRow>), notice_form (the form of the row whose dialog «Hinweis
     senden» is open, or null) and cancelling (the row whose dialog «Kündigung erfassen» is open, or null). A cancelled row
-    has no action. No price in the list: a Mitarbeiter sees this page.
+    has no action, and a row that does not renew says why. No price in the list: a Mitarbeiter sees this page.
 #}
 {% extends 'admin/base.html.twig' %}
 
@@ -57,7 +57,9 @@
                         </td>
                     {% endblock %}
                     {% block actions %}
-                        {% if not renewal.cancelledAt %}
+                        {% if not renewal.cancelledAt and not renewal.renews %}
+                            <span class="muted">{{ 'renewal.list.not_renewing'|trans({}, 'crm') }}</span>
+                        {% elseif not renewal.cancelledAt %}
                             <div class="crm-list__actions">
                                 {% if renewal.hasRecipient %}
                                     {{ include('admin/components/_button.html.twig', {

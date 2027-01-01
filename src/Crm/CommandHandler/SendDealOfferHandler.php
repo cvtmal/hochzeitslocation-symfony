@@ -8,13 +8,10 @@ use App\Admin\Entity\AdminUser;
 use App\Crm\Command\SendCrmEmail;
 use App\Crm\Command\SendDealOffer;
 use App\Crm\DealStageMove;
-use App\Crm\Entity\Contact;
 use App\Crm\Entity\Deal;
 use App\Crm\Entity\DealOffer;
 use App\Crm\Entity\DealStage;
-use App\Crm\Exception\ContactOfAnotherCompany;
 use App\Crm\Exception\DealOfferIncomplete;
-use App\Crm\Exception\NoEmailAddress;
 use App\Crm\Exception\OfferForLostDeal;
 use App\Crm\Exception\OfferLinkMissing;
 use App\Crm\Exception\StaleProperty;
@@ -48,8 +45,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final class SendDealOfferHandler implements CommandHandlerInterface
 {
-    private const string STAGE_OFFER = 'offer';
-
     public function __construct(
         private readonly CompanyRepository $companies,
         private readonly DealRepository $deals,
@@ -73,7 +68,7 @@ final class SendDealOfferHandler implements CommandHandlerInterface
             throw OfferForLostDeal::forDeal($deal->id());
         }
         [$package, $amount] = $this->offered($deal);
-        [$contact, $address] = $this->recipient($command->contactId, $companyId);
+        [$contact, $address] = $this->contacts->lockRecipient($command->contactId, $companyId);
         if ($command->expectedPackage !== $package) {
             throw StaleProperty::forField('package');
         }
@@ -119,7 +114,7 @@ final class SendDealOfferHandler implements CommandHandlerInterface
             $this->em->find(AdminUser::class, $command->actingUserId) ?? throw new \LogicException('Only a logged-in staff member sends.'),
         ));
         if (\in_array($deal->stage()->code(), [DealStage::NEW, DealStage::CONTACTED], true)) {
-            $this->stageMove->move($deal, $this->stages->get(self::STAGE_OFFER), null, $command->actingUserId, $now);
+            $this->stageMove->move($deal, $this->stages->get(DealStage::OFFER), null, $command->actingUserId, $now);
         }
 
         return $status;
@@ -139,18 +134,5 @@ final class SendDealOfferHandler implements CommandHandlerInterface
         throw DealOfferIncomplete::forDeal($deal->id(), match (true) {
             null !== $package => [OfferGap::Price], null !== $amount => [OfferGap::Package], default => [OfferGap::Package, OfferGap::Price],
         });
-    }
-
-    /**
-     * @return array{Contact, string}
-     */
-    private function recipient(string $contactId, string $companyId): array
-    {
-        $contact = $this->contacts->lock($contactId);
-        if ($contact->company()->id() !== $companyId) {
-            throw ContactOfAnotherCompany::forContact($contactId);
-        }
-
-        return [$contact, $contact->email() ?? throw NoEmailAddress::forContact($contactId)];
     }
 }
