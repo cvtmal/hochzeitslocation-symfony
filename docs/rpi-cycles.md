@@ -63,7 +63,7 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
    |---|---|---|
    | `composer.json`, `composer.lock`, `admin-ui/package*.json`, `Makefile`, `compose.yaml`, `docker/*`, `.github/workflows/*`, `public/.user.ini` | nobody: no new package and no new limit in this plan (S1); one exception: `fix-parallel-tests` adds ParaTest and changes the `Makefile` test targets (D-053) | add a dependency only with a one-line reason in the outcome file; on a lock conflict take `main`'s file and run the add command again |
    | `tests/Architecture/ArchitectureRules.php` (`MODULES`), `tests/Architecture/ModuleBoundariesTest.php`, `config/packages/doctrine.yaml`, the module tables of `CLAUDE.md` | #95 (the module `Contributions`); after the plan #110 (the module `Billing`) | nothing |
-   | `config/packages/security.yaml` | nobody: no new firewall | nothing; a need for one goes to the CTO |
+   | `config/packages/security.yaml` | nobody: no new firewall; after the plan #111 may change the role hierarchy and the access rules of `/admin` | nothing; a need for one goes to the CTO |
    | `config/packages/rate_limiter.yaml`, `config/services.yaml` (parameters) | — | append their own limiter or parameter |
    | `templates/base.html.twig`, `templates/layout/*` | nobody | nothing |
    | `templates/search/home.html.twig` | #94 | #91 adds one link to the map |
@@ -117,6 +117,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 108 | `guide-draft` | W4 | R-105, R-107 | 99, 103, 106 | `contribution_submissions` (guide made) | — | Research | M | ✅ Done |
 | 109 | `acceptance` | W5 | all | all | — | G21 | Research | L | ✅ Done |
 | 110 | `bexio-invoicing` | W6 | R-109 | — | — | G22 | Research | L | In progress |
+| 111 | `mitarbeiter-role` | W6 | R-110 | — | — | — | Research | M | In progress |
 
 R-108 (answering the issues) belongs to every cycle and to the CTO: S26.
 
@@ -130,7 +131,7 @@ W2  #102 questionnaire-photos  ‖  #100 entry-content  ‖  #101 entry-photos  
 W3  #106 expert-draft  ‖  #104 entry-finish  ‖  #105 video-upload
 W4  #108 guide-draft  ‖  #107 contribution-retention
 W5  #109 acceptance
-W6  #110 bexio-invoicing   (added 2027-01-01, after the plan; alone)
+W6  #110 bexio-invoicing  ‖  #111 mitarbeiter-role   (added 2027-01-01, after the plan)
 ```
 
 A wave may hold more cycles than lanes. The CTO starts them in the order written and fills a lane as soon as it is free. A cycle may start as soon as every cycle in its "Depends on" column has landed, whatever its wave.
@@ -366,6 +367,18 @@ The owner wants everything about invoices to go through a port with an adapter t
 - **Not in #110:** a table or migration, a back-office screen, a mail, a webhook, automatic invoicing, online payment, bookkeeping (journal, accounts, VAT reports), a write to the CRM, a second real adapter. Calling Bexio is not "an API" in the sense of S31, which means offering one.
 - **S25 and this cycle.** The port, the Bexio adapter and the in-memory adapter are the requirement, so "no abstraction with one caller" does not count against them. It counts against the rest: no port method without a use case that research names, and no Bexio endpoint "for completeness".
 
+### S33. The role «Mitarbeiter» (owner, 2027-01-01)
+
+The owner's words: the role «Redaktion» is renamed to «Mitarbeiter». Mitarbeiter do sales: deals, Locations, venues, "all the sales stuff". They do not see how the business does in money, and nothing of Bexio, invoices or the financial dashboards that will come later. #111 builds it.
+
+- **Name.** Everywhere a person reads the role (back office, mails, documents, rule files) it is «Mitarbeiter». The stored value and the role constant stay as they are, unless the German word «Redaktion» itself is what is stored; then a migration renames it and keeps every user's role. No user loses or gains a role by the rename.
+- **«Einstellungen» is admin only:** «Benutzer», «Audit-Log», «E-Mail-Vorlagen» and whatever else stands in that group. A Mitarbeiter does not see the group and gets 403 on each of its addresses, by a rule on the server and not only by a hidden link.
+- **«Konten» is the exception** (the owner listed it under both; the more exact sentence wins, D-072): a Mitarbeiter manages the location managers' portal accounts under `/admin/konten` with every action an admin has there. The entry moves out of «Einstellungen» to where Mitarbeiter see it, next to the Locations of the CRM. The address stays.
+- **Deleting.** A Mitarbeiter may delete an unpublished venue, a CRM Location and a deal, which only an admin could. The other conditions of those deletes stay (unpublished stays unpublished-only; what blocks a delete today still blocks it).
+- **Money.** A Mitarbeiter sees and edits a single deal with its amount, and the prices of packages. A Mitarbeiter sees no figure that adds money up over several deals or customers: sums of a pipeline or a list, turnover, totals per month, and the like. Research lists every such place in the back office; each is hidden for the role and, where it has an address of its own, refused with 403. Counts (number of deals, page views, inquiries) are not money and stay.
+- **Billing and finance later.** Every back-office screen of `Billing`, of invoices or of financial figures is admin only. #111 writes that rule into `.claude/rules/module-admin.md`, so that the cycles that build those screens find it.
+- Everything else a Mitarbeiter could do as «Redaktion» stays. An admin loses nothing.
+
 ## Requirements
 
 IDs point into `docs/scope.md`, which holds the wording.
@@ -429,6 +442,7 @@ IDs point into `docs/scope.md`, which holds the wording.
 | R-107 | Topic list and questionnaire for Hochzeitstipps (GH-45) | Hochzeitstipp as a draft | GH-45 | 108 |
 | R-108 | Answering the issues | A German comment per landed piece; close what is finished | all | every cycle (S26), CTO |
 | R-109 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S32 | Invoices through a port; Bexio adapter with the endpoints we need; built without a token | — | 110 |
+| R-110 | Not in `docs/scope.md`: the owner's request of 2027-01-01, worded in S33 | «Redaktion» becomes «Mitarbeiter»: no «Einstellungen», no money totals, nothing of billing; manages «Konten»; deletes unpublished venues, Locations and deals | — | 111 |
 
 ## Reference material
 
@@ -662,6 +676,16 @@ The gates (`make lint`, `make test`) and the CI workflow exist and have the shap
 - Bring `docs/release-report.md` up to date: one short section for #110 and R-109, and G22 under "For people".
 - No UI, so the checks of S11 do not apply. No issue belongs to this cycle, so S26 asks for no comment file.
 - **Done when:** every port method has a test through the Bexio adapter (request and mapped answer) and the error mapping of S32 has one per case; the same behaviour tests pass against the in-memory adapter where they make sense; the container starts in `prod` without a token (`make release-check` in CI); `app:billing:check` works in both states; `make phpstan` fails when a class outside `Billing\Adapter\Bexio` uses one inside it (probe); `make lint` is green; no request left the machine for `api.bexio.com`.
+
+### 111. `mitarbeiter-role`
+
+- The owner's request of 2027-01-01 (R-110). Read S12, S13, S16, S25, S31 and S33; S33 holds the rules of this cycle. It runs beside #110 and touches nothing of `Billing`.
+- **Research lists**, each with file and address: how the two roles are stored, named and checked today (security configuration, voters, attributes, the navigation extension point, templates); every entry of «Einstellungen»; every action that is admin only today; every place that shows money added up over several records (CRM lists, pipeline, dashboard, statistics, exports); and where «Redaktion» is written (catalogues, mails, documents, rule files, seeds, tests).
+- The rename, the admin-only group, «Konten» for Mitarbeiter and its new place in the navigation, the three deletes, and the hidden totals, as S33 says. One way of checking a right, the one the back office already has; no second mechanism beside it.
+- `.claude/rules/module-admin.md` (and the rule files of `Crm`, `Cms`, `Portal` where a line became false): who may do what, in place, short. `docs/operations.md` only if a migration renames a stored value.
+- Do not edit `docs/release-report.md` (the CTO adds the lines after both cycles of this wave have landed). The outcome file holds a table "what a Mitarbeiter may and may not do" and the list of hidden figures, written for the owner.
+- UI: the navigation and a few buttons change; compare the back office's shell as admin and as Mitarbeiter (`make validate-html … ADMIN=1` for a changed page; the seed needs a Mitarbeiter login for the second look, add one if there is none).
+- **Done when:** an application test logs in as Mitarbeiter and gets 403 on every address of «Einstellungen» and on every address of a money total, 200 on `/admin/konten` and its actions, and can delete an unpublished venue, a Location and a deal; the same tests as admin still pass; the navigation of a Mitarbeiter shows no «Einstellungen» and shows «Konten»; no page, mail or document says «Redaktion» for the role any more; a single deal shows its amount to a Mitarbeiter; `make lint` is green.
 
 ## Out of scope / proposals (not scheduled)
 

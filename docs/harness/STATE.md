@@ -36,6 +36,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #110 `bexio-invoicing` | plan (research done 01:39: port `Billing\Port\BillingSystem` with 8 methods, 3 exceptions, 7 account ids as env) | `c110-plan` (background session) | A | 2027-01-01 01:41 | owner's request of 2027-01-01 (S32, G22, D-070); reference copy of `bexio-cli` in the lane under `.rpi-tracking/bexio-cli/` |
+| #111 `mitarbeiter-role` | research | `c111-research` (background session) | B | 2027-01-01 01:50 | owner's second request of the night (S33, D-072); runs beside #110; the CTO adds both cycles to `docs/release-report.md` after they landed |
 
 ## Next actions
 
