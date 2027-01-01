@@ -29,9 +29,6 @@
 {% endblock %}
 
 {% block record_actions %}
-    {%- if package_offer -%}
-        <li><button class="dropdown__item" type="button" commandfor="deal-package" command="show-modal">{{ 'deal.package.action'|trans({}, 'crm') }}</button></li>
-    {%- endif -%}
     {%- if deal.renewable -%}
         <li><button class="dropdown__item" type="button" commandfor="deal-renew" command="show-modal">{{ 'deal.renew.action'|trans({}, 'crm') }}</button></li>
     {%- endif -%}
@@ -48,28 +45,6 @@
     {% endif %}
     {% if not (phases|filter(phase => phase.code == deal.stage)|first).isWon %}
         {{ include('admin/crm/deal/_win_dialog.html.twig', {form: win_form}, with_context = false) }}
-    {% endif %}
-    {% if package_offer %}
-        {% embed 'admin/components/_modal.html.twig' with {
-            id: 'deal-package',
-            title: 'deal.package.title'|trans({}, 'crm'),
-            close_label: 'deal.package.close'|trans({}, 'crm'),
-            deal: deal,
-            offer: package_offer,
-        } only %}
-            {% block body %}
-                <form id="deal-package-form" method="post" action="{{ path('admin_crm_deals_apply_package', {id: deal.id}) }}">
-                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
-                    <input type="hidden" name="expected" value="{{ offer.current.value }}">
-                    <input type="hidden" name="return_to" value="{{ path('admin_crm_deals_show', {id: deal.id}) }}">
-                    <p>{{ 'deal.package.text'|trans({venue: offer.venueName, current: offer.current|trans, offered: offer.offered|trans}, 'crm') }}</p>
-                </form>
-            {% endblock %}
-            {% block footer %}
-                <form method="dialog"><button class="btn">{{ 'deal.package.cancel'|trans({}, 'crm') }}</button></form>
-                {{ include('admin/components/_button.html.twig', {label: 'deal.package.confirm'|trans({}, 'crm'), variant: 'primary', type: 'submit', attributes: {form: 'deal-package-form'}}, with_context = false) }}
-            {% endblock %}
-        {% endembed %}
     {% endif %}
     {% if deal.renewable %}
         {% embed 'admin/components/_modal.html.twig' with {

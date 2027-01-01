@@ -1,0 +1,28 @@
+{#
+    The dialog «Paket aktivieren» (S39), on a deal's page and on the list of the deals that wait. Include with
+    `with_context = false`: deal (DealActivation that waits), form (`DealActivationForm::view()`), open (bool).
+    `js/admin/term-end.js` keeps the end in step with the two fields.
+#}
+{% form_theme form 'admin/form/theme.html.twig' %}
+{% embed 'admin/components/_modal.html.twig' with {
+    id: 'deal-activate',
+    title: 'deal.activation.activate.title'|trans({}, 'crm'),
+    close_label: 'deal.activation.activate.close'|trans({}, 'crm'),
+    open: open,
+    deal: deal,
+    activate_form: form,
+} only %}
+    {% block body %}
+        {{ form_start(activate_form, {attr: {id: 'deal-activate-form', class: 'form', novalidate: 'novalidate', 'data-term-form': ''}}) }}
+            {{ form_errors(activate_form) }}
+            <p>{{ 'deal.activation.activate.text'|trans({venue: deal.venueName, current: deal.current|trans, granted: deal.granted ? 'yes' : 'no', sold: deal.sold|trans}, 'crm') }}</p>
+            {{ form_row(activate_form.startOn) }}
+            {{ form_row(activate_form.months) }}
+            <p>{{ 'deal.activation.activate.end'|trans({}, 'crm') }} <output for="{{ activate_form.startOn.vars.id }} {{ activate_form.months.vars.id }}" data-term-end>{{ activate_form.vars.term_end ?? '–' }}</output></p>
+        {{ form_end(activate_form) }}
+    {% endblock %}
+    {% block footer %}
+        <form method="dialog"><button class="btn">{{ 'deal.activation.activate.cancel'|trans({}, 'crm') }}</button></form>
+        {{ include('admin/components/_button.html.twig', {label: 'deal.activation.activate.confirm'|trans({}, 'crm'), variant: 'primary', type: 'submit', attributes: {form: 'deal-activate-form'}}, with_context = false) }}
+    {% endblock %}
+{% endembed %}

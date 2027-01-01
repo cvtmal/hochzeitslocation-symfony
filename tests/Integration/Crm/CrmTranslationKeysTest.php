@@ -68,6 +68,8 @@ final class CrmTranslationKeysTest extends KernelTestCase
             // EmailTemplatesController: the flashes, and EmailTemplateNameTaken on the form.
             'email_template.flash.saved', 'email_template.flash.deleted', 'email_template.name_taken', 'nav.email_templates',
             // DealOfferController: what a refused or sent offer says.
+            'deal.activation.flash.activated', 'deal.activation.flash.stale', 'deal.activation.flash.gone', 'deal.activation.flash.term_saved', 'deal.activation.flash.term_stale',
+            'deal.activation.term.ends_before_start',
             'offer.flash.sent', 'offer.flash.stale', 'offer.flash.lost', 'offer.flash.incomplete', 'offer.flash.contact_gone',
             'offer.error.link_missing', 'offer.error.not_sent', 'offer.term',
             // ImportCustomerHandler: the logged mail's body and the note's heading.
