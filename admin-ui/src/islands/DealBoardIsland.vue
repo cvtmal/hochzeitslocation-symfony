@@ -13,7 +13,7 @@ import { formatChf, groupDigits } from '../crm/money.js';
 // the package: a native form that posts and comes back here (D20). Heads start from the server's totals, because a capped
 // column cannot be summed from its cards, and each move adds to them (N6). Props: `Crm\DealBoardProps`.
 const props = defineProps({
-    columns: { type: Array, required: true }, // [{code, label, isWon, isLost, count, sumRappen, moreHref, cards}]
+    columns: { type: Array, required: true }, // [{code, label, isWon, isLost, count, sumRappen, moreHref, cards}], sumRappen null for a Mitarbeiter (S33)
     lostReasons: { type: Array, required: true }, // [{value, label}]
     labels: { type: Object, required: true },
 });
@@ -72,8 +72,10 @@ function place(card, from, to, index) {
     to.cards.splice(index, 0, card);
     from.count -= 1;
     to.count += 1;
-    from.sumRappen -= card.amountRappen ?? 0;
-    to.sumRappen += card.amountRappen ?? 0;
+    if (from.sumRappen !== null) {
+        from.sumRappen -= card.amountRappen ?? 0;
+        to.sumRappen += card.amountRappen ?? 0;
+    }
 }
 
 // A keyed move takes the focused button out of the document.
