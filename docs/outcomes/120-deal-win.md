@@ -50,7 +50,7 @@
 - `make lint` and `make admin-test` (572): green, both after the last code change.
 - Green when they were last run, before the change to `dialog-open.js`: `WinDealTest` (12), `DealWinApiTest` (11), `DealRecordTest` (26, with the page's 8 statements), `CrmFormsCsrfTest`.
 - Left to the CI, changed here and not run locally: `DealBoardTest`, `DealStageApiTest`, `DealCommandsTest`, `CompanyStageSyncTest`, `CrmSchemaMigrationTest`, `CrmVocabularyChecksTest`, `CrmContactsSwitchMigrationTest`. Also `SchemaInSyncTest`, `ApplyDealPackageTest`, `DealStartTest`, `AdminAssetBudgetTest` (`dialog-open.js` grew) and the rest of the suite.
-- Board and deal page at 390, 1280 and 1440 px, as admin and as Mitarbeiter: the dialog opens prefilled, a refusal shows its messages at the fields, nothing scrolls sideways. A win was saved on both pages at 1280 and 390 px, in both roles over the two pages. Drop checked at 1280 and 1440 px.
+- The board at 390, 1280 and 1440 px as admin and as Mitarbeiter; the deal page at 390 px as both, at 1280 px as Mitarbeiter and at 1440 px as admin: the dialog opens prefilled, a refusal shows its messages at the fields, nothing scrolls sideways. A win was saved on both pages at 1280 and 390 px, in both roles over the two pages. Drop checked at 1280 and 1440 px.
 - On the deal page: won, reopened by a step and won again, one task. Six deals won gave six tasks in the admin's list. No sum on the Mitarbeiter's board.
 - Keyboard alone, both dialogs: open, Tab through fields and buttons, Enter saves, Esc closes with the focus back on the button.
 - A deal moved by someone else meanwhile: the board closes the dialog and offers the reload link, the deal page says so and shows the present phase.
