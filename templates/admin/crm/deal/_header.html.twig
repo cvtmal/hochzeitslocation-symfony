@@ -5,7 +5,8 @@
 <div class="page-header deal-header">
     <div class="deal-header__title">
         <h1>{{ 'list.deals.title'|trans({}, 'crm') }}{% if count is defined %} <span class="muted">{{ count|swiss_number }}</span>{% endif %}</h1>
-        {%- if figure is defined %}<span class="muted" data-deal-open>{{ figure }}</span>{% endif -%}
+        {%- if figure is defined %}<span class="muted" data-deal-open>{{ figure }}</span>{% endif %}
+        {{ include('admin/components/_button.html.twig', {label: 'guide.link'|trans({}, 'crm'), variant: 'ghost', size: 'sm', href: path('admin_crm_deals_guide')}, with_context = false) }}
     </div>
     <div class="page-header__actions deal-header__actions">
         {{ include('admin/components/_seg.html.twig', {

@@ -1,0 +1,23 @@
+// The guide for new sales people (/admin/crm/deals/anleitung): the kit has no running text, so only measure and rhythm.
+.deal-guide {
+    display: flex;
+    flex-direction: column;
+    gap: var(--a-space-5);
+    max-width: 48rem;
+
+    .card__body > * + *,
+    li + li,
+    li > ul {
+        margin-top: var(--a-space-3);
+    }
+
+    ol,
+    ul {
+        margin-bottom: 0;
+        padding-left: var(--a-space-5);
+    }
+
+    .card__body > :first-child {
+        margin-top: 0;
+    }
+}

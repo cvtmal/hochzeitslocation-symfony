@@ -1,0 +1,84 @@
+{#
+    The guide for new sales people. language (`de` or `hu`) is the language of the text alone; the shell stays German.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% set other = language == 'hu' ? {language: 'de', route: 'admin_crm_deals_guide'} : {language: 'hu', route: 'admin_crm_deals_guide_hu'} %}
+
+{% block title %}{{ 'guide.title'|trans({}, 'crm') }} – {{ 'shell.backoffice'|trans({}, 'admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumbs__item">{{ 'nav.section'|trans({}, 'crm') }}</li>
+    <li class="breadcrumbs__item"><a href="{{ path('admin_crm_deals') }}">{{ 'list.deals.title'|trans({}, 'crm') }}</a></li>
+    <li class="breadcrumbs__item" aria-current="page">{{ 'guide.link'|trans({}, 'crm') }}</li>
+{% endblock %}
+
+{% block page_header %}
+    <div class="page-header">
+        <div class="page-header__title">
+            <h1 lang="{{ language }}">{{ 'guide.title'|trans({}, 'crm', language) }}</h1>
+        </div>
+        <div class="page-header__actions">
+            {{ include('admin/components/_button.html.twig', {
+                label: 'guide.other_language'|trans({}, 'crm', language),
+                href: path(other.route),
+                attributes: {lang: other.language, hreflang: other.language},
+            }, with_context = false) }}
+        </div>
+    </div>
+{% endblock %}
+
+{% block main %}
+    <div class="deal-guide" lang="{{ language }}">
+        {% embed 'admin/components/_card.html.twig' with {language: language} only %}
+            {% block body %}
+                <p>{{ 'guide.intro.welcome'|trans({}, 'crm', language) }}</p>
+                <p><strong>{{ 'guide.intro.path_lead'|trans({}, 'crm', language) }}</strong> {{ 'guide.intro.path'|trans({}, 'crm', language) }}</p>
+            {% endblock %}
+        {% endembed %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'guide.part.title'|trans({}, 'crm', language), id: 'guide-part', language: language} only %}
+            {% block body %}
+                <ol>
+                    <li><strong>{{ 'guide.part.start_lead'|trans({}, 'crm', language) }}</strong> {{ 'guide.part.start'|trans({}, 'crm', language) }}</li>
+                    <li><strong>{{ 'guide.part.contact_lead'|trans({}, 'crm', language) }}</strong> {{ 'guide.part.contact'|trans({}, 'crm', language) }}</li>
+                    <li><strong>{{ 'guide.part.next_lead'|trans({}, 'crm', language) }}</strong> {{ 'guide.part.next'|trans({}, 'crm', language) }}</li>
+                    <li><strong>{{ 'guide.part.offer_lead'|trans({}, 'crm', language) }}</strong> {{ 'guide.part.offer'|trans({}, 'crm', language) }}</li>
+                    <li><strong>{{ 'guide.part.yes_lead'|trans({}, 'crm', language) }}</strong> {{ 'guide.part.yes'|trans({}, 'crm', language) }}
+                        <ul>
+                            <li><strong>{{ 'guide.part.yes_link_lead'|trans({}, 'crm', language) }}</strong> {{ 'guide.part.yes_link'|trans({}, 'crm', language) }}</li>
+                            <li><strong>{{ 'guide.part.yes_reply_lead'|trans({}, 'crm', language) }}</strong> {{ 'guide.part.yes_reply'|trans({}, 'crm', language) }}</li>
+                        </ul>
+                    </li>
+                    <li><strong>{{ 'guide.part.no_lead'|trans({}, 'crm', language) }}</strong> {{ 'guide.part.no'|trans({}, 'crm', language) }}</li>
+                </ol>
+            {% endblock %}
+        {% endembed %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'guide.after.title'|trans({}, 'crm', language), id: 'guide-after', language: language} only %}
+            {% block body %}
+                <ul>
+                    <li><strong>{{ 'guide.after.invoice_lead'|trans({}, 'crm', language) }}</strong> {{ 'guide.after.invoice'|trans({}, 'crm', language) }}</li>
+                    <li><strong>{{ 'guide.after.live_lead'|trans({}, 'crm', language) }}</strong> {{ 'guide.after.live'|trans({}, 'crm', language) }}</li>
+                </ul>
+            {% endblock %}
+        {% endembed %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'guide.renewal.title'|trans({}, 'crm', language), id: 'guide-renewal', language: language} only %}
+            {% block body %}
+                <ul>
+                    <li><strong>{{ 'guide.renewal.list_lead'|trans({}, 'crm', language) }}</strong> {{ 'guide.renewal.list'|trans({}, 'crm', language) }}</li>
+                    <li><strong>{{ 'guide.renewal.renew_lead'|trans({}, 'crm', language) }}</strong> {{ 'guide.renewal.renew'|trans({}, 'crm', language) }}</li>
+                    <li><strong>{{ 'guide.renewal.cancel_lead'|trans({}, 'crm', language) }}</strong> {{ 'guide.renewal.cancel'|trans({}, 'crm', language) }}</li>
+                </ul>
+            {% endblock %}
+        {% endembed %}
+        {% embed 'admin/components/_card.html.twig' with {title: 'guide.day.title'|trans({}, 'crm', language), id: 'guide-day', language: language} only %}
+            {% block body %}
+                <ol>
+                    <li>{{ 'guide.day.tasks'|trans({}, 'crm', language) }}</li>
+                    <li>{{ 'guide.day.board'|trans({}, 'crm', language) }}</li>
+                    <li>{{ 'guide.day.step'|trans({}, 'crm', language) }}</li>
+                </ol>
+                <p>{{ 'guide.day.undo'|trans({}, 'crm', language) }}</p>
+            {% endblock %}
+        {% endembed %}
+    </div>
+{% endblock %}
