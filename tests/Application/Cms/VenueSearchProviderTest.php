@@ -45,6 +45,8 @@ final class VenueSearchProviderTest extends WebTestCase
     public function test_a_town_and_a_number_find_it_too(): void
     {
         $this->logInAs(AdminRole::Editor);
+        // The search takes two characters or more, and a fresh database numbers its first venues from 1.
+        $this->connection->executeStatement("SELECT nextval(pg_get_serial_sequence('venues', 'number')) FROM generate_series(1, 10)");
         $venue = $this->venue('Schloss Seeblick', 'Meilen');
         $this->venue('Gartenhaus Aare', 'Bern');
 
