@@ -30,6 +30,11 @@ final class InMemoryBillingSystem implements BillingSystem
     /** @var array<array-key, string> */
     private array $referenceByOwnReference = [];
 
+    /** @var array<array-key, \DateTimeImmutable> the latest payment */
+    private array $paidOn = [];
+
+    private int $created = 0;
+
     public function check(): ConnectionCheck
     {
         return new ConnectionCheck('In memory', 'Test user', []);
@@ -76,15 +81,15 @@ final class InMemoryBillingSystem implements BillingSystem
         }
         $totalRappen = 5 * (int) round($netRappen * self::VAT_FACTOR / 5);
 
-        $count = \count($this->invoices) + 1;
-        $reference = (string) $count;
+        $reference = (string) ++$this->created;
         $this->referenceByOwnReference[$draft->ownReference] = $reference;
 
         return $this->invoices[$reference] = new Invoice(
             $reference,
-            \sprintf('RE-%05d', $count),
+            \sprintf('RE-%05d', $this->created),
             InvoiceState::Draft,
             $totalRappen,
+            0,
             $totalRappen,
             $draft->date,
             $draft->dueOn,
@@ -96,19 +101,14 @@ final class InMemoryBillingSystem implements BillingSystem
         return $this->invoices[$reference] ?? throw BillingRequestRefused::notFound();
     }
 
+    public function invoices(array $references): array
+    {
+        return array_values(array_intersect_key($this->invoices, array_flip($references)));
+    }
+
     public function issue(string $reference): Invoice
     {
-        $invoice = $this->invoice($reference);
-
-        return $this->invoices[$reference] = new Invoice(
-            $invoice->reference,
-            $invoice->number,
-            InvoiceState::Open,
-            $invoice->totalRappen,
-            $invoice->openRappen,
-            $invoice->date,
-            $invoice->dueOn,
-        );
+        return $this->put($this->invoice($reference), InvoiceState::Open, 0);
     }
 
     public function send(string $reference, InvoiceMail $mail): void
@@ -116,6 +116,64 @@ final class InMemoryBillingSystem implements BillingSystem
         if (InvoiceState::Draft === $this->invoice($reference)->state) {
             throw BillingRequestRefused::because('Issue the invoice before sending it.');
         }
+    }
+
+    public function cancel(string $reference): Invoice
+    {
+        $invoice = $this->invoice($reference);
+        if (InvoiceState::Draft === $invoice->state || $invoice->paidRappen > 0) {
+            throw BillingRequestRefused::because('Only an issued invoice without a payment can be cancelled.');
+        }
+
+        return $this->put($invoice, InvoiceState::Cancelled, 0);
+    }
+
+    public function deleteDraft(string $reference): void
+    {
+        if (InvoiceState::Draft !== $this->invoice($reference)->state) {
+            throw BillingRequestRefused::because('It is not a draft any more.');
+        }
+
+        unset($this->invoices[$reference]);
+        $this->referenceByOwnReference = array_filter($this->referenceByOwnReference, static fn (string $kept): bool => $kept !== $reference);
+    }
+
+    public function pdf(string $reference): string
+    {
+        return "%PDF-1.4\n".$this->invoice($reference)->number;
+    }
+
+    public function lastPaymentOn(string $reference): ?\DateTimeImmutable
+    {
+        $this->invoice($reference);
+
+        return $this->paidOn[$reference] ?? null;
+    }
+
+    /**
+     * Not part of the port: somebody books a payment over there.
+     */
+    public function recordPayment(string $reference, int $rappen, \DateTimeImmutable $on): void
+    {
+        $invoice = $this->invoice($reference);
+        $paid = $invoice->paidRappen + $rappen;
+
+        $this->put($invoice, $paid < $invoice->totalRappen ? InvoiceState::PartlyPaid : InvoiceState::Paid, $paid);
+        $this->paidOn[$reference] = max($on, $this->paidOn[$reference] ?? $on);
+    }
+
+    private function put(Invoice $invoice, InvoiceState $state, int $paidRappen): Invoice
+    {
+        return $this->invoices[$invoice->reference] = new Invoice(
+            $invoice->reference,
+            $invoice->number,
+            $state,
+            $invoice->totalRappen,
+            $paidRappen,
+            $invoice->totalRappen - $paidRappen,
+            $invoice->date,
+            $invoice->dueOn,
+        );
     }
 
     private function store(string $reference, CustomerDetails $details, ?string $email): Customer

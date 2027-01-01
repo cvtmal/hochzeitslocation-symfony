@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Crm\ValueObject;
 
 use App\Crm\Exception\InvalidPropertyValue;
+use App\Shared\ValueObject\Chf;
 use App\Venues\ValueObject\Package;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;

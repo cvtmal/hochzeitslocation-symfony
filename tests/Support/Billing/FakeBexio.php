@@ -41,6 +41,8 @@ final class FakeBexio
     /** @var array<int, array<string, mixed>> */
     private array $invoices = [];
 
+    private int $lastInvoiceId = 870;
+
     /**
      * @param array<string, ?int> $ids overrides of IDS
      */
@@ -84,14 +86,15 @@ final class FakeBexio
             return self::json($lookup);
         }
 
-        if (1 === preg_match('~^(GET|POST) /2\.0/(contact|kb_invoice)/(\d+)(/issue|/send)?$~', $request, $match)) {
+        if (1 === preg_match('~^(GET|POST|DELETE) /2\.0/(contact|kb_invoice)/(\d+)(/issue|/send|/cancel|/pdf|/payment)?$~', $request, $match)) {
             return $this->record($match[1], $match[2], (int) $match[3], $match[4] ?? '', $body);
         }
 
         return match ($request) {
             'POST /2.0/contact/search' => self::json(self::search($this->contacts, $body)),
             'POST /2.0/contact' => $this->storeContact(\count($this->contacts) + 1, $body, 201),
-            'POST /2.0/kb_invoice/search?order_by=id_asc' => self::json(self::search($this->invoices, $body)),
+            'POST /2.0/kb_invoice/search?order_by=id_asc',
+            'POST /2.0/kb_invoice/search?order_by=id_asc&limit=2000' => self::json(self::search($this->invoices, $body)),
             'POST /2.0/kb_invoice' => $this->createInvoice($body),
             default => throw new \LogicException('FakeBexio does not know '.$request),
         };
@@ -133,11 +136,26 @@ final class FakeBexio
         }
 
         if ('kb_invoice' === $kind && 'POST' === $method && '' !== $action) {
-            if ('/issue' === $action) {
-                $this->invoices[$id]['kb_item_status_id'] = 8;
+            $status = ['/issue' => 8, '/cancel' => 19][$action] ?? null;
+            if (null !== $status) {
+                $this->invoices[$id]['kb_item_status_id'] = $status;
             }
 
             return self::json(['success' => true]);
+        }
+
+        if ('kb_invoice' === $kind && 'DELETE' === $method && '' === $action) {
+            unset($this->invoices[$id]);
+
+            return self::json(['success' => true]);
+        }
+
+        if ('GET' === $method && '/pdf' === $action) {
+            return self::json(['name' => 'document.pdf', 'size' => 9, 'mime' => 'application/pdf', 'content' => base64_encode("%PDF-1.4\n")]);
+        }
+
+        if ('GET' === $method && '/payment' === $action) {
+            return self::json([]);
         }
 
         return 'GET' === $method && '' === $action ? self::json($record) : throw new \LogicException('FakeBexio does not know this request.');
@@ -153,7 +171,9 @@ final class FakeBexio
 
         return self::json($this->contacts[$id] = [
             'id' => $id,
+            'contact_type_id' => $body['contact_type_id'] ?? null,
             'name_1' => $body['name_1'] ?? null,
+            'name_2' => $body['name_2'] ?? null,
             'address' => $street,
             'street_name' => $street,
             'house_number' => null,
@@ -178,13 +198,14 @@ final class FakeBexio
             $net += (float) $position['amount'] * (float) $position['unit_price'];
         }
         $total = number_format(round($net * 1.081 * 20) / 20, 6, '.', '');
-        $id = \count($this->invoices) + 871;
+        $id = ++$this->lastInvoiceId;
 
         return self::json($this->invoices[$id] = [
             'id' => $id,
             'document_nr' => \sprintf('RE-%05d', $id),
             'total_gross' => number_format($net, 6, '.', ''),
             'total' => $total,
+            'total_received_payments' => '0.000000',
             'total_remaining_payments' => $total,
             'is_valid_from' => $body['is_valid_from'],
             'is_valid_to' => $body['is_valid_to'],
@@ -205,7 +226,12 @@ final class FakeBexio
             foreach ($conditions as $condition) {
                 $value = mb_strtolower((string) $record[$condition['field']]);
                 $term = mb_strtolower($condition['value']);
-                if (!('like' === $condition['criteria'] ? str_contains($value, $term) : $value === $term)) {
+                $matches = match ($condition['criteria']) {
+                    'like' => str_contains($value, $term),
+                    '>=' => (int) $value >= (int) $term,
+                    default => $value === $term,
+                };
+                if (!$matches) {
                     return false;
                 }
             }

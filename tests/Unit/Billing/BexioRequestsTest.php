@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Billing;
 
 use App\Billing\Adapter\Bexio\BexioBillingSystem;
+use App\Billing\Exception\BillingRequestRefused;
+use App\Billing\Exception\BillingUnavailable;
 use App\Billing\ValueObject\ConnectionCheck;
 use App\Billing\ValueObject\ConnectionSetting;
 use App\Billing\ValueObject\Customer;
@@ -31,9 +33,10 @@ final class BexioRequestsTest extends TestCase
         'city' => 'Spiez', 'mail' => 'info@landgasthof.test', 'remarks' => 'Zahlt per Post', 'language_id' => 1, 'user_id' => 3,
         'owner_id' => 3, 'is_lead' => false, 'profile_image' => null, 'updated_at' => '2027-01-04 09:12:00',
     ];
+    private const array PERSON = ['contact_type_id' => 2, 'name_1' => 'Beispiel', 'name_2' => 'Eva'] + self::CONTACT;
     private const array INVOICE = [
         'id' => 871, 'document_nr' => 'RE-00871', 'contact_id' => 212, 'total_gross' => '490.000000', 'total_net' => '490.000000',
-        'total' => '529.700000', 'total_remaining_payments' => '129.700000', 'is_valid_from' => '2027-01-04',
+        'total' => '529.700000', 'total_received_payments' => '400.000000', 'total_remaining_payments' => '129.700000', 'is_valid_from' => '2027-01-04',
         'is_valid_to' => '2027-02-03', 'kb_item_status_id' => 7, 'api_reference' => 'deal-1',
     ];
 
@@ -231,6 +234,125 @@ final class BexioRequestsTest extends TestCase
             JSON);
     }
 
+    public function test_a_private_person_is_shown_with_the_first_name(): void
+    {
+        $customers = $this->billing(self::json([self::PERSON, ['name_2' => 'Events'] + self::CONTACT]))->searchCustomers('Beispiel');
+
+        self::assertSame(['Eva Beispiel', 'Landgasthof Test AG'], array_column($customers, 'name'));
+    }
+
+    public function test_update_of_a_private_person_keeps_both_names(): void
+    {
+        $update = self::json(self::PERSON);
+
+        $this->billing(self::json(self::PERSON), $update)->updateCustomer('212', new CustomerDetails('E. Beispiel Hochzeiten', 'Bergweg 7', '3600', 'Thun', null));
+
+        $body = json_decode($update->getRequestOptions()['body'], true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($body);
+        self::assertSame(['Beispiel', 'Eva', 'Bergweg 7', '3600', 'Thun'], [$body['name_1'], $body['name_2'], $body['street_name'], $body['postcode'], $body['city']]);
+    }
+
+    public function test_read_several_invoices_ignores_the_others(): void
+    {
+        $search = self::json([self::INVOICE, ['id' => 872, 'kb_item_status_id' => 99] + self::INVOICE]);
+
+        $invoices = $this->billing($search)->invoices(['900', '871', 'demo-1']);
+
+        self::assertRequest($search, 'POST', '/2.0/kb_invoice/search?order_by=id_asc&limit=2000', '[{"field": "id", "value": "871", "criteria": ">="}]');
+        self::assertEquals([self::expectedInvoice(InvoiceState::Draft)], $invoices);
+    }
+
+    public function test_no_invoice_to_read_sends_no_request(): void
+    {
+        $http = new MockHttpClient([], FakeBexio::URL);
+
+        self::assertSame([], FakeBexio::adapter($http)->invoices(['demo-1']));
+        self::assertSame(0, $http->getRequestsCount());
+    }
+
+    public function test_cancel_reads_the_invoice_afterwards(): void
+    {
+        $cancel = self::json(['success' => true]);
+        $read = self::json(['kb_item_status_id' => 19] + self::INVOICE);
+
+        $invoice = $this->billing($cancel, $read)->cancel('871');
+
+        self::assertRequest($cancel, 'POST', '/2.0/kb_invoice/871/cancel');
+        self::assertRequest($read, 'GET', '/2.0/kb_invoice/871');
+        self::assertSame(InvoiceState::Cancelled, $invoice->state);
+    }
+
+    public function test_cancel_without_a_confirmation_is_refused(): void
+    {
+        $this->expectException(BillingRequestRefused::class);
+
+        $this->billing(self::json(['success' => false]))->cancel('871');
+    }
+
+    public function test_delete_draft(): void
+    {
+        $read = self::json(self::INVOICE);
+        $delete = self::json(['success' => true]);
+
+        $this->billing($read, $delete)->deleteDraft('871');
+
+        self::assertRequest($read, 'GET', '/2.0/kb_invoice/871');
+        self::assertRequest($delete, 'DELETE', '/2.0/kb_invoice/871');
+    }
+
+    public function test_delete_without_a_confirmation_is_refused(): void
+    {
+        $this->expectException(BillingRequestRefused::class);
+
+        $this->billing(self::json(self::INVOICE), self::json(['success' => false]))->deleteDraft('871');
+    }
+
+    public function test_an_issued_invoice_is_not_deleted(): void
+    {
+        $http = new MockHttpClient([self::json(['kb_item_status_id' => 8] + self::INVOICE)], FakeBexio::URL);
+
+        try {
+            FakeBexio::adapter($http)->deleteDraft('871');
+            self::fail('The invoice is issued.');
+        } catch (BillingRequestRefused) {
+            self::assertSame(1, $http->getRequestsCount());
+        }
+    }
+
+    public function test_pdf(): void
+    {
+        $pdf = self::json(['name' => 'document-00871.pdf', 'size' => 9, 'mime' => 'application/pdf', 'content' => 'JVBERi0xLjcK']);
+
+        self::assertSame("%PDF-1.7\n", $this->billing($pdf)->pdf('871'));
+        self::assertRequest($pdf, 'GET', '/2.0/kb_invoice/871/pdf');
+    }
+
+    #[DataProvider('brokenPdfs')]
+    public function test_a_broken_pdf_is_no_answer(string $content): void
+    {
+        $this->expectException(BillingUnavailable::class);
+
+        $this->billing(self::json(['content' => $content]))->pdf('871');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function brokenPdfs(): iterable
+    {
+        yield 'no base64' => ['%%%'];
+        yield 'another file' => [base64_encode('<html>')];
+    }
+
+    public function test_the_last_payment_is_the_latest_day(): void
+    {
+        $payments = self::json([['id' => 55, 'date' => '2027-01-20'], ['id' => 56, 'date' => '2027-02-02'], ['id' => 57, 'date' => '2027-01-31']]);
+
+        self::assertSame('2027-02-02', $this->billing($payments)->lastPaymentOn('871')?->format('Y-m-d'));
+        self::assertRequest($payments, 'GET', '/2.0/kb_invoice/871/payment');
+        self::assertNull($this->billing(self::json([]))->lastPaymentOn('871'));
+    }
+
     private function billing(MockResponse ...$responses): BexioBillingSystem
     {
         return FakeBexio::adapter(new MockHttpClient($responses, FakeBexio::URL));
@@ -280,6 +402,6 @@ final class BexioRequestsTest extends TestCase
 
     private static function expectedInvoice(InvoiceState $state): Invoice
     {
-        return new Invoice('871', 'RE-00871', $state, 52970, 12970, new \DateTimeImmutable('2027-01-04'), new \DateTimeImmutable('2027-02-03'));
+        return new Invoice('871', 'RE-00871', $state, 52970, 40000, 12970, new \DateTimeImmutable('2027-01-04'), new \DateTimeImmutable('2027-02-03'));
     }
 }

@@ -11,6 +11,7 @@ final readonly class Invoice
 {
     /**
      * @param int $totalRappen with VAT
+     * @param int $paidRappen  what was paid so far
      * @param int $openRappen  with VAT
      */
     public function __construct(
@@ -18,6 +19,7 @@ final readonly class Invoice
         public string $number,
         public InvoiceState $state,
         public int $totalRappen,
+        public int $paidRappen,
         public int $openRappen,
         public \DateTimeImmutable $date,
         public \DateTimeImmutable $dueOn,

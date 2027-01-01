@@ -30,3 +30,11 @@ settings:
         refused: Bexio hat die Anfrage abgelehnt. Das ist ein Fehler der Website.
     flash:
         saved: Die Einstellungen sind gespeichert.
+invoice:
+    status:
+        draft: Entwurf
+        transferring: Übertragung offen
+        open: Offen
+        partly_paid: Teilweise bezahlt
+        paid: Bezahlt
+        cancelled: Storniert
