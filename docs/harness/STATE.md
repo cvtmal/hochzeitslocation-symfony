@@ -4,9 +4,12 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 21
-- **Phase of the project:** finished 2027-01-01 04:10: #110 to #114 (R-109 to R-113, asked by the owner in the night of 2027-01-01) are on `main` and live since 04:18. Before them: third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) in progress since 2026-12-31 13:03. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
-- **Wave in progress:** W0 of the third plan, since 2026-12-31 13:03, and the first cycle of W1. Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). #88 (`ea7f441b`, pull request #68; GH-20 and GH-22 closed). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64), #101 (`3855d950`, pull request #66), #102 (`4662913a`, pull request #67). Of W1: #96 (`c99d37f7`, pull request #63; its red `main` run repaired by `fix-venue-edit-args`, `414e72b3`, pull request #65, green; GH-43 closed), #99 (`8f328a5a`, pull request #69). Of W3: #104 (`0cf900d3`, pull request #70; GH-49 closed), #106 (`306d4332`, pull request #71). #105 (`9e46fc31`, pull request #73). Of W2: #103 (`9ac0b47c`, pull request #72). Of W4: #107 (`dfc8db4b`, pull request #75; GH-38 closed), #108 (`0ccfd64e`, pull request #76; GH-45 closed). Of W5: #109 (`b3fbcad7`, pull request #77), and the fix lane `fix-guide-topics` (`261a8623`, pull request #78; GH-45 closed). All 22 cycles landed; nothing in flight. Of W0: #92 (`212915e8`, pull request #74; GH-24 closed). `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
+- **CTO generation:** 22
+- **Phase of the project:** fourth plan, the sales and invoicing flow: #115 to #130, R-114 to R-138, plan `docs/rpi-cycles.md`, scope `docs/scope-sales-flow.md`, on `main` as `b312ed19`, started 2027-01-01 12:35.
+- **Wave in progress:** W0 (#115, #116, #117, #118). Landed: none.
+- **Smallest version** (the nine V cycles of the overview): not yet complete.
+- **Before this plan (history):** finished 2027-01-01 04:10: #110 to #114 (R-109 to R-113, asked by the owner in the night of 2027-01-01) are on `main` and live since 04:18. Before them: third plan (#88–#109, R-53 to R-108, scope `docs/scope.md` of 2026-12-31) in progress since 2026-12-31 13:03. Before it: v2 plan (#58–#87) finished 2026-12-14 02:55, archived as `docs/rpi-cycles-v2.md`, release report `docs/harness/RELEASE.md`.
+- **Third plan (history, finished 2027-01-01 00:17).** Landed: #93 (`b128e66`), #90 (`00390b62`), #89 (`a5cca990`), #95 (`93c96f03`), #94 (`c02ec0a0`), #91 (`d3e6bd8b`, pull request #59). #88 (`ea7f441b`, pull request #68; GH-20 and GH-22 closed). Of W1: #97 (`5219cf7f`, pull request #60), #98 (`a04873e3`, pull request #61). Fix lane landed: `fix-parallel-tests` (`1c27b856`). Of W2: #100 (`3a42e7ae`, pull request #64), #101 (`3855d950`, pull request #66), #102 (`4662913a`, pull request #67). Of W1: #96 (`c99d37f7`, pull request #63; its red `main` run repaired by `fix-venue-edit-args`, `414e72b3`, pull request #65, green; GH-43 closed), #99 (`8f328a5a`, pull request #69). Of W3: #104 (`0cf900d3`, pull request #70; GH-49 closed), #106 (`306d4332`, pull request #71). #105 (`9e46fc31`, pull request #73). Of W2: #103 (`9ac0b47c`, pull request #72). Of W4: #107 (`dfc8db4b`, pull request #75; GH-38 closed), #108 (`0ccfd64e`, pull request #76; GH-45 closed). Of W5: #109 (`b3fbcad7`, pull request #77), and the fix lane `fix-guide-topics` (`261a8623`, pull request #78; GH-45 closed). All 22 cycles landed; nothing in flight. Of W0: #92 (`212915e8`, pull request #74; GH-24 closed). `fix-backup-restore` cancelled by the owner (D-049); the backup system was removed by #56 (`032c9561`).
 
 ## Mechanics
 
@@ -35,8 +38,26 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
+| #115 `deal-phases` | research | `c115-research` | A | 2027-01-01 12:38 | critical path |
+| #116 `deal-page-phases` | research | `c116-research` | B | 2027-01-01 12:40 | |
+| #117 `deal-start` | research | `c117-research` | C | 2027-01-01 12:40 | |
+| #118 `admin-notifications` | research | `c118-research` | D | 2027-01-01 12:40 | |
 
 ## Next actions
+
+Fourth plan, CTO-22. Every phase is a background session; the helpers are in the main checkout under `.rpi-tracking/cto/` (git-ignored, each explains itself in its first lines). An interactive CTO edits harness files in the main checkout and pushes with `git push origin HEAD:main`.
+
+1. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 195` in the background for each session on the board; a report that exists is printed at once. After "OVER LIMIT": `hard.sh <slug> <name>`.
+2. A new lane: `harness lane open <slug> --no-install`, then `initlane.sh <slug>` in the background.
+3. Each phase: `spawn.sh <nn> <slug> <phase> <name> ["extra lines"]`, `watch.sh`, read the report, `stop.sh <name>`, next phase. The plan session of an L cycle (#119, #124, #125, #129) gets the line "Mark a handoff point in the plan: the step after which a fresh implement session takes over."
+4. After an implement session's DONE: `review.sh <nn> <slug> "<slug>: <subject>"`. After Complete: `stop.sh`, then `landafter.sh <slug> <pr> "<slug>: <subject>"`, one landing after the other. Then the overview row to `✅ Done`, close the lane, and stop the lane's own Compose stack: a closed lane's stack keeps running and blocks the next lane's ports.
+5. Order: #119 starts when #115 has landed, #120 when #116 has landed too; an open V cycle gets a free lane first. Then #121, #122, #123 in freed lanes; W2 to W4 as in `docs/rpi-cycles.md` § Waves at a glance.
+6. Deploy after a landing (L-13): first read its new migrations and their section in `docs/operations.md`. For #115 the counts the migration prints go into this file (G30).
+7. At the end: playbook §11, a part for #115 to #130 in `docs/release-report.md`, one push notification.
+
+### History: #110 to #114 and the third plan, all finished
+
+Nothing below this line is open.
 
 **Finished, CTO-21, 2027-01-01 04:10: #110 to #114 are all on `main`, nothing is in flight, no lane is open, no watchdog runs.** #111 (`1ec727e0`, pull request #82), #112 (`73758d2f`, #83), #113 (`7cbb5cf2`, #84), #114 (`a229f48a`, #85); every `main` run green. `docs/release-report.md` part 9 and part 6 (G22 / O-19) are written. **Live since 2027-01-01 04:18:** deploy run 53080520940 put `0f941878` live (all of #110 to #114, two additive migrations), green; `/health` answers ok and `/admin/bexio`, `/admin/rechnungen`, `/admin/finanzen` answer with the login. The first try at 02:27 had been refused by auto mode (O-20, done; D-076). Nobody has looked at the three screens logged in on the live site, and nothing was tried against the real Bexio: both are the owner's. A next CTO has nothing to continue: it waits for the owner's next request. Everything below this paragraph is history.
 
@@ -198,3 +219,4 @@ CTO-18 active since 2026-12-31 22:28 · model Opus 5.6 (checked) · finished the
 CTO-19 active since 2027-01-01 00:33 · model Opus 5.6 (checked) · adopted `fix-video-cleanup-impl` and `fix-tile-pictures-impl` (background sessions) · landed `fix-video-cleanup` (`026d8e2d`) and `region-tiles` (`f284e226`), closed `tile-pictures` without a change; both deployed; nothing in flight at 2027-01-01 01:12
 CTO-20 active since 2027-01-01 01:28 · model Fable 5.2 (set by the owner with /model in this session, after a /clear of CTO-19's session, whose row name `CTO-19` it keeps; teammates stay on Opus 5.6 by L-6) · added #110 `bexio-invoicing` on the owner's word · handed over 02:22 at 222k · landed #110 `bexio-invoicing` (`3b650948`); #111 merged (`1ec727e0`, `main` run pending) (in flight, as background sessions: #112 implement, #114 plan; #113 planned)
 CTO-21 active since 2027-01-01 02:20 · model Fable 5.2 (checked; D-075) · adopted `c112-impl` and `c114-plan` (background sessions) · finished #110 to #114 at 04:10 at 168.5k · landed #112 `bexio-settings` (`73758d2f`), #113 `invoices` (`7cbb5cf2`), #114 `finance-overview` (`a229f48a`), closed #111; deployed all of #110 to #114 at 04:18 (run 53080520940)
+CTO-22 active since 2027-01-01 12:35 · model Opus 5.6 (checked) · fourth plan, #115 to #130
