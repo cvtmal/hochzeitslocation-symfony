@@ -39,7 +39,7 @@ final class BillingWiringTest extends KernelTestCase
     public function test_bexio_reads_an_invoice_through_its_client(): void
     {
         $this->store(new AccountIds());
-        $response = new MockResponse('{"id": 871, "document_nr": "RE-00871", "total": "529.70", "total_remaining_payments": "529.70", "is_valid_from": "2027-01-04", "is_valid_to": "2027-02-03", "kb_item_status_id": 8}');
+        $response = new MockResponse('{"id": 871, "document_nr": "RE-00871", "total": "529.70", "total_received_payments": "0.00", "total_remaining_payments": "529.70", "is_valid_from": "2027-01-04", "is_valid_to": "2027-02-03", "kb_item_status_id": 8}');
         self::service(WixImageResponses::class)->url('https://api.bexio.com/2.0/kb_invoice/871', $response);
 
         $invoice = self::service(BexioBillingSystem::class)->invoice('871');
