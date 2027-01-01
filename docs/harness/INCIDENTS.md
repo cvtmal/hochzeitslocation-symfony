@@ -131,3 +131,9 @@ What went wrong with the harness itself (not with the application) in this proje
 **Why.** `prland.sh` read `gh pr checks` right after the push, when the pull request still listed the eleven green checks of the commit before. The case arose because the pull request had been opened early, as a draft, so that the CI ran beside the review.
 **What changed.** `prland.sh` counts the check runs of the pushed commit only and compares the pull request's head before it merges.
 **Sign for next time.** "GREEN after ~0 min" in the output of `prland.sh`.
+
+### P-3 · Docker Desktop restarted under four running lanes
+**What happened.** On 2027-01-01 at 13:34:55 every running container stopped at once (exit 0); Docker Desktop was back at 13:34:58. The setup of lane C died in the middle of `composer install` (error 255).
+**Why.** Docker Desktop itself restarted; no harness session had stopped anything. The cause is not known.
+**What changed.** Nothing in the rules. The CTO started the existing containers with `docker start <slug>-database-1 <slug>-mailpit-1 <slug>-php-1 <slug>-nginx-1` (no compose call, so no wrong port, L-7) and ran `initlane.sh` again for the half-built lane.
+**Sign for next time.** `docker ps` is empty, or a make target in a lane ends with error 255 or 137: look at the start time of `com.docker.backend` before looking for a fault in the lane.

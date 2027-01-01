@@ -62,7 +62,7 @@ Artifacts land in `.rpi-tracking/{research,plans,changes,reviews}/<date>/<slug>-
    | File | Owner | Others may |
    |---|---|---|
    | `crm_deal_stages`, `crm_deals` (schema), `Crm\Entity\{Deal,DealStage}`, `MoveDealStage` and its handler | #115; #120 adds the refusal of `won` to `MoveDealStage` | write rows through the handlers; add a method to `Deal` only for a command of their own; #116 removes `changeLostReason` with its command |
-   | The deal page: `templates/admin/crm/deal/show.html.twig`, `templates/admin/crm/_record_layout.html.twig`, `DealRecordController`, `DealRecordQuery`, `DealStageFormController` | #116 | add a panel of their own through `Admin\Extension\RecordPanel` (class in `Crm\Extension`, its own template, dialog, controller and read model): «Angebot» #119 then #124, «Aktivierung» #125. #120 changes the «Gewonnen» button in `deal/_phase_bar.html.twig` and adds its dialog partial. #125 deletes «Paket anwenden» with its dialog and the two contract rows; #129 deletes «Verlängern» with its dialog. Nobody else edits these files |
+   | The deal page: `templates/admin/crm/deal/show.html.twig`, `templates/admin/crm/_record_layout.html.twig`, `DealRecordController`, `DealRecordQuery`, `DealStageFormController` | #116 | add a panel of their own through `Admin\Extension\RecordPanel` (class in `Crm\Extension`, its own template, dialog, controller and read model): «Angebot» #119 then #124, «Aktivierung» #125. #120 changes the «Gewonnen» button in `deal/_phase_bar.html.twig`, adds its dialog partial with one include in `deal/show.html.twig`, and lets `DealRecordController::show()` take the dialog's POST. #125 deletes «Paket anwenden» with its dialog and the two contract rows; #129 deletes «Verlängern» with its dialog. Nobody else edits these files |
    | The board: `admin-ui/src/islands/DealBoardIsland.vue`, `admin-ui/src/crm/Deal{Card,Column}.vue`, `Crm\DealBoardProps`, `DealBoardQuery`, `templates/admin/crm/deal/board.html.twig`, `assets/styles/crm/_deals.scss`, `assets/styles/admin/_kanban.scss`, `UiKanban*.vue` | W1 #120 · W2 #128 | #115 changes only what the new set of phases breaks |
    | `templates/admin/crm/deal/_header.html.twig`, `DealCreateController`, `CreateDeal` and its handler, `Crm\Form\DealData` | #117 | #125 and #127 add one link each to the header (their list) |
    | The timeline: `admin-ui/src/islands/TimelineIsland.vue`, `admin-ui/src/crm/Timeline*.vue`, `admin-ui/src/timeline/*`, `templates/admin/crm/_timeline.html.twig`, `_quick_actions.html.twig`, `Crm\TimelineProps` | #122 | #115 makes one change before it (the page shows the new phase after a logged contact, and `TimelineProps` loses `negotiation`); #124 adds one line to `types.js` for its entry type |
@@ -94,10 +94,10 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 
 | # | Slug | Wave | Requirements | Depends on | Schema | Gate | Start at | Size | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| 115 | `deal-phases` **V** | W0 | R-114, R-115, R-116 | — | `crm_deal_stages` (rows), `crm_deals` (`stage_entered_at`, phase of existing rows) | G25, G27, G30 | Research | M | Open |
+| 115 | `deal-phases` **V** | W0 | R-114, R-115, R-116 | — | `crm_deal_stages` (rows), `crm_deals` (`stage_entered_at`, phase of existing rows) | G25, G27, G30 | Research | M | ✅ Done |
 | 116 | `deal-page-phases` **V** | W0 | R-115, R-133, R-134 | — | — | — | Research | M | ✅ Done |
-| 117 | `deal-start` **V** | W0 | R-117, R-118 | — | — | G24 | Research | M | Open |
-| 118 | `admin-notifications` **V** | W0 | R-121 | — | creates `admin_notifications` | — | Research | M | Open |
+| 117 | `deal-start` **V** | W0 | R-117, R-118 | — | — | G24 | Research | M | ✅ Done |
+| 118 | `admin-notifications` **V** | W0 | R-121 | — | creates `admin_notifications` | — | Research | M | ✅ Done |
 | 119 | `offer-email` **V** | W1 | R-119, R-120 | 115 | creates `crm_deal_offers`; `crm_email_templates` (`code`, one row) | G23, G29 | Research | L | Open |
 | 120 | `deal-win` **V** | W1 | R-115, R-122, R-123 | 115, 116 | `crm_tasks` (`kind`) | — | Research | M | Open |
 | 121 | `sales-dashboard` | W1 | R-123, R-136 | 115 | — | — | Research | M | Open |
@@ -268,7 +268,7 @@ Unchanged, and no cycle of this plan works inside them. Read the full text only 
 - **Money on screens.** S33. A test logs in as Mitarbeiter on every screen a cycle adds or changes and finds no sum.
 - **People.** A deal's sales person is its «Zuständig» (`owner_id`); where a deal has none, `Crm\TaskAssignee::among()` decides as it does today. "An admin" for a task is the oldest active admin, through `TaskAssignee`.
 - **Where things plug in.** Panels on the deal page, widgets on the dashboard and entries of the timeline come through the extension points (S12). The hotspot table says who may edit the deal page, the board, the timeline and the shell.
-- **Screens.** A dialog is the kit's `_modal` with a server form. A dialog with fields to fill in reopens with its errors: the POST answers 422 with the page and the dialog open, through the `open` option of `_modal.html.twig` and a script that only the back office loads (never `assets/js/dialog.js`: the public venue page loads it and has no byte left in its budget), which #117 builds and #119, #120, #125 and #127 reuse (the contact dialogs do not do this today: they flash and redirect, and stay so; #116's dialog «Verloren» does the same). An island only on the board and in the timeline, which are islands already.
+- **Screens.** A dialog is the kit's `_modal` with a server form. A dialog with fields to fill in reopens with its errors: the POST answers 422 with the page and the dialog open, through the `open` option of `_modal.html.twig` and `assets/js/admin/dialog-open.js`, which only the back office loads (never `assets/js/dialog.js`: the public venue page loads it and has no byte left in its budget), which #117 builds and #119, #120, #125 and #127 reuse (the contact dialogs do not do this today: they flash and redirect, and stay so; #116's dialog «Verloren» does the same). An island only on the board and in the timeline, which are islands already.
 
 ### S37. Phases and moves (R-114 to R-118)
 
