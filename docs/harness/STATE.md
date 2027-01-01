@@ -35,10 +35,11 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
-| #110 `bexio-invoicing` | implement, segment A of 2 (plan done 01:44; research 01:39: port `Billing\Port\BillingSystem` with 8 methods, 3 exceptions, 7 account ids as env) | `c110-impl` (background session; `c110-impl-2` takes over at step 3.1) | A | 2027-01-01 01:46 | owner's request of 2027-01-01 (S32, G22, D-070); reference copy of `bexio-cli` in the lane under `.rpi-tracking/bexio-cli/` |
-| #111 `mitarbeiter-role` | research | `c111-research` (background session) | B | 2027-01-01 01:50 | owner's second request of the night (S33, D-072); runs beside #110; the CTO adds both cycles to `docs/release-report.md` after they landed |
+| #110 `bexio-invoicing` | implement, segment B (segment A committed `1894db71`, `f33a8e9a`: port `Billing\Port\BillingSystem` with 8 methods, in-memory adapter, phpat rules) | `c110-impl-2` (background session) | A | 2027-01-01 01:50 | then `review.sh 110 bexio-invoicing "bexio-invoicing: a billing port with a Bexio adapter"` |
+| #111 `mitarbeiter-role` | implement (research 01:51, plan 01:54: no migration, one implement session, handoff after Phase 4) | `c111-impl` (background session) | B | 2027-01-01 01:56 | then `review.sh 111 mitarbeiter-role "mitarbeiter-role: «Redaktion» becomes «Mitarbeiter», with Konten and deletes, without money totals"`; for the owner's report: the Flipnote sales board shows turnover to anyone with its link |
 | #112 `bexio-settings` | not started | — | — | — | owner's third request (S34, D-073): waits for #110 and #111; open its lane and start research (`git show <branch>:<path>`) once `c110-impl-2` has committed the Bexio adapter and #111 has a plan; implement only after both landed and `harness lane sync` |
-| #113 `invoices`, #114 `finance-overview` | not started | — | — | — | owner's fourth request (S35, D-074): #113 after #110, #111, #112 (research and plan earlier, on the branches; copy the `bexio-cli` reference into its lane as for #110); #114 after #113 |
+| #113 `invoices` | research (early, on the branch of #110; artifacts of #110 copied to `.rpi-tracking/from-110/`) | `c113-research` (background session) | C | 2027-01-01 01:58 | plan may follow at once; implement only after #110, #111 and #112 landed and `harness lane sync invoices` |
+| #114 `finance-overview` | not started | — | — | — | after #113 (S35) |
 
 ## Next actions
 
