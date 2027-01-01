@@ -40,9 +40,9 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | #115 to #118 (W0) | deploy waits | – | – | 2027-01-01 13:36 | `7df1e6b9` green; auto mode refused the deploy (O-22); counts of #115 (G30) |
 | – | free | – | A | 2027-01-01 14:38 | #120 landed (`25548093`, pull request #95), lane closed; when its `main` run is green: research of #124 (V) |
-| #123 `admin-drawer` | implement | `c123-impl` | D | 2027-01-01 14:27 | one session; then `review.sh 123 admin-drawer "admin-drawer: the menu as a drawer on the phone"`; D-082 |
-| #125 `deal-activation` | research | `c125-research` | C | 2027-01-01 14:21 | reads #120 on branch `deal-win`; implements only after #120 has landed and the lane is synced. #122 landed (`bde48c5a`, #94, `main` green) |
-| #119 `offer-email` | landing | – | B | 2027-01-01 14:38 | pull request #96, `main` with #120 merged in, lander in the background; its review's one major (three test cases) fixed, no second review (D-062); before its deploy the runbook query § Offers (#119); D-078 |
+| #123 `admin-drawer` | review | `c123-review` | D | 2027-01-01 14:40 | draft pull request by `review.sh`; no migration; then land; D-082 |
+| #125 `deal-activation` | plan | `c125-plan` | C | 2027-01-01 14:46 | research done; lane synced with #120; implements when the plan is accepted; D-083 |
+| #119 `offer-email` | fix before landing | `c119-impl-5` | B | 2027-01-01 14:44 | pull request #96 at `223c1d7b` (with #120): a refused «Angebot senden» lands in #120's win form; fix, push, CI, land (`prland.sh offer-email "offer-email: send an offer with a link from the deal page"`); before its deploy the runbook query § Offers (#119); D-078 |
 
 ## Next actions
 
