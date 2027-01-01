@@ -36,19 +36,18 @@ final class DealStageApiTest extends WebTestCase
         self::assertSame(1, $this->auditRows($deal->id()));
     }
 
-    public function test_a_won_move_answers_its_day(): void
+    /** Winning asks for package and price: its own address. */
+    public function test_a_move_to_won_is_a_422_on_stage(): void
     {
         $this->logInAs(AdminRole::Editor);
         $deal = DealFactory::new()->inStage('offer')->create();
 
         $this->move($deal->id(), ['stage' => 'won', 'expected' => 'offer']);
 
-        self::assertResponseIsSuccessful();
-        $answer = $this->answer();
-        self::assertSame('won', $answer['stage']);
-        self::assertIsString($answer['closedOn']);
-        self::assertMatchesRegularExpression('/\A\d{4}-\d{2}-\d{2}\z/', $answer['closedOn']);
-        self::assertNull($answer['packageOffer']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['stage'], array_keys($this->errors()));
+        self::assertSame('offer', $this->connection->fetchOne('SELECT stage_code FROM crm_deals WHERE id = ?', [$deal->id()]));
+        self::assertSame(0, $this->auditRows($deal->id()));
     }
 
     public function test_a_won_move_answers_the_package_offer_with_its_form(): void

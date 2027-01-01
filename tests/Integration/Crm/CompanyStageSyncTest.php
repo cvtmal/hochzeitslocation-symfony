@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Crm;
 
+use App\Admin\ValueObject\AdminRole;
 use App\Crm\Command\ChangeDealProperty;
 use App\Crm\Command\DeleteDeal;
 use App\Crm\Command\MoveDealStage;
+use App\Crm\Command\WinDeal;
 use App\Crm\CompanyStageSync;
 use App\Crm\Entity\Company;
 use App\Crm\ValueObject\CompanyStage;
@@ -16,6 +18,7 @@ use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
 use App\Tests\Support\Admin\RollsBackDatabase;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -129,9 +132,9 @@ final class CompanyStageSyncTest extends KernelTestCase
     {
         $company = CompanyFactory::new()->inStage(CompanyStage::Prospect)->create();
         $deal = DealFactory::createOne(['company' => $company]);
-        $actor = AdminUserFactory::createOne()->id();
+        $actor = AdminUserFactory::createOne(['role' => AdminRole::Admin])->id();
 
-        $this->dispatch(new MoveDealStage($deal->id(), 'won', 'new', $actor));
+        $this->dispatch(new WinDeal($deal->id(), Package::Premium, 120000, 'new', $actor));
         self::assertSame('customer', $this->stage($company));
 
         $this->dispatch(new MoveDealStage($deal->id(), 'lost', 'won', $actor, LostReason::Budget));

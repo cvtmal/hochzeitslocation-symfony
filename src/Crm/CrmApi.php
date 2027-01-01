@@ -13,6 +13,7 @@ use App\Crm\Exception\CompanyStageDerived;
 use App\Crm\Exception\ContactNotFound;
 use App\Crm\Exception\ContactOfAnotherCompany;
 use App\Crm\Exception\ContractEndsBeforeStart;
+use App\Crm\Exception\DealNeedsWinning;
 use App\Crm\Exception\DealNotFound;
 use App\Crm\Exception\InvalidPropertyValue;
 use App\Crm\Exception\LostReasonRequired;
@@ -291,7 +292,7 @@ final class CrmApi
                 $exception instanceof ContractEndsBeforeStart => $this->error('value', 'api.contract_ends_before_start', Response::HTTP_UNPROCESSABLE_ENTITY),
                 $exception instanceof VenueNotLinked => $this->error('value', 'api.venue_not_linked', Response::HTTP_UNPROCESSABLE_ENTITY),
                 $exception instanceof ContactOfAnotherCompany => $this->error('value', 'api.contact_of_another_company', Response::HTTP_UNPROCESSABLE_ENTITY),
-                $exception instanceof UnknownDealStage => $this->error('stage', 'api.unknown_choice', Response::HTTP_UNPROCESSABLE_ENTITY),
+                $exception instanceof UnknownDealStage, $exception instanceof DealNeedsWinning => $this->error('stage', 'api.unknown_choice', Response::HTTP_UNPROCESSABLE_ENTITY),
                 $exception instanceof LostReasonRequired => $this->error('lostReason', 'api.lost_reason_required', Response::HTTP_UNPROCESSABLE_ENTITY),
                 $exception instanceof NoEmailAddress => $this->error('contactId', 'api.no_email_address', Response::HTTP_UNPROCESSABLE_ENTITY),
                 $exception instanceof ActivityNotYours => $this->error('', 'api.not_yours', Response::HTTP_FORBIDDEN),

@@ -7,6 +7,7 @@ namespace App\Crm\CommandHandler;
 use App\Crm\Command\MoveDealStage;
 use App\Crm\CompanyStageSync;
 use App\Crm\DealStageMove;
+use App\Crm\Exception\DealNeedsWinning;
 use App\Crm\Exception\LostReasonRequired;
 use App\Crm\Exception\StaleProperty;
 use App\Crm\Repository\CompanyRepository;
@@ -19,7 +20,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Under the locks, company then deal (D11): the same target is a no-op, another stage than the expected one is stale
- * (D17-b), lost needs a reason (N9); from any phase to any other (S37). Going back from won or lost clears `closedAt`
+ * (D17-b), lost needs a reason (N9); from any phase to any other (S37) but won, which only `WinDeal` reaches (S39). Going back from won or lost clears `closedAt`
  * and the reason. `DealStageMove` writes the move and its timeline entry. A deal that leaves won has no contract to
  * renew, so its open renewal task is done with it.
  */
@@ -51,6 +52,9 @@ final class MoveDealStageHandler implements CommandHandlerInterface
             throw StaleProperty::forField('stage');
         }
         $target = $this->stages->get($command->stage);
+        if ($target->isWon()) {
+            throw DealNeedsWinning::forDeal($deal->id());
+        }
         if ($target->isLost() && null === $command->lostReason) {
             throw LostReasonRequired::forDeal($deal->id());
         }
