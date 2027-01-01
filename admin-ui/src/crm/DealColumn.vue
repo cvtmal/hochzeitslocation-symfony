@@ -35,7 +35,7 @@ function onDrop() {
 
 <template>
   <section
-    :class="['kanban-column', over ? 'deal-column--over' : null]"
+    :class="['kanban-column', column.isWon || column.isLost ? 'deal-column--closed' : null, over ? 'deal-column--over' : null]"
     :aria-label="column.label"
     :data-column="column.code"
     @dragenter.prevent="over = draggedId !== null"

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { adminFetch } from '../api.js';
 import UiButton from '../components/UiButton.vue';
 import UiModal from '../components/UiModal.vue';
@@ -12,7 +12,7 @@ import { formatChf, groupDigits } from '../crm/money.js';
 // Moving to a lost stage asks for the reason first. Won asks for package and price and has its own address (S39); that
 // one is not optimistic: the card moves when the server has answered, so a cancel has nothing to put back. Heads start
 // from the server's totals, because a capped column cannot be summed from its cards, and each move adds to them (N6).
-// Props: `Crm\DealBoardProps`.
+// Props: `Crm\DealBoardProps`; what is past and how long a card is in its stage are the server's words.
 const props = defineProps({
     columns: { type: Array, required: true }, // [{code, label, isWon, isLost, count, sumRappen, moreHref, cards}], sumRappen null for a Mitarbeiter (S33)
     lostReasons: { type: Array, required: true }, // [{value, label}]
@@ -42,7 +42,7 @@ const reloadHref = window.location.href.split('#')[0];
 const inFlight = new Set();
 
 const lostColumn = computed(() => columns.value.find(({ isLost }) => isLost));
-const lostText = computed(() => props.labels.lostText.replace('%deal', lostPrompt.value?.card.name ?? ''));
+const lostText = computed(() => props.labels.lostText.replace('%deal', lostPrompt.value?.card.company ?? ''));
 
 const openFigure = computed(() => {
     const open = columns.value.filter(({ isWon, isLost }) => !isWon && !isLost);
@@ -60,6 +60,12 @@ watch(openFigure, (text) => {
         figure.textContent = text;
     }
 });
+
+// So do the filters, which have no button (R-132).
+const filters = document.querySelector('.deal-header__filters');
+const applyFilters = () => filters.requestSubmit();
+onMounted(() => filters?.addEventListener('change', applyFilters));
+onBeforeUnmount(() => filters?.removeEventListener('change', applyFilters));
 
 const columnOf = (code) => columns.value.find((column) => column.code === code);
 
@@ -105,7 +111,7 @@ function askWin(card, from, keyboard) {
 }
 
 function announceMove(card, to) {
-    announcement.value = props.labels.moved.replace('%deal', card.name).replace('%stage', to.label);
+    announcement.value = props.labels.moved.replace('%deal', card.company).replace('%stage', to.label);
 }
 
 async function move(card, fromCode, toCode, { reason = null, keyboard = true } = {}) {
@@ -140,12 +146,13 @@ async function move(card, fromCode, toCode, { reason = null, keyboard = true } =
             body: { stage: to.code, expected: from.code, lostReason: reason },
         });
         card.closedOn = answer.closedOn;
+        card.since = props.labels.sinceToday;
         card.lostReason = reason;
         announceMove(card, to);
     } catch (error) {
         place(card, to, from, index);
         failure.value = failureOf(error, props.labels);
-        announcement.value = props.labels.movedBack.replace('%deal', card.name).replace('%stage', from.label);
+        announcement.value = props.labels.movedBack.replace('%deal', card.company).replace('%stage', from.label);
         if (keyboard) {
             refocus(card);
         }
