@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Crm;
 
 use App\Crm\ReadModel\DealBoard;
+use App\Crm\ReadModel\DealBoardCard;
 use App\Crm\ReadModel\DealBoardQuery;
 use App\Crm\ReadModel\DealColumn;
 use App\Crm\ReadModel\DealFilter;
@@ -13,8 +14,10 @@ use App\Crm\ValueObject\LostReason;
 use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
+use App\Factory\TaskFactory;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -22,6 +25,7 @@ use Zenstruck\Foundry\Test\Factories;
  */
 final class DealBoardQueryTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
     use RollsBackDatabase;
 
@@ -34,7 +38,6 @@ final class DealBoardQueryTest extends KernelTestCase
     {
         $owner = AdminUserFactory::createOne(['displayName' => 'Andrea Keller']);
         DealFactory::new()->inStage('lost', new \DateTimeImmutable('2026-12-31 23:30:00 UTC'), LostReason::Budget)->create([
-            'name' => 'Premium 2027',
             'company' => CompanyFactory::createOne(['name' => 'Seeblick Events']),
             'amountRappen' => 240000,
             'expectedCloseOn' => new \DateTimeImmutable('2026-11-15'),
@@ -43,7 +46,7 @@ final class DealBoardQueryTest extends KernelTestCase
 
         $card = $this->column('lost')->cards[0];
 
-        self::assertSame(['Premium 2027', 'Seeblick Events', 240000, '2026-11-15', LostReason::Budget, 'Andrea Keller', 'AK'], [$card->name, $card->companyName, $card->amountRappen, $card->expectedCloseOn, $card->lostReason, $card->ownerName, $card->ownerInitials()]);
+        self::assertSame(['Seeblick Events', 240000, '2026-11-15', LostReason::Budget, 'Andrea Keller', 'AK'], [$card->companyName, $card->amountRappen, $card->expectedCloseOn, $card->lostReason, $card->ownerName, $card->ownerInitials()]);
         self::assertSame('2027-01-01', $card->closedOn, 'The day of the close is Zurich\'s.');
     }
 
@@ -62,27 +65,26 @@ final class DealBoardQueryTest extends KernelTestCase
     public function test_a_closed_column_shows_the_twenty_newest(): void
     {
         $company = CompanyFactory::createOne();
+        $ids = [];
         foreach (range(1, DealBoardQuery::CLOSED_CAP + 1) as $day) {
-            DealFactory::new()->inStage('won', new \DateTimeImmutable(\sprintf('2026-10-%02d 12:00:00 UTC', $day)))->create(['company' => $company, 'name' => 'Tag '.$day]);
+            $ids[] = DealFactory::new()->inStage('won', new \DateTimeImmutable(\sprintf('2026-10-%02d 12:00:00 UTC', $day)))->create(['company' => $company])->id();
         }
 
         $column = $this->column('won');
 
-        self::assertCount(DealBoardQuery::CLOSED_CAP, $column->cards);
         self::assertSame(DealBoardQuery::CLOSED_CAP + 1, $column->count);
-        self::assertSame('Tag 21', $column->cards[0]->name);
-        self::assertSame('Tag 2', $column->cards[DealBoardQuery::CLOSED_CAP - 1]->name);
+        self::assertSame(\array_slice(array_reverse($ids), 0, DealBoardQuery::CLOSED_CAP), self::ids($column));
     }
 
     public function test_cards_run_by_expected_close_then_name_with_no_date_last(): void
     {
         $company = CompanyFactory::createOne();
-        DealFactory::createOne(['company' => $company, 'name' => 'Ohne']);
-        DealFactory::createOne(['company' => $company, 'name' => 'Zweiter', 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15')]);
-        DealFactory::createOne(['company' => $company, 'name' => 'Erster', 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15')]);
-        DealFactory::createOne(['company' => $company, 'name' => 'Später', 'expectedCloseOn' => new \DateTimeImmutable('2026-12-01')]);
+        $none = DealFactory::createOne(['company' => $company, 'name' => 'Ohne']);
+        $second = DealFactory::createOne(['company' => $company, 'name' => 'Zweiter', 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15')]);
+        $first = DealFactory::createOne(['company' => $company, 'name' => 'Erster', 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15')]);
+        $later = DealFactory::createOne(['company' => $company, 'name' => 'Später', 'expectedCloseOn' => new \DateTimeImmutable('2026-12-01')]);
 
-        self::assertSame(['Erster', 'Zweiter', 'Später', 'Ohne'], array_map(static fn ($card): string => $card->name, $this->column('new')->cards));
+        self::assertSame([$first->id(), $second->id(), $later->id(), $none->id()], self::ids($this->column('new')));
     }
 
     public function test_totals_leave_won_and_lost_out_of_open_and_count_a_missing_amount_as_zero(): void
@@ -114,7 +116,7 @@ final class DealBoardQueryTest extends KernelTestCase
     {
         $company = CompanyFactory::createOne();
         $owner = AdminUserFactory::createOne();
-        DealFactory::createOne(['company' => $company, 'name' => 'Treffer', 'owner' => $owner, 'amountRappen' => 100, 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15')]);
+        $hit = DealFactory::createOne(['company' => $company, 'owner' => $owner, 'amountRappen' => 100, 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15')]);
         DealFactory::createOne(['company' => $company, 'owner' => $owner, 'amountRappen' => 200, 'expectedCloseOn' => new \DateTimeImmutable('2026-12-15')]);
         DealFactory::createOne(['company' => $company, 'amountRappen' => 400, 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15')]);
 
@@ -122,7 +124,58 @@ final class DealBoardQueryTest extends KernelTestCase
 
         self::assertSame(1, $board->openCount);
         self::assertSame(100, $board->openSumRappen);
-        self::assertSame(['Treffer'], array_map(static fn ($card): string => $card->name, $board->columns[0]->cards));
+        self::assertSame([$hit->id()], self::ids($board->columns[0]));
+    }
+
+    public function test_a_card_names_the_earliest_open_task(): void
+    {
+        $company = CompanyFactory::createOne();
+        $deal = DealFactory::createOne(['company' => $company, 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15')]);
+        DealFactory::createOne(['company' => $company]);
+        TaskFactory::new()->done(new \DateTimeImmutable('2026-12-01 10:00:00 UTC'))->create(['deal' => $deal, 'title' => 'Erledigt', 'dueOn' => new \DateTimeImmutable('2026-11-01')]);
+        TaskFactory::createOne(['deal' => $deal, 'title' => 'Später', 'dueOn' => new \DateTimeImmutable('2026-12-20')]);
+        TaskFactory::createOne(['deal' => $deal, 'title' => 'Nachfassen', 'dueOn' => new \DateTimeImmutable('2026-12-10')]);
+
+        $cards = $this->column('new')->cards;
+
+        self::assertCount(2, $cards, 'One card per deal, whatever its tasks.');
+        self::assertSame(['Nachfassen', '2026-12-10'], [$cards[0]->taskTitle, $cards[0]->taskDueOn]);
+        self::assertSame([null, null, false], [$cards[1]->taskTitle, $cards[1]->taskDueOn, $cards[1]->taskOverdue]);
+    }
+
+    public function test_a_day_is_past_from_the_next_day_in_zurich(): void
+    {
+        self::mockTime('2026-12-31 23:30:00 UTC'); // 1 January 2027 in Zurich.
+        $company = CompanyFactory::createOne();
+        foreach (['2026-12-31', '2027-01-01'] as $day) {
+            $due = new \DateTimeImmutable($day);
+            TaskFactory::createOne(['deal' => DealFactory::createOne(['company' => $company, 'expectedCloseOn' => $due]), 'dueOn' => $due]);
+        }
+
+        [$past, $today] = $this->column('new')->cards;
+
+        self::assertSame([true, true], [$past->closeOverdue, $past->taskOverdue]);
+        self::assertSame([false, false], [$today->closeOverdue, $today->taskOverdue]);
+    }
+
+    public function test_the_days_in_the_phase_turn_at_midnight_in_zurich(): void
+    {
+        self::mockTime('2026-12-31 23:30:00 UTC');
+        $company = CompanyFactory::createOne();
+        foreach (['contacted' => '22:50', 'offer' => '23:10'] as $stage => $time) {
+            DealFactory::new()->inStage($stage, new \DateTimeImmutable('2026-12-31 '.$time.':00 UTC'))->create(['company' => $company]);
+        }
+
+        self::assertSame(1, $this->column('contacted')->cards[0]->daysInStage);
+        self::assertSame(0, $this->column('offer')->cards[0]->daysInStage);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function ids(DealColumn $column): array
+    {
+        return array_map(static fn (DealBoardCard $card): string => $card->id, $column->cards);
     }
 
     private function board(DealFilter $filter = new DealFilter()): DealBoard

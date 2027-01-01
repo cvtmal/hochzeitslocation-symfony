@@ -9,6 +9,7 @@ use App\Crm\ReadModel\DealBoardQuery;
 use App\Factory\AdminUserFactory;
 use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
+use App\Factory\TaskFactory;
 use App\Tests\Support\Admin\AdminSession;
 use App\Venues\ValueObject\Package;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -41,7 +42,7 @@ final class DealBoardTest extends WebTestCase
         DealFactory::new()->inStage('offer')->create(['company' => $company, 'amountRappen' => 1120000]);
         DealFactory::new()->inStage('won')->create(['company' => $company, 'amountRappen' => 900000]);
 
-        $crawler = $this->client->request('GET', self::BOARD);
+        $crawler = $this->client->request('GET', self::BOARD.'?owner=');
 
         self::assertResponseIsSuccessful();
         self::assertSame("Offen: CHF 12'400 · 2 Deals", $crawler->filter('[data-deal-open]')->text());
@@ -52,7 +53,7 @@ final class DealBoardTest extends WebTestCase
         $this->logInAs(AdminRole::Admin);
         DealFactory::createOne(['amountRappen' => 100050]);
 
-        $crawler = $this->client->request('GET', self::BOARD);
+        $crawler = $this->client->request('GET', self::BOARD.'?owner=');
 
         self::assertSame("Offen: CHF 1'000.50 · 1 Deal", $crawler->filter('[data-deal-open]')->text());
     }
@@ -61,7 +62,8 @@ final class DealBoardTest extends WebTestCase
     {
         ['user' => $owner] = $this->logInAs(AdminRole::Admin, 'Andrea Keller');
         $company = CompanyFactory::createOne(['name' => 'Seeblick Events']);
-        $deal = DealFactory::new()->inStage('offer')->create(['name' => 'Premium 2027', 'company' => $company, 'package' => Package::Premium, 'amountRappen' => 240000, 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15'), 'owner' => $owner]);
+        $deal = DealFactory::new()->inStage('offer')->create(['company' => $company, 'package' => Package::Premium, 'amountRappen' => 240000, 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15'), 'owner' => $owner]);
+        TaskFactory::createOne(['deal' => $deal, 'assignee' => $owner, 'title' => 'Antwort abwarten', 'dueOn' => new \DateTimeImmutable('2026-11-02')]);
 
         $props = $this->props($this->client->request('GET', self::BOARD));
 
@@ -70,10 +72,9 @@ final class DealBoardTest extends WebTestCase
         $column = $props['columns'][2];
         self::assertSame(['offer', 'Angebot gesendet', false, false, 1, 240000], [$column['code'], $column['label'], $column['isWon'], $column['isLost'], $column['count'], $column['sumRappen']]);
         self::assertSame([true, false], [$props['columns'][3]['isWon'], $props['columns'][3]['isLost']]);
-        self::assertSame('/admin/crm/deals?ansicht=liste&stage=offer', $column['moreHref']);
+        self::assertSame('/admin/crm/deals?ansicht=liste&stage=offer&owner='.$owner->id(), $column['moreHref']);
         self::assertSame([
             'id' => $deal->id(),
-            'name' => 'Premium 2027',
             'company' => 'Seeblick Events',
             'href' => '/admin/crm/deals/'.$deal->id(),
             'stageUrl' => '/admin/api/crm/deals/'.$deal->id().'/stage',
@@ -81,16 +82,20 @@ final class DealBoardTest extends WebTestCase
             'package' => ['code' => 'premium', 'label' => 'Premium'],
             'amountRappen' => 240000,
             'expectedCloseOn' => '2026-11-15',
+            'closeOverdue' => true,
             'closedOn' => null,
             'lostReason' => null,
             'ownerName' => 'Andrea Keller',
             'ownerInitials' => 'AK',
+            'task' => ['title' => 'Antwort abwarten', 'dueOn' => '2026-11-02', 'overdue' => true],
+            'since' => 'In dieser Phase seit heute',
         ], $column['cards'][0]);
         self::assertSame('budget', $props['lostReasons'][0]['value']);
         self::assertSame([['value' => 'standard', 'label' => 'Standard'], ['value' => 'premium', 'label' => 'Premium']], $props['packages']);
         self::assertSame('Offen: CHF %sum · %n Deals', $props['labels']['openOther']);
         self::assertSame('Offen: CHF %sum · 1 Deal', $props['labels']['openOne']);
         self::assertSame('Weiter: %deal nach %stage verschieben', $props['labels']['nextTo']);
+        self::assertSame(['Überfällig, %date', 'In dieser Phase seit heute'], [$props['labels']['taskOverdue'], $props['labels']['sinceToday']]);
         foreach ($props['labels'] as $name => $label) {
             self::assertStringStartsNotWith('deal.', $label, $name.' is translated.');
         }
@@ -119,20 +124,48 @@ final class DealBoardTest extends WebTestCase
     public function test_filters_are_get_parameters_for_the_cards_and_the_totals(): void
     {
         ['user' => $owner] = $this->logInAs(AdminRole::Admin);
-        $company = CompanyFactory::createOne();
-        DealFactory::createOne(['company' => $company, 'name' => 'Treffer', 'owner' => $owner, 'amountRappen' => 100, 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15')]);
-        DealFactory::createOne(['company' => $company, 'name' => 'Fremd', 'owner' => AdminUserFactory::createOne(), 'amountRappen' => 900, 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15')]);
+        DealFactory::createOne(['company' => CompanyFactory::createOne(['name' => 'Treffer']), 'owner' => $owner, 'amountRappen' => 100, 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15')]);
+        DealFactory::createOne(['company' => CompanyFactory::createOne(['name' => 'Fremd']), 'owner' => AdminUserFactory::createOne(), 'amountRappen' => 900, 'expectedCloseOn' => new \DateTimeImmutable('2026-11-15')]);
 
         $crawler = $this->client->request('GET', self::BOARD.'?owner='.$owner->id().'&abschluss=2026-11');
 
         self::assertResponseIsSuccessful();
         $props = $this->props($crawler);
-        self::assertSame(['Treffer'], array_column($props['columns'][0]['cards'], 'name'));
+        self::assertSame(['Treffer'], array_column($props['columns'][0]['cards'], 'company'));
         self::assertSame('/admin/crm/deals?ansicht=liste&stage=new&owner='.$owner->id().'&abschluss=2026-11', $props['columns'][0]['moreHref']);
         self::assertSame('Offen: CHF 1 · 1 Deal', $crawler->filter('[data-deal-open]')->text());
-        self::assertSame($owner->id(), $crawler->filter('.deal-header__filters select[name="owner"] option[selected]')->attr('value'));
+        $selected = $crawler->filter('.deal-header__filters select[name="owner"] option[selected]');
+        self::assertSame([$owner->id(), 'Meine Deals'], [$selected->attr('value'), $selected->text()]);
         self::assertSame('November 2026', $crawler->filter('.deal-header__filters select[name="abschluss"] option[selected]')->text());
         self::assertSame('/admin/crm/deals?owner='.$owner->id().'&abschluss=2026-11&ansicht=liste', $crawler->filter('.seg .seg__item')->eq(1)->attr('href'));
+    }
+
+    public function test_without_an_owner_in_the_address_the_board_shows_the_viewers_deals(): void
+    {
+        ['user' => $viewer] = $this->logInAs(AdminRole::Editor);
+        $closeOn = new \DateTimeImmutable('2026-11-15');
+        foreach (['Eigen' => $viewer, 'Fremd' => AdminUserFactory::createOne(), 'Ohne' => null] as $name => $owner) {
+            DealFactory::createOne(['company' => CompanyFactory::createOne(['name' => $name]), 'owner' => $owner, 'amountRappen' => 100, 'expectedCloseOn' => $closeOn]);
+        }
+
+        foreach (['' => ['Eigen'], '?abschluss=2026-11' => ['Eigen'], '?owner=' => ['Eigen', 'Fremd', 'Ohne']] as $query => $expected) {
+            $props = $this->props($this->client->request('GET', self::BOARD.$query));
+
+            $companies = array_column($props['columns'][0]['cards'], 'company');
+            sort($companies);
+            self::assertSame($expected, $companies, $query);
+            self::assertSame(array_fill(0, 5, null), array_column($props['columns'], 'sumRappen'), $query);
+        }
+    }
+
+    public function test_the_filters_have_no_button_and_the_hint_is_gone(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+
+        $crawler = $this->client->request('GET', self::BOARD);
+
+        self::assertCount(2, $crawler->filter('.deal-header__filters select'));
+        self::assertCount(0, $crawler->filter('.deal-header__filters button, .deal-board__hint'));
     }
 
     public function test_a_mitarbeiter_gets_counts_and_single_amounts_but_no_sum(): void
@@ -146,7 +179,7 @@ final class DealBoardTest extends WebTestCase
             DealFactory::new()->inStage('won')->create(['company' => $company, 'amountRappen' => $amount]);
         }
 
-        $crawler = $this->client->request('GET', self::BOARD);
+        $crawler = $this->client->request('GET', self::BOARD.'?owner=');
 
         self::assertResponseIsSuccessful();
         self::assertSame('Offen: 2 Deals', $crawler->filter('[data-deal-open]')->text());
@@ -163,22 +196,22 @@ final class DealBoardTest extends WebTestCase
     public function test_an_invalid_filter_shows_the_unfiltered_board_at_422(): void
     {
         $this->logInAs(AdminRole::Editor);
-        DealFactory::createOne(['name' => 'Premium 2027']);
+        DealFactory::createOne(['company' => CompanyFactory::createOne(['name' => 'Seeblick Events'])]);
 
         $crawler = $this->client->request('GET', self::BOARD.'?owner=bogus');
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSame(['Premium 2027'], array_column($this->props($crawler)['columns'][0]['cards'], 'name'));
+        self::assertSame(['Seeblick Events'], array_column($this->props($crawler)['columns'][0]['cards'], 'company'));
         self::assertSelectorTextContains('.form-error', 'Diese Filter sind ungültig');
     }
 
     public function test_without_javascript_the_board_links_to_the_list(): void
     {
-        $this->logInAs(AdminRole::Editor);
+        ['user' => $viewer] = $this->logInAs(AdminRole::Editor);
 
         $crawler = $this->client->request('GET', self::BOARD);
 
-        self::assertSame('/admin/crm/deals?ansicht=liste', $crawler->filter('[data-island="deal-board"] a')->attr('href'));
+        self::assertSame('/admin/crm/deals?owner='.$viewer->id().'&ansicht=liste', $crawler->filter('[data-island="deal-board"] a')->attr('href'));
     }
 
     public function test_a_capped_column_keeps_its_true_count(): void
@@ -186,7 +219,7 @@ final class DealBoardTest extends WebTestCase
         $this->logInAs(AdminRole::Editor);
         DealFactory::createMany(DealBoardQuery::OPEN_CAP + 1, ['company' => CompanyFactory::createOne()]);
 
-        $props = $this->props($this->client->request('GET', self::BOARD));
+        $props = $this->props($this->client->request('GET', self::BOARD.'?owner='));
 
         self::assertCount(DealBoardQuery::OPEN_CAP, $props['columns'][0]['cards']);
         self::assertSame(DealBoardQuery::OPEN_CAP + 1, $props['columns'][0]['count']);
@@ -197,9 +230,9 @@ final class DealBoardTest extends WebTestCase
         $this->logInAs(AdminRole::Editor);
         DealFactory::createMany(3, ['company' => CompanyFactory::createOne()]);
 
-        // Owners with the badge, stages, months, cards, totals, the access-request badge; the refresh makes seven in
+        // Owners with the badge, stages, months, cards with their next task, totals, the access-request badge; the refresh makes seven in
         // production, D16's 7.
-        self::assertSame(6, $this->queriesOf(self::BOARD));
+        self::assertSame(6, $this->queriesOf(self::BOARD.'?owner='));
     }
 
     /**

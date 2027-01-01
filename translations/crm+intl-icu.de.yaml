@@ -274,9 +274,8 @@ deal:
     board:
         open: 'Offen: CHF {sum} · {count, plural, one {# Deal} other {{n} Deals}}'
         open_count: 'Offen: {count, plural, one {# Deal} other {{n} Deals}}'
-        hint: Karten ziehen oder «Weiter →» bzw. das Menü «Verschieben nach» benutzen. Bei «Gewonnen» fragt das CRM nach Paket und Preis.
+        mine: Meine Deals
         to_list: Deals als Liste anzeigen
-        filter: Filtern
         column_sum: CHF {sum}
         more: '+ {n} weitere'
         next: Weiter →
@@ -285,6 +284,11 @@ deal:
         moved: '{deal} ist jetzt in {stage}.'
         moved_back: '{deal} bleibt in {stage}.'
         closes_on: 'Abschluss {date}'
+        close_overdue: Abschluss überfällig
+        no_task: Kein nächster Schritt
+        task_due: 'Fällig {date}'
+        task_overdue: 'Überfällig, {date}'
+        in_stage: 'In dieser Phase {days, plural, =0 {seit heute} one {seit # Tag} other {seit # Tagen}}'
         won_on: 'Gewonnen {date}'
         lost_because: 'Verloren: {reason}'
         owner: 'Zuständig: {name}'

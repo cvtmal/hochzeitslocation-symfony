@@ -33,6 +33,11 @@ final readonly class DealBoardProps
         'moved' => ['deal.board.moved', ['deal' => '%deal', 'stage' => '%stage']],
         'movedBack' => ['deal.board.moved_back', ['deal' => '%deal', 'stage' => '%stage']],
         'closesOn' => ['deal.board.closes_on', ['date' => '%date']],
+        'closeOverdue' => ['deal.board.close_overdue', []],
+        'noTask' => ['deal.board.no_task', []],
+        'taskDue' => ['deal.board.task_due', ['date' => '%date']],
+        'taskOverdue' => ['deal.board.task_overdue', ['date' => '%date']],
+        'sinceToday' => ['deal.board.in_stage', ['days' => 0]],
         'wonOn' => ['deal.board.won_on', ['date' => '%date']],
         'lostBecause' => ['deal.board.lost_because', ['reason' => '%reason']],
         'owner' => ['deal.board.owner', ['name' => '%name']],
@@ -125,7 +130,6 @@ final readonly class DealBoardProps
     {
         return [
             'id' => $card->id,
-            'name' => $card->name,
             'company' => $card->companyName,
             'href' => $this->urls->generate('admin_crm_deals_show', ['id' => $card->id]),
             'stageUrl' => $this->urls->generate('admin_api_crm_deal_stage', ['id' => $card->id]),
@@ -133,10 +137,13 @@ final readonly class DealBoardProps
             'package' => null === $card->package ? null : ['code' => $card->package->value, 'label' => $card->package->trans($this->translator)],
             'amountRappen' => $card->amountRappen,
             'expectedCloseOn' => $card->expectedCloseOn,
+            'closeOverdue' => $card->closeOverdue,
             'closedOn' => $card->closedOn,
             'lostReason' => $card->lostReason?->value,
             'ownerName' => $card->ownerName,
             'ownerInitials' => $card->ownerInitials(),
+            'task' => null === $card->taskTitle ? null : ['title' => $card->taskTitle, 'dueOn' => $card->taskDueOn, 'overdue' => $card->taskOverdue],
+            'since' => $this->translator->trans('deal.board.in_stage', ['days' => $card->daysInStage], 'crm'),
         ];
     }
 

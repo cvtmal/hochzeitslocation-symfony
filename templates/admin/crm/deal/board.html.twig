@@ -13,12 +13,12 @@
     {% do form.q.setRendered() %}
     {% do form.stage.setRendered() %}
     {% set filter_markup %}
-        <form class="deal-header__filters" method="get" action="{{ path('admin_crm_deals') }}">
+        {# No button: the island submits a change. Without autocomplete="off" a Back could restore a select that disagrees with the cards. #}
+        <form class="deal-header__filters" method="get" action="{{ path('admin_crm_deals') }}" autocomplete="off">
             {% for field in ['owner', 'abschluss'] %}
                 <label class="visually-hidden" for="{{ form[field].vars.id }}">{{ form[field].vars.label|trans({}, 'crm') }}</label>
                 {{ form_widget(form[field], {attr: {class: 'filter-bar__control'}}) }}
             {% endfor %}
-            {{ include('admin/components/_button.html.twig', {label: 'deal.board.filter'|trans({}, 'crm'), type: 'submit'}, with_context = false) }}
         </form>
     {% endset %}
     {{ include('admin/crm/deal/_header.html.twig', {figure: open_figure, view: 'board', query: query, actions: filter_markup, start_form: start_form}, with_context = false) }}
@@ -32,5 +32,4 @@
         <p><a href="{{ path('admin_crm_deals', query|merge({ansicht: 'liste'})) }}">{{ 'deal.board.to_list'|trans({}, 'crm') }}</a></p>
     {% endset %}
     {{ admin_island('deal-board', props, fallback) }}
-    <p class="muted deal-board__hint">{{ 'deal.board.hint'|trans({}, 'crm') }}</p>
 {% endblock %}
