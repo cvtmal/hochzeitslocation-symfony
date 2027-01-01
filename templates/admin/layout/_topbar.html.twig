@@ -1,4 +1,5 @@
 <header class="topbar">
+    {{ menu|default('') }}
     <nav class="topbar__crumbs" aria-label="{{ 'shell.breadcrumbs'|trans({}, 'admin') }}">
         <ol class="breadcrumbs">{{ breadcrumbs }}</ol>
     </nav>

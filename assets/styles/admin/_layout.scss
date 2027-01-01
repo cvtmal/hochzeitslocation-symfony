@@ -1,4 +1,4 @@
-// The design's flex wrap: the sidebar stacks above the content below 808 px, without a media query.
+// The design's flex wrap. Below 808 px the sidebar would stack above the content: only /konto's does, see below.
 .shell {
     display: flex;
     flex-wrap: wrap;
@@ -10,6 +10,62 @@
     flex: 1 1 248px;
     max-width: 100%;
     background: var(--a-ink);
+}
+
+// The back office's menu is a popover (#123). Here the browser's popover box is undone: the column of wide screens.
+.shell__sidebar[popover] {
+    position: static;
+    inset: auto;
+    display: block;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+}
+
+// Two classes, because .btn comes later and sets display.
+.btn.shell__close {
+    display: none;
+}
+
+// 248 + 560 px: below it the column would stack above the page.
+@media (width < 808px) {
+    .shell__sidebar[popover] {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: min(300px, calc(100vw - 48px));
+        height: 100dvh;
+        overflow-y: auto;
+        // Not display: none, which would hide the command palette mounted in here (.palette is visible again).
+        visibility: hidden;
+
+        &:popover-open {
+            visibility: visible;
+        }
+
+        &::backdrop {
+            background: var(--a-scrim);
+        }
+    }
+
+    .btn.shell__close {
+        position: absolute;
+        top: 12px;
+        right: var(--a-space-2);
+        display: inline-flex;
+        color: var(--a-on-ink);
+
+        &:hover {
+            background: var(--a-nav-surface-2);
+            color: var(--a-on-ink);
+        }
+
+        &:focus-visible {
+            outline-color: var(--a-on-ink);
+        }
+    }
 }
 
 .shell__content {

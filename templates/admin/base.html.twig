@@ -15,12 +15,17 @@
     <body class="{% block body_class %}{% endblock %}">
         <a class="skip-link" href="#main">{{ 'shell.skip_to_content'|trans({}, 'admin') }}</a>
         <div class="shell">
-            <div class="shell__sidebar">{{ include('admin/layout/_sidebar.html.twig') }}</div>
+            {#- The menu (#123): a column from 808 px, a popover below it. Styles and the two traps: admin/_layout.scss. #}
+            <div class="shell__sidebar" id="shell-menu" popover>
+                <button class="btn btn--ghost btn--icon shell__close" type="button" popovertarget="shell-menu" popovertargetaction="hide" aria-label="{{ 'shell.menu_close'|trans({}, 'admin') }}" autofocus>{{ admin_icon('x') }}</button>
+                {{ include('admin/layout/_sidebar.html.twig') }}
+            </div>
             <div class="shell__content">
                 {% set breadcrumbs_markup %}{% block breadcrumbs %}{% endblock %}{% endset %}
                 {% set page_actions_markup %}{% block page_actions %}{% endblock %}{% endset %}
+                {% set menu_markup %}<button class="btn btn--ghost btn--icon topbar__menu" type="button" popovertarget="shell-menu" aria-label="{{ 'shell.menu'|trans({}, 'admin') }}">{{ admin_icon('menu') }}</button>{% endset %}
                 {% set bell_markup %}{{ include('admin/layout/_notifications.html.twig') }}{% endset %}
-                {{ include('admin/layout/_topbar.html.twig', {breadcrumbs: breadcrumbs_markup, actions: page_actions_markup, bell: bell_markup}) }}
+                {{ include('admin/layout/_topbar.html.twig', {breadcrumbs: breadcrumbs_markup, actions: page_actions_markup, menu: menu_markup, bell: bell_markup}) }}
                 <main class="shell__main" id="main" tabindex="-1">
                     {% block page_header %}{% endblock %}
                     {% set aside_markup %}{% block aside %}{% endblock %}{% endset %}

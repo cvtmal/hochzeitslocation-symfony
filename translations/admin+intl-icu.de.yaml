@@ -7,6 +7,8 @@ shell:
     breadcrumbs: Seitenpfad
     logout: Abmelden
     dismiss: Meldung schliessen
+    menu: Menü
+    menu_close: Menü schliessen
     notifications:
         label: Benachrichtigungen
         unread: ungelesen

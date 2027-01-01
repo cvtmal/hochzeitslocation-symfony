@@ -9,6 +9,15 @@
     background: var(--a-surface);
 }
 
+// The back office's menu button (#123). Two classes, because .btn comes later and sets display.
+.btn.topbar__menu {
+    display: none;
+
+    @media (width < 808px) {
+        display: inline-flex;
+    }
+}
+
 .topbar__crumbs {
     flex: 1;
     min-width: 0;
