@@ -42,7 +42,7 @@ Freundliche Grüsse
 
 - **#120 and every command that sends a CRM mail:** `SendCrmEmail` takes a deal as target and returns `EmailStatus` through `HandledStamp`; on `Failed` write nothing of your own.
 - **#124:** the answers are `OfferConfirmationField` (six fields with type, length, label), stored by `DealOffer::confirm()`. Lengths equal the invoice's columns, so #126 can copy them. Nothing calls these two yet, on purpose. `DealOfferFactory::confirmed($answers)` makes a confirmed offer for a test.
-- **#125, a form in a panel of the deal page:** on a refusal, `forward()` to `DealRecordController::show()` with the form as a request attribute and status 422 (`DealOfferController::refused()`, `DealOfferPanel::FORM_ATTRIBUTE`).
+- **#125, a form in a panel of the deal page:** on a refusal, a GET sub-request to `DealRecordController::show()` with the form as a request attribute and status 422; never `forward()`, which keeps the POST, and `show()` takes every POST as the win form (`DealOfferController::refused()`, `DealOfferPanel::FORM_ATTRIBUTE`).
 - **#127, another fixed template:** a row with a `code`, a case in `EmailTemplateCode` for the tokens its help lists; such a template is out of the composer's list and cannot be deleted. `MergeFields` takes more values as its fourth argument.
 
 ## Decisions
@@ -75,3 +75,4 @@ Freundliche Grüsse
 - `make lint` (four parts), `make admin-test`: pass. New and touched tests pass through `make test-parallel`.
 - After the review `DealOfferTest` also proves: a Mitarbeiter sees each offer's amount and no sum, the panel names the sender and both dates, and each gap alone is named and refused. `DealOfferTest` and `DealOfferQueryTest` pass (34 tests).
 - Left to the CI: `PublicCopyAddressTest`, `AdminRoutesAreProtectedTest`, `ExtensionPointsTest`, `EmailDraftApiTest`, `EmailApiDeliveryFailureTest`, `CompanyRecordTest`, `ApplyDealPackageTest`, `SitemapTest`, `PublicRoutesAreLocalizedTest`, `AssetBudgetTest`, `AdminAssetBudgetTest` and the rest.
+- After the merge of #120: a refused offer was taken as the win form; `DealOfferTest` proves that only the offer's dialog comes back. It passes with `DealOfferDeliveryFailureTest`, `DealRecordTest` and `DealWinApiTest` (65 tests).

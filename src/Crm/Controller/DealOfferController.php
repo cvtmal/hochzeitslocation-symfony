@@ -28,6 +28,7 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -50,6 +51,7 @@ final class DealOfferController extends AbstractController
         private readonly DealOfferForm $offers,
         private readonly MessageBusInterface $commandBus,
         private readonly TranslatorInterface $translator,
+        private readonly HttpKernelInterface $kernel,
     ) {
     }
 
@@ -67,7 +69,7 @@ final class DealOfferController extends AbstractController
             return $this->back($id, 'error', 'flash.action_failed');
         }
         if (!$form->isValid()) {
-            return $this->refused($id, $form);
+            return $this->refused($request, $id, $form);
         }
 
         $data = $form->getData();
@@ -78,7 +80,7 @@ final class DealOfferController extends AbstractController
             if ([] !== $failure->getWrappedExceptions(OfferLinkMissing::class)) {
                 $form->get('body')->addError(new FormError($this->translator->trans('offer.error.link_missing', [], 'crm')));
 
-                return $this->refused($id, $form);
+                return $this->refused($request, $id, $form);
             }
 
             return $this->back($id, 'error', match (true) {
@@ -95,7 +97,7 @@ final class DealOfferController extends AbstractController
         if (EmailStatus::Sent !== $status) {
             $form->addError(new FormError($this->translator->trans('offer.error.not_sent', [], 'crm')));
 
-            return $this->refused($id, $form);
+            return $this->refused($request, $id, $form);
         }
 
         return $this->back($id, 'success', 'offer.flash.sent');
@@ -125,18 +127,21 @@ final class DealOfferController extends AbstractController
     }
 
     /**
-     * The deal's page with the dialog open (S36). A forward, because only `DealRecordController::show()` builds the page.
+     * The deal's page with the dialog open (S36), because only `DealRecordController::show()` builds the page. The
+     * sub-request is a GET without the posted fields: `show()` takes every POST as its own form «Gewonnen».
      *
      * @param FormInterface<mixed> $form
      */
-    private function refused(string $id, FormInterface $form): Response
+    private function refused(Request $request, string $id, FormInterface $form): Response
     {
-        $response = $this->forward(DealRecordController::class.'::show', [
+        $page = $request->duplicate([], [], [
+            '_controller' => DealRecordController::class.'::show',
             'id' => $id,
             '_route' => 'admin_crm_deals_show',
             DealOfferPanel::FORM_ATTRIBUTE => $form,
-        ]);
+        ], files: []);
+        $page->setMethod(Request::METHOD_GET);
 
-        return $response->setStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY);
+        return $this->kernel->handle($page, HttpKernelInterface::SUB_REQUEST)->setStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 }
