@@ -40,7 +40,7 @@ final class FinanceController extends AbstractController
 
         return $this->render('admin/crm/finance/index.html.twig', [
             'outstanding' => $this->invoices->outstanding($today),
-            'month' => $months[array_key_last($months)],
+            'month' => array_last($months),
             'year' => self::year($months, $today),
             'months' => $months,
             'deals' => $deals,
