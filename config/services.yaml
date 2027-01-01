@@ -45,6 +45,8 @@ parameters:
     seo.robots_block_google: true
     # #47: the beacon's day files and the visitor-hash salts (Stats\StatsPaths). var/ survives a deploy.
     stats.dir: '%kernel.project_dir%/var/stats'
+    # #110: the scoped client bexio.client (framework.yaml).
+    billing.bexio_base_uri: 'https://api.bexio.com'
     # #102: the files invited people upload (Contributions\FileStore), one directory per invitation.
     app.contributions_root: '%kernel.project_dir%/var/contributions'
 
@@ -86,6 +88,9 @@ services:
         arguments:
             $boardId: '%env(FLIPNOTE_BOARD_ID)%'
             $token: '%env(FLIPNOTE_TOKEN)%'
+
+    # Invoices (#110). While BEXIO_API_TOKEN is empty every call says "not configured" and sends nothing.
+    App\Billing\Port\BillingSystem: '@App\Billing\Adapter\Bexio\BexioBillingSystem'
 
     # The nightly partner link check (#84): any host, so no scoped client; private and reserved
     # addresses are refused on every hop, redirects included (App\Portal\PartnerLinkChecker).
@@ -152,6 +157,11 @@ when@test:
             public: true
             arguments:
                 $apiKey: 'test-model-key'
+        # Callers of the billing port get a working system without Bexio; BillingWiringTest takes the real adapter.
+        App\Billing\Port\BillingSystem: '@App\Billing\Adapter\InMemory\InMemoryBillingSystem'
+        App\Billing\Adapter\Bexio\BexioBillingSystem:
+            autowire: true
+            public: true
         # Fails the next connect() on demand for FirstConnectionFailureTest (#63). The priority above 0
         # puts it closer to the real driver than ConnectRetryMiddleware, so the retry sees the failure.
         App\Tests\Support\Doctrine\FailingConnectMiddleware:

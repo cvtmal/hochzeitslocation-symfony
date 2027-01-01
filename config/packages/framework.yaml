@@ -64,6 +64,16 @@ framework:
                     User-Agent: 'hochzeitslocation.ch geocoder (+https://hochzeitslocation.ch)'
                 timeout: 3
                 max_duration: 4
+            # Invoices (#110, Billing\Adapter\Bexio\BexioClient). No retry_failed: it waits only by Retry-After,
+            # and Bexio sends RateLimit-Reset, which the client reads itself. No redirect may carry the token.
+            bexio.client:
+                base_uri: '%billing.bexio_base_uri%'
+                headers:
+                    Accept: 'application/json'
+                    User-Agent: 'hochzeitslocation.ch billing'
+                timeout: 10
+                max_duration: 30
+                max_redirects: 0
 
 when@test:
     framework:

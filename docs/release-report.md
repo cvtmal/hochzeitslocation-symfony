@@ -1,4 +1,4 @@
-# Release report: the third plan (#88 to #109)
+# Release report: the third plan (#88 to #110)
 
 31 December 2026, for the owner. Numbers with # are cycles, R- are requirements, G and O are open points of the plan and the owner inbox.
 
@@ -101,6 +101,7 @@
 | R-106 | Four steps, two ways to write | 103 | Done |
 | R-107 | Hochzeitstipp as a draft | 108 | Done |
 | R-108 | A German comment per landed piece; close what is finished | every cycle (S26), CTO | Done for #88 to #108; the comments for this cycle follow after it lands |
+| R-109 | Invoices through a port, with Bexio behind it | 110 | Done without a token; not tried against the real Bexio (G22), see part 8 |
 
 ## 5. Fixed in the acceptance
 
@@ -127,6 +128,7 @@ The changed pages were looked at in headless Chrome at 390 and 1440 px (some at 
 - **G19, you:** how much disk uploads may use at Hostpoint. Until then: 30 photos, 10 videos of at most 2 GB each, 12 GB per invitation. Look at the free space and at the quota in the Hostpoint panel before you invite many people.
 - **G20, you:** whether Hostpoint can convert HEIC photos. Until then they are stored as sent, staff download them, and the preview is a placeholder.
 - **G21:** answered. The issues were commented on and closed on your word. Reopen one if you see it differently.
+- **G22, you:** the connection to Bexio needs a token and seven ids from your account. «Bexio» in `docs/operations.md` says how to get them. The token expires after 60 days, so you renew it by hand each time. Until then the site runs as before and sends nothing to Bexio.
 
 ### The deploy
 
@@ -193,3 +195,11 @@ Nobody works on these unless you ask.
 - Two file controllers have nearly the same name, and one line fills in a profession that is never there. The hosts' photo is not part of the command that rebuilds all pictures. Some tests of the old wizard became weaker, and a few new ones are missing.
 
 **Ideas for later:** the ideal range in the guest filter, filters for the new food options, several videos per article, a HEIC converter, date and guests in the phone's bottom bar.
+
+## 8. Added afterwards: invoices through Bexio (#110)
+
+You asked for this on 1 January 2027, after the plan was finished.
+
+- **What exists:** the site can find, create and change a customer in Bexio, and create, issue, read and e-mail an invoice. The command `app:billing:check` tests the connection and lists the ids to choose from.
+- **Nobody has tried it against the real Bexio.** It is built from Bexio's specification. The first real run is yours (G22).
+- **No screen uses it yet.** A later cycle adds the first one. Until then the command is the only thing that talks to Bexio, and it only reads.
