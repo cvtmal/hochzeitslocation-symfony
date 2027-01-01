@@ -103,12 +103,12 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 121 | `sales-dashboard` | W1 | R-123, R-136 | 115 | — | — | Research | M | ✅ Done |
 | 122 | `deal-timeline` | W1 | R-135, R-137 | 115, 116 | — | — | Research | M | ✅ Done |
 | 123 | `admin-drawer` | W1 | R-138 | 118 | — | — | Research | S | ✅ Done |
-| 124 | `offer-confirmation` **V** | W2 | R-120, R-121 | 118, 119, 120 | `crm_activity_types` (one row) | G23 | Research | L | Open |
+| 124 | `offer-confirmation` **V** | W2 | R-120, R-121 | 118, 119, 120 | `crm_activity_types` (one row) | G23 | Research | L | ✅ Done |
 | 125 | `deal-activation` **V** | W2 | R-125, R-126, R-127 | 116, 117, 120 | — | — | Research | L | ✅ Done |
 | 126 | `invoice-prefill` **V** | W2 | R-124 | 119, 120 | — | G22 | Plan | S | ✅ Done |
 | 127 | `renewal-notice` | W2 | R-129, R-130 | 117, 119, 120 | creates `crm_renewals`; `crm_email_templates` (one row) | G28, G29 | Research | M | Open |
 | 128 | `deal-board` | W2 | R-123, R-131, R-132 | 115, 117, 120 | — | — | Research | M | Open |
-| 129 | `renewal-roll` | W3 | R-128, R-130 | 125, 127 | `crm_tasks` (renewal reminder) | G26 | Research | L | Open |
+| 129 | `renewal-roll` | W3 | R-128, R-130 | 125, 127 | — (D-087) | G26 | Research | L | Open |
 | 130 | `acceptance` | W4 | all | all | — | — | Research | L | Open |
 
 ### Waves at a glance
