@@ -11,7 +11,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 /**
  * Publishes `PaidPackageSet` so the CRM can subscribe without Venues knowing it. As with `InquiryEvents`, a handler
  * cannot run code after its own `doctrine_transaction` commit, so whoever dispatched `ChangeVenuePackage` calls this
- * when the handler answered true. Nothing a subscriber does may fail the change: everything is caught and logged.
+ * when the handler answered true, except the activation of a won deal, whose invoice task exists since the win. Nothing a subscriber does may fail the change: everything is caught and logged.
  */
 final readonly class VenueEvents
 {
