@@ -12,8 +12,10 @@ use App\Billing\ValueObject\InvoiceLineInput;
 use App\Billing\ValueObject\InvoiceStatus;
 use App\Crm\Entity\Company;
 use App\Crm\Entity\Deal;
+use App\Crm\ValueObject\OfferConfirmationField;
 use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
+use App\Factory\DealOfferFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Application\Crm\FailsCommands;
 use App\Tests\Application\Crm\ForgedPosts;
@@ -144,6 +146,29 @@ final class InvoiceFormTest extends WebTestCase
         self::assertSame(
             [$deal->company()->id(), $deal->id(), 120_000],
             $this->connection->fetchNumeric('SELECT company_id, deal_id, net_rappen FROM billing_invoices'),
+        );
+    }
+
+    public function test_a_confirmed_offer_fills_in_the_customer(): void
+    {
+        $this->logInAs();
+        $deal = self::deal();
+        DealOfferFactory::new()->confirmed([
+            OfferConfirmationField::InvoiceCompany->value => 'Muster Events AG',
+            OfferConfirmationField::InvoiceStreet->value => 'Rechnungsweg 5',
+            OfferConfirmationField::InvoicePostcode->value => '3000',
+            OfferConfirmationField::InvoiceTown->value => 'Bern',
+        ])->create(['deal' => $deal]);
+
+        $crawler = $this->client->request('GET', self::NEW.'?deal='.$deal->id());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            ['Muster Events AG', 'Rechnungsweg 5', '3000', 'Bern', 'info@seeblick.example.ch', 'Paket Premium', "1'200"],
+            array_map(
+                static fn (string $field): string => (string) $crawler->filter('#invoice_'.$field)->attr('value'),
+                ['customerName', 'customerStreet', 'customerPostcode', 'customerCity', 'customerEmail', 'title', 'lines_0_unitPrice'],
+            ),
         );
     }
 

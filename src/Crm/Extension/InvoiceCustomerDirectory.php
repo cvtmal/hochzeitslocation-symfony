@@ -15,7 +15,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The customer of a new invoice is a Location (S35). Its billing details are spread over the Location and its Eintrag,
- * so each one comes from the first source that has it; staff see the result in the form before anything is saved.
+ * so each one comes from the first source that has it; for a deal the first source is what the venue filled in when it
+ * confirmed the offer (S39). Staff see the result in the form before anything is saved.
  */
 final readonly class InvoiceCustomerDirectory implements CustomerDirectory
 {
@@ -73,11 +74,11 @@ final readonly class InvoiceCustomerDirectory implements CustomerDirectory
         return new InvoicePrefill(
             $facts->companyId,
             $facts->dealId,
-            self::cut($facts->companyLegalName ?? $facts->venueLegalName ?? $facts->companyName, self::NAME_LENGTH),
-            self::cut($street, self::STREET_LENGTH),
-            $postcode,
-            self::cut($city, self::CITY_LENGTH),
-            $facts->companyEmail ?? $facts->contactEmail,
+            self::cut($facts->offerCompany ?? $facts->companyLegalName ?? $facts->venueLegalName ?? $facts->companyName, self::NAME_LENGTH),
+            self::cut($facts->offerStreet ?? $street, self::STREET_LENGTH),
+            $facts->offerPostcode ?? $postcode,
+            self::cut($facts->offerTown ?? $city, self::CITY_LENGTH),
+            $facts->offerEmail ?? $facts->companyEmail ?? $facts->contactEmail,
             self::cut($title, self::TITLE_LENGTH),
             null === $lineText ? null : self::cut($lineText, self::LINE_LENGTH),
             $facts->dealAmountRappen,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Crm\ReadModel;
 
+use App\Crm\ValueObject\OfferConfirmationField;
 use App\Crm\ValueObject\TaskDueDate;
 use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
@@ -33,6 +34,17 @@ final class InvoicePrefillQuery
         LEFT JOIN towns tw ON tw.id = v.town_id
         SQL;
 
+    /** A confirmed offer that was replaced later still counts, and a newer one that is open does not hide it (S39). */
+    private const string OFFER = <<<'SQL'
+        LEFT JOIN LATERAL (
+            SELECT o.confirmation
+            FROM crm_deal_offers o
+            WHERE o.deal_id = d.id AND o.confirmed_at IS NOT NULL
+            ORDER BY o.confirmed_at DESC, o.id DESC
+            LIMIT 1
+        ) offer ON true
+        SQL;
+
     public function __construct(
         private readonly Connection $connection,
     ) {
@@ -46,7 +58,7 @@ final class InvoicePrefillQuery
         return $this->facts(
             'SELECT '.self::CUSTOMER.',
                     NULL AS deal_id, NULL AS deal_name, NULL AS package, NULL AS amount_rappen,
-                    NULL AS contract_start_on, NULL AS contract_end_on
+                    NULL AS contract_start_on, NULL AS contract_end_on, NULL AS confirmation
              FROM crm_companies c '.self::VENUE.'
              WHERE c.id = :id',
             $companyId,
@@ -60,9 +72,10 @@ final class InvoicePrefillQuery
     {
         return $this->facts(
             'SELECT '.self::CUSTOMER.',
-                    d.id AS deal_id, d.name AS deal_name, d.package, d.amount_rappen, d.contract_start_on, d.contract_end_on
+                    d.id AS deal_id, d.name AS deal_name, d.package, d.amount_rappen, d.contract_start_on, d.contract_end_on,
+                    offer.confirmation
              FROM crm_deals d
-             JOIN crm_companies c ON c.id = d.company_id '.self::VENUE.'
+             JOIN crm_companies c ON c.id = d.company_id '.self::VENUE.' '.self::OFFER.'
              WHERE d.id = :id',
             $dealId,
         );
@@ -77,6 +90,7 @@ final class InvoicePrefillQuery
         if (false === $row) {
             return null;
         }
+        $answers = null === $row['confirmation'] ? [] : (array) json_decode((string) $row['confirmation'], true, flags: \JSON_THROW_ON_ERROR);
 
         return new InvoicePrefillFacts(
             (string) $row['company_id'],
@@ -96,6 +110,11 @@ final class InvoicePrefillQuery
             null === $row['amount_rappen'] ? null : (int) $row['amount_rappen'],
             TaskDueDate::parse($row['contract_start_on']),
             TaskDueDate::parse($row['contract_end_on']),
+            self::text($answers[OfferConfirmationField::InvoiceCompany->value] ?? null),
+            self::text($answers[OfferConfirmationField::InvoiceStreet->value] ?? null),
+            self::text($answers[OfferConfirmationField::InvoicePostcode->value] ?? null),
+            self::text($answers[OfferConfirmationField::InvoiceTown->value] ?? null),
+            self::text($answers[OfferConfirmationField::InvoiceEmail->value] ?? null),
         );
     }
 

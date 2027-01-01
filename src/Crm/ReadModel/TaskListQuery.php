@@ -6,6 +6,7 @@ namespace App\Crm\ReadModel;
 
 use App\Crm\ValueObject\RecordKind;
 use App\Crm\ValueObject\TaskDueDate;
+use App\Crm\ValueObject\TaskKind;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Psr\Clock\ClockInterface;
@@ -20,7 +21,7 @@ final class TaskListQuery
 
     private const string COLUMNS = <<<'SQL'
         SELECT t.id, t.title, t.due_on, t.done_at, u.display_name AS assignee_name, t.company_id, co.name AS company_name,
-               t.deal_id, dc.name AS deal_company_name
+               t.deal_id, dc.name AS deal_company_name, t.kind
         SQL;
 
     private const string FROM = <<<'SQL'
@@ -148,6 +149,7 @@ final class TaskListQuery
             null === $row['company_name'] ? null : (string) $row['company_name'],
             null === $row['deal_id'] ? null : (string) $row['deal_id'],
             null === $row['deal_company_name'] ? null : (string) $row['deal_company_name'],
+            null === $row['kind'] ? null : TaskKind::from((string) $row['kind']),
         );
     }
 }

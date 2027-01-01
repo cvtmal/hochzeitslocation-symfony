@@ -8,6 +8,8 @@ use App\Venues\ValueObject\Package;
 
 /**
  * What the CRM and the Eintrag know for a new invoice, as it is stored. `deal` fields are null without a deal.
+ * `offer` fields are what the venue filled in when it confirmed the deal's newest confirmed offer, null where it left
+ * one empty.
  */
 final readonly class InvoicePrefillFacts
 {
@@ -29,6 +31,11 @@ final readonly class InvoicePrefillFacts
         public ?int $dealAmountRappen,
         public ?\DateTimeImmutable $dealContractStartOn,
         public ?\DateTimeImmutable $dealContractEndOn,
+        public ?string $offerCompany,
+        public ?string $offerStreet,
+        public ?string $offerPostcode,
+        public ?string $offerTown,
+        public ?string $offerEmail,
     ) {
     }
 }

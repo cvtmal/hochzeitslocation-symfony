@@ -7,11 +7,14 @@ namespace App\Tests\Integration\Crm;
 use App\Billing\Extension\CustomerDirectory;
 use App\Billing\ValueObject\InvoicePrefill;
 use App\Crm\Entity\Company;
+use App\Crm\Entity\Deal;
 use App\Crm\Extension\InvoiceCustomerDirectory;
 use App\Crm\ReadModel\InvoicePrefillQuery;
+use App\Crm\ValueObject\OfferConfirmationField;
 use App\Factory\CompanyFactory;
 use App\Factory\ContactFactory;
 use App\Factory\DealFactory;
+use App\Factory\DealOfferFactory;
 use App\Factory\VenueFactory;
 use App\Geo\Entity\Town;
 use App\Shared\Twig\SwissFormatExtension;
@@ -22,6 +25,7 @@ use App\Venues\Entity\Venue;
 use App\Venues\ValueObject\Package;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -34,6 +38,7 @@ use function Zenstruck\Foundry\Persistence\repository;
  */
 final class InvoiceCustomerDirectoryTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
     use ImportsTownDataset;
     use RollsBackDatabase;
@@ -165,6 +170,91 @@ final class InvoiceCustomerDirectoryTest extends KernelTestCase
         self::assertSame(['', 'Bannerwerbung Frühling', null], [$prefill->title, $prefill->lineText, $prefill->unitPriceRappen]);
     }
 
+    public function test_a_confirmed_offer_gives_the_address_and_the_deal_gives_package_and_price(): void
+    {
+        $deal = $this->standardDeal();
+        DealOfferFactory::new()->confirmed([
+            OfferConfirmationField::InvoiceCompany->value => 'Muster Events AG',
+            OfferConfirmationField::InvoiceStreet->value => 'Rechnungsweg 5',
+            OfferConfirmationField::InvoicePostcode->value => '3000',
+            OfferConfirmationField::InvoiceTown->value => 'Bern',
+            OfferConfirmationField::InvoiceEmail->value => 'rechnung@muster.example.ch',
+            OfferConfirmationField::Remark->value => 'Bitte erst im Februar.',
+        ])->create(['deal' => $deal, 'package' => Package::Premium, 'amountRappen' => 120_000]);
+
+        self::assertEquals(
+            new InvoicePrefill($deal->company()->id(), $deal->id(), 'Muster Events AG', 'Rechnungsweg 5', '3000', 'Bern', 'rechnung@muster.example.ch', 'Paket Standard', 'Paket Standard', 90_000),
+            $this->directory()->forDeal($deal->id()),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>, array<string, string>}>
+     */
+    public static function singleAnswers(): iterable
+    {
+        yield 'company' => [[OfferConfirmationField::InvoiceCompany->value => 'Muster Events AG', OfferConfirmationField::InvoiceStreet->value => ' '], ['name' => 'Muster Events AG']];
+        yield 'street' => [[OfferConfirmationField::InvoiceStreet->value => 'Rechnungsweg 5'], ['street' => 'Rechnungsweg 5']];
+        yield 'postcode' => [[OfferConfirmationField::InvoicePostcode->value => '3000'], ['postcode' => '3000']];
+        yield 'town' => [[OfferConfirmationField::InvoiceTown->value => 'Bern'], ['city' => 'Bern']];
+        yield 'email' => [[OfferConfirmationField::InvoiceEmail->value => 'rechnung@muster.example.ch'], ['email' => 'rechnung@muster.example.ch']];
+    }
+
+    /**
+     * @param array<string, string> $answers
+     * @param array<string, string> $changed
+     */
+    #[DataProvider('singleAnswers')]
+    public function test_a_field_the_venue_left_empty_comes_from_the_location(array $answers, array $changed): void
+    {
+        $deal = $this->standardDeal();
+        $before = $this->directory()->forDeal($deal->id());
+        self::assertNotNull($before);
+        DealOfferFactory::new()->confirmed($answers)->create(['deal' => $deal]);
+
+        $prefill = $this->directory()->forDeal($deal->id());
+
+        self::assertNotNull($prefill);
+        self::assertSame([...get_object_vars($before), ...$changed], get_object_vars($prefill));
+    }
+
+    public function test_an_offer_without_an_answer_or_a_confirmation_changes_nothing(): void
+    {
+        $deal = $this->standardDeal();
+        $before = $this->directory()->forDeal($deal->id());
+        self::assertNotNull($before);
+
+        DealOfferFactory::new()->confirmed()->replaced()->create(['deal' => $deal]);
+        self::assertEquals($before, $this->directory()->forDeal($deal->id()));
+
+        $other = $this->standardDeal();
+        $before = $this->directory()->forDeal($other->id());
+        DealOfferFactory::createOne(['deal' => $other]);
+        self::assertEquals($before, $this->directory()->forDeal($other->id()));
+    }
+
+    public function test_the_newest_confirmed_offer_counts(): void
+    {
+        $deal = $this->standardDeal();
+        foreach (['2027-01-02' => 'Zweiter Januar AG', '2027-01-01' => 'Erster Januar AG'] as $day => $name) {
+            self::mockTime($day.' 10:00:00 UTC');
+            DealOfferFactory::new()->confirmed([OfferConfirmationField::InvoiceCompany->value => $name])->replaced()->create(['deal' => $deal]);
+        }
+        self::mockTime('2027-01-03 10:00:00 UTC');
+        DealOfferFactory::createOne(['deal' => $deal]);
+
+        self::assertSame('Zweiter Januar AG', $this->directory()->forDeal($deal->id())?->name);
+    }
+
+    public function test_the_prefill_of_a_location_ignores_the_offers_of_its_deals(): void
+    {
+        $deal = $this->standardDeal();
+        $before = $this->ofCompany($deal->company());
+        DealOfferFactory::new()->confirmed([OfferConfirmationField::InvoiceCompany->value => 'Muster Events AG'])->create(['deal' => $deal]);
+
+        self::assertEquals($before, $this->ofCompany($deal->company()));
+    }
+
     public function test_an_unknown_or_malformed_id_gives_nothing(): void
     {
         $directory = $this->directory();
@@ -180,6 +270,18 @@ final class InvoiceCustomerDirectoryTest extends KernelTestCase
     public function test_the_picker_asks_the_lookup_of_the_crm(): void
     {
         self::assertSame('/admin/api/crm/companies', $this->directory()->lookupUrl());
+    }
+
+    /**
+     * A deal whose Location has every detail of an invoice.
+     */
+    private function standardDeal(): Deal
+    {
+        return DealFactory::createOne([
+            'company' => $this->company('Seeblick Events', legalName: 'Seeblick Events AG', address: 'Seestrasse 1, 8000 Zürich', email: 'info@seeblick.example.ch'),
+            'package' => Package::Standard,
+            'amountRappen' => 90_000,
+        ]);
     }
 
     private function company(string $name, ?Venue $venue = null, ?string $legalName = null, ?string $address = null, ?string $email = null): Company

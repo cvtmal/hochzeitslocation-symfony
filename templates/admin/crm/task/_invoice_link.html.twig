@@ -1,0 +1,8 @@
+{#
+    The way from an open task "Rechnung stellen" to the prefilled invoice form of its deal (S39), for admins only (S33);
+    nothing for any other task. Include with `with_context = false`: task (TaskRow). The span keeps the link as wide as
+    its text, because `.crm-task__text` is a flex column.
+#}
+{%- if task.asksForInvoice and is_granted('ROLE_ADMIN') -%}
+    <span><a href="{{ path('admin_billing_invoices_new', {deal: task.dealId}) }}">{{ 'deal.record.invoice'|trans({}, 'crm') }}</a></span>
+{%- endif -%}
