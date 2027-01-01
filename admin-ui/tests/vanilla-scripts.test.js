@@ -348,13 +348,14 @@ describe('unsaved-cards.js', () => {
 });
 
 describe('dialog-open.js', () => {
-    it('opens the dialog of a refused form and leaves the others closed', async () => {
-        document.body.innerHTML = '<dialog id="other" data-dialog></dialog><dialog id="refused" data-dialog data-dialog-open></dialog>';
+    it('opens the dialog of a refused form on its first refused field and leaves the others closed', async () => {
+        document.body.innerHTML = '<dialog id="other" data-dialog></dialog><dialog id="refused" data-dialog data-dialog-open><input autofocus><input id="wrong" aria-invalid="true"></dialog>';
 
         await import('../../assets/js/admin/dialog-open.js');
 
         expect(document.getElementById('refused').open).toBe(true);
         expect(document.getElementById('other').open).toBe(false);
+        expect(document.activeElement).toBe(document.getElementById('wrong'));
     });
 });
 
