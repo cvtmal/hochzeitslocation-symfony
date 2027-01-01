@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Crm\ReadModel;
 
-use App\Crm\ValueObject\LostReason;
 use App\Venues\ValueObject\Package;
 
 /**
@@ -32,7 +31,6 @@ final readonly class DealRecord
         public string $stage,
         public ?string $ownerId,
         public ?string $ownerName,
-        public ?LostReason $lostReason,
         public ?\DateTimeImmutable $closedAt,
         public \DateTimeImmutable $createdAt,
         public array $contacts,

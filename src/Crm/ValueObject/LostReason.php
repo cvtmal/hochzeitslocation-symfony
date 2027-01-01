@@ -9,7 +9,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Why a deal was lost (N9), stored in `crm_deals.lost_reason` (chk_crm_deals_lost_reason). A CHECK cannot read the
- * stage rows, so the handlers of `MoveDealStage` and `ChangeDealLostReason` are what require one for a lost stage.
+ * stage rows, so the handler of `MoveDealStage` is what requires one for a lost stage.
  */
 enum LostReason: string implements TranslatableInterface
 {

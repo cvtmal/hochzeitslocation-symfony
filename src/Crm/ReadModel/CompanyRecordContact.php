@@ -7,9 +7,9 @@ namespace App\Crm\ReadModel;
 use App\Crm\ValueObject\Initials;
 
 /**
- * A contact row in the Kontakte card of a Location (CRM-2, #55). Only the company record reads `email` and `phone`, for
- * the mail's recipients, the card's lines and the edit dialog: `DealRecordQuery` and `VenueCompanyQuery` build this too
- * and need neither.
+ * A contact row in the Kontakte card of a Location (CRM-2, #55) and of its deals. Both read `email` and `phone` for the
+ * card's lines, the Location also for the mail's recipients and the edit dialog; `VenueCompanyQuery` builds this too and
+ * needs neither.
  */
 final readonly class CompanyRecordContact
 {
