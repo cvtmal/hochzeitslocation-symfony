@@ -14,6 +14,7 @@
         {{ form_start(win_form, {attr: {id: 'deal-win-form', class: 'form', novalidate: 'novalidate'}}) }}
             {{ form_errors(win_form) }}
             <p>{{ 'deal.win.text'|trans({}, 'crm') }}</p>
+            {{ include('admin/components/_required_hint.html.twig', with_context = false) }}
             {{ form_row(win_form.package) }}
             {{ form_row(win_form.amount) }}
         {{ form_end(win_form) }}

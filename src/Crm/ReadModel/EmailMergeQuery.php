@@ -10,7 +10,8 @@ use Doctrine\DBAL\Connection;
 
 /**
  * The merge values for a draft (CRM-10), one statement per kind. `{venue.name}` is the Location's Eintrag's name, empty
- * without one (#56). A deal has no mail step, so it gives null.
+ * without one (#56). This draft is for a Location, so a deal gives null: an offer and a renewal notice fill their fields
+ * themselves.
  */
 final class EmailMergeQuery
 {

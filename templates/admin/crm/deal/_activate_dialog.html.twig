@@ -16,6 +16,7 @@
         {{ form_start(activate_form, {attr: {id: 'deal-activate-form', class: 'form', novalidate: 'novalidate', 'data-term-form': ''}}) }}
             {{ form_errors(activate_form) }}
             <p>{{ 'deal.activation.activate.text'|trans({venue: deal.venueName, current: deal.current|trans, granted: deal.granted ? 'yes' : 'no', sold: deal.sold|trans}, 'crm') }}</p>
+            {{ include('admin/components/_required_hint.html.twig', with_context = false) }}
             {{ form_row(activate_form.startOn) }}
             {{ form_row(activate_form.months) }}
             <p>{{ 'deal.activation.activate.end'|trans({}, 'crm') }} <output for="{{ activate_form.startOn.vars.id }} {{ activate_form.months.vars.id }}" data-term-end>{{ activate_form.vars.term_end ?? '–' }}</output></p>

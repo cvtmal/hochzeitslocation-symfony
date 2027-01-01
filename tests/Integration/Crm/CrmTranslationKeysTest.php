@@ -77,7 +77,7 @@ final class CrmTranslationKeysTest extends KernelTestCase
             // ConfirmDealOfferHandler: the entry, the task and the notification; OfferConfirmationMailer: the mail.
             'activity.offer_confirmed.offer', 'task.offer_confirmed_title', 'offer.notification', 'offer.mail.subject', 'offer.mail.body',
             // RenewalNoticeForm and SendRenewalNoticeHandler.
-            'renewal.flash.sent', 'renewal.flash.stale', 'renewal.flash.gone', 'renewal.flash.contact_gone', 'renewal.flash.no_admin',
+            'renewal.flash.sent', 'renewal.flash.stale', 'renewal.flash.gone', 'renewal.flash.contact_gone',
             'renewal.next_term', 'task.renewal_invoice_title',
             // ContractCancellationController and RecordContractCancellationHandler.
             'renewal.flash.cancelled', 'renewal.flash.cancel_refused', 'task.downgrade_title',

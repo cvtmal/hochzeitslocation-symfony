@@ -167,7 +167,7 @@ final readonly class PropertyConstraints
     /**
      * @return list<Constraint>
      */
-    public static function dealName(): array
+    private static function dealName(): array
     {
         return self::text(150, required: true);
     }

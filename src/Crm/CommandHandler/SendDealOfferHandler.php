@@ -48,7 +48,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final class SendDealOfferHandler implements CommandHandlerInterface
 {
-    private const string STAGE_OFFER = 'offer';
 
     public function __construct(
         private readonly CompanyRepository $companies,
@@ -119,7 +118,7 @@ final class SendDealOfferHandler implements CommandHandlerInterface
             $this->em->find(AdminUser::class, $command->actingUserId) ?? throw new \LogicException('Only a logged-in staff member sends.'),
         ));
         if (\in_array($deal->stage()->code(), [DealStage::NEW, DealStage::CONTACTED], true)) {
-            $this->stageMove->move($deal, $this->stages->get(self::STAGE_OFFER), null, $command->actingUserId, $now);
+            $this->stageMove->move($deal, $this->stages->get(DealStage::OFFER), null, $command->actingUserId, $now);
         }
 
         return $status;

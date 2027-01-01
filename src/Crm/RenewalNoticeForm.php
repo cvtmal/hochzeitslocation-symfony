@@ -10,7 +10,6 @@ use App\Crm\Exception\ContactOfAnotherCompany;
 use App\Crm\Exception\DealNotFound;
 use App\Crm\Exception\DealNotRenewable;
 use App\Crm\Exception\NoEmailAddress;
-use App\Crm\Exception\NoTaskAssignee;
 use App\Crm\Exception\StaleProperty;
 use App\Crm\Form\RenewalNoticeData;
 use App\Crm\Form\RenewalNoticeType;
@@ -119,7 +118,6 @@ final readonly class RenewalNoticeForm
                 [] !== $failure->getWrappedExceptions(ContactOfAnotherCompany::class),
                 [] !== $failure->getWrappedExceptions(ContactNotFound::class),
                 [] !== $failure->getWrappedExceptions(NoEmailAddress::class) => 'renewal.flash.contact_gone',
-                [] !== $failure->getWrappedExceptions(NoTaskAssignee::class) => 'renewal.flash.no_admin',
                 default => throw $failure,
             }];
         }

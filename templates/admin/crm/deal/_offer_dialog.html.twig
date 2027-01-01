@@ -13,6 +13,7 @@
     {% block body %}
         {{ form_start(offer_form, {attr: {id: 'deal-offer-form', class: 'form', novalidate: 'novalidate'}}) }}
             {{ form_errors(offer_form) }}
+            {{ include('admin/components/_required_hint.html.twig', with_context = false) }}
             {{ form_row(offer_form.contact) }}
             {{ form_row(offer_form.subject) }}
             {{ form_row(offer_form.body) }}
