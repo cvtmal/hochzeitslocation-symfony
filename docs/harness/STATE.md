@@ -39,10 +39,9 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | #115 to #118 (W0) | deploy waits | – | – | 2027-01-01 13:36 | `7df1e6b9` green; auto mode refused the deploy (O-22); counts of #115 (G30) |
-| #122 `deal-timeline` | review | `c122-review` | C | 2027-01-01 14:02 | draft pull request by `review.sh`; lands after #120 (both edit `DealRecordController`); D-080 |
-| #120 `deal-win` | implement C | `c120-impl-3` | A | 2027-01-01 14:00 | code done (`13edd8e3`); browser checks and outcome file open, then `review.sh`; D-079 |
-| #121 `sales-dashboard` | landed | – | D | 2027-01-01 14:00 | `98fc97a`, pull request #93; `main` run pending, then close the lane and open #123 |
-| #119 `offer-email` | implement phases 4 to 6 | `c119-impl-3` | B | 2027-01-01 13:52 | phases 1 to 3 done (`a587f557`); then `review.sh`; D-078 |
+| #120 `deal-win` | rework (implement) | `c120-impl-4` | A | 2027-01-01 14:16 | pull request #95 (draft); review found 1 critical (a test text), 1 major (the win dialog keeps an old price); `main` is merged in; then a second review, then `landafter.sh`; D-079, D-081 |
+| #123 `admin-drawer` | research | `c123-research` | D | 2027-01-01 14:06 | #121 landed (`98fc97a`, pull request #93, `main` green), lane closed |
+| #119 `offer-email` | review | `c119-review` | B | 2027-01-01 14:16 | rebased on `bde48c5a`; draft pull request by `review.sh`; before its deploy the runbook query § Offers (#119); D-078 |
 
 ## Next actions
 
@@ -57,6 +56,7 @@ Fourth plan, CTO-23. Every phase is a background session; the helpers are in the
 - e. #122 `c122-impl` (lane C, segment 1 = phases 1 to 3): then `c122-impl-2` for phases 4 to 6 if it stopped at the handoff; review; it lands after #120 (D-080).
 - f. When #119 and #120 have landed: #124, #125 and #126 (V) come before #123, #127 and #128. Tell #124: `DealOffer::confirm()` exists; `WinDeal` takes its actor as the last argument; `DealStageMove`'s actor becomes nullable there.
 - g. If a lander ended red: `gh run view <id> --log-failed > <file>`, `fails.sh <file>`, a short `-impl-<n>` session. «zooms between 8 and 19» in `PinMapIsland.test.js` is a flaky Vitest case: rerun it.
+- i. Each lane's rebase conflicts in `.claude/rules/module-crm.md` (every cycle appends its block at the end): look at the hunk, then `keepboth.sh <slug>`.
 - h. Put into each spawn prompt: independent checks side by side in one call (the four parts of `make lint`, Vitest), never two test runs in one lane; scripts go to a file with the Write tool.
 
 1. Create the watchdog (`CronCreate`, every 10 minutes) and arm `watch.sh <slug> <name> 195` in the background for each session on the board; a report that exists is printed at once. After "OVER LIMIT": `hard.sh <slug> <name>`.
