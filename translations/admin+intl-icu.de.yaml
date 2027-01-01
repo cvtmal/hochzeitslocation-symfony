@@ -7,6 +7,14 @@ shell:
     breadcrumbs: Seitenpfad
     logout: Abmelden
     dismiss: Meldung schliessen
+    notifications:
+        label: Benachrichtigungen
+        unread: ungelesen
+        loading: Wird geladen …
+        empty: Keine neuen Benachrichtigungen.
+        error: Die Benachrichtigungen konnten nicht geladen werden. Lade die Seite neu.
+        read_all: Alle gelesen
+        read_all_error: Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.
 nav:
     overview: Übersicht
     users: Benutzer
@@ -314,6 +322,8 @@ ui:
             locale_text_fr: Text auf Französisch
             kit_title: Komponenten
             menu_label: Aktionen für Schloss Seeblick
+            notification_one: Schloss Seeblick hat das Angebot bestätigt.
+            notification_two: Die Hochzeitsscheune am Waldrand in Hinwil hat das Angebot bestätigt und eine Bemerkung geschrieben.
         section:
             button: Button
             pill: Status-Pill
@@ -330,6 +340,7 @@ ui:
             modal: Dialog
             drawer: Seitenfenster
             dropdown: Menü
+            notifications: Benachrichtigungen
             toast: Toast
             combobox: Combobox
             date_input: Datum

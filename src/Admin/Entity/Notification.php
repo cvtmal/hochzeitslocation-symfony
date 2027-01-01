@@ -50,6 +50,36 @@ class Notification
         $this->updatedAt = $now;
     }
 
+    public function id(): string
+    {
+        return $this->id;
+    }
+
+    public function user(): AdminUser
+    {
+        return $this->user;
+    }
+
+    public function text(): string
+    {
+        return $this->text;
+    }
+
+    public function path(): string
+    {
+        return $this->path;
+    }
+
+    public function createdAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function updatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
     public function markRead(\DateTimeImmutable $now): void
     {
         if (null !== $this->readAt) {

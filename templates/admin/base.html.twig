@@ -19,7 +19,8 @@
             <div class="shell__content">
                 {% set breadcrumbs_markup %}{% block breadcrumbs %}{% endblock %}{% endset %}
                 {% set page_actions_markup %}{% block page_actions %}{% endblock %}{% endset %}
-                {{ include('admin/layout/_topbar.html.twig', {breadcrumbs: breadcrumbs_markup, actions: page_actions_markup}) }}
+                {% set bell_markup %}{{ include('admin/layout/_notifications.html.twig') }}{% endset %}
+                {{ include('admin/layout/_topbar.html.twig', {breadcrumbs: breadcrumbs_markup, actions: page_actions_markup, bell: bell_markup}) }}
                 <main class="shell__main" id="main" tabindex="-1">
                     {% block page_header %}{% endblock %}
                     {% set aside_markup %}{% block aside %}{% endblock %}{% endset %}

@@ -1,0 +1,50 @@
+.notifications {
+    margin-inline-start: auto;
+}
+
+.notifications__trigger {
+    position: relative;
+}
+
+.notifications__badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: var(--a-r-pill);
+    background: var(--a-accent);
+    color: var(--a-on-accent);
+    font-size: 11px;
+    font-weight: 700;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+// No `display` here: it would show the closed popover.
+.notifications__panel {
+    width: min(360px, calc(100vw - 16px));
+    max-height: min(480px, calc(100vh - 80px));
+    overflow-y: auto;
+}
+
+.notifications__status {
+    margin: 0;
+    padding: var(--a-space-2) 10px;
+    color: var(--a-muted);
+    font-size: 13px;
+}
+
+.notifications__item {
+    height: auto;
+    min-height: 34px;
+    padding-block: var(--a-space-2);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
