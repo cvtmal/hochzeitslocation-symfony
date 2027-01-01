@@ -4,17 +4,19 @@ import { adminFetch } from '../api.js';
 import UiButton from '../components/UiButton.vue';
 import UiModal from '../components/UiModal.vue';
 import DealColumn from '../crm/DealColumn.vue';
-import { failureOf } from '../crm/failure.js';
+import { failureOf, formFailure } from '../crm/failure.js';
 import { formatChf, groupDigits } from '../crm/money.js';
 
 // The pipeline (CRM-7, ADM-7, D12–D14). Drag, "Weiter →" and "Verschieben nach" share one move: optimistic, rolled back
 // on failure, `expected` the stage the card showed, so the first mover wins and the second gets a reload link (D17-b).
-// Moving to a lost stage asks for the reason first. A won move whose answer carries a `packageOffer` asks whether to apply
-// the package: a native form that posts and comes back here (D20). Heads start from the server's totals, because a capped
-// column cannot be summed from its cards, and each move adds to them (N6). Props: `Crm\DealBoardProps`.
+// Moving to a lost stage asks for the reason first. Won asks for package and price and has its own address (S39); that
+// one is not optimistic: the card moves when the server has answered, so a cancel has nothing to put back. Heads start
+// from the server's totals, because a capped column cannot be summed from its cards, and each move adds to them (N6).
+// Props: `Crm\DealBoardProps`.
 const props = defineProps({
     columns: { type: Array, required: true }, // [{code, label, isWon, isLost, count, sumRappen, moreHref, cards}], sumRappen null for a Mitarbeiter (S33)
     lostReasons: { type: Array, required: true }, // [{value, label}]
+    packages: { type: Array, required: true }, // [{value, label}], what a deal can sell
     labels: { type: Object, required: true },
 });
 
@@ -26,10 +28,15 @@ const lostPrompt = ref(null);
 const lostReason = ref('');
 const lostFailure = ref('');
 const lostField = ref(null);
-const packagePrompt = ref(null);
+const winPrompt = ref(null); // {card, from, keyboard}
+const winPackage = ref('');
+const winAmount = ref('');
+const winFailure = ref({ fields: {}, message: null });
+const winBusy = ref(false);
+const winPackageField = ref(null);
+const winAmountField = ref(null);
 const board = ref(null);
 const reloadHref = window.location.href.split('#')[0];
-const returnTo = window.location.pathname + window.location.search;
 
 // A second move of a card before the first has answered would send a stale `expected`.
 const inFlight = new Set();
@@ -90,6 +97,17 @@ function ask(card, from) {
     lostPrompt.value = { card, from };
 }
 
+function askWin(card, from, keyboard) {
+    winPackage.value = card.package?.code ?? '';
+    winAmount.value = card.amountRappen === null ? '' : formatChf(card.amountRappen);
+    winFailure.value = { fields: {}, message: null };
+    winPrompt.value = { card, from, keyboard };
+}
+
+function announceMove(card, to) {
+    announcement.value = props.labels.moved.replace('%deal', card.name).replace('%stage', to.label);
+}
+
 async function move(card, fromCode, toCode, { reason = null, keyboard = true } = {}) {
     const from = columnOf(fromCode);
     const to = columnOf(toCode);
@@ -98,6 +116,11 @@ async function move(card, fromCode, toCode, { reason = null, keyboard = true } =
     }
     if (to.isLost && reason === null) {
         ask(card, from.code);
+
+        return;
+    }
+    if (to.isWon) {
+        askWin(card, from.code, keyboard);
 
         return;
     }
@@ -118,8 +141,7 @@ async function move(card, fromCode, toCode, { reason = null, keyboard = true } =
         });
         card.closedOn = answer.closedOn;
         card.lostReason = reason;
-        announcement.value = props.labels.moved.replace('%deal', card.name).replace('%stage', to.label);
-        packagePrompt.value = answer.packageOffer ?? null;
+        announceMove(card, to);
     } catch (error) {
         place(card, to, from, index);
         failure.value = failureOf(error, props.labels);
@@ -155,6 +177,63 @@ async function confirmLost() {
     const { card, from } = lostPrompt.value;
     closePrompt();
     move(card, from, lostColumn.value.code, { reason: lostReason.value });
+}
+
+// UiModal comes back from a close while it is busy, so busy ends before the prompt does.
+function closeWin() {
+    winBusy.value = false;
+    winPrompt.value = null;
+}
+
+async function confirmWin() {
+    if (winBusy.value) {
+        return;
+    }
+
+    const { card, from: fromCode, keyboard } = winPrompt.value;
+    const from = columnOf(fromCode);
+    const to = columns.value.find(({ isWon }) => isWon);
+    winBusy.value = true;
+    winFailure.value = { fields: {}, message: null };
+    inFlight.add(card.id);
+    failure.value = null;
+    announcement.value = '';
+
+    try {
+        const answer = await adminFetch(card.winUrl, {
+            method: 'POST',
+            body: { package: winPackage.value, amount: winAmount.value, expected: from.code },
+        });
+        // First with the old amount, which is the one the column it leaves holds.
+        place(card, from, to, 0);
+        if (to.sumRappen !== null) {
+            to.sumRappen += (answer.amountRappen ?? 0) - (card.amountRappen ?? 0);
+        }
+        Object.assign(card, { package: answer.package, amountRappen: answer.amountRappen, closedOn: answer.closedOn, lostReason: null });
+        announceMove(card, to);
+        closeWin();
+        if (keyboard) {
+            refocus(card);
+        }
+    } catch (error) {
+        const refused = formFailure(error, props.labels, ['package', 'amount']);
+        if (refused.reload) {
+            closeWin();
+            failure.value = refused;
+
+            return;
+        }
+        winBusy.value = false;
+        winFailure.value = refused;
+        await nextTick();
+        if (refused.fields.package) {
+            winPackageField.value?.focus();
+        } else if (refused.fields.amount) {
+            winAmountField.value?.focus();
+        }
+    } finally {
+        inFlight.delete(card.id);
+    }
 }
 </script>
 
@@ -258,45 +337,102 @@ async function confirmLost() {
       </template>
     </UiModal>
     <UiModal
-      id="deal-package"
-      :title="labels.packageTitle"
-      :close-label="labels.packageClose"
-      :open="packagePrompt !== null"
-      @close="packagePrompt = null"
+      id="deal-win"
+      :title="labels.winTitle"
+      :close-label="labels.winClose"
+      :open="winPrompt !== null"
+      :busy="winBusy"
+      @close="closeWin"
     >
       <form
-        id="deal-package-form"
-        method="post"
-        :action="packagePrompt?.action"
+        id="deal-win-form"
+        class="form"
+        novalidate
+        @submit.prevent="confirmWin"
       >
-        <input
-          type="hidden"
-          name="_token"
-          :value="packagePrompt?.token"
+        <p
+          v-if="winFailure.message"
+          class="form-error"
+          role="alert"
         >
-        <input
-          type="hidden"
-          name="expected"
-          :value="packagePrompt?.expected"
-        >
-        <input
-          type="hidden"
-          name="return_to"
-          :value="returnTo"
-        >
-        <p>{{ packagePrompt?.text }}</p>
+          {{ winFailure.message }}
+        </p>
+        <p>{{ labels.winText }}</p>
+        <div class="field">
+          <label for="deal-win-package">{{ labels.winPackage }}<span
+            class="field__required"
+            aria-hidden="true"
+          >*</span></label>
+          <select
+            id="deal-win-package"
+            ref="winPackageField"
+            v-model="winPackage"
+            class="field__input"
+            required
+            autofocus
+            :aria-invalid="winFailure.fields.package ? 'true' : undefined"
+            :aria-describedby="winFailure.fields.package ? 'deal-win-package-error' : undefined"
+          >
+            <option value="">
+              {{ labels.winChoose }}
+            </option>
+            <option
+              v-for="sold in packages"
+              :key="sold.value"
+              :value="sold.value"
+            >
+              {{ sold.label }}
+            </option>
+          </select>
+          <p
+            v-if="winFailure.fields.package"
+            id="deal-win-package-error"
+            class="field__error"
+            role="alert"
+          >
+            {{ winFailure.fields.package }}
+          </p>
+        </div>
+        <div class="field">
+          <label for="deal-win-amount">{{ labels.winAmount }}<span
+            class="field__required"
+            aria-hidden="true"
+          >*</span></label>
+          <input
+            id="deal-win-amount"
+            ref="winAmountField"
+            v-model="winAmount"
+            class="field__input"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            required
+            :aria-invalid="winFailure.fields.amount ? 'true' : undefined"
+            :aria-describedby="winFailure.fields.amount ? 'deal-win-amount-error' : undefined"
+          >
+          <p
+            v-if="winFailure.fields.amount"
+            id="deal-win-amount-error"
+            class="field__error"
+            role="alert"
+          >
+            {{ winFailure.fields.amount }}
+          </p>
+        </div>
       </form>
       <template #footer>
         <UiButton
-          :label="labels.packageCancel"
+          :label="labels.winCancel"
           variant="ghost"
-          @click="packagePrompt = null"
+          :aria-disabled="winBusy ? 'true' : undefined"
+          @click="winBusy || closeWin()"
         />
         <UiButton
-          :label="labels.packageConfirm"
+          :label="labels.winConfirm"
           variant="primary"
           type="submit"
-          form="deal-package-form"
+          form="deal-win-form"
+          :aria-disabled="winBusy ? 'true' : undefined"
         />
       </template>
     </UiModal>
