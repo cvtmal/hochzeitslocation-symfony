@@ -39,11 +39,11 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | Cycle | Phase | Teammate | Lane | Since | Note |
 |---|---|---|---|---|---|
 | deploy of #115 to #118, #120 to #122 | live | – | – | 2027-01-01 14:43 | run 53146003242 at `a3f42012`, green, `/health` ok. Counts of #115 (G30): `lost` 1, every other phase 0, so no deal moved. Next deploy: #119 (D-084) and #123 |
-| #130 `acceptance` | implement 1 (phases 1 to 6, the fixes) | `c130-impl` | A | 2027-01-01 16:38 | plan accepted (D-089, D-090); then `c130-impl-2` = phases 7 to 9 (walk and release report), after `harness lane sync acceptance` so that the report can quote O-24 and this file. Until it is live F-1 can happen on production: look at the ids under `rolls`. Stack up on 8001 |
-| – | free | – | D | 2027-01-01 16:01 | #127 landed (`ac197bfb`, pull request #105), not live (O-23). One additive migration, read: no count before the deploy; it stops unchanged when «Hinweis zur Verlängerung» is taken; runbook § Renewal notice (#127) |
-| deploy of #124 | live | – | – | 2027-01-01 15:39 | run 53152376430 at `f28872f2`, green, live checks ok. Nothing on `main` waits for a deploy. Live host is `https://hochzeitslocation.ch` (`www` answers 301) |
-| – | free | – | C | 2027-01-01 16:32 | #129 landed (`cc816835`, pull request #107), no migration, deploy run 53159413261 with #127, #128, #106 started 16:34, allowed by the owner. At its deploy: count of `docs/operations.md` § Contracts that roll (#129) into this file; without a Neon login `app:crm:roll-contracts --dry-run` over SSH after the deploy and before 03:15. Under `rolls` no two ids of one Location; under «renewed by a later deal» the later deal is won |
-| – | free | – | B | 2027-01-01 15:48 | #128 landed (`64ac8c32`, pull request #104), CI green, no migration; not live: auto mode refused the deploy (O-23). Pull request #99 (landing pages) is live, deployed by another session at 15:53 |
+| #130 `acceptance` | implement 2 (phases 7 to 9: walk and release report) | `c130-impl-2` | A | 2027-01-01 16:46 | phases 1 to 6 (the fixes) done, committed, not pushed. Then `review.sh 130 acceptance "acceptance: the sales flow walked through, and what it turned up"`, landing, deploy (§ Owner inbox O-23 is used up: ask the owner again), finish (step 7). Stack up on 8001 |
+| – | free | – | D | 2027-01-01 16:39 | #127 landed (`ac197bfb`, pull request #105) and live |
+| deploy of #127, #128, #129 and pull request #106 | live | – | – | 2027-01-01 16:39 | run 53159413261 at `cc816835`, green, `/health` ok. `app:crm:roll-contracts --dry-run` on production: «0 contracts to roll», so the first night changes nothing and F-1 has no case there today. Nothing on `main` waits for a deploy. Live host is `https://hochzeitslocation.ch` (`www` answers 301); SSH alias on this machine: `hostpoint` |
+| – | free | – | C | 2027-01-01 16:39 | #129 landed (`cc816835`, pull request #107) and live |
+| – | free | – | B | 2027-01-01 16:39 | #128 landed (`64ac8c32`, pull request #104) and live |
 
 ## Next actions
 
