@@ -107,22 +107,24 @@ final class BexioRequestsTest extends TestCase
 
     public function test_create_customer(): void
     {
+        $country = self::json([['id' => 1, 'name' => 'Schweiz', 'name_short' => 'CH', 'iso_3166_alpha2' => 'CH']]);
         $create = self::json(self::CONTACT, 201);
 
-        $customer = $this->billing($create)->createCustomer(new CustomerDetails('Landgasthof Test AG', 'Seeweg 5', '3700', 'Spiez', 'info@landgasthof.test'));
+        $customer = $this->billing($country, $create)->createCustomer(new CustomerDetails('Landgasthof Test AG', 'Seeweg 5', '3700', 'Spiez', 'info@landgasthof.test'));
 
         self::assertRequest($create, 'POST', '/2.0/contact', <<<'JSON'
             {"contact_type_id": 1, "name_1": "Landgasthof Test AG", "street_name": "Seeweg 5", "postcode": "3700", "city": "Spiez",
-             "mail": "info@landgasthof.test", "language_id": 1, "user_id": 3, "owner_id": 3}
+             "country_id": 1, "mail": "info@landgasthof.test", "language_id": 1, "user_id": 3, "owner_id": 3}
             JSON);
+        self::assertRequest($country, 'POST', '/2.0/country/search', '[{"field": "name_short", "value": "CH", "criteria": "="}]');
         self::assertEquals(self::customer(), $customer);
     }
 
-    public function test_create_customer_without_an_email_leaves_the_field_out(): void
+    public function test_create_customer_leaves_out_an_email_and_a_country_that_are_unknown(): void
     {
         $create = self::json(['mail' => null] + self::CONTACT, 201);
 
-        $customer = $this->billing($create)->createCustomer(new CustomerDetails('Landgasthof Test AG', 'Seeweg 5', '3700', 'Spiez', null));
+        $customer = $this->billing(self::json([]), $create)->createCustomer(new CustomerDetails('Landgasthof Test AG', 'Seeweg 5', '3700', 'Spiez', null));
 
         self::assertRequest($create, 'POST', '/2.0/contact', <<<'JSON'
             {"contact_type_id": 1, "name_1": "Landgasthof Test AG", "street_name": "Seeweg 5", "postcode": "3700", "city": "Spiez",

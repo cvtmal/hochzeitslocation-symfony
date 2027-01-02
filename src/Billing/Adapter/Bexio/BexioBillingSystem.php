@@ -84,12 +84,17 @@ final class BexioBillingSystem implements BillingSystem
     public function createCustomer(CustomerDetails $details): Customer
     {
         $ids = $this->config->ids('user_id', 'language_id');
+        // Every Location is in Switzerland. Without a country Bexio leaves «Zahlbar durch» on the QR bill empty.
+        $country = $this->records('POST', '/2.0/country/search', [
+            ['field' => 'name_short', 'value' => 'CH', 'criteria' => '='],
+        ])[0] ?? null;
 
         return self::customer(new BexioRecord($this->client->request('POST', '/2.0/contact', [
             'contact_type_id' => self::COMPANY,
             'language_id' => $ids['language_id'],
             'user_id' => $ids['user_id'],
             'owner_id' => $ids['user_id'],
+            ...(null === $country ? [] : ['country_id' => $country->int('id')]),
             ...self::contactFields($details),
         ])));
     }

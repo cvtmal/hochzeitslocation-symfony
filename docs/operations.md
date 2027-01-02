@@ -2356,6 +2356,11 @@ The same check by shell, in the app directory: `/usr/local/php85/bin/php bin/con
 | «Bexio antwortet gerade nicht. …» | `The billing system is not available: …` | Wait and check again. If the English text says that the *answer* is not readable or lacks something, and that stays, it is a fault in the site: pass the text on |
 | «Bexio hat die Anfrage abgelehnt. …» | `The billing system refused the request: …` or `This record is not in the billing system any more.` | Repeating does not help: it is a fault in the site, so pass the English text on |
 
+**The QR bill** comes from Bexio and needs its own setting there: «Banking» → «Bankkonto bearbeiten», at
+the bottom «Rechnung mit QR-Code». Without it the PDF has no QR bill. «Zahlbar durch» is always the
+customer's address in Bexio, not the one written on our invoice, and stays empty if the customer has no
+country there.
+
 **Working with invoices.**
 
 - Once an invoice is transferred, Bexio decides its state and amounts. Record payments in Bexio. The
@@ -2396,7 +2401,7 @@ Location in the CRM for the test, with your own name, address and e-mail.
 1. «Rechnung erstellen» on that Location, with one line whose text has an `&` and a line break. Then
    «Übertragen» with «Neuen Kunden anlegen». The invoice must be «Offen» and have a number. In Bexio
    look at the customer, both characters in the line, the due date, and the total.
-2. Open «PDF»: the address and the QR bill must be complete, although we send no country.
+2. Open «PDF»: the address and the QR bill must be complete, «Zahlbar durch» included.
 3. «Senden» to yourself: the mail must have the PDF and a link that opens the invoice. A trial or sandbox
    account sends only to the e-mail address of the person who connected the site, and refuses any other.
 4. Record a part payment in Bexio, but do not refresh yet. «Stornieren» must be refused. Now «Alle
@@ -2407,8 +2412,8 @@ Location in the CRM for the test, with your own name, address and e-mail.
    Write down which open amount Bexio shows.
 7. Make a private person in Bexio with your last name and another address. Write a second invoice for the
    Location, and at the transfer choose «Anderen Kunden wählen» and search for the last name. In Bexio
-   the person must be unchanged. The PDF must show name and address of our invoice, on the letter and on
-   the QR bill.
+   the person must be unchanged. The letter must show name and address of our invoice; the QR bill shows
+   the person's own.
 8. Under «Einstellungen → Bexio» choose a tax with another rate and save. Write a third invoice and transfer it. The
    page must say «Bexio kommt auf ein anderes Total», the invoice stays a draft, and Bexio has no draft
    left. Choose the right tax again and save.

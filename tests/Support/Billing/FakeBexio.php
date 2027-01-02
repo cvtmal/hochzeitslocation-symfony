@@ -134,6 +134,7 @@ final class FakeBexio
 
         return match ($request) {
             'POST /2.0/contact/search' => self::json(self::search($this->contacts, $body)),
+            'POST /2.0/country/search' => self::json([['id' => 1, 'name' => 'Schweiz', 'name_short' => 'CH', 'iso_3166_alpha2' => 'CH']]),
             'POST /2.0/contact' => $this->storeContact($body),
             'POST /2.0/kb_invoice/search?order_by=id_asc',
             'POST /2.0/kb_invoice/search?order_by=id_asc&limit=2000' => self::json(self::search($this->invoices, $body)),
