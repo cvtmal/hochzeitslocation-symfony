@@ -41,7 +41,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 | deploy of #115 to #118, #120 to #122 | live | – | – | 2027-01-01 14:43 | run 53146003242 at `a3f42012`, green, `/health` ok. Counts of #115 (G30): `lost` 1, every other phase 0, so no deal moved. Next deploy: #119 (D-084) and #123 |
 | deploy of #130 and `fix-merken-heart` | live | – | – | 2027-01-01 17:50 | #130 (`81ef20b0`, #109): run 53166337924; the heart (`b829cb38`, #110): run 53167928462; both green, `/health` ok, `app:crm:roll-contracts --dry-run` on production after #130: 0 contracts to roll. All lanes are free, no stack of a lane is running, no watchdog |
 | `sales-guide` (`a799a9e2`, #115) and `deal-start-open` (`b45a0e7d`, #114) | live | – | – | 2027-01-02 12:32 | run 53290690801, green, `/health` ok; lanes A and B closed, their stacks removed |
-| #131 `self-signup` | landed (`61d5f0c7`, #117), deploy run 53310201482 | – | C | 2027-01-02 15:25 | D-093 to D-097. The same deploy carries #112 and #113 of Sickyjackson (region pages, near-me page), merged by the owner. After the deploy: look at `/fuer-locations`, close the lane, remove its stack |
+| #131 `self-signup` | live | – | – | 2027-01-02 15:31 | `61d5f0c7` (#117), run 53310201482, both migrations ran, `/health` ok, `/fuer-locations` shows the new texts, the sign-up links carry source and package. Lane C closed, its stack removed. For people: the first real invoice in the production Bexio, one look at «Konten» logged in |
 | – | free | – | D | 2027-01-01 16:39 | #127 landed (`ac197bfb`, pull request #105) and live |
 | deploy of #127, #128, #129 and pull request #106 | live | – | – | 2027-01-01 16:39 | run 53159413261 at `cc816835`, green, `/health` ok. `app:crm:roll-contracts --dry-run` on production: «0 contracts to roll», so the first night changes nothing and F-1 has no case there today. Nothing on `main` waits for a deploy. Live host is `https://hochzeitslocation.ch` (`www` answers 301); SSH alias on this machine: `hostpoint` |
 | – | free | – | C | 2027-01-01 16:39 | #129 landed (`cc816835`, pull request #107) and live |
@@ -51,11 +51,7 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 Fourth plan. Every phase is a background session; the helpers are in the main checkout under `.rpi-tracking/cto/` (git-ignored, each explains itself in its first lines). An interactive CTO edits harness files in the main checkout and pushes with `git push origin HEAD:main`; stage the files by name (`compose.yaml` holds an owner's change).
 
-**Now (CTO-27, 2027-01-02 12:25).** The owner is at the keyboard: plain English, short, a preview (screenshots, local address, login `mitarbeiter@hochzeitslocation.test` / `admin-dev-password`) before anything new is pushed, and one clear question for a deploy.
-
-- a. Nothing waits for a deploy.
-- b. #131 in lane C: see the board.
-- Sessions under `~/.claudep` (the owner's other windows) work on `main` too; look at `git log origin/main` and the deploy runs before a landing.
+**Now (CTO-27, 2027-01-02 15:35): nothing is in flight.** No lane, no session, no watchdog, nothing waits for a deploy. A next CTO waits for the owner's request. The owner is at the keyboard at times: plain English, short, a preview before something new is pushed, one clear question for a deploy. The owner's other windows (under `~/.claudep`) land on `main` and deploy too: look at `git log origin/main` and the deploy runs before a landing. With `compose.yaml` dirty a rebase in the main checkout is refused: commit, cherry-pick in a detached worktree at `origin/main`, push, `git reset --keep origin/main`.
 
 **The plan is finished (2027-01-01 17:50); nothing is in flight.** A CTO started now has nothing to build until the owner gives a new scope or asks for a change. Waiting for people, none of it blocks:
 
