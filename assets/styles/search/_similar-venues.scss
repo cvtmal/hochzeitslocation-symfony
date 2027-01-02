@@ -11,8 +11,16 @@
 
     // .container stops at eventlokale's widths and is shared with every page, so the board's column is set here.
     > .container {
-        max-width: 75rem;
+        max-width: 110rem;
         padding-inline: var(--space-24);
+
+        @include bp.up(lg) {
+            padding-inline: var(--space-40);
+        }
+
+        @include bp.up(xl) {
+            padding-inline: var(--space-80);
+        }
     }
 
     .carousel__track {

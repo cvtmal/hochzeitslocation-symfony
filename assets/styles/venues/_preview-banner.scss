@@ -1,5 +1,6 @@
 // #24's CMS preview (CMS-9): the banner above a venue's public page, rendered at /admin/locations/{n}/vorschau with
 // the public stylesheet (P18), so only `--c-*` tokens.
+@use '../abstracts/breakpoints' as bp;
 @use 'detail/shared';
 
 .preview-banner {
@@ -14,9 +15,17 @@
     gap: var(--space-8) var(--space-16);
     align-items: center;
     justify-content: space-between;
-    max-width: 75rem; // this file loads last, so these two beat the template's `.container`
+    max-width: 110rem; // this file loads last, so these two beat the template's `.container`
     padding-block: var(--space-12);
     padding-inline: var(--space-24);
+
+    @include bp.up(lg) {
+        padding-inline: var(--space-40);
+    }
+
+    @include bp.up(xl) {
+        padding-inline: var(--space-80);
+    }
 }
 
 .preview-banner__text {

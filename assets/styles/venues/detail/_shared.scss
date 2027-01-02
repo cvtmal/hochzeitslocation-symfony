@@ -4,9 +4,17 @@
 
 // The boards' frame, 1200 px with 24 px gutters. Local to these pages: `.container` serves every other page.
 @mixin frame {
-    max-width: 75rem;
+    max-width: 110rem;
     margin-inline: auto;
     padding-inline: var(--space-24);
+
+    @include bp.up(lg) {
+        padding-inline: var(--space-40);
+    }
+
+    @include bp.up(xl) {
+        padding-inline: var(--space-80);
+    }
 }
 
 // A section as a white card: no wrapper element, the section itself takes the look.
