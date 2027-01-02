@@ -158,6 +158,7 @@ final class CrmSchemaMigrationTest extends KernelTestCase
         yield 'unknown deal stage' => ['fk_crm_deals_stage_code', ["UPDATE crm_deals SET stage_code = 'paused' WHERE id = '{deal}'"]];
         yield 'stage in use is not deleted' => ['fk_crm_deals_stage_code', ["DELETE FROM crm_deal_stages WHERE code = 'new'"]];
         yield 'unknown deal owner' => ['fk_crm_deals_owner_id', ["UPDATE crm_deals SET owner_id = '{missing}' WHERE id = '{deal}'"]];
+        yield 'unknown deal starter' => ['fk_crm_deals_started_by_id', ["UPDATE crm_deals SET started_by_id = '{missing}' WHERE id = '{deal}'"]];
         yield 'renewal of unknown deal' => ['fk_crm_deals_renewed_from_id', ["UPDATE crm_deals SET renewed_from_id = '{missing}' WHERE id = '{deal}'"]];
         yield 'deal renewed twice' => ['uk_crm_deals_renewed_from_id', [
             "UPDATE crm_deals SET renewed_from_id = '{deal}' WHERE id = '{deal2}'",

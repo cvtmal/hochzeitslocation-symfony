@@ -77,16 +77,34 @@ final class DealPropertyApiTest extends WebTestCase
         $venue = VenueFactory::createOne();
         $company = CompanyFactory::new()->withVenue($venue)->create();
         $owner = AdminUserFactory::createOne();
-        $deal = DealFactory::createOne(['company' => $company]);
+        $deal = DealFactory::createOne(['name' => 'Sommeraktion', 'company' => $company]);
 
         $this->patch($deal->id(), ['field' => 'owner', 'value' => $owner->id(), 'expected' => null]);
         self::assertSame(['value' => $owner->id(), 'display' => null, 'draft' => null], $this->answer());
 
         $this->patch($deal->id(), ['field' => 'package', 'value' => Package::Premium->value, 'expected' => null]);
-        self::assertSame(['value' => 'premium', 'display' => null, 'draft' => null], $this->answer());
+        self::assertSame(['value' => 'premium', 'display' => null, 'draft' => null, 'name' => 'Sommeraktion'], $this->answer());
 
         $this->patch($deal->id(), ['field' => 'venue', 'value' => $venue->id(), 'expected' => null]);
         self::assertSame(['value' => $venue->id(), 'display' => null, 'draft' => null], $this->answer());
+    }
+
+    public function test_a_package_answers_the_name_that_followed_it(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $id = DealFactory::createOne(['name' => 'Deal 2026', 'nameGenerated' => true])->id();
+        $this->connection->executeStatement("UPDATE crm_deals SET created_at = '2026-06-01 10:00:00+00' WHERE id = ?", [$id]);
+        $this->entityManager()->clear();
+
+        $this->patch($id, ['field' => 'package', 'value' => 'premium', 'expected' => null]);
+        self::assertSame(['value' => 'premium', 'display' => null, 'draft' => null, 'name' => 'Premium 2026'], $this->answer());
+
+        // The name of that answer is the version the next rename sends.
+        $this->patch($id, ['field' => 'name', 'value' => 'Sommeraktion', 'expected' => 'Premium 2026']);
+        self::assertResponseIsSuccessful();
+
+        $this->patch($id, ['field' => 'package', 'value' => '', 'expected' => 'premium']);
+        self::assertSame(['value' => null, 'display' => null, 'draft' => null, 'name' => 'Sommeraktion'], $this->answer());
     }
 
     public function test_an_unchanged_value_is_a_success_without_an_audit_row(): void

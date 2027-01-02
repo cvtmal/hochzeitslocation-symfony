@@ -77,15 +77,76 @@ final class DealCommandsTest extends KernelTestCase
                 'expected_close_on' => null,
                 'stage_code' => 'new',
                 'owner_id' => $owner->id(),
+                'started_by_id' => $owner->id(),
                 'lost_reason' => null,
                 'closed_at' => null,
             ],
-            $this->connection->fetchAssociative('SELECT name, company_id, venue_id, package, amount_rappen, contract_start_on, contract_end_on, expected_close_on, stage_code, owner_id, lost_reason, closed_at FROM crm_deals WHERE id = ?', [$id]),
+            $this->connection->fetchAssociative('SELECT name, company_id, venue_id, package, amount_rappen, contract_start_on, contract_end_on, expected_close_on, stage_code, owner_id, started_by_id, lost_reason, closed_at FROM crm_deals WHERE id = ?', [$id]),
         );
         self::assertSame(1, $this->rows('SELECT count(*) FROM crm_deals WHERE id = ? AND stage_entered_at = created_at', $id));
         self::assertSame(
-            [['command' => CreateDeal::class, 'changes' => ['fields' => ['name', 'venue', 'package', 'amount', 'owner']]]],
+            [['command' => CreateDeal::class, 'changes' => ['fields' => ['name', 'venue', 'package', 'amount', 'owner', 'started_by']]]],
             $this->auditRows('deal', $id),
+        );
+    }
+
+    public function test_a_deal_starts_with_package_and_price_open(): void
+    {
+        $starter = AdminUserFactory::createOne()->id();
+
+        self::mockTime('2026-12-31 23:30:00 UTC');
+        $id = $this->start($starter);
+
+        self::assertSame(
+            ['name' => 'Deal 2027', 'package' => null, 'amount_rappen' => null, 'stage_code' => 'new', 'owner_id' => $starter, 'started_by_id' => $starter],
+            $this->connection->fetchAssociative('SELECT name, package, amount_rappen, stage_code, owner_id, started_by_id FROM crm_deals WHERE id = ?', [$id]),
+        );
+    }
+
+    public function test_another_owner_does_not_change_who_started_the_deal(): void
+    {
+        $starter = AdminUserFactory::createOne()->id();
+        $owner = AdminUserFactory::createOne()->id();
+        $id = $this->start($starter);
+
+        $this->dispatch(new ChangeDealProperty($id, DealProperty::Owner, $owner, $starter));
+        $this->em->clear();
+        $this->dispatch(new ChangeDealProperty($id, DealProperty::Owner, null, $owner));
+
+        self::assertSame(
+            ['owner_id' => null, 'started_by_id' => $starter],
+            $this->connection->fetchAssociative('SELECT owner_id, started_by_id FROM crm_deals WHERE id = ?', [$id]),
+        );
+    }
+
+    /** The year stays the one the deal was started in, in Zurich: here 2026, while it is still 2025 in UTC. */
+    public function test_the_generated_name_follows_the_package(): void
+    {
+        $id = $this->start(AdminUserFactory::createOne()->id());
+        $this->connection->executeStatement("UPDATE crm_deals SET created_at = '2025-12-31 23:30:00+00' WHERE id = ?", [$id]);
+
+        $before = null;
+        foreach (['standard' => 'Standard 2026', 'premium' => 'Premium 2026', '' => 'Deal 2026'] as $package => $name) {
+            $this->em->clear();
+            $this->dispatch(new ChangeDealProperty($id, DealProperty::Package, $package, $before));
+            self::assertSame($name, $this->connection->fetchOne('SELECT name FROM crm_deals WHERE id = ?', [$id]));
+            $before = $package;
+        }
+    }
+
+    public function test_a_renamed_deal_keeps_its_name(): void
+    {
+        $id = $this->start(AdminUserFactory::createOne()->id());
+        $name = (string) $this->connection->fetchOne('SELECT name FROM crm_deals WHERE id = ?', [$id]);
+
+        $this->em->clear();
+        $this->dispatch(new ChangeDealProperty($id, DealProperty::Name, 'Sommeraktion', $name));
+        $this->em->clear();
+        $this->dispatch(new ChangeDealProperty($id, DealProperty::Package, 'premium', null));
+
+        self::assertSame(
+            ['name' => 'Sommeraktion', 'package' => 'premium'],
+            $this->connection->fetchAssociative('SELECT name, package FROM crm_deals WHERE id = ?', [$id]),
         );
     }
 
@@ -412,6 +473,15 @@ final class DealCommandsTest extends KernelTestCase
 
         self::assertSame(1, $this->rows('SELECT count(*) FROM crm_tasks WHERE id = ?', $onCompany->id()));
         self::assertSame(0, $this->rows('SELECT count(*) FROM crm_tasks WHERE id = ?', $onDeal->id()));
+    }
+
+    /** A deal of a new Location with package and price open. */
+    private function start(string $starterId): string
+    {
+        $id = EntityId::generate();
+        $this->dispatch(new CreateDeal($id, CompanyFactory::new()->withVenue(self::venue())->create()->id(), null, null, $starterId));
+
+        return $id;
     }
 
     private static function venue(): Venue

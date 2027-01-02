@@ -71,6 +71,26 @@ final class WinDealTest extends KernelTestCase
         self::assertSame('customer', $this->connection->fetchOne('SELECT stage FROM crm_companies WHERE id = ?', [$company->id()]));
     }
 
+    public function test_a_deal_started_without_a_package_is_named_after_the_sold_one(): void
+    {
+        $generated = DealFactory::createOne(['name' => 'Deal 2026', 'nameGenerated' => true])->id();
+        $typed = DealFactory::createOne(['name' => 'Sommeraktion'])->id();
+        $this->connection->executeStatement("UPDATE crm_deals SET created_at = '2026-06-01 10:00:00+00'");
+        $actor = $this->admin();
+
+        // Won in another year than it was started in.
+        self::mockTime('2027-02-01 10:00:00 UTC');
+        foreach ([$generated => 'Premium 2026', $typed => 'Sommeraktion'] as $id => $name) {
+            $this->em->clear();
+            $this->dispatch(new WinDeal($id, Package::Premium, 240000, 'new', $actor));
+
+            self::assertSame(
+                ['name' => $name, 'stage_code' => 'won', 'package' => 'premium', 'amount_rappen' => 240000],
+                $this->connection->fetchAssociative('SELECT name, stage_code, package, amount_rappen FROM crm_deals WHERE id = ?', [$id]),
+            );
+        }
+    }
+
     public function test_the_invoice_task_goes_to_an_admin_and_is_due_today(): void
     {
         $sales = AdminUserFactory::createOne();

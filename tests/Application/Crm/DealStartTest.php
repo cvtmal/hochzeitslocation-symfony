@@ -17,8 +17,8 @@ use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The dialog "Deal starten" (S36, S37) on a Location's pages and on «Deals»: one POST starts a deal, a refusal is a
- * 422 with the dialog open.
+ * The dialog "Deal starten" (S36, S37) on a Location's pages and on «Deals»: one POST starts a deal, which needs only
+ * the Location; a refusal is a 422 with the dialog open.
  */
 final class DealStartTest extends WebTestCase
 {
@@ -40,6 +40,8 @@ final class DealStartTest extends WebTestCase
         self::assertSelectorNotExists('#deal-start[data-dialog-open]');
         self::assertSelectorNotExists('[name="deal_start[company]"]');
         self::assertSame(['', 'standard', 'premium'], $crawler->filter('#deal-start select option')->each(static fn (Crawler $option): string => (string) $option->attr('value')));
+        self::assertSame('Noch offen', $crawler->filter('#deal-start select option')->first()->text());
+        self::assertSelectorNotExists('#deal-start [required]');
 
         $this->client->submitForm('Deal starten', ['deal_start[package]' => 'premium', 'deal_start[amount]' => "1'250.50"]);
 
@@ -81,14 +83,36 @@ final class DealStartTest extends WebTestCase
         $this->assertStarted($company, $owner->id(), 'standard', 90000);
     }
 
+    public function test_a_location_page_starts_a_deal_with_package_and_price_open(): void
+    {
+        ['user' => $starter] = $this->logInAs(AdminRole::Editor);
+        $company = self::companyWithVenue();
+
+        $this->client->request('GET', '/admin/crm/locations/'.$company->id().'/deals');
+        $this->client->submitForm('Deal starten');
+
+        $this->assertStarted($company, $starter->id(), null, null);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('h1', self::expectedName('Deal'));
+    }
+
+    public function test_the_deals_page_starts_a_deal_from_the_location_alone(): void
+    {
+        ['user' => $starter] = $this->logInAs(AdminRole::Editor);
+        $company = self::companyWithVenue();
+
+        $this->client->request('GET', self::DEALS);
+        $this->client->submitForm('Deal starten', ['deal_start[company]' => $company->id()]);
+
+        $this->assertStarted($company, $starter->id(), null, null);
+    }
+
     /**
      * @return iterable<string, array{string, string, string}>
      */
     public static function refusedInput(): iterable
     {
-        yield 'no package' => ['package', '', 'Bitte ein Paket wählen.'];
         yield 'Gratis' => ['package', 'free', 'Bitte ein Paket wählen.'];
-        yield 'no price' => ['amount', '', 'Bitte einen Wert eingeben.'];
         yield 'three decimals' => ['amount', '12.345', 'Bitte einen Betrag in Franken'];
     }
 
@@ -121,7 +145,7 @@ final class DealStartTest extends WebTestCase
         $company = self::companyWithVenue('Seeblick Events');
 
         $this->client->request('GET', self::DEALS.'?ansicht=liste');
-        $crawler = $this->client->submitForm('Deal starten', ['deal_start[company]' => $company->id(), 'deal_start[package]' => 'premium']);
+        $crawler = $this->client->submitForm('Deal starten', ['deal_start[company]' => $company->id(), 'deal_start[amount]' => '12.345']);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists('#deal-start[data-dialog-open]');
@@ -258,15 +282,15 @@ final class DealStartTest extends WebTestCase
         return $props;
     }
 
-    private function assertStarted(Company $company, string $ownerId, string $package, int $amountRappen): string
+    private function assertStarted(Company $company, string $starterId, ?string $package, ?int $amountRappen): string
     {
         self::assertResponseStatusCodeSame(303);
         $row = $this->connection->fetchAssociative('SELECT * FROM crm_deals');
         self::assertIsArray($row);
         self::assertResponseRedirects(self::DEALS.'/'.$row['id']);
         self::assertSame(
-            [self::expectedName(ucfirst($package)), $company->id(), $company->venue()?->id(), $package, $amountRappen, $ownerId, 'new', null, null, null],
-            [$row['name'], $row['company_id'], $row['venue_id'], $row['package'], (int) $row['amount_rappen'], $row['owner_id'], $row['stage_code'], $row['contract_start_on'], $row['contract_end_on'], $row['expected_close_on']],
+            [self::expectedName(ucfirst($package ?? 'deal')), $company->id(), $company->venue()?->id(), $package, $amountRappen, $starterId, $starterId, 'new', null, null, null],
+            [$row['name'], $row['company_id'], $row['venue_id'], $row['package'], $row['amount_rappen'], $row['owner_id'], $row['started_by_id'], $row['stage_code'], $row['contract_start_on'], $row['contract_end_on'], $row['expected_close_on']],
         );
 
         return (string) $row['id'];

@@ -53,6 +53,17 @@ final class DealCsvExportTest extends WebTestCase
         ], $this->records());
     }
 
+    public function test_a_deal_with_package_and_price_open_leaves_both_cells_empty(): void
+    {
+        $this->logInAs();
+        DealFactory::createOne(['name' => 'Deal 2027']);
+
+        $this->client->request('GET', '/admin/crm/deals/export');
+
+        $deal = $this->records()[1];
+        self::assertSame(['Deal 2027', '', ''], [$deal[0], $deal[5], $deal[6]]);
+    }
+
     public function test_an_editor_may_not_export_and_sees_no_button(): void
     {
         $this->logInAs(AdminRole::Editor);
