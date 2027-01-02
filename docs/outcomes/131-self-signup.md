@@ -11,7 +11,9 @@ A venue from the newsletter opens the price page, signs up with a traceable link
 - Events of Portal: `PackageRequested` (now with the amount), `PackageWithdrawn`, `LocationSubmitted` (now with package and amount), `LocationAccepted`
 - Crm: `SignupLocation`, `SignupDeal`, `SignupTimeline`, `SignupDealQuery`, `NotifyEverybody`, `TaskAssignee::ofDeal()` and `adminOfDeal()`; commands `RecordSelfSignup`, `NoteSignupWithdrawn`, `WinSelfSignup`, `DraftSignupInvoice`; `WinAcceptedSignupListener`. `CreateDeal::$starterId` may be null
 - Billing: `SaveInvoice::draft()`, `InvoicePrefill::isComplete()`. Admin: `AdminUserRepository::active()`
-- Migrations `Version20270102122509` (`portal_users.signup_source`, `signup_package`, `portal_submissions.first_submitted_at`) and `Version20270102124621` (`crm_tasks.assignee_id` may be NULL = «Alle»). Runbook: `docs/operations.md` § Selbstanmeldung (#131)
+- «Konten» asks `Portal\Extension\OrderedPackages` for ordered packages that are not active yet; Crm implements it (`WonDealPackages`)
+- `SubmitLocation` takes the moment the page checked the price for
+- Migrations `Version20270102122509` (`portal_users.signup_source`, `signup_package`, `portal_submissions.first_submitted_at`; sends unfinished entries without a package back to «Paket») and `Version20270102124621` (`crm_tasks.assignee_id` may be NULL = «Alle»). Runbook: `docs/operations.md` § Selbstanmeldung (#131)
 
 ## How to use it
 
@@ -21,11 +23,14 @@ A venue from the newsletter opens the price page, signs up with a traceable link
 
 ## Decisions
 
-- D-093 to D-096 are built as written. An old wish (submitted before this release) has no `first_submitted_at` and is no order; the queue shows it as «nur angefragt». Undo: fill the column
+- D-093 to D-096 are built as written. An old wish (submitted before this release) has no `first_submitted_at` and is no order; the queue and «Konten» show it as «nur angefragt». Undo: fill the column
 - **An upgrade beside a won deal is a task.** A venue whose deal is won and that chooses another package gets «Paketanfrage beantworten», as before; the won deal does not change, and nothing else would show the request. Undo: the condition in `RecordPackageRequestListener`
 - **A deal won by hand before «Annehmen» gets no draft.** The order leaves its entry and the notification there; price and invoice stay with sales. Undo: `WinSelfSignupHandler`
 - **The draft's customer name is the one of the order**, before the Location's own legal name. Undo: `DraftSignupInvoiceHandler::prefill()`
 - **The form for the second year's invoice starts with the regular price** when a founding invoice was already issued, even if no notice was sent. Undo: `InvoicePrefillQuery`
+- **The package is asked again after a break.** A new location starts with «Paket» stored, and without a stored screen a location without a paid package goes there. Undo: `CreateOwnLocationHandler`, `EntrySummary`
+- **The offer's date is the day the entry is sent in**, so the texts say «bei Einreichung bis 30. Juni 2027»
+- **The trial month is asked for by e-mail before the order.** Only the FAQ says so; to drop the trial, take out `offer.faq.default.trial` with its line in `OfferFaqBlock`, and `offer.offers.default.trial` with its line in `OfferOffersBlock`
 - A prospect without an Eintrag whose address is the account's gets the Eintrag, also for a confirmed claim
 
 ## Deviations
@@ -36,8 +41,6 @@ A venue from the newsletter opens the price page, signs up with a traceable link
 
 ## Carried forward
 
-- «Konten» shows «Paket Gratis» after «Annehmen» until an admin activates the ordered package. It is true, but easy to misread
-- The FAQ on the trial month says «Schreib uns das einfach in deine Anfrage»; the sign-up has no field for a message, only the request form has
 - «+ n weitere» on the board and the list view leave out deals without a «Zuständig»
 - A Location taken offline after «Annehmen» shows as «Eintrag angefangen» in «Konten»
 - Minor review findings, not scheduled: F-m7 to F-m14 of the review (claimed location without a bell, ended contracts, the first day after a second submission, hand-made deals at the founding price, the amount under «Verlängerungen»)
@@ -51,5 +54,6 @@ A venue from the newsletter opens the price page, signs up with a traceable link
 - Walked in headless Chromium from the newsletter link to the draft over CHF 325 net, as admin and as Mitarbeiter, with the mails read. Price page, Paket, Übersicht at 390 and 1440 px; board, tasks, «Konten» at 1280 and 1440 px and at 390 px: no horizontal scroll
 - `make validate-html`: no errors on `/fuer-locations`, `/admin/konten`, `/admin/crm/aufgaben`. Lighthouse: performance 99 and 100, accessibility 100, best practices 100; SEO 69 on the price page because dev sends `noindex`, 54 on «Konten» (cause not read)
 - **Not run, the CI decides:** the whole suite in one run, the byte budgets (`offer` CSS, admin JS, «Konten»), `release-check`
+- After the review's rework: `make lint` green; 8 touched classes run (134 tests), their 9 failures were all in `EntrySummaryTest`, corrected and green. The migration's new UPDATE checked with rows of six shapes, rolled back. «Konten», Paket and price page looked at again at 390 and 1280 / 1440 px
 - Review: both migrations up and down on a copy with rows of every old shape; «Annehmen» twice at once, and with a failing draft or win: one deal, at most one draft, the task stays; a Mitarbeiter gets 403 on every invoice page
 - **Pending for a human:** transfer and «Senden» of a draft in the real Bexio
