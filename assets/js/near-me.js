@@ -296,7 +296,11 @@
 
             return;
         }
-        Promise.resolve(ready).then(load);
+        if (ready) {
+            ready.then(load);
+        } else {
+            load();
+        }
 
         return;
     }
