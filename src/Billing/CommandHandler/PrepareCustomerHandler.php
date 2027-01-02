@@ -44,7 +44,6 @@ final class PrepareCustomerHandler implements CommandHandlerInterface
             $reference = ($keepLinked ? null : $command->chosenReference)
                 ?? $customer?->reference()
                 ?? throw CustomerNotChosen::create();
-            $this->billing->updateCustomer($reference, $invoice->customer());
         }
 
         $now = $this->clock->now();

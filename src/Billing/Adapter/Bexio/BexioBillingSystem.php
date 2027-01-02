@@ -30,8 +30,6 @@ final class BexioBillingSystem implements BillingSystem
     private const int VAT_ADDED = 0;
     /** Bexio puts the address of the invoice here and refuses a mail without it. */
     private const string LINK_PLACEHOLDER = '[Network Link]';
-    /** Bexio's answer has them, its update does not take them. */
-    private const array READ_ONLY_CONTACT_FIELDS = ['id', 'address', 'is_lead', 'updated_at', 'profile_image', 'titel_id'];
 
     public function __construct(
         private readonly BexioClient $client,
@@ -96,24 +94,6 @@ final class BexioBillingSystem implements BillingSystem
         ])));
     }
 
-    public function updateCustomer(string $reference, CustomerDetails $details): Customer
-    {
-        $path = '/2.0/contact/'.self::id($reference);
-        // Bexio may clear a field that is left out, so what was set by hand there goes back as it was read.
-        $stored = array_diff_key($this->client->request('GET', $path), array_flip(self::READ_ONLY_CONTACT_FIELDS));
-        $fields = self::contactFields($details);
-        if (self::PERSON === ($stored['contact_type_id'] ?? null)) {
-            // We have one name and do not split it, so a person's two stay as they are.
-            unset($fields['name_1']);
-        }
-
-        return self::customer(new BexioRecord($this->client->request('POST', $path, [
-            ...$stored,
-            'house_number' => null,
-            ...$fields,
-        ])));
-    }
-
     public function createDraft(InvoiceDraft $draft): Invoice
     {
         $customerId = self::id($draft->customerReference);
@@ -130,6 +110,8 @@ final class BexioBillingSystem implements BillingSystem
         return self::toInvoice(new BexioRecord($this->client->request('POST', '/2.0/kb_invoice', [
             'title' => $draft->title,
             'contact_id' => $customerId,
+            // Without it Bexio prints the contact's own address, and the contact may be a person with a private one.
+            'contact_address_manual' => self::address($draft->recipient),
             'user_id' => $ids['user_id'],
             'language_id' => $ids['language_id'],
             'bank_account_id' => $ids['bank_account_id'],
@@ -269,6 +251,11 @@ final class BexioBillingSystem implements BillingSystem
         }
 
         return $choices;
+    }
+
+    private static function address(CustomerDetails $recipient): string
+    {
+        return implode("\n", [$recipient->name, $recipient->street, trim($recipient->postcode.' '.$recipient->city)]);
     }
 
     /**

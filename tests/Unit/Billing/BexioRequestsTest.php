@@ -131,33 +131,6 @@ final class BexioRequestsTest extends TestCase
         self::assertNull($customer->email);
     }
 
-    public function test_update_customer_sends_back_what_bexio_has_besides_our_fields(): void
-    {
-        $read = self::json(self::CONTACT);
-        $update = self::json(['name_1' => 'Neu AG'] + self::CONTACT);
-
-        $customer = $this->billing($read, $update)->updateCustomer('212', new CustomerDetails('Neu AG', 'Bergweg 7', '3600', 'Thun', null));
-
-        self::assertRequest($read, 'GET', '/2.0/contact/212');
-        self::assertRequest($update, 'POST', '/2.0/contact/212', <<<'JSON'
-            {"nr": "100045", "contact_type_id": 1, "name_1": "Neu AG", "name_2": null, "street_name": "Bergweg 7", "house_number": null,
-             "postcode": "3600", "city": "Thun", "mail": "info@landgasthof.test", "remarks": "Zahlt per Post", "language_id": 1,
-             "user_id": 3, "owner_id": 3}
-            JSON);
-        self::assertSame('Neu AG', $customer->name);
-    }
-
-    public function test_update_customer_with_an_email_replaces_it(): void
-    {
-        $update = self::json(self::CONTACT);
-
-        $this->billing(self::json(self::CONTACT), $update)->updateCustomer('212', new CustomerDetails('Neu AG', 'Bergweg 7', '3600', 'Thun', 'neu@landgasthof.test'));
-
-        $body = json_decode($update->getRequestOptions()['body'], true, flags: \JSON_THROW_ON_ERROR);
-        self::assertIsArray($body);
-        self::assertSame('neu@landgasthof.test', $body['mail']);
-    }
-
     public function test_create_draft(): void
     {
         $search = self::json([]);
@@ -167,7 +140,8 @@ final class BexioRequestsTest extends TestCase
 
         self::assertRequest($search, 'POST', '/2.0/kb_invoice/search?order_by=id_asc', '[{"field": "api_reference", "value": "deal-1", "criteria": "="}]');
         self::assertRequest($create, 'POST', '/2.0/kb_invoice', <<<'JSON'
-            {"title": "Premium-Eintrag 2027", "contact_id": 212, "user_id": 3, "language_id": 1, "bank_account_id": 1, "currency_id": 1,
+            {"title": "Premium-Eintrag 2027", "contact_id": 212,
+             "contact_address_manual": "Landgasthof Test AG\nBergweg 7\n3600 Thun", "user_id": 3, "language_id": 1, "bank_account_id": 1, "currency_id": 1,
              "payment_type_id": 4, "mwst_type": 0, "mwst_is_net": true, "is_valid_from": "2027-01-04", "is_valid_to": "2027-02-03",
              "api_reference": "deal-1", "positions": [
                 {"type": "KbPositionCustom", "amount": "1", "unit_price": "490.00", "account_id": 101, "tax_id": 17, "text": "Premium-Eintrag, 12 Monate"},
@@ -239,17 +213,6 @@ final class BexioRequestsTest extends TestCase
         $customers = $this->billing(self::json([self::PERSON, ['name_2' => 'Events'] + self::CONTACT]))->searchCustomers('Beispiel');
 
         self::assertSame(['Eva Beispiel', 'Landgasthof Test AG'], array_column($customers, 'name'));
-    }
-
-    public function test_update_of_a_private_person_keeps_both_names(): void
-    {
-        $update = self::json(self::PERSON);
-
-        $this->billing(self::json(self::PERSON), $update)->updateCustomer('212', new CustomerDetails('E. Beispiel Hochzeiten', 'Bergweg 7', '3600', 'Thun', null));
-
-        $body = json_decode($update->getRequestOptions()['body'], true, flags: \JSON_THROW_ON_ERROR);
-        self::assertIsArray($body);
-        self::assertSame(['Beispiel', 'Eva', 'Bergweg 7', '3600', 'Thun'], [$body['name_1'], $body['name_2'], $body['street_name'], $body['postcode'], $body['city']]);
     }
 
     public function test_read_several_invoices_ignores_the_others(): void
@@ -392,6 +355,7 @@ final class BexioRequestsTest extends TestCase
     {
         return new InvoiceDraft(
             '212',
+            new CustomerDetails('Landgasthof Test AG', 'Bergweg 7', '3600', 'Thun', null),
             'deal-1',
             'Premium-Eintrag 2027',
             [new InvoiceLine('Premium-Eintrag, 12 Monate', 1, 49000), new InvoiceLine('Fotos', 3, 120005)],

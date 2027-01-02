@@ -52,26 +52,6 @@ abstract class BillingSystemTestCase extends TestCase
         self::assertSame([], $billing->searchCustomers('Waldhaus'));
     }
 
-    public function test_an_update_changes_name_and_address_and_keeps_the_email_when_it_is_null(): void
-    {
-        $billing = $this->billing();
-        $reference = self::customer($billing)->reference;
-
-        $updated = $billing->updateCustomer($reference, new CustomerDetails('Seeblick Events AG', 'Bergweg 7', '6004', 'Kriens', null));
-
-        self::assertEquals(new Customer($reference, 'Seeblick Events AG', 'info@seeblick.test', 'Bergweg 7', '6004', 'Kriens'), $updated);
-        self::assertEquals([$updated], $billing->searchCustomers('Seeblick Events'));
-    }
-
-    public function test_an_update_of_an_unknown_customer_is_refused(): void
-    {
-        $billing = $this->billing();
-
-        $this->expectException(BillingRequestRefused::class);
-
-        $billing->updateCustomer('999', self::details());
-    }
-
     public function test_a_draft_has_a_number_the_total_with_vat_and_both_days(): void
     {
         $billing = $this->billing();
@@ -84,6 +64,16 @@ abstract class BillingSystemTestCase extends TestCase
         self::assertSame(52970, $invoice->openRappen);
         self::assertSame('2027-02-01', $invoice->date->format('Y-m-d'));
         self::assertSame('2027-03-03', $invoice->dueOn->format('Y-m-d'));
+    }
+
+    public function test_an_invoice_with_another_name_and_address_leaves_the_customer_as_it_is(): void
+    {
+        $billing = $this->billing();
+        $customer = self::customer($billing);
+
+        $billing->issue($billing->createDraft(self::draft($customer->reference))->reference);
+
+        self::assertEquals([$customer], $billing->searchCustomers('Schloss Seeblick'));
     }
 
     public function test_lines_and_quantities_add_up(): void
@@ -238,6 +228,7 @@ abstract class BillingSystemTestCase extends TestCase
     {
         return new InvoiceDraft(
             $customerReference,
+            new CustomerDetails('Seeblick Events AG', 'Bergweg 7', '6004', 'Kriens', 'events@seeblick.test'),
             $ownReference,
             'Premium-Eintrag 2027',
             $lines ?? [new InvoiceLine('Premium-Eintrag, 1 Jahr', 1, 49000)],

@@ -2364,8 +2364,9 @@ The same check by shell, in the app directory: `/usr/local/php85/bin/php bin/con
   «Stand abrufen» on its page.
 - **Never delete an invoice in Bexio that the site has issued: cancel it.** A deleted one stays open in
   the site, and the back office cannot close it.
-- A transfer sets name and address of the chosen customer in Bexio to those of the invoice. A private
-  person keeps the name. Search for a private person by the last name.
+- A transfer never changes an existing customer in Bexio. Name and address written on our invoice are
+  printed on that invoice only; if a customer moves, change the address in Bexio yourself. Search for a
+  private person by the last name.
 - The VAT rate of 8.1 % is fixed in the site. A new rate is a change in the code, and a new choice under
   «Einstellungen → Bexio».
 
@@ -2396,16 +2397,18 @@ Location in the CRM for the test, with your own name, address and e-mail.
    «Übertragen» with «Neuen Kunden anlegen». The invoice must be «Offen» and have a number. In Bexio
    look at the customer, both characters in the line, the due date, and the total.
 2. Open «PDF»: the address and the QR bill must be complete, although we send no country.
-3. «Senden» to yourself: the mail must have the PDF and a link that opens the invoice.
+3. «Senden» to yourself: the mail must have the PDF and a link that opens the invoice. A trial or sandbox
+   account sends only to the e-mail address of the person who connected the site, and refuses any other.
 4. Record a part payment in Bexio, but do not refresh yet. «Stornieren» must be refused. Now «Alle
    Stände abrufen»: the page must show «Teilweise bezahlt», the amount and the day.
 5. Try to cancel that invoice in Bexio itself and write down what it says. If it does cancel, press
    «Stand abrufen», which must show «Storniert», and go on with step 7.
 6. Remove the payment in Bexio, «Stand abrufen», then «Stornieren». Both sides must say cancelled.
    Write down which open amount Bexio shows.
-7. Make a private person in Bexio with your last name. Write a second invoice for the Location, and at
-   the transfer choose «Anderen Kunden wählen» and search for the last name. In Bexio the person's name
-   must be unchanged and the address new.
+7. Make a private person in Bexio with your last name and another address. Write a second invoice for the
+   Location, and at the transfer choose «Anderen Kunden wählen» and search for the last name. In Bexio
+   the person must be unchanged. The PDF must show name and address of our invoice, on the letter and on
+   the QR bill.
 8. Under «Einstellungen → Bexio» choose a tax with another rate and save. Write a third invoice and transfer it. The
    page must say «Bexio kommt auf ein anderes Total», the invoice stays a draft, and Bexio has no draft
    left. Choose the right tax again and save.

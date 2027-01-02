@@ -6,9 +6,6 @@ namespace App\Billing\ValueObject;
 
 final readonly class CustomerDetails
 {
-    /**
-     * @param string|null $email null leaves the address that the billing system has
-     */
     public function __construct(
         public string $name,
         public string $street,

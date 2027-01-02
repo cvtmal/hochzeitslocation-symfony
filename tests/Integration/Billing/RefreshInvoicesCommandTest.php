@@ -132,6 +132,7 @@ final class RefreshInvoicesCommandTest extends KernelTestCase
         $customer = $this->elsewhere->createCustomer(self::customer());
         $draft = $this->elsewhere->createDraft(new InvoiceDraft(
             $customer->reference,
+            self::customer(),
             EntityId::generate(),
             'Premium 2027',
             [new InvoiceLine('Premium 2027', 1, 49000)],
