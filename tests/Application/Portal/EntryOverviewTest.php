@@ -264,7 +264,7 @@ final class EntryOverviewTest extends WebTestCase
         $crawler = $this->client->request('GET', $this->url($venue));
 
         self::assertSame(
-            ['Art', 'Lage', 'Name und Adresse', 'Gäste', 'Nutzung', 'Trauung', 'Ausstattung', 'Essen', 'Fotos', 'Stil', 'Text', 'Foto der Gastgeber', 'Kontakt', 'E-Mail für Anfragen', 'Paket'],
+            ['Art', 'Lage', 'Name und Adresse', 'Gäste', 'Nutzung', 'Paket', 'Trauung', 'Ausstattung', 'Essen', 'Fotos', 'Stil', 'Text', 'Foto der Gastgeber', 'Kontakt', 'E-Mail für Anfragen'],
             $crawler->filter('.entry-summary dt')->each(static fn (Crawler $name): string => $name->text()),
         );
         $value = static fn (string $row): string => $crawler->filter('#punkt-'.$row.' dd')->first()->text();

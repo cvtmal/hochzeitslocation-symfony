@@ -6,7 +6,8 @@ namespace App\Portal\ValueObject;
 
 /**
  * The screens of the entry flow (R-73, S29) in the order a manager meets them, the case's value being the URL segment
- * and what `current_screen` stores. The three chapters are 4, 6 and 3 screens long.
+ * and what `current_screen` stores. The three chapters are 4, 7 and 2 screens long. Paket comes early, so that we know what a
+ * manager wants who stops later on (#131).
  */
 enum EntryScreen: string
 {
@@ -14,6 +15,7 @@ enum EntryScreen: string
     case Setting = 'lage';
     case Address = 'adresse';
     case Guests = 'gaeste';
+    case Package = 'paket';
     case Ceremony = 'trauung';
     case Features = 'ausstattung';
     case Food = 'essen';
@@ -21,10 +23,9 @@ enum EntryScreen: string
     case Style = 'stil';
     case Text = 'text';
     case Contact = 'kontakt';
-    case Package = 'paket';
     case Overview = 'uebersicht';
 
-    public const string REQUIREMENT = 'art|lage|adresse|gaeste|trauung|ausstattung|essen|fotos|stil|text|kontakt|paket|uebersicht';
+    public const string REQUIREMENT = 'art|lage|adresse|gaeste|paket|trauung|ausstattung|essen|fotos|stil|text|kontakt|uebersicht';
 
     /** Chapter 1: the screens a draft answers, before the location exists. */
     public const string DRAFT_REQUIREMENT = 'art|lage|adresse|gaeste';
@@ -44,8 +45,8 @@ enum EntryScreen: string
     {
         return match ($this) {
             self::Kind, self::Setting, self::Address, self::Guests => 1,
-            self::Ceremony, self::Features, self::Food, self::Photos, self::Style, self::Text => 2,
-            self::Contact, self::Package, self::Overview => 3,
+            self::Package, self::Ceremony, self::Features, self::Food, self::Photos, self::Style, self::Text => 2,
+            self::Contact, self::Overview => 3,
         };
     }
 
@@ -57,6 +58,11 @@ enum EntryScreen: string
     public function previous(): ?self
     {
         return self::cases()[$this->index() - 1] ?? null;
+    }
+
+    public function isAfter(self $other): bool
+    {
+        return $this->index() > $other->index();
     }
 
     /**

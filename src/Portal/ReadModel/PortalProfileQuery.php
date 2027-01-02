@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Portal\ReadModel;
 
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -18,7 +19,7 @@ final class PortalProfileQuery
 
     public function find(string $id): ?PortalProfileRow
     {
-        $row = $this->connection->fetchAssociative('SELECT first_name, last_name, phone, email, is_active FROM portal_users WHERE id = :id', ['id' => $id]);
+        $row = $this->connection->fetchAssociative('SELECT first_name, last_name, phone, email, is_active, signup_package FROM portal_users WHERE id = :id', ['id' => $id]);
 
         if (false === $row) {
             return null;
@@ -30,6 +31,7 @@ final class PortalProfileQuery
             null === $row['phone'] ? null : (string) $row['phone'],
             (string) $row['email'],
             (bool) $row['is_active'],
+            null === $row['signup_package'] ? null : Package::from((string) $row['signup_package']),
         );
     }
 }

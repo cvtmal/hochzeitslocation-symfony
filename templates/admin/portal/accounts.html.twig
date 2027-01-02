@@ -18,13 +18,35 @@
     {% embed 'admin/components/_filter_bar.html.twig' with {
         action: path('admin_portal_accounts'),
         id: 'account-filter',
-        search_value: q,
+        search_value: filter.q,
         search_label: 'accounts.search.label'|trans({}, 'portal'),
         search_placeholder: 'accounts.search.placeholder'|trans({}, 'portal'),
         submit_label: 'accounts.search.submit'|trans({}, 'portal'),
-        reset_href: q ? path('admin_portal_accounts') : null,
+        reset_href: filter.isEmpty ? null : path('admin_portal_accounts'),
         reset_label: 'accounts.search.reset'|trans({}, 'portal'),
-    } only %}{% endembed %}
+        filter: filter,
+        states: states,
+        sources: sources,
+    } only %}
+        {% block filters %}
+            <label class="visually-hidden" for="account-filter-state">{{ 'accounts.filter.state'|trans({}, 'portal') }}</label>
+            <select class="filter-bar__control" id="account-filter-state" name="state">
+                <option value="">{{ 'accounts.filter.all_states'|trans({}, 'portal') }}</option>
+                {% for state in states %}
+                    <option value="{{ state.value }}"{% if state == filter.state %} selected{% endif %}>{{ state|trans }}</option>
+                {% endfor %}
+            </select>
+            <label class="visually-hidden" for="account-filter-source">{{ 'accounts.filter.source'|trans({}, 'portal') }}</label>
+            <select class="filter-bar__control" id="account-filter-source" name="source">
+                <option value="">{{ 'accounts.filter.all_sources'|trans({}, 'portal') }}</option>
+                {% for source in sources %}
+                    <option value="{{ source }}"{% if source is same as(filter.source) %} selected{% endif %}>{{ source }}</option>
+                {% endfor %}
+                {% set without = constant('App\\Portal\\ValueObject\\PortalAccountFilter::WITHOUT_SOURCE') %}
+                <option value="{{ without }}"{% if without is same as(filter.source) %} selected{% endif %}>{{ 'accounts.filter.without_source'|trans({}, 'portal') }}</option>
+            </select>
+        {% endblock %}
+    {% endembed %}
     {% if invalid %}
         <p class="form-error" role="alert">{{ 'accounts.search.invalid'|trans({}, 'portal') }}</p>
     {% endif %}
@@ -34,32 +56,56 @@
         id: 'account-list',
         columns: [
             {label: 'accounts.column.name'|trans({}, 'portal')},
-            {label: 'accounts.column.email'|trans({}, 'portal')},
-            {label: 'accounts.column.phone'|trans({}, 'portal')},
-            {label: 'accounts.column.state'|trans({}, 'portal')},
-            {label: 'accounts.column.last_login'|trans({}, 'portal')},
+            {label: 'accounts.column.entries'|trans({}, 'portal')},
+            {label: 'accounts.column.registered'|trans({}, 'portal')},
+            {label: 'accounts.column.last_activity'|trans({}, 'portal')},
         ],
         actions_label: 'accounts.column.actions'|trans({}, 'portal'),
         list: list,
-        q: q,
+        filtered: not filter.isEmpty,
     } only %}
         {% block rows %}
             {% for row in list.rows %}
                 {% embed 'admin/components/_table_row.html.twig' with {actions_column: true, row: row} only %}
                     {% block cells %}
-                        <td>{{ row.name }}</td>
-                        <td>{{ row.email }}</td>
-                        <td>{{ row.phone ?? '—' }}</td>
                         <td>
-                            {% if not row.active %}
-                                {{ include('admin/components/_pill.html.twig', {label: 'accounts.state.deactivated'|trans({}, 'portal')}, with_context = false) }}
-                            {% elseif row.confirmed %}
-                                {{ include('admin/components/_pill.html.twig', {label: 'accounts.state.active'|trans({}, 'portal'), tone: 'green'}, with_context = false) }}
-                            {% else %}
-                                {{ include('admin/components/_pill.html.twig', {label: 'accounts.state.unconfirmed'|trans({}, 'portal'), tone: 'amber'}, with_context = false) }}
-                            {% endif %}
+                            <span class="crm-list__text">
+                                <strong class="portal-account__name">{{ row.name }}</strong>
+                                <span class="crm-list__detail">{{ row.email }}</span>
+                                {% if row.phone %}<span class="crm-list__detail">{{ row.phone }}</span>{% endif %}
+                                {% if not row.active %}<span>{{ include('admin/components/_pill.html.twig', {label: 'accounts.deactivated'|trans({}, 'portal')}, with_context = false) }}</span>{% endif %}
+                            </span>
                         </td>
-                        <td class="muted">{{ row.lastLoginAt ? row.lastLoginAt|swiss_date : 'accounts.last_login_never'|trans({}, 'portal') }}</td>
+                        <td class="table__text">
+                            <ul class="portal-account__entries">
+                                {% for entry in row.entries %}
+                                    <li class="crm-list__text">
+                                        {% if entry.number is not null %}
+                                            <a class="crm-list__link" href="{{ path('admin_locations_edit', {number: entry.number}) }}">{{ entry.name }}</a>
+                                        {% elseif entry.screen is not null %}
+                                            <span>{{ entry.name ?? 'entry.overview.unnamed'|trans({}, 'portal') }}</span>
+                                        {% endif %}
+                                        <span class="portal-account__state">
+                                            {{ include('admin/components/_pill.html.twig', {
+                                                label: entry.screen is null ? entry.state|trans : 'accounts.started_at'|trans({
+                                                    screen: entry.screen.value == 'uebersicht' ? 'accounts.screen_overview'|trans({}, 'portal') : ('entry.summary.row.' ~ entry.screen.name|lower)|trans({}, 'portal'),
+                                                }, 'portal'),
+                                                tone: {unconfirmed: 'amber', no_entry: 'grey', started: 'blue', submitted: 'pink', rejected: 'red', online: 'green'}[entry.state.value],
+                                            }, with_context = false) }}
+                                            {% if entry.package is not null %}<span class="muted">{{ 'accounts.package'|trans({package: entry.package|trans}, 'portal') }}</span>{% endif %}
+                                        </span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </td>
+                        <td>
+                            <span class="crm-list__text">
+                                <span>{{ row.registeredAt|swiss_date }}</span>
+                                <span class="crm-list__detail">{{ row.source ?? 'accounts.filter.without_source'|trans({}, 'portal') }}</span>
+                                {% if row.signupPackage is not null %}<span class="crm-list__detail">{{ 'accounts.signup_package'|trans({package: row.signupPackage|trans}, 'portal') }}</span>{% endif %}
+                            </span>
+                        </td>
+                        <td class="muted">{{ row.lastActivityAt|swiss_date }}</td>
                     {% endblock %}
                     {% block actions %}
                         {# Written out, not form_start(): a Form view would repeat the id of its _token input in every row. #}
@@ -79,8 +125,8 @@
         {% block empty %}
             {{ include('admin/components/_empty.html.twig', {
                 icon: 'users',
-                title: (q ? 'accounts.empty.search_title' : 'accounts.empty.title')|trans({}, 'portal'),
-                text: q ? null : 'accounts.empty.text'|trans({}, 'portal'),
+                title: (filtered ? 'accounts.empty.search_title' : 'accounts.empty.title')|trans({}, 'portal'),
+                text: filtered ? null : 'accounts.empty.text'|trans({}, 'portal'),
             }, with_context = false) }}
         {% endblock %}
         {% block foot %}

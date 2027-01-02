@@ -46,6 +46,7 @@ final readonly class EntrySummary
             new EntrySummaryRow('address', EntryScreen::Address, text: self::joined($edit->header->name, $street, $town)),
             new EntrySummaryRow('guests', EntryScreen::Guests, terms: [self::guests($edit)]),
             new EntrySummaryRow('usage', EntryScreen::Guests, terms: self::terms($edit, [TermGroup::Usage])),
+            new EntrySummaryRow('package', EntryScreen::Package, terms: [$requested ?? $edit->header->package]),
             self::chips('ceremony', EntryScreen::Ceremony, $edit),
             self::chips('features', EntryScreen::Features, $edit),
             self::chips('food', EntryScreen::Food, $edit),
@@ -55,7 +56,6 @@ final readonly class EntrySummary
             new EntrySummaryRow('hosts_photo', EntryScreen::Contact, terms: null === $edit->hostsPhoto ? [] : [self::photos(1)]),
             new EntrySummaryRow('contact', EntryScreen::Contact, text: self::joined($edit->contactPerson, $edit->phone, $edit->website)),
             new EntrySummaryRow('inquiry_email', EntryScreen::Contact, self::MISSING_INQUIRY_EMAIL, self::filled($edit->inquiryEmail)),
-            new EntrySummaryRow('package', EntryScreen::Package, terms: [$requested ?? $edit->header->package]),
         ];
 
         $hasValue = [];

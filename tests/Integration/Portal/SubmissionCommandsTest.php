@@ -16,6 +16,8 @@ use App\Portal\Command\RejectSubmission;
 use App\Portal\Command\RememberPackage;
 use App\Portal\Command\SubmitLocation;
 use App\Portal\Exception\SubmissionNotOpen;
+use App\Portal\ValueObject\PackageOrder;
+use App\Portal\ValueObject\PackagePrice;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Venues\Entity\Venue;
@@ -113,8 +115,11 @@ final class SubmissionCommandsTest extends KernelTestCase
         SubmissionFactory::new()->submitted()->create(['venue' => $venue]);
         $this->bus()->dispatch(new RememberPackage($venue->number(), Package::Premium));
 
-        $this->bus()->dispatch(new AcceptSubmission($venue->number(), $staff->id()));
+        $order = $this->answer(new AcceptSubmission($venue->number(), $staff->id()));
 
+        self::assertInstanceOf(PackageOrder::class, $order);
+        self::assertSame(Package::Premium, $order->package);
+        self::assertSame(PackagePrice::firstYear(Package::Premium, new \DateTimeImmutable()), $order->amountRappen);
         self::assertNull($this->connection->fetchOne('SELECT requested_package FROM portal_submissions WHERE venue_id = ?', [$venue->id()]));
         $row = $this->row($venue);
         self::assertSame('accepted', $row['status']);
@@ -125,18 +130,23 @@ final class SubmissionCommandsTest extends KernelTestCase
     }
 
     /**
-     * G15 (#65): an accept answers nothing; the invoice task follows the package, not the first publication.
+     * The order is done with the first accept, so a location that comes back online orders nothing again (#131).
      */
-    public function test_a_second_accept_after_offline_publishes_again_and_answers_nothing(): void
+    public function test_a_second_accept_after_offline_publishes_again_and_orders_nothing(): void
     {
         $venue = $this->complete();
         SubmissionFactory::new()->submitted()->create(['venue' => $venue]);
 
-        self::assertNull($this->answer(new AcceptSubmission($venue->number(), $this->staff()->id())));
+        $this->bus()->dispatch(new RememberPackage($venue->number(), Package::Standard));
+        $first = $this->answer(new AcceptSubmission($venue->number(), $this->staff()->id()));
+        self::assertInstanceOf(PackageOrder::class, $first);
+        self::assertSame(Package::Standard, $first->package);
 
         $this->connection->executeStatement('UPDATE venues SET status = ? WHERE id = ?', [VenueStatus::Unpublished->value, $venue->id()]);
         $this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number()));
-        self::assertNull($this->answer(new AcceptSubmission($venue->number(), $this->staff()->id())));
+        $second = $this->answer(new AcceptSubmission($venue->number(), $this->staff()->id()));
+        self::assertInstanceOf(PackageOrder::class, $second);
+        self::assertSame([null, null], [$second->package, $second->amountRappen]);
         self::assertSame('accepted', $this->row($venue)['status']);
         self::assertSame('published', $this->venueStatus($venue));
     }

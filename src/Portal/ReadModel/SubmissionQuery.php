@@ -21,7 +21,7 @@ final readonly class SubmissionQuery
 
     public function find(string $venueId): ?SubmissionState
     {
-        $row = $this->connection->fetchAssociative('SELECT status, reject_reason, requested_package FROM portal_submissions WHERE venue_id = ?', [$venueId]);
+        $row = $this->connection->fetchAssociative('SELECT status, reject_reason, requested_package, first_submitted_at FROM portal_submissions WHERE venue_id = ?', [$venueId]);
 
         if (false === $row) {
             return null;
@@ -31,6 +31,7 @@ final readonly class SubmissionQuery
             SubmissionStatus::from((string) $row['status']),
             null === $row['reject_reason'] ? null : (string) $row['reject_reason'],
             null === $row['requested_package'] ? null : Package::from((string) $row['requested_package']),
+            null === $row['first_submitted_at'] ? null : new \DateTimeImmutable((string) $row['first_submitted_at']),
         );
     }
 

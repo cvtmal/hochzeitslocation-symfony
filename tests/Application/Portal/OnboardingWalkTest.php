@@ -185,6 +185,8 @@ final class OnboardingWalkTest extends WebTestCase
         $number = $this->connection->fetchOne('SELECT number FROM venues WHERE name = ?', [self::NAME]);
         self::assertIsInt($number);
         $crawler = $this->client->click($crawler->selectLink('Weiter')->link());
+        self::assertSame($this->screen($number, 'paket'), $this->client->getRequest()->getPathInfo());
+        $crawler = $this->next($crawler, ['entry[package]' => 'free']);
         foreach (['trauung', 'ausstattung', 'essen'] as $screen) {
             self::assertSame($this->screen($number, $screen), $this->client->getRequest()->getPathInfo());
             $crawler = $this->next($crawler);
@@ -211,10 +213,8 @@ final class OnboardingWalkTest extends WebTestCase
         $crawler = $this->client->click($crawler->selectLink('Weiter')->link());
         self::assertSame($this->screen($number, 'kontakt'), $this->client->getRequest()->getPathInfo());
         self::assertSame(self::EMAIL, $crawler->filter('input[name="entry[inquiryEmail]"]')->attr('value'));
-        $crawler = $this->next($crawler);
-        self::assertSame(self::EMAIL, $this->connection->fetchOne('SELECT inquiry_email FROM venues WHERE number = ?', [$number]));
-        self::assertSame($this->screen($number, 'paket'), $this->client->getRequest()->getPathInfo());
         $this->next($crawler);
+        self::assertSame(self::EMAIL, $this->connection->fetchOne('SELECT inquiry_email FROM venues WHERE number = ?', [$number]));
         self::assertResponseIsSuccessful();
         self::assertSame($this->screen($number, 'uebersicht'), $this->client->getRequest()->getPathInfo());
 

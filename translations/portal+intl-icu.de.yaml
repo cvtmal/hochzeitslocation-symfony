@@ -113,18 +113,30 @@ accounts:
     nav: Konten
     title: Konten
     table_label: Konten für Locations
-    last_login_never: Noch nie
+    deactivated: Deaktiviert
+    package: 'Paket {package}'
+    signup_package: 'Link für {package}'
+    started_at: 'Eintrag angefangen: {screen}'
+    screen_overview: Übersicht
     column:
-        name: Name
-        email: E-Mail
-        phone: Telefon
-        state: Status
-        last_login: Letzte Anmeldung
+        name: Konto
+        entries: Location und Stand
+        registered: Registriert
+        last_activity: Letzte Aktivität
         actions: Aktionen
     state:
-        active: Aktiv
-        unconfirmed: Unbestätigt
-        deactivated: Deaktiviert
+        unconfirmed: E-Mail nicht bestätigt
+        no_entry: Noch kein Eintrag
+        started: Eintrag angefangen
+        submitted: Eingereicht
+        rejected: Abgelehnt
+        online: Online
+    filter:
+        state: Stand
+        all_states: Jeder Stand
+        source: Quelle
+        all_sources: Jede Quelle
+        without_source: Ohne Quelle
     search:
         label: Konten suchen
         placeholder: Name oder E-Mail
@@ -153,6 +165,7 @@ entry:
     progress: 'Schritt {chapter} von 3, zu {percent} % ausgefüllt'
     flash:
         saved: Gespeichert. Du kannst später genau hier weitermachen.
+        package_noted: Gespeichert. Du bestellst erst, wenn du deinen Eintrag am Ende abschickst.
         package_requested: Danke für deine Anfrage. Unser Team meldet sich bei dir.
     error:
         summary: Bitte prüfe die markierten Felder.
@@ -168,10 +181,10 @@ entry:
             text: Zuerst fragen wir, was für ein Ort es ist und wo er liegt. Danach, wie viele Gäste bei dir feiern können.
         two:
             title: Zeig, was deine Location besonders macht
-            text: Jetzt wählst du aus, was es bei dir gibt, und lädst Fotos hoch. Am Schluss schreiben wir zusammen einen kurzen Text.
+            text: Zuerst wählst du dein Paket. Danach sagst du uns, was es bei dir gibt, und lädst Fotos hoch. Am Schluss schreiben wir zusammen einen kurzen Text.
         three:
             title: Prüfen und veröffentlichen
-            text: Zum Schluss sagst du uns, wer Anfragen bekommt, und wählst dein Paket. Danach siehst du alles noch einmal auf einen Blick.
+            text: Zum Schluss sagst du uns, wer Anfragen bekommt. Danach siehst du alles noch einmal auf einen Blick.
     screen:
         kind:
             question: Was für eine Location ist es?
@@ -225,14 +238,31 @@ entry:
                 remove: Foto entfernen
         package:
             question: Welches Paket passt zu dir?
-            hint: Du kannst jederzeit wechseln. Bei Standard und Premium meldet sich unser Team bei dir, bis dahin bleibt dein Eintrag, wie er ist.
-            requested: 'Deine Anfrage für {package} ist bei uns. Unser Team meldet sich bei dir.'
+            hint: Du bestellst erst, wenn du deinen Eintrag am Ende abschickst.
+            requested: 'Du hast {package} gewählt, aber noch nicht bestellt.'
+            ordered: 'Du hast {package} bestellt.'
+            in_review: Wir prüfen deinen Eintrag gerade. So lange kannst du das Paket nicht ändern. Schreib uns, wenn etwas nicht stimmt.
         overview:
             question: Stimmt alles?
             hint: Du kannst jeden Punkt noch ändern. Danach prüfen wir deinen Eintrag und schalten ihn frei.
             hint_in_review: Wir melden uns per E-Mail, sobald dein Eintrag online ist.
             preview: Vorschau deines Profils ansehen
             to_account: Zu meinem Konto
+    order:
+        title: Deine Bestellung
+        # In the mails too. The amounts are whole francs from PackagePrice.
+        line: '{package}, CHF {amount} {first_year, select, yes {im ersten Jahr} other {pro Jahr}}, zzgl. MWST'
+        later: 'Ab dem zweiten Jahr kostet es CHF {amount} pro Jahr, zzgl. MWST.'
+        terms: Der Vertrag läuft 12 Monate und verlängert sich danach automatisch. Kündigen kannst du bis 30 Tage vor dem Ende.
+        invoice: Die Rechnung kommt per E-Mail, sobald dein Eintrag online ist.
+        address: Rechnungsadresse
+        field:
+            company: Firma
+            street: Strasse und Hausnummer
+            postcode: PLZ
+            town: Ort
+        submit: Kostenpflichtig bestellen und einreichen
+        changed: Der Preis oder das Paket hat sich geändert. Bitte prüfe die Angaben und schick sie noch einmal ab.
     summary:
         change: Ändern
         missing: fehlt
@@ -244,6 +274,7 @@ entry:
             address: Name und Adresse
             guests: Gäste
             usage: Nutzung
+            package: Paket
             ceremony: Trauung
             features: Ausstattung
             food: Essen
@@ -253,7 +284,6 @@ entry:
             hosts_photo: Foto der Gastgeber
             contact: Kontakt
             inquiry_email: E-Mail für Anfragen
-            package: Paket
     # The proposed text (R-79). The Stil words stand after a colon because three of them cannot be inflected.
     proposal:
         kind: '{kind, select, villa {eine {label}} special {eine besondere Hochzeitslocation} none {eine Hochzeitslocation} other {ein {label}}}'
@@ -320,6 +350,7 @@ onboarding:
         column:
             location: Eintrag
             place: Ort
+            package: Paket
             manager: Eingereicht von
             submitted: Eingereicht am
         field:
@@ -347,12 +378,14 @@ onboarding:
             intro: "{venue} wartet auf die Prüfung."
             manager: Eingereicht von
             email: E-Mail
+            order: Bestellung
             button: Zur Prüfung
         accepted:
             subject: "{venue} ist online"
             preheader: Wir haben {venue} geprüft und veröffentlicht.
             greeting: Hallo {name}
             intro: Wir haben {venue} geprüft und veröffentlicht. Die Location ist jetzt online.
+            invoice: 'Du hast das Paket {package} bestellt. Die Rechnung dafür kommt separat per E-Mail.'
             button: Zur Location
         rejected:
             subject: Deine Location {venue}

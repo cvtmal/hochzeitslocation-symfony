@@ -1,6 +1,6 @@
 {#
     Context beside the layout's: number, state (`SubmissionState`, null for a claimed location), rows
-    (list<`EntrySummaryRow`>), missing (list of the gap codes a submission needs), hint_inquiry (bool). In review there
+    (list<`EntrySummaryRow`>), order (`PackageOrder`, without a package for Gratis), missing (list of the gap codes a submission needs), hint_inquiry (bool). In review there
     is no form: the page says so and the main button leads to /konto.
 #}
 {% extends 'portal/entry/_layout.html.twig' %}
@@ -11,10 +11,10 @@
 {% block hint %}{{ (status == 'submitted' ? 'entry.screen.overview.hint_in_review' : 'entry.screen.overview.hint')|trans({}, 'portal') }}{% endblock %}
 {% block finish %}<a class="entry__pill" href="{{ path('portal_home') }}">{{ 'entry.action.leave'|trans({}, 'portal') }}</a>{% endblock %}
 {% block next_label -%}
-    {{ (status == 'submitted' ? 'entry.screen.overview.to_account' : (status in ['draft', 'rejected'] ? 'onboarding.check.submit' : 'onboarding.check.resubmit'))|trans({}, 'portal') }}
+    {{ (status == 'submitted' ? 'entry.screen.overview.to_account' : (order.package ? 'entry.order.submit' : (status in ['draft', 'rejected'] ? 'onboarding.check.submit' : 'onboarding.check.resubmit')))|trans({}, 'portal') }}
 {%- endblock %}
-{# The only field of this form stands at the very bottom. #}
-{% block error_summary %}{{ 'entry.error.rights'|trans({}, 'portal') }}{% endblock %}
+{# The rights stand at the very bottom, so the line names them when nothing else is wrong. #}
+{% block error_summary %}{{ (form.billing is defined and not form.billing.vars.valid ? 'entry.error.summary' : 'entry.error.rights')|trans({}, 'portal') }}{% endblock %}
 
 {% block screen %}
     {% if status == 'submitted' %}
@@ -46,5 +46,19 @@
         {% endfor %}
     </dl>
     <p class="entry-summary__state"><a href="{{ path('portal_location_preview', {number: number}) }}">{{ 'entry.screen.overview.preview'|trans({}, 'portal') }}</a></p>
+    {% if order.package %}
+        <section class="entry-order" aria-labelledby="entry-order">
+            {{ include('portal/entry/_order.html.twig', {order: order}, with_context = false) }}
+            {% if form is defined %}
+                <h3 class="entry-order__address">{{ 'entry.order.address'|trans({}, 'portal') }}</h3>
+                <div class="entry-box">
+                    {{ form_row(form.billing.company) }}
+                    {{ form_row(form.billing.street) }}
+                    {{ form_row(form.billing.postcode) }}
+                    {{ form_row(form.billing.town) }}
+                </div>
+            {% endif %}
+        </section>
+    {% endif %}
     {% if form is defined %}{{ form_row(form.rights) }}{% endif %}
 {% endblock %}

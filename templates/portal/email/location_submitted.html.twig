@@ -6,6 +6,12 @@
 {% block content %}
 {{ blocks.greeting('onboarding.mail.submitted.greeting'|trans({name: firstName}, 'portal')) }}
 {{ blocks.p('onboarding.mail.submitted.intro'|trans({venue: venueName}, 'portal')) }}
+{% if order %}
+{{ blocks.facts([{label: 'entry.order.title'|trans({}, 'portal'), value: 'entry.order.line'|trans({package: order.package, amount: order.francs, first_year: order.later_francs ? 'yes' : 'no'}, 'portal')}]) }}
+{% if order.later_francs %}{{ blocks.p('entry.order.later'|trans({amount: order.later_francs}, 'portal')) }}{% endif %}
+{{ blocks.p('entry.order.terms'|trans({}, 'portal')) }}
+{{ blocks.p('entry.order.invoice'|trans({}, 'portal')) }}
+{% endif %}
 {{ blocks.button('onboarding.mail.submitted.button'|trans({}, 'portal'), url('portal_home')) }}
 {{ blocks.rule() }}
 {{ blocks.note('onboarding.mail.submitted.editing'|trans({}, 'portal')) }}

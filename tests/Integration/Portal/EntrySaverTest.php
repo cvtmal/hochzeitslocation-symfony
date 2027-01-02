@@ -7,6 +7,7 @@ namespace App\Tests\Integration\Portal;
 use App\Cms\Form\ChangedFields;
 use App\Cms\Form\VenueAddressData;
 use App\Cms\Form\VenueBasicsData;
+use App\Cms\Form\VenueBillingData;
 use App\Cms\Form\VenueCardData;
 use App\Cms\Form\VenueContactData;
 use App\Cms\Form\VenueTermsData;
@@ -16,6 +17,7 @@ use App\Cms\ReadModel\VenueEdit;
 use App\Cms\ReadModel\VenueEditQuery;
 use App\Cms\ValueObject\TriState;
 use App\Cms\ValueObject\VenueCardSaveOutcome;
+use App\Crm\ValueObject\PostalAddress;
 use App\Factory\PortalUserFactory;
 use App\Portal\Command\CreateOwnLocation;
 use App\Portal\Command\StartEntry;
@@ -36,6 +38,8 @@ use App\Portal\Form\EntryTermsData;
 use App\Portal\Form\EntryTermsType;
 use App\Portal\Form\EntryTextData;
 use App\Portal\Form\EntryTextType;
+use App\Portal\Form\SubmitLocationData;
+use App\Portal\Form\SubmitLocationType;
 use App\Portal\ReadModel\EntryDraftQuery;
 use App\Portal\ReadModel\EntryDraftView;
 use App\Portal\ReadModel\SubmissionQuery;
@@ -344,6 +348,68 @@ final class EntrySaverTest extends KernelTestCase
         self::assertCount(1, $form->get('summary')->getErrors());
     }
 
+    public function test_the_order_stores_company_and_address_as_the_crm_reads_them(): void
+    {
+        $before = $this->location();
+        $billing = SubmitLocationData::fromVenue($before)->billing;
+        self::assertNotNull($billing);
+        self::assertSame([null, 'Seestrasse 1', '8706', 'Meilen'], [$billing->company, $billing->street, $billing->postcode, $billing->town]);
+
+        $form = $this->orderForm($before, ['company' => 'Seehaus AG', 'street' => 'Bahnhofstrasse 12', 'postcode' => '8001', 'town' => 'Zürich']);
+        self::assertSame(VenueCardSaveOutcome::Saved, $this->saver()->intoVenue($form, $before, EntryScreen::Overview), (string) $form->getErrors(true));
+
+        $after = $this->edit($before->header->number);
+        self::assertSame(['Seehaus AG', 'Bahnhofstrasse 12, 8001 Zürich'], [$after->legalName, $after->billingAddress]);
+        $address = PostalAddress::parse((string) $after->billingAddress);
+        self::assertNotNull($address);
+        self::assertSame(['Bahnhofstrasse 12', '8001', 'Zürich'], [$address->street, $address->postcode, $address->city]);
+    }
+
+    public function test_an_order_to_the_stored_address_writes_nothing_and_keeps_its_first_line(): void
+    {
+        $number = $this->location()->header->number;
+        $stored = "Buchhaltung, Frau Meier\nBahnhofstrasse 12\n8001 Zürich";
+        $card = VenueBillingData::from($this->edit($number));
+        $card->legalName = 'Seehaus AG';
+        $card->billingAddress = $stored;
+        $this->change($number, $card);
+        $before = $this->edit($number);
+        $audit = $this->auditRows();
+
+        $fields = ['company' => 'Seehaus AG', 'street' => 'Bahnhofstrasse 12', 'postcode' => '8001', 'town' => 'Zürich'];
+        self::assertSame(VenueCardSaveOutcome::Saved, $this->saver()->intoVenue($this->orderForm($before, $fields), $before, EntryScreen::Overview));
+        self::assertSame($audit, $this->auditRows());
+
+        $form = $this->orderForm($before, ['company' => 'Seehaus GmbH'] + $fields);
+        self::assertSame(VenueCardSaveOutcome::Saved, $this->saver()->intoVenue($form, $before, EntryScreen::Overview));
+        $after = $this->edit($number);
+        self::assertSame(['Seehaus GmbH', $stored], [$after->legalName, $after->billingAddress]);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function refusedOrders(): iterable
+    {
+        yield 'no company' => ['company', ' ', 'Das brauchen wir für die Rechnung.'];
+        yield 'no town' => ['town', '', 'Das brauchen wir für die Rechnung.'];
+        yield 'a comma in the street' => ['street', 'Seestrasse 1, Postfach', 'Bitte ohne Komma eingeben.'];
+        yield 'a comma in the town' => ['town', 'Meilen, Schweiz', 'Bitte ohne Komma eingeben.'];
+        yield 'a postcode of three digits' => ['postcode', '870', 'Bitte eine Postleitzahl aus 4 oder 5 Ziffern eingeben'];
+        yield 'a long company' => ['company', str_repeat('a', 151), 'Bitte höchstens 150 Zeichen eingeben.'];
+    }
+
+    #[DataProvider('refusedOrders')]
+    public function test_an_order_without_a_usable_address_is_refused(string $field, string $value, string $message): void
+    {
+        $edit = $this->location();
+        $form = $this->orderForm($edit, [$field => $value] + ['company' => 'Seehaus AG', 'street' => 'Seestrasse 1', 'postcode' => '8706', 'town' => 'Meilen']);
+
+        self::assertSame(VenueCardSaveOutcome::Invalid, $this->saver()->intoVenue($form, $edit, null));
+        self::assertStringContainsString($message, (string) $form->get('billing')->get($field)->getErrors());
+        self::assertNull($this->edit($edit->header->number)->billingAddress);
+    }
+
     public function test_the_lage_tiles_are_the_terms_of_the_group(): void
     {
         self::assertEqualsCanonicalizing(
@@ -411,6 +477,16 @@ final class EntrySaverTest extends KernelTestCase
         return $this->edit($number);
     }
 
+    /**
+     * @param array<string, string> $billing
+     *
+     * @return FormInterface<mixed>
+     */
+    private function orderForm(VenueEdit $edit, array $billing): FormInterface
+    {
+        return $this->form(SubmitLocationType::class, SubmitLocationData::fromVenue($edit), ['rights' => '1', 'amount' => '32500', 'billing' => $billing], ['order' => true]);
+    }
+
     private function change(int $number, VenueCardData $card): void
     {
         $edit = $this->edit($number);
@@ -431,9 +507,9 @@ final class EntrySaverTest extends KernelTestCase
     }
 
     /**
-     * @param class-string                       $type
-     * @param array<string, string|list<string>> $fields
-     * @param array<string, mixed>               $options
+     * @param class-string                                             $type
+     * @param array<string, string|list<string>|array<string, string>> $fields
+     * @param array<string, mixed>                                     $options
      *
      * @return FormInterface<mixed>
      */

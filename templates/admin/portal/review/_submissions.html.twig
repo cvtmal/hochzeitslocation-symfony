@@ -8,6 +8,7 @@
     columns: [
         {label: 'onboarding.queue.column.location'|trans({}, 'portal')},
         {label: 'onboarding.queue.column.place'|trans({}, 'portal')},
+        {label: 'onboarding.queue.column.package'|trans({}, 'portal')},
         {label: 'onboarding.queue.column.manager'|trans({}, 'portal')},
         {label: 'onboarding.queue.column.submitted'|trans({}, 'portal')},
     ],
@@ -25,6 +26,7 @@
                         {% endif %}
                     </td>
                     <td>{{ row.place|trans }}</td>
+                    <td>{{ row.package|trans }}</td>
                     <td>{{ row.managerEmail is null ? '—' : row.managerFirstName ~ ' ' ~ row.managerLastName }}</td>
                     <td class="muted">{{ row.submittedAt|swiss_date }}</td>
                 {% endblock %}

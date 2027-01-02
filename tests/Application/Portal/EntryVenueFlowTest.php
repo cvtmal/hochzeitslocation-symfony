@@ -92,8 +92,8 @@ final class EntryVenueFlowTest extends WebTestCase
         self::assertResponseRedirects($location.'/eintragen/art');
         $page = $this->client->followRedirect();
 
-        foreach (['lage', 'adresse', 'gaeste', 'kapitel/2', 'ausstattung', 'essen', 'fotos', 'stil', 'text', 'kapitel/3', 'paket', 'uebersicht'] as $next) {
-            $this->press($page, self::NEXT, ['lage' => ['mainKind' => 'restaurant'], 'adresse' => ['mainSetting' => 'lake']][$next] ?? []);
+        foreach (['lage', 'adresse', 'gaeste', 'kapitel/2', 'trauung', 'ausstattung', 'essen', 'fotos', 'stil', 'text', 'kapitel/3', 'uebersicht'] as $next) {
+            $this->press($page, self::NEXT, ['lage' => ['mainKind' => 'restaurant'], 'adresse' => ['mainSetting' => 'lake'], 'trauung' => ['package' => 'free']][$next] ?? []);
             self::assertResponseRedirects($location.'/eintragen/'.$next, Response::HTTP_SEE_OTHER);
             $page = $this->client->followRedirect();
             if (str_starts_with($next, 'kapitel/')) {
@@ -119,8 +119,8 @@ final class EntryVenueFlowTest extends WebTestCase
         yield 'Essen' => ['essen', '/eintragen/fotos', 'dining', ['vegan']];
         yield 'Stil' => ['stil', '/eintragen/text', 'style', ['modern']];
         yield 'Text' => ['text', '/eintragen/kapitel/3', 'summary', 'Ein Haus am See.'];
-        yield 'Kontakt' => ['kontakt', '/eintragen/paket', 'contactPerson', 'Anna Muster'];
-        yield 'Paket' => ['paket', '/eintragen/uebersicht', 'package', 'free'];
+        yield 'Kontakt' => ['kontakt', '/eintragen/uebersicht', 'contactPerson', 'Anna Muster'];
+        yield 'Paket' => ['paket', '/eintragen/trauung', 'package', 'standard'];
     }
 
     /**
@@ -149,7 +149,7 @@ final class EntryVenueFlowTest extends WebTestCase
 
         // A chapter page is not remembered.
         $this->client->request('GET', $location.'/eintragen');
-        self::assertResponseRedirects($location.(['gaeste' => '/eintragen/trauung', 'text' => '/eintragen/kontakt'][$screen] ?? $next));
+        self::assertResponseRedirects($location.(['gaeste' => '/eintragen/paket', 'text' => '/eintragen/kontakt'][$screen] ?? $next));
     }
 
     public function test_the_chapter_pages_lead_back_to_the_last_screen_and_on_to_the_next(): void
@@ -157,7 +157,7 @@ final class EntryVenueFlowTest extends WebTestCase
         $location = $this->location($this->logInAsManager());
 
         $pages = [
-            2 => ['Zeig, was deine Location besonders macht', '/eintragen/gaeste', '/eintragen/trauung'],
+            2 => ['Zeig, was deine Location besonders macht', '/eintragen/gaeste', '/eintragen/paket'],
             3 => ['Prüfen und veröffentlichen', '/eintragen/text', '/eintragen/kontakt'],
         ];
         foreach ($pages as $chapter => [$title, $back, $next]) {
@@ -192,11 +192,9 @@ final class EntryVenueFlowTest extends WebTestCase
         self::assertResponseRedirects($location.'/eintragen/kapitel/3', Response::HTTP_SEE_OTHER);
         $page = $this->client->click($this->client->followRedirect()->selectLink(self::NEXT)->link());
 
-        foreach (['paket', 'uebersicht'] as $next) {
-            $this->press($page, self::NEXT);
-            self::assertResponseRedirects($location.'/eintragen/'.$next, Response::HTTP_SEE_OTHER);
-            $page = $this->client->followRedirect();
-        }
+        $this->press($page, self::NEXT);
+        self::assertResponseRedirects($location.'/eintragen/uebersicht', Response::HTTP_SEE_OTHER);
+        $this->client->followRedirect();
         self::assertResponseIsSuccessful();
     }
 

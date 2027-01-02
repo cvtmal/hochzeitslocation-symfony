@@ -11,6 +11,8 @@ use App\Portal\Exception\PortalUserNotFound;
 use App\Portal\Form\PortalAccountFilterData;
 use App\Portal\Form\PortalAccountFilterType;
 use App\Portal\ReadModel\PortalAccountListQuery;
+use App\Portal\ValueObject\PortalAccountFilter;
+use App\Portal\ValueObject\PortalAccountState;
 use App\Portal\ValueObject\PortalFlash;
 use App\Shared\Translation\LocalizedRoutes;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -45,12 +47,15 @@ final class AccountsController extends AbstractController
         $form = $this->forms->createNamed('', PortalAccountFilterType::class, $data);
         $form->handleRequest($request);
         $valid = !$form->isSubmitted() || $form->isValid();
-        $q = $form->isSubmitted() && $valid ? $data->q : null;
+        $sources = $accounts->sources();
+        $filter = $valid ? PortalAccountFilter::fromQuery($data->q, $request->query, $sources) : new PortalAccountFilter();
 
         return $this->render('admin/portal/accounts.html.twig', [
             'invalid' => !$valid,
-            'q' => $q,
-            'list' => $accounts->search($q, self::page($request)),
+            'filter' => $filter,
+            'states' => PortalAccountState::cases(),
+            'sources' => $sources,
+            'list' => $accounts->search($filter, self::page($request)),
         ], new Response(status: $valid ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 

@@ -11,7 +11,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * The staff list's search: a GET form in the query string (`createNamed('')`), as the CRM lists. `page` is read
- * beside it (`allow_extra_fields`). `AdminTextConstraintExtension` adds `CleanText`, since the route is under /admin.
+ * beside it (`allow_extra_fields`), and so are `state` and `source` (`PortalAccountFilter`): an unknown value of theirs
+ * is no error. `AdminTextConstraintExtension` adds `CleanText`, since the route is under /admin.
  */
 final class PortalAccountFilterType extends AbstractType
 {

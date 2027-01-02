@@ -390,6 +390,10 @@ portal:
         rights_required: Bitte bestätige, dass du die Location vertreten darfst und die Rechte an ihren Texten und Fotos hast.
         reason_required: Bitte gib einen Grund an.
         reason_too_long: Bitte höchstens {limit} Zeichen eingeben.
+    order:
+        required: Das brauchen wir für die Rechnung.
+        comma: Bitte ohne Komma eingeben.
+        postcode: 'Bitte eine Postleitzahl aus 4 oder 5 Ziffern eingeben, zum Beispiel «8706».'
     photo:
         rate_limited: Du hast in der letzten Stunde sehr viele Fotos hochgeladen. Bitte versuche es später noch einmal.
 shared:
