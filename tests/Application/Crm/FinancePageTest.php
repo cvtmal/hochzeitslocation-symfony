@@ -158,6 +158,25 @@ final class FinancePageTest extends WebTestCase
         ], self::dealRows($crawler));
     }
 
+    public function test_open_deals_without_a_price_have_no_sum(): void
+    {
+        DealFactory::createOne();
+        $this->logInAs();
+
+        $none = ['CHF 0', '0 Deals'];
+        self::assertSame([
+            ['Premium', $none, $none, $none],
+            ['Standard', $none, $none, $none],
+            ['Kein Paket', $none, $none, ['—', '1 Deal']],
+            ['Total', $none, $none, ['—', '1 Deal']],
+        ], self::dealRows($this->client->request('GET', self::PAGE)));
+
+        DealFactory::createOne(['package' => Package::Premium, 'amountRappen' => 120000]);
+
+        $rows = self::dealRows($this->client->request('GET', self::PAGE));
+        self::assertSame([['—', '1 Deal'], ["CHF 1'200", '2 Deals']], [$rows[2][3], $rows[3][3]]);
+    }
+
     public function test_the_page_shows_zeros_without_invoices_and_deals(): void
     {
         $this->logInAs();
@@ -338,7 +357,8 @@ final class FinancePageTest extends WebTestCase
             $label,
             [Chf::display($figures[0]), self::deals($figures[1])],
             [Chf::display($figures[2]), self::deals($figures[3])],
-            [Chf::display($figures[4]), self::deals($figures[5])],
+            // Open deals of which none has a price: the sum is unknown, not zero.
+            [0 === $figures[4] && $figures[5] > 0 ? '—' : Chf::display($figures[4]), self::deals($figures[5])],
         ];
     }
 

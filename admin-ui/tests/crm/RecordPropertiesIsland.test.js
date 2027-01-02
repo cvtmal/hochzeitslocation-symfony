@@ -541,6 +541,68 @@ describe('RecordPropertiesIsland', () => {
         });
     });
 
+    describe('a deal name that follows the package', () => {
+        const dealFields = [
+            { name: 'name', label: 'Name', type: 'text', value: 'Deal 2027', required: true },
+            { name: 'package', label: 'Paket', type: 'select', value: null, options: [{ value: 'standard', label: 'Standard' }, { value: 'premium', label: 'Premium' }] },
+        ];
+
+        function dealIsland(...answers) {
+            const fetch = vi.fn();
+            answers.forEach((answer) => fetch.mockResolvedValueOnce(json({ display: null, draft: null, ...answer })));
+            vi.stubGlobal('fetch', fetch);
+            wrapper = mount(RecordPropertiesIsland, { props: { url: '/admin/api/crm/deals/d1', fields: dealFields, labels }, attachTo: document.body });
+            const saved = vi.fn();
+            wrapper.element.addEventListener('crm:property-saved', (event) => saved(event.detail));
+
+            return { fetch, saved };
+        }
+
+        it('shows the new name in its row and tells the page, and a later rename expects it', async () => {
+            const { fetch, saved } = dealIsland({ value: 'premium', name: 'Premium 2027' }, { value: 'Sommeraktion' });
+
+            await editAndSave(wrapper, 'package', 'premium');
+
+            expect(row(wrapper, 'package').get('.property__value').text()).toBe('Premium');
+            expect(row(wrapper, 'name').get('.property__value').text()).toBe('Premium 2027');
+            expect(saved.mock.calls.map(([detail]) => detail)).toEqual([
+                { name: 'package', value: 'premium', display: 'Premium', draft: 'premium' },
+                { name: 'name', value: 'Premium 2027', display: 'Premium 2027', draft: 'Premium 2027' },
+            ]);
+
+            await row(wrapper, 'name').get('.property__edit').trigger('click');
+            expect(row(wrapper, 'name').get('input').element.value).toBe('Premium 2027');
+            await row(wrapper, 'name').get('input').setValue('Sommeraktion');
+            await row(wrapper, 'name').get('form').trigger('submit');
+            await flushPromises();
+
+            expect(sentBodies(fetch)[1]).toEqual({ field: 'name', value: 'Sommeraktion', expected: 'Premium 2027' });
+            expect(row(wrapper, 'name').get('.property__value').text()).toBe('Sommeraktion');
+        });
+
+        it('keeps a typed name that the package did not change', async () => {
+            dealIsland({ value: 'Sommeraktion' }, { value: 'premium', name: 'Sommeraktion' });
+
+            await editAndSave(wrapper, 'name', 'Sommeraktion');
+            await editAndSave(wrapper, 'package', 'premium');
+
+            expect(row(wrapper, 'name').get('.property__value').text()).toBe('Sommeraktion');
+        });
+
+        it('leaves a name that is being typed in its open row', async () => {
+            const { fetch } = dealIsland({ value: 'premium', name: 'Premium 2027' }, { value: 'Sommeraktion' });
+            await row(wrapper, 'name').get('.property__edit').trigger('click');
+            await row(wrapper, 'name').get('input').setValue('Sommeraktion');
+
+            await editAndSave(wrapper, 'package', 'premium');
+            expect(row(wrapper, 'name').get('input').element.value).toBe('Sommeraktion');
+
+            await row(wrapper, 'name').get('form').trigger('submit');
+            await flushPromises();
+            expect(sentBodies(fetch)[1].expected).toBe('Premium 2027');
+        });
+    });
+
     it('shows a read-only field without an edit button', () => {
         const wrapper = mount(RecordPropertiesIsland, {
             props: {

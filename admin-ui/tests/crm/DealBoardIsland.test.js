@@ -5,6 +5,8 @@ import DealBoardIsland from '../../src/islands/DealBoardIsland.vue';
 const labels = {
     openOne: 'Offen: CHF %sum · 1 Deal',
     openOther: 'Offen: CHF %sum · %n Deals',
+    openCountOne: 'Offen: 1 Deal',
+    openCountOther: 'Offen: %n Deals',
     sum: 'CHF %sum',
     more: '+ %n weitere',
     next: 'Weiter →',
@@ -459,7 +461,7 @@ describe('DealBoardIsland', () => {
         await wrapper.get('#deal-lost-reason').setValue('budget');
         await wrapper.get('#deal-lost-form').trigger('submit');
         await flushPromises();
-        expect(document.querySelector('[data-deal-open]').textContent).toBe('Offen: CHF 0 · 1 Deal');
+        expect(document.querySelector('[data-deal-open]').textContent).toBe('Offen: 1 Deal');
 
         finish(new Response('', { status: 500 }));
         await flushPromises();
@@ -509,7 +511,33 @@ describe('DealBoardIsland', () => {
         await flushPromises();
 
         expect(columnOf(wrapper, 'new').get('.deal-column__sum').text()).toBe("CHF 1'000");
+        expect(columnOf(wrapper, 'offer').find('.deal-column__sum').exists()).toBe(false);
+    });
+
+    it('shows a sum of zero for an empty column and none for deals without a price', () => {
+        const wrapper = island({ new: { cards: [card('b', { amountRappen: null })], count: 1, sumRappen: 0 } });
+
         expect(columnOf(wrapper, 'offer').get('.deal-column__sum').text()).toBe('CHF 0');
+        expect(columnOf(wrapper, 'new').find('.deal-column__sum').exists()).toBe(false);
+        expect(cardOf(wrapper, 'b').text()).not.toContain('CHF');
+    });
+
+    it('counts the open deals in the head while none has a price, and shows zero when none is open', async () => {
+        document.body.innerHTML = '<span data-deal-open>Offen: 2 Deals</span>';
+        stubFetch(async () => json(wonWith(240000)));
+        const unpriced = ['a', 'b'].map((id) => card(id, { amountRappen: null }));
+        const wrapper = island({ new: { cards: unpriced, count: 2, sumRappen: 0 } });
+        const head = document.querySelector('[data-deal-open]');
+
+        await next(wrapper, 'a').trigger('click');
+        await flushPromises();
+        expect(head.textContent).toBe('Offen: 2 Deals');
+
+        for (const [id, figure] of [['a', 'Offen: 1 Deal'], ['b', 'Offen: CHF 0 · 0 Deals']]) {
+            await cardOf(wrapper, id).get('[data-deal-target="won"]').trigger('click');
+            await win(wrapper, { package: 'premium', amount: '2400' });
+            expect(head.textContent).toBe(figure);
+        }
     });
 
     it('moves the sums with the old price out and the new price in when a deal is won', async () => {
@@ -520,8 +548,8 @@ describe('DealBoardIsland', () => {
         await cardOf(wrapper, 'a').get('[data-deal-target="won"]').trigger('click');
         await win(wrapper, { package: 'premium', amount: '2400' });
 
-        expect(document.querySelector('[data-deal-open]').textContent).toBe('Offen: CHF 0 · 1 Deal');
-        expect(columnOf(wrapper, 'new').get('.deal-column__sum').text()).toBe('CHF 0');
+        expect(document.querySelector('[data-deal-open]').textContent).toBe('Offen: 1 Deal');
+        expect(columnOf(wrapper, 'new').find('.deal-column__sum').exists()).toBe(false);
         expect(columnOf(wrapper, 'won').get('.deal-column__sum').text()).toBe("CHF 3'400");
     });
 

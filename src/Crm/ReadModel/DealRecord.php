@@ -30,6 +30,7 @@ final readonly class DealRecord
         public ?string $ownerName,
         public ?\DateTimeImmutable $closedAt,
         public \DateTimeImmutable $createdAt,
+        public ?string $startedByName,
         public array $contacts,
         public array $companyVenues,
     ) {

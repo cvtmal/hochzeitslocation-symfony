@@ -12,6 +12,7 @@ use App\Factory\DealFactory;
 use App\Factory\TaskFactory;
 use App\Tests\Support\Admin\AdminSession;
 use App\Venues\ValueObject\Package;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Test\Factories;
@@ -56,6 +57,34 @@ final class DealBoardTest extends WebTestCase
         $crawler = $this->client->request('GET', self::BOARD.'?owner=');
 
         self::assertSame("Offen: CHF 1'000.50 · 1 Deal", $crawler->filter('[data-deal-open]')->text());
+    }
+
+    #[TestWith([AdminRole::Admin, "Offen: CHF 1'200 · 2 Deals", 0])]
+    #[TestWith([AdminRole::Editor, 'Offen: 2 Deals', null])]
+    public function test_open_deals_without_a_price_are_counted_and_not_summed(AdminRole $role, string $withAPrice, ?int $sum): void
+    {
+        $this->logInAs($role);
+        $company = CompanyFactory::createOne();
+        DealFactory::createOne(['company' => $company]);
+
+        $crawler = $this->client->request('GET', self::BOARD.'?owner=');
+
+        self::assertSame('Offen: 1 Deal', $crawler->filter('[data-deal-open]')->text());
+        $props = $this->props($crawler);
+        self::assertSame([1, $sum], [$props['columns'][0]['count'], $props['columns'][0]['sumRappen']]);
+        self::assertSame([null, null], [$props['columns'][0]['cards'][0]['package'], $props['columns'][0]['cards'][0]['amountRappen']]);
+        self::assertSame(['Offen: 1 Deal', 'Offen: %n Deals'], [$props['labels']['openCountOne'], $props['labels']['openCountOther']]);
+
+        DealFactory::createOne(['company' => $company, 'amountRappen' => 120000]);
+
+        self::assertSame($withAPrice, $this->client->request('GET', self::BOARD.'?owner=')->filter('[data-deal-open]')->text());
+    }
+
+    public function test_a_board_without_open_deals_shows_a_sum_of_zero(): void
+    {
+        $this->logInAs(AdminRole::Admin);
+
+        self::assertSame('Offen: CHF 0 · 0 Deals', $this->client->request('GET', self::BOARD.'?owner=')->filter('[data-deal-open]')->text());
     }
 
     public function test_the_island_gets_columns_cards_and_labels(): void

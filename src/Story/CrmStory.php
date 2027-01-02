@@ -15,6 +15,7 @@ use App\Crm\Entity\Company;
 use App\Crm\Entity\Contact;
 use App\Crm\Entity\Deal;
 use App\Crm\Entity\DealOffer;
+use App\Crm\Entity\DealStage;
 use App\Crm\Repository\CompanyRepository;
 use App\Crm\ValueObject\CompanyOrigin;
 use App\Crm\ValueObject\CompanyStage;
@@ -207,12 +208,15 @@ final class CrmStory extends Story
             if (null !== $contractEnd && true === $onVenue?->isPaid()) {
                 $package = $onVenue;
             }
+            $open = DealStage::NEW === $stage && null === $package;
             $attributes = [
-                'name' => ($package->name ?? 'Angebot').' '.$today->format('Y'),
+                'name' => ($package->name ?? 'Deal').' '.$today->format('Y'),
+                'nameGenerated' => true,
                 'company' => $companies[$company],
                 'venue' => $venues[$company] ?? null,
                 'package' => $package,
-                'amountRappen' => $faker->numberBetween(1, 40) * 50000,
+                // Drawn either way, so that the rest of the demo data stays the same.
+                'amountRappen' => [$faker->numberBetween(1, 40) * 50000, null][(int) $open],
                 'owner' => match (true) {
                     \in_array($index, [3, 9], true) => $editor,
                     0 === $index % 3 => null,
@@ -220,6 +224,7 @@ final class CrmStory extends Story
                 },
                 'expectedCloseOn' => $today->modify(\sprintf('%+d days', 7 * ($index + 1))),
             ];
+            $attributes['startedBy'] = $attributes['owner'];
             if (null !== $contractEnd) {
                 $end = $today->modify(\sprintf('%+d days', $contractEnd));
                 $attributes['contractEndOn'] = $end;

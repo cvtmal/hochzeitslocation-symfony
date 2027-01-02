@@ -28,6 +28,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_crm_deals_venue_id', columns: ['venue_id'])]
 #[ORM\Index(name: 'idx_crm_deals_stage_code', columns: ['stage_code'])]
 #[ORM\Index(name: 'idx_crm_deals_owner_id', columns: ['owner_id'])]
+#[ORM\Index(name: 'idx_crm_deals_started_by_id', columns: ['started_by_id'])]
 #[ORM\Index(name: 'idx_crm_deals_contract_end_on', columns: ['contract_end_on'])]
 #[ORM\UniqueConstraint(name: 'uk_crm_deals_renewed_from_id', columns: ['renewed_from_id'])]
 class Deal
@@ -38,6 +39,10 @@ class Deal
 
     #[ORM\Column(type: Types::STRING, length: 150)]
     private string $name;
+
+    /** Whether the name is still the generated one, which follows the package (`DealName`). A rename ends it. */
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $nameGenerated;
 
     #[ORM\ManyToOne(targetEntity: Company::class)]
     #[ORM\JoinColumn(name: 'company_id', nullable: false, onDelete: 'RESTRICT')]
@@ -74,6 +79,11 @@ class Deal
     #[ORM\JoinColumn(name: 'owner_id', nullable: true, onDelete: 'RESTRICT')]
     private ?AdminUser $owner;
 
+    /** Who started the deal; never changes. Null for a deal from before it was recorded. */
+    #[ORM\ManyToOne(targetEntity: AdminUser::class)]
+    #[ORM\JoinColumn(name: 'started_by_id', nullable: true, onDelete: 'RESTRICT')]
+    private ?AdminUser $startedBy;
+
     #[ORM\Column(type: Types::STRING, length: 30, nullable: true, enumType: LostReason::class)]
     private ?LostReason $lostReason = null;
 
@@ -107,6 +117,8 @@ class Deal
         ?\DateTimeImmutable $expectedCloseOn = null,
         ?AdminUser $owner = null,
         ?self $renewedFrom = null,
+        ?AdminUser $startedBy = null,
+        bool $nameGenerated = false,
     ) {
         $this->id = $id;
         $this->name = $name;
@@ -120,6 +132,8 @@ class Deal
         $this->expectedCloseOn = $expectedCloseOn;
         $this->owner = $owner;
         $this->renewedFrom = $renewedFrom;
+        $this->startedBy = $startedBy;
+        $this->nameGenerated = $nameGenerated;
         $this->createdAt = new \DateTimeImmutable();
         $this->stageEnteredAt = $this->createdAt;
         $this->updatedAt = $this->createdAt;
@@ -128,7 +142,17 @@ class Deal
     public function rename(string $name): void
     {
         $this->name = $name;
+        $this->nameGenerated = false;
         $this->touch();
+    }
+
+    /** Takes a new generated name, unless somebody has renamed the deal. */
+    public function followName(string $generated): void
+    {
+        if ($this->nameGenerated) {
+            $this->name = $generated;
+            $this->touch();
+        }
     }
 
     public function changeVenue(?Venue $venue): void
@@ -258,6 +282,16 @@ class Deal
     public function renewedFrom(): ?self
     {
         return $this->renewedFrom;
+    }
+
+    public function startedBy(): ?AdminUser
+    {
+        return $this->startedBy;
+    }
+
+    public function createdAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
     }
 
     public function updatedAt(): \DateTimeImmutable

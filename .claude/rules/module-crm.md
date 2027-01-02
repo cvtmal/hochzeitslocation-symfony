@@ -175,7 +175,9 @@ Back-office companies (Locations) with their contact card, deals, tasks, activit
 **Built in #117 `deal-start`.** No migration, no package. Outcome: `docs/outcomes/117-deal-start.md`.
 
 - A dialog whose form can be refused: the page that shows it takes the POST, answers 422 and passes `open: form.vars.submitted` to `_modal`, which prints `data-dialog-open`; `assets/js/admin/dialog-open.js` opens that dialog when the page arrives and focuses its first refused field. A saved form is a 303. The contact dialogs still flash and redirect.
-- `CreateDealHandler` generates the name from `deal.start.name` («Premium 2027»: Zurich's year, passed as text). The creating user is the owner.
+- Starting a deal needs only the Location: `package` and `amount` may stay null until the deal is won (`WinDeal` asks for both, an offer names what is missing). A null price is unknown, never CHF 0: cards and lists leave it out or show «—», and a sum of 0 over deals that exist is not shown (board head and columns, «Finanzen» pipeline).
+- `Crm\DealName` generates the name («Premium 2027», «Deal 2027» without a package; the year the deal was started in, Zurich, passed as text). `crm_deals.name_generated` says that nobody has renamed it: every handler that changes a deal's package calls `DealName::follow()`, and `Deal::rename()` ends it. The PATCH of `package` also answers `name`, which the properties island passes to the name's row and the page.
+- `crm_deals.started_by_id` is who started the deal and never changes; `owner_id` («Zuständig») starts as the same person and may change. Null on deals with no `CreateDeal` in the audit log: the deal page then shows only the date.
 - `admin_api_crm_companies?eintrag=1` offers only Locations with an Eintrag; without the flag every Location (the invoice form).
 
 **Built in #121 `sales-dashboard`.** No migration, no package. Outcome: `docs/outcomes/121-sales-dashboard.md`.

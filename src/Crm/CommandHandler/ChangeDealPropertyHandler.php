@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Crm\CommandHandler;
 
 use App\Crm\Command\ChangeDealProperty;
+use App\Crm\DealName;
 use App\Crm\Entity\Deal;
 use App\Crm\Exception\InvalidPropertyValue;
 use App\Crm\Exception\PackageNotForSale;
@@ -29,6 +30,7 @@ final class ChangeDealPropertyHandler implements CommandHandlerInterface
         private readonly CompanyRepository $companies,
         private readonly DealRepository $deals,
         private readonly OwnerResolver $owners,
+        private readonly DealName $names,
     ) {
     }
 
@@ -59,6 +61,9 @@ final class ChangeDealPropertyHandler implements CommandHandlerInterface
             DealProperty::ExpectedClose => $deal->changeExpectedClose(null === $value ? null : TaskDueDate::parse($value)),
             DealProperty::Owner => $deal->assignOwner($this->owners->resolve($value)),
         };
+        if (DealProperty::Package === $property) {
+            $this->names->follow($deal);
+        }
 
         return self::current($deal, $property);
     }

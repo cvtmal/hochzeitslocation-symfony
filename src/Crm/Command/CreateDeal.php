@@ -10,16 +10,16 @@ use App\Venues\ValueObject\Package;
 
 /**
  * A new deal of a Location (S37). It always starts at `new`; the handler generates its name and takes the Location's
- * Eintrag. The id comes from EntityId::generate() before dispatch, so the caller can redirect to the record.
+ * Eintrag. Package and amount may still be open (null). The starter is kept and is its first owner. The id comes from EntityId::generate() before dispatch, so the caller can redirect to the record.
  */
 final readonly class CreateDeal implements AuditableCommand
 {
     public function __construct(
         public string $id,
         public string $companyId,
-        public Package $package,
-        public int $amountRappen,
-        public string $ownerId,
+        public ?Package $package,
+        public ?int $amountRappen,
+        public string $starterId,
     ) {
     }
 
@@ -30,6 +30,6 @@ final readonly class CreateDeal implements AuditableCommand
 
     public function auditSummary(): array
     {
-        return ['fields' => ['name', 'venue', 'package', 'amount', 'owner']];
+        return ['fields' => ['name', 'venue', 'package', 'amount', 'owner', 'started_by']];
     }
 }

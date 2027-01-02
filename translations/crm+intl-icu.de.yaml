@@ -391,9 +391,11 @@ deal:
         cancel: Abbrechen
         submit: Deal starten
         company: Location
-        package_choose: Bitte wählen
+        package_open: Noch offen
         amount: Preis ohne MWST
         name: '{package} {year}'
+        name_open: 'Deal {year}'
+        started: 'Gestartet am {date}{by, select, yes { von {name}} other {}}'
         needs_venue: Ein Deal braucht einen Eintrag. Diese Location hat noch keinen.
         flash: Deal gestartet.
     win:

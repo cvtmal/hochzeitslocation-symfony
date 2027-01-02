@@ -19,7 +19,7 @@ final class DealRecordQuery
     private const string SQL = <<<'SQL'
         SELECT d.id, d.name, d.company_id, d.package, d.amount_rappen,
                d.expected_close_on, d.stage_code, d.owner_id, d.closed_at, d.created_at,
-               c.name AS company_name, u.display_name AS owner_name,
+               c.name AS company_name, u.display_name AS owner_name, starter.display_name AS started_by_name,
                d.venue_id, v.number AS venue_number, v.name AS venue_name, v.package AS venue_package, v.award AS venue_award,
                tw.name AS venue_town, v.canton_code AS venue_canton,
                COALESCE((
@@ -38,6 +38,7 @@ final class DealRecordQuery
         FROM crm_deals d
         JOIN crm_companies c ON c.id = d.company_id
         LEFT JOIN admin_users u ON u.id = d.owner_id
+        LEFT JOIN admin_users starter ON starter.id = d.started_by_id
         LEFT JOIN venues v ON v.id = d.venue_id
         LEFT JOIN towns tw ON tw.id = v.town_id
         WHERE d.id = :id
@@ -79,6 +80,7 @@ final class DealRecordQuery
             self::text($row['owner_name']),
             null === $row['closed_at'] ? null : new \DateTimeImmutable((string) $row['closed_at']),
             new \DateTimeImmutable((string) $row['created_at']),
+            self::text($row['started_by_name']),
             array_map(static fn (array $contact): CompanyRecordContact => new CompanyRecordContact(
                 (string) $contact['id'],
                 self::text($contact['first_name']),

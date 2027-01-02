@@ -110,6 +110,16 @@ final class DealListTest extends WebTestCase
         self::assertSame(['Klein', 'Gross', 'Offen'], $this->names($this->client->request('GET', self::LIST.'&sort=amount&dir=asc')));
     }
 
+    public function test_a_deal_with_package_and_price_open_shows_a_dash_for_each(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        DealFactory::createOne(['name' => 'Deal 2027']);
+
+        $cells = $this->client->request('GET', self::LIST)->filter('#deal-list tbody tr')->first()->filter('td');
+
+        self::assertSame(['—', '—'], [$cells->eq(2)->text(), $cells->eq(3)->text()]);
+    }
+
     public function test_an_editor_sees_the_value_of_a_deal_and_no_sum(): void
     {
         $this->logInAs(AdminRole::Editor);

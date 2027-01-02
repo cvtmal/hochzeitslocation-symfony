@@ -48,7 +48,9 @@ const openFigure = computed(() => {
     const open = columns.value.filter(({ isWon, isLost }) => !isWon && !isLost);
     const count = open.reduce((total, column) => total + column.count, 0);
     const sum = open.reduce((total, column) => total + column.sumRappen, 0);
-    const label = count === 1 ? props.labels.openOne : props.labels.openOther;
+    // No open deal has a price yet: the sum is unknown, not zero.
+    const [one, other] = sum === 0 && count > 0 ? ['openCountOne', 'openCountOther'] : ['openOne', 'openOther'];
+    const label = props.labels[count === 1 ? one : other];
 
     return label.replace('%sum', formatChf(sum)).replace('%n', groupDigits(count));
 });

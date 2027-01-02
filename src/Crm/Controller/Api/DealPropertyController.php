@@ -26,7 +26,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * One inline edit of a deal (D17-a): `{"field", "value", "expected"}` in, `{"value", "display", "draft"}` out, because a
- * stored amount or date is not what the row shows (N4), and an amount is not what it edits either. An unchanged value answers without a dispatch (P1).
+ * stored amount or date is not what the row shows (N4), and an amount is not what it edits either. A changed package also answers
+ * the deal's `name`, which may have followed it (`DealName`). An unchanged value answers without a dispatch (P1).
  */
 #[IsGranted('ROLE_EDITOR')]
 #[IsCsrfTokenValid('admin_api', tokenKey: 'X-CSRF-Token', methods: ['PATCH'], tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
@@ -71,11 +72,14 @@ final class DealPropertyController extends AbstractController
         }
         \assert(null === $stored || \is_string($stored));
 
-        return self::answer($property, $stored);
+        return self::answer($property, $stored, DealProperty::Package === $property ? ['name' => $properties->deal($id, DealProperty::Name)?->value] : []);
     }
 
-    private static function answer(DealProperty $property, ?string $stored): JsonResponse
+    /**
+     * @param array<string, string|null> $more
+     */
+    private static function answer(DealProperty $property, ?string $stored, array $more = []): JsonResponse
     {
-        return new JsonResponse(['value' => $stored, 'display' => $property->display($stored), 'draft' => $property->draft($stored)]);
+        return new JsonResponse(['value' => $stored, 'display' => $property->display($stored), 'draft' => $property->draft($stored)] + $more);
     }
 }

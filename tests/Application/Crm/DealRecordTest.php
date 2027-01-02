@@ -122,6 +122,43 @@ final class DealRecordTest extends WebTestCase
         self::assertSame("CHF 1'250.50", $crawler->filter('.record-properties .property__value')->eq(1)->text());
     }
 
+    public function test_the_page_says_when_and_by_whom_the_deal_was_started(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $known = DealFactory::createOne([
+            'startedBy' => AdminUserFactory::createOne(['displayName' => 'Nora Frei']),
+            'owner' => AdminUserFactory::createOne(['displayName' => 'Beat Huber']),
+        ]);
+        $unknown = DealFactory::createOne(['owner' => AdminUserFactory::createOne()]);
+        // Already the second of January in Zurich.
+        $this->connection()->executeStatement("UPDATE crm_deals SET created_at = '2027-01-01 23:30:00+00'");
+
+        foreach (['Gestartet am 02.01.2027 von Nora Frei' => $known, 'Gestartet am 02.01.2027' => $unknown] as $line => $deal) {
+            $lines = $this->client->request('GET', $this->url($deal))->filter('p.muted')->each(static fn (Crawler $text): string => $text->text());
+
+            self::assertSame([$line], array_values(array_filter($lines, static fn (string $text): bool => str_starts_with($text, 'Gestartet'))));
+        }
+    }
+
+    #[TestWith([AdminRole::Admin])]
+    #[TestWith([AdminRole::Editor])]
+    public function test_a_deal_with_package_and_price_open_shows_neither(AdminRole $role): void
+    {
+        $this->logInAs($role);
+        $deal = DealFactory::createOne(['name' => 'Deal 2027']);
+        ContactFactory::createOne(['company' => $deal->company(), 'email' => 'laura@seeblick.example']);
+
+        $crawler = $this->client->request('GET', $this->url($deal));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Deal 2027', $crawler->filter('h1')->text());
+        $fields = array_column($this->propertyProps($crawler)['fields'], null, 'name');
+        self::assertSame([null, null], [$fields['package']['value'], $fields['amount']['value']]);
+        self::assertSame('Für ein Angebot fehlt noch: Paket, Wert.', $crawler->filter('#angebot .crm-side__empty')->text());
+        self::assertSame('', (string) $crawler->filter('#deal_win_amount')->attr('value'));
+        self::assertStringNotContainsString('CHF 0', $crawler->filter('body')->text());
+    }
+
     public function test_the_venue_select_keeps_a_venue_the_company_lost(): void
     {
         $this->logInAs(AdminRole::Editor);
