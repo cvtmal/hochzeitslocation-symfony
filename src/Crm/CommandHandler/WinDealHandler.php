@@ -6,6 +6,7 @@ namespace App\Crm\CommandHandler;
 
 use App\Crm\Command\WinDeal;
 use App\Crm\CompanyStageSync;
+use App\Crm\DealName;
 use App\Crm\DealStageMove;
 use App\Crm\Entity\DealStage;
 use App\Crm\Entity\Task;
@@ -42,6 +43,7 @@ final class WinDealHandler implements CommandHandlerInterface
         private readonly TaskRepository $tasks,
         private readonly TaskAssignee $assignees,
         private readonly DealStageMove $stageMove,
+        private readonly DealName $names,
         private readonly CompanyStageSync $stageSync,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
@@ -68,6 +70,7 @@ final class WinDealHandler implements CommandHandlerInterface
 
         $now = $this->clock->now();
         $deal->changePackage($command->package);
+        $this->names->follow($deal);
         $deal->changeAmount($command->amountRappen);
         $this->stageMove->move($deal, $this->stages->get(DealStage::WON), null, $command->actingUserId, $now);
 

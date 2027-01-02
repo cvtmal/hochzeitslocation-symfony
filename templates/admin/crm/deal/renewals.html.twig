@@ -45,7 +45,7 @@
                                 <span class="crm-list__detail">{{ renewal.dealName }}</span>
                             </span>
                         </td>
-                        <td>{{ renewal.package ? renewal.package|trans }}</td>
+                        <td>{{ renewal.package ? renewal.package|trans : '—' }}</td>
                         <td>{{ renewal.contractEndOn|swiss_date }}</td>
                         <td>{{ renewal.cancelledAt ? 'renewal.list.cancelled'|trans({date: renewal.cancelledAt|swiss_date}, 'crm') : renewal.cancelUntil|swiss_date }}</td>
                         <td>

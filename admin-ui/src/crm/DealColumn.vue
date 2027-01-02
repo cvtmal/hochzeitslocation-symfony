@@ -48,7 +48,7 @@ function onDrop() {
       <UiPill :label="groupDigits(column.count)" />
     </div>
     <span
-      v-if="column.sumRappen !== null"
+      v-if="column.sumRappen !== null && (column.sumRappen > 0 || column.count === 0)"
       class="deal-column__sum"
     >{{ labels.sum.replace('%sum', formatChf(column.sumRappen)) }}</span>
     <DealCard

@@ -56,7 +56,7 @@ final readonly class DealStart
      *
      * @return string|null the new deal's id, or null when nothing was started
      */
-    public function handle(FormInterface $form, Request $request, string $ownerId): ?string
+    public function handle(FormInterface $form, Request $request, string $starterId): ?string
     {
         $form->handleRequest($request);
         if (!$form->isSubmitted() || !$form->isValid()) {
@@ -67,7 +67,7 @@ final readonly class DealStart
         \assert($data instanceof DealData);
         $id = EntityId::generate();
         try {
-            $this->commandBus->dispatch($data->toCommand($id, $ownerId));
+            $this->commandBus->dispatch($data->toCommand($id, $starterId));
         } catch (HandlerFailedException $failure) {
             ($form->has('company') ? $form->get('company') : $form)->addError(new FormError($this->refusal($failure)));
 

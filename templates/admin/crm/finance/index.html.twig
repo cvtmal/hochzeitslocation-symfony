@@ -133,7 +133,7 @@
                         <td>{% if row.total %}<strong>{{ row.label }}</strong>{% else %}{{ row.label }}{% endif %}</td>
                         <td>{{ row.figures.wonMonthRappen|chf }}<br><span class="muted">{{ 'finance.deals_count'|trans({count: row.figures.wonMonthCount}, 'crm') }}</span></td>
                         <td>{{ row.figures.wonYearRappen|chf }}<br><span class="muted">{{ 'finance.deals_count'|trans({count: row.figures.wonYearCount}, 'crm') }}</span></td>
-                        <td>{{ row.figures.openRappen|chf }}<br><span class="muted">{{ 'finance.deals_count'|trans({count: row.figures.openCount}, 'crm') }}</span></td>
+                        <td>{{ row.figures.openRappen == 0 and row.figures.openCount > 0 ? '—' : row.figures.openRappen|chf }}<br><span class="muted">{{ 'finance.deals_count'|trans({count: row.figures.openCount}, 'crm') }}</span></td>
                     </tr>
                 {% endfor %}
             {% endblock %}

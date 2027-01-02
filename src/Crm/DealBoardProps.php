@@ -86,11 +86,11 @@ final readonly class DealBoardProps
     }
 
     /**
-     * The figure of the head (`Pipeline.dc.html`), the page's text and the island's after a move. Without a sum it is the count alone.
+     * The figure of the head (`Pipeline.dc.html`), the page's text and the island's after a move. Without a sum, or while no open deal has a price, it is the count alone.
      */
     public function openFigure(?int $sumRappen, int $count): string
     {
-        if (null === $sumRappen) {
+        if (null === $sumRappen || (0 === $sumRappen && $count > 0)) {
             return $this->translator->trans('deal.board.open_count', ['count' => $count, 'n' => $this->swiss->number($count)], 'crm');
         }
 
@@ -155,6 +155,8 @@ final readonly class DealBoardProps
         $labels = [
             'openOne' => $this->openLabel(1, $withSums),
             'openOther' => $this->openLabel(2, $withSums),
+            'openCountOne' => $this->openLabel(1, false),
+            'openCountOther' => $this->openLabel(2, false),
             'winRequired' => $this->translator->trans('ui.form.required_hint', [], 'admin'),
         ];
         foreach (self::LABELS as $prop => [$key, $markers]) {

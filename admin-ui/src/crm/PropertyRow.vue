@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { adminFetch } from '../api.js';
 import UiButton from '../components/UiButton.vue';
 import UiCombobox from '../components/UiCombobox.vue';
@@ -60,6 +60,12 @@ function displayOf(stored, typed) {
 }
 
 display.value = props.field.display ?? displayOf(value.value, '');
+
+// Another row's save can change this one's stored value (a deal's name follows its package). What is being typed stays.
+watch(() => props.field.value, (stored) => {
+    value.value = stored ?? null;
+    display.value = displayOf(value.value, '');
+});
 
 function focusFirstControl() {
     form.value?.querySelector('input:not([type="hidden"]), textarea, select')?.focus();
@@ -135,7 +141,7 @@ async function save() {
         display.value = answer.display ?? displayOf(answer.value, typed);
         editText.value = answer.draft ?? null;
         if (changed) {
-            emit('saved', { name: props.field.name, value: value.value, display: display.value, draft: editText.value ?? value.value });
+            emit('saved', { name: props.field.name, value: value.value, display: display.value, draft: editText.value ?? value.value, followed: answer.name ?? null });
         }
         // What was typed during the save stays: the row closes only on what it sent.
         if (new FormData(form.value).get(props.field.name) === sent) {
