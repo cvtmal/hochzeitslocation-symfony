@@ -48,7 +48,7 @@ final class TaskCommandsTest extends KernelTestCase
         self::assertNotNull($task);
         self::assertSame("Offerte\nsenden", $task->title());
         self::assertSame(self::DUE, $task->dueOn()->format('Y-m-d'));
-        self::assertSame($assignee->id(), $task->assignee()->id());
+        self::assertSame($assignee->id(), $task->assignee()?->id());
         self::assertSame($author->id(), $task->createdBy()?->id());
         self::assertSame($company->id(), $task->company()?->id());
         self::assertNull($task->deal(), 'D8: a task has one object at most.');

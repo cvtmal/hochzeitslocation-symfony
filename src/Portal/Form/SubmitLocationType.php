@@ -6,6 +6,7 @@ namespace App\Portal\Form;
 
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -13,11 +14,17 @@ final class SubmitLocationType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder->add('rights', CheckboxType::class, ['label' => 'onboarding.check.rights']);
+        $builder
+            ->add('rights', CheckboxType::class, ['label' => 'onboarding.check.rights'])
+            ->add('amount', HiddenType::class);
+        if (true === $options['order']) {
+            $builder->add('billing', OrderBillingType::class, ['label' => false]);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => SubmitLocationData::class, 'translation_domain' => 'portal']);
+        $resolver->setDefaults(['data_class' => SubmitLocationData::class, 'translation_domain' => 'portal', 'order' => false]);
+        $resolver->setAllowedTypes('order', 'bool');
     }
 }

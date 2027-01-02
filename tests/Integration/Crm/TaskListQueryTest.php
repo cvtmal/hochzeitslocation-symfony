@@ -8,7 +8,9 @@ use App\Crm\ReadModel\TaskListQuery;
 use App\Crm\ReadModel\TaskRow;
 use App\Crm\ReadModel\TaskView;
 use App\Crm\ValueObject\RecordKind;
+use App\Crm\ValueObject\TaskKind;
 use App\Factory\AdminUserFactory;
+use App\Factory\BillingInvoiceFactory;
 use App\Factory\CompanyFactory;
 use App\Factory\DealFactory;
 use App\Factory\TaskFactory;
@@ -42,6 +44,20 @@ final class TaskListQueryTest extends KernelTestCase
         self::assertSame(['Fremde heutige', 'Meine heutige'], $this->titles(TaskView::Today, $me->id()));
         self::assertSame(['Fremde alte', 'Meine alte'], $this->titles(TaskView::Overdue, $me->id()));
         self::assertSame(['Fremde alte', 'Meine alte', 'Fremde heutige', 'Meine heutige', 'Meine spätere', 'Erledigte'], $this->titles(TaskView::All, $me->id()), 'Open first, then by date.');
+    }
+
+    public function test_a_task_without_an_assignee_is_everybodys(): void
+    {
+        $andrea = AdminUserFactory::createOne();
+        $beat = AdminUserFactory::createOne();
+        TaskFactory::createOne(['title' => 'Alle', 'assignee' => null, 'deal' => DealFactory::createOne(), 'dueOn' => new \DateTimeImmutable('2026-11-02')]);
+        TaskFactory::createOne(['title' => 'Andrea', 'assignee' => $andrea, 'dueOn' => new \DateTimeImmutable('2026-11-03')]);
+
+        self::assertSame(['Alle', 'Andrea'], $this->titles(TaskView::Mine, $andrea->id()));
+        self::assertSame(['Alle'], $this->titles(TaskView::Mine, $beat->id()));
+        self::assertSame(['Alle', 'Andrea'], $this->titles(TaskView::All, $beat->id()));
+        $preview = $this->query()->mine($beat->id(), 5);
+        self::assertSame([1, null], [$preview->total, $preview->rows[0]->assigneeName]);
     }
 
     public function test_today_turns_at_midnight_in_zurich_not_in_utc(): void
@@ -154,6 +170,27 @@ final class TaskListQueryTest extends KernelTestCase
         self::assertTrue($row->hasObject());
     }
 
+    public function test_only_an_open_invoice_task_knows_the_newest_draft_of_its_deal(): void
+    {
+        $admin = AdminUserFactory::createOne();
+        $deal = DealFactory::createOne();
+        $task = TaskFactory::new(['assignee' => $admin, 'deal' => $deal, 'dueOn' => new \DateTimeImmutable('today')]);
+        $task->create(['title' => 'A Rechnung', 'kind' => TaskKind::Invoice]);
+        $task->create(['title' => 'B Verlängerung', 'kind' => TaskKind::RenewalInvoice]);
+        $task->create(['title' => 'C Ohne Art']);
+        $task->done(new \DateTimeImmutable())->create(['title' => 'D Erledigt', 'deal' => $done = DealFactory::createOne(), 'kind' => TaskKind::Invoice]);
+        BillingInvoiceFactory::createOne(['dealId' => $done->id()]);
+        BillingInvoiceFactory::createOne(['dealId' => DealFactory::createOne()->id()]);
+        BillingInvoiceFactory::new()->issued('ref-1', 'RE-1')->create(['dealId' => $deal->id()]);
+
+        self::assertSame([null, null, null, null], $this->drafts($admin->id()));
+
+        BillingInvoiceFactory::createOne(['dealId' => $deal->id(), 'issuedOn' => new \DateTimeImmutable('-3 days')]);
+        $newest = BillingInvoiceFactory::createOne(['dealId' => $deal->id()]);
+
+        self::assertSame([$newest->id(), null, null, null], $this->drafts($admin->id()));
+    }
+
     public function test_is_done_tells_open_done_and_gone_apart(): void
     {
         $open = TaskFactory::createOne();
@@ -178,6 +215,14 @@ final class TaskListQueryTest extends KernelTestCase
     private function rows(TaskView $view, string $viewerId): array
     {
         return $this->query()->page($view, $viewerId, 1)->rows;
+    }
+
+    /**
+     * @return list<string|null>
+     */
+    private function drafts(string $viewerId): array
+    {
+        return array_map(static fn (TaskRow $row): ?string => $row->invoiceDraftId, $this->rows(TaskView::All, $viewerId));
     }
 
     private function query(): TaskListQuery

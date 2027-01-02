@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Portal;
 
 use App\Portal\Mailer\PortalMailer;
+use App\Portal\ValueObject\PackageOrder;
+use App\Venues\ValueObject\Package;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Mime\Email;
@@ -22,13 +24,13 @@ final class PortalMailerOnboardingTest extends KernelTestCase
     public static function mails(): iterable
     {
         yield 'submitted' => [
-            static fn (PortalMailer $mailer): bool => $mailer->sendLocationSubmitted('anna@example.ch', 'Anna', 'Seehaus Meilen'),
+            static fn (PortalMailer $mailer): bool => $mailer->sendLocationSubmitted('anna@example.ch', 'Anna', 'Seehaus Meilen', self::order(null)),
             'anna@example.ch',
             'Wir prüfen Seehaus Meilen',
             ['Hallo Anna', '/konto'],
         ];
         yield 'notice' => [
-            static fn (PortalMailer $mailer): bool => $mailer->sendLocationNotice('Seehaus Meilen', 'Anna Meier', 'anna@example.ch'),
+            static fn (PortalMailer $mailer): bool => $mailer->sendLocationNotice('Seehaus Meilen', 'Anna Meier', 'anna@example.ch', self::order(null)),
             'contact',
             'Neue Location zur Prüfung: Seehaus Meilen',
             ['Anna Meier', 'anna@example.ch', 'tab=neu'],
@@ -46,7 +48,7 @@ final class PortalMailerOnboardingTest extends KernelTestCase
             ['Seehaus Meilen fragt das Paket Premium an.', 'Anna Meier', 'anna@example.ch', '044 123 45 67', 'Bitte ruft mich am Nachmittag an.'],
         ];
         yield 'accepted' => [
-            static fn (PortalMailer $mailer): bool => $mailer->sendLocationAccepted('anna@example.ch', 'Anna', 'Seehaus Meilen', 1234),
+            static fn (PortalMailer $mailer): bool => $mailer->sendLocationAccepted('anna@example.ch', 'Anna', 'Seehaus Meilen', 1234, self::order(null)),
             'anna@example.ch',
             'Seehaus Meilen ist online',
             ['Hallo Anna', '/konto/locations/1234'],
@@ -79,11 +81,41 @@ final class PortalMailerOnboardingTest extends KernelTestCase
         }
     }
 
+    public function test_an_order_stands_in_the_three_mails_and_gratis_in_none(): void
+    {
+        foreach ([Package::Premium, null] as $package) {
+            $this->mailer()->sendLocationSubmitted('anna@example.ch', 'Anna', 'Seehaus Meilen', self::order($package));
+            $this->mailer()->sendLocationNotice('Seehaus Meilen', 'Anna Meier', 'anna@example.ch', self::order($package));
+            $this->mailer()->sendLocationAccepted('anna@example.ch', 'Anna', 'Seehaus Meilen', 1234, self::order($package));
+        }
+        $texts = [];
+        foreach (self::getMailerMessages() as $mail) {
+            self::assertInstanceOf(Email::class, $mail);
+            $texts[] = (string) preg_replace('/\s+/', ' ', (string) $mail->getTextBody());
+        }
+
+        self::assertCount(6, $texts);
+        $line = 'Premium, CHF 325 im ersten Jahr, zzgl. MWST';
+        self::assertStringContainsString($line, $texts[0]);
+        self::assertStringContainsString('Ab dem zweiten Jahr kostet es CHF 650 pro Jahr', $texts[0]);
+        self::assertStringContainsString('bis 30 Tage vor dem Ende', $texts[0]);
+        self::assertStringContainsString($line, $texts[1]);
+        self::assertStringContainsString('Du hast das Paket Premium bestellt. Die Rechnung dafür kommt separat per E-Mail.', $texts[2]);
+        foreach (\array_slice($texts, 3) as $gratis) {
+            self::assertDoesNotMatchRegularExpression('/CHF|bestell|Rechnung/i', $gratis);
+        }
+    }
+
     public function test_an_invalid_address_gives_false(): void
     {
-        self::assertFalse($this->mailer()->sendLocationSubmitted('keine adresse', 'Anna', 'Seehaus Meilen'));
+        self::assertFalse($this->mailer()->sendLocationSubmitted('keine adresse', 'Anna', 'Seehaus Meilen', self::order(null)));
 
         self::assertEmailCount(0);
+    }
+
+    private static function order(?Package $package): PackageOrder
+    {
+        return PackageOrder::of($package, null, new \DateTimeImmutable('2027-01-15'));
     }
 
     private function mailer(): PortalMailer

@@ -246,9 +246,10 @@ There is no rollback. To go back, **revert the commit on `main`, let CI pass, an
 run always deploys the head of `main`, and the workflow has no input for an older commit.
 
 Migrations are never reverted, so the reverted code runs on the newer schema. That works because
-migrations are additive, except #55's, #56's, #59's second and #65's second (their own undo is in
-§CRM contacts switch (#55), §CRM one Eintrag per Location (#56), §Venue kinds (#59) and
-§Packages (#65)). If data itself is wrong, see [Restore](#restore).
+migrations are additive, except #55's, #56's, #59's second, #65's second and #131's second,
+`Version20270102124621` (their own undo is in
+§CRM contacts switch (#55), §CRM one Eintrag per Location (#56), §Venue kinds (#59),
+§Packages (#65) and §Selbstanmeldung (#131)). If data itself is wrong, see [Restore](#restore).
 
 ### CI on harness-only commits (#58)
 
@@ -3706,3 +3707,75 @@ It gives the number of `rolls` and writes nothing:
 
 **2. Undo.** Deploy the old code; there is no schema to take back. Terms that have rolled stay, and «Laufzeit
 ändern» on the deal corrects one. Recorded cancellations and the tasks «Paket zurückstufen» stay as well.
+
+## Selbstanmeldung (#131)
+
+From #131 on a venue orders a package itself while it enters its Location, and «Annehmen» wins the deal and
+writes the invoice as a draft. A person transfers and sends it. The prices are in the code
+(`Portal\ValueObject\PackagePrice`), no longer in text blocks. Two migrations, both additive:
+
+- `Version20270102122509`: `portal_users.signup_source` and `signup_package`, and
+  `portal_submissions.first_submitted_at`, the day that sets the price of the first year. Older rows get the day of
+  their latest submission, except those of step 2. An unfinished entry without a package that stands behind the screen
+  «Paket» goes back to it, because «Paket» now comes earlier and asks for a choice. The CHECKs on
+  `current_screen` of `portal_submissions` and `portal_entry_drafts` list the same screens in the new order.
+- `Version20270102124621`: `crm_tasks.assignee_id` may be empty. Such a task is everybody's («Alle»).
+
+**1. Before the deploy: the saved texts of `/fuer-locations` (read-only).** A saved text block wins over the default in
+the code, so a saved text can name an old price or an old notice period. In the main checkout, with `make up` running,
+as in §Deal phases (#115) step 1. The queries of steps 1 and 2 write nothing.
+
+```sh
+read -rs PROD_DATABASE_URL && export PROD_DATABASE_URL
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+SELECT key, locale, body_markdown FROM content_blocks
+WHERE key IN ('fuer_locations.price_standard', 'fuer_locations.price_premium', 'fuer_locations.offers',
+              'fuer_locations.intro', 'fuer_locations.terms', 'fuer_locations.faq')
+ORDER BY key, locale;
+SQL
+```
+
+| Key | No row | A row |
+|---|---|---|
+| `fuer_locations.price_standard`, `fuer_locations.price_premium` | Nothing to do | Nothing reads it after the deploy; it stays in the table. The page shows CHF 250 and CHF 650. If the saved price is another one, tell the owner before the deploy |
+| `fuer_locations.offers` (founding offer) | The page shows the new default: −50 % in the first year for an entry sent in by 30 June 2027. The line goes by itself after that day | The saved text stays, also after 30 June 2027. Edit it under «Textbausteine» so that it names the day, and take the line out afterwards |
+| `fuer_locations.intro` | The new default, without prices | The saved text stays. Take a price out that is not CHF 250 or CHF 650 |
+| `fuer_locations.terms` | The new default: «Kündigung bis 30 Tage vor Ablauf» | The saved text stays. Change «1 Monat» to «30 Tage» |
+| `fuer_locations.faq` | The new default, with the question about the founding offer, 30 days' notice, the trial month by e-mail to hallo@hochzeitslocation.ch and «Wie bezahle ich?» for an invoice that comes once the Eintrag is online | The saved text stays. Change these four answers by hand |
+
+Edit a saved text right after the deploy, not before: until then the old page and its old flow are live.
+
+**2. Before the deploy: old wishes (read-only).** In the same terminal as step 1, where
+`PROD_DATABASE_URL` is set:
+
+```sh
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
+SELECT count(*) FROM portal_submissions WHERE status = 'submitted' AND requested_package IS NOT NULL;
+SQL
+```
+
+| Outcome | Meaning |
+|---|---|
+| 0 | No entry with a wish waits for its review. Nothing to do |
+| above 0 | That many entries wait with a package the venue only asked for, before there was an order with a price. They are no orders (D-096): the migration gives them no first day, «Neue Einträge» shows them as «nur angefragt», and «Annehmen» puts the Eintrag online without a won deal and without an invoice. Answer these venues as before |
+
+After the deploy the same query counts new orders too. The old wishes are those with `AND first_submitted_at IS NULL`.
+
+**3. What the deploy prints.** Nothing of its own.
+
+**4. Undo.** Revert and deploy (§Going back), but run the `down()` of `Version20270102124621` first: the old code cannot
+load a task without an assignee. It gives every such task to the oldest active admin, and which ones were everybody's is
+lost. Without an active admin it fails while such a task exists, and changes nothing. Run it in the app directory, right
+before deploying the revert, because the revert takes the migration's file away:
+
+```sh
+/usr/local/php85/bin/php bin/console doctrine:migrations:execute 'DoctrineMigrations\Version20270102124621' --down --no-interaction
+```
+
+Until the revert is live, the new code cannot write a task for everybody: winning a deal without a «Zuständig» fails, and
+so does the won deal of an accepted sign-up, which is logged while the Eintrag goes online.
+
+The old code runs with the columns of `Version20270102122509`, so its `down()` is not needed. It **deletes the source and
+the chosen package of every account and the first day of every submission**. A new `up` brings back only the day of the
+latest submission. Won deals, draft invoices and timeline entries stay after either undo; delete a draft nobody wants
+under «Rechnungen».

@@ -14,6 +14,7 @@ use App\Portal\Exception\TooManyUnfinishedLocations;
 use App\Portal\Repository\EntryDraftRepository;
 use App\Portal\Repository\PortalUserRepository;
 use App\Portal\Repository\SubmissionRepository;
+use App\Portal\ValueObject\EntryScreen;
 use App\Shared\Messenger\CommandHandlerInterface;
 use App\Venues\Command\ChangeVenueCapacity;
 use App\Venues\Command\ChangeVenueTerms;
@@ -81,7 +82,10 @@ final class CreateOwnLocationHandler implements CommandHandlerInterface
         $access = new PortalVenueAccess($this->users->get($command->portalUserId), $venue, $now);
         $access->confirm($now);
         $this->em->persist($access);
-        $this->em->persist(new Submission($venue, $now));
+        $submission = new Submission($venue, $now);
+        // Somebody who stops here is asked for the package when the entry goes on.
+        $submission->rememberScreen(EntryScreen::Package);
+        $this->em->persist($submission);
         if (null !== $draft) {
             $this->em->remove($draft);
         }

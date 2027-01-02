@@ -67,7 +67,7 @@ final class EntryDraftFlowTest extends WebTestCase
         self::assertSame('Zeig, was deine Location besonders macht', $page->filter('h1')->text());
         $page = $this->client->click($page->filter('.entry__next')->link());
         self::assertResponseIsSuccessful();
-        self::assertStringEndsWith('/konto/locations/'.$number.'/eintragen/trauung', (string) $page->getUri());
+        self::assertStringEndsWith('/konto/locations/'.$number.'/eintragen/paket', (string) $page->getUri());
 
         self::assertSame([
             'main_kind' => 'villa',

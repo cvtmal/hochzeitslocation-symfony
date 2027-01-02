@@ -9,5 +9,6 @@ enum PackageWishOutcome
     case NothingToSend;
     case Sent;
     case RateLimited;
-    case NotSent;
+    /** The entry is in review: what was ordered stands until staff decide. */
+    case InReview;
 }

@@ -15,7 +15,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
- * "Meine Aufgaben" (`Main.dc.html`): the viewer's next open tasks, soonest first, with their toggle and due pill.
+ * "Meine Aufgaben" (`Main.dc.html`): the viewer's next open tasks and everybody's, soonest first, with their toggle and due pill.
  */
 final readonly class MyTasksWidget implements DashboardWidget
 {

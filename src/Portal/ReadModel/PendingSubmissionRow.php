@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Portal\ReadModel;
 
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenuePlace;
 
 /**
@@ -21,6 +22,10 @@ final readonly class PendingSubmissionRow
         public ?string $managerEmail,
         public \DateTimeImmutable $submittedAt,
         public ?string $teamNote,
+        /** What the manager ordered, else the package the location has. */
+        public Package $package,
+        /** The package was asked for before there was an order screen (#131): staff talk to the manager first. */
+        public bool $onlyRequested,
     ) {
     }
 }

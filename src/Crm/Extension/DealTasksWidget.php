@@ -14,7 +14,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
- * "Heute an deinen Deals" (S42): the viewer's open tasks on deals that are due today or overdue.
+ * "Heute an deinen Deals" (S42): the viewer's open tasks on deals, and everybody's, that are due today or overdue.
  */
 final readonly class DealTasksWidget implements DashboardWidget
 {

@@ -11,7 +11,6 @@ use App\Crm\EndingContract;
 use App\Crm\Entity\Renewal;
 use App\Crm\Entity\Task;
 use App\Crm\Exception\DealNotRenewable;
-use App\Crm\Exception\NoTaskAssignee;
 use App\Crm\Repository\CompanyRepository;
 use App\Crm\Repository\ContactRepository;
 use App\Crm\Repository\DealRepository;
@@ -74,8 +73,8 @@ final class SendRenewalNoticeHandler implements CommandHandlerInterface
             throw DealNotRenewable::cancelled($deal->id());
         }
         $task = $this->tasks->openRenewalInvoiceOf($deal->id());
-        $assignee = null === $task && null === $renewal?->noticeSentAt()
-            ? $this->assignees->among() ?? throw NoTaskAssignee::forDeal($deal->id()) : null;
+        $writesTask = null === $task && null === $renewal?->noticeSentAt();
+        $assignee = $writesTask ? $this->assignees->adminOfDeal($deal) : null;
 
         $price = Chf::display($command->amountRappen);
         $status = $this->commandBus->dispatch(new SendCrmEmail(
@@ -109,7 +108,7 @@ final class SendRenewalNoticeHandler implements CommandHandlerInterface
         if (null !== $task) {
             $task->rename($title, $now);
             $task->moveDueTo($dueOn, $now);
-        } elseif (null !== $assignee) {
+        } elseif ($writesTask) {
             $this->em->persist(new Task(EntityId::generate(), $title, $dueOn, $assignee, null, deal: $deal, kind: TaskKind::RenewalInvoice));
         }
 

@@ -21,15 +21,22 @@ final class TaskListQuery
 
     private const string COLUMNS = <<<'SQL'
         SELECT t.id, t.title, t.due_on, t.done_at, u.display_name AS assignee_name, t.company_id, co.name AS company_name,
-               t.deal_id, dc.name AS deal_company_name, t.kind
+               t.deal_id, dc.name AS deal_company_name, t.kind, draft.id AS invoice_draft_id
         SQL;
 
     private const string FROM = <<<'SQL'
         FROM crm_tasks t
-        JOIN admin_users u ON u.id = t.assignee_id
+        LEFT JOIN admin_users u ON u.id = t.assignee_id
         LEFT JOIN crm_companies co ON co.id = t.company_id
         LEFT JOIN crm_deals d ON d.id = t.deal_id
         LEFT JOIN crm_companies dc ON dc.id = d.company_id
+        LEFT JOIN LATERAL (
+            SELECT i.id
+            FROM billing_invoices i
+            WHERE i.deal_id = t.deal_id AND i.state = 'draft' AND t.kind = 'invoice' AND t.done_at IS NULL
+            ORDER BY i.issued_on DESC, i.id DESC
+            LIMIT 1
+        ) draft ON true
         SQL;
 
     /** Open first, then by due date. */
@@ -75,7 +82,7 @@ final class TaskListQuery
     }
 
     /**
-     * The viewer's next open tasks, for the dashboard (D20).
+     * The viewer's next open tasks and everybody's, for the dashboard (D20).
      */
     public function mine(string $viewerId, int $limit): TaskPreview
     {
@@ -122,7 +129,7 @@ final class TaskListQuery
     private function condition(TaskView $view, string $viewerId): array
     {
         return match ($view) {
-            TaskView::Mine => [' WHERE t.done_at IS NULL AND t.assignee_id = :viewer', ['viewer' => $viewerId]],
+            TaskView::Mine => [' WHERE t.done_at IS NULL AND (t.assignee_id = :viewer OR t.assignee_id IS NULL)', ['viewer' => $viewerId]],
             TaskView::Today => [' WHERE t.done_at IS NULL AND t.due_on = :today', ['today' => $this->today()]],
             TaskView::Overdue => [' WHERE t.done_at IS NULL AND t.due_on < :today', ['today' => $this->today()]],
             TaskView::All => ['', []],
@@ -144,12 +151,13 @@ final class TaskListQuery
             (string) $row['title'],
             (string) $row['due_on'],
             null !== $row['done_at'],
-            (string) $row['assignee_name'],
+            null === $row['assignee_name'] ? null : (string) $row['assignee_name'],
             null === $row['company_id'] ? null : (string) $row['company_id'],
             null === $row['company_name'] ? null : (string) $row['company_name'],
             null === $row['deal_id'] ? null : (string) $row['deal_id'],
             null === $row['deal_company_name'] ? null : (string) $row['deal_company_name'],
             null === $row['kind'] ? null : TaskKind::from((string) $row['kind']),
+            null === $row['invoice_draft_id'] ? null : (string) $row['invoice_draft_id'],
         );
     }
 }

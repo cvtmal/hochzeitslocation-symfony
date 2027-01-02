@@ -6,9 +6,11 @@
 {% block content %}
 {{ blocks.greeting('onboarding.mail.notice.greeting'|trans({}, 'portal')) }}
 {{ blocks.p('onboarding.mail.notice.intro'|trans({venue: venueName}, 'portal')) }}
-{{ blocks.facts([
+{% set rows = [
     {label: 'onboarding.mail.notice.manager'|trans({}, 'portal'), value: managerName},
     {label: 'onboarding.mail.notice.email'|trans({}, 'portal'), value: managerEmail},
-]) }}
+] %}
+{% if order %}{% set rows = rows|merge([{label: 'onboarding.mail.notice.order'|trans({}, 'portal'), value: 'entry.order.line'|trans({package: order.package, amount: order.francs, first_year: order.later_francs ? 'yes' : 'no'}, 'portal')}]) %}{% endif %}
+{{ blocks.facts(rows) }}
 {{ blocks.button('onboarding.mail.notice.button'|trans({}, 'portal'), url('admin_portal_review', {tab: 'neu'})) }}
 {% endblock %}

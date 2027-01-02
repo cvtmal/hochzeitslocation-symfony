@@ -9,6 +9,7 @@ use App\Portal\Exception\PortalEmailTaken;
 use App\Portal\Form\RegisterData;
 use App\Portal\Form\RegisterType;
 use App\Portal\ValueObject\PortalFlash;
+use App\Portal\ValueObject\SignupSource;
 use App\Shared\Security\ClientIpKey;
 use App\Shared\Translation\LocalizedRoutes;
 use App\Shared\Uid\EntityId;
@@ -27,6 +28,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Every path that accepted the form ends in the same 303, so nobody learns from it whether an address has an
  * account. A filled honeypot gets that answer too, with nothing stored. The limiter counts only what passed
  * validation, so typos cost a person nothing.
+ *
+ * `paket` and `quelle` stay in the URL of the form, so the POST carries them, and the account keeps them: the mail's
+ * link may be opened in another browser.
  */
 final class RegisterController extends AbstractController
 {
@@ -65,7 +69,7 @@ final class RegisterController extends AbstractController
         }
 
         try {
-            $this->commandBus->dispatch($this->command($form->getData()));
+            $this->commandBus->dispatch($this->command($form->getData(), SignupSource::fromQuery($request->query)));
         } catch (HandlerFailedException $exception) {
             if (!$exception->getPrevious() instanceof PortalEmailTaken) {
                 throw $exception;
@@ -75,12 +79,12 @@ final class RegisterController extends AbstractController
         return $this->checkInbox();
     }
 
-    private function command(mixed $data): RegisterPortalUser
+    private function command(mixed $data, SignupSource $signup): RegisterPortalUser
     {
         \assert($data instanceof RegisterData);
         \assert(null !== $data->email && null !== $data->firstName && null !== $data->lastName);
 
-        return new RegisterPortalUser(EntityId::generate(), $data->email, $data->firstName, $data->lastName);
+        return new RegisterPortalUser(EntityId::generate(), $data->email, $data->firstName, $data->lastName, $signup->source, $signup->package);
     }
 
     private function page(FormInterface $form, int $status = Response::HTTP_OK): Response

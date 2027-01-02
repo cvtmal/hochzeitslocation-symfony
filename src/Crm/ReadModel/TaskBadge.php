@@ -10,7 +10,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * The count beside "Aufgaben" in the sidebar: the viewer's open tasks, whatever their due date (owner, 2026-11-03;
+ * The count beside "Aufgaben" in the sidebar: the viewer's open tasks and everybody's, whatever their due date (owner, 2026-11-03;
  * D20 counted only those due today or overdue), so it matches the Meine tab and "Meine Aufgaben". The sidebar is on
  * every back-office page and the company list is at its ceiling (P12), so a statement of its own cannot sit on each of
  * them. `OwnerOptionsQuery::all()`, which the lists, the task list and the records run before they render, carries the
@@ -19,7 +19,7 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 final class TaskBadge implements ResetInterface
 {
-    private const string COUNT = 'SELECT COUNT(*) FROM crm_tasks t WHERE t.assignee_id = :viewer AND t.done_at IS NULL';
+    private const string COUNT = 'SELECT COUNT(*) FROM crm_tasks t WHERE (t.assignee_id = :viewer OR t.assignee_id IS NULL) AND t.done_at IS NULL';
 
     private ?int $count = null;
 

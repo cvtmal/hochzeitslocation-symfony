@@ -38,6 +38,14 @@ class AdminUserRepository extends ServiceEntityRepository
         return $this->findOneBy(['role' => AdminRole::Admin, 'isActive' => true], ['createdAt' => 'ASC', 'id' => 'ASC']);
     }
 
+    /**
+     * @return list<AdminUser>
+     */
+    public function active(): array
+    {
+        return $this->findBy(['isActive' => true], ['createdAt' => 'ASC', 'id' => 'ASC']);
+    }
+
     public function countActiveAdmins(): int
     {
         return $this->count(['role' => AdminRole::Admin, 'isActive' => true]);

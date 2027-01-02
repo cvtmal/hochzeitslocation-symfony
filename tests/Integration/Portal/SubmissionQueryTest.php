@@ -26,7 +26,12 @@ final class SubmissionQueryTest extends KernelTestCase
         $venue = VenueFactory::createOne();
         SubmissionFactory::new()->rejected()->create(['venue' => $venue]);
 
-        self::assertEquals(new SubmissionState(SubmissionStatus::Rejected, 'Die Angaben reichen nicht aus.', null), $this->query()->find($venue->id()));
+        $this->connection->executeStatement("UPDATE portal_submissions SET first_submitted_at = '2027-01-15 10:00:00+00' WHERE venue_id = ?", [$venue->id()]);
+
+        self::assertEquals(
+            new SubmissionState(SubmissionStatus::Rejected, 'Die Angaben reichen nicht aus.', null, new \DateTimeImmutable('2027-01-15 10:00:00+00')),
+            $this->query()->find($venue->id()),
+        );
     }
 
     public function test_no_row_gives_null(): void

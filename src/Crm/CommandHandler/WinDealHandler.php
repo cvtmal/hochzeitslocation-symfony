@@ -10,7 +10,6 @@ use App\Crm\DealName;
 use App\Crm\DealStageMove;
 use App\Crm\Entity\DealStage;
 use App\Crm\Entity\Task;
-use App\Crm\Exception\NoTaskAssignee;
 use App\Crm\Exception\PackageNotForSale;
 use App\Crm\Exception\StaleProperty;
 use App\Crm\Repository\CompanyRepository;
@@ -30,7 +29,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Under the locks, company then deal (D11): package, price and the move to won, and the task «Rechnung stellen» on the
  * deal, due today. A deal has one such task: leaving won removes an open one, and a done one is not repeated when the
- * deal is won again. Its assignee is an admin and never the deal's owner, who is sales. The Eintrag stays as it is (S36): activating is a step of its own.
+ * deal is won again. Its assignee is an admin and never the deal's owner, who is sales; on a
+ * deal without a «Zuständig» it is everybody's. The Eintrag stays as it is (S36): activating is a step of its own.
  *
  * It keeps no state and sends nothing, so another handler may dispatch the command inside its own transaction.
  */
@@ -79,7 +79,7 @@ final class WinDealHandler implements CommandHandlerInterface
                 EntityId::generate(),
                 $this->translator->trans('task.invoice_title', [], 'crm', $this->locales->default()),
                 new \DateTimeImmutable(TaskDueDate::today($now)),
-                $this->assignees->among() ?? throw NoTaskAssignee::forDeal($deal->id()),
+                $this->assignees->adminOfDeal($deal),
                 null,
                 deal: $deal,
                 kind: TaskKind::Invoice,

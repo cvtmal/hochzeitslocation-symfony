@@ -46,6 +46,7 @@ final readonly class EntrySummary
             new EntrySummaryRow('address', EntryScreen::Address, text: self::joined($edit->header->name, $street, $town)),
             new EntrySummaryRow('guests', EntryScreen::Guests, terms: [self::guests($edit)]),
             new EntrySummaryRow('usage', EntryScreen::Guests, terms: self::terms($edit, [TermGroup::Usage])),
+            new EntrySummaryRow('package', EntryScreen::Package, terms: [$requested ?? $edit->header->package]),
             self::chips('ceremony', EntryScreen::Ceremony, $edit),
             self::chips('features', EntryScreen::Features, $edit),
             self::chips('food', EntryScreen::Food, $edit),
@@ -55,14 +56,15 @@ final readonly class EntrySummary
             new EntrySummaryRow('hosts_photo', EntryScreen::Contact, terms: null === $edit->hostsPhoto ? [] : [self::photos(1)]),
             new EntrySummaryRow('contact', EntryScreen::Contact, text: self::joined($edit->contactPerson, $edit->phone, $edit->website)),
             new EntrySummaryRow('inquiry_email', EntryScreen::Contact, self::MISSING_INQUIRY_EMAIL, self::filled($edit->inquiryEmail)),
-            new EntrySummaryRow('package', EntryScreen::Package, terms: [$requested ?? $edit->header->package]),
         ];
 
         $hasValue = [];
         foreach ($rows as $row) {
             $hasValue[$row->screen->value] = ($hasValue[$row->screen->value] ?? false) || $row->isFilled();
         }
-        // Two screens where one value of several decides; the number of guests and the package are always there.
+        // Three screens where one value of several decides; the number of guests is always there. The row of the package
+        // shows Gratis for a location nobody was asked about, so only a paid one counts as an answer.
+        $hasValue[EntryScreen::Package->value] = null !== $requested || $edit->header->package->isPaid();
         $hasValue[EntryScreen::Address->value] = null !== $street && null !== $town;
         $hasValue[EntryScreen::Contact->value] = null !== self::filled($edit->inquiryEmail);
 

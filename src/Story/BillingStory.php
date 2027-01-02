@@ -7,19 +7,21 @@ namespace App\Story;
 use App\Billing\Repository\BillingInvoiceRepository;
 use App\Billing\ValueObject\CustomerDetails;
 use App\Billing\ValueObject\InvoiceLineInput;
+use App\Crm\Command\DraftSignupInvoice;
 use App\Crm\Entity\Company;
 use App\Crm\Entity\Deal;
 use App\Crm\Repository\CompanyRepository;
 use App\Crm\Repository\DealRepository;
 use App\Factory\BillingCustomerFactory;
 use App\Factory\BillingInvoiceFactory;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Story;
 
 /**
  * Twelve invented invoices of the last eleven months for the dev back office (#113): six paid in different months, one of
  * them today, one open from today, one overdue, one partly paid, one cancelled and written again for the same won deal,
  * and two drafts, one of them from a deal. The one of today and the payment of today keep «this month» filled, also on
- * the first day of a month (#114).
+ * the first day of a month (#114). The won sign-up of CrmStory gets its draft the way «Annehmen» writes it (#131).
  *
  * The references are no numbers, so the Bexio adapter refuses them without a request. Every Location with an issued
  * invoice is linked to a customer; those of the two drafts are not, so their transfer starts with the search.
@@ -59,6 +61,7 @@ final class BillingStory extends Story
         private readonly BillingInvoiceRepository $invoices,
         private readonly CompanyRepository $companies,
         private readonly DealRepository $deals,
+        private readonly MessageBusInterface $commandBus,
     ) {
     }
 
@@ -68,7 +71,10 @@ final class BillingStory extends Story
             return;
         }
 
-        $won = $this->deals->findBy(['stage' => 'won'], ['contractEndOn' => 'DESC', 'id' => 'ASC'], 2);
+        $allWon = $this->deals->findBy(['stage' => 'won'], ['contractEndOn' => 'DESC', 'id' => 'ASC']);
+        // A won sign-up waits for its activation, so it has no term yet.
+        $signup = array_find($allWon, static fn (Deal $deal): bool => null === $deal->contractEndOn());
+        $won = \array_slice(array_values(array_filter($allWon, static fn (Deal $deal): bool => null !== $deal->contractEndOn())), 0, 2);
         $offered = $this->deals->findOneBy(['stage' => 'offer'], ['expectedCloseOn' => 'ASC', 'id' => 'ASC']);
         if (2 !== \count($won) || null === $offered) {
             return;
@@ -77,7 +83,8 @@ final class BillingStory extends Story
         $taken = [$running->company(), $earlier->company(), $offered->company()];
         $others = array_values(array_filter(
             $this->companies->findBy([], ['name' => 'ASC', 'id' => 'ASC']),
-            static fn (Company $company): bool => !\in_array($company, $taken, true),
+            // Who has just ordered has no older invoice.
+            static fn (Company $company): bool => !\in_array($company, [...$taken, $signup?->company()], true) && PortalStory::SUBMITTED_NAME !== $company->name(),
         ));
         if (\count($others) < 6) {
             return;
@@ -107,6 +114,9 @@ final class BillingStory extends Story
 
         $this->written($this->ofDeal($offered), $offered->company(), -3)->create();
         $this->written($this->of('Paket Premium', $premium), $others[5], -1)->create();
+        if (null !== $signup) {
+            $this->commandBus->dispatch(new DraftSignupInvoice($signup->id()));
+        }
     }
 
     private function of(string $title, InvoiceLineInput ...$lines): BillingInvoiceFactory

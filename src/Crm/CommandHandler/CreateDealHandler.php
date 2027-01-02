@@ -41,7 +41,7 @@ final class CreateDealHandler implements CommandHandlerInterface
         }
         $venue = $company->venue() ?? throw CompanyHasNoVenue::forCompany($company->id());
 
-        $starter = $this->owners->resolve($command->starterId);
+        $starter = null === $command->starterId ? null : $this->owners->resolve($command->starterId);
 
         $this->deals->add(new Deal(
             $command->id,

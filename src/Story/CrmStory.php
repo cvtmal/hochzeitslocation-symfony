@@ -8,6 +8,9 @@ use App\Admin\Entity\AdminUser;
 use App\Admin\Repository\AdminUserRepository;
 use App\Crm\Command\ChangeInquiryStatus;
 use App\Crm\Command\IngestInquiry;
+use App\Crm\Command\LinkLocationManager;
+use App\Crm\Command\RecordSelfSignup;
+use App\Crm\Command\WinSelfSignup;
 use App\Crm\CommandHandler\LinkLocationManagerHandler;
 use App\Crm\CompanyStageSync;
 use App\Crm\Entity\ActivityType;
@@ -17,6 +20,7 @@ use App\Crm\Entity\Deal;
 use App\Crm\Entity\DealOffer;
 use App\Crm\Entity\DealStage;
 use App\Crm\Repository\CompanyRepository;
+use App\Crm\SignupLocation;
 use App\Crm\ValueObject\CompanyOrigin;
 use App\Crm\ValueObject\CompanyStage;
 use App\Crm\ValueObject\InquiryStatus;
@@ -31,6 +35,9 @@ use App\Factory\TaskFactory;
 use App\Inquiries\Entity\Inquiry;
 use App\Inquiries\ValueObject\Budget;
 use App\Inquiries\ValueObject\MailStatus;
+use App\Portal\Repository\PortalUserRepository;
+use App\Portal\Repository\PortalVenueAccessRepository;
+use App\Portal\ValueObject\PackagePrice;
 use App\Venues\Entity\Venue;
 use App\Venues\Repository\VenueRepository;
 use App\Venues\ValueObject\Package;
@@ -46,13 +53,16 @@ use function Zenstruck\Foundry\faker;
  * the pipeline (two of them, and a task due today on one, belong to the dev Mitarbeiter, #121), six inquiries on the linked venues for the inbox (#29), and two mail templates
  * (#30). One deal has an offer that was sent twice (#119); `OFFER_TOKEN` is public on purpose: it opens /angebot/{token} for
  * `make lighthouse`. Seeded, so every `make seed` on an empty CRM writes the same data; it skips when a
- * company exists, because `make seed` appends.
+ * company exists, because `make seed` appends. The two sign-ups with an order of PortalStory come last (#131): one open
+ * deal without a «Zuständig», «bestellt», and one won, whose task «Rechnung stellen» is everybody's; BillingStory writes
+ * its draft.
  */
 final class CrmStory extends Story
 {
     public const string OFFER_TOKEN = 'demo-angebot-oeffentlich-und-kein-geheimnis';
 
-    private const LINKED_VENUES = 8;
+    public const int LINKED_VENUES = 8;
+
     private const MANUAL_COMPANIES = ['Hochzeitswerk GmbH', 'Seeland Events AG', 'Alpenblick Hotels', 'Gastro Kollektiv'];
     /** A stage, and for a won deal its contract's end in days from today: one ended, one renewal due within 60 days, one running. */
     private const DEALS = [
@@ -108,6 +118,9 @@ final class CrmStory extends Story
         private readonly AdminUserRepository $users,
         private readonly CompanyStageSync $stageSync,
         private readonly MessageBusInterface $commandBus,
+        private readonly PortalUserRepository $managers,
+        private readonly PortalVenueAccessRepository $accesses,
+        private readonly SignupLocation $signupLocation,
     ) {
     }
 
@@ -181,7 +194,31 @@ final class CrmStory extends Story
             'lastName' => 'Keller',
             'email' => 'nina.keller@location.example',
         ]);
+        $this->signups();
         $this->stageSync->syncAll();
+    }
+
+    /**
+     * Through the commands the portal's events lead to, so the rows are those of a real sign-up. Without PortalStory
+     * there is none.
+     */
+    private function signups(): void
+    {
+        foreach ([PortalStory::SUBMITTED_EMAIL => Package::Premium, PortalStory::ONLINE_EMAIL => Package::Standard] as $email => $package) {
+            $user = $this->managers->findOneByEmail($email);
+            $venue = null === $user ? null : $this->accesses->findOneBy(['user' => $user])?->venue();
+            if (null === $user || null === $venue) {
+                continue;
+            }
+
+            $companyId = $this->signupLocation->companyIdOf($venue->id(), $email);
+            $this->commandBus->dispatch(new LinkLocationManager($venue->id(), $venue->name(), $email, $user->firstName(), $user->lastName(), $user->phone(), 'activity.location_submitted'));
+            $price = PackagePrice::firstYear($package, new \DateTimeImmutable());
+            $this->commandBus->dispatch(new RecordSelfSignup($companyId, $venue->id(), $package, $price, true));
+            if (PortalStory::ONLINE_EMAIL === $email) {
+                $this->commandBus->dispatch(new WinSelfSignup($companyId, $venue->id(), $package, $price));
+            }
+        }
     }
 
     /**

@@ -1,0 +1,8 @@
+{# What a paid package costs and how the contract runs (#131). Context: order (`PackageOrder` with a package). #}
+<h2 class="entry-host__title" id="entry-order">{{ 'entry.order.title'|trans({}, 'portal') }}</h2>
+<p class="entry-order__line">{{ 'entry.order.line'|trans({package: order.package|trans, amount: order.francs, first_year: order.laterFrancs ? 'yes' : 'no'}, 'portal') }}</p>
+{% if order.laterFrancs %}
+    <p>{{ 'entry.order.later'|trans({amount: order.laterFrancs}, 'portal') }}</p>
+{% endif %}
+<p>{{ 'entry.order.terms'|trans({}, 'portal') }}</p>
+<p>{{ 'entry.order.invoice'|trans({}, 'portal') }}</p>

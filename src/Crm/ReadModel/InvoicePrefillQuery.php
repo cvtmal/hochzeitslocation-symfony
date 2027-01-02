@@ -7,6 +7,7 @@ namespace App\Crm\ReadModel;
 use App\Crm\ValueObject\ContractPeriod;
 use App\Crm\ValueObject\OfferConfirmationField;
 use App\Crm\ValueObject\TaskDueDate;
+use App\Portal\ValueObject\PackagePrice;
 use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Uid\Uuid;
@@ -64,6 +65,11 @@ final class InvoicePrefillQuery
         ) renewal ON true
         SQL;
 
+    /** An invoice that went out: the deal's first year is billed (#131). A cancelled one and a draft are not. */
+    private const string BILLED = <<<'SQL'
+        EXISTS (SELECT 1 FROM billing_invoices i WHERE i.deal_id = d.id AND i.state NOT IN ('draft', 'cancelled')) AS billed
+        SQL;
+
     public function __construct(
         private readonly Connection $connection,
     ) {
@@ -76,7 +82,7 @@ final class InvoicePrefillQuery
     {
         return $this->facts(
             'SELECT '.self::CUSTOMER.',
-                    NULL AS deal_id, NULL AS deal_name, NULL AS package, NULL AS amount_rappen,
+                    NULL AS deal_id, NULL AS deal_name, NULL AS package, NULL AS deal_rappen, NULL AS notice_rappen, false AS billed,
                     NULL AS contract_start_on, NULL AS contract_end_on, NULL AS renewal_end_on, NULL AS confirmation
              FROM crm_companies c '.self::VENUE.'
              WHERE c.id = :id',
@@ -91,7 +97,8 @@ final class InvoicePrefillQuery
     {
         return $this->facts(
             'SELECT '.self::CUSTOMER.',
-                    d.id AS deal_id, d.name AS deal_name, d.package, COALESCE(renewal.next_amount_rappen, d.amount_rappen) AS amount_rappen,
+                    d.id AS deal_id, d.name AS deal_name, d.package, d.amount_rappen AS deal_rappen, renewal.next_amount_rappen AS notice_rappen,
+                    '.self::BILLED.',
                     d.contract_start_on, d.contract_end_on, renewal.contract_end_on AS renewal_end_on, offer.confirmation
              FROM crm_deals d
              JOIN crm_companies c ON c.id = d.company_id '.self::VENUE.' '.self::OFFER.' '.self::RENEWAL.'
@@ -111,6 +118,7 @@ final class InvoicePrefillQuery
         }
         $answers = null === $row['confirmation'] ? [] : (array) json_decode((string) $row['confirmation'], true, flags: \JSON_THROW_ON_ERROR);
         [$start, $end] = self::term($row);
+        $package = null === $row['package'] ? null : Package::from((string) $row['package']);
 
         return new InvoicePrefillFacts(
             (string) $row['company_id'],
@@ -126,8 +134,8 @@ final class InvoicePrefillQuery
             self::text($row['venue_town']),
             self::text($row['deal_id']),
             self::text($row['deal_name']),
-            null === $row['package'] ? null : Package::from((string) $row['package']),
-            null === $row['amount_rappen'] ? null : (int) $row['amount_rappen'],
+            $package,
+            self::price($row, $package),
             $start,
             $end,
             self::text($answers[OfferConfirmationField::InvoiceCompany->value] ?? null),
@@ -136,6 +144,27 @@ final class InvoicePrefillQuery
             self::text($answers[OfferConfirmationField::InvoiceTown->value] ?? null),
             self::text($answers[OfferConfirmationField::InvoiceEmail->value] ?? null),
         );
+    }
+
+    /**
+     * The price of the notice, else the deal's. The founding price is for the first year only, and the deal keeps it, so
+     * from the second invoice on the regular one takes its place.
+     *
+     * @param array<string, mixed> $row
+     */
+    private static function price(array $row, ?Package $package): ?int
+    {
+        if (null !== $row['notice_rappen']) {
+            return (int) $row['notice_rappen'];
+        }
+        if (null === $row['deal_rappen']) {
+            return null;
+        }
+        $rappen = (int) $row['deal_rappen'];
+
+        return (bool) $row['billed'] && null !== $package && PackagePrice::isFounding($package, $rappen)
+            ? PackagePrice::regular($package)
+            : $rappen;
     }
 
     /**

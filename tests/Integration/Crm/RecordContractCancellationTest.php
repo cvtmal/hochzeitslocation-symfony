@@ -91,6 +91,15 @@ final class RecordContractCancellationTest extends KernelTestCase
         self::assertSame([$companyOwner->id()], $this->connection->fetchFirstColumn("SELECT assignee_id FROM crm_tasks WHERE deal_id = ? AND kind = 'downgrade'", [$deal->id()]));
     }
 
+    public function test_on_a_deal_without_an_owner_the_downgrade_is_everybodys(): void
+    {
+        $deal = $this->deal(['owner' => null], location: ['owner' => $this->staff()]);
+
+        $this->dispatch($this->command($deal));
+
+        self::assertSame([null], array_column($this->connection->fetchAllAssociative(self::DOWNGRADES, [$deal->id()]), 'assignee_id'));
+    }
+
     /**
      * @return iterable<string, array{string}>
      */

@@ -11,10 +11,10 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * A to-do of a staff member (S13, CRM-5): a due date, an assignee, done or not, and at most one
- * object, a company or a deal (chk_crm_tasks_one_object; none when created from the task list). A
- * task goes with its company or deal (CASCADE). `isRenewal` marks the one task `app:crm:renewal-tasks` writes
- * for a deal's running term (uk_crm_tasks_renewal, which survives completion, so a done task is not created again);
+ * A to-do of a staff member (S13, CRM-5), or of everybody: the system's tasks on a deal without a «Zuständig» have no
+ * assignee, a task a person writes always has one. It has a due date, is done or not, and has at most one object,
+ * a company or a deal (chk_crm_tasks_one_object; none when created from the task list). A task goes with its company or
+ * deal (CASCADE). `isRenewal` marks the one task `app:crm:renewal-tasks` writes for a deal's running term (uk_crm_tasks_renewal, which survives completion, so a done task is not created again);
  * while open it follows the end of the deal's term and its leaving won. When the contract rolls, a done one loses the
  * mark (`endRenewal()`), so the next term gets its own. `kind` names the other automatic tasks of a
  * deal (S39): one invoice task ever, done or not (uk_crm_tasks_invoice), and one open task of each kind
@@ -43,8 +43,8 @@ class Task
     private \DateTimeImmutable $dueOn;
 
     #[ORM\ManyToOne(targetEntity: AdminUser::class)]
-    #[ORM\JoinColumn(name: 'assignee_id', nullable: false, onDelete: 'RESTRICT')]
-    private AdminUser $assignee;
+    #[ORM\JoinColumn(name: 'assignee_id', nullable: true, onDelete: 'RESTRICT')]
+    private ?AdminUser $assignee;
 
     #[ORM\ManyToOne(targetEntity: AdminUser::class)]
     #[ORM\JoinColumn(name: 'created_by_id', nullable: true, onDelete: 'RESTRICT')]
@@ -80,7 +80,7 @@ class Task
         string $id,
         string $title,
         \DateTimeImmutable $dueOn,
-        AdminUser $assignee,
+        ?AdminUser $assignee,
         ?AdminUser $createdBy,
         ?Company $company = null,
         ?Deal $deal = null,
@@ -158,7 +158,10 @@ class Task
         return $this->dueOn;
     }
 
-    public function assignee(): AdminUser
+    /**
+     * Null is «Alle»: everybody's task.
+     */
+    public function assignee(): ?AdminUser
     {
         return $this->assignee;
     }

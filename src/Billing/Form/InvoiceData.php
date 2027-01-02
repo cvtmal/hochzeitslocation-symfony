@@ -20,7 +20,6 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 final class InvoiceData
 {
     private const int BLANK_ROWS = 3;
-    private const int DAYS_TO_PAY = 30;
 
     /** 2020 to 2099: another year is a slip of the keyboard. */
     private const string DAY = '/\A20[2-9]\d-\d{2}-\d{2}\z/';
@@ -88,7 +87,7 @@ final class InvoiceData
         $data->customerEmail = $prefill->email;
         $data->title = $prefill->title;
         $data->issuedOn = $today->format('Y-m-d');
-        $data->dueOn = $today->modify(\sprintf('+%d days', self::DAYS_TO_PAY))->format('Y-m-d');
+        $data->dueOn = $today->modify(\sprintf('+%d days', SaveInvoice::DAYS_TO_PAY))->format('Y-m-d');
 
         $line = new InvoiceLineData();
         $line->text = $prefill->lineText;

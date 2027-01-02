@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Crm\ReadModel;
 
 use App\Venues\ValueObject\Package;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Uid\Uuid;
 
@@ -53,6 +54,27 @@ final class DealActivationQuery
     public function waiting(): array
     {
         return array_map(self::view(...), $this->connection->fetchAllAssociative(self::HEAD.' WHERE '.self::WAITS.' ORDER BY d.closed_at, d.id'));
+    }
+
+    /**
+     * @param list<int> $venueNumbers
+     *
+     * @return array<int, Package> the sold package by venue number, of the newest win; only venues with a waiting deal
+     */
+    public function waitingPackages(array $venueNumbers): array
+    {
+        $rows = $this->connection->fetchAllKeyValue(
+            'SELECT v.number, d.package
+            FROM crm_deals d
+            JOIN crm_deal_stages s ON s.code = d.stage_code
+            JOIN crm_companies c ON c.id = d.company_id
+            JOIN venues v ON v.id = d.venue_id AND c.venue_id = d.venue_id
+            WHERE v.number IN (:numbers) AND '.self::WAITS.' ORDER BY d.closed_at, d.id',
+            ['numbers' => $venueNumbers],
+            ['numbers' => ArrayParameterType::INTEGER],
+        );
+
+        return array_map(static fn (mixed $package): Package => Package::from((string) $package), $rows);
     }
 
     /**

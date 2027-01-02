@@ -15,6 +15,7 @@ use App\Factory\RenewalFactory;
 use App\Factory\VenueFactory;
 use App\Shared\Uid\EntityId;
 use App\Tests\Support\Admin\RollsBackDatabase;
+use App\Venues\ValueObject\Package;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -48,6 +49,20 @@ final class RenewalNoticeDraftQueryTest extends KernelTestCase
     {
         self::assertSame(120000, $this->draft($this->deal())->amountRappen);
         self::assertNull($this->draft($this->deal(['amountRappen' => null]))->amountRappen);
+    }
+
+    /**
+     * The founding offer halves the first year only (#131).
+     */
+    public function test_after_a_founding_year_the_price_is_the_regular_one(): void
+    {
+        self::assertSame(65000, $this->draft($this->deal(['package' => Package::Premium, 'amountRappen' => 32500]))->amountRappen);
+        self::assertSame(50000, $this->draft($this->deal(['package' => Package::Premium, 'amountRappen' => 50000]))->amountRappen);
+        self::assertSame(32500, $this->draft($this->deal(['package' => null, 'amountRappen' => 32500]))->amountRappen);
+
+        $noticed = $this->deal(['package' => Package::Premium, 'amountRappen' => 32500]);
+        $this->noticed($noticed, '2027-02-15', 32500);
+        self::assertSame(32500, $this->draft($noticed)->amountRappen, 'A price that staff wrote into a notice stays.');
     }
 
     public function test_the_price_is_that_of_the_newest_earlier_notice(): void

@@ -44,6 +44,16 @@ final class AdminUserRepositoryTest extends KernelTestCase
         self::assertSame(1, self::repository()->countActiveAdmins());
     }
 
+    public function test_active_holds_both_roles_and_no_deactivated_user(): void
+    {
+        $admin = AdminUserFactory::createOne(['role' => AdminRole::Admin]);
+        $editor = AdminUserFactory::createOne(['role' => AdminRole::Editor]);
+        AdminUserFactory::createOne()->deactivate();
+        $this->em->flush();
+
+        self::assertEqualsCanonicalizing([$admin, $editor], self::repository()->active());
+    }
+
     private static function repository(): AdminUserRepository
     {
         $repository = self::getContainer()->get(AdminUserRepository::class);

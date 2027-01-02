@@ -6,6 +6,7 @@ namespace App\Portal\Entity;
 
 use App\Portal\Repository\PortalUserRepository;
 use App\Shared\Security\PortalActor;
+use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -49,6 +50,14 @@ class PortalUser implements PortalActor
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $lastLoginAt = null;
+
+    /** `quelle` of the link the person signed up through (#131); null: none was given. */
+    #[ORM\Column(type: Types::STRING, length: 40, nullable: true)]
+    private ?string $signupSource = null;
+
+    /** The paid package of that link, never `free` (chk_portal_users_signup_package); null: none was given. */
+    #[ORM\Column(type: Types::STRING, length: 10, nullable: true, enumType: Package::class)]
+    private ?Package $signupPackage = null;
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTimeImmutable $createdAt;
@@ -109,6 +118,25 @@ class PortalUser implements PortalActor
     public function lastLoginAt(): ?\DateTimeImmutable
     {
         return $this->lastLoginAt;
+    }
+
+    public function signupSource(): ?string
+    {
+        return $this->signupSource;
+    }
+
+    public function signupPackage(): ?Package
+    {
+        return $this->signupPackage;
+    }
+
+    /**
+     * A later link without a value does not wipe what an earlier one said.
+     */
+    public function rememberSignup(?string $source, ?Package $package): void
+    {
+        $this->signupSource = $source ?? $this->signupSource;
+        $this->signupPackage = $package ?? $this->signupPackage;
     }
 
     public function updatedAt(): \DateTimeImmutable

@@ -113,18 +113,32 @@ accounts:
     nav: Konten
     title: Konten
     table_label: Konten für Locations
-    last_login_never: Noch nie
+    deactivated: Deaktiviert
+    package: 'Paket {package}'
+    # A won deal whose package nobody has activated yet.
+    package_ordered: '{package} bestellt'
+    signup_package: 'Link für {package}'
+    started_at: 'Eintrag angefangen: {screen}'
+    screen_overview: Übersicht
     column:
-        name: Name
-        email: E-Mail
-        phone: Telefon
-        state: Status
-        last_login: Letzte Anmeldung
+        name: Konto
+        entries: Location und Stand
+        registered: Registriert
+        last_activity: Letzte Aktivität
         actions: Aktionen
     state:
-        active: Aktiv
-        unconfirmed: Unbestätigt
-        deactivated: Deaktiviert
+        unconfirmed: E-Mail nicht bestätigt
+        no_entry: Noch kein Eintrag
+        started: Eintrag angefangen
+        submitted: Eingereicht
+        rejected: Abgelehnt
+        online: Online
+    filter:
+        state: Stand
+        all_states: Jeder Stand
+        source: Quelle
+        all_sources: Jede Quelle
+        without_source: Ohne Quelle
     search:
         label: Konten suchen
         placeholder: Name oder E-Mail
@@ -153,6 +167,7 @@ entry:
     progress: 'Schritt {chapter} von 3, zu {percent} % ausgefüllt'
     flash:
         saved: Gespeichert. Du kannst später genau hier weitermachen.
+        package_noted: Gespeichert. Du bestellst erst, wenn du deinen Eintrag am Ende abschickst.
         package_requested: Danke für deine Anfrage. Unser Team meldet sich bei dir.
     error:
         summary: Bitte prüfe die markierten Felder.
@@ -168,10 +183,10 @@ entry:
             text: Zuerst fragen wir, was für ein Ort es ist und wo er liegt. Danach, wie viele Gäste bei dir feiern können.
         two:
             title: Zeig, was deine Location besonders macht
-            text: Jetzt wählst du aus, was es bei dir gibt, und lädst Fotos hoch. Am Schluss schreiben wir zusammen einen kurzen Text.
+            text: Zuerst wählst du dein Paket. Danach sagst du uns, was es bei dir gibt, und lädst Fotos hoch. Am Schluss schreiben wir zusammen einen kurzen Text.
         three:
             title: Prüfen und veröffentlichen
-            text: Zum Schluss sagst du uns, wer Anfragen bekommt, und wählst dein Paket. Danach siehst du alles noch einmal auf einen Blick.
+            text: Zum Schluss sagst du uns, wer Anfragen bekommt. Danach siehst du alles noch einmal auf einen Blick.
     screen:
         kind:
             question: Was für eine Location ist es?
@@ -225,14 +240,31 @@ entry:
                 remove: Foto entfernen
         package:
             question: Welches Paket passt zu dir?
-            hint: Du kannst jederzeit wechseln. Bei Standard und Premium meldet sich unser Team bei dir, bis dahin bleibt dein Eintrag, wie er ist.
-            requested: 'Deine Anfrage für {package} ist bei uns. Unser Team meldet sich bei dir.'
+            hint: Du bestellst erst, wenn du deinen Eintrag am Ende abschickst.
+            requested: 'Du hast {package} gewählt, aber noch nicht bestellt.'
+            ordered: 'Du hast {package} bestellt.'
+            in_review: Wir prüfen deinen Eintrag gerade. So lange kannst du das Paket nicht ändern. Schreib uns, wenn etwas nicht stimmt.
         overview:
             question: Stimmt alles?
             hint: Du kannst jeden Punkt noch ändern. Danach prüfen wir deinen Eintrag und schalten ihn frei.
             hint_in_review: Wir melden uns per E-Mail, sobald dein Eintrag online ist.
             preview: Vorschau deines Profils ansehen
             to_account: Zu meinem Konto
+    order:
+        title: Deine Bestellung
+        # In the mails too. The amounts are whole francs from PackagePrice.
+        line: '{package}, CHF {amount} {first_year, select, yes {im ersten Jahr} other {pro Jahr}}, zzgl. MWST'
+        later: 'Ab dem zweiten Jahr kostet es CHF {amount} pro Jahr, zzgl. MWST.'
+        terms: Der Vertrag läuft 12 Monate und verlängert sich danach automatisch. Kündigen kannst du bis 30 Tage vor dem Ende.
+        invoice: Die Rechnung kommt per E-Mail, sobald dein Eintrag online ist.
+        address: Rechnungsadresse
+        field:
+            company: Firma
+            street: Strasse und Hausnummer
+            postcode: PLZ
+            town: Ort
+        submit: Kostenpflichtig bestellen und einreichen
+        changed: Der Preis oder das Paket hat sich geändert. Bitte prüfe die Angaben und schick sie noch einmal ab.
     summary:
         change: Ändern
         missing: fehlt
@@ -244,6 +276,7 @@ entry:
             address: Name und Adresse
             guests: Gäste
             usage: Nutzung
+            package: Paket
             ceremony: Trauung
             features: Ausstattung
             food: Essen
@@ -253,7 +286,6 @@ entry:
             hosts_photo: Foto der Gastgeber
             contact: Kontakt
             inquiry_email: E-Mail für Anfragen
-            package: Paket
     # The proposed text (R-79). The Stil words stand after a colon because three of them cannot be inflected.
     proposal:
         kind: '{kind, select, villa {eine {label}} special {eine besondere Hochzeitslocation} none {eine Hochzeitslocation} other {ein {label}}}'
@@ -317,9 +349,11 @@ onboarding:
         preview: Vorschau
         reason_title: "{venue} ablehnen"
         reason_submit: Ablehnen
+        requested: "{package} (nur angefragt)"
         column:
             location: Eintrag
             place: Ort
+            package: Paket
             manager: Eingereicht von
             submitted: Eingereicht am
         field:
@@ -347,12 +381,14 @@ onboarding:
             intro: "{venue} wartet auf die Prüfung."
             manager: Eingereicht von
             email: E-Mail
+            order: Bestellung
             button: Zur Prüfung
         accepted:
             subject: "{venue} ist online"
             preheader: Wir haben {venue} geprüft und veröffentlicht.
             greeting: Hallo {name}
             intro: Wir haben {venue} geprüft und veröffentlicht. Die Location ist jetzt online.
+            invoice: 'Du hast das Paket {package} bestellt. Die Rechnung dafür kommt separat per E-Mail.'
             button: Zur Location
         rejected:
             subject: Deine Location {venue}
@@ -501,7 +537,7 @@ offer:
     meta_description: 'Trag deine Hochzeitslocation gratis ein oder wähle Standard oder Premium: Pakete, Preise und Leistungen für Locations auf einen Blick.'
     heading: Pakete und Preise für Locations
     intro:
-        default: 'Zeig deine Location den Paaren, die in der Schweiz ihren Ort für die Hochzeit suchen. Der Gratis-Eintrag kostet CHF 0 und bleibt gratis. Mit Standard für CHF 250 oder Premium für CHF 650 pro Jahr zeigst du mehr und stehst weiter oben.'
+        default: 'Zeig deine Location den Paaren, die in der Schweiz ihren Ort für die Hochzeit suchen. Der Gratis-Eintrag kostet CHF 0 und bleibt gratis. Mit Standard oder Premium zeigst du mehr und stehst weiter oben.'
     # The pill over the h1.
     tag: Für Locations
     # A card's line beside its pin: what the venue's pin on the map looks like in that package.
@@ -516,18 +552,17 @@ offer:
         register: Gratis eintragen
         packages: Pakete und Preise ansehen
         claim: Eintrag übernehmen
-        standard: Standard anfragen
-        premium: Premium anfragen
+        standard: Mit Standard starten
+        premium: Mit Premium starten
     # The sentence in front of the "Eintrag übernehmen" link under the three cards.
     claim:
         lead: Deine Location ist schon eingetragen?
     price:
         free:
             default: 'CHF 0, für immer'
-        standard:
-            default: CHF 250 pro Jahr
-        premium:
-            default: CHF 650 pro Jahr
+        # Standard and Premium; the amounts come from PackagePrice, in whole francs.
+        year: 'CHF {amount} pro Jahr'
+        founding: 'Im ersten Jahr CHF {amount} bei Einreichung bis {until, date, ::dMMMMy}'
     contents:
         free:
             default:
@@ -569,7 +604,7 @@ offer:
         heading: Angebote und Extras
         default:
             blog_post: Blogbeitrag einzeln CHF 250
-            founding: 'Gründungsangebot: −50 % im ersten Jahr bei Abschluss in den ersten 6 Monaten'
+            founding: 'Gründungsangebot: −50 % im ersten Jahr bei Einreichung bis {until, date, ::dMMMMy}'
             trial: 30 Tage gratis testen
             prepay: '2 Jahre im Voraus: −10 %'
     terms:
@@ -577,7 +612,7 @@ offer:
         default:
             duration: Vertrag über 12 Monate
             renewal: Automatische Verlängerung
-            notice: Kündigung 1 Monat vor Ablauf
+            notice: Kündigung bis 30 Tage vor Ablauf
     faq:
         heading: Häufige Fragen
         # In front of the mailto link beside the questions.
@@ -586,21 +621,25 @@ offer:
             free_cost:
                 question: Was kostet der Gratis-Eintrag?
                 answer: 'Nichts. Der Gratis-Eintrag kostet CHF 0, und das bleibt so. Standard oder Premium kannst du später jederzeit anfragen.'
+            founding:
+                question: Was ist das Gründungsangebot?
+                answer: 'Wenn du deinen Eintrag bis und mit {until, date, ::dMMMMy} einreichst, kosten Standard und Premium im ersten Jahr die Hälfte. Ab dem zweiten Jahr gilt der volle Preis.'
             contract:
                 question: 'Wie lange läuft der Vertrag, und wie kündige ich?'
-                answer: 'Standard und Premium laufen 12 Monate und verlängern sich danach automatisch. Kündigen kannst du bis 1 Monat vor Ablauf.'
+                answer: 'Standard und Premium laufen 12 Monate und verlängern sich danach automatisch. Kündigen kannst du bis 30 Tage vor Ablauf.'
             trial:
                 question: Kann ich ein Paket zuerst testen?
-                answer: 'Ja, du kannst 30 Tage gratis testen. Schreib uns das einfach in deine Anfrage.'
+                # The only text that says where to ask for the trial month.
+                answer: 'Ja, du kannst 30 Tage gratis testen. Schreib uns dafür vor der Bestellung an hallo@hochzeitslocation.ch.'
             invoice:
                 question: Wie bezahle ich?
-                answer: 'Per Rechnung. Nach deiner Anfrage melden wir uns bei dir und schicken dir die Rechnung für das gewählte Paket. Online bezahlst du nichts.'
+                answer: 'Per Rechnung: Du bekommst sie per E-Mail, sobald dein Eintrag online ist. Online bezahlst du nichts.'
             existing:
                 question: Meine Location ist schon eingetragen. Was nun?
                 answer: 'Dann musst du sie nicht neu erfassen. Erstelle ein Konto, suche deine Location über «Eintrag übernehmen» und frag den Zugriff an. Unser Team prüft die Anfrage und schaltet dich frei.'
     request:
         heading: Paket anfragen
-        lead: Nach deiner Anfrage melden wir uns bei dir und schicken dir die Rechnung für das gewählte Paket. Online bezahlst du nichts.
+        lead: 'Deine Location ist schon eingetragen? Dann frag dein Paket hier an. Wir melden uns bei dir und schicken dir die Rechnung. Online bezahlst du nichts.'
     # The rows of the back office's text-block list, in the page's order.
     blocks:
         intro:
@@ -609,12 +648,6 @@ offer:
         price_free:
             label: 'Für Locations: Preis Gratis'
             placement: 'Seite «Für Locations»: Preiszeile im Paket Gratis'
-        price_standard:
-            label: 'Für Locations: Preis Standard'
-            placement: 'Seite «Für Locations»: Preiszeile im Paket Standard'
-        price_premium:
-            label: 'Für Locations: Preis Premium'
-            placement: 'Seite «Für Locations»: Preiszeile im Paket Premium'
         contents_free:
             label: 'Für Locations: Leistungen Gratis'
             placement: 'Seite «Für Locations»: Liste der Leistungen im Paket Gratis'

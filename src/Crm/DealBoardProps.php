@@ -41,6 +41,7 @@ final readonly class DealBoardProps
         'wonOn' => ['deal.board.won_on', ['date' => '%date']],
         'lostBecause' => ['deal.board.lost_because', ['reason' => '%reason']],
         'owner' => ['deal.board.owner', ['name' => '%name']],
+        'noOwner' => ['list.filter.owner_none', []],
         'lostTitle' => ['deal.record.lost.title', []],
         'lostText' => ['deal.board.lost.text', ['deal' => '%deal']],
         'lostReason' => ['deal.record.lost.reason', []],

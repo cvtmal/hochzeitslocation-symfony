@@ -27,6 +27,7 @@ use App\Portal\Security\PortalIdentity;
 use App\Portal\Security\PortalVenueVoter;
 use App\Portal\ValueObject\EntryScreen;
 use App\Portal\ValueObject\EntrySummary;
+use App\Portal\ValueObject\PackageOrder;
 use App\Portal\ValueObject\PackageWishOutcome;
 use App\Portal\ValueObject\PortalFlash;
 use App\Portal\ValueObject\SubmissionStatus;
@@ -36,6 +37,7 @@ use App\Venues\Command\AddVenuePhoto;
 use App\Venues\Command\RemoveVenueHostsPhoto;
 use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\ReadModel\VenuePublishGaps;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
@@ -72,6 +74,7 @@ final class EntryController extends AbstractController
         private readonly LocationSubmission $submission,
         private readonly VenuePublishGaps $gaps,
         private readonly TranslatorInterface $translator,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -198,8 +201,8 @@ final class EntryController extends AbstractController
     private function package(Request $request, VenueEdit $edit, PortalIdentity $identity): Response
     {
         $screen = EntryScreen::Package;
-        $requested = $this->submissions->find($edit->header->id)?->requestedPackage;
-        $form = $this->forms->package($edit, $requested);
+        $state = $this->submissions->find($edit->header->id);
+        $form = $this->forms->package($edit, $this->wish->selected($edit, $state, $identity->id()));
         if (!$request->isMethod(Request::METHOD_POST)) {
             return $this->page($screen, $edit, $form);
         }
@@ -210,10 +213,10 @@ final class EntryController extends AbstractController
             return $this->page($screen, $edit, $form, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $outcome = $this->wish->request($edit, $requested, $data->package, $identity->id());
+        $outcome = $this->wish->request($edit, $state, $data->package, $identity->id());
         $refusal = match ($outcome) {
             PackageWishOutcome::RateLimited => ['offer.form.error.rate_limited', Response::HTTP_TOO_MANY_REQUESTS],
-            PackageWishOutcome::NotSent => ['offer.form.error.not_sent', Response::HTTP_SERVICE_UNAVAILABLE],
+            PackageWishOutcome::InReview => ['entry.screen.package.in_review', Response::HTTP_UNPROCESSABLE_ENTITY],
             default => null,
         };
         if (null !== $refusal) {
@@ -225,38 +228,56 @@ final class EntryController extends AbstractController
         $leaves = $request->request->has('beenden');
         $this->commandBus->dispatch(new RememberEntryScreen($edit->number(), $leaves ? $screen : $screen->next()));
         if (PackageWishOutcome::Sent === $outcome) {
-            $this->addFlash('success', PortalFlash::message('entry.flash.package_requested'));
+            // Without a row nothing is remembered, so the Übersicht has no order and the team takes over.
+            $this->addFlash('success', PortalFlash::message(null === $state ? 'entry.flash.package_requested' : 'entry.flash.package_noted'));
         }
 
         return $this->goOn($edit->number(), $screen, $leaves);
     }
 
     /**
-     * The one screen that checks. Opening it stores nothing, and a location in review has nothing to send.
+     * The one screen that checks, and with a paid package the one that orders (#131). Opening it stores nothing, and a
+     * location in review has nothing to send. An order counts only at the price the page showed.
      */
     private function overview(Request $request, VenueEdit $edit, PortalIdentity $identity): Response
     {
         $here = $this->screenUrl($edit->number(), EntryScreen::Overview);
         $state = $this->submissions->find($edit->header->id);
         if (SubmissionStatus::Submitted === $state?->status) {
-            return $request->isMethod(Request::METHOD_POST) ? $this->redirect($here, Response::HTTP_SEE_OTHER) : $this->renderOverview($edit, $state, null);
+            $order = PackageOrder::placed($state->requestedPackage, $state->firstSubmittedAt);
+
+            return $request->isMethod(Request::METHOD_POST) ? $this->redirect($here, Response::HTTP_SEE_OTHER) : $this->renderOverview($edit, $state, $order, null);
         }
 
-        $form = $this->forms->submission($edit->number());
+        $now = $this->clock->now();
+        $order = PackageOrder::of($state?->requestedPackage, $state?->firstSubmittedAt, $now);
+        $form = $this->forms->submission($edit, $order);
+        $shown = $form->get('amount')->getData();
         if (!$request->isMethod(Request::METHOD_POST)) {
-            return $this->renderOverview($edit, $state, $form);
+            return $this->renderOverview($edit, $state, $order, $form);
         }
 
         $form->handleRequest($request);
+        if ($form->isSubmitted() && $shown !== $form->get('amount')->getData()) {
+            $form = $this->forms->submission($edit, $order);
+            $form->addError(new FormError($this->translator->trans('entry.order.changed', [], 'portal')));
+
+            return $this->renderOverview($edit, $state, $order, $form, Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
         if (!$form->isSubmitted() || !$form->isValid()) {
-            return $this->renderOverview($edit, $state, $form, Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->renderOverview($edit, $state, $order, $form, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         // Only the inquiry address is asked for here; the publish rule itself belongs to the command.
         $missing = $this->missing($edit, $state);
         if (!\in_array(EntrySummary::MISSING_INQUIRY_EMAIL, $missing, true)) {
+            $outcome = null === $order->package ? VenueCardSaveOutcome::Saved : $this->saver->intoVenue($form, $edit, EntryScreen::Overview);
+            if (VenueCardSaveOutcome::Saved !== $outcome) {
+                return $this->renderOverview($edit, $state, $order, $form, self::refusal($outcome));
+            }
+
             try {
-                $this->submission->submit($edit, $identity);
+                $this->submission->submit($edit, $identity, $now);
 
                 return $this->redirect($here, Response::HTTP_SEE_OTHER);
             } catch (VenueRuleViolation $violation) {
@@ -269,7 +290,7 @@ final class EntryController extends AbstractController
             : $this->translator->trans('editor.checklist.item.'.$code, [], 'cms'), $missing);
         $form->addError(new FormError($this->translator->trans('onboarding.check.refused', ['missing' => implode(', ', $names)], 'portal')));
 
-        return $this->renderOverview($edit, $state, $form, Response::HTTP_UNPROCESSABLE_ENTITY);
+        return $this->renderOverview($edit, $state, $order, $form, Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     /**
@@ -296,7 +317,7 @@ final class EntryController extends AbstractController
     /**
      * @param FormInterface<mixed>|null $form null while the location is in review
      */
-    private function renderOverview(VenueEdit $edit, ?SubmissionState $state, ?FormInterface $form, int $status = Response::HTTP_OK): Response
+    private function renderOverview(VenueEdit $edit, ?SubmissionState $state, PackageOrder $order, ?FormInterface $form, int $status = Response::HTTP_OK): Response
     {
         $screen = EntryScreen::Overview;
 
@@ -306,6 +327,7 @@ final class EntryController extends AbstractController
             'back_href' => $this->urlBefore($edit->number(), $screen),
             'number' => $edit->number(),
             'state' => $state,
+            'order' => $order,
             'rows' => $this->summary($edit, $state)->rows(),
             'missing' => $this->missing($edit, $state),
             'hint_inquiry' => SubmissionStatus::Draft !== $state?->status && null === $edit->inquiryEmail,
@@ -317,7 +339,12 @@ final class EntryController extends AbstractController
      */
     private function refused(EntryScreen $screen, VenueEdit $edit, FormInterface $form, VenueCardSaveOutcome $outcome): Response
     {
-        return $this->page($screen, $edit, $form, VenueCardSaveOutcome::Stale === $outcome ? Response::HTTP_CONFLICT : Response::HTTP_UNPROCESSABLE_ENTITY);
+        return $this->page($screen, $edit, $form, self::refusal($outcome));
+    }
+
+    private static function refusal(VenueCardSaveOutcome $outcome): int
+    {
+        return VenueCardSaveOutcome::Stale === $outcome ? Response::HTTP_CONFLICT : Response::HTTP_UNPROCESSABLE_ENTITY;
     }
 
     private function goOn(int $number, EntryScreen $screen, bool $leaves): RedirectResponse
@@ -363,7 +390,7 @@ final class EntryController extends AbstractController
         $context = match ($screen) {
             EntryScreen::Photos => $this->photoContext($edit, $upload ?? $this->createForm(PhotoUploadType::class)),
             EntryScreen::Contact => ['hosts_photo' => $edit->hostsPhoto, 'venue' => $edit->header],
-            EntryScreen::Package => ['requested' => $this->submissions->find($edit->header->id)?->requestedPackage],
+            EntryScreen::Package => $this->packageContext($edit),
             default => [],
         };
 
@@ -373,6 +400,20 @@ final class EntryController extends AbstractController
             'form' => $form,
             'back_href' => $this->urlBefore($edit->number(), $screen),
         ] + $context, new Response(status: $status));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function packageContext(VenueEdit $edit): array
+    {
+        $state = $this->submissions->find($edit->header->id);
+
+        return [
+            'requested' => $state?->requestedPackage,
+            'price_day' => $state?->firstSubmittedAt,
+            'in_review' => SubmissionStatus::Submitted === $state?->status,
+        ];
     }
 
     /**

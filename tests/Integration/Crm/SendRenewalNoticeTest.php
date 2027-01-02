@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Crm;
 
+use App\Admin\Entity\AdminUser;
 use App\Admin\ValueObject\AdminRole;
 use App\Crm\Command\SendRenewalNotice;
 use App\Crm\Entity\Contact;
@@ -52,7 +53,7 @@ final class SendRenewalNoticeTest extends KernelTestCase
     public function test_the_notice_is_mailed_recorded_and_gives_an_admin_one_task(): void
     {
         $admin = $this->admin();
-        $deal = $this->deal();
+        $deal = $this->deal(owner: AdminUserFactory::createOne());
         $command = $this->command($deal, $this->contact($deal), 150000);
 
         self::assertSame(EmailStatus::Sent, $this->dispatch($command));
@@ -210,9 +211,18 @@ final class SendRenewalNoticeTest extends KernelTestCase
         $this->assertNothingHappened($deal);
     }
 
-    public function test_without_an_active_admin_no_mail_goes(): void
+    public function test_on_a_deal_without_an_owner_the_task_is_everybodys(): void
     {
         $deal = $this->deal();
+
+        self::assertSame(EmailStatus::Sent, $this->dispatch($this->command($deal, $this->contact($deal))));
+
+        self::assertSame([null], $this->connection->fetchFirstColumn("SELECT assignee_id FROM crm_tasks WHERE deal_id = ? AND kind = 'renewal_invoice'", [$deal->id()]));
+    }
+
+    public function test_without_an_active_admin_no_mail_goes(): void
+    {
+        $deal = $this->deal(owner: AdminUserFactory::createOne());
 
         $this->failure($this->command($deal, $this->contact($deal)), NoTaskAssignee::class);
         $this->assertNothingHappened($deal);
@@ -223,9 +233,9 @@ final class SendRenewalNoticeTest extends KernelTestCase
         return AdminUserFactory::createOne(['role' => AdminRole::Admin])->id();
     }
 
-    private function deal(?string $end = self::END, string $stage = 'won', Package $onVenue = Package::Premium): Deal
+    private function deal(?string $end = self::END, string $stage = 'won', Package $onVenue = Package::Premium, ?AdminUser $owner = null): Deal
     {
-        return $this->contract(null, $end, ['amountRappen' => 120000, 'owner' => null], $stage, $onVenue);
+        return $this->contract(null, $end, ['amountRappen' => 120000, 'owner' => $owner], $stage, $onVenue);
     }
 
     private function contact(Deal $deal, ?string $email = 'laura@seeblick.example'): Contact

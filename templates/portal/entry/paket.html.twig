@@ -1,21 +1,22 @@
 {#
-    Context beside the layout's: requested (`Package` or null: the paid package the manager asked for).
-    Prices and services are the ones of /fuer-locations (`site/offer/show.html.twig`), so staff edit them once. The
+    Context beside the layout's: requested (`Package` or null: the paid package the manager chose), price_day (the first
+    submission's day, or null: in review the package was then only asked for), in_review (bool: the choice is fixed). The prices are `PackagePrice`'s, the services the ones of /fuer-locations
+    (`site/offer/show.html.twig`), so staff edit them once. The
     services stand outside the label, because an edited text can hold links.
 #}
 {% extends 'portal/entry/_layout.html.twig' %}
 
 {% block question %}{{ 'entry.screen.package.question'|trans({}, 'portal') }}{% endblock %}
-{% block hint %}{{ 'entry.screen.package.hint'|trans({}, 'portal') }}{% endblock %}
+{% block hint %}{{ (in_review ? 'entry.screen.package.in_review' : 'entry.screen.package.hint')|trans({}, 'portal') }}{% endblock %}
 
 {% block screen %}
     {%- set packages = {
-        free: {price: constant('App\\Portal\\Extension\\OfferPriceFreeBlock::KEY'), contents: constant('App\\Portal\\Extension\\OfferContentsFreeBlock::KEY'), defaults: constant('App\\Portal\\Extension\\OfferContentsFreeBlock::DEFAULT_ITEMS'), vat: false},
-        standard: {price: constant('App\\Portal\\Extension\\OfferPriceStandardBlock::KEY'), contents: constant('App\\Portal\\Extension\\OfferContentsStandardBlock::KEY'), defaults: constant('App\\Portal\\Extension\\OfferContentsStandardBlock::DEFAULT_ITEMS'), vat: true},
-        premium: {price: constant('App\\Portal\\Extension\\OfferPricePremiumBlock::KEY'), contents: constant('App\\Portal\\Extension\\OfferContentsPremiumBlock::KEY'), defaults: constant('App\\Portal\\Extension\\OfferContentsPremiumBlock::DEFAULT_ITEMS'), vat: true},
+        free: {price: content_text(constant('App\\Portal\\Extension\\OfferPriceFreeBlock::KEY')), contents: constant('App\\Portal\\Extension\\OfferContentsFreeBlock::KEY'), defaults: constant('App\\Portal\\Extension\\OfferContentsFreeBlock::DEFAULT_ITEMS'), vat: false},
+        standard: {price: 'offer.price.year'|trans({amount: package_price('standard')}, 'portal'), contents: constant('App\\Portal\\Extension\\OfferContentsStandardBlock::KEY'), defaults: constant('App\\Portal\\Extension\\OfferContentsStandardBlock::DEFAULT_ITEMS'), vat: true},
+        premium: {price: 'offer.price.year'|trans({amount: package_price('premium')}, 'portal'), contents: constant('App\\Portal\\Extension\\OfferContentsPremiumBlock::KEY'), defaults: constant('App\\Portal\\Extension\\OfferContentsPremiumBlock::DEFAULT_ITEMS'), vat: true},
     } -%}
     {% if requested %}
-        <p class="entry-packages__requested">{{ 'entry.screen.package.requested'|trans({package: requested|trans}, 'portal') }}</p>
+        <p class="entry-packages__requested">{{ (in_review and price_day ? 'entry.screen.package.ordered' : 'entry.screen.package.requested')|trans({package: requested|trans}, 'portal') }}</p>
     {% endif %}
     <fieldset class="entry-tiles"{% if form.package.vars.errors|length > 0 %} aria-describedby="{{ form.package.vars.id }}_error"{% endif %}>
         <legend class="visually-hidden">{{ 'entry.field.package'|trans({}, 'portal') }}</legend>
@@ -25,7 +26,9 @@
                     <label class="entry-tile">
                         {{ form_widget(form.package[code], {attr: {class: 'entry-tile__input'}}) }}
                         <span class="entry-tile__label">{{ ('offer.package.' ~ code ~ '.name')|trans({}, 'portal') }}</span>
-                        <span class="entry-tile__note">{{ content_text(package.price) }}{% if package.vat %}, {{ 'offer.vat_note'|trans({}, 'portal') }}{% endif %}</span>
+                        <span class="entry-tile__note">{{ package.price }}{% if package.vat %}, {{ 'offer.vat_note'|trans({}, 'portal') }}{% endif %}</span>
+                        {% set founding = founding_price(code, price_day) %}
+                        {% if founding %}<span class="entry-tile__note">{{ 'offer.price.founding'|trans({amount: founding, until: founding_last_day()}, 'portal') }}</span>{% endif %}
                     </label>
                     {%- set text -%}{{- content_block(package.contents) -}}{%- endset -%}
                     <div class="entry-package__contents">

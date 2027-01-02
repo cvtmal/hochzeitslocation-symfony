@@ -16,12 +16,15 @@ use App\Portal\Command\RejectSubmission;
 use App\Portal\Command\RememberPackage;
 use App\Portal\Command\SubmitLocation;
 use App\Portal\Exception\SubmissionNotOpen;
+use App\Portal\ValueObject\PackageOrder;
+use App\Portal\ValueObject\PackagePrice;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Venues\Entity\Venue;
 use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueStatus;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -44,7 +47,7 @@ final class SubmissionCommandsTest extends KernelTestCase
         $venue = VenueFactory::createOne(['status' => VenueStatus::Unpublished]);
         SubmissionFactory::createOne(['venue' => $venue]);
 
-        $violation = $this->refusal(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number()), VenueRuleViolation::class);
+        $violation = $this->refusal(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number(), new \DateTimeImmutable()), VenueRuleViolation::class);
 
         self::assertSame(['summary', 'main_kind', 'photo'], $violation->missing);
         self::assertSame('draft', $this->row($venue)['status']);
@@ -55,13 +58,14 @@ final class SubmissionCommandsTest extends KernelTestCase
         $manager = PortalUserFactory::createOne();
         $venue = $this->complete();
         SubmissionFactory::createOne(['venue' => $venue]);
+        $checked = new \DateTimeImmutable('2027-06-30 21:59:59 UTC');
 
-        self::assertTrue($this->answer(new SubmitLocation($manager->id(), $venue->number())));
+        self::assertTrue($this->answer(new SubmitLocation($manager->id(), $venue->number(), $checked)));
 
         $row = $this->row($venue);
         self::assertSame('submitted', $row['status']);
         self::assertSame($manager->id(), $row['submitted_by']);
-        self::assertNotNull($row['submitted_at']);
+        self::assertEquals($checked, new \DateTimeImmutable((string) $row['submitted_at']));
         self::assertSame($row['submitted_at'], $row['rights_confirmed_at']);
     }
 
@@ -71,7 +75,7 @@ final class SubmissionCommandsTest extends KernelTestCase
         SubmissionFactory::new()->submitted()->create(['venue' => $venue]);
         $before = $this->row($venue);
 
-        self::assertFalse($this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number())));
+        self::assertFalse($this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number(), new \DateTimeImmutable())));
 
         self::assertSame($before, $this->row($venue));
     }
@@ -80,7 +84,7 @@ final class SubmissionCommandsTest extends KernelTestCase
     {
         $venue = $this->complete();
 
-        self::assertTrue($this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number())));
+        self::assertTrue($this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number(), new \DateTimeImmutable())));
 
         self::assertSame('submitted', $this->row($venue)['status']);
     }
@@ -91,7 +95,7 @@ final class SubmissionCommandsTest extends KernelTestCase
         SubmissionFactory::new()->rejected()->create(['venue' => $venue]);
         self::assertNotNull($this->row($venue)['reject_reason']);
 
-        $this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number()));
+        $this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number(), new \DateTimeImmutable()));
 
         self::assertNull($this->row($venue)['reject_reason']);
     }
@@ -101,7 +105,7 @@ final class SubmissionCommandsTest extends KernelTestCase
         $venue = $this->complete();
         SubmissionFactory::new()->rejected()->create(['venue' => $venue]);
 
-        self::assertTrue($this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number())));
+        self::assertTrue($this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number(), new \DateTimeImmutable())));
 
         self::assertSame('submitted', $this->row($venue)['status']);
     }
@@ -113,8 +117,11 @@ final class SubmissionCommandsTest extends KernelTestCase
         SubmissionFactory::new()->submitted()->create(['venue' => $venue]);
         $this->bus()->dispatch(new RememberPackage($venue->number(), Package::Premium));
 
-        $this->bus()->dispatch(new AcceptSubmission($venue->number(), $staff->id()));
+        $order = $this->answer(new AcceptSubmission($venue->number(), $staff->id()));
 
+        self::assertInstanceOf(PackageOrder::class, $order);
+        self::assertSame(Package::Premium, $order->package);
+        self::assertSame(PackagePrice::firstYear(Package::Premium, new \DateTimeImmutable()), $order->amountRappen);
         self::assertNull($this->connection->fetchOne('SELECT requested_package FROM portal_submissions WHERE venue_id = ?', [$venue->id()]));
         $row = $this->row($venue);
         self::assertSame('accepted', $row['status']);
@@ -125,20 +132,45 @@ final class SubmissionCommandsTest extends KernelTestCase
     }
 
     /**
-     * G15 (#65): an accept answers nothing; the invoice task follows the package, not the first publication.
+     * The order is done with the first accept, so a location that comes back online orders nothing again (#131).
      */
-    public function test_a_second_accept_after_offline_publishes_again_and_answers_nothing(): void
+    public function test_a_second_accept_after_offline_publishes_again_and_orders_nothing(): void
     {
         $venue = $this->complete();
         SubmissionFactory::new()->submitted()->create(['venue' => $venue]);
 
-        self::assertNull($this->answer(new AcceptSubmission($venue->number(), $this->staff()->id())));
+        $this->bus()->dispatch(new RememberPackage($venue->number(), Package::Standard));
+        $first = $this->answer(new AcceptSubmission($venue->number(), $this->staff()->id()));
+        self::assertInstanceOf(PackageOrder::class, $first);
+        self::assertSame(Package::Standard, $first->package);
 
         $this->connection->executeStatement('UPDATE venues SET status = ? WHERE id = ?', [VenueStatus::Unpublished->value, $venue->id()]);
-        $this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number()));
-        self::assertNull($this->answer(new AcceptSubmission($venue->number(), $this->staff()->id())));
+        $this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number(), new \DateTimeImmutable()));
+        $second = $this->answer(new AcceptSubmission($venue->number(), $this->staff()->id()));
+        self::assertInstanceOf(PackageOrder::class, $second);
+        self::assertSame([null, null], [$second->package, $second->amountRappen]);
         self::assertSame('accepted', $this->row($venue)['status']);
         self::assertSame('published', $this->venueStatus($venue));
+    }
+
+    /**
+     * A package asked for before the order screen (#131) has no first day; sent in again, it is ordered on that day.
+     */
+    public function test_an_older_wish_becomes_an_order_with_its_resubmit(): void
+    {
+        $venue = $this->complete();
+        SubmissionFactory::new()->submitted()->create(['venue' => $venue]);
+        $this->connection->executeStatement("UPDATE portal_submissions SET requested_package = 'premium', first_submitted_at = NULL WHERE venue_id = ?", [$venue->id()]);
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $em);
+        $em->clear();
+
+        $this->answer(new RejectSubmission($venue->number(), $this->staff()->id(), 'Die Fotos fehlen.'));
+        $this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number(), new \DateTimeImmutable()));
+        $order = $this->answer(new AcceptSubmission($venue->number(), $this->staff()->id()));
+
+        self::assertInstanceOf(PackageOrder::class, $order);
+        self::assertSame([Package::Premium, PackagePrice::firstYear(Package::Premium, new \DateTimeImmutable())], [$order->package, $order->amountRappen]);
     }
 
     public function test_a_rejected_location_is_accepted_after_its_resubmit(): void
@@ -147,7 +179,7 @@ final class SubmissionCommandsTest extends KernelTestCase
         SubmissionFactory::new()->submitted()->create(['venue' => $venue]);
 
         $this->answer(new RejectSubmission($venue->number(), $this->staff()->id(), 'Die Fotos fehlen.'));
-        $this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number()));
+        $this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number(), new \DateTimeImmutable()));
         $this->answer(new AcceptSubmission($venue->number(), $this->staff()->id()));
 
         self::assertSame('accepted', $this->row($venue)['status']);
@@ -158,7 +190,7 @@ final class SubmissionCommandsTest extends KernelTestCase
     {
         $venue = $this->complete();
 
-        $this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number()));
+        $this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number(), new \DateTimeImmutable()));
         $this->answer(new AcceptSubmission($venue->number(), $this->staff()->id()));
 
         self::assertSame('accepted', $this->row($venue)['status']);
@@ -231,7 +263,7 @@ final class SubmissionCommandsTest extends KernelTestCase
         $venue = $this->complete();
         SubmissionFactory::createOne(['venue' => $venue]);
 
-        $this->bus()->dispatch(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number()));
+        $this->bus()->dispatch(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number(), new \DateTimeImmutable()));
         $this->bus()->dispatch(new RejectSubmission($venue->number(), $staff->id(), 'Bitte die Texte prüfen.'));
 
         $rows = $this->connection->fetchAllAssociative("SELECT subject_id, changes FROM admin_audit_log WHERE subject_type = 'portal_submission' ORDER BY changes::text");

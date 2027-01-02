@@ -42,9 +42,27 @@ final class EntryVenueFlowTest extends WebTestCase
     private const string LEAVE = 'Speichern & beenden';
     private const array CHIP_SCREENS = ['trauung', 'ausstattung', 'essen', 'stil'];
 
+    /** Who leaves after chapter 1 was not asked for a package yet, and the one of the sign-up link must not get lost. */
+    public function test_a_new_location_goes_on_with_the_package_of_the_sign_up_link(): void
+    {
+        $manager = $this->logInAsManager();
+        $this->connection->executeStatement("UPDATE portal_users SET signup_package = 'premium' WHERE id = ?", [$manager->id()]);
+        $location = $this->location($manager);
+
+        $this->client->request('GET', $location.'/eintragen');
+
+        self::assertResponseRedirects($location.'/eintragen/paket');
+        self::assertSame('premium', $this->client->followRedirect()->filter('input[name="entry[package]"][checked]')->attr('value'));
+    }
+
     public function test_an_entry_without_a_screen_opens_at_the_first_one_without_a_value(): void
     {
         $location = $this->location($this->logInAsManager());
+        $this->connection->executeStatement('UPDATE portal_submissions SET current_screen = NULL');
+        $this->client->request('GET', $location.'/eintragen');
+        self::assertResponseRedirects($location.'/eintragen/paket');
+
+        $this->connection->executeStatement("UPDATE portal_submissions SET requested_package = 'premium'");
 
         $this->client->request('GET', $location.'/eintragen');
 
@@ -54,7 +72,7 @@ final class EntryVenueFlowTest extends WebTestCase
     public function test_an_entry_with_every_value_opens_at_the_overview(): void
     {
         $location = $this->location($this->logInAsManager());
-        foreach (['trauung' => ['ceremony' => ['chapel']], 'ausstattung' => ['amenity' => ['parking']], 'essen' => ['dining' => ['vegan']], 'stil' => ['style' => ['modern']], 'text' => [], 'kontakt' => []] as $screen => $fields) {
+        foreach (['paket' => ['package' => 'premium'], 'trauung' => ['ceremony' => ['chapel']], 'ausstattung' => ['amenity' => ['parking']], 'essen' => ['dining' => ['vegan']], 'stil' => ['style' => ['modern']], 'text' => [], 'kontakt' => []] as $screen => $fields) {
             $this->press($this->open($location.'/eintragen/'.$screen), self::NEXT, $fields);
             self::assertResponseStatusCodeSame(Response::HTTP_SEE_OTHER, $screen);
         }
@@ -92,8 +110,8 @@ final class EntryVenueFlowTest extends WebTestCase
         self::assertResponseRedirects($location.'/eintragen/art');
         $page = $this->client->followRedirect();
 
-        foreach (['lage', 'adresse', 'gaeste', 'kapitel/2', 'ausstattung', 'essen', 'fotos', 'stil', 'text', 'kapitel/3', 'paket', 'uebersicht'] as $next) {
-            $this->press($page, self::NEXT, ['lage' => ['mainKind' => 'restaurant'], 'adresse' => ['mainSetting' => 'lake']][$next] ?? []);
+        foreach (['lage', 'adresse', 'gaeste', 'kapitel/2', 'trauung', 'ausstattung', 'essen', 'fotos', 'stil', 'text', 'kapitel/3', 'uebersicht'] as $next) {
+            $this->press($page, self::NEXT, ['lage' => ['mainKind' => 'restaurant'], 'adresse' => ['mainSetting' => 'lake'], 'trauung' => ['package' => 'free']][$next] ?? []);
             self::assertResponseRedirects($location.'/eintragen/'.$next, Response::HTTP_SEE_OTHER);
             $page = $this->client->followRedirect();
             if (str_starts_with($next, 'kapitel/')) {
@@ -119,8 +137,8 @@ final class EntryVenueFlowTest extends WebTestCase
         yield 'Essen' => ['essen', '/eintragen/fotos', 'dining', ['vegan']];
         yield 'Stil' => ['stil', '/eintragen/text', 'style', ['modern']];
         yield 'Text' => ['text', '/eintragen/kapitel/3', 'summary', 'Ein Haus am See.'];
-        yield 'Kontakt' => ['kontakt', '/eintragen/paket', 'contactPerson', 'Anna Muster'];
-        yield 'Paket' => ['paket', '/eintragen/uebersicht', 'package', 'free'];
+        yield 'Kontakt' => ['kontakt', '/eintragen/uebersicht', 'contactPerson', 'Anna Muster'];
+        yield 'Paket' => ['paket', '/eintragen/trauung', 'package', 'standard'];
     }
 
     /**
@@ -149,7 +167,7 @@ final class EntryVenueFlowTest extends WebTestCase
 
         // A chapter page is not remembered.
         $this->client->request('GET', $location.'/eintragen');
-        self::assertResponseRedirects($location.(['gaeste' => '/eintragen/trauung', 'text' => '/eintragen/kontakt'][$screen] ?? $next));
+        self::assertResponseRedirects($location.(['gaeste' => '/eintragen/paket', 'text' => '/eintragen/kontakt'][$screen] ?? $next));
     }
 
     public function test_the_chapter_pages_lead_back_to_the_last_screen_and_on_to_the_next(): void
@@ -157,7 +175,7 @@ final class EntryVenueFlowTest extends WebTestCase
         $location = $this->location($this->logInAsManager());
 
         $pages = [
-            2 => ['Zeig, was deine Location besonders macht', '/eintragen/gaeste', '/eintragen/trauung'],
+            2 => ['Zeig, was deine Location besonders macht', '/eintragen/gaeste', '/eintragen/paket'],
             3 => ['Prüfen und veröffentlichen', '/eintragen/text', '/eintragen/kontakt'],
         ];
         foreach ($pages as $chapter => [$title, $back, $next]) {
@@ -192,11 +210,9 @@ final class EntryVenueFlowTest extends WebTestCase
         self::assertResponseRedirects($location.'/eintragen/kapitel/3', Response::HTTP_SEE_OTHER);
         $page = $this->client->click($this->client->followRedirect()->selectLink(self::NEXT)->link());
 
-        foreach (['paket', 'uebersicht'] as $next) {
-            $this->press($page, self::NEXT);
-            self::assertResponseRedirects($location.'/eintragen/'.$next, Response::HTTP_SEE_OTHER);
-            $page = $this->client->followRedirect();
-        }
+        $this->press($page, self::NEXT);
+        self::assertResponseRedirects($location.'/eintragen/uebersicht', Response::HTTP_SEE_OTHER);
+        $this->client->followRedirect();
         self::assertResponseIsSuccessful();
     }
 

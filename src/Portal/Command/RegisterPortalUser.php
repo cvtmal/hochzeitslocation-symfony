@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Portal\Command;
 
+use App\Venues\ValueObject\Package;
+
 /**
- * A new account, or the link once more for one with no password yet. Not audited: nobody is logged in.
+ * A new account, or the link once more for one with no password yet. Source and package come from the sign-up link.
+ * Not audited: nobody is logged in.
  */
 final readonly class RegisterPortalUser
 {
@@ -14,6 +17,8 @@ final readonly class RegisterPortalUser
         public string $email,
         public string $firstName,
         public string $lastName,
+        public ?string $source = null,
+        public ?Package $package = null,
     ) {
     }
 }

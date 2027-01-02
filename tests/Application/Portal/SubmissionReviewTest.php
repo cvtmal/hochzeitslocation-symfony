@@ -16,14 +16,17 @@ use App\Factory\VenueTranslationFactory;
 use App\Portal\Command\AcceptSubmission;
 use App\Portal\Command\RejectSubmission;
 use App\Portal\Entity\PortalUser;
+use App\Portal\Event\LocationAccepted;
 use App\Tests\Application\Crm\ForgedPosts;
 use App\Tests\Support\Admin\AdminSession;
 use App\Tests\Support\Portal\PortalSession;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueStatus;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
@@ -200,6 +203,57 @@ final class SubmissionReviewTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertStringContainsString('Eintrag angenommen.', $crawler->filter('.toast--success')->text());
         self::assertCount(0, $crawler->filter('#review-submissions form'));
+    }
+
+    public function test_an_accept_publishes_the_order_and_the_mail_announces_the_invoice(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = $this->waiting('Seehaus', $this->manager('Petra', 'Keller', 'petra@example.ch'));
+        $this->connection->executeStatement("UPDATE portal_submissions SET requested_package = 'premium', first_submitted_at = '2027-01-15 10:00:00+00' WHERE venue_id = ?", [$venue->id()]);
+        $this->portalEntityManager()->clear();
+        $accepted = $this->recordAccepts();
+        self::assertStringContainsString('Premium', $this->client->request('GET', self::QUEUE)->filter('#review-submissions tbody tr')->text());
+
+        $this->decide($venue);
+
+        self::assertEquals([new LocationAccepted($venue->id(), 'petra@example.ch', Package::Premium, 32500)], $accepted->getArrayCopy());
+        $mail = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $mail);
+        self::assertEmailHtmlBodyContains($mail, 'Du hast das Paket Premium bestellt.');
+    }
+
+    /**
+     * A package asked for before the order screen (#131) had no price, so its accept orders nothing.
+     */
+    public function test_an_accept_of_an_older_wish_is_no_order(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = $this->waiting('Seehaus', $this->manager('Petra', 'Keller', 'petra@example.ch'));
+        $this->connection->executeStatement("UPDATE portal_submissions SET requested_package = 'premium', first_submitted_at = NULL WHERE venue_id = ?", [$venue->id()]);
+        $this->portalEntityManager()->clear();
+        $accepted = $this->recordAccepts();
+        self::assertStringContainsString('Premium (nur angefragt)', $this->client->request('GET', self::QUEUE)->filter('#review-submissions tbody tr')->text());
+
+        $this->decide($venue);
+
+        self::assertEquals([new LocationAccepted($venue->id(), 'petra@example.ch', null, null)], $accepted->getArrayCopy());
+        $mail = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $mail);
+        self::assertEmailHtmlBodyNotContains($mail, 'bestellt');
+        self::assertEmailHtmlBodyNotContains($mail, 'CHF');
+    }
+
+    public function test_an_accept_of_gratis_names_no_package_and_a_refused_one_publishes_nothing(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $accepted = $this->recordAccepts();
+        $this->decide($this->waiting('Berghof', photo: false));
+        self::assertCount(0, $accepted);
+
+        $venue = $this->waiting('Seehaus', $this->manager('Petra', 'Keller', 'petra@example.ch'));
+        $this->decide($venue);
+
+        self::assertEquals([new LocationAccepted($venue->id(), 'petra@example.ch', null, null)], $accepted->getArrayCopy());
     }
 
     /**
@@ -491,6 +545,22 @@ final class SubmissionReviewTest extends WebTestCase
             self::assertResponseRedirects('/admin/login');
         }
         self::assertSame('submitted', $this->submissionStatus($venue));
+    }
+
+    /**
+     * @return \ArrayObject<int, LocationAccepted>
+     */
+    private function recordAccepts(): \ArrayObject
+    {
+        /** @var \ArrayObject<int, LocationAccepted> $accepted */
+        $accepted = new \ArrayObject();
+        $dispatcher = self::getContainer()->get('event_dispatcher');
+        self::assertInstanceOf(EventDispatcherInterface::class, $dispatcher);
+        $dispatcher->addListener(LocationAccepted::class, static function (LocationAccepted $event) use ($accepted): void {
+            $accepted->append($event);
+        });
+
+        return $accepted;
     }
 
     private function manager(string $firstName, string $lastName, string $email): PortalUser

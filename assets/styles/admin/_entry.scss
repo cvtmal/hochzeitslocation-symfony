@@ -420,6 +420,23 @@ html:has(> .entry) {
     margin-bottom: var(--a-space-4);
 }
 
+.entry-order {
+    margin-bottom: var(--a-space-4);
+
+    p {
+        margin: 0 0 var(--a-space-2);
+    }
+}
+
+.entry-order .entry-order__line {
+    font-weight: 600;
+}
+
+.entry-order__address {
+    margin: var(--a-space-4) 0 var(--a-space-2);
+    font-size: 15px;
+}
+
 .entry-package__contents {
     padding: var(--a-space-3) var(--a-space-4) 0;
     font-size: 15px;
@@ -535,7 +552,7 @@ html:has(> .entry) {
     display: inline-flex;
     align-items: center;
     min-height: 46px;
-    font: 600 16px/1 var(--a-font);
+    font: 600 16px/1.2 var(--a-font);
 }
 
 .entry__back {
@@ -555,6 +572,7 @@ html:has(> .entry) {
     border-radius: var(--a-r-pill);
     background: var(--a-ink);
     color: var(--a-on-ink);
+    text-align: center;
     text-decoration: none;
     cursor: pointer;
 

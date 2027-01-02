@@ -12,6 +12,7 @@ use App\Portal\ReadModel\PendingSubmissionRow;
 use App\Tests\Integration\Geo\ImportsTownDataset;
 use App\Tests\Support\Admin\RollsBackDatabase;
 use App\Venues\Entity\Venue;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueStatus;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
@@ -100,6 +101,33 @@ final class PendingSubmissionQueryTest extends KernelTestCase
 
         self::assertSame("Bitte anrufen.\nDanke.", $this->query()->find($venue->number())?->teamNote);
         self::assertSame(["Bitte anrufen.\nDanke."], array_map(static fn (PendingSubmissionRow $row): ?string => $row->teamNote, $this->query()->oldest()));
+    }
+
+    public function test_the_row_names_the_ordered_package_else_the_one_of_the_location(): void
+    {
+        $venue = $this->waiting();
+        $packages = fn (): array => array_column($this->query()->oldest(), 'package');
+        self::assertSame([Package::Free], $packages());
+
+        $this->connection->executeStatement("UPDATE venues SET package = 'standard' WHERE id = ?", [$venue->id()]);
+        self::assertSame([Package::Standard], $packages());
+
+        $this->connection->executeStatement("UPDATE portal_submissions SET requested_package = 'premium' WHERE venue_id = ?", [$venue->id()]);
+        self::assertSame([Package::Premium], $packages());
+    }
+
+    public function test_a_package_without_a_first_day_was_only_requested(): void
+    {
+        $venue = $this->waiting();
+        $requested = fn (): ?bool => $this->query()->find($venue->number())?->onlyRequested;
+        $this->connection->executeStatement('UPDATE portal_submissions SET first_submitted_at = NULL WHERE venue_id = ?', [$venue->id()]);
+        self::assertFalse($requested());
+
+        $this->connection->executeStatement("UPDATE portal_submissions SET requested_package = 'premium' WHERE venue_id = ?", [$venue->id()]);
+        self::assertTrue($requested());
+
+        $this->connection->executeStatement('UPDATE portal_submissions SET first_submitted_at = submitted_at WHERE venue_id = ?', [$venue->id()]);
+        self::assertFalse($requested());
     }
 
     private function unpublished(string $name = 'Seehaus'): Venue

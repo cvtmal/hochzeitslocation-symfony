@@ -22,10 +22,11 @@ final class DealFilterData
     }
 
     /**
-     * The board has no search and shows every stage (D12).
+     * The board has no search and shows every stage (D12). The viewer's own board also holds the deals without a
+     * «Zuständig», which are everybody's.
      */
-    public function toBoardFilter(): DealFilter
+    public function toBoardFilter(string $viewerId): DealFilter
     {
-        return new DealFilter(owner: $this->owner, month: $this->month);
+        return new DealFilter(owner: $this->owner, month: $this->month, withUnowned: $this->owner === $viewerId);
     }
 }

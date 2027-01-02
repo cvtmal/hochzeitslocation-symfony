@@ -49,12 +49,18 @@ final class EntrySummaryTest extends TestCase
     #[DataProvider('gaps')]
     public function test_the_first_screen_without_a_value_decides(EntryScreen $screen, array $values): void
     {
-        self::assertSame($screen, self::summary(self::complete($values))->firstEmpty());
+        self::assertSame($screen, self::summary(self::complete($values), Package::Standard)->firstEmpty());
     }
 
     public function test_nothing_empty_is_the_overview(): void
     {
-        self::assertSame(EntryScreen::Overview, self::summary(self::complete())->firstEmpty());
+        self::assertSame(EntryScreen::Overview, self::summary(self::complete(), Package::Standard)->firstEmpty());
+    }
+
+    /** The row says Gratis, but nobody was asked yet. */
+    public function test_a_location_without_a_paid_package_still_has_to_choose(): void
+    {
+        self::assertSame(EntryScreen::Package, self::summary(self::complete())->firstEmpty());
     }
 
     public function test_every_publish_gap_has_a_row_that_links_to_its_screen(): void

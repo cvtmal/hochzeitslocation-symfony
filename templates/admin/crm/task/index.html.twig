@@ -53,7 +53,7 @@
                             </div>
                         </td>
                         <td>{{ include('admin/crm/task/_due.html.twig', {due: crm_task_due(row.dueOn, row.done)}, with_context = false) }}</td>
-                        <td class="crm-task-assignee">{{ row.assigneeName }}</td>
+                        <td class="crm-task-assignee">{{ row.assigneeName ?? 'task.everybody'|trans({}, 'crm') }}</td>
                     {% endblock %}
                 {% endembed %}
             {% endfor %}

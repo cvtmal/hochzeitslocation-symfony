@@ -148,7 +148,7 @@ final class DealListQuery
         if (CompanyListFilter::OWNER_NONE === $filter->owner) {
             $conditions[] = 'd.owner_id IS NULL';
         } elseif (null !== $filter->owner) {
-            $conditions[] = 'd.owner_id = :owner';
+            $conditions[] = $filter->withUnowned ? '(d.owner_id = :owner OR d.owner_id IS NULL)' : 'd.owner_id = :owner';
             $parameters['owner'] = $filter->owner;
         }
         if (null !== $filter->month) {

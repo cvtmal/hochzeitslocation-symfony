@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Portal\ReadModel;
 
 use App\Shared\Translation\EnabledLocale;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenuePlace;
 use Doctrine\DBAL\Connection;
 
@@ -16,7 +17,9 @@ final readonly class PendingSubmissionQuery
 {
     private const string PENDING = <<<'SQL'
         SELECT v.id, v.number, v.name, v.canton_code, v.team_note, tw.name AS town_name, t.region,
-               u.first_name, u.last_name, u.email, s.submitted_at
+               u.first_name, u.last_name, u.email, s.submitted_at,
+               COALESCE(s.requested_package, v.package) AS package,
+               s.requested_package IS NOT NULL AND s.first_submitted_at IS NULL AS only_requested
         FROM portal_submissions s
         JOIN venues v ON v.id = s.venue_id
         LEFT JOIN towns tw ON tw.id = v.town_id
@@ -63,6 +66,8 @@ final readonly class PendingSubmissionQuery
             self::string($row['email']),
             new \DateTimeImmutable((string) $row['submitted_at']),
             self::string($row['team_note']),
+            Package::from((string) $row['package']),
+            (bool) $row['only_requested'],
         );
     }
 

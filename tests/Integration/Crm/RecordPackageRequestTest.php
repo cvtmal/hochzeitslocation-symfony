@@ -130,6 +130,8 @@ final class RecordPackageRequestTest extends KernelTestCase
     {
         $this->admin();
         $known = $this->companyWithEmail('info@seeblick.example.ch');
+        // It has an Eintrag of its own; one without would get this venue (SelfSignupTest).
+        $this->connection->executeStatement('UPDATE crm_companies SET venue_id = ? WHERE id = ?', [VenueFactory::createOne()->id(), $known->id()]);
         $venue = $this->venueWithInquiryEmail('Seeblick Scheune', 'info@seeblick.example.ch');
         $requestId = EntityId::generate();
 

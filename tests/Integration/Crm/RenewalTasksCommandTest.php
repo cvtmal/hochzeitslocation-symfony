@@ -84,8 +84,9 @@ final class RenewalTasksCommandTest extends KernelTestCase
 
     public function test_one_failing_deal_is_named_the_run_goes_on_and_it_exits_1(): void
     {
-        $failing = $this->contract(null, '2026-11-10', ['owner' => null]);
+        $failing = $this->ending('2026-11-10');
         $this->connection->executeStatement('UPDATE admin_users SET is_active = false');
+        $this->em->clear();
         $fine = $this->ending('2026-11-20');
 
         [$status, $output] = $this->renewalTasks();
@@ -109,8 +110,9 @@ final class RenewalTasksCommandTest extends KernelTestCase
 
     public function test_a_failure_under_quiet_prints_only_its_line(): void
     {
-        $failing = $this->contract(null, '2026-11-10', ['owner' => null]);
+        $failing = $this->ending('2026-11-10');
         $this->connection->executeStatement('UPDATE admin_users SET is_active = false');
+        $this->em->clear();
 
         [$status, $output] = $this->renewalTasks([], OutputInterface::VERBOSITY_QUIET);
 

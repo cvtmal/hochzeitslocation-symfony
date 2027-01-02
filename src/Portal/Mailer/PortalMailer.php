@@ -6,6 +6,7 @@ namespace App\Portal\Mailer;
 
 use App\Portal\Entity\PortalUser;
 use App\Portal\Security\PortalLinkSigner;
+use App\Portal\ValueObject\PackageOrder;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -93,26 +94,29 @@ final class PortalMailer
         return $this->sendAccessMail($email, $firstName, $venueName, 'invite.mail.added.subject', 'portal/email/manager_added.html.twig');
     }
 
-    public function sendLocationSubmitted(string $email, string $firstName, string $venueName): bool
+    public function sendLocationSubmitted(string $email, string $firstName, string $venueName, PackageOrder $order): bool
     {
         return $this->sendLocationMail($email, 'onboarding.mail.submitted.subject', $venueName, 'portal/email/location_submitted.html.twig', [
             'firstName' => $firstName,
+            'order' => $this->orderContext($order),
         ]);
     }
 
-    public function sendLocationNotice(string $venueName, string $managerName, string $managerEmail): bool
+    public function sendLocationNotice(string $venueName, string $managerName, string $managerEmail, PackageOrder $order): bool
     {
         return $this->sendLocationMail($this->contactEmail, 'onboarding.mail.notice.subject', $venueName, 'portal/email/location_notice.html.twig', [
             'managerName' => $managerName,
             'managerEmail' => $managerEmail,
+            'order' => $this->orderContext($order),
         ]);
     }
 
-    public function sendLocationAccepted(string $email, string $firstName, string $venueName, int $number): bool
+    public function sendLocationAccepted(string $email, string $firstName, string $venueName, int $number, PackageOrder $order): bool
     {
         return $this->sendLocationMail($email, 'onboarding.mail.accepted.subject', $venueName, 'portal/email/location_accepted.html.twig', [
             'firstName' => $firstName,
             'number' => $number,
+            'order' => $this->orderContext($order),
         ]);
     }
 
@@ -163,6 +167,18 @@ final class PortalMailer
         }
     }
 
+    /**
+     * @return array{package: string, francs: int, later_francs: int|null}|null null for Gratis
+     */
+    private function orderContext(PackageOrder $order): ?array
+    {
+        return null === $order->package ? null : [
+            'package' => $order->package->trans($this->translator),
+            'francs' => $order->francs(),
+            'later_francs' => $order->laterFrancs(),
+        ];
+    }
+
     private function sendAccessMail(string $email, string $firstName, string $venueName, string $subjectKey, string $template): bool
     {
         return $this->sendLocationMail($email, $subjectKey, $venueName, $template, ['firstName' => $firstName]);
@@ -172,7 +188,7 @@ final class PortalMailer
      * These mails greet by name: creating a location needs a login, so the address is proved. They answer whether the
      * mail went, so a controller can tell staff when it did not.
      *
-     * @param array<string, int|string> $context
+     * @param array<string, int|string|array<string, int|string|null>|null> $context
      */
     private function sendLocationMail(string $to, string $subjectKey, string $venueName, string $template, array $context): bool
     {

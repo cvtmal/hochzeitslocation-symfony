@@ -18,7 +18,7 @@ legal:
         page_title: Datenschutz | Hochzeitslocation
         meta_description: Welche Daten Hochzeitslocation bearbeitet, wofür, wie lange und welche Rechte du hast.
         # TODO owner: review the whole text before go-live (T7). Draft, not legal advice.
-        updated: 'Stand: Dezember 2026'
+        updated: 'Stand: Januar 2027'
         intro: Hier steht, welche Personendaten wir bearbeiten, wofür und wie lange. Du kannst die Website ohne Konto nutzen. Wir setzen keine Analyse- oder Werbedienste ein, und die Schriften liefern wir selbst aus.
         controller:
             title: Verantwortliche Stelle
@@ -38,6 +38,8 @@ legal:
             retention: Wir speichern sie, solange wir sie für die Zusammenarbeit brauchen. Verlangst du die Löschung, löschen wir sie früher.
             # The form on /fuer-locations (#67): the request becomes an activity and a task on the Location's card in the CRM.
             request: 'Wenn du uns über das Formular auf der Seite «Für Locations» schreibst, speichern wir deine Angaben: Name, Location, E-Mail-Adresse, das gewünschte Paket sowie Telefonnummer und Nachricht, falls du sie angibst. Wir nutzen sie, um deine Anfrage zu beantworten, und führen den Kontakt danach in unserer Kundenkartei.'
+            # `quelle` and `paket` of a sign-up link (#131).
+            signup: 'Wenn du dich über einen Link aus einem Newsletter oder von einer Seite registrierst, speichern wir bei deinem Konto, in welchem Newsletter oder auf welcher Seite der Link stand und für welches Paket er war. So sehen wir, welche unserer E-Mails zu Registrierungen führen.'
             # The confirmation of an offer behind a personal link (#124).
             offer: 'Wenn du über einen persönlichen Link ein Angebot von uns bestätigst, speichern wir den Zeitpunkt und deine Angaben: Firma, Adresse und E-Mail-Adresse für die Rechnung sowie deine Bemerkung, falls du sie angibst. Wir nutzen sie, um die Rechnung zu stellen und dein Paket freizuschalten.'
         # The partner form on /backlink (#84): the listing on /partner and the nightly link check.

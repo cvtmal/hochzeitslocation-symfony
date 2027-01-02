@@ -23,6 +23,7 @@ const labels = {
     wonOn: 'Gewonnen %date',
     lostBecause: 'Verloren: %reason',
     owner: 'Zuständig: %name',
+    noOwner: 'Ohne Zuständige',
     lostTitle: 'Deal verloren',
     lostText: '%deal wandert nach Verloren. Warum?',
     lostReason: 'Grund',
@@ -155,6 +156,15 @@ describe('DealBoardIsland', () => {
         expect(cardOf(wrapper, 'a').text()).toContain('Abschluss 15.11.2026');
         expect(cardOf(wrapper, 'w').text()).toContain('Gewonnen 21.10.2026');
         expect(cardOf(wrapper, 'l').text()).toContain('Verloren: Budget');
+    });
+
+    it('says on a card that nobody has the deal', () => {
+        const wrapper = mount(DealBoardIsland, {
+            props: { columns: [column('new', 'Neu', [card('a'), card('b', { ownerName: null, ownerInitials: null })])], lostReasons, packages, labels },
+        });
+
+        expect(cardOf(wrapper, 'a').text()).not.toContain('Ohne Zuständige');
+        expect(cardOf(wrapper, 'b').text()).toContain('Ohne Zuständige');
     });
 
     it('shows the next task with its due day, and the days in the phase', () => {

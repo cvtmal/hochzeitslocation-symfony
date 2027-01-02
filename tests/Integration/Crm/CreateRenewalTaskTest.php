@@ -74,7 +74,7 @@ final class CreateRenewalTaskTest extends KernelTestCase
         self::assertSame($companyOwner->id(), $this->assigneeOf($deal));
     }
 
-    public function test_without_an_owner_the_oldest_active_admin_takes_it(): void
+    public function test_with_inactive_owners_the_oldest_active_admin_takes_it(): void
     {
         self::mockTime('2026-11-01 10:00:00 UTC');
         $this->connection->executeStatement('UPDATE admin_users SET is_active = false');
@@ -84,14 +84,21 @@ final class CreateRenewalTaskTest extends KernelTestCase
         $this->staff(AdminRole::Admin, active: false);
         $this->connection->executeStatement("UPDATE admin_users SET created_at = '2020-01-01' WHERE id = ?", [$older->id()]);
 
-        self::assertSame($older->id(), $this->assigneeOf($this->ending('2026-12-31', location: ['owner' => $this->staff(active: false)])));
+        self::assertSame($older->id(), $this->assigneeOf($this->ending('2026-12-31', ['owner' => $this->staff(active: false)], ['owner' => $this->staff(active: false)])));
+    }
+
+    public function test_on_a_deal_without_an_owner_it_is_everybodys(): void
+    {
+        self::mockTime('2026-11-01 10:00:00 UTC');
+
+        self::assertNull($this->assigneeOf($this->ending('2026-12-31', location: ['owner' => $this->staff()])));
     }
 
     public function test_with_nobody_active_it_fails_and_writes_nothing(): void
     {
         self::mockTime('2026-11-01 10:00:00 UTC');
         $this->connection->executeStatement('UPDATE admin_users SET is_active = false');
-        $deal = $this->ending('2026-12-31');
+        $deal = $this->ending('2026-12-31', ['owner' => $this->staff(active: false)]);
 
         $this->failure(new CreateRenewalTask(EntityId::generate(), $deal->id()), NoTaskAssignee::class);
 
@@ -325,11 +332,14 @@ final class CreateRenewalTaskTest extends KernelTestCase
         return $user;
     }
 
-    private function assigneeOf(Deal $deal): string
+    private function assigneeOf(Deal $deal): ?string
     {
         $id = EntityId::generate();
         $this->dispatch(new CreateRenewalTask($id, $deal->id()));
 
-        return (string) $this->connection->fetchOne('SELECT assignee_id FROM crm_tasks WHERE id = ?', [$id]);
+        $row = $this->connection->fetchAssociative('SELECT assignee_id FROM crm_tasks WHERE id = ?', [$id]);
+        self::assertIsArray($row);
+
+        return null === $row['assignee_id'] ? null : (string) $row['assignee_id'];
     }
 }

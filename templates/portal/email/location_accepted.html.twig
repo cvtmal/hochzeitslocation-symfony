@@ -6,5 +6,6 @@
 {% block content %}
 {{ blocks.greeting('onboarding.mail.accepted.greeting'|trans({name: firstName}, 'portal')) }}
 {{ blocks.p('onboarding.mail.accepted.intro'|trans({venue: venueName}, 'portal')) }}
+{% if order %}{{ blocks.p('onboarding.mail.accepted.invoice'|trans({package: order.package}, 'portal')) }}{% endif %}
 {{ blocks.button('onboarding.mail.accepted.button'|trans({}, 'portal'), url('portal_location', {number: number})) }}
 {% endblock %}

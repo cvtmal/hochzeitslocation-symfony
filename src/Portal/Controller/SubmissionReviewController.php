@@ -8,12 +8,15 @@ use App\Admin\Security\AdminIdentity;
 use App\Cms\ValueObject\VenueNumber;
 use App\Portal\Command\AcceptSubmission;
 use App\Portal\Command\RejectSubmission;
+use App\Portal\Event\LocationAccepted;
+use App\Portal\Event\PortalEvents;
 use App\Portal\Exception\SubmissionNotOpen;
 use App\Portal\Form\RejectSubmissionData;
 use App\Portal\Form\RejectSubmissionType;
 use App\Portal\Mailer\PortalMailer;
 use App\Portal\ReadModel\PendingSubmissionQuery;
 use App\Portal\ReadModel\PendingSubmissionRow;
+use App\Portal\ValueObject\PackageOrder;
 use App\Portal\ValueObject\PortalFlash;
 use App\Shared\Translation\LocalizedRoutes;
 use App\Venues\Exception\VenueRuleViolation;
@@ -23,6 +26,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -43,6 +47,7 @@ final class SubmissionReviewController extends AbstractController
         private readonly MessageBusInterface $commandBus,
         private readonly PendingSubmissionQuery $queue,
         private readonly PortalMailer $mailer,
+        private readonly PortalEvents $events,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -61,7 +66,7 @@ final class SubmissionReviewController extends AbstractController
         }
 
         try {
-            $this->commandBus->dispatch(new AcceptSubmission($number, $staff->id()));
+            $order = $this->commandBus->dispatch(new AcceptSubmission($number, $staff->id()))->last(HandledStamp::class)?->getResult();
         } catch (HandlerFailedException $failure) {
             if ([] !== $failure->getWrappedExceptions(SubmissionNotOpen::class)) {
                 return $this->back('error', 'review.flash.gone');
@@ -70,7 +75,10 @@ final class SubmissionReviewController extends AbstractController
             return $this->back('error', 'onboarding.queue.flash.missing', ['missing' => $this->missing(VenueRuleViolation::unwrap($failure))]);
         }
 
-        $mailed = null === $row->managerEmail || $this->mailer->sendLocationAccepted($row->managerEmail, (string) $row->managerFirstName, $row->name, $number);
+        \assert($order instanceof PackageOrder);
+        // Before the mail, so that no mail error keeps the order from the CRM.
+        $this->events->locationAccepted(new LocationAccepted($row->venueId, $row->managerEmail, $order->package, $order->amountRappen));
+        $mailed = null === $row->managerEmail || $this->mailer->sendLocationAccepted($row->managerEmail, (string) $row->managerFirstName, $row->name, $number, $order);
 
         return $mailed ? $this->back('success', 'onboarding.queue.flash.accepted') : $this->back('error', 'onboarding.queue.flash.accepted_mail_failed');
     }

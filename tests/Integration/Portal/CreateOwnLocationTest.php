@@ -237,7 +237,7 @@ final class CreateOwnLocationTest extends KernelTestCase
             'capacity_ideal_min' => 60,
             'capacity_ideal_max' => 100,
             'capacity_max' => 120,
-            'current_screen' => null,
+            'current_screen' => 'paket',
         ], $row);
 
         $edits = self::getContainer()->get(VenueEditQuery::class);

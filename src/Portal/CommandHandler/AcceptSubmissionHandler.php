@@ -8,6 +8,7 @@ use App\Admin\Repository\AdminUserRepository;
 use App\Portal\Command\AcceptSubmission;
 use App\Portal\Exception\SubmissionNotOpen;
 use App\Portal\Repository\SubmissionRepository;
+use App\Portal\ValueObject\PackageOrder;
 use App\Shared\Messenger\CommandHandlerInterface;
 use App\Venues\Command\PublishVenue;
 use App\Venues\Exception\VenueNotFound;
@@ -19,7 +20,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Editing stays open during the review, so a location can lose its last photo. `PublishVenue` then refuses with the
- * named gaps, the whole command rolls back, and the location stays in the queue.
+ * named gaps, the whole command rolls back, and the location stays in the queue. The answer is what the manager
+ * ordered (#131), read before the accept clears the wish.
  */
 final class AcceptSubmissionHandler implements CommandHandlerInterface
 {
@@ -32,7 +34,7 @@ final class AcceptSubmissionHandler implements CommandHandlerInterface
     ) {
     }
 
-    public function __invoke(AcceptSubmission $command): void
+    public function __invoke(AcceptSubmission $command): PackageOrder
     {
         $venueId = $this->venues->idByNumber($command->venueNumber) ?? throw VenueNotFound::forNumber($command->venueNumber);
         $submission = $this->submissions->ofVenue($venueId);
@@ -46,6 +48,9 @@ final class AcceptSubmissionHandler implements CommandHandlerInterface
             throw VenueRuleViolation::unwrap($failure);
         }
 
+        $order = PackageOrder::placed($submission->requestedPackage(), $submission->firstSubmittedAt());
         $submission->accept($this->staff->get($command->staffUserId), $this->clock->now());
+
+        return $order;
     }
 }

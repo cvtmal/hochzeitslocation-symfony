@@ -7,6 +7,7 @@ namespace App\Portal\Form;
 use App\Cms\ReadModel\VenueEdit;
 use App\Portal\ReadModel\EntryDraftView;
 use App\Portal\ValueObject\EntryScreen;
+use App\Portal\ValueObject\PackageOrder;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\TermGroup;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
@@ -88,15 +89,15 @@ final readonly class EntryForms
     }
 
     /**
-     * @param Package|null $requested the paid package asked for already
+     * @param Package|null $selected the package that is ticked when the page opens
      *
      * @return FormInterface<mixed>
      */
-    public function package(VenueEdit $edit, ?Package $requested): FormInterface
+    public function package(VenueEdit $edit, ?Package $selected): FormInterface
     {
         return $this->form(
             EntryPackageType::class,
-            new EntryPackageData($requested ?? $edit->header->package),
+            new EntryPackageData($selected),
             $this->urls->generate('portal_entry_screen', ['number' => $edit->number(), 'screen' => EntryScreen::Package->value]),
         );
     }
@@ -104,12 +105,17 @@ final readonly class EntryForms
     /**
      * @return FormInterface<mixed>
      */
-    public function submission(int $number): FormInterface
+    public function submission(VenueEdit $edit, PackageOrder $order): FormInterface
     {
+        $orders = null !== $order->package;
+        $data = $orders ? SubmitLocationData::fromVenue($edit) : new SubmitLocationData();
+        $data->amount = (string) ($order->amountRappen ?? 0);
+
         return $this->form(
             SubmitLocationType::class,
-            new SubmitLocationData(),
-            $this->urls->generate('portal_entry_screen', ['number' => $number, 'screen' => EntryScreen::Overview->value]),
+            $data,
+            $this->urls->generate('portal_entry_screen', ['number' => $edit->number(), 'screen' => EntryScreen::Overview->value]),
+            ['order' => $orders],
         );
     }
 
