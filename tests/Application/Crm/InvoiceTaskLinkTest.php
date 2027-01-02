@@ -8,6 +8,7 @@ use App\Admin\Entity\AdminUser;
 use App\Admin\ValueObject\AdminRole;
 use App\Crm\Entity\Deal;
 use App\Crm\ValueObject\TaskKind;
+use App\Factory\BillingInvoiceFactory;
 use App\Factory\DealFactory;
 use App\Factory\TaskFactory;
 use App\Tests\Support\Admin\AdminSession;
@@ -18,7 +19,8 @@ use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The way from the tasks "Rechnung stellen" (S39) and "Rechnung für Verlängerung" (S41) to the prefilled invoice form of their deal, for admins only (S33).
+ * The way from the tasks "Rechnung stellen" (S39) and "Rechnung für Verlängerung" (S41) to the prefilled invoice form of
+ * their deal, or to the draft that is already there (#131), for admins only (S33).
  */
 final class InvoiceTaskLinkTest extends WebTestCase
 {
@@ -71,6 +73,35 @@ final class InvoiceTaskLinkTest extends WebTestCase
 
         $this->client->request('GET', self::NEW_INVOICE.$deal->id());
         self::assertResponseStatusCodeSame(403);
+    }
+
+    #[DataProvider('pagesWithTheTask')]
+    public function test_an_admin_opens_the_draft_that_is_already_there(string $page): void
+    {
+        ['user' => $admin] = $this->logInAs();
+        $deal = $this->dealWithInvoiceTask($admin);
+        BillingInvoiceFactory::createOne(['dealId' => $deal->id(), 'issuedOn' => new \DateTimeImmutable('-2 days')]);
+        $newest = BillingInvoiceFactory::createOne(['dealId' => $deal->id()]);
+
+        $links = $this->open($page, $deal)->filter('.crm-task a[href*="/admin/rechnungen"]');
+
+        self::assertSame(['/admin/rechnungen/'.$newest->id()], array_values(array_unique($links->extract(['href']))));
+        self::assertSame('Rechnungsentwurf öffnen', $links->first()->text());
+
+        if (self::TASKS === $page) {
+            $this->client->click($links->first()->link());
+            self::assertResponseIsSuccessful();
+        }
+    }
+
+    #[DataProvider('pagesWithTheTask')]
+    public function test_a_mitarbeiter_sees_no_link_to_the_draft(string $page): void
+    {
+        ['user' => $editor] = $this->logInAs(AdminRole::Editor);
+        $deal = $this->dealWithInvoiceTask($editor);
+        BillingInvoiceFactory::createOne(['dealId' => $deal->id()]);
+
+        self::assertCount(0, $this->open($page, $deal)->filter('a[href*="/admin/rechnungen"]'));
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Crm;
 
 use App\Billing\Extension\CustomerDirectory;
+use App\Billing\ValueObject\InvoiceLineInput;
 use App\Billing\ValueObject\InvoicePrefill;
 use App\Crm\Entity\Company;
 use App\Crm\Entity\Deal;
@@ -12,6 +13,7 @@ use App\Crm\Extension\InvoiceCustomerDirectory;
 use App\Crm\ReadModel\InvoicePrefillQuery;
 use App\Crm\ValueObject\OfferConfirmationField;
 use App\Crm\ValueObject\TaskKind;
+use App\Factory\BillingInvoiceFactory;
 use App\Factory\CompanyFactory;
 use App\Factory\ContactFactory;
 use App\Factory\DealFactory;
@@ -298,6 +300,57 @@ final class InvoiceCustomerDirectoryTest extends KernelTestCase
 
         self::assertNotNull($prefill);
         self::assertSame([$price, 'Paket Standard, Laufzeit '.$term], [$prefill->unitPriceRappen, $prefill->lineText]);
+    }
+
+    /**
+     * @return iterable<string, array{Package, int, list<string>, int}>
+     */
+    public static function foundingYears(): iterable
+    {
+        // The deal's package and price, its invoices, then the price of the next one.
+        yield 'no invoice yet' => [Package::Premium, 32_500, [], 32_500];
+        yield 'only a draft' => [Package::Premium, 32_500, ['draft'], 32_500];
+        yield 'the first one was cancelled' => [Package::Premium, 32_500, ['cancelled'], 32_500];
+        yield 'the first year is billed' => [Package::Premium, 32_500, ['open'], 65_000];
+        yield 'billed again after a cancelled one' => [Package::Standard, 12_500, ['cancelled', 'paid'], 25_000];
+        yield 'a price of another kind stays' => [Package::Premium, 50_000, ['paid'], 50_000];
+        yield 'half the price of the other package stays' => [Package::Standard, 32_500, ['paid'], 32_500];
+    }
+
+    /**
+     * @param list<string> $invoices
+     */
+    #[DataProvider('foundingYears')]
+    public function test_the_founding_price_is_for_the_first_invoice_only(Package $package, int $amount, array $invoices, int $price): void
+    {
+        $deal = DealFactory::createOne(['package' => $package, 'amountRappen' => $amount]);
+        // Another deal's invoice says nothing about this one.
+        BillingInvoiceFactory::new()->issued('ref-other', 'RE-other')->create(['dealId' => DealFactory::createOne()->id()]);
+        foreach ($invoices as $index => $state) {
+            $invoice = BillingInvoiceFactory::new()->withLines([new InvoiceLineInput('Paket', 1, $amount)]);
+            $issued = $invoice->issued('ref-'.$index, 'RE-'.$index);
+            $invoice = match ($state) {
+                'draft' => $invoice,
+                'open' => $issued,
+                'paid' => $issued->paid(new \DateTimeImmutable('today')),
+                'cancelled' => $issued->cancelled(),
+                default => throw new \LogicException($state),
+            };
+            $invoice->create(['dealId' => $deal->id()]);
+        }
+
+        self::assertSame($price, $this->directory()->forDeal($deal->id())?->unitPriceRappen);
+    }
+
+    public function test_the_price_of_a_notice_stays_even_if_it_is_the_founding_one(): void
+    {
+        $end = new \DateTimeImmutable('2028-02-15');
+        $deal = DealFactory::createOne(['package' => Package::Premium, 'amountRappen' => 32_500, 'contractStartOn' => new \DateTimeImmutable('2027-02-15'), 'contractEndOn' => $end]);
+        BillingInvoiceFactory::new()->issued('ref-1', 'RE-1')->create(['dealId' => $deal->id()]);
+        RenewalFactory::new()->noticed(32_500)->create(['deal' => $deal, 'contractEndOn' => $end]);
+        TaskFactory::createOne(['deal' => $deal, 'kind' => TaskKind::RenewalInvoice]);
+
+        self::assertSame(32_500, $this->directory()->forDeal($deal->id())?->unitPriceRappen);
     }
 
     public function test_an_unknown_or_malformed_id_gives_nothing(): void

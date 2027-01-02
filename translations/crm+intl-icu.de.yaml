@@ -563,6 +563,7 @@ task:
         reopen: '«{title}» wieder öffnen'
     renewal_title: 'Verlängerung: {name}'
     everybody: Alle
+    invoice_draft: Rechnungsentwurf öffnen
     invoice_title: Rechnung stellen
     offer_confirmed_title: Angebot bestätigt
     renewal_invoice_title: 'Rechnung für Verlängerung: {price} zzgl. MwSt.'

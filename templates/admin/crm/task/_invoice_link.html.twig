@@ -1,8 +1,15 @@
 {#
-    The way from an open task "Rechnung stellen" (S39) or "Rechnung für Verlängerung" (S41) to the prefilled invoice form
-    of its deal, for admins only (S33); nothing for any other task. Include with `with_context = false`: task (TaskRow). The span keeps the link as wide as
-    its text, because `.crm-task__text` is a flex column.
+    The way from an open task "Rechnung stellen" (S39) or "Rechnung für Verlängerung" (S41) to the invoice of its deal:
+    the draft if the first one is already written (#131), else the prefilled form. For admins only (S33); nothing for any
+    other task. Include with `with_context = false`: task (TaskRow). The span keeps the link as wide as its text, because
+    `.crm-task__text` is a flex column.
 #}
 {%- if task.asksForInvoice and is_granted('ROLE_ADMIN') -%}
-    <span><a href="{{ path('admin_billing_invoices_new', {deal: task.dealId}) }}">{{ 'deal.record.invoice'|trans({}, 'crm') }}</a></span>
+    <span>
+        {%- if task.invoiceDraftId is not null -%}
+            <a href="{{ path('admin_billing_invoices_show', {id: task.invoiceDraftId}) }}">{{ 'task.invoice_draft'|trans({}, 'crm') }}</a>
+        {%- else -%}
+            <a href="{{ path('admin_billing_invoices_new', {deal: task.dealId}) }}">{{ 'deal.record.invoice'|trans({}, 'crm') }}</a>
+        {%- endif -%}
+    </span>
 {%- endif -%}

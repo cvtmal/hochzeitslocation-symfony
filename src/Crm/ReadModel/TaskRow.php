@@ -8,7 +8,8 @@ use App\Crm\ValueObject\TaskKind;
 
 /**
  * A task on the task list or a record's Aufgaben card. `dueOn` is `YYYY-MM-DD`; `crm_task_due()` turns it into its pill.
- * A task without an `assigneeName` is everybody's.
+ * A task without an `assigneeName` is everybody's. `invoiceDraftId` is the deal's newest draft invoice, only on an open
+ * task «Rechnung stellen».
  */
 final readonly class TaskRow
 {
@@ -23,6 +24,7 @@ final readonly class TaskRow
         public ?string $dealId,
         public ?string $dealCompanyName,
         public ?TaskKind $kind,
+        public ?string $invoiceDraftId,
     ) {
     }
 
