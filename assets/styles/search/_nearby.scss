@@ -212,12 +212,16 @@
     color: var(--c-ink-muted);
 }
 
-// The package switch in the quiet look of the home page's setting chips: a hairline, lower; the chosen one in ink.
+// The package switch in the quiet look of the home page's setting chips: a hairline, lower from md (a phone keeps the
+// 44 px for the thumb); the chosen one in ink.
 // Pink stays with the search button and the heart.
 .nearby__switch .quick-filter {
-    min-height: 2.25rem;
     padding-inline: var(--space-12);
     box-shadow: inset 0 0 0 1px var(--c-line-soft);
+
+    @include bp.up(md) {
+        min-height: 2.25rem;
+    }
 
     &:hover {
         box-shadow: inset 0 0 0 1px var(--c-ink);

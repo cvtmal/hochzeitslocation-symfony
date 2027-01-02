@@ -1,10 +1,11 @@
 // Near-me page (#52): the "Meinen Standort verwenden" button and, when the server rendered a map element (a key is
-// set), the Google Maps map. No imports. The two globals are Google's `gm_authFailure` hook and the `callback` the API
-// calls once it is ready: with `loading=async` the script's load event comes before `google.maps.importLibrary`.
-// Names reach the DOM through textContent, URLs through properties. A pin's style follows the venue's package (#73).
+// set), the Google Maps map. The two globals are Google's `gm_authFailure` hook and the `callback` the API calls once it
+// is ready: the script's load event comes before `google.maps.importLibrary`. Names reach the DOM through textContent.
 // A region page's map (GH-98) has `data-near-me-src` instead of pins: it waits for the page's load and for its box to be
-// in view (below lg region-map.js opens it), and each start is one paid map load.
+// in view (below lg region-map.js opens it). Each start is one paid map load.
 (() => {
+    // The map waits for this: a page about to be left pays for none.
+    let ready;
     const geo = document.querySelector('form[data-near-me-geo]');
     if (geo && navigator.geolocation) {
         const button = geo.querySelector('button');
@@ -14,27 +15,41 @@
             status.hidden = false;
         };
         geo.hidden = false;
-        // `atOnce`: the browser already has the visitor's yes, so no click is needed (it never asks unasked). The
-        // plain page then leaves the history, or "back" would only send them forward again.
-        const locate = (atOnce) => {
+        // With `stay` the browser already has the visitor's yes, no click is needed. The plain page then leaves the
+        // history, or "back" would send them forward again. Who clicks or types meanwhile stays.
+        const locate = (stay) => {
+            let busy;
+            const stop = () => {
+                button.disabled = false;
+                button.removeAttribute('aria-busy');
+                status.hidden = true;
+                stay?.();
+            };
+            if (stay) {
+                document.onclick = document.onkeydown = () => {
+                    busy = true;
+                };
+            }
             button.disabled = true;
             button.setAttribute('aria-busy', 'true');
             show(geo.dataset.pending);
             navigator.geolocation.getCurrentPosition(({ coords }) => {
+                if (busy) {
+                    stop();
+
+                    return;
+                }
                 geo.elements.lat.value = coords.latitude.toFixed(2);
                 geo.elements.lng.value = coords.longitude.toFixed(2);
-                if (atOnce) {
+                if (stay) {
                     location.replace(`${geo.action}?${new URLSearchParams(new FormData(geo))}`);
                 } else {
-                    // submit() fires no submit event, so the handler below does not run again.
+                    // submit() fires no submit event.
                     geo.submit();
                 }
             }, () => {
-                button.disabled = false;
-                button.removeAttribute('aria-busy');
-                if (atOnce) {
-                    status.hidden = true;
-                } else {
+                stop();
+                if (!stay) {
                     show(geo.dataset.error);
                     document.getElementById('nearby-ort')?.focus();
                 }
@@ -45,7 +60,8 @@
             locate();
         });
         if (!/[?&](lat|ort)=/.test(location.search)) {
-            navigator.permissions?.query({ name: 'geolocation' }).then(({ state }) => state === 'granted' && locate(true), () => {});
+            ready = navigator.permissions?.query({ name: 'geolocation' })
+                .then(({ state }) => state === 'granted' && new Promise(locate), () => {});
         }
     }
 
@@ -53,7 +69,7 @@
     if (!element) {
         return;
     }
-    // The box has its height from the first paint; the line it holds without JS swaps for the canvas, same height.
+    // The line the box holds without JS swaps for the canvas, same height.
     const canvas = element.querySelector('[data-near-me-canvas]');
     const error = element.querySelector('[data-near-me-error]');
     const data = element.dataset;
@@ -127,15 +143,14 @@
         const token = (name) => tokens.getPropertyValue(name).trim();
         const accent = token('--c-accent-strong');
         const onAccent = token('--c-on-accent');
-        // Gratis grey, Standard as before, Premium in the brand pink, larger and on top (G7). All small: at 1 the
-        // pins of 900 venues hide the country.
+        // Premium in the brand pink, larger and on top (G7). All small: at 1 the pins of 900 venues hide the country.
         const styles = {
             free: { colour: token('--c-ink-muted'), scale: 0.6, z: 1 },
             standard: { colour: accent, scale: 0.6, z: 2 },
             premium: { colour: token('--c-accent'), scale: 0.75, z: 3 },
         };
-        // The whole country zoomed out shows only Premium; the other pins join from this zoom on (about a canton). A
-        // search around a place always shows them all: its 30 km circle opens below this zoom.
+        // The whole country shows only Premium; the other pins join from this zoom on (about a canton). A search around
+        // a place always shows them all: its circle opens below this zoom.
         const ALL_FROM = 10;
         const rest = [];
         const map = new Map(canvas, {
@@ -281,7 +296,7 @@
 
             return;
         }
-        load();
+        Promise.resolve(ready).then(load);
 
         return;
     }
