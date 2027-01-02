@@ -1,5 +1,6 @@
 // A venue's page opens out of the photo that was tapped and closes back into it on the way back (js/page-transition.js
-// names the photo and skips every other navigation). The photo grows into the hero, then the page fades in around it.
+// names the photo). The photo grows into the hero, then the page fades in around it. A quick-filter chip opens its page
+// with the same fade, under a header that stays. Every other navigation is skipped there.
 @media (prefers-reduced-motion: no-preference) {
     @view-transition {
         navigation: auto;
@@ -8,6 +9,10 @@
 
 .venue-hero .carousel__track {
     view-transition-name: venue-photo;
+}
+
+.site-header {
+    view-transition-name: site-header;
 }
 
 ::view-transition-group(venue-photo) {
