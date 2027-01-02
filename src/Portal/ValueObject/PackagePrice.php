@@ -44,11 +44,12 @@ final readonly class PackagePrice
     }
 
     /**
-     * Noon, so that the date reads the same in whatever time zone a text formats it.
+     * A timestamp for a text's `{until, date, …}`: the ICU formatter refuses a date object that a text does not use.
+     * Noon, so that the day reads the same in whatever time zone it is formatted.
      */
-    public static function foundingLastDay(): \DateTimeImmutable
+    public static function foundingLastDay(): int
     {
-        return new \DateTimeImmutable(self::FOUNDING_LAST_DAY.' 12:00', new \DateTimeZone(self::TIMEZONE));
+        return new \DateTimeImmutable(self::FOUNDING_LAST_DAY.' 12:00', new \DateTimeZone(self::TIMEZONE))->getTimestamp();
     }
 
     private static function founding(Package $package): int

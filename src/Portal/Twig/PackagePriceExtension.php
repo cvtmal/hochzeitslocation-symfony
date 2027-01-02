@@ -44,7 +44,7 @@ final class PackagePriceExtension
     }
 
     #[AsTwigFunction('founding_last_day')]
-    public function foundingLastDay(): \DateTimeImmutable
+    public function foundingLastDay(): int
     {
         return PackagePrice::foundingLastDay();
     }

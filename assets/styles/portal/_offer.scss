@@ -272,6 +272,12 @@
     }
 }
 
+// Without it the line breaks inside its date.
+.offer-hero__founding,
+.offer-card__founding {
+    text-wrap: balance;
+}
+
 // The founding offer's line takes two more.
 .offer-cards--founding .offer-card--free .offer-card__price {
     @include bp.up(lg) {
