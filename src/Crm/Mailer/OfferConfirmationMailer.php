@@ -15,9 +15,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The mail to the sales person after a venue confirmed its offer (S40), sent after the commit. A failure is logged and
- * goes no further: the venue has confirmed, and task and notification say the same. The log names the deal, never the
- * failure's message, which can quote an address.
+ * The mail to the sales person, or to everybody, after a venue confirmed its offer (S40): one each, sent after the
+ * commit. A failure is logged and stops neither the next mail nor the page: the venue has confirmed, and task and
+ * notification say the same. The log names the deal, never the failure's message, which can quote an address.
  */
 final class OfferConfirmationMailer
 {
@@ -40,16 +40,18 @@ final class OfferConfirmationMailer
             'url' => $this->urls->generate('admin_crm_deals_show', ['id' => $notice->dealId], UrlGeneratorInterface::ABSOLUTE_URL),
         ], 'crm', $this->locales->default());
 
-        try {
-            $this->mailer->send($notice->email, null, $subject, $body, $this->siteName);
-        } catch (TransportExceptionInterface|RfcComplianceException|HandlerFailedException $exception) {
-            $cause = $exception instanceof HandlerFailedException ? $exception->getPrevious() ?? $exception : $exception;
-            $this->logger->error('Deal {deal}: the mail about the confirmed offer failed ({exception_class} at {file}:{line}).', [
-                'deal' => $notice->dealId,
-                'exception_class' => $cause::class,
-                'file' => $cause->getFile(),
-                'line' => $cause->getLine(),
-            ]);
+        foreach ($notice->emails as $email) {
+            try {
+                $this->mailer->send($email, null, $subject, $body, $this->siteName);
+            } catch (TransportExceptionInterface|RfcComplianceException|HandlerFailedException $exception) {
+                $cause = $exception instanceof HandlerFailedException ? $exception->getPrevious() ?? $exception : $exception;
+                $this->logger->error('Deal {deal}: the mail about the confirmed offer failed ({exception_class} at {file}:{line}).', [
+                    'deal' => $notice->dealId,
+                    'exception_class' => $cause::class,
+                    'file' => $cause->getFile(),
+                    'line' => $cause->getLine(),
+                ]);
+            }
         }
     }
 }

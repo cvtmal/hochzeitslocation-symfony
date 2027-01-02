@@ -35,7 +35,7 @@ final class DealWinApiTest extends WebTestCase
         $this->logInAs(AdminRole::Editor);
         $admin = AdminUserFactory::createOne(['role' => AdminRole::Admin]);
         $venue = VenueFactory::new()->withoutLocation(null)->package(Package::Free)->create();
-        $deal = DealFactory::new()->inStage('offer')->create(['company' => CompanyFactory::new()->withVenue($venue)->create(), 'venue' => $venue, 'package' => Package::Standard, 'amountRappen' => 90000]);
+        $deal = DealFactory::new()->inStage('offer')->create(['company' => CompanyFactory::new()->withVenue($venue)->create(), 'owner' => $admin, 'venue' => $venue, 'package' => Package::Standard, 'amountRappen' => 90000]);
         $sold = ['stage' => 'won', 'closedOn' => '2026-12-01', 'package' => ['code' => 'premium', 'label' => 'Premium'], 'amountRappen' => 240000];
 
         $this->win($deal->id(), self::SALE);

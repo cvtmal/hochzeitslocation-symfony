@@ -266,7 +266,7 @@ final class DealRecordTest extends WebTestCase
         $this->logInAs(AdminRole::Editor);
         $admin = AdminUserFactory::createOne(['role' => AdminRole::Admin]);
         $venue = VenueFactory::new()->withoutLocation(null)->package(Package::Free)->create();
-        $deal = DealFactory::new()->inStage('offer')->create(['company' => CompanyFactory::new()->withVenue($venue)->create(), 'venue' => $venue, 'package' => Package::Standard, 'amountRappen' => 90000]);
+        $deal = DealFactory::new()->inStage('offer')->create(['company' => CompanyFactory::new()->withVenue($venue)->create(), 'owner' => $admin, 'venue' => $venue, 'package' => Package::Standard, 'amountRappen' => 90000]);
 
         $crawler = $this->client->request('GET', $this->url($deal));
 

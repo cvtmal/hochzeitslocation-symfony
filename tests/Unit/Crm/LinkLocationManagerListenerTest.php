@@ -6,7 +6,9 @@ namespace App\Tests\Unit\Crm;
 
 use App\Crm\Command\LinkLocationManager;
 use App\Crm\EventListener\LinkLocationManagerListener;
+use App\Crm\ReadModel\PackageRequestLocationQuery;
 use App\Crm\ReadModel\VenueCompanyQuery;
+use App\Crm\SignupLocation;
 use App\Portal\Event\LocationManagerConfirmed;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -34,7 +36,7 @@ final class LinkLocationManagerListenerTest extends TestCase
             }
         };
 
-        (new LinkLocationManagerListener($bus, $this->companies(), new NullLogger()))($this->event());
+        (new LinkLocationManagerListener($bus, $this->locations($bus), new NullLogger()))($this->event());
 
         self::assertEquals(
             [new LinkLocationManager('venue-1', 'Schloss Seeblick', 'anna@example.ch', 'Anna', 'Meier', '044 123 45 67', 'activity.location_manager')],
@@ -61,7 +63,7 @@ final class LinkLocationManagerListenerTest extends TestCase
         $output = fopen('php://memory', 'w+');
         self::assertIsResource($output);
 
-        (new LinkLocationManagerListener($bus, $this->companies(), new Logger(LogLevel::ERROR, $output)))($this->event());
+        (new LinkLocationManagerListener($bus, $this->locations($bus), new Logger(LogLevel::ERROR, $output)))($this->event());
 
         $line = (string) stream_get_contents($output, offset: 0);
         self::assertStringContainsString('[error] Venue venue-1: linking the location manager to the CRM failed ('.$class.' at '.__FILE__.':', $line);
@@ -79,6 +81,11 @@ final class LinkLocationManagerListenerTest extends TestCase
         yield 'an exception' => [new \RuntimeException('The CRM is down, anna@example.ch.'), \RuntimeException::class];
         yield 'an error' => [new \TypeError('anna@example.ch is not a string.'), \TypeError::class];
         yield 'a handler failure, unwrapped' => [new HandlerFailedException(new Envelope($command), [$wrapped]), \DomainException::class];
+    }
+
+    private function locations(MessageBusInterface $bus): SignupLocation
+    {
+        return new SignupLocation($this->companies(), new PackageRequestLocationQuery(self::createStub(Connection::class)), $bus);
     }
 
     /**

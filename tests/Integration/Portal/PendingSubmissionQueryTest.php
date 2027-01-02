@@ -116,6 +116,20 @@ final class PendingSubmissionQueryTest extends KernelTestCase
         self::assertSame([Package::Premium], $packages());
     }
 
+    public function test_a_package_without_a_first_day_was_only_requested(): void
+    {
+        $venue = $this->waiting();
+        $requested = fn (): ?bool => $this->query()->find($venue->number())?->onlyRequested;
+        $this->connection->executeStatement('UPDATE portal_submissions SET first_submitted_at = NULL WHERE venue_id = ?', [$venue->id()]);
+        self::assertFalse($requested());
+
+        $this->connection->executeStatement("UPDATE portal_submissions SET requested_package = 'premium' WHERE venue_id = ?", [$venue->id()]);
+        self::assertTrue($requested());
+
+        $this->connection->executeStatement('UPDATE portal_submissions SET first_submitted_at = submitted_at WHERE venue_id = ?', [$venue->id()]);
+        self::assertFalse($requested());
+    }
+
     private function unpublished(string $name = 'Seehaus'): Venue
     {
         return VenueFactory::createOne(['name' => $name, 'status' => VenueStatus::Unpublished]);

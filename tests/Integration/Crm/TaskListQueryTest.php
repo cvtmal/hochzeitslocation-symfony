@@ -44,6 +44,20 @@ final class TaskListQueryTest extends KernelTestCase
         self::assertSame(['Fremde alte', 'Meine alte', 'Fremde heutige', 'Meine heutige', 'Meine spätere', 'Erledigte'], $this->titles(TaskView::All, $me->id()), 'Open first, then by date.');
     }
 
+    public function test_a_task_without_an_assignee_is_everybodys(): void
+    {
+        $andrea = AdminUserFactory::createOne();
+        $beat = AdminUserFactory::createOne();
+        TaskFactory::createOne(['title' => 'Alle', 'assignee' => null, 'deal' => DealFactory::createOne(), 'dueOn' => new \DateTimeImmutable('2026-11-02')]);
+        TaskFactory::createOne(['title' => 'Andrea', 'assignee' => $andrea, 'dueOn' => new \DateTimeImmutable('2026-11-03')]);
+
+        self::assertSame(['Alle', 'Andrea'], $this->titles(TaskView::Mine, $andrea->id()));
+        self::assertSame(['Alle'], $this->titles(TaskView::Mine, $beat->id()));
+        self::assertSame(['Alle', 'Andrea'], $this->titles(TaskView::All, $beat->id()));
+        $preview = $this->query()->mine($beat->id(), 5);
+        self::assertSame([1, null], [$preview->total, $preview->rows[0]->assigneeName]);
+    }
+
     public function test_today_turns_at_midnight_in_zurich_not_in_utc(): void
     {
         self::mockTime('2026-10-31 23:30:00 UTC'); // 1 November in Zurich.

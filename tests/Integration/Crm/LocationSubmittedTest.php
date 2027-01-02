@@ -7,7 +7,8 @@ namespace App\Tests\Integration\Crm;
 use App\Crm\CommandHandler\LinkLocationManagerHandler;
 use App\Crm\EventListener\LinkLocationManagerListener;
 use App\Crm\Exception\VenueNotFound;
-use App\Crm\ReadModel\VenueCompanyQuery;
+use App\Crm\SignupLocation;
+use App\Factory\CompanyFactory;
 use App\Factory\ContactFactory;
 use App\Factory\VenueFactory;
 use App\Portal\Event\LocationSubmitted;
@@ -65,7 +66,7 @@ final class LocationSubmittedTest extends KernelTestCase
     public function test_a_contact_on_another_location_gets_a_row_on_the_new_one(): void
     {
         $venue = $this->draft();
-        ContactFactory::createOne(['email' => 'petra@example.ch']);
+        ContactFactory::createOne(['email' => 'petra@example.ch', 'company' => CompanyFactory::new()->withVenue(VenueFactory::createOne())]);
 
         $this->publishes($this->event($venue));
 
@@ -82,9 +83,9 @@ final class LocationSubmittedTest extends KernelTestCase
         self::assertIsResource($output);
         $bus = self::getContainer()->get(MessageBusInterface::class);
         self::assertInstanceOf(MessageBusInterface::class, $bus);
-        $companies = self::getContainer()->get(VenueCompanyQuery::class);
-        self::assertInstanceOf(VenueCompanyQuery::class, $companies);
-        $listener = new LinkLocationManagerListener($bus, $companies, new Logger(LogLevel::ERROR, $output));
+        $locations = self::getContainer()->get(SignupLocation::class);
+        self::assertInstanceOf(SignupLocation::class, $locations);
+        $listener = new LinkLocationManagerListener($bus, $locations, new Logger(LogLevel::ERROR, $output));
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(LocationSubmitted::class, $listener->onLocationSubmitted(...));
 

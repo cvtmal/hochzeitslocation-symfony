@@ -243,11 +243,13 @@ final class EntryController extends AbstractController
     {
         $here = $this->screenUrl($edit->number(), EntryScreen::Overview);
         $state = $this->submissions->find($edit->header->id);
-        $order = PackageOrder::of($state?->requestedPackage, $state?->firstSubmittedAt, $this->clock->now());
         if (SubmissionStatus::Submitted === $state?->status) {
+            $order = PackageOrder::placed($state->requestedPackage, $state->firstSubmittedAt);
+
             return $request->isMethod(Request::METHOD_POST) ? $this->redirect($here, Response::HTTP_SEE_OTHER) : $this->renderOverview($edit, $state, $order, null);
         }
 
+        $order = PackageOrder::of($state?->requestedPackage, $state?->firstSubmittedAt, $this->clock->now());
         $form = $this->forms->submission($edit, $order);
         $shown = $form->get('amount')->getData();
         if (!$request->isMethod(Request::METHOD_POST)) {

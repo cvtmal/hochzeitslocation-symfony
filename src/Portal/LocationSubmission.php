@@ -14,7 +14,6 @@ use App\Portal\ReadModel\SubmissionQuery;
 use App\Portal\Security\PortalIdentity;
 use App\Portal\ValueObject\PackageOrder;
 use App\Venues\Exception\VenueRuleViolation;
-use Psr\Clock\ClockInterface;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -32,7 +31,6 @@ final readonly class LocationSubmission
         private PortalMailer $mailer,
         private PortalEvents $events,
         private SubmissionQuery $submissions,
-        private ClockInterface $clock,
     ) {
     }
 
@@ -60,7 +58,7 @@ final readonly class LocationSubmission
         $profile = $this->profiles->find($identity->id()) ?? throw new \LogicException('A signed-in manager has a profile.');
         $name = $edit->header->name;
         $state = $this->submissions->find($edit->header->id);
-        $order = PackageOrder::of($state?->requestedPackage, $state?->firstSubmittedAt, $this->clock->now());
+        $order = PackageOrder::placed($state?->requestedPackage, $state?->firstSubmittedAt);
 
         try {
             $this->mailer->sendLocationSubmitted($profile->email, $profile->firstName, $name, $order);

@@ -1,7 +1,7 @@
 {#
     The dashboard widgets "Meine Aufgaben" and "Überfällig" (`Crm\Extension\{MyTasksWidget, OverdueTasksWidget}`,
     `Main.dc.html`). preview: TaskPreview, view: the task list's tab behind the link, empty: the text without tasks,
-    show_assignee: name who holds a task. A toggle returns to `/admin/`, because `ReturnPath::safe()` refuses `/admin`;
+    show_assignee: name who holds a task; a task of everybody says so in both widgets. A toggle returns to `/admin/`, because `ReturnPath::safe()` refuses `/admin`;
     the router answers it with a 301 to the dashboard.
 #}
 <p class="widget__head-link">
@@ -14,21 +14,22 @@
 {% else %}
     <ul class="task-widget">
         {% for task in preview.rows %}
+            {% set with_assignee = show_assignee or task.assigneeName is null %}
             <li class="crm-task task-widget__row">
                 {{ include('admin/crm/task/_toggle.html.twig', {task: task, return_to: path('admin_dashboard') ~ '/'}, with_context = false) }}
                 <span class="crm-task__text">
                     <span class="crm-task__title">{{ task.title }}</span>
-                    {% if task.hasObject or show_assignee %}
+                    {% if task.hasObject or with_assignee %}
                         <span class="crm-list__detail task-widget__detail">
                             {%- if task.hasObject -%}
                                 <span>{{ include('admin/crm/task/_object.html.twig', {task: task}, with_context = false) }}</span>
                             {%- endif -%}
-                            {%- if show_assignee -%}
+                            {%- if with_assignee -%}
                                 <span class="task-widget__assignee">
                                     {%- if task.hasObject -%}
                                         <span class="task-widget__dot"> · </span>
                                     {%- endif -%}
-                                    {{- task.assigneeName -}}
+                                    {{- task.assigneeName ?? 'task.everybody'|trans({}, 'crm') -}}
                                 </span>
                             {%- endif -%}
                         </span>

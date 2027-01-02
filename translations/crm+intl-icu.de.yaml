@@ -274,7 +274,7 @@ deal:
     board:
         open: 'Offen: CHF {sum} · {count, plural, one {# Deal} other {{n} Deals}}'
         open_count: 'Offen: {count, plural, one {# Deal} other {{n} Deals}}'
-        mine: Meine Deals
+        mine: Meine und ohne Zuständige
         to_list: Deals als Liste anzeigen
         column_sum: CHF {sum}
         more: '+ {n} weitere'
@@ -347,6 +347,7 @@ deal:
     invoice:
         title: 'Paket {package}'
         line: 'Paket {package}{period, select, both {, Laufzeit {start} bis {end}} start {, Laufzeit ab {start}} end {, Laufzeit bis {end}} other {}}'
+        line_founding: 'Paket {package}, erstes Jahr, Gründungsangebot −50 % (regulär {price})'
     export:
         company: Location
         stage: Phase
@@ -433,6 +434,11 @@ activity:
     # #124: the entry of a confirmed offer, above the venue's answers.
     offer_confirmed:
         offer: '{package}, {price} zzgl. MwSt.'
+    # #131: a venue that signed up itself, on its deal and its Location.
+    signup:
+        title: '{package} {ordered, select, yes {bestellt} other {gewählt}}'
+        price: 'Preis im ersten Jahr: {price} zzgl. MwSt.'
+        withdrawn: Bezahltes Paket doch nicht gewählt
     package_request:
         title: 'Anfrage {package, select, standard {Standard} premium {Premium} other {Paket}}'
         name: 'Name: {name}'
@@ -556,6 +562,7 @@ task:
         done: '«{title}» als erledigt markieren'
         reopen: '«{title}» wieder öffnen'
     renewal_title: 'Verlängerung: {name}'
+    everybody: Alle
     invoice_title: Rechnung stellen
     offer_confirmed_title: Angebot bestätigt
     renewal_invoice_title: 'Rechnung für Verlängerung: {price} zzgl. MwSt.'
@@ -775,6 +782,10 @@ email_template:
         saved: Vorlage gespeichert.
         deleted: Vorlage gelöscht.
         protected: Diese Vorlage lässt sich nicht löschen.
+signup:
+    notification:
+        ordered: '{company} hat {package} bestellt.'
+        draft: 'Rechnungsentwurf für {company} ist bereit.'
 offer:
     term: 12 Monate ab der Aktivierung. Danach verlängert sich das Paket jeweils um weitere 12 Monate, kündbar bis 30 Tage vor Ablauf.
     panel:

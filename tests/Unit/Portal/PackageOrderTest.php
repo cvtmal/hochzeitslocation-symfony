@@ -26,6 +26,15 @@ final class PackageOrderTest extends TestCase
         self::assertSame([25000, null], [$late->amountRappen, $late->laterFrancs()]);
     }
 
+    public function test_only_a_submission_with_a_first_day_placed_an_order(): void
+    {
+        $placed = PackageOrder::placed(Package::Premium, new \DateTimeImmutable('2027-07-05'));
+        $asked = PackageOrder::placed(Package::Premium, null);
+
+        self::assertSame([Package::Premium, 65000], [$placed->package, $placed->amountRappen]);
+        self::assertSame([null, null], [$asked->package, $asked->amountRappen]);
+    }
+
     public function test_gratis_is_no_order(): void
     {
         foreach ([null, Package::Free] as $wish) {

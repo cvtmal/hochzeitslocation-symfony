@@ -43,30 +43,32 @@ final class SalesDayQueryTest extends KernelTestCase
         $this->deal('B2', 'new', '2026-12-08 10:00', $b);
         $this->task($this->deal('B3', 'won', '2026-12-01 10:00', $b), $b, '2026-12-13');
         $this->deal('B4', 'won', '2026-12-14 10:00', $b);
+        // Nobody's: the open deal and the task are in both lists, the won one in no figure.
         $this->deal('O1', 'new', '2026-12-01 10:00', null);
+        $this->task($this->deal('O2', 'won', '2026-12-02 10:00', null), null, '2026-12-12');
         TaskFactory::createOne(['assignee' => $a, 'company' => CompanyFactory::createOne(), 'dueOn' => new \DateTimeImmutable('2026-12-10')]);
 
         $query = $this->query();
 
         $due = $query->dueTasks($a->id(), 5);
-        self::assertSame(['A7' => '2026-12-01', 'A2' => '2026-12-14', 'A5' => '2026-12-15'], array_column($due->rows, 'dueOn', 'companyName'));
-        self::assertSame(3, $due->total);
+        self::assertSame(['A7' => '2026-12-01', 'O2' => '2026-12-12', 'A2' => '2026-12-14', 'A5' => '2026-12-15'], array_column($due->rows, 'dueOn', 'companyName'));
+        self::assertSame(4, $due->total);
         $due = $query->dueTasks($b->id(), 5);
-        self::assertSame(['B3'], $this->companies($due->rows));
-        self::assertSame(1, $due->total);
+        self::assertSame(['O2', 'B3'], $this->companies($due->rows));
+        self::assertSame(2, $due->total);
 
         $without = $query->withoutOpenTask($a->id(), 5);
-        self::assertSame(['A4', 'A1'], $this->companies($without->rows));
-        self::assertSame(2, $without->total);
+        self::assertSame(['A4', 'O1', 'A1'], $this->companies($without->rows));
+        self::assertSame(3, $without->total);
         $without = $query->withoutOpenTask($b->id(), 5);
-        self::assertSame(['B2'], $this->companies($without->rows));
-        self::assertSame(1, $without->total);
+        self::assertSame(['O1', 'B2'], $this->companies($without->rows));
+        self::assertSame(2, $without->total);
 
         $own = $query->ownDeals($a->id(), 5);
-        self::assertSame(['A4' => 30, 'A2' => 12, 'A3' => 5, 'A1' => 0], array_column($own->longest, 'daysInStage', 'companyName'));
+        self::assertSame(['A4' => 30, 'O1' => 14, 'A2' => 12, 'A3' => 5, 'A1' => 0], array_column($own->longest, 'daysInStage', 'companyName'));
         self::assertSame(1, $own->wonThisMonth);
         $own = $query->ownDeals($b->id(), 5);
-        self::assertSame(['B2' => 7, 'B1' => 1], array_column($own->longest, 'daysInStage', 'companyName'));
+        self::assertSame(['O1' => 14, 'B2' => 7, 'B1' => 1], array_column($own->longest, 'daysInStage', 'companyName'));
         self::assertSame(2, $own->wonThisMonth);
     }
 
@@ -127,7 +129,7 @@ final class SalesDayQueryTest extends KernelTestCase
             ->create(['company' => CompanyFactory::createOne(['name' => $company]), 'owner' => $owner]);
     }
 
-    private function task(Deal $deal, AdminUser $assignee, string $dueOn, bool $done = false): void
+    private function task(Deal $deal, ?AdminUser $assignee, string $dueOn, bool $done = false): void
     {
         $task = TaskFactory::new();
         if ($done) {

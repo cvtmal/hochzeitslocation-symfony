@@ -185,7 +185,7 @@ final class OfferPageTest extends WebTestCase
             $this->texts($crawler, '#angebote .offer-list li'),
         );
         self::assertSame(
-            ['Vertrag über 12 Monate', 'Automatische Verlängerung', 'Kündigung 1 Monat vor Ablauf'],
+            ['Vertrag über 12 Monate', 'Automatische Verlängerung', 'Kündigung bis 30 Tage vor Ablauf'],
             $this->texts($crawler, '#vertrag .offer-list li'),
         );
         self::assertSame(

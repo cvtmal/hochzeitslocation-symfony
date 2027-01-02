@@ -43,6 +43,21 @@ final class TaskBadgeTest extends KernelTestCase
         self::assertSame(3, $this->badge()->count());
     }
 
+    public function test_a_task_of_everybody_counts_for_each_viewer(): void
+    {
+        TaskFactory::createOne(['assignee' => null]);
+        TaskFactory::new()->done(new \DateTimeImmutable('2026-10-31 09:00:00 UTC'))->create(['assignee' => null]);
+
+        foreach ([AdminUserFactory::createOne(), AdminUserFactory::createOne()] as $viewer) {
+            $this->viewAs($viewer);
+            $this->badge()->reset();
+
+            self::assertSame(1, $this->badge()->count());
+            $this->owners()->all();
+            self::assertSame(1, $this->badge()->count(), 'The owners statement counts the same.');
+        }
+    }
+
     public function test_without_a_user_there_is_no_count_and_no_statement(): void
     {
         $before = $this->statements();

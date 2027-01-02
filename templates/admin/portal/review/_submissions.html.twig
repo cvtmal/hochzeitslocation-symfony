@@ -26,7 +26,7 @@
                         {% endif %}
                     </td>
                     <td>{{ row.place|trans }}</td>
-                    <td>{{ row.package|trans }}</td>
+                    <td>{{ row.onlyRequested ? 'onboarding.queue.requested'|trans({package: row.package|trans}, 'portal') : row.package|trans }}</td>
                     <td>{{ row.managerEmail is null ? '—' : row.managerFirstName ~ ' ' ~ row.managerLastName }}</td>
                     <td class="muted">{{ row.submittedAt|swiss_date }}</td>
                 {% endblock %}

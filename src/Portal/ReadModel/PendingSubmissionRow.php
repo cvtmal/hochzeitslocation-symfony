@@ -24,6 +24,8 @@ final readonly class PendingSubmissionRow
         public ?string $teamNote,
         /** What the manager ordered, else the package the location has. */
         public Package $package,
+        /** The package was asked for before there was an order screen (#131): staff talk to the manager first. */
+        public bool $onlyRequested,
     ) {
     }
 }

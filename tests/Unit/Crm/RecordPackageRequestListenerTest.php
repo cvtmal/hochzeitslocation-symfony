@@ -9,7 +9,9 @@ use App\Crm\Command\CreateCompanyForVenue;
 use App\Crm\Command\RecordPackageRequest;
 use App\Crm\EventListener\RecordPackageRequestListener;
 use App\Crm\ReadModel\PackageRequestLocationQuery;
+use App\Crm\ReadModel\SignupDealQuery;
 use App\Crm\ReadModel\VenueCompanyQuery;
+use App\Crm\SignupLocation;
 use App\Portal\Event\PackageRequested;
 use App\Venues\ValueObject\Package;
 use Doctrine\DBAL\Connection;
@@ -28,7 +30,7 @@ final class RecordPackageRequestListenerTest extends TestCase
     {
         $bus = $this->recordingBus();
 
-        (new RecordPackageRequestListener($bus, $this->locations('company-1'), $this->venueCompanies(), new NullLogger()))($this->event());
+        (new RecordPackageRequestListener($bus, $this->locations('company-1'), $this->signupLocation($bus), $this->signups(), new NullLogger()))($this->event());
 
         self::assertCount(1, $bus->messages);
         $this->assertRecorded($bus->messages[0], 'company-1');
@@ -38,7 +40,7 @@ final class RecordPackageRequestListenerTest extends TestCase
     {
         $bus = $this->recordingBus();
 
-        (new RecordPackageRequestListener($bus, $this->locations(false, 'venue-1'), $this->venueCompanies(), new NullLogger()))($this->event());
+        (new RecordPackageRequestListener($bus, $this->locations(false, 'venue-1'), $this->signupLocation($bus), $this->signups(), new NullLogger()))($this->event());
 
         self::assertCount(2, $bus->messages);
         self::assertInstanceOf(CreateCompanyForVenue::class, $bus->messages[0]);
@@ -50,7 +52,7 @@ final class RecordPackageRequestListenerTest extends TestCase
     {
         $bus = $this->recordingBus();
 
-        (new RecordPackageRequestListener($bus, $this->locations(false, false), $this->venueCompanies(), new NullLogger()))($this->event());
+        (new RecordPackageRequestListener($bus, $this->locations(false, false), $this->signupLocation($bus), $this->signups(), new NullLogger()))($this->event());
 
         self::assertCount(2, $bus->messages);
         self::assertInstanceOf(CreateCompany::class, $bus->messages[0]);
@@ -80,7 +82,7 @@ final class RecordPackageRequestListenerTest extends TestCase
         $output = fopen('php://memory', 'w+');
         self::assertIsResource($output);
 
-        (new RecordPackageRequestListener($bus, $this->locations('company-1'), $this->venueCompanies(), new Logger(LogLevel::ERROR, $output)))($this->event());
+        (new RecordPackageRequestListener($bus, $this->locations('company-1'), $this->signupLocation($bus), $this->signups(), new Logger(LogLevel::ERROR, $output)))($this->event());
 
         $line = (string) stream_get_contents($output, offset: 0);
         self::assertStringContainsString('[error] Package request request-1: writing it to the CRM failed ('.$class.' at '.__FILE__.':', $line);
@@ -108,7 +110,7 @@ final class RecordPackageRequestListenerTest extends TestCase
         $output = fopen('php://memory', 'w+');
         self::assertIsResource($output);
 
-        (new RecordPackageRequestListener($bus, new PackageRequestLocationQuery($connection), $this->venueCompanies(), new Logger(LogLevel::ERROR, $output)))($this->event());
+        (new RecordPackageRequestListener($bus, new PackageRequestLocationQuery($connection), $this->signupLocation($bus), $this->signups(), new Logger(LogLevel::ERROR, $output)))($this->event());
 
         self::assertSame([], $bus->messages);
         $line = (string) stream_get_contents($output, offset: 0);
@@ -175,5 +177,15 @@ final class RecordPackageRequestListenerTest extends TestCase
     private function event(): PackageRequested
     {
         return new PackageRequested('request-1', 'Anna Meier', 'Schloss Seeblick', ' Anna@Example.ch ', '044 123 45 67', Package::Premium, 'Bitte ruft mich an.');
+    }
+
+    private function signupLocation(MessageBusInterface $bus): SignupLocation
+    {
+        return new SignupLocation($this->venueCompanies(), $this->locations(false), $bus);
+    }
+
+    private function signups(): SignupDealQuery
+    {
+        return new SignupDealQuery(self::createStub(Connection::class));
     }
 }

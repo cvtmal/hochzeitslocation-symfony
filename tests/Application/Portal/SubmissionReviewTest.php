@@ -222,6 +222,27 @@ final class SubmissionReviewTest extends WebTestCase
         self::assertEmailHtmlBodyContains($mail, 'Du hast das Paket Premium bestellt.');
     }
 
+    /**
+     * A package asked for before the order screen (#131) had no price, so its accept orders nothing.
+     */
+    public function test_an_accept_of_an_older_wish_is_no_order(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        $venue = $this->waiting('Seehaus', $this->manager('Petra', 'Keller', 'petra@example.ch'));
+        $this->connection->executeStatement("UPDATE portal_submissions SET requested_package = 'premium', first_submitted_at = NULL WHERE venue_id = ?", [$venue->id()]);
+        $this->portalEntityManager()->clear();
+        $accepted = $this->recordAccepts();
+        self::assertStringContainsString('Premium (nur angefragt)', $this->client->request('GET', self::QUEUE)->filter('#review-submissions tbody tr')->text());
+
+        $this->decide($venue);
+
+        self::assertEquals([new LocationAccepted($venue->id(), 'petra@example.ch', null, null)], $accepted->getArrayCopy());
+        $mail = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $mail);
+        self::assertEmailHtmlBodyNotContains($mail, 'bestellt');
+        self::assertEmailHtmlBodyNotContains($mail, 'CHF');
+    }
+
     public function test_an_accept_of_gratis_names_no_package_and_a_refused_one_publishes_nothing(): void
     {
         $this->logInAs(AdminRole::Editor);

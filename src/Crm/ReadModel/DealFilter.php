@@ -6,7 +6,8 @@ namespace App\Crm\ReadModel;
 
 /**
  * What the deal list narrows by (D12): `q` a deal's or company's name, `stage` a stage code, `owner` an admin user id
- * or `CompanyListFilter::OWNER_NONE`, `month` `2026-11` of the expected close. The board takes `owner` and `month`.
+ * or `CompanyListFilter::OWNER_NONE`, `month` `2026-11` of the expected close. The board takes `owner` and `month`,
+ * and `withUnowned`: an owner's deals together with those nobody has.
  */
 final readonly class DealFilter
 {
@@ -15,6 +16,7 @@ final readonly class DealFilter
         public ?string $stage = null,
         public ?string $owner = null,
         public ?string $month = null,
+        public bool $withUnowned = false,
     ) {
     }
 }

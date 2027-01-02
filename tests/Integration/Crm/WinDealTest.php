@@ -27,8 +27,8 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * R-122 through command.bus: package, price and the move to won in one step, one task «Rechnung stellen» for an admin
- * and never a second one beside it, and an untouched Eintrag.
+ * R-122 through command.bus: package, price and the move to won in one step, one task «Rechnung stellen» for an admin,
+ * or for everybody on a deal without an owner, and never a second one beside it, and an untouched Eintrag.
  */
 final class WinDealTest extends KernelTestCase
 {
@@ -116,6 +116,16 @@ final class WinDealTest extends KernelTestCase
             ]],
             $this->connection->fetchAllAssociative('SELECT kind, title, deal_id, company_id, due_on, assignee_id, created_by_id, done_at, is_renewal FROM crm_tasks'),
         );
+    }
+
+    public function test_on_a_deal_without_an_owner_the_invoice_task_is_everybodys(): void
+    {
+        $actor = $this->admin();
+        $deal = DealFactory::createOne(['company' => CompanyFactory::createOne(['owner' => AdminUserFactory::createOne()])]);
+
+        $this->dispatch(new WinDeal($deal->id(), Package::Standard, 120000, 'new', $actor));
+
+        self::assertSame([null], $this->connection->fetchFirstColumn("SELECT assignee_id FROM crm_tasks WHERE kind = 'invoice'"));
     }
 
     public function test_a_won_deal_that_is_lost_leaves_no_open_invoice_task(): void

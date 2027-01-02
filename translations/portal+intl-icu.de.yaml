@@ -347,6 +347,7 @@ onboarding:
         preview: Vorschau
         reason_title: "{venue} ablehnen"
         reason_submit: Ablehnen
+        requested: "{package} (nur angefragt)"
         column:
             location: Eintrag
             place: Ort
@@ -609,7 +610,7 @@ offer:
         default:
             duration: Vertrag über 12 Monate
             renewal: Automatische Verlängerung
-            notice: Kündigung 1 Monat vor Ablauf
+            notice: Kündigung bis 30 Tage vor Ablauf
     faq:
         heading: Häufige Fragen
         # In front of the mailto link beside the questions.
@@ -623,7 +624,7 @@ offer:
                 answer: 'Wenn du deinen Eintrag bis und mit {until, date, ::dMMMMy} einreichst, kosten Standard und Premium im ersten Jahr die Hälfte. Ab dem zweiten Jahr gilt der volle Preis.'
             contract:
                 question: 'Wie lange läuft der Vertrag, und wie kündige ich?'
-                answer: 'Standard und Premium laufen 12 Monate und verlängern sich danach automatisch. Kündigen kannst du bis 1 Monat vor Ablauf.'
+                answer: 'Standard und Premium laufen 12 Monate und verlängern sich danach automatisch. Kündigen kannst du bis 30 Tage vor Ablauf.'
             trial:
                 question: Kann ich ein Paket zuerst testen?
                 answer: 'Ja, du kannst 30 Tage gratis testen. Schreib uns das einfach in deine Anfrage.'

@@ -80,6 +80,18 @@ final class TaskWidgetsTest extends WebTestCase
         self::assertSame(['Location · Seehotel · Beat Frei', 'Beat Frei'], $widget->filter('.crm-list__detail')->each(static fn (Crawler $detail): string => $detail->text()));
     }
 
+    public function test_both_widgets_show_a_task_of_everybody_as_alle(): void
+    {
+        self::mockTime('2026-10-31 10:00:00 UTC');
+        $this->logInAs(AdminRole::Editor);
+        $deal = DealFactory::createOne(['company' => CompanyFactory::createOne(['name' => 'Seehotel Bellerive'])]);
+        TaskFactory::createOne(['title' => 'Rechnung stellen', 'assignee' => null, 'deal' => $deal, 'dueOn' => new \DateTimeImmutable('2026-10-30')]);
+
+        foreach ([self::MINE, self::OVERDUE] as $index) {
+            self::assertSame('Deal · Seehotel Bellerive · Alle', $this->widget($index)->filter('.crm-list__detail')->text());
+        }
+    }
+
     public function test_the_links_open_the_matching_tab(): void
     {
         $this->logInAs(AdminRole::Editor);

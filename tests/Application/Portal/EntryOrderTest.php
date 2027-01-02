@@ -160,6 +160,22 @@ final class EntryOrderTest extends WebTestCase
         self::assertSame([12500], array_column($this->events, 'amountRappen'));
     }
 
+    /**
+     * A package asked for before this screen (#131) is no order while it waits, and can be ordered once it is sent back.
+     */
+    public function test_an_older_wish_in_review_shows_no_order_until_it_is_sent_back(): void
+    {
+        self::mockTime('2027-08-01 10:00:00 UTC');
+        $venue = $this->entry(Package::Standard);
+        $this->connection->executeStatement("UPDATE portal_submissions SET status = 'submitted', first_submitted_at = NULL WHERE venue_id = ?", [$venue->id()]);
+        self::assertCount(0, $this->open($venue)->filter('.entry-order'));
+
+        $this->connection->executeStatement("UPDATE portal_submissions SET status = 'rejected' WHERE venue_id = ?", [$venue->id()]);
+        $this->order($this->open($venue));
+
+        self::assertSame([25000], array_column($this->events, 'amountRappen'));
+    }
+
     public function test_gratis_has_no_order_and_its_mails_name_no_price(): void
     {
         $venue = $this->entry(null);

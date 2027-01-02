@@ -48,9 +48,8 @@ final class AcceptSubmissionHandler implements CommandHandlerInterface
             throw VenueRuleViolation::unwrap($failure);
         }
 
-        $now = $this->clock->now();
-        $order = PackageOrder::of($submission->requestedPackage(), $submission->firstSubmittedAt(), $now);
-        $submission->accept($this->staff->get($command->staffUserId), $now);
+        $order = PackageOrder::placed($submission->requestedPackage(), $submission->firstSubmittedAt());
+        $submission->accept($this->staff->get($command->staffUserId), $this->clock->now());
 
         return $order;
     }

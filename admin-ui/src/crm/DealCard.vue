@@ -88,6 +88,10 @@ function moveTo(event, code) {
         class="deal-card__amount"
       >{{ amount }}</span>
     </div>
+    <span
+      v-if="!card.ownerName"
+      class="deal-card__note"
+    >{{ labels.noOwner }}</span>
     <template v-if="isOpen">
       <div
         v-if="card.task"

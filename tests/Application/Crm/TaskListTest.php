@@ -60,6 +60,17 @@ final class TaskListTest extends WebTestCase
         self::assertSame('Andrea Keller', $crawler->filter('#task-list tbody tr td')->eq(2)->text());
     }
 
+    public function test_a_task_without_an_assignee_reads_alle_and_is_mine(): void
+    {
+        $this->logInAs(AdminRole::Editor);
+        TaskFactory::createOne(['title' => 'Rechnung stellen', 'assignee' => null]);
+
+        $crawler = $this->client->request('GET', self::LIST.'?view=meine');
+
+        self::assertSame(['Rechnung stellen'], $this->titles($crawler));
+        self::assertSame('Alle', $crawler->filter('#task-list tbody tr td')->eq(2)->text());
+    }
+
     /**
      * @return iterable<string, array{string, string, list<string>}>
      */

@@ -164,27 +164,34 @@ final class DealBoardTest extends WebTestCase
         self::assertSame('/admin/crm/deals?ansicht=liste&stage=new&owner='.$owner->id().'&abschluss=2026-11', $props['columns'][0]['moreHref']);
         self::assertSame('Offen: CHF 1 · 1 Deal', $crawler->filter('[data-deal-open]')->text());
         $selected = $crawler->filter('.deal-header__filters select[name="owner"] option[selected]');
-        self::assertSame([$owner->id(), 'Meine Deals'], [$selected->attr('value'), $selected->text()]);
+        self::assertSame([$owner->id(), 'Meine und ohne Zuständige'], [$selected->attr('value'), $selected->text()]);
         self::assertSame('November 2026', $crawler->filter('.deal-header__filters select[name="abschluss"] option[selected]')->text());
         self::assertSame('/admin/crm/deals?owner='.$owner->id().'&abschluss=2026-11&ansicht=liste', $crawler->filter('.seg .seg__item')->eq(1)->attr('href'));
     }
 
-    public function test_without_an_owner_in_the_address_the_board_shows_the_viewers_deals(): void
+    #[TestWith([AdminRole::Admin])]
+    #[TestWith([AdminRole::Editor])]
+    public function test_without_an_owner_in_the_address_the_board_shows_the_viewers_deals_and_those_nobody_has(AdminRole $role): void
     {
-        ['user' => $viewer] = $this->logInAs(AdminRole::Editor);
+        ['user' => $viewer] = $this->logInAs($role);
+        $colleague = AdminUserFactory::createOne();
         $closeOn = new \DateTimeImmutable('2026-11-15');
-        foreach (['Eigen' => $viewer, 'Fremd' => AdminUserFactory::createOne(), 'Ohne' => null] as $name => $owner) {
+        foreach (['Eigen' => $viewer, 'Fremd' => $colleague, 'Ohne' => null] as $name => $owner) {
             DealFactory::createOne(['company' => CompanyFactory::createOne(['name' => $name]), 'owner' => $owner, 'amountRappen' => 100, 'expectedCloseOn' => $closeOn]);
         }
 
-        foreach (['' => ['Eigen'], '?abschluss=2026-11' => ['Eigen'], '?owner=' => ['Eigen', 'Fremd', 'Ohne']] as $query => $expected) {
+        foreach (['' => ['Eigen', 'Ohne'], '?abschluss=2026-11' => ['Eigen', 'Ohne'], '?owner='.$viewer->id() => ['Eigen', 'Ohne'], '?owner='.$colleague->id() => ['Fremd'], '?owner=' => ['Eigen', 'Fremd', 'Ohne']] as $query => $expected) {
             $props = $this->props($this->client->request('GET', self::BOARD.$query));
 
             $companies = array_column($props['columns'][0]['cards'], 'company');
             sort($companies);
             self::assertSame($expected, $companies, $query);
-            self::assertSame(array_fill(0, 5, null), array_column($props['columns'], 'sumRappen'), $query);
+            self::assertSame(\count($expected), $props['columns'][0]['count'], $query);
+            self::assertSame(AdminRole::Admin === $role ? 100 * \count($expected) : null, $props['columns'][0]['sumRappen'], $query);
         }
+
+        $list = $this->client->request('GET', self::BOARD.'?ansicht=liste&owner='.$viewer->id());
+        self::assertCount(1, $list->filter('#deal-list tbody tr'), 'The list keeps to the owner.');
     }
 
     public function test_the_filters_have_no_button_and_the_hint_is_gone(): void

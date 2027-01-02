@@ -69,7 +69,7 @@ final class ConfirmDealOfferTest extends KernelTestCase
         // Not in the order of the fields: the entry's is theirs.
         $notice = $this->dispatch(new ConfirmDealOffer($offer->id(), ['remark' => "Bitte per Post.\nDanke!", 'invoice_company' => 'Seeblick AG']));
 
-        self::assertEquals(new OfferConfirmationNotice($deal->id(), 'Hotel Seeblick', $sales->email()), $notice);
+        self::assertEquals(new OfferConfirmationNotice($deal->id(), 'Hotel Seeblick', [$sales->email()]), $notice);
         self::assertSame(
             ['stage_code' => 'won', 'package' => 'premium', 'amount_rappen' => 240000],
             $this->connection->fetchAssociative('SELECT stage_code, package, amount_rappen FROM crm_deals WHERE id = ?', [$deal->id()]),
@@ -135,7 +135,7 @@ final class ConfirmDealOfferTest extends KernelTestCase
     public function test_a_deal_won_by_hand_keeps_its_price_and_its_one_invoice_task(): void
     {
         $admin = $this->admin();
-        $deal = DealFactory::new()->inStage('offer')->create();
+        $deal = DealFactory::new()->inStage('offer')->create(['owner' => $admin]);
         $offer = $this->offerOf($deal);
         self::mockTime(self::NOW);
         $this->dispatch(new WinDeal($deal->id(), Package::Standard, 100000, 'offer', $admin->id()));
@@ -191,12 +191,29 @@ final class ConfirmDealOfferTest extends KernelTestCase
         $this->assertTold($colleague, DealFactory::new()->inStage('offer')->create(['owner' => $gone, 'company' => CompanyFactory::createOne(['owner' => $colleague])]));
     }
 
-    public function test_without_an_owner_the_oldest_admin_is_told(): void
+    public function test_without_an_owner_everybody_active_is_told_and_has_the_tasks(): void
     {
-        $oldest = $this->admin();
-        $this->admin();
+        $first = $this->admin();
+        $second = AdminUserFactory::createOne();
+        $gone = AdminUserFactory::createOne();
+        $gone->deactivate();
+        $this->em->flush();
+        $deal = DealFactory::new()->inStage('offer')->create(['company' => CompanyFactory::createOne(['name' => 'Hotel Seeblick', 'owner' => $second])]);
+        $offer = DealOfferFactory::createOne(['deal' => $deal, 'sentBy' => $first, 'sentAt' => new \DateTimeImmutable(self::SENT)]);
+        self::mockTime(self::NOW);
 
-        $this->assertTold($oldest, DealFactory::new()->inStage('offer')->create());
+        $notice = $this->dispatch(new ConfirmDealOffer($offer->id(), []));
+
+        self::assertInstanceOf(OfferConfirmationNotice::class, $notice);
+        self::assertEqualsCanonicalizing([$first->email(), $second->email()], $notice->emails);
+        self::assertSame(
+            ['Angebot bestätigt' => null, 'Rechnung stellen' => null],
+            $this->connection->fetchAllKeyValue('SELECT title, assignee_id FROM crm_tasks ORDER BY title'),
+        );
+        $told = $this->connection->fetchAllKeyValue('SELECT user_id, text || path FROM admin_notifications');
+        $line = 'Hotel Seeblick hat das Angebot bestätigt./admin/crm/deals/'.$deal->id();
+        self::assertEqualsCanonicalizing([$first->id(), $second->id()], array_keys($told));
+        self::assertSame([$line, $line], array_values($told));
     }
 
     private function assertTold(AdminUser $expected, Deal $deal): void
@@ -207,7 +224,7 @@ final class ConfirmDealOfferTest extends KernelTestCase
         $notice = $this->dispatch(new ConfirmDealOffer($offer->id(), []));
 
         self::assertInstanceOf(OfferConfirmationNotice::class, $notice);
-        self::assertSame($expected->email(), $notice->email);
+        self::assertSame([$expected->email()], $notice->emails);
         self::assertSame([$expected->id()], $this->connection->fetchFirstColumn('SELECT assignee_id FROM crm_tasks WHERE kind IS NULL'));
         self::assertSame([$expected->id()], $this->connection->fetchFirstColumn('SELECT user_id FROM admin_notifications'));
     }

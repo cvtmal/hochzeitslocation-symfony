@@ -9,7 +9,6 @@ use App\Crm\Command\RecordContractCancellation;
 use App\Crm\EndingContract;
 use App\Crm\Entity\Renewal;
 use App\Crm\Entity\Task;
-use App\Crm\Exception\NoTaskAssignee;
 use App\Crm\Repository\CompanyRepository;
 use App\Crm\Repository\DealRepository;
 use App\Crm\Repository\RenewalRepository;
@@ -25,8 +24,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Records that a contract ends with its running term (S41). The next term is neither invoiced nor reminded of, so both
- * open tasks are done, and the deal's sales person gets «Paket zurückstufen» for the end date: nothing changes the
- * Eintrag by itself (S36). A late cancellation counts too; whether it is accepted is for the person to decide.
+ * open tasks are done, and the deal's sales person, or everybody, gets «Paket zurückstufen» for the end date: nothing
+ * changes the Eintrag by itself (S36). A late cancellation counts too; whether it is accepted is for the person to decide.
  * Recorded twice, the first one stays. Locks company, then deal (D11).
  */
 final class RecordContractCancellationHandler implements CommandHandlerInterface
@@ -82,7 +81,7 @@ final class RecordContractCancellationHandler implements CommandHandlerInterface
             EntityId::generate(),
             $this->translator->trans('task.downgrade_title', [], 'crm', $this->locales->default()),
             $end,
-            $this->assignees->among($deal->owner(), $deal->company()->owner()) ?? throw NoTaskAssignee::forDeal($deal->id()),
+            $this->assignees->ofDeal($deal),
             null,
             deal: $deal,
             kind: TaskKind::Downgrade,

@@ -72,7 +72,7 @@ final class DealListController extends AbstractController
             'months' => DealFilterType::monthsFor($deals->months(), $request),
             'viewer' => $isList ? null : $user->id(),
         ]);
-        // Without an owner in the address the board shows the viewer's deals, `owner=` shows all (S42). The default goes
+        // Without an owner in the address the board shows the viewer's deals and those without one, `owner=` shows all (S42). The default goes
         // into the input, because a submit clears a field that is missing.
         $form->submit($request->query->all() + ($isList ? [] : ['owner' => $user->id()]));
         $valid = $form->isValid();
@@ -85,7 +85,7 @@ final class DealListController extends AbstractController
             return $this->renderList($request, $deals, $form, $filters->toFilter(), $startView, $response);
         }
 
-        $filter = $filters->toBoardFilter();
+        $filter = $filters->toBoardFilter($user->id());
         $board = $boards->board($columns, $filter);
         $withSums = $this->isGranted('ROLE_ADMIN');
 

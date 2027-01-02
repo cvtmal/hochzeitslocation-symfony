@@ -26,6 +26,7 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Mailer\Event\MessageEvent;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\RawMessage;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -81,6 +82,18 @@ final class OfferConfirmationTest extends WebTestCase
         self::mockTime(new \DateTimeImmutable(self::NOW)->modify(\sprintf('+%d days', DealOffer::VALID_DAYS + 1)));
         $this->client->request('GET', '/angebot/'.$offer->token());
         $this->assertThanks();
+    }
+
+    public function test_without_a_sales_person_everybody_gets_the_mail(): void
+    {
+        $offer = DealOfferFactory::createOne(['deal' => DealFactory::new()->inStage('offer')]);
+
+        $this->client->submit($this->form($offer));
+
+        self::assertResponseRedirects('/angebot/'.$offer->token(), 303);
+        $recipients = array_map(static fn (RawMessage $mail): ?string => $mail instanceof Email ? $mail->getHeaders()->get(CrmMailer::ORIGINAL_RECIPIENT_HEADER)?->getBodyAsString() : null, self::getMailerMessages());
+        self::assertEqualsCanonicalizing($this->connection->fetchFirstColumn('SELECT email FROM admin_users WHERE is_active'), $recipients);
+        self::assertGreaterThan(1, \count($recipients));
     }
 
     public function test_an_empty_form_confirms_too(): void

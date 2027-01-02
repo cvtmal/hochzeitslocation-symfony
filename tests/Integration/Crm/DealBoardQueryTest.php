@@ -127,6 +127,20 @@ final class DealBoardQueryTest extends KernelTestCase
         self::assertSame([$hit->id()], self::ids($board->columns[0]));
     }
 
+    public function test_the_deals_nobody_has_join_an_owners_in_cards_and_totals(): void
+    {
+        $company = CompanyFactory::createOne();
+        $owner = AdminUserFactory::createOne();
+        $own = DealFactory::createOne(['company' => $company, 'name' => 'A', 'owner' => $owner, 'amountRappen' => 100]);
+        $unowned = DealFactory::createOne(['company' => $company, 'name' => 'B', 'amountRappen' => 200]);
+        DealFactory::createOne(['company' => $company, 'name' => 'C', 'owner' => AdminUserFactory::createOne(), 'amountRappen' => 400]);
+
+        $board = $this->board(new DealFilter(owner: $owner->id(), withUnowned: true));
+
+        self::assertSame([2, 300], [$board->openCount, $board->openSumRappen]);
+        self::assertSame([$own->id(), $unowned->id()], self::ids($board->columns[0]));
+    }
+
     public function test_a_card_names_the_earliest_open_task(): void
     {
         $company = CompanyFactory::createOne();

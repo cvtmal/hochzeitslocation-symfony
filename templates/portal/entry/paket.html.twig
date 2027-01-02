@@ -1,6 +1,6 @@
 {#
     Context beside the layout's: requested (`Package` or null: the paid package the manager chose), price_day (the first
-    submission's day, or null), in_review (bool: the choice is fixed). The prices are `PackagePrice`'s, the services the ones of /fuer-locations
+    submission's day, or null: in review the package was then only asked for), in_review (bool: the choice is fixed). The prices are `PackagePrice`'s, the services the ones of /fuer-locations
     (`site/offer/show.html.twig`), so staff edit them once. The
     services stand outside the label, because an edited text can hold links.
 #}
@@ -16,7 +16,7 @@
         premium: {price: 'offer.price.year'|trans({amount: package_price('premium')}, 'portal'), contents: constant('App\\Portal\\Extension\\OfferContentsPremiumBlock::KEY'), defaults: constant('App\\Portal\\Extension\\OfferContentsPremiumBlock::DEFAULT_ITEMS'), vat: true},
     } -%}
     {% if requested %}
-        <p class="entry-packages__requested">{{ (in_review ? 'entry.screen.package.ordered' : 'entry.screen.package.requested')|trans({package: requested|trans}, 'portal') }}</p>
+        <p class="entry-packages__requested">{{ (in_review and price_day ? 'entry.screen.package.ordered' : 'entry.screen.package.requested')|trans({package: requested|trans}, 'portal') }}</p>
     {% endif %}
     <fieldset class="entry-tiles"{% if form.package.vars.errors|length > 0 %} aria-describedby="{{ form.package.vars.id }}_error"{% endif %}>
         <legend class="visually-hidden">{{ 'entry.field.package'|trans({}, 'portal') }}</legend>

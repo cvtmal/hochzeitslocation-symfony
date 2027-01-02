@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Crm\CommandHandler;
 
 use App\Admin\Command\NotifyUser;
+use App\Admin\Entity\AdminUser;
+use App\Admin\Repository\AdminUserRepository;
 use App\Crm\Command\ConfirmDealOffer;
 use App\Crm\Command\WinDeal;
 use App\Crm\Entity\Activity;
@@ -13,8 +15,8 @@ use App\Crm\Entity\ActivityDeal;
 use App\Crm\Entity\ActivityType;
 use App\Crm\Entity\DealOffer;
 use App\Crm\Entity\Task;
-use App\Crm\Exception\NoTaskAssignee;
 use App\Crm\Exception\OfferNotValid;
+use App\Crm\NotifyEverybody;
 use App\Crm\OfferConfirmationFields;
 use App\Crm\Repository\CompanyRepository;
 use App\Crm\Repository\DealOfferRepository;
@@ -33,8 +35,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Stores the answers, wins the deal and tells its sales person by task and notification, in one commit (S38, S40). The
- * answer is what the mail needs, for the caller to send after that commit, or null when the offer was confirmed before.
+ * Stores the answers, wins the deal and tells its sales person, or everybody when it has none, by task and
+ * notification, in one commit (S38, S40). The answer is what the mail needs, for the caller to send after that commit,
+ * or null when the offer was confirmed before.
  *
  * Locks: company then deal (D11), and the offer is loaded after them. The deal's lock is what makes the second of two
  * taps see the first; no index stops a second task. A deal won by hand keeps its package and price, and still gets the
@@ -50,6 +53,8 @@ final class ConfirmDealOfferHandler implements CommandHandlerInterface
         private readonly DealRepository $deals,
         private readonly DealOfferRepository $offers,
         private readonly TaskAssignee $assignees,
+        private readonly AdminUserRepository $users,
+        private readonly NotifyEverybody $notifyEverybody,
         private readonly OfferConfirmationFields $fields,
         private readonly MessageBusInterface $commandBus,
         private readonly UrlGeneratorInterface $urls,
@@ -75,7 +80,7 @@ final class ConfirmDealOfferHandler implements CommandHandlerInterface
             throw OfferNotValid::forOffer($offer->id());
         }
         $company = $deal->company();
-        $sales = $this->assignees->among($deal->owner(), $company->owner()) ?? throw NoTaskAssignee::forDeal($deal->id());
+        $sales = $this->assignees->ofDeal($deal);
 
         $offer->confirm($command->answers, $now);
 
@@ -104,13 +109,18 @@ final class ConfirmDealOfferHandler implements CommandHandlerInterface
             deal: $deal,
         ));
         // A path: chk_admin_notifications_path refuses an absolute address.
-        $this->commandBus->dispatch(new NotifyUser(
-            $sales->id(),
-            $this->text('offer.notification', ['company' => $company->name()]),
-            $this->urls->generate('admin_crm_deals_show', ['id' => $deal->id()]),
-        ));
+        $path = $this->urls->generate('admin_crm_deals_show', ['id' => $deal->id()]);
+        $line = $this->text('offer.notification', ['company' => $company->name()]);
+        if (null === $sales) {
+            ($this->notifyEverybody)($line, $path);
+        } else {
+            $this->commandBus->dispatch(new NotifyUser($sales->id(), $line, $path));
+        }
 
-        return new OfferConfirmationNotice($deal->id(), $company->name(), $sales->email());
+        return new OfferConfirmationNotice($deal->id(), $company->name(), array_map(
+            static fn (AdminUser $user): string => $user->email(),
+            null === $sales ? $this->users->active() : [$sales],
+        ));
     }
 
     /**

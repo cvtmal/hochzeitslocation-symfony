@@ -126,7 +126,7 @@ final class EntryPackageTest extends WebTestCase
     {
         $url = $this->location($this->logInAsManager());
         $this->choose($this->open($url), 'standard');
-        $this->connection->executeStatement("UPDATE portal_submissions SET status = 'submitted'");
+        $this->connection->executeStatement("UPDATE portal_submissions SET status = 'submitted', first_submitted_at = '2027-01-15 10:00:00+00'");
         $page = $this->open($url);
         self::assertSame('Du hast Standard bestellt.', $page->filter('.entry-packages__requested')->text());
         $received = $this->listen();
@@ -143,6 +143,15 @@ final class EntryPackageTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_SEE_OTHER);
         self::assertCount(0, $received->events);
         self::assertCount(0, $received->withdrawn);
+    }
+
+    public function test_a_package_of_before_the_order_screen_is_not_called_ordered(): void
+    {
+        $url = $this->location($this->logInAsManager());
+        $this->choose($this->open($url), 'standard');
+        $this->connection->executeStatement("UPDATE portal_submissions SET status = 'submitted', first_submitted_at = NULL");
+
+        self::assertSame('Du hast Standard gewählt, aber noch nicht bestellt.', $this->open($url)->filter('.entry-packages__requested')->text());
     }
 
     public function test_the_same_package_again_sends_nothing(): void

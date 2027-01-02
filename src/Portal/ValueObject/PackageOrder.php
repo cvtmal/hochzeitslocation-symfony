@@ -20,6 +20,8 @@ final readonly class PackageOrder
     }
 
     /**
+     * What the entry flow quotes before the submit.
+     *
      * @param \DateTimeImmutable|null $firstSubmittedAt the day that sets the price; `$now` until there is one
      */
     public static function of(?Package $wish, ?\DateTimeImmutable $firstSubmittedAt, \DateTimeImmutable $now): self
@@ -27,6 +29,15 @@ final readonly class PackageOrder
         return null !== $wish && $wish->isPaid()
             ? new self($wish, PackagePrice::firstYear($wish, $firstSubmittedAt ?? $now))
             : new self(null, null);
+    }
+
+    /**
+     * What an entry that was sent in ordered. A submission without a first day is from before the order screen, when a
+     * package was only asked for, so it ordered nothing.
+     */
+    public static function placed(?Package $wish, ?\DateTimeImmutable $firstSubmittedAt): self
+    {
+        return null === $firstSubmittedAt ? new self(null, null) : self::of($wish, $firstSubmittedAt, $firstSubmittedAt);
     }
 
     /**

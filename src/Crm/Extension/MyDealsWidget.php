@@ -14,7 +14,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
- * "Meine Deals" (S42): the viewer's open deals longest in their phase. The number won this month stands in the card's
+ * "Meine Deals" (S42): the viewer's open deals, and those without a «Zuständig», longest in their phase. The number won this month stands in the card's
  * head, because a card of its own would need a statement of its own.
  */
 final readonly class MyDealsWidget implements DashboardWidget

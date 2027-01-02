@@ -26,7 +26,7 @@ final class TaskListQuery
 
     private const string FROM = <<<'SQL'
         FROM crm_tasks t
-        JOIN admin_users u ON u.id = t.assignee_id
+        LEFT JOIN admin_users u ON u.id = t.assignee_id
         LEFT JOIN crm_companies co ON co.id = t.company_id
         LEFT JOIN crm_deals d ON d.id = t.deal_id
         LEFT JOIN crm_companies dc ON dc.id = d.company_id
@@ -75,7 +75,7 @@ final class TaskListQuery
     }
 
     /**
-     * The viewer's next open tasks, for the dashboard (D20).
+     * The viewer's next open tasks and everybody's, for the dashboard (D20).
      */
     public function mine(string $viewerId, int $limit): TaskPreview
     {
@@ -122,7 +122,7 @@ final class TaskListQuery
     private function condition(TaskView $view, string $viewerId): array
     {
         return match ($view) {
-            TaskView::Mine => [' WHERE t.done_at IS NULL AND t.assignee_id = :viewer', ['viewer' => $viewerId]],
+            TaskView::Mine => [' WHERE t.done_at IS NULL AND (t.assignee_id = :viewer OR t.assignee_id IS NULL)', ['viewer' => $viewerId]],
             TaskView::Today => [' WHERE t.done_at IS NULL AND t.due_on = :today', ['today' => $this->today()]],
             TaskView::Overdue => [' WHERE t.done_at IS NULL AND t.due_on < :today', ['today' => $this->today()]],
             TaskView::All => ['', []],
@@ -144,7 +144,7 @@ final class TaskListQuery
             (string) $row['title'],
             (string) $row['due_on'],
             null !== $row['done_at'],
-            (string) $row['assignee_name'],
+            null === $row['assignee_name'] ? null : (string) $row['assignee_name'],
             null === $row['company_id'] ? null : (string) $row['company_id'],
             null === $row['company_name'] ? null : (string) $row['company_name'],
             null === $row['deal_id'] ? null : (string) $row['deal_id'],

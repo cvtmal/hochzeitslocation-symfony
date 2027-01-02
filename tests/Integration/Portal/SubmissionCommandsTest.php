@@ -24,6 +24,7 @@ use App\Venues\Entity\Venue;
 use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueStatus;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -149,6 +150,26 @@ final class SubmissionCommandsTest extends KernelTestCase
         self::assertSame([null, null], [$second->package, $second->amountRappen]);
         self::assertSame('accepted', $this->row($venue)['status']);
         self::assertSame('published', $this->venueStatus($venue));
+    }
+
+    /**
+     * A package asked for before the order screen (#131) has no first day; sent in again, it is ordered on that day.
+     */
+    public function test_an_older_wish_becomes_an_order_with_its_resubmit(): void
+    {
+        $venue = $this->complete();
+        SubmissionFactory::new()->submitted()->create(['venue' => $venue]);
+        $this->connection->executeStatement("UPDATE portal_submissions SET requested_package = 'premium', first_submitted_at = NULL WHERE venue_id = ?", [$venue->id()]);
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $em);
+        $em->clear();
+
+        $this->answer(new RejectSubmission($venue->number(), $this->staff()->id(), 'Die Fotos fehlen.'));
+        $this->answer(new SubmitLocation(PortalUserFactory::createOne()->id(), $venue->number()));
+        $order = $this->answer(new AcceptSubmission($venue->number(), $this->staff()->id()));
+
+        self::assertInstanceOf(PackageOrder::class, $order);
+        self::assertSame([Package::Premium, PackagePrice::firstYear(Package::Premium, new \DateTimeImmutable())], [$order->package, $order->amountRappen]);
     }
 
     public function test_a_rejected_location_is_accepted_after_its_resubmit(): void

@@ -18,7 +18,8 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 /**
  * The filter of the deal board and list: a GET form in the query string (`createNamed('')`), as the company list.
  * `stages` are the codes of `crm_deal_stages`, `months` come from `DealListQuery::months()`. `ansicht`, `sort`, `dir` and
- * `page` are read beside it (`allow_extra_fields`). `viewer` is the board's: the option of that owner reads «Meine Deals».
+ * `page` are read beside it (`allow_extra_fields`). `viewer` is the board's: the option of that owner reads «Meine und ohne
+ * Zuständige», as the board then shows both.
  */
 final class DealFilterType extends AbstractType
 {

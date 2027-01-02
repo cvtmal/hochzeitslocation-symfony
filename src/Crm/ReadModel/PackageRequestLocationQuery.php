@@ -6,6 +6,7 @@ namespace App\Crm\ReadModel;
 
 use App\Crm\ValueObject\ContactEmail;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 
 /**
  * Where a package request from the price page belongs (#67 D10): the Location that already knows
@@ -25,6 +26,19 @@ final class PackageRequestLocationQuery
      */
     public function companyIdByEmail(string $email): ?string
     {
+        return $this->oldestByEmail($email, false);
+    }
+
+    /**
+     * The same among the Locations without an Eintrag: a prospect typed in by hand, whose Eintrag the person now makes.
+     */
+    public function unlinkedCompanyIdByEmail(string $email): ?string
+    {
+        return $this->oldestByEmail($email, true);
+    }
+
+    private function oldestByEmail(string $email, bool $unlinkedOnly): ?string
+    {
         $email = ContactEmail::normalise($email);
         if (null === $email) {
             return null;
@@ -34,11 +48,12 @@ final class PackageRequestLocationQuery
         $companyId = $this->connection->fetchOne(<<<'SQL'
             SELECT c.id
             FROM crm_companies c
-            WHERE lower(c.email) = :email
-               OR EXISTS (SELECT 1 FROM crm_contacts k WHERE k.company_id = c.id AND k.email = :email)
+            WHERE (lower(c.email) = :email
+               OR EXISTS (SELECT 1 FROM crm_contacts k WHERE k.company_id = c.id AND k.email = :email))
+              AND (c.venue_id IS NULL OR NOT :unlinked)
             ORDER BY c.created_at, c.id
             LIMIT 1
-            SQL, ['email' => $email]);
+            SQL, ['email' => $email, 'unlinked' => $unlinkedOnly], ['unlinked' => ParameterType::BOOLEAN]);
 
         return false === $companyId ? null : (string) $companyId;
     }

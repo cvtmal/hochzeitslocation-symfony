@@ -39,7 +39,10 @@ class Submission
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $submittedAt = null;
 
-    /** Sets the price of the first year (`PackagePrice`), so a corrected and resubmitted entry keeps it (#131). */
+    /**
+     * Sets the price of the first year (`PackagePrice`), so a corrected and resubmitted entry keeps it (#131). Null on a
+     * submitted row: its package was asked for before the order screen and is no order.
+     */
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $firstSubmittedAt = null;
 
