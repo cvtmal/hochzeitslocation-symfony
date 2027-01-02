@@ -19,11 +19,19 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-12);
-    max-width: 75rem;
+    max-width: 110rem;
     padding-inline: var(--space-16);
 
     @include bp.up(md) {
         padding-inline: var(--space-24);
+    }
+
+    @include bp.up(lg) {
+        padding-inline: var(--space-40);
+    }
+
+    @include bp.up(xl) {
+        padding-inline: var(--space-80);
     }
 }
 
@@ -58,12 +66,20 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-32);
-    max-width: 75rem;
+    max-width: 110rem;
     padding: var(--space-16) var(--space-16) var(--space-64);
 
     @include bp.up(md) {
         gap: var(--space-40);
         padding-inline: var(--space-24);
+    }
+
+    @include bp.up(lg) {
+        padding-inline: var(--space-40);
+    }
+
+    @include bp.up(xl) {
+        padding-inline: var(--space-80);
     }
 }
 
@@ -80,8 +96,11 @@
         gap: var(--space-32) var(--space-24);
     }
 
+    // As many in a row as stand there at 196 px or more, which is the count of the home page's rows (_home.scss); the
+    // 196 leave room for a scrollbar beside six cards at 1440.
     @include bp.up(lg) {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(12.25rem, 1fr));
+        column-gap: var(--space-16);
     }
 }
 

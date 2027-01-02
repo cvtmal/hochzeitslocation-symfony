@@ -1,6 +1,7 @@
 @use '../abstracts/breakpoints' as bp;
 
-// Max-widths from eventlokale's .container (E11); the padding sits inside the max-width.
+// Up to md the max-widths are eventlokale's .container (E11). From lg the page uses the window's width, with 40 px at
+// each side and 80 from xl, as header, home page and footer have; a very wide window stops at 1760. The padding sits inside the max-width.
 .container {
     width: 100%;
     margin-inline: auto;
@@ -15,10 +16,11 @@
     }
 
     @include bp.up(lg) {
-        max-width: 958px;
+        max-width: 110rem;
+        padding-inline: var(--space-40);
     }
 
     @include bp.up(xl) {
-        max-width: 1248px;
+        padding-inline: var(--space-80);
     }
 }

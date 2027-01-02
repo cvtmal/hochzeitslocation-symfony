@@ -1,7 +1,7 @@
 {# Hamburger menu items. Later cycles append one <li> line each (PD-1). Only the header's heart carries data-merkliste-link: merkliste.js reads one link.
-   From md the menu is a small panel under its button with the pages the header does not show, Merkliste among them (the header's heart shows from md only once something is saved); `main-menu__phone` marks the rest.
+   From md the menu is a small panel under its button with the pages the header does not show, Merkliste among them (the header's heart shows from md only once something is saved); `main-menu__phone` marks the rest. The home page is always the first item, the way back from every page.
    The landing pages are the most searched ones (Ahrefs, searches a month): Zürich 710, Am See 700, Luzern 360, Bern 300, Schloss 220. #}
-<li class="main-menu__phone"><a href="{{ path('home') }}">{{ 'layout.header.home'|trans }}</a></li>
+<li><a href="{{ path('home') }}"{% if current_route == 'home' %} aria-current="page"{% endif %}>{{ 'layout.header.home'|trans }}</a></li>
 <li class="main-menu__phone"><a href="{{ path('listing') }}"{% if current_route == 'listing' %} aria-current="page"{% endif %}>{{ 'layout.header.locations'|trans }}</a></li>
 {%- set current_slug = app.request.attributes.get('slug') %}
 {%- for slug in ['zuerich', 'am-see', 'luzern', 'bern', 'schloss'] %}

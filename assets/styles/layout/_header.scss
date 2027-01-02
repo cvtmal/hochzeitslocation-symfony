@@ -139,7 +139,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-8);
-    max-width: 75rem;
+    max-width: 110rem;
     margin-inline: auto;
     padding: var(--space-12) var(--space-16);
 
@@ -147,6 +147,14 @@
         justify-content: space-between;
         gap: var(--space-24);
         padding: var(--space-16) var(--space-24);
+    }
+
+    @include bp.up(lg) {
+        padding-inline: var(--space-40);
+    }
+
+    @include bp.up(xl) {
+        padding-inline: var(--space-80);
     }
 }
 
