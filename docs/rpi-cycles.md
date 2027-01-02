@@ -110,7 +110,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 128 | `deal-board` | W2 | R-123, R-131, R-132 | 115, 117, 120 | — | — | Research | M | ✅ Done |
 | 129 | `renewal-roll` | W3 | R-128, R-130 | 125, 127 | — (D-087) | G26 | Research | L | ✅ Done |
 | 130 | `acceptance` | W4 | all | all | — | — | Research | L | ✅ Done |
-| 131 | `self-signup` | W5 | asked by the owner on 2027-01-02 (D-093) | 130, `deal-start-open` | decided by research | — | Research | L | Open |
+| 131 | `self-signup` | W5 | asked by the owner on 2027-01-02 (D-093) | 130, `deal-start-open` | `portal_users`, `portal_submissions`, `crm_tasks` | — | Research | L | Open |
 
 ### Waves at a glance
 
@@ -570,7 +570,7 @@ The gates (`make lint` in the lane, the whole suite in the CI of the cycle's pul
 - **Wanted:** a venue follows the link of the newsletter, creates an account, chooses Standard or Premium and sees its price, and enters its Location. The back office sees each of them from the sign-up on: who came, how far they are (account, package, Location entered, submitted, online), and who stopped. The chosen package and price are on a deal, and an admin gets the task «Rechnung stellen» with the form prefilled, as after any other win.
 - **Research first, no code:** what exists (`/konto` sign-up, the entry flow `/konto/eintragen`, the review of new locations, the price page and «Paketanfrage», the link «Location eintragen», activation #125, invoice #126, `CreateDeal` and its rule that a Location needs an Eintrag) and what is missing; where the visitor leaves today; how a newsletter link can be told apart without personal data and without a new tool; where the back office shows these sign-ups with the least new screen; when the deal starts, when it is won, when the invoice task is written; what happens to an existing CRM company of the same venue.
 - **Research also lists the questions only the owner can answer**, at most five, each with a default. Known: the prices (`docs/product.md` question 5), and whether the invoice goes out at the choice, at the submission or when the Eintrag is online.
-- Plan only after the owner has answered or the CTO has taken the defaults. Size L: split it if research says so.
+- **Answered (D-094, D-095), planned 2027-01-02:** for self sign-ups this cycle also changes S31 (fixed prices: 250 / 650, half in the first year when first submitted up to 30 June 2027), S35 (the code writes the draft invoice), S36 (who a deal without «Zuständig» belongs to: everybody) and S39 (a task may have no person, «Alle»). S33 stays: only admins open, transfer and send an invoice.
 
 ## Out of scope / proposals (not scheduled)
 

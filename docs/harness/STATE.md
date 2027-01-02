@@ -4,7 +4,7 @@ The CTO's memory. Edited only by the active CTO, with small edits. A successor r
 
 ## Now
 
-- **CTO generation:** 26
+- **CTO generation:** 27
 - **Phase of the project:** fourth plan, the sales and invoicing flow: #115 to #130, R-114 to R-138, plan `docs/rpi-cycles.md`, scope `docs/scope-sales-flow.md`, on `main` as `b312ed19`, started 2027-01-01 12:35. **Finished 2027-01-01 17:50: all 16 cycles landed and live.** Report: `docs/release-report.md`.
 - **Wave in progress:** none, the plan is finished. W0 landed and live (run 53146003242, with #120, #121, #122). W1: #119 (`9ccf7b5c`, #96), #120 (`25548093`, #95), #121 (`98fc97aa`, #93), #122 (`bde48c5a`, #94), #123 (`4e6a755b`, #97) landed. W2: #126 (`738471a8`, #100), #125 (`4c8ea076`, #102), #124 (`f28872f2`, #103) landed, #128 (`64ac8c32`, #104), #127 (`ac197bfb`, #105) landed. W3: #129 (`cc816835`, #107) landed. W4: #130 (`81ef20b0`, #109) landed. All 16 cycles are on `main`; release report `docs/release-report.md`.
 - **Smallest version** (the nine V cycles of the overview): complete on `main` with `f28872f2` since 2027-01-01 15:31.
@@ -40,9 +40,9 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | deploy of #115 to #118, #120 to #122 | live | – | – | 2027-01-01 14:43 | run 53146003242 at `a3f42012`, green, `/health` ok. Counts of #115 (G30): `lost` 1, every other phase 0, so no deal moved. Next deploy: #119 (D-084) and #123 |
 | deploy of #130 and `fix-merken-heart` | live | – | – | 2027-01-01 17:50 | #130 (`81ef20b0`, #109): run 53166337924; the heart (`b829cb38`, #110): run 53167928462; both green, `/health` ok, `app:crm:roll-contracts --dry-run` on production after #130: 0 contracts to roll. All lanes are free, no stack of a lane is running, no watchdog |
-| `sales-guide` | ready (57c1af87), waits for the owner's yes | – | A | 2027-01-02 | asked by the owner: link «Hilfe» on «Deals» to a guide in pictures, German and Hungarian. Second version shown; not pushed. After the owner's yes: `prland.sh sales-guide "sales-guide: a guide in pictures for sales people, German and Hungarian"`, deploy, stop the stack on 8001 |
-| `deal-start-open` | implement | `fix-deal-start-open-impl` | B | 2027-01-02 | D-092. One additive migration. Not pushed before the owner has seen it on 8002; then a review session, `prland.sh`, deploy |
-| #131 `self-signup` | research | `c131-research` | C | 2027-01-02 11:18 | D-093, section W5 of the plan. Its report holds questions for the owner (at most five, with defaults): put them to the owner, who is at the keyboard, in plain words; plan after the answers. Implement only after `deal-start-open` is on `main` |
+| `sales-guide` | landed (`a799a9e2`, #115), deploy follows | – | – | 2027-01-02 12:23 | lane A closed, its stack removed |
+| `deal-start-open` | landed (`b45a0e7d`, #114), deploy follows | – | – | 2027-01-02 12:23 | lane B closed, its stack removed. Deploy both with one run when CI of `a799a9e2` is green; the owner said yes at 12:18 |
+| #131 `self-signup` | implement 1 (Portal, phases 1 to 3) | `c131-impl` | C | 2027-01-02 12:24 | D-093 to D-095. Plan `.rpi-tracking/plans/2027-01-02/self-signup-plan.md`, handoff after phase 3, then `c131-impl-2` (Crm, Billing). Before its deploy: the read-only query of step 6.4 on production. Preview to the owner before it is pushed |
 | – | free | – | D | 2027-01-01 16:39 | #127 landed (`ac197bfb`, pull request #105) and live |
 | deploy of #127, #128, #129 and pull request #106 | live | – | – | 2027-01-01 16:39 | run 53159413261 at `cc816835`, green, `/health` ok. `app:crm:roll-contracts --dry-run` on production: «0 contracts to roll», so the first night changes nothing and F-1 has no case there today. Nothing on `main` waits for a deploy. Live host is `https://hochzeitslocation.ch` (`www` answers 301); SSH alias on this machine: `hostpoint` |
 | – | free | – | C | 2027-01-01 16:39 | #129 landed (`cc816835`, pull request #107) and live |
@@ -52,13 +52,11 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 
 Fourth plan. Every phase is a background session; the helpers are in the main checkout under `.rpi-tracking/cto/` (git-ignored, each explains itself in its first lines). An interactive CTO edits harness files in the main checkout and pushes with `git push origin HEAD:main`; stage the files by name (`compose.yaml` holds an owner's change).
 
-**Handover CTO-26 → CTO-27 (2027-01-02 11:18).** The owner is at the keyboard and talks to the CTO: answer in plain English, short, no code names, and show a preview (screenshots with `SendUserFile`, local address, test login `mitarbeiter@hochzeitslocation.test` / `admin-dev-password`) before anything of these lanes is pushed. Ask for a deploy in one clear question; after a yes it goes through. Three things are in flight:
+**Now (CTO-27, 2027-01-02 12:25).** The owner is at the keyboard: plain English, short, a preview (screenshots, local address, login `mitarbeiter@hochzeitslocation.test` / `admin-dev-password`) before anything new is pushed, and one clear question for a deploy.
 
-- a. `sales-guide` (lane A, 57c1af87, stack on 8001): finished and shown. My last question, still unanswered: pull request, merge at green CI, deploy? After the yes: lane sync, `prland.sh` (row on the board), CI of `main`, deploy, close the lane. A Hungarian speaker has not read it yet.
-- b. `deal-start-open` (lane B, stack on 8002): `fix-deal-start-open-impl` runs, arm `watch.sh deal-start-open fix-deal-start-open-impl 200`. Show the owner the dialog, a card without package and price, and the deal page; then a review session (it changes behaviour and has a migration), landing, deploy.
-- c. #131 `self-signup` (lane C): `c131-research` runs, arm `watch.sh self-signup c131-research 200`. Then the owner's answers, then the plan.
-- No watchdog is running: create one.
-- Sessions under `~/.claudep` (the owner's other windows) work on `main` too and cannot be messaged; look at `git log origin/main` and the deploy runs before a landing.
+- a. Deploy `a799a9e2` (agreed), then push the harness files, never before.
+- b. #131 in lane C: see the board.
+- Sessions under `~/.claudep` (the owner's other windows) work on `main` too; look at `git log origin/main` and the deploy runs before a landing.
 
 **The plan is finished (2027-01-01 17:50); nothing is in flight.** A CTO started now has nothing to build until the owner gives a new scope or asks for a change. Waiting for people, none of it blocks:
 
@@ -272,3 +270,4 @@ CTO-23 active since 2027-01-01 13:15 · model Opus 5.6 (checked) · adopted `c11
 CTO-24 active since 2027-01-01 13:56 · model Opus 5.6 (checked) · adopted `c119-impl-3`, `c120-impl-2`, `c121-review`, `c122-impl` (background sessions) · handed over 14:44 at about 243k · landed #121 `sales-dashboard` (`98fc97aa`), #122 `deal-timeline` (`bde48c5a`), #120 `deal-win` (`25548093`), #119 `offer-email` (`9ccf7b5c`); deployed W0 with #120 to #122 (run 53146003242) (in flight: #123 landing, #124 implement 1, #125 implement 2)
 CTO-25 active since 2027-01-01 14:44 · model Opus 5.6 (checked) · adopted `c124-impl`, `c125-impl-2` (background sessions) · handed over 15:40 at about 247k · landed #123 `admin-drawer` (`4e6a755b`), #126 `invoice-prefill` (`738471a8`), #125 `deal-activation` (`4c8ea076`), #124 `offer-confirmation` (`f28872f2`), all live; the smallest version is complete (in flight, as background sessions: #127 implement 3, #128 review with pull request #104; #129 researched)
 CTO-26 active since 2027-01-01 15:40 · model Opus 5.6 (checked) · adopted `c127-impl-3`, `c128-review` (background sessions) · finished the plan 2027-01-01 17:50 at about 230k · landed #128 `deal-board` (`64ac8c32`), #127 `renewal-notice` (`ac197bfb`), #129 `renewal-roll` (`cc816835`), #130 `acceptance` (`81ef20b0`), `fix-merken-heart` (`b829cb38`), all live · then, for the owner: `sales-guide`, `deal-start-open`, #131 begun · handed over 2027-01-02 11:18 at about 283k
+CTO-27 active since 2027-01-02 11:19 · model Opus 5.6 (checked) · adopted `fix-deal-start-open-impl`, `c131-research` (background sessions)
