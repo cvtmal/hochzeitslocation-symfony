@@ -65,8 +65,8 @@
         <div class="region-map" data-region-map>
             {{ include('search/landing/_map_toggle.html.twig', with_context = false) }}
         {%- endif %}
-        {#- Beside the map two cards share 60 % of the container, about 320 px each (_landing.scss). -#}
-        {%- set sizes = map ? '(min-width: 1200px) 320px, (min-width: 1024px) 27vw, (min-width: 768px) 31vw, calc(50vw - 30px)' : null %}
+        {#- Beside the map two cards share 40 % of the container, about 210 px each (_landing.scss). -#}
+        {%- set sizes = map ? '(min-width: 1200px) 214px, (min-width: 1024px) 18vw, (min-width: 768px) 31vw, calc(50vw - 30px)' : null %}
         <ol class="listing__results" aria-label="{{ 'listing.results_label'|trans({}, 'search') }}"{% if map %} data-near-me-list{% endif %}>
             {%- for card in listing.cards %}
             <li class="listing__item">{{ include('search/landing/_card.html.twig', {card: card, index: loop.index0, sizes: sizes}, with_context = false) }}</li>

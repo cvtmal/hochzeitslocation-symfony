@@ -90,12 +90,13 @@
     overflow: hidden;
 }
 
-// A region's list and its map (GH-98, search/landing/_map.html.twig). From lg side by side, 60 to 40, the map staying in
-// view; below lg the list alone, and the map over the page once region-map.js sets `data-open`.
+// A region's list and its map (GH-98, search/landing/_map.html.twig). From lg side by side, 40 to 60: two cards a row at
+// the size of the home page's rows (about 210 px), and the map a square that stays in view. Below lg the list alone,
+// and the map over the page once region-map.js sets `data-open`.
 .region-map {
     @include bp.up(lg) {
         display: grid;
-        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
         align-items: start;
         gap: var(--space-24);
 
@@ -124,14 +125,17 @@
         position: sticky;
         top: calc(var(--header-h) + var(--space-16));
         display: flex;
-        block-size: calc(100vh - var(--header-h) - var(--space-32));
-        max-block-size: 48rem;
+        // A square as wide as its column, and never taller than the window leaves: then it is narrower, at the
+        // page's edge.
+        inline-size: min(100%, calc(100vh - var(--header-h) - var(--space-32)));
+        margin-inline-start: auto;
+        aspect-ratio: 1;
     }
 
     // One row of cards: the map ends with it.
     @include bp.up(lg) {
         .region-map:not(:has(.listing__item:nth-child(3))) & {
-            block-size: 26rem;
+            block-size: 18rem;
         }
     }
 
