@@ -110,6 +110,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 128 | `deal-board` | W2 | R-123, R-131, R-132 | 115, 117, 120 | — | — | Research | M | ✅ Done |
 | 129 | `renewal-roll` | W3 | R-128, R-130 | 125, 127 | — (D-087) | G26 | Research | L | ✅ Done |
 | 130 | `acceptance` | W4 | all | all | — | — | Research | L | ✅ Done |
+| 131 | `self-signup` | W5 | asked by the owner on 2027-01-02 (D-093) | 130, `deal-start-open` | decided by research | — | Research | L | Open |
 
 ### Waves at a glance
 
@@ -559,6 +560,17 @@ The gates (`make lint` in the lane, the whole suite in the CI of the cycle's pul
 - Moves the present `docs/release-report.md` unchanged to `docs/release-report-v3.md` and writes a new one: each requirement R-114 to R-138 with its state, what is pending for a human (G23 to G30, the count query of #115, the texts of G29, the deploy), what is not scheduled.
 - A cycle that the CTO adds after this one has a bullet in its section: bring the release report up to date.
 - **Done when:** every flow and every "Done means" line passes or is in the report; the gates are green; the report exists.
+
+## W5 Venues that sign up themselves
+
+### 131. `self-signup`
+
+- **The owner's words (2027-01-02):** «we will also send a newsletter to venues that don't yet exist on hochzeitslocation.ch and they'll be asked to create the venue on our platform themselves. that's why we also need to track these. they sign up, choose a package with the price, they create their venue and we wanna send them an invoice. we currently don't handle these, you cannot track them accordingly.»
+- **Changes S31:** a registration may now create a deal (D-093). The other lines of S31 stay: no newsletter sending from the back office, no newsletter list, no online payment.
+- **Wanted:** a venue follows the link of the newsletter, creates an account, chooses Standard or Premium and sees its price, and enters its Location. The back office sees each of them from the sign-up on: who came, how far they are (account, package, Location entered, submitted, online), and who stopped. The chosen package and price are on a deal, and an admin gets the task «Rechnung stellen» with the form prefilled, as after any other win.
+- **Research first, no code:** what exists (`/konto` sign-up, the entry flow `/konto/eintragen`, the review of new locations, the price page and «Paketanfrage», the link «Location eintragen», activation #125, invoice #126, `CreateDeal` and its rule that a Location needs an Eintrag) and what is missing; where the visitor leaves today; how a newsletter link can be told apart without personal data and without a new tool; where the back office shows these sign-ups with the least new screen; when the deal starts, when it is won, when the invoice task is written; what happens to an existing CRM company of the same venue.
+- **Research also lists the questions only the owner can answer**, at most five, each with a default. Known: the prices (`docs/product.md` question 5), and whether the invoice goes out at the choice, at the submission or when the Eintrag is online.
+- Plan only after the owner has answered or the CTO has taken the defaults. Size L: split it if research says so.
 
 ## Out of scope / proposals (not scheduled)
 
