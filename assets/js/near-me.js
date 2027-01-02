@@ -1,11 +1,9 @@
 // Near-me page (#52): the "Meinen Standort verwenden" button and, when the server rendered a map element (a key is
-// set), the Google Maps JavaScript API map. Self-contained, no imports. The two globals are Google's documented
-// `gm_authFailure` hook and the `callback` the API calls once it is ready (a stated deviation from "no globals"): with
-// `loading=async` the script's own load event comes before `google.maps.importLibrary` exists
-// (developers.google.com/maps/documentation/javascript/load-maps-js-api). Names reach the DOM through textContent,
-// venue and photo URLs through properties only. A pin's style follows the venue's package (#73): presentation only.
+// set), the Google Maps map. No imports. The two globals are Google's `gm_authFailure` hook and the `callback` the API
+// calls once it is ready: with `loading=async` the script's load event comes before `google.maps.importLibrary`.
+// Names reach the DOM through textContent, URLs through properties. A pin's style follows the venue's package (#73).
 // A region page's map (GH-98) has `data-near-me-src` instead of pins: it waits for the page's load and for its box to be
-// in view (below lg the box is hidden until region-map.js opens it), and each start is one paid map load.
+// in view (below lg region-map.js opens it), and each start is one paid map load.
 (() => {
     const geo = document.querySelector('form[data-near-me-geo]');
     if (geo && navigator.geolocation) {
@@ -16,23 +14,39 @@
             status.hidden = false;
         };
         geo.hidden = false;
-        geo.addEventListener('submit', (event) => {
-            event.preventDefault();
+        // `atOnce`: the browser already has the visitor's yes, so no click is needed (it never asks unasked). The
+        // plain page then leaves the history, or "back" would only send them forward again.
+        const locate = (atOnce) => {
             button.disabled = true;
             button.setAttribute('aria-busy', 'true');
             show(geo.dataset.pending);
-            navigator.geolocation.getCurrentPosition((position) => {
-                geo.elements.lat.value = position.coords.latitude.toFixed(2);
-                geo.elements.lng.value = position.coords.longitude.toFixed(2);
-                // submit() fires no submit event, so this handler does not run again.
-                geo.submit();
+            navigator.geolocation.getCurrentPosition(({ coords }) => {
+                geo.elements.lat.value = coords.latitude.toFixed(2);
+                geo.elements.lng.value = coords.longitude.toFixed(2);
+                if (atOnce) {
+                    location.replace(`${geo.action}?${new URLSearchParams(new FormData(geo))}`);
+                } else {
+                    // submit() fires no submit event, so the handler below does not run again.
+                    geo.submit();
+                }
             }, () => {
                 button.disabled = false;
                 button.removeAttribute('aria-busy');
-                show(geo.dataset.error);
-                document.getElementById('nearby-ort')?.focus();
+                if (atOnce) {
+                    status.hidden = true;
+                } else {
+                    show(geo.dataset.error);
+                    document.getElementById('nearby-ort')?.focus();
+                }
             }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+        };
+        geo.addEventListener('submit', (event) => {
+            event.preventDefault();
+            locate();
         });
+        if (!/[?&](lat|ort)=/.test(location.search)) {
+            navigator.permissions?.query({ name: 'geolocation' }).then(({ state }) => state === 'granted' && locate(true), () => {});
+        }
     }
 
     const element = document.querySelector('[data-near-me-map]');

@@ -1,6 +1,7 @@
 @use '../abstracts/breakpoints' as bp;
 
-// The near-me page (#52, search/nearby.html.twig): stacked at every width, controls → map → list, the DOM order.
+// The near-me page (#52, search/nearby.html.twig): stacked below lg, controls → map → list, the DOM order. From lg a
+// page with a map has two columns (see the end of this file).
 // Two classes, so it beats `.listing.container`, which it comes after in app.scss.
 .listing.nearby {
     gap: var(--space-24);
@@ -209,4 +210,59 @@
 .nearby-map__facts {
     display: block;
     color: var(--c-ink-muted);
+}
+
+// The package switch in the quiet look of the home page's setting chips: a hairline, lower; the chosen one in ink.
+// Pink stays with the search button and the heart.
+.nearby__switch .quick-filter {
+    min-height: 2.25rem;
+    padding-inline: var(--space-12);
+    box-shadow: inset 0 0 0 1px var(--c-line-soft);
+
+    &:hover {
+        box-shadow: inset 0 0 0 1px var(--c-ink);
+        background: none;
+    }
+
+    &[aria-current] {
+        box-shadow: inset 0 0 0 1.5px var(--c-ink);
+        background: var(--c-surface-alt);
+    }
+}
+
+// —— From lg, with a map: the controls and the list run down the left, the map stays on the right while the page
+// scrolls, as tall as the window allows and whole in view. The DOM order is unchanged. The last row is the one
+// flexible track: it takes the height the map has over a short left column, so the controls stay together. The left
+// column has at most seven boxes (title, intro, position, search, notice, switch, list).
+.listing.nearby:has(.nearby-map) {
+    @include bp.up(lg) {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+        grid-template-rows: repeat(7, auto) 1fr;
+        column-gap: var(--space-32);
+        // The page starts where the map comes to rest, so the map is whole in view from the first paint.
+        padding-top: var(--space-24);
+
+        > * {
+            grid-column: 1;
+        }
+
+        > .nearby-map {
+            position: sticky;
+            top: calc(var(--header-h) + var(--space-24));
+            grid-column: 2;
+            grid-row: 1 / -1;
+            align-self: start;
+        }
+
+        .nearby-map__canvas,
+        .nearby-map__error {
+            block-size: max(24rem, calc(100dvh - var(--header-h) - 2 * var(--space-24)));
+        }
+
+        // Half the width: two cards a row.
+        .listing__results {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
 }
