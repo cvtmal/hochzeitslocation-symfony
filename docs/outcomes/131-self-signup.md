@@ -55,5 +55,6 @@ A venue from the newsletter opens the price page, signs up with a traceable link
 - `make validate-html`: no errors on `/fuer-locations`, `/admin/konten`, `/admin/crm/aufgaben`. Lighthouse: performance 99 and 100, accessibility 100, best practices 100; SEO 69 on the price page because dev sends `noindex`, 54 on «Konten» (cause not read)
 - **Not run, the CI decides:** the whole suite in one run, the byte budgets (`offer` CSS, admin JS, «Konten»), `release-check`
 - After the review's rework: `make lint` green; 8 touched classes run (134 tests), their 9 failures were all in `EntrySummaryTest`, corrected and green. The migration's new UPDATE checked with rows of six shapes, rolled back. «Konten», Paket and price page looked at again at 390 and 1280 / 1440 px
+- Re-review (Complete): walked over HTTP from the Premium link to «Annehmen», with a break after chapter 1: «Paket» is asked with Premium ticked, deal won and draft invoice at CHF 325, «Konten» shows «Premium bestellt»
 - Review: both migrations up and down on a copy with rows of every old shape; «Annehmen» twice at once, and with a failing draft or win: one deal, at most one draft, the task stays; a Mitarbeiter gets 403 on every invoice page
 - **Pending for a human:** transfer and «Senden» of a draft in the real Bexio
