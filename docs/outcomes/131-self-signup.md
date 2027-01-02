@@ -13,7 +13,7 @@ A venue from the newsletter opens the price page, signs up with a traceable link
 - Billing: `SaveInvoice::draft()`, `InvoicePrefill::isComplete()`. Admin: `AdminUserRepository::active()`
 - «Konten» asks `Portal\Extension\OrderedPackages` for ordered packages that are not active yet; Crm implements it (`WonDealPackages`)
 - `SubmitLocation` takes the moment the page checked the price for
-- Migrations `Version20270102122509` (`portal_users.signup_source`, `signup_package`, `portal_submissions.first_submitted_at`; sends unfinished entries without a package back to «Paket») and `Version20270102124621` (`crm_tasks.assignee_id` may be NULL = «Alle»). Runbook: `docs/operations.md` § Selbstanmeldung (#131)
+- Migrations `Version20270102122509` (`portal_users.signup_source`, `signup_package`, `portal_submissions.first_submitted_at`; sends unfinished entries without a package back to «Paket»; writes the two `current_screen` CHECKs in the new screen order) and `Version20270102124621` (`crm_tasks.assignee_id` may be NULL = «Alle»). Runbook: `docs/operations.md` § Selbstanmeldung (#131)
 
 ## How to use it
 
