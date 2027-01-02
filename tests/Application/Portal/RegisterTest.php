@@ -7,6 +7,8 @@ namespace App\Tests\Application\Portal;
 use App\Portal\Entity\PortalUser;
 use App\Portal\Repository\PortalUserRepository;
 use App\Tests\Support\Portal\PortalSession;
+use App\Venues\ValueObject\Package;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpKernel\Log\Logger;
@@ -140,6 +142,39 @@ final class RegisterTest extends WebTestCase
         self::assertNotNull($user);
         self::assertNull($user->passwordHash());
         self::assertNotSame('Fremd', $user->firstName());
+    }
+
+    public function test_the_links_source_and_package_are_kept_on_the_account(): void
+    {
+        $this->register(query: '?paket=premium&quelle=news-januar');
+
+        self::assertResponseStatusCodeSame(303);
+        $user = $this->findUser(self::EMAIL);
+        self::assertSame('news-januar', $user?->signupSource());
+        self::assertSame(Package::Premium, $user->signupPackage());
+    }
+
+    #[TestWith(['?paket=gold&quelle=%3Cscript%3E'])]
+    #[TestWith(['?paket=free&quelle[]=news'])]
+    public function test_a_wrong_source_or_package_counts_as_none(string $query): void
+    {
+        $this->register(query: $query);
+
+        self::assertResponseStatusCodeSame(303);
+        $user = $this->findUser(self::EMAIL);
+        self::assertNotNull($user);
+        self::assertNull($user->signupSource());
+        self::assertNull($user->signupPackage());
+    }
+
+    public function test_a_second_sign_up_before_the_password_takes_the_new_values_it_brings(): void
+    {
+        $this->register(query: '?paket=standard&quelle=news-januar');
+        $this->register(query: '?paket=premium');
+
+        $user = $this->findUser(self::EMAIL);
+        self::assertSame('news-januar', $user?->signupSource());
+        self::assertSame(Package::Premium, $user->signupPackage());
     }
 
     public function test_a_known_address_with_a_password_gets_no_mail(): void
@@ -308,9 +343,9 @@ final class RegisterTest extends WebTestCase
     /**
      * @param array<string, string> $fields
      */
-    private function register(array $fields = []): void
+    private function register(array $fields = [], string $query = ''): void
     {
-        $this->client->request('GET', '/konto/registrieren');
+        $this->client->request('GET', '/konto/registrieren'.$query);
         $this->client->submitForm('Konto erstellen', $fields + [
             'register[firstName]' => 'Nora',
             'register[lastName]' => 'Keller',

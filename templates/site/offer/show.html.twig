@@ -1,6 +1,6 @@
 {#
-    /fuer-locations (#67): the packages and prices for location managers. No variable from the GET; the POST
-    re-render passes request_form (Phase 5). Every text is a `portal` key or a text block of `Portal\\Extension\\Offer*Block`.
+    /fuer-locations (#67): the packages and prices for location managers. The GET passes source (`quelle` of the link, or
+    null) for the sign-up links; the POST re-render passes request_form. The paid prices come from `PackagePrice` (#131). Every text is a `portal` key or a text block of `Portal\\Extension\\Offer*Block`.
     Staff text is safe HTML from content_block(), and a captured set stays Markup: no |raw.
     The look is the canvas "Für Locations: Pakete und Preise" (2026-12-15): hero with the three prices, cards with their
     pin, extras and terms on a band, questions beside their heading, the request form in one card with its lead.
@@ -15,7 +15,7 @@
     {%- else %}
     <ul class="offer-list">
         {%- for item in defaults %}
-        <li>{{ item|trans({}, 'portal') }}</li>
+        <li>{{ item|trans({until: founding_last_day()}, 'portal') }}</li>
         {%- endfor %}
     </ul>
     {%- endif %}
@@ -28,40 +28,44 @@
 {% block canonical %}<link rel="canonical" href="{{ url('portal_offer') }}">{% endblock %}
 
 {% block main %}
-    {#- "zzgl. MWST" is the page's own line on the paid packages, so an edited price cannot lose it (P2). -#}
+    {%- set source = source|default(null) -%}
+    {%- set founding_open = founding_is_open() -%}
     {%- set packages = [
         {
             code: 'free',
             name: 'offer.package.free.name'|trans({}, 'portal'),
             pin: 'offer.pin.free'|trans({}, 'portal'),
-            price: constant('App\\Portal\\Extension\\OfferPriceFreeBlock::KEY'),
+            price: content_text(constant('App\\Portal\\Extension\\OfferPriceFreeBlock::KEY')),
+            founding: null,
             vat: false,
             contents: constant('App\\Portal\\Extension\\OfferContentsFreeBlock::KEY'),
             defaults: constant('App\\Portal\\Extension\\OfferContentsFreeBlock::DEFAULT_ITEMS'),
             button: 'offer.button.register'|trans({}, 'portal'),
-            href: path('portal_register'),
+            href: path('portal_register', {quelle: source}),
         },
         {
             code: 'standard',
             name: 'offer.package.standard.name'|trans({}, 'portal'),
             pin: 'offer.pin.standard'|trans({}, 'portal'),
-            price: constant('App\\Portal\\Extension\\OfferPriceStandardBlock::KEY'),
+            price: 'offer.price.year'|trans({amount: package_price('standard')}, 'portal'),
+            founding: founding_price('standard'),
             vat: true,
             contents: constant('App\\Portal\\Extension\\OfferContentsStandardBlock::KEY'),
             defaults: constant('App\\Portal\\Extension\\OfferContentsStandardBlock::DEFAULT_ITEMS'),
             button: 'offer.button.standard'|trans({}, 'portal'),
-            href: '#anfrage',
+            href: path('portal_register', {paket: 'standard', quelle: source}),
         },
         {
             code: 'premium',
             name: 'offer.package.premium.name'|trans({}, 'portal'),
             pin: 'offer.pin.premium'|trans({}, 'portal'),
-            price: constant('App\\Portal\\Extension\\OfferPricePremiumBlock::KEY'),
+            price: 'offer.price.year'|trans({amount: package_price('premium')}, 'portal'),
+            founding: founding_price('premium'),
             vat: true,
             contents: constant('App\\Portal\\Extension\\OfferContentsPremiumBlock::KEY'),
             defaults: constant('App\\Portal\\Extension\\OfferContentsPremiumBlock::DEFAULT_ITEMS'),
             button: 'offer.button.premium'|trans({}, 'portal'),
-            href: '#anfrage',
+            href: path('portal_register', {paket: 'premium', quelle: source}),
         },
     ] -%}
     <div class="offer">
@@ -81,7 +85,7 @@
                     </div>
                     {%- endif %}
                     <p class="offer-hero__actions">
-                        {%- include 'components/_button.html.twig' with {label: 'offer.button.register'|trans({}, 'portal'), href: path('portal_register'), size: 'lg'} only -%}
+                        {%- include 'components/_button.html.twig' with {label: 'offer.button.register'|trans({}, 'portal'), href: path('portal_register', {quelle: source}), size: 'lg'} only -%}
                         {%- include 'components/_button.html.twig' with {label: 'offer.button.packages'|trans({}, 'portal'), href: '#pakete', variant: 'secondary', size: 'lg'} only -%}
                     </p>
                 </div>
@@ -91,7 +95,7 @@
                         {%- for package in packages %}
                         <li class="offer-hero__package offer-hero__package--{{ package.code }}">
                             {{- icon('map-pin') -}}
-                            <span><span class="offer-hero__name">{{ package.name }}</span><span class="offer-hero__price">{{ content_text(package.price) }}{% if package.vat %}, {{ 'offer.vat_note'|trans({}, 'portal') }}{% endif %}</span></span>
+                            <span><span class="offer-hero__name">{{ package.name }}</span><span class="offer-hero__price">{{ package.price }}{% if package.vat %}, {{ 'offer.vat_note'|trans({}, 'portal') }}{% endif %}</span>{% if package.founding %}<span class="offer-hero__founding">{{ 'offer.price.founding'|trans({amount: package.founding, until: founding_last_day()}, 'portal') }}</span>{% endif %}</span>
                         </li>
                         {%- endfor %}
                     </ul>
@@ -101,17 +105,20 @@
 
         <section class="offer__section" id="pakete">
             <h2 class="offer__heading">{{ 'offer.packages.heading'|trans({}, 'portal') }}</h2>
-            <ul class="offer-cards">
+            <ul class="offer-cards{{ founding_open ? ' offer-cards--founding' }}">
                 {%- for package in packages %}
                 <li class="offer-card offer-card--{{ package.code }}">
                     <p class="offer-card__pin">{{ icon('map-pin') }}<span>{{ package.pin }}</span></p>
                     <h3 class="offer-card__name">{{ package.name }}</h3>
-                    <p class="offer-card__price">{{ content_text(package.price) }}</p>
+                    <p class="offer-card__price">{{ package.price }}</p>
                     {%- if package.vat %}
                     <p class="offer-card__vat">{{ 'offer.vat_note'|trans({}, 'portal') }}</p>
                     {%- endif %}
+                    {%- if package.founding %}
+                    <p class="offer-card__founding">{{ 'offer.price.founding'|trans({amount: package.founding, until: founding_last_day()}, 'portal') }}</p>
+                    {%- endif %}
                     <div class="offer-card__contents">{{ _self.items(package.contents, package.defaults) }}</div>
-                    <p class="offer-card__action">{% include 'components/_button.html.twig' with {label: package.button, href: package.href, size: 'lg', variant: package.vat ? 'primary' : 'secondary', attributes: package.vat ? {'data-offer-package': package.code} : {}} only %}</p>
+                    <p class="offer-card__action">{% include 'components/_button.html.twig' with {label: package.button, href: package.href, size: 'lg', variant: package.vat ? 'primary' : 'secondary'} only %}</p>
                 </li>
                 {%- endfor %}
             </ul>
@@ -122,7 +129,7 @@
             <div class="offer__band-inner">
                 <section class="offer-panel" id="angebote">
                     <h2 class="offer__heading">{{ 'offer.offers.heading'|trans({}, 'portal') }}</h2>
-                    {{ _self.items(constant('App\\Portal\\Extension\\OfferOffersBlock::KEY'), constant('App\\Portal\\Extension\\OfferOffersBlock::DEFAULT_ITEMS')) }}
+                    {{ _self.items(constant('App\\Portal\\Extension\\OfferOffersBlock::KEY'), constant('App\\Portal\\Extension\\OfferOffersBlock::DEFAULT_ITEMS')|filter(item => founding_open or item != constant('App\\Portal\\Extension\\OfferOffersBlock::FOUNDING_ITEM'))) }}
                 </section>
                 <section class="offer-panel" id="vertrag">
                     <h2 class="offer__heading">{{ 'offer.terms.heading'|trans({}, 'portal') }}</h2>
@@ -141,9 +148,9 @@
             <div class="offer-faq offer-staff">{{ faq }}</div>
             {%- else %}
             <div class="offer-faq">
-                {%- for pair in constant('App\\Portal\\Extension\\OfferFaqBlock::DEFAULT_QUESTIONS') %}
-                <h3>{{ pair.question|trans({}, 'portal') }}</h3>
-                <p>{{ pair.answer|trans({}, 'portal') }}</p>
+                {%- for pair in constant('App\\Portal\\Extension\\OfferFaqBlock::DEFAULT_QUESTIONS')|filter(pair => founding_open or pair.question != constant('App\\Portal\\Extension\\OfferFaqBlock::FOUNDING_QUESTION')) %}
+                <h3>{{ pair.question|trans({until: founding_last_day()}, 'portal') }}</h3>
+                <p>{{ pair.answer|trans({until: founding_last_day()}, 'portal') }}</p>
                 {%- endfor %}
             </div>
             {%- endif %}
@@ -165,5 +172,3 @@
         </section>
     </div>
 {% endblock %}
-
-{% block scripts %}<script type="module" src="{{ asset('js/offer-package.js') }}"></script>{% endblock %}

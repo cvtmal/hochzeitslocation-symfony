@@ -7,7 +7,9 @@ namespace App\Tests\Application\Portal;
 use App\Admin\ValueObject\AdminRole;
 use App\Tests\Support\Admin\AdminSession;
 use App\Tests\Support\Cms\ResetsContentBlocks;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\RouterInterface;
@@ -23,6 +25,7 @@ final class OfferPageTest extends WebTestCase
         setUp as private startAdminSession;
         tearDown as private endAdminSession;
     }
+    use ClockSensitiveTrait;
     use Factories;
     use ResetsContentBlocks;
 
@@ -32,6 +35,7 @@ final class OfferPageTest extends WebTestCase
     {
         $this->startAdminSession();
         $this->resetContentBlocks();
+        self::mockTime('2027-03-01 10:00:00 UTC');
     }
 
     protected function tearDown(): void
@@ -78,16 +82,11 @@ final class OfferPageTest extends WebTestCase
         self::assertCount(1, $crawler->filter('main section#pakete'));
     }
 
-    public function test_each_card_names_its_pin_and_a_paid_button_names_its_package_for_the_form(): void
+    public function test_each_card_names_its_pin_and_the_form_its_two_prices(): void
     {
         $crawler = $this->client->request('GET', self::PAGE);
 
         self::assertSame(['Grauer Pin', 'Normaler Pin', 'Farbiger Pin'], $this->texts($crawler, '.offer-card .offer-card__pin'));
-        // `js/offer-package.js` ticks the radio with this value; Gratis has no radio to tick. The form opens on Standard.
-        self::assertSame(
-            ['standard', 'premium'],
-            $crawler->filter('.offer-card__action a[data-offer-package]')->each(static fn (Crawler $a): string => (string) $a->attr('data-offer-package')),
-        );
         self::assertSame(
             ['standard CHF 250 pro Jahr', 'premium CHF 650 pro Jahr'],
             $crawler->filter('#anfrage .offer-request__choice')->each(
@@ -95,6 +94,55 @@ final class OfferPageTest extends WebTestCase
             ),
         );
         self::assertSame('standard', $crawler->filter('#anfrage input[type="radio"][checked]')->attr('value'));
+    }
+
+    public function test_the_founding_offer_halves_the_first_year_until_its_last_day(): void
+    {
+        self::mockTime('2027-06-30 21:00:00 UTC');
+        $crawler = $this->client->request('GET', self::PAGE);
+
+        $founding = ['Im ersten Jahr CHF 125 bei Anmeldung bis 30. Juni 2027', 'Im ersten Jahr CHF 325 bei Anmeldung bis 30. Juni 2027'];
+        self::assertSame($founding, $this->texts($crawler, '.offer-card .offer-card__founding'));
+        self::assertSame($founding, $this->texts($crawler, '.offer-hero__package .offer-hero__founding'));
+        // An hour before the end in Zurich: the copy in the cache ends with the offer.
+        self::assertSame('3600', $this->client->getResponse()->headers->getCacheControlDirective('s-maxage'));
+
+        self::mockTime('2027-06-30 22:00:00 UTC');
+        $crawler = $this->client->request('GET', self::PAGE);
+
+        self::assertSame(['CHF 0, für immer', 'CHF 250 pro Jahr', 'CHF 650 pro Jahr'], $this->texts($crawler, '.offer-card .offer-card__price'));
+        self::assertCount(3, $crawler->filter('#angebote .offer-list li'));
+        self::assertCount(5, $crawler->filter('#fragen .offer-faq h3'));
+        self::assertStringNotContainsString('Juni 2027', $crawler->filter('main')->text());
+        self::assertStringNotContainsString('CHF 325', $crawler->filter('main')->text());
+    }
+
+    public function test_a_newsletters_source_goes_on_to_every_sign_up_link(): void
+    {
+        $crawler = $this->client->request('GET', self::PAGE.'?quelle=news-januar');
+
+        self::assertSame(
+            [
+                '/konto/registrieren?quelle=news-januar',
+                '/konto/registrieren?quelle=news-januar',
+                '/konto/registrieren?paket=standard&quelle=news-januar',
+                '/konto/registrieren?paket=premium&quelle=news-januar',
+            ],
+            $crawler->filter('main a[href^="/konto/registrieren"]')->each(static fn (Crawler $a): string => (string) $a->attr('href')),
+        );
+        self::assertFalse($this->client->getResponse()->headers->has('Set-Cookie'));
+    }
+
+    #[TestWith(['quelle=%3Cscript%3E'])]
+    #[TestWith(['quelle[]=news'])]
+    #[TestWith(['quelle=Januar'])]
+    public function test_a_source_that_is_not_ours_changes_nothing(string $query): void
+    {
+        $crawler = $this->client->request('GET', self::PAGE.'?'.$query);
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('main a[href*="quelle"]'));
+        self::assertSame('/konto/registrieren?paket=premium', $crawler->filter('.offer-card--premium a.btn')->attr('href'));
     }
 
     public function test_only_the_two_paid_packages_say_that_vat_comes_on_top(): void
@@ -109,15 +157,14 @@ final class OfferPageTest extends WebTestCase
         self::assertSame('zzgl. MWST', $crawler->filter('.offer-card--premium .offer-card__vat')->text());
     }
 
-    public function test_the_buttons_lead_to_the_registration_the_claim_search_and_the_request_section(): void
+    public function test_the_buttons_lead_to_the_registration_and_the_claim_search(): void
     {
         $crawler = $this->client->request('GET', self::PAGE);
 
         self::assertSame(
-            ['Gratis eintragen /konto/registrieren', 'Standard anfragen #anfrage', 'Premium anfragen #anfrage'],
+            ['Gratis eintragen /konto/registrieren', 'Mit Standard starten /konto/registrieren?paket=standard', 'Mit Premium starten /konto/registrieren?paket=premium'],
             $crawler->filter('.offer-card__action a.btn')->each(static fn (Crawler $a): string => $a->text().' '.$a->attr('href')),
         );
-        self::assertCount(2, $crawler->filter('main a[href="#anfrage"]'));
         self::assertSame('Paket anfragen', $crawler->filter('main section#anfrage h2')->text());
 
         $claim = $crawler->filter('.offer__claim a');
@@ -125,7 +172,7 @@ final class OfferPageTest extends WebTestCase
         self::assertSame($this->claimSearchPath(), $claim->attr('href'));
     }
 
-    public function test_offers_terms_and_five_questions_are_on_the_page(): void
+    public function test_offers_terms_and_six_questions_are_on_the_page(): void
     {
         $crawler = $this->client->request('GET', self::PAGE);
 
@@ -134,7 +181,7 @@ final class OfferPageTest extends WebTestCase
             $this->texts($crawler, 'main h2'),
         );
         self::assertSame(
-            ['Blogbeitrag einzeln CHF 250', 'Gründungsangebot: −50 % im ersten Jahr bei Abschluss in den ersten 6 Monaten', '30 Tage gratis testen', '2 Jahre im Voraus: −10 %'],
+            ['Blogbeitrag einzeln CHF 250', 'Gründungsangebot: −50 % im ersten Jahr bei Anmeldung bis 30. Juni 2027', '30 Tage gratis testen', '2 Jahre im Voraus: −10 %'],
             $this->texts($crawler, '#angebote .offer-list li'),
         );
         self::assertSame(
@@ -144,6 +191,7 @@ final class OfferPageTest extends WebTestCase
         self::assertSame(
             [
                 'Was kostet der Gratis-Eintrag?',
+                'Was ist das Gründungsangebot?',
                 'Wie lange läuft der Vertrag, und wie kündige ich?',
                 'Kann ich ein Paket zuerst testen?',
                 'Wie bezahle ich?',
@@ -151,7 +199,7 @@ final class OfferPageTest extends WebTestCase
             ],
             $this->texts($crawler, '#fragen .offer-faq h3'),
         );
-        self::assertCount(5, $crawler->filter('#fragen .offer-faq p'));
+        self::assertCount(6, $crawler->filter('#fragen .offer-faq p'));
         self::assertStringStartsWith('mailto:', (string) $crawler->filter('#fragen .offer-questions__contact a')->attr('href'));
     }
 
@@ -171,7 +219,6 @@ final class OfferPageTest extends WebTestCase
     {
         $this->logInAs(AdminRole::Editor);
         $this->save('fuer_locations.contents_standard', "- Nur **zwei** Fotos\r\n- Kein Video");
-        $this->save('fuer_locations.price_standard', 'CHF 300 pro Jahr');
 
         $crawler = $this->client->request('GET', self::PAGE);
 
@@ -179,18 +226,12 @@ final class OfferPageTest extends WebTestCase
         self::assertSame(['Nur zwei Fotos', 'Kein Video'], $this->texts($crawler, '.offer-card--standard .offer-staff li'));
         self::assertSame('zwei', $crawler->filter('.offer-card--standard .offer-staff strong')->text());
         self::assertCount(0, $crawler->filter('.offer-card--standard .offer-list'));
-        self::assertSame(['CHF 0, für immer', 'CHF 300 pro Jahr', 'CHF 650 pro Jahr'], $this->texts($crawler, '.offer-card .offer-card__price'));
-        // P2: the note is the page's, so an edited price keeps it.
-        self::assertSame('zzgl. MWST', $crawler->filter('.offer-card--standard .offer-card__vat')->text());
-        // The hero and the form's tile read the same block as the card.
-        self::assertSame('CHF 300 pro Jahr, zzgl. MWST', $crawler->filter('.offer-hero__package--standard .offer-hero__price')->text());
-        self::assertSame('CHF 300 pro Jahr', $crawler->filter('#anfrage .offer-request__choice-price')->first()->text());
 
         self::assertCount(6, $crawler->filter('.offer-card--free .offer-list li'));
         self::assertCount(12, $crawler->filter('.offer-card--premium .offer-list li'));
         self::assertCount(4, $crawler->filter('#angebote .offer-list li'));
         self::assertCount(3, $crawler->filter('#vertrag .offer-list li'));
-        self::assertCount(5, $crawler->filter('#fragen .offer-faq h3'));
+        self::assertCount(6, $crawler->filter('#fragen .offer-faq h3'));
         self::assertCount(0, $crawler->filter('.offer__intro.offer-staff'));
     }
 

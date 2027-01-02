@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DoctrineMigrations;
+
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\Migrations\AbstractMigration;
+
+/**
+ * Where an account came from and which package its link was for, and the day a location was first sent in, which sets
+ * the price of its first year. Additive: the old code keeps working on it during a deploy's sync.
+ *
+ * Older rows know only their latest submission, so that day stands in for the first one.
+ */
+final class Version20270102122509 extends AbstractMigration
+{
+    public function getDescription(): string
+    {
+        return 'self-signup: portal_users.signup_source and signup_package, portal_submissions.first_submitted_at';
+    }
+
+    public function up(Schema $schema): void
+    {
+        $this->addSql('ALTER TABLE portal_users ADD signup_source VARCHAR(40) DEFAULT NULL, ADD signup_package VARCHAR(10) DEFAULT NULL');
+        $this->addSql("ALTER TABLE portal_users ADD CONSTRAINT chk_portal_users_signup_package CHECK (signup_package IN ('standard', 'premium'))");
+        $this->addSql('ALTER TABLE portal_submissions ADD first_submitted_at TIMESTAMP(0) WITH TIME ZONE DEFAULT NULL');
+        $this->addSql('UPDATE portal_submissions SET first_submitted_at = submitted_at');
+    }
+
+    public function down(Schema $schema): void
+    {
+        $this->addSql('ALTER TABLE portal_submissions DROP first_submitted_at');
+        $this->addSql('ALTER TABLE portal_users DROP CONSTRAINT chk_portal_users_signup_package');
+        $this->addSql('ALTER TABLE portal_users DROP signup_source, DROP signup_package');
+    }
+}

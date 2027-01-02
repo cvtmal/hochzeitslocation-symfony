@@ -142,7 +142,8 @@
 }
 
 .offer-hero__name,
-.offer-hero__price {
+.offer-hero__price,
+.offer-hero__founding {
     display: block;
 }
 
@@ -152,7 +153,8 @@
     line-height: var(--lh-h3);
 }
 
-.offer-hero__price {
+.offer-hero__price,
+.offer-hero__founding {
     font-size: var(--fs-small);
     line-height: var(--lh-small);
 }
@@ -255,7 +257,8 @@
     overflow-wrap: anywhere;
 }
 
-.offer-card__vat {
+.offer-card__vat,
+.offer-card__founding {
     margin: 0;
     color: var(--c-ink-muted);
     font-size: var(--fs-small);
@@ -266,6 +269,13 @@
 .offer-card--free .offer-card__price {
     @include bp.up(lg) {
         margin-bottom: var(--lh-small);
+    }
+}
+
+// The founding offer's line takes two more.
+.offer-cards--founding .offer-card--free .offer-card__price {
+    @include bp.up(lg) {
+        margin-bottom: calc(3 * var(--lh-small));
     }
 }
 

@@ -30,6 +30,8 @@ final class RegisterPortalUserHandler implements CommandHandlerInterface
         $known = $this->users->findOneByEmail($command->email);
         if (null !== $known) {
             if ($known->isActive() && null === $known->passwordHash()) {
+                $known->rememberSignup($command->source, $command->package);
+                $this->em->flush();
                 $this->mailer->sendRegistrationLink($known);
             }
 
@@ -37,6 +39,7 @@ final class RegisterPortalUserHandler implements CommandHandlerInterface
         }
 
         $user = new PortalUser($command->id, $command->email, $command->firstName, $command->lastName);
+        $user->rememberSignup($command->source, $command->package);
         $this->em->persist($user);
 
         try {

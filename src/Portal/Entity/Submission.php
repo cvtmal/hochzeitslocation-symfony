@@ -39,6 +39,10 @@ class Submission
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $submittedAt = null;
 
+    /** Sets the price of the first year (`PackagePrice`), so a corrected and resubmitted entry keeps it (#131). */
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $firstSubmittedAt = null;
+
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $rightsConfirmedAt = null;
 
@@ -91,6 +95,11 @@ class Submission
     public function submittedAt(): ?\DateTimeImmutable
     {
         return $this->submittedAt;
+    }
+
+    public function firstSubmittedAt(): ?\DateTimeImmutable
+    {
+        return $this->firstSubmittedAt;
     }
 
     public function rightsConfirmedAt(): ?\DateTimeImmutable
@@ -156,6 +165,7 @@ class Submission
         $this->status = SubmissionStatus::Submitted;
         $this->submittedBy = $by;
         $this->submittedAt = $at;
+        $this->firstSubmittedAt ??= $at;
         $this->rightsConfirmedAt = $at;
         $this->rejectReason = null;
         $this->updatedAt = $at;

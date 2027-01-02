@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Portal\Extension;
 
+use App\Portal\ValueObject\PackagePrice;
 use App\Shared\Extension\ContentBlockDefinition;
 use App\Shared\Extension\ContentBlockPageDefault;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -19,10 +20,13 @@ final class OfferOffersBlock implements ContentBlockDefinition, ContentBlockPage
 {
     public const string KEY = 'fuer_locations.offers';
 
+    /** The page leaves this line out once the offer is over. */
+    public const string FOUNDING_ITEM = 'offer.offers.default.founding';
+
     /** Keys in the `portal` catalogue. */
     public const array DEFAULT_ITEMS = [
         'offer.offers.default.blog_post',
-        'offer.offers.default.founding',
+        self::FOUNDING_ITEM,
         'offer.offers.default.trial',
         'offer.offers.default.prepay',
     ];
@@ -54,6 +58,6 @@ final class OfferOffersBlock implements ContentBlockDefinition, ContentBlockPage
 
     public function pageDefault(): array
     {
-        return array_map(static fn (string $key): TranslatableInterface => new TranslatableMessage($key, [], 'portal'), self::DEFAULT_ITEMS);
+        return array_map(static fn (string $key): TranslatableInterface => new TranslatableMessage($key, ['until' => PackagePrice::foundingLastDay()], 'portal'), self::DEFAULT_ITEMS);
     }
 }
