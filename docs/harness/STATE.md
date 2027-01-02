@@ -40,9 +40,8 @@ Status of every cycle is the last column of the overview in `docs/rpi-cycles.md`
 |---|---|---|---|---|---|
 | deploy of #115 to #118, #120 to #122 | live | – | – | 2027-01-01 14:43 | run 53146003242 at `a3f42012`, green, `/health` ok. Counts of #115 (G30): `lost` 1, every other phase 0, so no deal moved. Next deploy: #119 (D-084) and #123 |
 | deploy of #130 and `fix-merken-heart` | live | – | – | 2027-01-01 17:50 | #130 (`81ef20b0`, #109): run 53166337924; the heart (`b829cb38`, #110): run 53167928462; both green, `/health` ok, `app:crm:roll-contracts --dry-run` on production after #130: 0 contracts to roll. All lanes are free, no stack of a lane is running, no watchdog |
-| `sales-guide` | landed (`a799a9e2`, #115), deploy follows | – | – | 2027-01-02 12:23 | lane A closed, its stack removed |
-| `deal-start-open` | landed (`b45a0e7d`, #114), deploy follows | – | – | 2027-01-02 12:23 | lane B closed, its stack removed. Deploy both with one run when CI of `a799a9e2` is green; the owner said yes at 12:18 |
-| #131 `self-signup` | implement 1 (Portal, phases 1 to 3) | `c131-impl` | C | 2027-01-02 12:24 | D-093 to D-095. Plan `.rpi-tracking/plans/2027-01-02/self-signup-plan.md`, handoff after phase 3, then `c131-impl-2` (Crm, Billing). Before its deploy: the read-only query of step 6.4 on production. Preview to the owner before it is pushed |
+| `sales-guide` (`a799a9e2`, #115) and `deal-start-open` (`b45a0e7d`, #114) | live | – | – | 2027-01-02 12:32 | run 53290690801, green, `/health` ok; lanes A and B closed, their stacks removed |
+| #131 `self-signup` | landed (`61d5f0c7`, #117), deploy run 53310201482 | – | C | 2027-01-02 15:25 | D-093 to D-097. The same deploy carries #112 and #113 of Sickyjackson (region pages, near-me page), merged by the owner. After the deploy: look at `/fuer-locations`, close the lane, remove its stack |
 | – | free | – | D | 2027-01-01 16:39 | #127 landed (`ac197bfb`, pull request #105) and live |
 | deploy of #127, #128, #129 and pull request #106 | live | – | – | 2027-01-01 16:39 | run 53159413261 at `cc816835`, green, `/health` ok. `app:crm:roll-contracts --dry-run` on production: «0 contracts to roll», so the first night changes nothing and F-1 has no case there today. Nothing on `main` waits for a deploy. Live host is `https://hochzeitslocation.ch` (`www` answers 301); SSH alias on this machine: `hostpoint` |
 | – | free | – | C | 2027-01-01 16:39 | #129 landed (`cc816835`, pull request #107) and live |
@@ -54,7 +53,7 @@ Fourth plan. Every phase is a background session; the helpers are in the main ch
 
 **Now (CTO-27, 2027-01-02 12:25).** The owner is at the keyboard: plain English, short, a preview (screenshots, local address, login `mitarbeiter@hochzeitslocation.test` / `admin-dev-password`) before anything new is pushed, and one clear question for a deploy.
 
-- a. Deploy `a799a9e2` (agreed), then push the harness files, never before.
+- a. Nothing waits for a deploy.
 - b. #131 in lane C: see the board.
 - Sessions under `~/.claudep` (the owner's other windows) work on `main` too; look at `git log origin/main` and the deploy runs before a landing.
 

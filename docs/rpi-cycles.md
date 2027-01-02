@@ -110,7 +110,7 @@ Size is a guess for budgeting sessions: S, M, or L (L may need a mid-phase hando
 | 128 | `deal-board` | W2 | R-123, R-131, R-132 | 115, 117, 120 | — | — | Research | M | ✅ Done |
 | 129 | `renewal-roll` | W3 | R-128, R-130 | 125, 127 | — (D-087) | G26 | Research | L | ✅ Done |
 | 130 | `acceptance` | W4 | all | all | — | — | Research | L | ✅ Done |
-| 131 | `self-signup` | W5 | asked by the owner on 2027-01-02 (D-093) | 130, `deal-start-open` | `portal_users`, `portal_submissions`, `crm_tasks` | — | Research | L | Open |
+| 131 | `self-signup` | W5 | asked by the owner on 2027-01-02 (D-093) | 130, `deal-start-open` | `portal_users`, `portal_submissions`, `crm_tasks` | — | Research | L | ✅ Done |
 
 ### Waves at a glance
 
