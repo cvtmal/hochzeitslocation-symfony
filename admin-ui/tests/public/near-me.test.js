@@ -202,6 +202,70 @@ describe('geolocation button (#52)', () => {
     });
 });
 
+describe('position already allowed', () => {
+    let answer;
+
+    const open = async (state) => {
+        Object.defineProperty(navigator, 'permissions', { configurable: true, value: { query: () => Promise.resolve({ state }) } });
+        const getCurrentPosition = vi.fn((ok, fail) => {
+            answer = { ok: () => ok({ coords: { latitude: 47.37689, longitude: 8.54169 } }), fail: () => fail({ code: 2 }) };
+        });
+        Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition } });
+        mount(GEO_FORM + mapElement());
+        await flush();
+
+        return getCurrentPosition;
+    };
+    const button = () => document.querySelector('[data-near-me-geo] button');
+    const message = () => document.querySelector('[data-near-me-geo-error]');
+    const lat = () => document.querySelector('[data-near-me-geo]').elements.lat.value;
+
+    afterEach(() => {
+        delete navigator.permissions;
+        document.onclick = null;
+        document.onkeydown = null;
+    });
+
+    it.each(['prompt', 'denied'])('asks for nothing and draws the map at once when the state is %s', async (state) => {
+        const getCurrentPosition = await open(state);
+
+        expect(getCurrentPosition).not.toHaveBeenCalled();
+        expect(googleScripts()).toHaveLength(1);
+    });
+
+    it('pays for no map while the position is on its way', async () => {
+        const getCurrentPosition = await open('granted');
+
+        expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+        expect(button().disabled).toBe(true);
+        expect(googleScripts()).toHaveLength(0);
+    });
+
+    it.each(['click', 'keydown'])('stays and draws the map after a %s', async (type) => {
+        await open('granted');
+        document.getElementById('nearby-ort').dispatchEvent(new Event(type, { bubbles: true }));
+
+        answer.ok();
+        await flush();
+
+        expect(lat()).toBe('');
+        expect(button().disabled).toBe(false);
+        expect(message().hidden).toBe(true);
+        expect(googleScripts()).toHaveLength(1);
+    });
+
+    it('draws the map without a message when the position fails', async () => {
+        await open('granted');
+
+        answer.fail();
+        await flush();
+
+        expect(button().disabled).toBe(false);
+        expect(message().hidden).toBe(true);
+        expect(googleScripts()).toHaveLength(1);
+    });
+});
+
 describe('near-me map (#52)', () => {
     it('falls back when the pin data does not parse', () => {
         document.head.innerHTML = '';
