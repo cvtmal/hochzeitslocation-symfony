@@ -1,6 +1,5 @@
-// A venue's page opens out of its photo and closes back into it. Opening: on the way from a card to the page it links to,
-// the card's photo and the page's hero share the name `venue-photo`, so the browser grows one into the other
-// (`@view-transition` in _page-transition.scss). Closing: on the way back, the hero shrinks into the card it came from.
+// A venue's page opens out of its photo and closes back into it: the card's photo and the page's hero share the name
+// `venue-photo` (`@view-transition` in _page-transition.scss). A quick-filter chip opens its page with the plain fade.
 // Every other navigation skips the transition. Browsers without cross-page transitions just open the page.
 // Loaded in the head and render-blocking, so the listener is there for the page's first frame.
 // Self-contained: no imports, no globals.
@@ -20,8 +19,10 @@
     };
 
     let card = null;
+    let chip = null;
     document.addEventListener('click', ({ target }) => {
         card = target.closest('.card, .similar-card');
+        chip = target.closest('.quick-filter');
     });
 
     window.addEventListener('pageswap', ({ activation, viewTransition }) => {
@@ -37,7 +38,9 @@
         }
         const photo = card?.querySelector(PHOTO);
         if (!photo || activation?.entry?.url !== card.querySelector('.card__link')?.href) {
-            viewTransition.skipTransition();
+            if (chip?.href !== activation?.entry?.url) {
+                viewTransition.skipTransition();
+            }
 
             return;
         }
