@@ -55,7 +55,7 @@
                     <li class="guide-tile guide-tile--next guide-tone--{{ crm_deal_tone('contacted') }}">
                         {{ parts.picture('contact') }}
                         <strong>{{ 'guide.part.contact'|trans({}, 'crm', language) }}</strong>
-                        {{ parts.button(language, 'activity.compose.call.submit'|trans({}, 'crm'), null, 'primary') }}
+                        {{ parts.tabs(language, ['email_logged', 'call', 'meeting']) }}
                         {{ parts.warning('guide.part.contact_warning'|trans({}, 'crm', language)) }}
                     </li>
                     <li class="guide-tile guide-tile--next guide-tone--pink">

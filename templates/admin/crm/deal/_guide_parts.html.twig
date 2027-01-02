@@ -8,6 +8,14 @@
     </span>
 {% endmacro %}
 
+{# The kinds of contact as the tabs of «Neue Aktivität» show them. #}
+{% macro tabs(language, types) %}
+    {% set labels = types|map(type => ('activity.type.' ~ type)|trans({}, 'crm')) %}
+    <span class="seg guide-button" role="img" aria-label="{{ 'guide.button'|trans({label: labels|join(' / ')}, 'crm', language) }}">
+        {%- for label in labels %}<span class="seg__item">{{ label }}</span>{% endfor -%}
+    </span>
+{% endmacro %}
+
 {% macro phase(stage) %}
     <span lang="de">{{ include('admin/components/_pill.html.twig', {label: ('deal.stage.' ~ stage)|trans({}, 'crm'), tone: crm_deal_tone(stage)}, with_context = false) }}</span>
 {% endmacro %}

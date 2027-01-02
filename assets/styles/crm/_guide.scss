@@ -58,6 +58,17 @@
     pointer-events: none;
 }
 
+// The three tabs stay on one line in a tile of 210 px.
+.guide-tile .seg {
+    flex-wrap: nowrap;
+    align-self: center;
+}
+
+.guide-tile .seg__item {
+    padding-inline: 6px;
+    color: var(--a-ink);
+}
+
 .deal-guide .pill {
     height: 26px;
     border: 1px solid currentcolor;
