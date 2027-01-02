@@ -16,7 +16,7 @@ A venue from the newsletter opens the price page, signs up with a traceable link
 ## How to use it
 
 - A newsletter link: `https://…/fuer-locations?quelle=news-januar`. The source shows in «Konten» and can be filtered there
-- A new price or a new end of the offer: the constants in `PackagePrice`, nothing else
+- A new price or a new end of the offer: the constants in `PackagePrice`. They also price orders still in review and tell the renewal which deals were founding ones, so first empty the queue and think of the old deals at 125 / 325
 - A task for everybody: `TaskAssignee::ofDeal()` answers null for a deal without a «Zuständig»; a notification for everybody: `NotifyEverybody`
 
 ## Decisions
@@ -40,6 +40,7 @@ A venue from the newsletter opens the price page, signs up with a traceable link
 - The FAQ on the trial month says «Schreib uns das einfach in deine Anfrage»; the sign-up has no field for a message, only the request form has
 - «+ n weitere» on the board and the list view leave out deals without a «Zuständig»
 - A Location taken offline after «Annehmen» shows as «Eintrag angefangen» in «Konten»
+- Minor review findings, not scheduled: F-m7 to F-m14 of the review (claimed location without a bell, ended contracts, the first day after a second submission, hand-made deals at the founding price, the amount under «Verlängerungen»)
 - A claimed Location has no submission, so its choice is a deal on the board and no firm order
 
 ## Verification
@@ -50,5 +51,5 @@ A venue from the newsletter opens the price page, signs up with a traceable link
 - Walked in headless Chromium from the newsletter link to the draft over CHF 325 net, as admin and as Mitarbeiter, with the mails read. Price page, Paket, Übersicht at 390 and 1440 px; board, tasks, «Konten» at 1280 and 1440 px and at 390 px: no horizontal scroll
 - `make validate-html`: no errors on `/fuer-locations`, `/admin/konten`, `/admin/crm/aufgaben`. Lighthouse: performance 99 and 100, accessibility 100, best practices 100; SEO 69 on the price page because dev sends `noindex`, 54 on «Konten» (cause not read)
 - **Not run, the CI decides:** the whole suite in one run, the byte budgets (`offer` CSS, admin JS, «Konten»), `release-check`
-- **Not checked:** the `down()` of both migrations by hand, and the edited backfill on a database with old rows (its WHERE was checked on sample rows)
+- Review: both migrations up and down on a copy with rows of every old shape; «Annehmen» twice at once, and with a failing draft or win: one deal, at most one draft, the task stays; a Mitarbeiter gets 403 on every invoice page
 - **Pending for a human:** transfer and «Senden» of a draft in the real Bexio
