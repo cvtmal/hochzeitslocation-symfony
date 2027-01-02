@@ -56,7 +56,7 @@
                 {{ form_start(form, {attr: {class: 'form', novalidate: 'novalidate', id: 'transfer-form'}}) }}
                     {{ form_errors(form) }}
                     {% if form.customer is defined %}{{ form_row(form.customer) }}{% endif %}
-                    <p class="form-hint">{{ 'invoice.transfer.overwrites'|trans({}, 'billing') }}</p>
+                    <p class="form-hint">{{ 'invoice.transfer.unchanged'|trans({}, 'billing') }}</p>
                     <div class="card__actions">
                         {{ include('admin/components/_button.html.twig', {label: 'invoice.transfer.submit'|trans({}, 'billing'), variant: 'primary', type: 'submit'}, with_context = false) }}
                         {{ include('admin/components/_button.html.twig', {label: 'invoice.transfer.back'|trans({}, 'billing'), variant: 'ghost', href: path('admin_billing_invoices_show', {id: invoice.id})}, with_context = false) }}

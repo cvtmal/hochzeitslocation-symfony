@@ -51,16 +51,50 @@ final class BexioClient
             return \is_array($answer) ? $answer : throw BillingUnavailable::because('The answer is not readable.');
         }
 
-        $message = \is_array($answer) ? ($answer['message'] ?? null) : null;
+        $reason = \is_array($answer) ? self::reason($answer) : '';
 
         throw match (true) {
             401 === $status => BillingNotConfigured::tokenRefused(),
             403 === $status => BillingNotConfigured::rightMissing(),
             404 === $status => BillingRequestRefused::notFound(),
             429 === $status => BillingUnavailable::because('Too many requests.'),
-            $status >= 400 && $status < 500 => BillingRequestRefused::because(\is_string($message) ? $message : 'HTTP '.$status),
+            $status >= 400 && $status < 500 => BillingRequestRefused::because('' === $reason ? 'HTTP '.$status : $reason),
             default => BillingUnavailable::because('HTTP '.$status),
         };
+    }
+
+    /**
+     * Bexio's message, and what `errors` holds. The specification does not mention `errors`, so any nesting is read; a
+     * name in front of a text, such as a field's, stays with it.
+     *
+     * @param array<array-key, mixed> $answer
+     */
+    private static function reason(array $answer): string
+    {
+        $message = $answer['message'] ?? null;
+        $errors = \is_array($answer['errors'] ?? null) ? $answer['errors'] : [$answer['errors'] ?? null];
+
+        return trim((\is_string($message) ? $message : '').' '.implode(' ', self::texts($errors)));
+    }
+
+    /**
+     * @param array<array-key, mixed> $errors
+     *
+     * @return list<string>
+     */
+    private static function texts(array $errors, string $name = ''): array
+    {
+        $texts = [];
+        foreach ($errors as $key => $error) {
+            $of = \is_string($key) ? $key : $name;
+            if (\is_array($error)) {
+                $texts = [...$texts, ...self::texts($error, $of)];
+            } elseif (\is_string($error) && '' !== trim($error)) {
+                $texts[] = '' === $of ? trim($error) : $of.': '.trim($error);
+            }
+        }
+
+        return $texts;
     }
 
     /**

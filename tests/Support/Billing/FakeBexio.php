@@ -134,7 +134,8 @@ final class FakeBexio
 
         return match ($request) {
             'POST /2.0/contact/search' => self::json(self::search($this->contacts, $body)),
-            'POST /2.0/contact' => $this->storeContact(\count($this->contacts) + 1, $body, 201),
+            'POST /2.0/country/search' => self::json([['id' => 1, 'name' => 'Schweiz', 'name_short' => 'CH', 'iso_3166_alpha2' => 'CH']]),
+            'POST /2.0/contact' => $this->storeContact($body),
             'POST /2.0/kb_invoice/search?order_by=id_asc',
             'POST /2.0/kb_invoice/search?order_by=id_asc&limit=2000' => self::json(self::search($this->invoices, $body)),
             'POST /2.0/kb_invoice' => $this->createInvoice($body),
@@ -173,10 +174,6 @@ final class FakeBexio
             return self::json(['error_code' => 404, 'message' => 'Not found'], 404);
         }
 
-        if ('contact' === $kind && 'POST' === $method && '' === $action) {
-            return $this->storeContact($id, $body, 200);
-        }
-
         if ('kb_invoice' === $kind && 'POST' === $method && '' !== $action) {
             $status = ['/issue' => 8, '/cancel' => 19][$action] ?? null;
             if (null !== $status) {
@@ -206,8 +203,9 @@ final class FakeBexio
     /**
      * @param array<array-key, mixed> $body
      */
-    private function storeContact(int $id, array $body, int $status): MockResponse
+    private function storeContact(array $body): MockResponse
     {
+        $id = \count($this->contacts) + 1;
         $street = $body['street_name'] ?? null;
         \assert(\is_string($street));
 
@@ -223,7 +221,7 @@ final class FakeBexio
             'city' => $body['city'] ?? null,
             'mail' => $body['mail'] ?? null,
             'updated_at' => '2027-01-04 09:12:00',
-        ], $status);
+        ], 201);
     }
 
     /**

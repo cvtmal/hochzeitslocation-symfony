@@ -71,11 +71,6 @@ final class ScriptedBillingSystem implements BillingSystem
         return $this->call(__FUNCTION__, fn (): Customer => $this->inner->createCustomer($details));
     }
 
-    public function updateCustomer(string $reference, CustomerDetails $details): Customer
-    {
-        return $this->call(__FUNCTION__, fn (): Customer => $this->inner->updateCustomer($reference, $details));
-    }
-
     public function createDraft(InvoiceDraft $draft): Invoice
     {
         return $this->call(__FUNCTION__, fn (): Invoice => $this->inner->createDraft($draft));

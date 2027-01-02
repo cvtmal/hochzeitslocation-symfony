@@ -21,7 +21,7 @@ final class BillingRequestRefused extends DomainException
 
     public static function because(string $message): self
     {
-        $detail = mb_substr($message, 0, 200);
+        $detail = mb_substr($message, 0, 500);
 
         return new self(\sprintf('The billing system refused the request: %s', $detail), $detail);
     }
