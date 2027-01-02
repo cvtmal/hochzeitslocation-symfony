@@ -3717,7 +3717,8 @@ writes the invoice as a draft. A person transfers and sends it. The prices are i
 - `Version20270102122509`: `portal_users.signup_source` and `signup_package`, and
   `portal_submissions.first_submitted_at`, the day that sets the price of the first year. Older rows get the day of
   their latest submission, except those of step 2. An unfinished entry without a package that stands behind the screen
-  «Paket» goes back to it, because «Paket» now comes earlier and asks for a choice.
+  «Paket» goes back to it, because «Paket» now comes earlier and asks for a choice. The CHECKs on
+  `current_screen` of `portal_submissions` and `portal_entry_drafts` list the same screens in the new order.
 - `Version20270102124621`: `crm_tasks.assignee_id` may be empty. Such a task is everybody's («Alle»).
 
 **1. Before the deploy: the saved texts of `/fuer-locations` (read-only).** A saved text block wins over the default in

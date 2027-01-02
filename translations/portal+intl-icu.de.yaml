@@ -633,7 +633,7 @@ offer:
                 answer: 'Ja, du kannst 30 Tage gratis testen. Schreib uns dafür vor der Bestellung an hallo@hochzeitslocation.ch.'
             invoice:
                 question: Wie bezahle ich?
-                answer: 'Per Rechnung. Sie kommt per E-Mail, sobald dein Eintrag online ist. Online bezahlst du nichts.'
+                answer: 'Per Rechnung: Du bekommst sie per E-Mail, sobald dein Eintrag online ist. Online bezahlst du nichts.'
             existing:
                 question: Meine Location ist schon eingetragen. Was nun?
                 answer: 'Dann musst du sie nicht neu erfassen. Erstelle ein Konto, suche deine Location über «Eintrag übernehmen» und frag den Zugriff an. Unser Team prüft die Anfrage und schaltet dich frei.'
