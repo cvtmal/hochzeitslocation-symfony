@@ -246,9 +246,10 @@ There is no rollback. To go back, **revert the commit on `main`, let CI pass, an
 run always deploys the head of `main`, and the workflow has no input for an older commit.
 
 Migrations are never reverted, so the reverted code runs on the newer schema. That works because
-migrations are additive, except #55's, #56's, #59's second and #65's second (their own undo is in
-§CRM contacts switch (#55), §CRM one Eintrag per Location (#56), §Venue kinds (#59) and
-§Packages (#65)). If data itself is wrong, see [Restore](#restore).
+migrations are additive, except #55's, #56's, #59's second, #65's second and #131's second,
+`Version20270102124621` (their own undo is in
+§CRM contacts switch (#55), §CRM one Eintrag per Location (#56), §Venue kinds (#59),
+§Packages (#65) and §Selbstanmeldung (#131)). If data itself is wrong, see [Restore](#restore).
 
 ### CI on harness-only commits (#58)
 
@@ -3707,7 +3708,8 @@ writes the invoice as a draft. A person transfers and sends it. The prices are i
 
 - `Version20270102122509`: `portal_users.signup_source` and `signup_package`, and
   `portal_submissions.first_submitted_at`, the day that sets the price of the first year. Older rows get the day of
-  their latest submission, except those of step 2.
+  their latest submission, except those of step 2. An unfinished entry without a package that stands behind the screen
+  «Paket» goes back to it, because «Paket» now comes earlier and asks for a choice.
 - `Version20270102124621`: `crm_tasks.assignee_id` may be empty. Such a task is everybody's («Alle»).
 
 **1. Before the deploy: the saved texts of `/fuer-locations` (read-only).** A saved text block wins over the default in
@@ -3727,17 +3729,20 @@ SQL
 | Key | No row | A row |
 |---|---|---|
 | `fuer_locations.price_standard`, `fuer_locations.price_premium` | Nothing to do | Nothing reads it after the deploy; it stays in the table. The page shows CHF 250 and CHF 650. If the saved price is another one, tell the owner before the deploy |
-| `fuer_locations.offers` (founding offer) | The page shows the new default: −50 % in the first year for a sign-up up to 30 June 2027. The line goes by itself after that day | The saved text stays, also after 30 June 2027. Edit it under «Textbausteine» so that it names the day, and take the line out afterwards |
+| `fuer_locations.offers` (founding offer) | The page shows the new default: −50 % in the first year for an entry sent in by 30 June 2027. The line goes by itself after that day | The saved text stays, also after 30 June 2027. Edit it under «Textbausteine» so that it names the day, and take the line out afterwards |
 | `fuer_locations.intro` | The new default, without prices | The saved text stays. Take a price out that is not CHF 250 or CHF 650 |
 | `fuer_locations.terms` | The new default: «Kündigung bis 30 Tage vor Ablauf» | The saved text stays. Change «1 Monat» to «30 Tage» |
-| `fuer_locations.faq` | The new default, with the question about the founding offer, 30 days' notice and «Wie bezahle ich?» for an invoice that comes once the Eintrag is online | The saved text stays. Change these three answers by hand |
+| `fuer_locations.faq` | The new default, with the question about the founding offer, 30 days' notice, the trial month by e-mail to hallo@hochzeitslocation.ch and «Wie bezahle ich?» for an invoice that comes once the Eintrag is online | The saved text stays. Change these four answers by hand |
 
 Edit a saved text right after the deploy, not before: until then the old page and its old flow are live.
 
-**2. Before the deploy: old wishes (read-only).** In the same `psql`:
+**2. Before the deploy: old wishes (read-only).** In the same terminal as step 1, where
+`PROD_DATABASE_URL` is set:
 
-```sql
+```sh
+docker compose exec -T -e PROD_DATABASE_URL database sh -c 'psql "$PROD_DATABASE_URL"' <<'SQL'
 SELECT count(*) FROM portal_submissions WHERE status = 'submitted' AND requested_package IS NOT NULL;
+SQL
 ```
 
 | Outcome | Meaning |

@@ -15,7 +15,6 @@ use App\Venues\Exception\VenueRuleViolation;
 use App\Venues\ReadModel\VenuePublishGaps;
 use App\Venues\Repository\VenueRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use Psr\Clock\ClockInterface;
 
 /**
  * Checks the rule `PublishVenue` will check, so staff get no location Accept must refuse. A claimed location has no
@@ -29,7 +28,6 @@ final class SubmitLocationHandler implements CommandHandlerInterface
         private readonly SubmissionRepository $submissions,
         private readonly PortalUserRepository $users,
         private readonly EntityManagerInterface $em,
-        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -45,13 +43,12 @@ final class SubmitLocationHandler implements CommandHandlerInterface
             throw VenueRuleViolation::notPublishable($missing);
         }
 
-        $now = $this->clock->now();
         $submission = $this->submissions->ofVenue($venueId);
         if (null === $submission) {
-            $submission = new Submission($this->em->getReference(Venue::class, $venueId) ?? throw VenueNotFound::forNumber($command->venueNumber), $now);
+            $submission = new Submission($this->em->getReference(Venue::class, $venueId) ?? throw VenueNotFound::forNumber($command->venueNumber), $command->at);
             $this->em->persist($submission);
         }
 
-        return $submission->submit($this->users->get($command->portalUserId), $now);
+        return $submission->submit($this->users->get($command->portalUserId), $command->at);
     }
 }

@@ -42,9 +42,27 @@ final class EntryVenueFlowTest extends WebTestCase
     private const string LEAVE = 'Speichern & beenden';
     private const array CHIP_SCREENS = ['trauung', 'ausstattung', 'essen', 'stil'];
 
+    /** Who leaves after chapter 1 was not asked for a package yet, and the one of the sign-up link must not get lost. */
+    public function test_a_new_location_goes_on_with_the_package_of_the_sign_up_link(): void
+    {
+        $manager = $this->logInAsManager();
+        $this->connection->executeStatement("UPDATE portal_users SET signup_package = 'premium' WHERE id = ?", [$manager->id()]);
+        $location = $this->location($manager);
+
+        $this->client->request('GET', $location.'/eintragen');
+
+        self::assertResponseRedirects($location.'/eintragen/paket');
+        self::assertSame('premium', $this->client->followRedirect()->filter('input[name="entry[package]"][checked]')->attr('value'));
+    }
+
     public function test_an_entry_without_a_screen_opens_at_the_first_one_without_a_value(): void
     {
         $location = $this->location($this->logInAsManager());
+        $this->connection->executeStatement('UPDATE portal_submissions SET current_screen = NULL');
+        $this->client->request('GET', $location.'/eintragen');
+        self::assertResponseRedirects($location.'/eintragen/paket');
+
+        $this->connection->executeStatement("UPDATE portal_submissions SET requested_package = 'premium'");
 
         $this->client->request('GET', $location.'/eintragen');
 
@@ -54,7 +72,7 @@ final class EntryVenueFlowTest extends WebTestCase
     public function test_an_entry_with_every_value_opens_at_the_overview(): void
     {
         $location = $this->location($this->logInAsManager());
-        foreach (['trauung' => ['ceremony' => ['chapel']], 'ausstattung' => ['amenity' => ['parking']], 'essen' => ['dining' => ['vegan']], 'stil' => ['style' => ['modern']], 'text' => [], 'kontakt' => []] as $screen => $fields) {
+        foreach (['paket' => ['package' => 'premium'], 'trauung' => ['ceremony' => ['chapel']], 'ausstattung' => ['amenity' => ['parking']], 'essen' => ['dining' => ['vegan']], 'stil' => ['style' => ['modern']], 'text' => [], 'kontakt' => []] as $screen => $fields) {
             $this->press($this->open($location.'/eintragen/'.$screen), self::NEXT, $fields);
             self::assertResponseStatusCodeSame(Response::HTTP_SEE_OTHER, $screen);
         }

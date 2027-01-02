@@ -13,6 +13,9 @@ use Doctrine\Migrations\AbstractMigration;
  *
  * Older rows know only their latest submission, so that day stands in for the first one. A package that waits for its
  * review was only asked for, without a price, so it gets no day: accepting it orders nothing.
+ *
+ * «Paket» moved from the end of the entry to the start of chapter 2. A draft without a package that stands behind it goes
+ * back to it, so that nobody gets Gratis without having been asked. The old code knows the screen too.
  */
 final class Version20270102122509 extends AbstractMigration
 {
@@ -27,6 +30,7 @@ final class Version20270102122509 extends AbstractMigration
         $this->addSql("ALTER TABLE portal_users ADD CONSTRAINT chk_portal_users_signup_package CHECK (signup_package IN ('standard', 'premium'))");
         $this->addSql('ALTER TABLE portal_submissions ADD first_submitted_at TIMESTAMP(0) WITH TIME ZONE DEFAULT NULL');
         $this->addSql("UPDATE portal_submissions SET first_submitted_at = submitted_at WHERE NOT (status = 'submitted' AND requested_package IS NOT NULL)");
+        $this->addSql("UPDATE portal_submissions SET current_screen = 'paket' WHERE status = 'draft' AND requested_package IS NULL AND current_screen NOT IN ('art', 'lage', 'adresse', 'gaeste')");
     }
 
     public function down(Schema $schema): void

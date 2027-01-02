@@ -62,7 +62,9 @@ final readonly class EntrySummary
         foreach ($rows as $row) {
             $hasValue[$row->screen->value] = ($hasValue[$row->screen->value] ?? false) || $row->isFilled();
         }
-        // Two screens where one value of several decides; the number of guests and the package are always there.
+        // Three screens where one value of several decides; the number of guests is always there. The row of the package
+        // shows Gratis for a location nobody was asked about, so only a paid one counts as an answer.
+        $hasValue[EntryScreen::Package->value] = null !== $requested || $edit->header->package->isPaid();
         $hasValue[EntryScreen::Address->value] = null !== $street && null !== $town;
         $hasValue[EntryScreen::Contact->value] = null !== self::filled($edit->inquiryEmail);
 

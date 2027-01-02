@@ -115,6 +115,8 @@ accounts:
     table_label: Konten für Locations
     deactivated: Deaktiviert
     package: 'Paket {package}'
+    # A won deal whose package nobody has activated yet.
+    package_ordered: '{package} bestellt'
     signup_package: 'Link für {package}'
     started_at: 'Eintrag angefangen: {screen}'
     screen_overview: Übersicht
@@ -560,7 +562,7 @@ offer:
             default: 'CHF 0, für immer'
         # Standard and Premium; the amounts come from PackagePrice, in whole francs.
         year: 'CHF {amount} pro Jahr'
-        founding: 'Im ersten Jahr CHF {amount} bei Anmeldung bis {until, date, ::dMMMMy}'
+        founding: 'Im ersten Jahr CHF {amount} bei Einreichung bis {until, date, ::dMMMMy}'
     contents:
         free:
             default:
@@ -602,7 +604,7 @@ offer:
         heading: Angebote und Extras
         default:
             blog_post: Blogbeitrag einzeln CHF 250
-            founding: 'Gründungsangebot: −50 % im ersten Jahr bei Anmeldung bis {until, date, ::dMMMMy}'
+            founding: 'Gründungsangebot: −50 % im ersten Jahr bei Einreichung bis {until, date, ::dMMMMy}'
             trial: 30 Tage gratis testen
             prepay: '2 Jahre im Voraus: −10 %'
     terms:
@@ -627,7 +629,8 @@ offer:
                 answer: 'Standard und Premium laufen 12 Monate und verlängern sich danach automatisch. Kündigen kannst du bis 30 Tage vor Ablauf.'
             trial:
                 question: Kann ich ein Paket zuerst testen?
-                answer: 'Ja, du kannst 30 Tage gratis testen. Schreib uns das einfach in deine Anfrage.'
+                # The only text that says where to ask for the trial month.
+                answer: 'Ja, du kannst 30 Tage gratis testen. Schreib uns dafür vor der Bestellung an hallo@hochzeitslocation.ch.'
             invoice:
                 question: Wie bezahle ich?
                 answer: 'Per Rechnung. Sie kommt per E-Mail, sobald dein Eintrag online ist. Online bezahlst du nichts.'

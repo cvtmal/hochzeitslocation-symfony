@@ -249,7 +249,8 @@ final class EntryController extends AbstractController
             return $request->isMethod(Request::METHOD_POST) ? $this->redirect($here, Response::HTTP_SEE_OTHER) : $this->renderOverview($edit, $state, $order, null);
         }
 
-        $order = PackageOrder::of($state?->requestedPackage, $state?->firstSubmittedAt, $this->clock->now());
+        $now = $this->clock->now();
+        $order = PackageOrder::of($state?->requestedPackage, $state?->firstSubmittedAt, $now);
         $form = $this->forms->submission($edit, $order);
         $shown = $form->get('amount')->getData();
         if (!$request->isMethod(Request::METHOD_POST)) {
@@ -276,7 +277,7 @@ final class EntryController extends AbstractController
             }
 
             try {
-                $this->submission->submit($edit, $identity);
+                $this->submission->submit($edit, $identity, $now);
 
                 return $this->redirect($here, Response::HTTP_SEE_OTHER);
             } catch (VenueRuleViolation $violation) {

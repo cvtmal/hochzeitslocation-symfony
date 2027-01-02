@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Application\Portal;
 
 use App\Admin\ValueObject\AdminRole;
+use App\Factory\CompanyFactory;
+use App\Factory\DealFactory;
 use App\Factory\PortalUserFactory;
 use App\Factory\PortalVenueAccessFactory;
 use App\Factory\SubmissionFactory;
@@ -14,6 +16,7 @@ use App\Portal\Entity\PortalUser;
 use App\Portal\ReadModel\PortalAccountListQuery;
 use App\Tests\Support\Admin\AdminSession;
 use App\Tests\Support\Portal\PortalSession;
+use App\Venues\ValueObject\Package;
 use App\Venues\ValueObject\VenueStatus;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -79,6 +82,24 @@ final class PortalAccountsTest extends WebTestCase
         self::assertStringContainsString('Paket Standard', $entries->eq(1)->text());
         self::assertStringContainsString('newsletter-januar', $crawler->filter('#account-list')->text());
         self::assertStringContainsString('Link für Premium', $crawler->filter('#account-list')->text());
+    }
+
+    public function test_a_package_that_is_not_active_is_named_as_ordered_or_requested(): void
+    {
+        $manager = PortalUserFactory::createOne();
+        $online = VenueFactory::createOne(['name' => 'Schloss Seeblick']);
+        DealFactory::new()->inStage('won')->create(['company' => CompanyFactory::new()->withVenue($online)->create(), 'venue' => $online, 'package' => Package::Premium]);
+        $inReview = VenueFactory::createOne(['name' => 'Alte Mühle', 'status' => VenueStatus::Unpublished]);
+        SubmissionFactory::new()->submitted()->create(['venue' => $inReview]);
+        $this->connection->update('portal_submissions', ['first_submitted_at' => null, 'requested_package' => 'standard'], ['venue_id' => $inReview->id()]);
+        foreach ([$online, $inReview] as $venue) {
+            PortalVenueAccessFactory::new()->active()->create(['user' => $manager, 'venue' => $venue]);
+        }
+        $this->logInAs();
+
+        $packages = $this->client->request('GET', '/admin/konten')->filter('.portal-account__entries .muted');
+
+        self::assertSame(['Premium bestellt', 'Standard (nur angefragt)'], $packages->each(static fn (Crawler $package): string => $package->text()));
     }
 
     public function test_the_filters_narrow_the_list_and_stay_in_the_form(): void

@@ -92,7 +92,7 @@
                                                 }, 'portal'),
                                                 tone: {unconfirmed: 'amber', no_entry: 'grey', started: 'blue', submitted: 'pink', rejected: 'red', online: 'green'}[entry.state.value],
                                             }, with_context = false) }}
-                                            {% if entry.package is not null %}<span class="muted">{{ 'accounts.package'|trans({package: entry.package|trans}, 'portal') }}</span>{% endif %}
+                                            {% if entry.package is not null %}<span class="muted">{{ (entry.packageOrdered ? 'accounts.package_ordered' : entry.packageOnlyRequested ? 'onboarding.queue.requested' : 'accounts.package')|trans({package: entry.package|trans}, 'portal') }}</span>{% endif %}
                                         </span>
                                     </li>
                                 {% endfor %}

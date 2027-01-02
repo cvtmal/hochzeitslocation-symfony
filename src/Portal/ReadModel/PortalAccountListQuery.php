@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Portal\ReadModel;
 
+use App\Portal\Extension\OrderedPackages;
 use App\Portal\ValueObject\EntryScreen;
 use App\Portal\ValueObject\PortalAccountFilter;
 use App\Portal\ValueObject\PortalAccountState;
@@ -28,7 +29,7 @@ final class PortalAccountListQuery
     private const string ENTRIES = <<<'SQL'
         WITH entries AS (
             SELECT u.id AS portal_user_id, 0 AS part, 'unconfirmed' AS state, NULL::int AS number, NULL::text AS name,
-                   NULL::text AS screen, NULL::text AS package, NULL::timestamptz AS updated_at, NULL::timestamptz AS created_at
+                   NULL::text AS screen, NULL::text AS package, false AS only_requested, NULL::timestamptz AS updated_at, NULL::timestamptz AS created_at
             FROM portal_users u
             WHERE u.email_verified_at IS NULL
             UNION ALL
@@ -40,13 +41,14 @@ final class PortalAccountListQuery
                    CASE WHEN v.status = 'published' THEN v.package
                         ELSE COALESCE(s.requested_package, NULLIF(v.package, 'free'),
                                       CASE WHEN s.status IN ('submitted', 'rejected') THEN 'free' END) END,
+                   v.status <> 'published' AND s.status = 'submitted' AND s.requested_package IS NOT NULL AND s.first_submitted_at IS NULL,
                    v.updated_at, NULL
             FROM portal_venue_access a
             JOIN venues v ON v.id = a.venue_id
             LEFT JOIN portal_submissions s ON s.venue_id = v.id
             WHERE a.status = 'active'
             UNION ALL
-            SELECT d.portal_user_id, 2, 'started', NULL, d.answers->>'name', d.current_screen, NULL, d.updated_at, d.created_at
+            SELECT d.portal_user_id, 2, 'started', NULL, d.answers->>'name', d.current_screen, NULL, false, d.updated_at, d.created_at
             FROM portal_entry_drafts d
         )
 
@@ -60,6 +62,7 @@ final class PortalAccountListQuery
 
     public function __construct(
         private readonly Connection $connection,
+        private readonly OrderedPackages $orders,
     ) {
     }
 
@@ -161,21 +164,27 @@ final class PortalAccountListQuery
     private function entries(array $ids): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            self::ENTRIES.'SELECT portal_user_id, state, number, name, screen, package FROM entries WHERE portal_user_id IN (:ids) ORDER BY part, number, created_at',
+            self::ENTRIES.'SELECT portal_user_id, state, number, name, screen, package, only_requested FROM entries WHERE portal_user_id IN (:ids) ORDER BY part, number, created_at',
             ['ids' => $ids],
             ['ids' => ArrayParameterType::STRING],
         );
 
+        $numbers = array_values(array_map(intval(...), array_filter(array_column($rows, 'number'), static fn (mixed $number): bool => null !== $number)));
+        $ordered = [] === $numbers ? [] : $this->orders->waiting($numbers);
+
         $entries = [];
         foreach ($rows as $row) {
             $state = PortalAccountState::from((string) $row['state']);
+            $order = $ordered[(int) $row['number']] ?? null;
             $entries[(string) $row['portal_user_id']][] = new PortalAccountEntry(
                 $state,
                 null === $row['number'] ? null : (int) $row['number'],
                 null === $row['name'] ? null : (string) $row['name'],
                 // The bookmark stays in the row after the submit, where it says nothing any more.
                 PortalAccountState::Started === $state && null !== $row['screen'] ? EntryScreen::from((string) $row['screen']) : null,
-                null === $row['package'] ? null : Package::from((string) $row['package']),
+                $order ?? (null === $row['package'] ? null : Package::from((string) $row['package'])),
+                null !== $order,
+                null === $order && (bool) $row['only_requested'],
             );
         }
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Portal;
 
+use App\Factory\CompanyFactory;
+use App\Factory\DealFactory;
 use App\Factory\PortalUserFactory;
 use App\Factory\PortalVenueAccessFactory;
 use App\Factory\SubmissionFactory;
@@ -76,6 +78,39 @@ final class PortalAccountListQueryTest extends KernelTestCase
             self::assertEquals($expected, $this->entriesOf($user, new PortalAccountFilter(state: $state)));
         }
         self::assertNotContains($user->id(), $this->ids(new PortalAccountFilter(state: PortalAccountState::NoEntry)));
+    }
+
+    public function test_an_accepted_order_is_ordered_until_its_package_is_active(): void
+    {
+        $user = PortalUserFactory::createOne();
+        $venue = $this->location($user, SubmissionFactory::new()->accepted(), VenueStatus::Published, 'Schloss');
+        $deal = DealFactory::new()->inStage('won')->create([
+            'company' => CompanyFactory::new()->withVenue($venue)->create(),
+            'venue' => $venue,
+            'package' => Package::Premium,
+        ]);
+
+        self::assertEquals(
+            [new PortalAccountEntry(PortalAccountState::Online, $venue->number(), 'Schloss', package: Package::Premium, packageOrdered: true)],
+            $this->entriesOf($user),
+        );
+
+        $this->connection->update('venues', ['package' => 'premium'], ['id' => $venue->id()]);
+        $this->connection->update('crm_deals', ['contract_start_on' => '2027-01-01', 'contract_end_on' => '2028-01-01'], ['id' => $deal->id()]);
+
+        self::assertEquals([new PortalAccountEntry(PortalAccountState::Online, $venue->number(), 'Schloss', package: Package::Premium)], $this->entriesOf($user));
+    }
+
+    public function test_a_wish_of_before_the_order_screen_is_only_requested(): void
+    {
+        $user = PortalUserFactory::createOne();
+        $venue = $this->location($user, SubmissionFactory::new()->submitted());
+        $this->connection->update('portal_submissions', ['requested_package' => 'premium'], ['venue_id' => $venue->id()]);
+        self::assertFalse($this->entriesOf($user)[0]->packageOnlyRequested);
+
+        $this->connection->update('portal_submissions', ['first_submitted_at' => null], ['venue_id' => $venue->id()]);
+
+        self::assertTrue($this->entriesOf($user)[0]->packageOnlyRequested);
     }
 
     public function test_a_published_location_is_online_whatever_its_review_says(): void
@@ -219,6 +254,9 @@ final class PortalAccountListQueryTest extends KernelTestCase
 
     private function query(): PortalAccountListQuery
     {
-        return new PortalAccountListQuery($this->connection);
+        $query = self::getContainer()->get(PortalAccountListQuery::class);
+        self::assertInstanceOf(PortalAccountListQuery::class, $query);
+
+        return $query;
     }
 }

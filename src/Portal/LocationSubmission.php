@@ -35,12 +35,14 @@ final readonly class LocationSubmission
     }
 
     /**
+     * @param \DateTimeImmutable $at the moment the price was checked for
+     *
      * @throws VenueRuleViolation when a fact is missing that publishing needs
      */
-    public function submit(VenueEdit $edit, PortalIdentity $identity): void
+    public function submit(VenueEdit $edit, PortalIdentity $identity, \DateTimeImmutable $at): void
     {
         try {
-            $started = $this->commandBus->dispatch(new SubmitLocation($identity->id(), $edit->number()))->last(HandledStamp::class)?->getResult();
+            $started = $this->commandBus->dispatch(new SubmitLocation($identity->id(), $edit->number(), $at))->last(HandledStamp::class)?->getResult();
         } catch (HandlerFailedException $failure) {
             throw VenueRuleViolation::unwrap($failure);
         }

@@ -101,7 +101,7 @@ final class OfferPageTest extends WebTestCase
         self::mockTime('2027-06-30 21:00:00 UTC');
         $crawler = $this->client->request('GET', self::PAGE);
 
-        $founding = ['Im ersten Jahr CHF 125 bei Anmeldung bis 30. Juni 2027', 'Im ersten Jahr CHF 325 bei Anmeldung bis 30. Juni 2027'];
+        $founding = ['Im ersten Jahr CHF 125 bei Einreichung bis 30. Juni 2027', 'Im ersten Jahr CHF 325 bei Einreichung bis 30. Juni 2027'];
         self::assertSame($founding, $this->texts($crawler, '.offer-card .offer-card__founding'));
         self::assertSame($founding, $this->texts($crawler, '.offer-hero__package .offer-hero__founding'));
         // An hour before the end in Zurich: the copy in the cache ends with the offer.
@@ -181,7 +181,7 @@ final class OfferPageTest extends WebTestCase
             $this->texts($crawler, 'main h2'),
         );
         self::assertSame(
-            ['Blogbeitrag einzeln CHF 250', 'Gründungsangebot: −50 % im ersten Jahr bei Anmeldung bis 30. Juni 2027', '30 Tage gratis testen', '2 Jahre im Voraus: −10 %'],
+            ['Blogbeitrag einzeln CHF 250', 'Gründungsangebot: −50 % im ersten Jahr bei Einreichung bis 30. Juni 2027', '30 Tage gratis testen', '2 Jahre im Voraus: −10 %'],
             $this->texts($crawler, '#angebote .offer-list li'),
         );
         self::assertSame(
