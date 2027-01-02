@@ -40,11 +40,7 @@ interface BillingSystem
     public function createCustomer(CustomerDetails $details): Customer;
 
     /**
-     * An e-mail of null keeps the stored one. A private person keeps the stored name.
-     */
-    public function updateCustomer(string $reference, CustomerDetails $details): Customer;
-
-    /**
+     * The recipient goes on this invoice only; the customer over there stays as it is.
      * May be repeated: an existing invoice with the same ownReference is returned as it is, whatever its state.
      */
     public function createDraft(InvoiceDraft $draft): Invoice;

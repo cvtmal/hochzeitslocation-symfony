@@ -224,10 +224,10 @@ final class InvoiceTransferScreenTest extends WebTestCase
         $this->assertState('draft', $id);
     }
 
-    public function test_a_refused_customer_leaves_a_draft(): void
+    public function test_a_refused_new_customer_leaves_a_draft(): void
     {
-        $id = $this->linkedDraft();
-        $this->billing->failNext('updateCustomer', BillingRequestRefused::notFound());
+        $id = $this->draft();
+        $this->billing->failNext('createCustomer', BillingRequestRefused::notFound());
 
         $this->submitTransfer($id);
 
@@ -252,7 +252,7 @@ final class InvoiceTransferScreenTest extends WebTestCase
      */
     public static function refusals(): iterable
     {
-        yield 'refused' => [BillingRequestRefused::notFound(), 'Die Rechnung ist wieder ein Entwurf. Prüfe ihre Angaben und übertrage sie noch einmal. Bexio hat'];
+        yield 'refused' => [BillingRequestRefused::notFound(), 'Die Rechnung ist wieder ein Entwurf. Prüfe ihre Angaben und übertrage sie noch einmal, wenn nötig an einen anderen Kunden. Bexio hat'];
         yield 'not set up' => [BillingNotConfigured::missing('tax_id'), 'Einstellungen → Bexio ein. Die Rechnung bleibt ein Entwurf.'];
     }
 

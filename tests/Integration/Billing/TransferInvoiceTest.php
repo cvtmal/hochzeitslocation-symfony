@@ -53,16 +53,18 @@ final class TransferInvoiceTest extends KernelTestCase
         self::assertSame(0, $this->billing->calls('lastPaymentOn'));
     }
 
-    public function test_a_chosen_customer_is_linked_and_gets_the_address_of_the_invoice(): void
+    public function test_a_chosen_customer_is_linked_and_stays_as_it_is(): void
     {
         $chosen = $this->customerElsewhere();
+        $before = $this->elsewhere->searchCustomers('');
         $id = $this->draft();
 
         self::assertNull($this->transfer($id, chosen: $chosen, createNew: false));
 
         $this->assertInvoice(['state' => 'open'], $id);
         self::assertSame($chosen, $this->linkedCustomer());
-        self::assertEquals([self::customerAsInvoiced($chosen)], $this->elsewhere->searchCustomers(''));
+        self::assertEquals($before, $this->elsewhere->searchCustomers(''));
+        self::assertSame('Schlossweg 1', $this->elsewhere->recipient('1')->street);
         self::assertSame(0, $this->billing->calls('createCustomer'));
     }
 

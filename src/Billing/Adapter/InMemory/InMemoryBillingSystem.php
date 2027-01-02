@@ -33,6 +33,9 @@ final class InMemoryBillingSystem implements BillingSystem
     /** @var array<array-key, \DateTimeImmutable> the latest payment */
     private array $paidOn = [];
 
+    /** @var array<array-key, CustomerDetails> */
+    private array $recipients = [];
+
     private int $created = 0;
 
     public function check(): ConnectionCheck
@@ -55,14 +58,16 @@ final class InMemoryBillingSystem implements BillingSystem
 
     public function createCustomer(CustomerDetails $details): Customer
     {
-        return $this->store((string) (\count($this->customers) + 1), $details, $details->email);
-    }
+        $reference = (string) (\count($this->customers) + 1);
 
-    public function updateCustomer(string $reference, CustomerDetails $details): Customer
-    {
-        $stored = $this->customers[$reference] ?? throw BillingRequestRefused::notFound();
-
-        return $this->store($reference, $details, $details->email ?? $stored->email);
+        return $this->customers[$reference] = new Customer(
+            $reference,
+            $details->name,
+            $details->email,
+            $details->street,
+            $details->postcode,
+            $details->city,
+        );
     }
 
     public function createDraft(InvoiceDraft $draft): Invoice
@@ -83,6 +88,7 @@ final class InMemoryBillingSystem implements BillingSystem
 
         $reference = (string) ++$this->created;
         $this->referenceByOwnReference[$draft->ownReference] = $reference;
+        $this->recipients[$reference] = $draft->recipient;
 
         return $this->invoices[$reference] = new Invoice(
             $reference,
@@ -162,6 +168,14 @@ final class InMemoryBillingSystem implements BillingSystem
         $this->paidOn[$reference] = max($on, $this->paidOn[$reference] ?? $on);
     }
 
+    /**
+     * Not part of the port: the name and address printed on the invoice.
+     */
+    public function recipient(string $reference): CustomerDetails
+    {
+        return $this->recipients[$reference] ?? throw BillingRequestRefused::notFound();
+    }
+
     private function put(Invoice $invoice, InvoiceState $state, int $paidRappen): Invoice
     {
         return $this->invoices[$invoice->reference] = new Invoice(
@@ -173,18 +187,6 @@ final class InMemoryBillingSystem implements BillingSystem
             $invoice->totalRappen - $paidRappen,
             $invoice->date,
             $invoice->dueOn,
-        );
-    }
-
-    private function store(string $reference, CustomerDetails $details, ?string $email): Customer
-    {
-        return $this->customers[$reference] = new Customer(
-            $reference,
-            $details->name,
-            $email,
-            $details->street,
-            $details->postcode,
-            $details->city,
         );
     }
 }

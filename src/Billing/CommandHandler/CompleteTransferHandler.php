@@ -86,6 +86,7 @@ final class CompleteTransferHandler implements CommandHandlerInterface
 
         return new InvoiceDraft(
             $customer->reference(),
+            $invoice->customer(),
             $invoice->id(),
             $invoice->title(),
             array_map(

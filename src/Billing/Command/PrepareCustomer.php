@@ -8,8 +8,8 @@ use App\Shared\Messenger\AuditableCommand;
 use App\Shared\Messenger\AuditSubject;
 
 /**
- * Step 1 of 3 of a transfer, before BeginTransfer: the Location gets its customer in the billing system, with the
- * name and address of the invoice.
+ * Step 1 of 3 of a transfer, before BeginTransfer: the Location gets its customer in the billing system. Only a new one
+ * takes name and address from the invoice; an existing one is never changed, because it may be a person's private entry.
  */
 final readonly class PrepareCustomer implements AuditableCommand
 {

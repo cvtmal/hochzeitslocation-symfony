@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Billing;
 use App\Billing\Exception\BillingNotConfigured;
 use App\Billing\Exception\BillingRequestRefused;
 use App\Billing\Exception\BillingUnavailable;
+use App\Billing\ValueObject\CustomerDetails;
 use App\Billing\ValueObject\InvoiceDraft;
 use App\Shared\Exception\DomainException;
 use App\Tests\Support\Billing\FakeBexio;
@@ -60,18 +61,21 @@ final class BexioErrorsTest extends TestCase
         yield '429 twice' => [BillingUnavailable::class, 'Too many requests', [self::tooMany(2), self::tooMany(2)]];
 
         yield '400' => [BillingRequestRefused::class, 'Bad field', [self::http(400, '{"error_code": 400, "message": "Bad field"}')]];
+        yield '422 with a list of errors' => [BillingRequestRefused::class, 'refused the request: Not saved: mail: Invalid address. Something else.', [self::http(422, '{"error_code": 422, "message": "Not saved:", "errors": ["mail: Invalid address.", "Something else."]}')]];
+        yield '422 with errors by field' => [BillingRequestRefused::class, 'refused the request: Not saved: mail: Invalid address. city: Too long.', [self::http(422, '{"error_code": 422, "message": "Not saved:", "errors": {"mail": ["Invalid address."], "city": {"0": "Too long."}}}')]];
+        yield '422 with errors only' => [BillingRequestRefused::class, 'refused the request: Invalid.', [self::http(422, '{"errors": "Invalid."}')]];
         yield '404' => [BillingRequestRefused::class, 'not in the billing system any more', [self::http(404)]];
         yield '409 without a message' => [BillingRequestRefused::class, 'HTTP 409', [self::http(409)]];
     }
 
     public function test_a_long_message_of_bexio_is_cut(): void
     {
-        $http = new MockHttpClient([self::http(422, json_encode(['error_code' => 422, 'message' => str_repeat('ä', 300)], \JSON_THROW_ON_ERROR))], FakeBexio::URL);
+        $http = new MockHttpClient([self::http(422, json_encode(['error_code' => 422, 'message' => str_repeat('ä', 600)], \JSON_THROW_ON_ERROR))], FakeBexio::URL);
 
         $caught = self::failure(static fn () => FakeBexio::adapter($http, self::TOKEN)->invoice('871'));
 
         self::assertInstanceOf(BillingRequestRefused::class, $caught);
-        self::assertSame(200, mb_substr_count($caught->getMessage(), 'ä'));
+        self::assertSame(500, mb_substr_count($caught->getMessage(), 'ä'));
     }
 
     public function test_a_short_rate_limit_is_waited_for_once(): void
@@ -126,7 +130,7 @@ final class BexioErrorsTest extends TestCase
         $http = new MockHttpClient([], FakeBexio::URL);
         $day = new \DateTimeImmutable('2027-01-04');
 
-        $caught = self::failure(static fn () => FakeBexio::adapter($http, $token, $ids)->createDraft(new InvoiceDraft('212', 'deal-1', 'Titel', [], $day, $day)));
+        $caught = self::failure(static fn () => FakeBexio::adapter($http, $token, $ids)->createDraft(new InvoiceDraft('212', new CustomerDetails('Test AG', 'Seeweg 5', '3700', 'Spiez', null), 'deal-1', 'Titel', [], $day, $day)));
 
         self::assertInstanceOf(BillingNotConfigured::class, $caught);
         self::assertStringContainsString('set '.$missing.'.', $caught->getMessage());
