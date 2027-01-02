@@ -1,0 +1,478 @@
+// The guide for new sales people (/admin/crm/deals/anleitung): pictures with a few words. Everything here is drawn,
+// nothing can be pressed.
+.deal-guide {
+    display: flex;
+    flex-direction: column;
+    gap: var(--a-space-5);
+    container: deal-guide / inline-size;
+
+    // The site's Figtree has the Latin subset only: ő and ű would fall back to another font in the middle of a word.
+    &:lang(hu) {
+        font-family: system-ui, sans-serif;
+    }
+
+    ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    strong {
+        font-size: 16px;
+        line-height: 1.25;
+        text-wrap: balance;
+    }
+}
+
+.guide-tone--grey {
+    --guide-bg: var(--a-grey-bg);
+    --guide-fg: var(--a-grey);
+}
+
+.guide-tone--blue {
+    --guide-bg: var(--a-blue-bg);
+    --guide-fg: var(--a-blue);
+}
+
+.guide-tone--amber {
+    --guide-bg: var(--a-amber-bg);
+    --guide-fg: var(--a-amber);
+}
+
+.guide-tone--green {
+    --guide-bg: var(--a-green-bg);
+    --guide-fg: var(--a-green);
+}
+
+.guide-tone--red {
+    --guide-bg: var(--a-red-bg);
+    --guide-fg: var(--a-danger);
+}
+
+.guide-tone--pink {
+    --guide-bg: var(--a-pink-bg);
+    --guide-fg: var(--a-pink);
+}
+
+.guide-button {
+    pointer-events: none;
+}
+
+// The three tabs stay on one line in a tile of 210 px.
+.guide-tile .seg {
+    flex-wrap: nowrap;
+    align-self: center;
+}
+
+.guide-tile .seg__item {
+    padding-inline: 6px;
+    color: var(--a-ink);
+}
+
+.deal-guide .pill {
+    height: 26px;
+    border: 1px solid currentcolor;
+    font-size: 14px;
+}
+
+.guide-warning {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--a-space-2);
+    padding: var(--a-space-2) var(--a-space-3);
+    border: 2px solid var(--a-amber);
+    border-radius: var(--a-r-md);
+    background: var(--a-surface);
+    color: var(--a-amber);
+    font-weight: 600;
+    text-align: left;
+}
+
+.guide-who {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--a-space-1);
+    padding: 3px 10px 3px 6px;
+    border-radius: var(--a-r-pill);
+    background: var(--a-ink);
+    color: var(--a-on-ink);
+    font-weight: 600;
+}
+
+// The path of a deal and the time line of a year: a line with stops, which parts in two before the end.
+.guide-stop {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border: 3px solid var(--guide-fg);
+    border-radius: 50%;
+    background: var(--guide-bg);
+    color: var(--guide-fg);
+
+    .icon {
+        width: 30px;
+        height: 30px;
+    }
+}
+
+.guide-path {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px var(--a-space-4);
+
+    & + .guide-warning {
+        margin-top: var(--a-space-4);
+    }
+
+    .guide-button {
+        padding-inline: var(--a-space-2);
+    }
+
+    li {
+        display: flex;
+        position: relative;
+        grid-column: 1 / -1;
+        align-items: center;
+        gap: var(--a-space-4);
+    }
+
+    // The line to the next stop, and the branch to the bad end.
+    li::after {
+        position: absolute;
+        top: calc(50% + 36px);
+        bottom: calc(-50% + 8px);
+        left: 30px;
+        width: 4px;
+        border-radius: 2px;
+        background: var(--a-field);
+        content: '';
+    }
+
+    .guide-path__good,
+    .guide-path__bad {
+        flex-direction: column;
+        grid-column: auto;
+        align-items: flex-start;
+        gap: var(--a-space-2);
+    }
+
+    .guide-path__good::after {
+        content: none;
+    }
+
+    .guide-path__bad::after {
+        top: -16px;
+        right: calc(100% - 34px);
+        bottom: auto;
+        left: auto;
+        width: calc(100% + var(--a-space-4));
+        height: 14px;
+        border: solid var(--a-field);
+        border-width: 4px 4px 0 0;
+        border-radius: 0 14px 0 0;
+        background: none;
+    }
+}
+
+.guide-path__text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+// Tiles: a picture on the colour of its phase, then a few words.
+.guide-tiles {
+    display: grid;
+    gap: 28px;
+    counter-reset: guide-step;
+}
+
+.guide-tile {
+    display: flex;
+    position: relative;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--a-space-3);
+    padding: var(--a-space-4);
+    border-radius: var(--a-r-lg);
+    background: var(--guide-bg);
+    text-align: center;
+}
+
+.guide-tiles--numbered > .guide-tile::before {
+    display: grid;
+    position: absolute;
+    top: -10px;
+    left: -10px;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--guide-fg);
+    color: var(--a-on-ink);
+    font: 700 20px/1 var(--a-font);
+    counter-increment: guide-step;
+    content: counter(guide-step);
+}
+
+// The arrow to the next tile.
+.guide-tile--next::after {
+    position: absolute;
+    bottom: -19px;
+    left: calc(50% - 7px);
+    width: 14px;
+    height: 14px;
+    border: solid var(--a-ink);
+    border-width: 0 4px 4px 0;
+    transform: rotate(45deg);
+    content: '';
+}
+
+.guide-whos {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.guide-task {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--a-space-2);
+    padding: 7px var(--a-space-3);
+    border: 1px solid var(--a-line);
+    border-radius: var(--a-r-md);
+    background: var(--a-surface);
+    font-weight: 600;
+}
+
+.guide-task__box {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--a-field-strong);
+    border-radius: 4px;
+}
+
+.deal-guide .guide-tile__lead,
+.deal-guide .guide-undo strong {
+    font-size: 20px;
+}
+
+.guide-ways {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: var(--a-space-3) var(--a-space-2);
+    justify-items: center;
+    width: 100%;
+}
+
+.guide-way {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--a-space-2);
+}
+
+.guide-way__arrow {
+    width: 28px;
+    height: 36px;
+    background: var(--a-green);
+    clip-path: polygon(34% 0, 66% 0, 66% 50%, 100% 50%, 50% 100%, 0 50%, 34% 50%);
+}
+
+.guide-ways__or {
+    align-self: center;
+    padding: var(--a-space-2) var(--a-space-3);
+    border-radius: var(--a-r-pill);
+    background: var(--a-surface);
+    font-weight: 600;
+}
+
+.guide-inbox {
+    display: inline-flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 6px;
+}
+
+.guide-undo {
+    display: flex;
+    text-align: center;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--a-space-4);
+}
+
+.guide-picture {
+    flex: none;
+    width: 160px;
+    max-width: 100%;
+    height: 96px;
+    fill: none;
+    stroke: var(--a-ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    .paper {
+        fill: var(--a-surface);
+    }
+
+    .column {
+        fill: var(--a-column);
+        stroke: var(--a-card-hover);
+    }
+
+    .ink,
+    .pointer {
+        fill: var(--a-ink);
+    }
+
+    .pointer {
+        stroke: var(--a-surface);
+    }
+
+    .accent {
+        fill: var(--a-accent);
+        stroke: none;
+    }
+
+    .green {
+        fill: var(--a-green);
+        stroke: none;
+    }
+
+    .text {
+        stroke: var(--a-card-hover);
+        stroke-width: 5;
+    }
+
+    .line {
+        stroke-width: 4;
+    }
+
+    .dots {
+        stroke: var(--a-field-strong);
+        stroke-width: 6;
+    }
+
+    .slot {
+        stroke: var(--a-field-strong);
+        stroke-dasharray: 4 5;
+    }
+
+    .on-ink {
+        stroke: var(--a-on-ink);
+        stroke-width: 3;
+    }
+
+    use.on-ink {
+        stroke-width: 2;
+    }
+
+    .on-ink--wide,
+    .good,
+    .bad {
+        stroke-width: 6;
+    }
+
+    .good {
+        stroke: var(--a-green);
+        stroke-width: 5;
+    }
+
+    .bad {
+        stroke: var(--a-danger);
+        stroke-width: 7;
+    }
+}
+
+@container deal-guide (width >= 560px) {
+    .guide-tiles {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .guide-tile--wide {
+        grid-column: 1 / -1;
+    }
+
+    .guide-inbox {
+        grid-column: 3;
+    }
+}
+
+@container deal-guide (width >= 800px) {
+    .guide-tiles {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .guide-tiles--three {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .guide-tile--wide {
+        grid-column: span 3;
+    }
+
+    .guide-tile--next::after {
+        top: calc(50% - 7px);
+        right: -19px;
+        bottom: auto;
+        left: auto;
+        transform: rotate(-45deg);
+    }
+
+    .guide-path {
+        --guide-row: 128px;
+
+        grid-template-columns: repeat(4, 1fr);
+        grid-auto-rows: var(--guide-row);
+        gap: var(--a-space-4) 0;
+
+        li,
+        .guide-path__good,
+        .guide-path__bad {
+            flex-direction: column;
+            grid-column: auto;
+            align-items: center;
+            gap: var(--a-space-2);
+            text-align: center;
+        }
+
+        li::after {
+            top: 30px;
+            bottom: auto;
+            left: calc(50% + 40px);
+            width: calc(100% - 80px);
+            height: 4px;
+        }
+
+        .guide-path__bad {
+            grid-column: -2;
+        }
+
+        // Starts in the middle of the last line, which is the edge of the column.
+        .guide-path__bad::after {
+            top: calc(32px - var(--guide-row) - var(--a-space-4));
+            right: auto;
+            left: -2px;
+            width: calc(50% - 38px);
+            height: calc(var(--guide-row) + var(--a-space-4) + 2px);
+            border-width: 0 0 4px 4px;
+            border-radius: 0 0 0 20px;
+        }
+    }
+
+    .guide-path--year {
+        --guide-row: 136px;
+
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .guide-path__text {
+        align-items: center;
+    }
+}

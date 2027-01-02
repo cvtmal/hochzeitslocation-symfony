@@ -3,7 +3,7 @@
 ## Source
 
 - `sprite.svg`: 63 icons. Three (`guests-2`, `guests-3`, `guests-4`) are own drawings for the search's "Gäste" bands: two, three and a crowd of people. Nine (`region-*`) are own drawings in the Lucide line style, made for this site: one landmark per most searched region or lake of the search's "Wo" list (Zürich Grossmünster, Luzern Kapellbrücke, Bern Zytglogge, Thurgau apple, Aargau castle over the Aare, Basel Mittlere Brücke, Bodensee sun over the lake, Vierwaldstättersee mountains over the lake, Hallwilersee moated castle). Of the other 51: 46 from [`lucide-static` 1.57.0](https://cdn.jsdelivr.net/npm/lucide-static@1.57.0/) (`icons/<name>.svg`), the inner elements copied unchanged into `<symbol id="<name>" viewBox="0 0 24 24">`. The presentation attributes (`stroke`, `fill`, `stroke-width`, …) of the Lucide root were dropped; `.icon` in `assets/styles/components/_icon.scss` sets them. The other five (`beer`, `castle`, `grape`, `hotel`, `warehouse`, #36) match the boards' `docs/reference/public/assets/cat-*.svg` path for path, same treatment.
-- `admin-sprite.svg`: 33 icons for the back office (#22, #23, #24, #27b), same source and treatment. A separate file, so public pages never download them.
+- `admin-sprite.svg`: 39 icons for the back office (#22, #23, #24, #27b), same source and treatment. A separate file, so public pages never download them.
 - `favicon.svg`: derived from the Lucide `heart` icon (pink stroke).
 - Nothing in this directory is copied from eventlokale.
 
@@ -14,7 +14,7 @@
 - **Highlights** (rating category → icon): `architektur` → `landmark`, `stil_atmosphare` → `sparkles`, `ausstattung` → `sofa`, `lage_aussicht` → `binoculars`, `erreichbarkeit` → `route`, `kulinarik` → `utensils`, `programm` → `music`, `freundlichkeit` → `smile`, `preis_leistung` → `coins`.
 - **Home categories** (#36, tile → icon): Burg & Schloss → `castle`, Eventhalle & Saal → `warehouse`, Restaurant & Gasthof → `beer`, Weingut → `grape`, Hotel → `hotel`.
 
-- **Back office (`admin-sprite.svg`, used through `admin_icon()`):** arrow-down, arrow-up, bell, building-2, calendar, check, chevron-down, chevron-left, chevron-right, chevrons-up-down, download, ellipsis, external-link, eye, file-text, grip-vertical, history, inbox, landmark, layout-dashboard, log-out, mail, menu, phone, plus, search, shield, square-check-big, square-kanban, sticky-note, type, upload, users, x.
+- **Back office (`admin-sprite.svg`, used through `admin_icon()`):** arrow-down, arrow-up, bell, building-2, calendar, chart-column, check, chevron-down, chevron-left, chevron-right, chevrons-up-down, download, ellipsis, external-link, eye, file-text, grip-vertical, history, inbox, landmark, layout-dashboard, link, log-out, mail, menu, phone, plus, repeat, search, shield, square-check-big, square-kanban, sticky-note, triangle-alert, type, upload, user, users, x.
 
 A new icon is a `<symbol>` added to `sprite.svg` (sorted by id, no presentation attributes) plus its name in the list above.
 

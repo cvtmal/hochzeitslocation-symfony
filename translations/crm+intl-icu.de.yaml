@@ -867,3 +867,55 @@ customer_import:
         phone: Telefon (Kundenliste)
         website: Website (Kundenliste)
         mail_sent: Mail gesendet am (Kundenliste)
+
+# The guide for new sales people (/admin/crm/deals/anleitung). Its Hungarian text is crm+intl-icu.hu.yaml: change both.
+guide:
+    title: "Anleitung"
+    link: "Hilfe"
+    other_language: "Magyar"
+    button: "Knopf «{label}»"
+    or: "oder"
+    path:
+        title: "Der Weg"
+        new: "Start"
+        contacted: "Erster Kontakt"
+        offer: "Geschickt"
+        won: "Ja"
+        lost: "Nein"
+    part:
+        title: "Dein Teil"
+        start: "Deal starten"
+        contact: "Kontakt aufnehmen und festhalten"
+        contact_warning: "«Notiz» zählt nicht"
+        next: "Nächsten Schritt planen"
+        offer: "Angebot schicken"
+        offer_warning: "'{offer.link}' stehen lassen"
+        yes: "Ja holen"
+        yes_link: "Location klickt den Link"
+        yes_link_result: "Geht automatisch"
+        yes_reply: "Location sagt Ja"
+        yes_reply_result: "Du klickst"
+        yes_inbox: "Antworten: hallo@hochzeitslocation.ch"
+        no: "Nein? Grund wählen"
+    after:
+        title: "Nach dem Ja"
+        you: "Du"
+        admin: "Admin"
+        won: "Gewonnen!"
+        invoice: "Stellt die Rechnung"
+        invoice_warning: "Du hakst nicht ab"
+        activate: "Paket einschalten"
+        live: "Paket ist aktiv"
+    renewal:
+        title: "Ein Jahr später"
+        before: "60 Tage vor Ende"
+        notice: "Location informieren"
+        renews: "Verlängert sich automatisch"
+        cancelled: "Location kündigt"
+        warning: "Kündigung schon früher? Aufgabe erstellen"
+    day:
+        title: "Dein Tag"
+        tasks: "Aufgaben und Glocke ansehen"
+        board: "Board öffnen"
+        step: "Jeder Deal braucht einen nächsten Schritt"
+    undo: "Falsch geklickt? Phase zurückschieben"
