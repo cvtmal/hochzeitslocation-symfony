@@ -135,7 +135,7 @@
     // One row of cards: the map ends with it.
     @include bp.up(lg) {
         .region-map:not(:has(.listing__item:nth-child(3))) & {
-            block-size: 26rem;
+            block-size: 18rem;
         }
     }
 
